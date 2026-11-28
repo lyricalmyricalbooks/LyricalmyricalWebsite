@@ -147,4 +147,48 @@ describe("Search Console", () => {
     expect(body.connected).toBe(false);
     expect(body.code).toBe("no_access");
   });
+
+  it("submits the sitemap to Google and pings IndexNow for updated URLs", async () => {
+    const calls = [];
+    const fetchImpl = async (url, init) => {
+      calls.push({ url, method: init?.method || "GET", body: init?.body ? JSON.parse(init.body) : null });
+      if (url.endsWith("/sites")) return reply(200, { siteEntry: [{ siteUrl: "sc-domain:lyricalmyricalbooks.com", permissionLevel: "siteOwner" }] });
+      if (url.includes("/sitemaps/")) return reply(204, null);
+      if (url === "https://api.indexnow.org/indexnow") return reply(200, {});
+      return reply(404, {});
+    };
+    const pageUrl = "https://lyricalmyricalbooks.com/books/the-hound";
+    const { status, body } = await handleSearchConsole({ op: "submit", urls: [pageUrl, pageUrl] }, deps(fetchImpl));
+    expect(status).toBe(200);
+    expect(body.connected).toBe(true);
+    expect(body.googleSitemap).toEqual({ ok: true, sitemapUrl: "https://lyricalmyricalbooks.com/sitemap.xml" });
+    expect(body.indexNow).toEqual({ ok: true, count: 1 });
+    expect(body.sitemapsUrl).toContain(encodeURIComponent("sc-domain:lyricalmyricalbooks.com"));
+    expect(body.inspectUrl).toBe(
+      `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent("sc-domain:lyricalmyricalbooks.com")}&id=${encodeURIComponent(pageUrl)}`,
+    );
+    const sitemapCall = calls.find(c => c.url.includes("/sitemaps/"));
+    expect(sitemapCall?.method).toBe("PUT");
+    const indexNowCall = calls.find(c => c.url === "https://api.indexnow.org/indexnow");
+    expect(indexNowCall?.body).toMatchObject({ host: "lyricalmyricalbooks.com", urlList: [pageUrl] });
+  });
+
+  it("flags Restricted Search Console access on sitemap submit while returning links", async () => {
+    const fetchImpl = async (url) => {
+      if (url.endsWith("/sites")) return reply(200, { siteEntry: [{ siteUrl: "sc-domain:lyricalmyricalbooks.com", permissionLevel: "siteRestrictedUser" }] });
+      if (url.includes("/sitemaps/")) return reply(403, { error: { message: "User does not have sufficient permission for site" } });
+      if (url === "https://api.indexnow.org/indexnow") return reply(202, {});
+      return reply(404, {});
+    };
+    const { status, body } = await handleSearchConsole(
+      { op: "submit", urls: ["https://lyricalmyricalbooks.com/page/about"] },
+      deps(fetchImpl),
+    );
+    expect(status).toBe(200);
+    expect(body.connected).toBe(true);
+    expect(body.googleSitemap.ok).toBe(false);
+    expect(body.googleSitemap.needsFullAccess).toBe(true);
+    expect(body.indexNow).toEqual({ ok: true, count: 1 });
+    expect(body.sitemapsUrl).toContain(encodeURIComponent("sc-domain:lyricalmyricalbooks.com"));
+  });
 });

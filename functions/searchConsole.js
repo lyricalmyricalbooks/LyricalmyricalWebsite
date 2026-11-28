@@ -8,9 +8,20 @@ const { cleanRange, fetchJson } = require("./googleAnalytics");
 
 const API = "https://searchconsole.googleapis.com/webmasters/v3/";
 const INSPECT_API = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect";
+const INDEXNOW_KEY = "6bca1211954773a458810db5d929ffce";
+const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 const MAX_INSPECT = 30;
-const SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
+const SCOPE = "https://www.googleapis.com/auth/webmasters";
 const SHOP_HOST = "lyricalmyricalbooks.com";
+
+/** Public sitemap address for a Search Console property (`sc-domain:…` or `https://…/`). */
+function sitemapUrlForSite(site) {
+  if (String(site || "").startsWith("sc-domain:")) {
+    const domain = String(site).slice("sc-domain:".length).replace(/\/+$/, "");
+    return `https://${domain}/sitemap.xml`;
+  }
+  return `${String(site || "").replace(/\/+$/, "")}/sitemap.xml`;
+}
 
 /** A Search Console property name as Google writes it, or "" when it isn't one. */
 function cleanSite(value) {
@@ -105,7 +116,13 @@ async function eachLimited(items, limit, work) {
  * use; op "report" returns totals for both windows plus the top searches and pages for the current one.
  */
 async function handleSearchConsole(body, deps) {
-  const op = body?.op === "status" ? "status" : body?.op === "inspect" ? "inspect" : "report";
+  const op = body?.op === "status"
+    ? "status"
+    : body?.op === "inspect"
+      ? "inspect"
+      : body?.op === "submit"
+        ? "submit"
+        : "report";
   if (!(await deps.allow())) return { status: 429, body: { error: "Too many Search Console requests. Wait a few minutes." } };
   const saved = await deps.readSettings();
   let creds = { accessToken: "", email: "" };
@@ -127,6 +144,81 @@ async function handleSearchConsole(body, deps) {
   }
   if (!site) return { status: 200, body: { ...base, connected: false, sites, code: "pick_site", error: "Pick which Search Console property is the shop." } };
   if (op === "status") return { status: 200, body: { ...base, connected: true, sites, site } };
+  if (op === "submit") {
+    const rawUrls = Array.isArray(body?.urls) ? body.urls : [];
+    const urls = [...new Set(rawUrls.filter(u => typeof u === "string" && u.trim() && u.length <= 500).map(u => u.trim()))];
+    if (urls.length > MAX_INSPECT) return { status: 400, body: { error: `Send at most ${MAX_INSPECT} page addresses.` } };
+    if (urls.some(u => !inSite(u, site))) {
+      return { status: 400, body: { error: `All submitted URLs must belong to ${site}.` } };
+    }
+
+    const sitemapUrl = sitemapUrlForSite(site);
+    const putRes = await fetchJson(
+      deps.fetchImpl,
+      `${API}sites/${encodeURIComponent(site)}/sitemaps/${encodeURIComponent(sitemapUrl)}`,
+      { method: "PUT", headers: { Authorization: `Bearer ${creds.accessToken}` } },
+    ).catch(() => ({ ok: false, status: 0, body: null }));
+
+    let googleSitemap;
+    if (putRes.ok) {
+      googleSitemap = { ok: true, sitemapUrl };
+    } else if (putRes.status === 403) {
+      googleSitemap = {
+        ok: false,
+        sitemapUrl,
+        needsFullAccess: true,
+        error: "Search Console service account needs Full permission (not Restricted) to re-submit the sitemap.",
+      };
+    } else {
+      googleSitemap = {
+        ok: false,
+        sitemapUrl,
+        error: putRes.status ? `Google returned HTTP ${putRes.status}` : "Couldn't reach Google Search Console.",
+      };
+    }
+
+    let indexNow = { ok: false, skipped: true };
+    if (urls.length > 0) {
+      const host = new URL(urls[0]).hostname;
+      if (!host.endsWith(".web.app") && !host.endsWith(".firebaseapp.com")) {
+        const idxRes = await fetchJson(deps.fetchImpl, INDEXNOW_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            host,
+            key: INDEXNOW_KEY,
+            keyLocation: `https://${host}/${INDEXNOW_KEY}.txt`,
+            urlList: urls,
+          }),
+        }).catch(() => ({ ok: false, status: 0, body: null }));
+        if (idxRes.status === 200 || idxRes.status === 202 || idxRes.ok) {
+          indexNow = { ok: true, count: urls.length };
+        } else {
+          indexNow = {
+            ok: false,
+            count: urls.length,
+            error: idxRes.status ? `IndexNow returned HTTP ${idxRes.status}` : "Couldn't reach IndexNow.",
+          };
+        }
+      }
+    }
+
+    return {
+      status: 200,
+      body: {
+        ...base,
+        connected: true,
+        sites,
+        site,
+        googleSitemap,
+        indexNow,
+        sitemapsUrl: `https://search.google.com/search-console/sitemaps?resource_id=${encodeURIComponent(site)}`,
+        inspectUrl: urls[0]
+          ? `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent(site)}&id=${encodeURIComponent(urls[0])}`
+          : undefined,
+      },
+    };
+  }
   if (op === "inspect") {
     // Books › Google indexing: is each book page in Google's index? (URL Inspection API, 2,000 checks a day per property.)
     const urls = [...new Set((Array.isArray(body?.urls) ? body.urls : []).filter(u => typeof u === "string" && u.length <= 500))];

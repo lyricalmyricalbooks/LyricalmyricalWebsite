@@ -524,7 +524,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [moveDest, setMoveDest] = useState("");
   const [findOpen, setFindOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [openPage, setOpenPage] = useState<{ slug: string; nonce: number } | null>(null);
+  const [openPage, setOpenPage] = useState<{ slug: string; nonce: number } | null>(() =>
+    initialLocation?.leftTab === "pages" && initialLocation.templateId?.startsWith("page:")
+      ? { slug: initialLocation.templateId.slice(5), nonce: 1 }
+      : null,
+  );
   const [fillSeoRequest, setFillSeoRequest] = useState(0);
   const canvasSelectionRef = useRef<{sectionId: string; blockId: string | null} | null>(null);
   const inlineEditingRef = useRef(false);

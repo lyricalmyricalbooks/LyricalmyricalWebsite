@@ -15,6 +15,20 @@ describe("Google indexing list", () => {
       { id: "1", title: "The Hound", url: "https://lyricalmyricalbooks.com/books/the-hound" },
     ]);
   });
+  it("optionally includes Artists and published custom pages up to MAX_INSPECT", () => {
+    const books = [{ id: "1", title: "The Hound", slug: "the-hound", status: "published" }];
+    const pages = [
+      { id: "p1", title: "About", slug: "about", status: "published" },
+      { id: "p2", title: "Draft Page", slug: "draft-page", status: "draft" },
+      { id: "p3", title: "Hidden Page", slug: "hidden-page", status: "published", seoNoindex: true },
+    ];
+    expect(indexPages(books, "https://lyricalmyricalbooks.com/", undefined, { pages, includeArtists: true })).toEqual([
+      { id: "_home", title: "Home page", url: "https://lyricalmyricalbooks.com/" },
+      { id: "1", title: "The Hound", url: "https://lyricalmyricalbooks.com/books/the-hound" },
+      { id: "_artists", title: "Artists directory", url: "https://lyricalmyricalbooks.com/artists" },
+      { id: "page:p1", title: "About", url: "https://lyricalmyricalbooks.com/page/about" },
+    ]);
+  });
   it("puts Google's verdict in plain words", () => {
     expect(indexStatus(undefined).label).toBe("Not checked");
     expect(indexStatus({ url: "u", verdict: "PASS" }).tone).toBe("success");

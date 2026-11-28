@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminApi } from "./api";
 import { auditStorefrontSeo } from "./seoAudit";
+import { studioHash } from "../lib/studioLocation";
 import { Dialog, PrimaryButton, SecondaryButton, StatusBadge, Tabs } from "./riso/components";
 
 interface SeoAuditDialogProps {
@@ -111,6 +112,18 @@ export function SeoAuditDialog({ open, onClose, books, onEditBook }: SeoAuditDia
                         {item.issues.length === 0 ? "Healthy" : `${item.issues.length} issue${item.issues.length === 1 ? "" : "s"}`}
                       </StatusBadge>
                     </span>
+                    <SecondaryButton
+                      size="sm"
+                      onClick={() => {
+                        onClose();
+                        window.location.hash = studioHash({
+                          templateId: `page:${item.slug}`,
+                          leftTab: "pages",
+                        });
+                      }}
+                    >
+                      Edit page
+                    </SecondaryButton>
                   </div>
                   {item.issues.length > 0 && (
                     <ul className="rp-hint" style={{ margin: 0, paddingLeft: 18 }}>

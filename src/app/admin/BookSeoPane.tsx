@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { SectionCard, TextField, TextArea, useConfirm } from './riso/components';
+import { SectionCard, StatusBadge, TextField, TextArea, useConfirm } from './riso/components';
 import { adminApi } from './api';
 import { loadCatalog } from '../features/site/loadCatalog';
 import { resolveProductRoutes } from '../features/site/productRoutes';
@@ -8,6 +8,8 @@ import { getCopy } from '../features/site/storeCopy';
 import { autoBookSeo, bookCreators, bookMetadata, defaultBookTitle, seoChecks } from '../lib/bookSeo';
 import type { Book } from '../features/site/types';
 import { askAi, bookAiInput } from './aiWriter';
+import { googleAnalyticsApi } from './googleAnalytics';
+import { searchConsoleInspectUrl, summarizeSubmitAnswer } from './googleIndex';
 
 // Settings + whole catalog, shared by every opening of this pane for a minute (it used to reload both each time).
 let seoCache: { at: number; promise: Promise<[any, Book[]]> } | null = null;
@@ -58,6 +60,26 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
   // Write with AI (Gemini, Settings › General › AI writing assistant): same rule as Auto-fill — blank boxes are
   // filled straight away, written ones only after asking. The title is used exactly, so it may carry the shop name.
   const [aiBusy, setAiBusy] = useState(false);
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [submitFeedback, setSubmitFeedback] = useState<ReturnType<typeof summarizeSubmitAnswer> | null>(null);
+  useEffect(() => { setSubmitFeedback(null); }, [book.id, url]);
+  const submitForIndexing = async () => {
+    if (!url || submitBusy) return;
+    setSubmitBusy(true);
+    try {
+      const res = await googleAnalyticsApi.searchConsoleSubmit([url]);
+      const summary = summarizeSubmitAnswer(res);
+      setSubmitFeedback(summary);
+      if (summary.ok && !summary.needsFullAccess) toast.success(summary.message);
+      else toast.error(summary.message);
+    } catch (err: any) {
+      const msg = err?.message || "Couldn't submit for indexing just now.";
+      setSubmitFeedback({ ok: false, tone: 'warning', message: msg, needsFullAccess: false });
+      toast.error(msg);
+    } finally {
+      setSubmitBusy(false);
+    }
+  };
   const writeWithAi = async () => {
     if (!(book.title || '').trim()) { toast.error('Give the book a title first.'); return; }
     const written = (book.metaTitle || '').trim() || (book.metaDescription || '').trim();
@@ -101,8 +123,36 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
     <ArtistLinks book={book} onChange={onChange} />
     <SectionCard title={`SEO checks · ${checks.filter(c => c.ok).length}/${checks.length}`} description="Content checks are guidance, not a Google ranking score. Changes save with the book.">
       <ul className="be-check">{checks.map(c => <li key={c.id} className={c.ok ? 'is-ok' : ''}><span aria-hidden>{c.ok ? '✓' : '○'}</span> {c.label}<span className="rp-sr-only">{c.ok ? ' Complete.' : ' Needs attention.'}</span></li>)}</ul>
-      <p className="rp-hint">Canonical URLs and product details are generated automatically. The public price, currency and availability feed structured data. Submit the deployed sitemap in Google Search Console and inspect the book URL after publishing.</p>
-      {url && <a className="rp-btn rp-btn-ghost rp-btn-sm" href={`https://search.google.com/test/rich-results?url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">Test deployed URL with Google</a>}
+      <p className="rp-hint">Canonical URLs and product details are generated automatically. The public price, currency and availability feed structured data. Re-submit the sitemap and request indexing in Google after saving changes.</p>
+      {url && (
+        <div className="rp-stack" style={{ gap: 8 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            {book.seoNoindex !== true && (
+              <>
+                <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={submitBusy} onClick={() => void submitForIndexing()}>
+                  {submitBusy ? 'Submitting…' : 'Submit to search engines'}
+                </button>
+                <a className="rp-btn rp-btn-ghost rp-btn-sm" href={submitFeedback?.inspectUrl || searchConsoleInspectUrl(url)} target="_blank" rel="noopener noreferrer">
+                  Request indexing in Google
+                </a>
+              </>
+            )}
+            <a className="rp-btn rp-btn-ghost rp-btn-sm" href={`https://search.google.com/test/rich-results?url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
+              Test deployed URL with Google
+            </a>
+          </div>
+          {submitFeedback && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <StatusBadge tone={submitFeedback.tone}>{submitFeedback.message}</StatusBadge>
+              {submitFeedback.sitemapsUrl && submitFeedback.needsFullAccess && (
+                <a className="rp-hint" href={submitFeedback.sitemapsUrl} target="_blank" rel="noopener noreferrer">
+                  Open Search Console › Sitemaps
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </SectionCard>
   </>;
 }
