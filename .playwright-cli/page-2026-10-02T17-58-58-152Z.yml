@@ -1,0 +1,90 @@
+- generic [ref=e1]:
+  - banner [ref=e2]:
+    - button "Exit" [ref=e3]
+    - strong [ref=e6]: Design studio
+    - button "Find anything (Ctrl+K)" [ref=e7]:
+      - text: Find
+      - generic [aria-hidden] [ref=e11]: Ctrl K
+    - combobox "Page to edit" [ref=e12]:
+      - option "Home" [selected]
+      - option "Catalog / Shop"
+      - option "Product"
+      - option "Collection"
+      - option "Cart"
+      - option "Custom Pages"
+      - option "404"
+      - option "Header / footer sections (global)"
+    - group "Preview size" [ref=e13]:
+      - button "desktop preview" [pressed] [ref=e14]
+      - button "tablet preview" [ref=e17]
+      - button "mobile preview" [ref=e20]
+    - button "Edit mode" [ref=e23]
+    - button "Undo (Ctrl+Z)" [disabled] [ref=e24]
+    - button "Redo (Ctrl+Shift+Z)" [disabled] [ref=e28]
+    - status [ref=e32]: Live
+    - generic [ref=e33]:
+      - generic [ref=e34]: Theme actions
+      - button "Theme actions" [ref=e36] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e37]: ⋯
+    - button "Save draft" [disabled] [ref=e38]
+    - button "Publish" [disabled] [ref=e39]
+  - generic [ref=e40]:
+    - navigation "Editor panels" [ref=e41]:
+      - generic "Design tools" [ref=e42]:
+        - button "Page layout" [pressed] [ref=e43]
+        - button "Theme settings" [ref=e44]
+        - button "Text & labels" [ref=e45]
+        - button "Navigation" [ref=e46]
+        - button "Pages" [ref=e47]
+      - generic [ref=e48]:
+        - strong [ref=e49]: Page layout
+        - generic [ref=e50]: Home · 2 sections
+        - generic [ref=e51]: Select content here or click it in the preview.
+      - generic [ref=e52]:
+        - generic [ref=e53]:
+          - generic [ref=e54]:
+            - text: Show a Home page
+            - switch "Show a Home page" [checked] [ref=e55]
+          - paragraph [ref=e56]: "On: your shop opens on these sections, with the catalog one click away. Turn off to open straight on the catalog."
+        - generic [ref=e57]:
+          - button "Copy" [disabled] [ref=e58]
+          - button "Paste" [disabled] [ref=e62]
+          - button "Save section" [disabled] [ref=e66]
+          - button "Auto-fit page for phones" [ref=e67]
+        - generic [ref=e70]:
+          - generic [ref=e71]:
+            - textbox "Search sections and blocks" [ref=e72]:
+              - /placeholder: Find a section or block…
+            - generic [ref=e73]:
+              - status [ref=e74]: 2 of 2 sections
+              - button "Expand all" [ref=e75]
+              - button "Collapse all" [ref=e76]
+          - paragraph [ref=e77]: Drag a handle to reorder. Select a section or expand it to edit individual blocks.
+          - button "Add section at position 1" [ref=e78]: Add section here
+          - generic [ref=e80]:
+            - generic [ref=e82]:
+              - button "Reorder FAQ" [ref=e83]
+              - button "Expand FAQ" [ref=e91]
+              - button "1. FAQ Poetry questions" [ref=e94]:
+                - strong [ref=e95]: 1. FAQ
+                - generic [ref=e96]: Poetry questions
+              - button "Hide section" [ref=e97] [cursor=pointer]
+              - group [ref=e101]:
+                - generic "Actions for FAQ" [ref=e102] [cursor=pointer]: ···
+            - button "Add section at position 2" [ref=e103]: Add section here
+          - generic [ref=e105]:
+            - generic [ref=e107]:
+              - button "Reorder Rich Text" [ref=e108]
+              - button "2. Rich Text Hidden · Publisher news" [ref=e116]:
+                - strong [ref=e117]: 2. Rich Text
+                - generic [ref=e118]: Hidden · Publisher news
+              - button "Show section" [ref=e119] [cursor=pointer]
+              - group [ref=e125]:
+                - generic "Actions for Rich Text" [ref=e126] [cursor=pointer]: ···
+            - button "Add section at position 3" [ref=e127]: Add section here
+          - status [ref=e129]
+    - main [ref=e130]:
+      - generic [ref=e131]:
+        - generic [ref=e132]: Home · desktop · Click anything in the preview to edit it
+        - status [ref=e133]: Loading preview…
+      - iframe [ref=e135]

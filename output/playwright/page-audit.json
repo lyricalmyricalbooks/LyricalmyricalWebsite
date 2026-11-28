@@ -1,0 +1,234 @@
+{
+  "pageAudit": [
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical",
+      "snapshot": "- generic: INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\n- banner:\n  - link \"Lyricalmyrical Books logo\":\n    - /url: /LyricalmyricalWebsiteTrial\n    - generic: Lyricalmyrical\n    - generic: Books\n  - button \"Search\":\n  - link \"Wishlist\":\n    - /url: /LyricalmyricalWebsiteTrial/wishlist\n  - generic: CURRENCY\n  - combobox \"Select currency\":\n    - option \"CAD\" [selected]\n    - option \"USD\"\n    - option \"EUR\"\n  - link \"Admin\":\n    - /url: /LyricalmyricalWebsiteTrial/admin\n  - button \"Open cart\":\n    - generic: CART\n  - navigation \"Main navigation\":\n    - button \"PUBLICATIONS\":\n      - text: PUBLICATIONS\n    - link \"history of Lyricalmyrical\":\n      - /url: /LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical\n    - link \"about\":\n      - /url: /LyricalmyricalWebsiteTrial/page/about\n    - link \"Project Submissions\":\n      - /url: /LyricalmyricalWebsiteTrial/page/submissions\n    - link \"Open Call - Collective Book\":\n      - /url: /LyricalmyricalWebsiteTrial/page/open-call\n    - link \"contact\":\n      - /url: /LyricalmyricalWebsiteTrial/page/contact\n- main:\n  - heading \"history of Lyricalmyrical\" [level=1]\n  - separator\n  - paragraph: fddddddddddd\n- contentinfo:\n  - paragraph: © 2026 Lyricalmyrical Books · All rights reserved"
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/about",
+      "snapshot": "- generic: INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\n- banner:\n  - link \"Lyricalmyrical Books logo\":\n    - /url: /LyricalmyricalWebsiteTrial\n    - generic: Lyricalmyrical\n    - generic: Books\n  - button \"Search\":\n  - link \"Wishlist\":\n    - /url: /LyricalmyricalWebsiteTrial/wishlist\n  - generic: CURRENCY\n  - combobox \"Select currency\":\n    - option \"CAD\" [selected]\n    - option \"USD\"\n    - option \"EUR\"\n  - link \"Admin\":\n    - /url: /LyricalmyricalWebsiteTrial/admin\n  - button \"Open cart\":\n    - generic: CART\n  - navigation \"Main navigation\":\n    - button \"PUBLICATIONS\":\n      - text: PUBLICATIONS\n    - link \"history of Lyricalmyrical\":\n      - /url: /LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical\n    - link \"about\":\n      - /url: /LyricalmyricalWebsiteTrial/page/about\n    - link \"Project Submissions\":\n      - /url: /LyricalmyricalWebsiteTrial/page/submissions\n    - link \"Open Call - Collective Book\":\n      - /url: /LyricalmyricalWebsiteTrial/page/open-call\n    - link \"contact\":\n      - /url: /LyricalmyricalWebsiteTrial/page/contact\n- main:\n  - heading \"about\" [level=1]\n  - separator\n  - paragraph: f\n- contentinfo:\n  - paragraph: © 2026 Lyricalmyrical Books · All rights reserved"
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/submissions",
+      "snapshot": "- generic: INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\n- banner:\n  - link \"Lyricalmyrical Books logo\":\n    - /url: /LyricalmyricalWebsiteTrial\n    - generic: Lyricalmyrical\n    - generic: Books\n  - button \"Search\":\n  - link \"Wishlist\":\n    - /url: /LyricalmyricalWebsiteTrial/wishlist\n  - generic: CURRENCY\n  - combobox \"Select currency\":\n    - option \"CAD\" [selected]\n    - option \"USD\"\n    - option \"EUR\"\n  - link \"Admin\":\n    - /url: /LyricalmyricalWebsiteTrial/admin\n  - button \"Open cart\":\n    - generic: CART\n  - navigation \"Main navigation\":\n    - button \"PUBLICATIONS\":\n      - text: PUBLICATIONS\n    - link \"history of Lyricalmyrical\":\n      - /url: /LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical\n    - link \"about\":\n      - /url: /LyricalmyricalWebsiteTrial/page/about\n    - link \"Project Submissions\":\n      - /url: /LyricalmyricalWebsiteTrial/page/submissions\n    - link \"Open Call - Collective Book\":\n      - /url: /LyricalmyricalWebsiteTrial/page/open-call\n    - link \"contact\":\n      - /url: /LyricalmyricalWebsiteTrial/page/contact\n- main:\n  - heading \"Project Submissions\" [level=1]\n  - separator\n  - paragraph: ssssssssss\n- contentinfo:\n  - paragraph: © 2026 Lyricalmyrical Books · All rights reserved"
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/open-call",
+      "snapshot": "- generic: INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\n- banner:\n  - link \"Lyricalmyrical Books logo\":\n    - /url: /LyricalmyricalWebsiteTrial\n    - generic: Lyricalmyrical\n    - generic: Books\n  - button \"Search\":\n  - link \"Wishlist\":\n    - /url: /LyricalmyricalWebsiteTrial/wishlist\n  - generic: CURRENCY\n  - combobox \"Select currency\":\n    - option \"CAD\" [selected]\n    - option \"USD\"\n    - option \"EUR\"\n  - link \"Admin\":\n    - /url: /LyricalmyricalWebsiteTrial/admin\n  - button \"Open cart\":\n    - generic: CART\n  - navigation \"Main navigation\":\n    - button \"PUBLICATIONS\":\n      - text: PUBLICATIONS\n    - link \"history of Lyricalmyrical\":\n      - /url: /LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical\n    - link \"about\":\n      - /url: /LyricalmyricalWebsiteTrial/page/about\n    - link \"Project Submissions\":\n      - /url: /LyricalmyricalWebsiteTrial/page/submissions\n    - link \"Open Call - Collective Book\":\n      - /url: /LyricalmyricalWebsiteTrial/page/open-call\n    - link \"contact\":\n      - /url: /LyricalmyricalWebsiteTrial/page/contact\n- main:\n  - heading \"Open Call - Collective Book\" [level=1]\n  - separator\n  - paragraph: sssssss\n- contentinfo:\n  - paragraph: © 2026 Lyricalmyrical Books · All rights reserved"
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/policy-shipping",
+      "snapshot": "- generic: INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\n- banner:\n  - link \"Lyricalmyrical Books logo\":\n    - /url: /LyricalmyricalWebsiteTrial\n    - generic: Lyricalmyrical\n    - generic: Books\n  - button \"Search\":\n  - link \"Wishlist\":\n    - /url: /LyricalmyricalWebsiteTrial/wishlist\n  - generic: CURRENCY\n  - combobox \"Select currency\":\n    - option \"CAD\" [selected]\n    - option \"USD\"\n    - option \"EUR\"\n  - link \"Admin\":\n    - /url: /LyricalmyricalWebsiteTrial/admin\n  - button \"Open cart\":\n    - generic: CART\n  - navigation \"Main navigation\":\n    - button \"PUBLICATIONS\":\n      - text: PUBLICATIONS\n    - link \"history of Lyricalmyrical\":\n      - /url: /LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical\n    - link \"about\":\n      - /url: /LyricalmyricalWebsiteTrial/page/about\n    - link \"Project Submissions\":\n      - /url: /LyricalmyricalWebsiteTrial/page/submissions\n    - link \"Open Call - Collective Book\":\n      - /url: /LyricalmyricalWebsiteTrial/page/open-call\n    - link \"contact\":\n      - /url: /LyricalmyricalWebsiteTrial/page/contact\n- main:\n  - heading \"Shipping Policy\" [level=1]\n  - separator\n  - paragraph: All orders are processed within 1–3 business days. Domestic shipping within Canada is estimated at 3–7 business days, and international shipping can take 7–21 business days depending on the destination. Shipping costs will be calculated at checkout.\n- contentinfo:\n  - paragraph: © 2026 Lyricalmyrical Books · All rights reserved"
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/policy-returns",
+      "snapshot": "- generic: INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\n- banner:\n  - link \"Lyricalmyrical Books logo\":\n    - /url: /LyricalmyricalWebsiteTrial\n    - generic: Lyricalmyrical\n    - generic: Books\n  - button \"Search\":\n  - link \"Wishlist\":\n    - /url: /LyricalmyricalWebsiteTrial/wishlist\n  - generic: CURRENCY\n  - combobox \"Select currency\":\n    - option \"CAD\" [selected]\n    - option \"USD\"\n    - option \"EUR\"\n  - link \"Admin\":\n    - /url: /LyricalmyricalWebsiteTrial/admin\n  - button \"Open cart\":\n    - generic: CART\n  - navigation \"Main navigation\":\n    - button \"PUBLICATIONS\":\n      - text: PUBLICATIONS\n    - link \"history of Lyricalmyrical\":\n      - /url: /LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical\n    - link \"about\":\n      - /url: /LyricalmyricalWebsiteTrial/page/about\n    - link \"Project Submissions\":\n      - /url: /LyricalmyricalWebsiteTrial/page/submissions\n    - link \"Open Call - Collective Book\":\n      - /url: /LyricalmyricalWebsiteTrial/page/open-call\n    - link \"contact\":\n      - /url: /LyricalmyricalWebsiteTrial/page/contact\n- main:\n  - heading \"Returns Policy\" [level=1]\n  - separator\n  - paragraph: We accept returns within 14 days of delivery. The item must be in its original, unused condition. Return shipping costs are the responsibility of the customer. To initiate a return, please contact us at lyricalmyricalbooks@gmail.com.\n- contentinfo:\n  - paragraph: © 2026 Lyricalmyrical Books · All rights reserved"
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/policy-privacy",
+      "snapshot": "- generic: INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\n- banner:\n  - link \"Lyricalmyrical Books logo\":\n    - /url: /LyricalmyricalWebsiteTrial\n    - generic: Lyricalmyrical\n    - generic: Books\n  - button \"Search\":\n  - link \"Wishlist\":\n    - /url: /LyricalmyricalWebsiteTrial/wishlist\n  - generic: CURRENCY\n  - combobox \"Select currency\":\n    - option \"CAD\" [selected]\n    - option \"USD\"\n    - option \"EUR\"\n  - link \"Admin\":\n    - /url: /LyricalmyricalWebsiteTrial/admin\n  - button \"Open cart\":\n    - generic: CART\n  - navigation \"Main navigation\":\n    - button \"PUBLICATIONS\":\n      - text: PUBLICATIONS\n    - link \"history of Lyricalmyrical\":\n      - /url: /LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical\n    - link \"about\":\n      - /url: /LyricalmyricalWebsiteTrial/page/about\n    - link \"Project Submissions\":\n      - /url: /LyricalmyricalWebsiteTrial/page/submissions\n    - link \"Open Call - Collective Book\":\n      - /url: /LyricalmyricalWebsiteTrial/page/open-call\n    - link \"contact\":\n      - /url: /LyricalmyricalWebsiteTrial/page/contact\n- main:\n  - heading \"Privacy Policy\" [level=1]\n  - separator\n  - paragraph: Lyricalmyrical Books respects your privacy. We collect personal information (name, email, shipping address, payment details) solely to process your orders and communicate updates about your purchases. Your details are secured through Firebase and payment gateways (Stripe/PayPal) and are never sold to third parties.\n- contentinfo:\n  - paragraph: © 2026 Lyricalmyrical Books · All rights reserved"
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/policy-terms",
+      "snapshot": "- generic: INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\n- banner:\n  - link \"Lyricalmyrical Books logo\":\n    - /url: /LyricalmyricalWebsiteTrial\n    - generic: Lyricalmyrical\n    - generic: Books\n  - button \"Search\":\n  - link \"Wishlist\":\n    - /url: /LyricalmyricalWebsiteTrial/wishlist\n  - generic: CURRENCY\n  - combobox \"Select currency\":\n    - option \"CAD\" [selected]\n    - option \"USD\"\n    - option \"EUR\"\n  - link \"Admin\":\n    - /url: /LyricalmyricalWebsiteTrial/admin\n  - button \"Open cart\":\n    - generic: CART\n  - navigation \"Main navigation\":\n    - button \"PUBLICATIONS\":\n      - text: PUBLICATIONS\n    - link \"history of Lyricalmyrical\":\n      - /url: /LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical\n    - link \"about\":\n      - /url: /LyricalmyricalWebsiteTrial/page/about\n    - link \"Project Submissions\":\n      - /url: /LyricalmyricalWebsiteTrial/page/submissions\n    - link \"Open Call - Collective Book\":\n      - /url: /LyricalmyricalWebsiteTrial/page/open-call\n    - link \"contact\":\n      - /url: /LyricalmyricalWebsiteTrial/page/contact\n- main:\n  - heading \"Terms of Service\" [level=1]\n  - separator\n  - paragraph: Welcome to Lyricalmyrical Books. By using our website, you agree to comply with and be bound by our terms of service. We sell independent art and photography publications. We reserve the right to modify prices and availability without notice. All intellectual property remains the property of their respective creators.\n- contentinfo:\n  - paragraph: © 2026 Lyricalmyrical Books · All rights reserved"
+    }
+  ],
+  "productAudit": [
+    {
+      "path": "/LyricalmyricalWebsiteTrial/books/altrove-copy",
+      "content": "BACK\nSHOP\n/\nALTROVE (COPY)\nPUBLICATION\nALTROVE (COPY)\nCA$ 40.00\nIN STOCK · 9 LEFT\nADD TO BAG\nDESCRIPTION\n\nffffffff\n\nSPECIFICATIONS\nREVIEWS\nFROM THE ARCHIVE\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nTEST\n\nCA$ 20.00\n\nALTROVE\n\nCA$ 40.00\n\nSSS (COPY) (COPY)\n\nCA$ 3.00",
+      "images": [
+        {
+          "alt": "Altrove (Copy) — view 1",
+          "loaded": false
+        },
+        {
+          "alt": "Altrove (Copy)",
+          "loaded": false
+        },
+        {
+          "alt": "test",
+          "loaded": false
+        },
+        {
+          "alt": "Altrove",
+          "loaded": false
+        },
+        {
+          "alt": "sss (Copy) (Copy)",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/books/altrove",
+      "content": "BACK\nSHOP\n/\nALTROVE (COPY)\nPUBLICATION\nALTROVE (COPY)\nCA$ 40.00\nIN STOCK · 9 LEFT\nADD TO BAG\nDESCRIPTION\n\nffffffff\n\nSPECIFICATIONS\nREVIEWS\nFROM THE ARCHIVE\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nTEST\n\nCA$ 20.00\n\nALTROVE\n\nCA$ 40.00\n\nSSS (COPY) (COPY)\n\nCA$ 3.00",
+      "images": [
+        {
+          "alt": "Altrove (Copy) — view 1",
+          "loaded": false
+        },
+        {
+          "alt": "Altrove (Copy)",
+          "loaded": false
+        },
+        {
+          "alt": "test",
+          "loaded": false
+        },
+        {
+          "alt": "Altrove",
+          "loaded": false
+        },
+        {
+          "alt": "sss (Copy) (Copy)",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/books/sss",
+      "content": "BACK\nSHOP\n/\nSSS (COPY) (COPY)\nPUBLICATION\nSSS (COPY) (COPY)\nCA$ 3.00\nIN STOCK\nADD TO BAG\nDESCRIPTION\n\nNo description available.\n\nSPECIFICATIONS\nREVIEWS\nFROM THE ARCHIVE\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nSSS (COPY)\n\nCA$ 3.00\n\nSSS\n\nCA$ 3.00",
+      "images": [
+        {
+          "alt": "sss (Copy) (Copy) — view 1",
+          "loaded": false
+        },
+        {
+          "alt": "sss (Copy) (Copy) — view 2",
+          "loaded": false
+        },
+        {
+          "alt": "sss (Copy) (Copy) — view 3",
+          "loaded": false
+        },
+        {
+          "alt": "Altrove (Copy)",
+          "loaded": false
+        },
+        {
+          "alt": "Altrove (Copy)",
+          "loaded": false
+        },
+        {
+          "alt": "sss (Copy)",
+          "loaded": false
+        },
+        {
+          "alt": "sss",
+          "loaded": false
+        }
+      ]
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/books/test",
+      "content": "BACK\nSHOP\n/\nTEST\nPUBLICATION\nTEST\n\nIan Willms\n\nCA$ 20.00\nIN STOCK\nADD TO BAG\nDESCRIPTION\n\ndggggggggg\n\nSPECIFICATIONS\nREVIEWS\nFROM THE ARCHIVE\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nALTROVE\n\nCA$ 40.00\n\nSSS (COPY) (COPY)\n\nCA$ 3.00",
+      "images": [
+        {
+          "alt": "test — view 1",
+          "loaded": false
+        },
+        {
+          "alt": "test — view 2",
+          "loaded": false
+        },
+        {
+          "alt": "Altrove (Copy)",
+          "loaded": false
+        },
+        {
+          "alt": "Altrove (Copy)",
+          "loaded": false
+        },
+        {
+          "alt": "Altrove",
+          "loaded": false
+        },
+        {
+          "alt": "sss (Copy) (Copy)",
+          "loaded": false
+        }
+      ]
+    }
+  ],
+  "mobileAudit": [
+    {
+      "path": "/LyricalmyricalWebsiteTrial/books/altrove-copy",
+      "scrollWidth": 382,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nBACK\nSHOP\n/\nALTROVE (COPY)\nPUBLICATION\nALTROVE (COPY)\nCA$ 40.00\nIN STOCK · 9 LEFT\nADD TO BAG\nDESCRIPTION\n\nffffffff\n\nSPECIFICATIONS\nREVIEWS\nFROM THE ARCHIVE\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nTEST\n\nCA$ 20.00\n\nALTROVE\n\nCA$ 40.00\n\nSSS (COPY) (COPY)\n\nCA$ 3.00\n\nLyricalmyrical Books\n\nLyricalmyrical Books is an independent publishing house based in Toronto with roots in Italy, specializing in publishing photography and art books.\n\nNAVIGATE\n\nShop\nTrack Order\nabout\nProject Submissions\nOpen Call - Collective Book\nhistory of Lyricalmyrical\ncontact\nInstagram\nContact\n\nLEGAL\n\nShipping Policy\n\nReturns Policy\n\nPrivacy",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/books/altrove",
+      "scrollWidth": 382,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nBACK\nSHOP\n/\nALTROVE (COPY)\nPUBLICATION\nALTROVE (COPY)\nCA$ 40.00\nIN STOCK · 9 LEFT\nADD TO BAG\nDESCRIPTION\n\nffffffff\n\nSPECIFICATIONS\nREVIEWS\nFROM THE ARCHIVE\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nTEST\n\nCA$ 20.00\n\nALTROVE\n\nCA$ 40.00\n\nSSS (COPY) (COPY)\n\nCA$ 3.00\n\nLyricalmyrical Books\n\nLyricalmyrical Books is an independent publishing house based in Toronto with roots in Italy, specializing in publishing photography and art books.\n\nNAVIGATE\n\nShop\nTrack Order\nabout\nProject Submissions\nOpen Call - Collective Book\nhistory of Lyricalmyrical\ncontact\nInstagram\nContact\n\nLEGAL\n\nShipping Policy\n\nReturns Policy\n\nPrivacy",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/books/sss",
+      "scrollWidth": 382,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nBACK\nSHOP\n/\nSSS (COPY) (COPY)\nPUBLICATION\nSSS (COPY) (COPY)\nCA$ 3.00\nIN STOCK\nADD TO BAG\nDESCRIPTION\n\nNo description available.\n\nSPECIFICATIONS\nREVIEWS\nFROM THE ARCHIVE\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nSSS (COPY)\n\nCA$ 3.00\n\nSSS\n\nCA$ 3.00\n\nLyricalmyrical Books\n\nLyricalmyrical Books is an independent publishing house based in Toronto with roots in Italy, specializing in publishing photography and art books.\n\nNAVIGATE\n\nShop\nTrack Order\nabout\nProject Submissions\nOpen Call - Collective Book\nhistory of Lyricalmyrical\ncontact\nInstagram\nContact\n\nLEGAL\n\nShipping Policy\n\nReturns Poli",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/books/test",
+      "scrollWidth": 382,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nBACK\nSHOP\n/\nTEST\nPUBLICATION\nTEST\n\nIan Willms\n\nCA$ 20.00\nIN STOCK\nADD TO BAG\nDESCRIPTION\n\ndggggggggg\n\nSPECIFICATIONS\nREVIEWS\nFROM THE ARCHIVE\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nALTROVE (COPY)\n\nCA$ 40.00\n\nALTROVE\n\nCA$ 40.00\n\nSSS (COPY) (COPY)\n\nCA$ 3.00\n\nLyricalmyrical Books\n\nLyricalmyrical Books is an independent publishing house based in Toronto with roots in Italy, specializing in publishing photography and art books.\n\nNAVIGATE\n\nShop\nTrack Order\nabout\nProject Submissions\nOpen Call - Collective Book\nhistory of Lyricalmyrical\ncontact\nInstagram\nContact\n\nLEGAL\n\nShipping Policy\n\nReturns Policy\n\nPrivacy Pol",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/history-of-lyricalmyrical",
+      "scrollWidth": 390,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nHISTORY OF LYRICALMYRICAL\n\nfddddddddddd\n\n© 2026 Lyricalmyrical Books · All rights reserved",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/about",
+      "scrollWidth": 390,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nABOUT\n\nf\n\n© 2026 Lyricalmyrical Books · All rights reserved",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/submissions",
+      "scrollWidth": 390,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nPROJECT SUBMISSIONS\n\nssssssssss\n\n© 2026 Lyricalmyrical Books · All rights reserved",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/open-call",
+      "scrollWidth": 390,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nOPEN CALL - COLLECTIVE BOOK\n\nsssssss\n\n© 2026 Lyricalmyrical Books · All rights reserved",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/contact",
+      "scrollWidth": 382,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nGET IN TOUCH\n\nSend us a message and we'll reply soon.\n\nSEND MESSAGE\n\n© 2026 Lyricalmyrical Books · All rights reserved",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/policy-shipping",
+      "scrollWidth": 390,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nSHIPPING POLICY\n\nAll orders are processed within 1–3 business days. Domestic shipping within Canada is estimated at 3–7 business days, and international shipping can take 7–21 business days depending on the destination. Shipping costs will be calculated at checkout.\n\n© 2026 Lyricalmyrical Books · All rights reserved",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/policy-returns",
+      "scrollWidth": 390,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nRETURNS POLICY\n\nWe accept returns within 14 days of delivery. The item must be in its original, unused condition. Return shipping costs are the responsibility of the customer. To initiate a return, please contact us at lyricalmyricalbooks@gmail.com.\n\n© 2026 Lyricalmyrical Books · All rights reserved",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/policy-privacy",
+      "scrollWidth": 390,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nPRIVACY POLICY\n\nLyricalmyrical Books respects your privacy. We collect personal information (name, email, shipping address, payment details) solely to process your orders and communicate updates about your purchases. Your details are secured through Firebase and payment gateways (Stripe/PayPal) and are never sold to third parties.\n\n© 2026 Lyricalmyri",
+      "viewport": 390
+    },
+    {
+      "path": "/LyricalmyricalWebsiteTrial/page/policy-terms",
+      "scrollWidth": 390,
+      "text": "INDEPENDENT PUBLISHING HOUSE SPECIALIZING IN CONTEMPORARY PHOTOGRAPHY\nLyricalmyrical\nBooks\nCART\n2\nTERMS OF SERVICE\n\nWelcome to Lyricalmyrical Books. By using our website, you agree to comply with and be bound by our terms of service. We sell independent art and photography publications. We reserve the right to modify prices and availability without notice. All intellectual property remains the property of their respective creators.\n\n© 2026 Lyrica",
+      "viewport": 390
+    }
+  ]
+}

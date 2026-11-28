@@ -1,0 +1,82 @@
+- generic [ref=f13e1]:
+  - banner [ref=f13e2]:
+    - button "Exit" [ref=f13e3]
+    - button "Find anything (Ctrl+K)" [ref=f13e6]:
+      - text: Find
+      - generic [aria-hidden] [ref=f13e10]: Ctrl K
+    - combobox "Page to edit" [ref=f13e11]:
+      - option "Home" [selected]
+      - option "Catalog / Shop"
+      - option "Product"
+      - option "Collection"
+      - option "Cart"
+      - option "Custom Pages"
+      - option "404"
+      - option "Wishlist"
+      - option "Customer account"
+      - option "Order tracking"
+      - option "Header / footer sections (global)"
+    - group "Preview size" [ref=f13e12]:
+      - button "desktop preview" [pressed] [ref=f13e13]
+      - button "tablet preview" [ref=f13e16]
+      - button "mobile preview" [ref=f13e19]
+    - button "Edit mode" [ref=f13e22]
+    - button "Undo (Ctrl+Z)" [disabled] [ref=f13e23]
+    - button "Redo (Ctrl+Shift+Z)" [disabled] [ref=f13e27]
+    - status [ref=f13e31]: Live
+    - generic [ref=f13e32]:
+      - generic [ref=f13e33]: Theme actions
+      - button "Theme actions" [ref=f13e35] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f13e36]: ⋯
+    - button "Save draft" [disabled] [ref=f13e37]
+    - button "Publish" [disabled] [ref=f13e38]
+  - generic [ref=f13e39]:
+    - navigation "Editor panels" [ref=f13e40]:
+      - generic "Design tools" [ref=f13e41]:
+        - button "Page layout" [pressed] [ref=f13e42]
+        - button "Shared layout" [ref=f13e43]
+        - button "Theme settings" [ref=f13e44]
+        - button "Text & labels" [ref=f13e45]
+        - button "Navigation" [ref=f13e46]
+        - button "Pages" [ref=f13e47]
+      - generic [ref=f13e48]:
+        - strong [ref=f13e49]: Page layout
+        - generic [ref=f13e50]: Home · 1 sections
+        - generic [ref=f13e51]: Select content here or click it in the preview.
+      - generic [ref=f13e52]:
+        - generic [ref=f13e53]:
+          - generic [ref=f13e54]:
+            - text: Show a Home page
+            - switch "Show a Home page" [checked] [ref=f13e55]
+          - paragraph [ref=f13e56]: "On: your shop opens on these sections, with the catalog one click away. Turn off to open straight on the catalog."
+        - generic [ref=f13e57]:
+          - button "Copy" [disabled] [ref=f13e58]
+          - button "Paste" [disabled] [ref=f13e62]
+          - button "Save section" [disabled] [ref=f13e66]
+          - button "Auto-fit page for phones" [ref=f13e67]
+        - generic [ref=f13e70]:
+          - generic [ref=f13e71]:
+            - textbox "Search sections and blocks" [ref=f13e72]:
+              - /placeholder: Find a section or block…
+            - generic [ref=f13e73]:
+              - status [ref=f13e74]: 1 of 1 sections
+              - button "Expand all" [ref=f13e75]
+              - button "Collapse all" [ref=f13e76]
+          - paragraph [ref=f13e77]: Drag a handle to reorder. Select a section or expand it to edit individual blocks.
+          - button "Add section at position 1" [ref=f13e78]: Add section here
+          - generic [ref=f13e80]:
+            - generic [ref=f13e82]:
+              - button "Reorder Rich Text" [ref=f13e83]
+              - button "1. Rich Text Section" [ref=f13e91]:
+                - strong [ref=f13e92]: 1. Rich Text
+                - generic [ref=f13e93]: Section
+              - button "Hide section" [ref=f13e94] [cursor=pointer]
+              - group [ref=f13e98]:
+                - generic "Actions for Rich Text" [ref=f13e99] [cursor=pointer]: ···
+            - button "Add section at position 2" [ref=f13e100]: Add section here
+          - status [ref=f13e102]
+    - main [ref=f13e103]:
+      - generic [ref=f13e104]:
+        - generic [ref=f13e105]: Home · desktop · Double-click text to type · click other elements for settings
+        - status [ref=f13e106]: Loading preview…
+      - iframe [ref=f13e108]

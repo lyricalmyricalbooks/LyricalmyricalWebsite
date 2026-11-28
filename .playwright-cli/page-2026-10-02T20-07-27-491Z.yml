@@ -1,0 +1,40 @@
+- generic [ref=f118e1]:
+  - banner [ref=f118e2]:
+    - button "Exit" [ref=f118e3]
+    - button "Find anything (Ctrl+K)" [ref=f118e6]:
+      - text: Find
+      - generic [aria-hidden] [ref=f118e10]: Ctrl K
+    - combobox "Page to edit" [ref=f118e11]:
+      - option "Home" [selected]
+      - option "Catalog / Shop"
+      - option "Product"
+      - option "Collection"
+      - option "Cart"
+      - option "Custom Pages"
+      - option "404"
+      - option "Header / footer sections (global)"
+    - group "Preview size" [ref=f118e12]:
+      - button "desktop preview" [pressed] [ref=f118e13]
+      - button "tablet preview" [ref=f118e16]
+      - button "mobile preview" [ref=f118e19]
+    - button "Edit mode" [ref=f118e22]
+    - button "Undo (Ctrl+Z)" [disabled] [ref=f118e23]
+    - button "Redo (Ctrl+Shift+Z)" [disabled] [ref=f118e27]
+    - status [ref=f118e31]: Live
+    - button "Theme actions" [ref=f118e34] [cursor=pointer]:
+      - generic [aria-hidden] [ref=f118e35]: ⋯
+    - button "Save draft" [disabled] [ref=f118e36]
+    - button "Publish" [disabled] [ref=f118e37]
+  - tablist "Studio workspace" [ref=f118e38]:
+    - tab "outline" [ref=f118e39]
+    - tab "preview" [selected] [ref=f118e40]
+    - tab "settings" [ref=f118e41]
+  - status [ref=f118e42]:
+    - generic [ref=f118e43]: Local edits from 10/2/2026, 2:02:36 PM. The server draft has changed; recovering will load your local version as unsaved edits.
+    - button "Recover local changes" [ref=f118e44] [cursor=pointer]
+    - button "Discard local recovery" [ref=f118e45] [cursor=pointer]
+  - main [ref=f118e47]:
+    - generic [ref=f118e48]:
+      - generic [ref=f118e49]: Home · desktop · Double-click text to type · click other elements for settings
+      - status [ref=f118e50]: Loading preview…
+    - iframe [ref=f118e52]
