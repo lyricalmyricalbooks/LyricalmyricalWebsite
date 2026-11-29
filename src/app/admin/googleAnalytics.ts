@@ -89,6 +89,20 @@ export interface SearchConsoleAnswer {
   results?: import("./googleIndex").Inspection[]; sitemapsUrl?: string;
 }
 
+export interface SearchConsoleSubmitAnswer {
+  connected: boolean;
+  code?: string;
+  error?: string;
+  serviceAccount?: string;
+  enableApiUrl?: string;
+  sites?: Array<{ siteUrl: string; permissionLevel: string }>;
+  site?: string;
+  googleSitemap?: { ok: boolean; sitemapUrl: string; needsFullAccess?: boolean; error?: string };
+  indexNow?: { ok: boolean; skipped?: boolean; count?: number; error?: string };
+  sitemapsUrl?: string;
+  inspectUrl?: string;
+}
+
 async function call(payload: Record<string, unknown>): Promise<any> {
   const idToken = await auth.currentUser?.getIdToken();
   if (!idToken) throw new Error("Sign in again as the shop administrator.");
@@ -149,6 +163,9 @@ export const googleAnalyticsApi = {
   searchConsoleReport: (range: Ga4Range): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "report", range }),
   /** Books › Google indexing: is each page in Google's index? (up to 30 addresses on the shop's own domain) */
   searchConsoleInspect: (urls: string[]): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "inspect", urls }),
+  /** Re-submit the sitemap in Search Console and ping IndexNow for updated page URLs. */
+  searchConsoleSubmit: (urls?: string[]): Promise<SearchConsoleSubmitAnswer> =>
+    call({ action: "searchConsole", op: "submit", ...(urls?.length ? { urls } : {}) }),
   /** The Search Console property to read ("sc-domain:…" or "https://…/"), in admin-only adminSecrets/googleAnalytics. */
   saveSearchConsoleSite: async (site: string) => {
     await setDoc(doc(db, "adminSecrets", "googleAnalytics"), { searchConsoleSite: String(site || "").trim(), updatedAt: serverTimestamp() }, { merge: true });

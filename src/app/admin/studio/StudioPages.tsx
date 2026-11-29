@@ -11,6 +11,8 @@ import { uploadErrorMessage } from "./mediaUpload";
 import type { Page } from "../../features/site/types";
 import { reconcileSavedPage } from "./studioWorkflow";
 import { askAi } from "../aiWriter";
+import { googleAnalyticsApi } from "../googleAnalytics";
+import { searchConsoleInspectUrl, summarizeSubmitAnswer } from "../googleIndex";
 import { PAGE_STARTERS, pageFromStarter, type PageStarter } from "./pageStarters";
 
 // Where a page's link appears on the shop. "Header and footer" is the old "Include in the storefront header"
@@ -73,6 +75,8 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const locked = useRef(false);
   const [error, setError] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [submitFeedback, setSubmitFeedback] = useState<ReturnType<typeof summarizeSubmitAnswer> | null>(null);
   // New page › the starter gallery (Block library 3.0).
   const [starters, setStarters] = useState(false);
   const dirty = !!editing && JSON.stringify(editing) !== original;
@@ -82,7 +86,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
 
   // Bumped each time a page opens, so a slow AI draft never lands on a different page.
   const openCount = useRef(0);
-  const open = (p: Partial<Page>, fresh: boolean) => { openCount.current += 1; setEditing(p); setOriginal(JSON.stringify(p)); setIsNew(fresh); setSlugEdited(!fresh); setError(""); if (!fresh && p.slug) onShow?.(p.slug); };
+  const open = (p: Partial<Page>, fresh: boolean) => { openCount.current += 1; setEditing(p); setOriginal(JSON.stringify(p)); setIsNew(fresh); setSlugEdited(!fresh); setError(""); setSubmitFeedback(null); if (!fresh && p.slug) onShow?.(p.slug); };
   const openStarter = (starter: PageStarter) => {
     setStarters(false);
     open(pageFromStarter(starter, pages), true);
@@ -333,6 +337,54 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
               <li key={h.text}>{h.level === "good" ? "✓ " : "⚠ "}{h.text}</li>
             ))}
           </ul>
+          {editing.slug && editing.status === "published" && editing.seoNoindex !== true && (
+            <div className="space-y-1.5 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="rp-btn rp-btn-secondary rp-btn-sm"
+                  disabled={saving || submitBusy}
+                  onClick={async () => {
+                    const url = publicUrl(editing.slug);
+                    const opened = openCount.current;
+                    setSubmitBusy(true);
+                    try {
+                      const res = await googleAnalyticsApi.searchConsoleSubmit([url]);
+                      if (opened !== openCount.current) return;
+                      const summary = summarizeSubmitAnswer(res);
+                      setSubmitFeedback(summary);
+                      say(summary.ok && !summary.needsFullAccess ? "ok" : "err", summary.message);
+                    } catch (err: any) {
+                      if (opened !== openCount.current) return;
+                      const msg = friendlyError(err, "submit this page for indexing");
+                      setSubmitFeedback({ ok: false, tone: "warning", message: msg, needsFullAccess: false });
+                      say("err", msg);
+                    } finally {
+                      setSubmitBusy(false);
+                    }
+                  }}
+                >
+                  {submitBusy ? "Submitting…" : "Submit to search engines"}
+                </button>
+                <a
+                  className="rp-btn rp-btn-ghost rp-btn-sm"
+                  href={submitFeedback?.inspectUrl || searchConsoleInspectUrl(publicUrl(editing.slug))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink size={12} aria-hidden /> Request indexing in Google
+                </a>
+              </div>
+              {submitFeedback && (
+                <p className={`text-[11px] ${submitFeedback.tone === "success" ? "text-emerald-700" : "text-amber-800"}`}>
+                  {submitFeedback.message}
+                  {submitFeedback.sitemapsUrl && submitFeedback.needsFullAccess && (
+                    <> · <a className="underline" href={submitFeedback.sitemapsUrl} target="_blank" rel="noopener noreferrer">Open Search Console › Sitemaps</a></>
+                  )}
+                </p>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 sticky bottom-0 z-10 bg-white pb-2">
           <button className={btnPrimary} onClick={save} disabled={saving || uploading || (!dirty && !isNew)}>{saving ? "Saving…" : uploading ? "Uploading pictures…" : isNew ? "Create page" : "Save page"}</button>
