@@ -1070,8 +1070,9 @@ content from responsive layout overrides. Existing draft/publish persistence is 
       design show **Changed from default** + **Reset to default**, and **What I've changed** lists them all.
       Text & labels uses the same home (`TEXT_HEADINGS`, `TEXT_BLURBS`, "Text I've changed"). Page layout shows
       **Add section**, **Auto-fit page for phones** and a **Section tools** menu (copy / paste / save for reuse);
-      saved sections are picked from Add section › **Your saved sections**. A dismissible **How Studio works** card
-      (Theme actions › Show Studio tips) orients first-time use. `settingsMap.test.ts` fails if any Style category,
+      saved sections are picked from Add section › **Your saved sections**. A three-line **How Studio works** card
+      opens from Theme actions › Show Studio tips (since 30 November 2026 it no longer shows on a first visit; Page
+      layout keeps a one-line click tip). `settingsMap.test.ts` fails if any Style category,
       text group or field stops being reachable — place new STYLE_GROUPS / COPY_SCHEMA groups under a heading.
 
 ### D. Theme management

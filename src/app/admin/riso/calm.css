@@ -272,11 +272,11 @@
 :is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="info"] { background: rgba(27, 63, 224, 0.1); color: #1b3fe0; }
 :is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="neutral"] { background: rgba(16, 15, 13, 0.07); color: #3e3a34; }
 :is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="primary"] { background: rgba(232, 64, 42, 0.13); color: #8f1d13; }
-.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog) .rp-badge[data-tone="success"] { background: rgba(18, 160, 106, 0.22); color: #8fe0bb; }
-.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog) .rp-badge[data-tone="warning"] { background: rgba(255, 201, 60, 0.2); color: #f6d27a; }
-.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog) .rp-badge:is([data-tone="danger"], [data-tone="primary"]) { background: rgba(232, 64, 42, 0.22); color: #ffa597; }
-.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog) .rp-badge[data-tone="info"] { background: rgba(120, 146, 255, 0.2); color: #b3c2ff; }
-.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog) .rp-badge[data-tone="neutral"] { background: rgba(245, 244, 238, 0.1); color: #e2dccd; }
+.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog, .studio-sidebar, .studio-inspector) .rp-badge[data-tone="success"] { background: rgba(18, 160, 106, 0.22); color: #8fe0bb; }
+.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog, .studio-sidebar, .studio-inspector) .rp-badge[data-tone="warning"] { background: rgba(255, 201, 60, 0.2); color: #f6d27a; }
+.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog, .studio-sidebar, .studio-inspector) .rp-badge:is([data-tone="danger"], [data-tone="primary"]) { background: rgba(232, 64, 42, 0.22); color: #ffa597; }
+.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog, .studio-sidebar, .studio-inspector) .rp-badge[data-tone="info"] { background: rgba(120, 146, 255, 0.2); color: #b3c2ff; }
+.rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog, .studio-sidebar, .studio-inspector) .rp-badge[data-tone="neutral"] { background: rgba(245, 244, 238, 0.1); color: #e2dccd; }
 
 /* Tables: a warm header row in mono, quiet dividers */
 :is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-table-wrap { border: 0; border-radius: 0; box-shadow: none; }
