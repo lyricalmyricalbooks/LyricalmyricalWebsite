@@ -17,9 +17,10 @@ Step 2 of the plan https://claude.ai/artifact/JVjSmSMa5FJ3iR47Z1rLmt.
 ## Verification
 - [x] typecheck, lint
 - [x] Fixture screenshots 1440 / 1280 / 1100 / 390 (docs/screenshots/studio-inspector/)
-- [ ] vitest, studio e2e (4 shards)
-- [ ] fresh-context review
+- [x] studio e2e: 86 checks in 4 shards; 5 failed under load, 2 were a real ambiguity (two "All pages" buttons, test now scoped to the page list), all 5 pass alone
+- [ ] vitest (CI)
+- [x] fresh-context review: 3 findings fixed (rail re-click while a section is selected, history Back on phones and stale Back label, remembered fold reopening on load) plus a new e2e check
 - [ ] CI green, merge
 
 ## Review
-(filled in before merge)
+The left panel is structure only; every setting lands in one inspector. No control was removed or moved between categories, so the control audit baseline is unchanged. Step 3 (essentials first) builds on `ScopeChips` and the inspector head.

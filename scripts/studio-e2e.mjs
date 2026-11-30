@@ -1517,7 +1517,7 @@ await check("a custom page's search listing fills in from the page", desktop, as
   await expectText(page, "with the shop name");
   if (await page.getByLabel("Description on Google").inputValue() !== "We publish books.") throw new Error("description wasn't filled from the page text");
   if ((await calls(page)).some(c => c.method === "updatePage")) throw new Error("auto-fill saved before Save page");
-  await page.getByRole("button", { name: "All pages" }).click();
+  await page.locator(".studio-sidebar").getByRole("button", { name: "All pages" }).click();
   await page.getByRole("button", { name: "Discard changes" }).click();
   // Find anything › "Fill in missing search listings" runs the same fill.
   await page.keyboard.press(`${mod}+k`);
@@ -1540,7 +1540,7 @@ await check("a page can be hidden from search engines and says so in the page li
   const about = (await calls(page)).find(c => c.method === "updatePage" && c.args[0] === "p1")?.args[1];
   if (about?.seoNoindex !== true) throw new Error(`saved ${JSON.stringify(about)}`);
   if (process.env.STUDIO_SHOTS) await page.screenshot({ path: `${process.env.STUDIO_SHOTS}/page-hidden-from-search.png` });
-  await page.getByRole("button", { name: "All pages" }).click();
+  await page.locator(".studio-sidebar").getByRole("button", { name: "All pages" }).click();
   await expectText(page, "Hidden from search");
 });
 
