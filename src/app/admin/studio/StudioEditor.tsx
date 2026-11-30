@@ -557,7 +557,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // A part's settings opened from its own inspector ("Open in Theme settings"): the inspector's Back returns to it.
   const [inspectorReturn, setInspectorReturn] = useState<ElementRef | null>(null);
   // Something opened to edit while the inspector is folded away: unfold it, so the click isn't lost.
+  // Not on first load: a fold remembered from last time stays folded.
+  const unfoldReady = useRef(false);
   useEffect(() => {
+    if (!unfoldReady.current) { unfoldReady.current = true; return; }
     const opened = selectedId || selectedElement || styleFocus || leftTab === "style" || leftTab === "text";
     if (opened && rightPanelRef.current?.isCollapsed()) rightPanelRef.current.expand();
   }, [selectedId, selectedElement, styleFocus, leftTab, styleCategory, textCategory]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1552,7 +1555,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const selectRail = (id: LeftTab) => {
     const settingsTab = id === "style" || id === "text";
     // Clicking the tab already open keeps the selection; on Theme settings it still leaves an element's focus card.
-    if (id === leftTab) { setStyleFocus(null); setMobilePanel(settingsTab ? "settings" : "outline"); return; }
+    if (id === leftTab) {
+      setStyleFocus(null);
+      // From Theme settings the page list stays on the left, so a section or part may have been picked since:
+      // clicking the tab again brings its settings back.
+      if (settingsTab && (selectedId || selectedElement)) toSettings(id);
+      else setMobilePanel(settingsTab ? "settings" : "outline");
+      return;
+    }
     restoreScrollFor.current = id;
     setStyleFocus(null);
     // Theme settings and Text & labels open in the inspector, beside the page list.
@@ -2041,7 +2051,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setSelectedId(p.selectedId); setBlockId(p.blockId);
     setSelectedElement(p.element);
     postPreview({ type: "SELECT_NODE", key: p.element ? p.element.key : null });
-    setMobilePanel(p.selectedId || p.element ? "settings" : "outline");
+    // Theme settings and Text & labels live in the inspector, so on phones they show under Edit.
+    setMobilePanel(p.selectedId || p.element || p.leftTab === "style" || p.leftTab === "text" ? "settings" : "outline");
+    setInspectorReturn(null);
     if (p.selectedId) setTimeout(() => highlight(p.selectedId, true, p.blockId), 350);
   };
   const goBackPlace = () => {

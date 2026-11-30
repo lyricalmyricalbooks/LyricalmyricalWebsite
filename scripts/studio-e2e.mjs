@@ -277,6 +277,20 @@ await check("Back closes a page part opened by clicking the preview", desktop, a
   if ((await crumbs()) !== "Page layout › Home") throw new Error(`Back left the path at: ${await crumbs()}`);
 });
 
+await check("every setting opens on the right: Theme settings beside the page list, and its rail tab brings it back", desktop, async page => {
+  await page.getByRole("button", { name: "Theme settings", exact: true }).first().click();
+  await page.locator(".studio-inspector").getByRole("heading", { name: "Whole site" }).waitFor({ timeout: 5000 });
+  // The page list stays on the left, so a section can be picked while Theme settings is open…
+  await page.locator(".studio-sidebar").getByRole("button", { name: "Add section" }).first().click();
+  await page.getByRole("button", { name: /^Newsletter/ }).first().click();
+  await page.getByRole("button", { name: "Close settings" }).waitFor({ timeout: 5000 });
+  // …and clicking Theme settings again shows the settings, not the section.
+  await page.getByRole("button", { name: "Theme settings", exact: true }).first().click();
+  await page.locator(".studio-inspector").getByRole("heading", { name: "Whole site" }).waitFor({ timeout: 5000 });
+  await page.locator("[data-studio-whole-site=colors]").click();
+  await page.locator('.studio-inspector [data-studio-panel="style:colors"]').waitFor({ timeout: 5000 });
+});
+
 await check("Theme settings lists the shop top to bottom, and the Where-is-it map jumps to a part", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Theme settings", exact: true }).first().click();
