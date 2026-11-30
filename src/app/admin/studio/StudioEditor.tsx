@@ -1423,6 +1423,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     else postPreview({ type: "SCAN_STRUCTURE" });
   };
   useEffect(() => () => { if (pendingShow.current) window.clearTimeout(pendingShow.current.timer); }, []);
+  // A rail click while "Show on the page" still waits for the part: the owner has moved on, so a late find
+  // mustn't pull them back to that part.
+  const cancelPendingShow = () => { if (!pendingShow.current) return; window.clearTimeout(pendingShow.current.timer); pendingShow.current = null; };
   useEffect(() => {
     const want = pendingShow.current; if (!want || !structure) return;
     const all = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...all(i.children)]);
@@ -1638,6 +1641,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // `forPanel`: a command that names the panel's section itself (Find › current selection), not a keyboard shortcut.
   // Clicking the tab you are already on keeps what you selected; changing tabs clears it and remembers each tab's scroll.
   const selectRail = (id: LeftTab) => {
+    cancelPendingShow();
     const settingsTab = id === "style" || id === "text";
     // Clicking the tab already open keeps the selection; on Theme settings it still leaves an element's focus card.
     if (id === leftTab) {
