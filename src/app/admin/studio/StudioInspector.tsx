@@ -96,12 +96,12 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
   return <aside ref={ref} className="studio-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-label="Content settings" tabIndex={-1}>
     {promptNode}
     <header className="studio-inspector-head">
-      <div><small>{block ? `${meta?.label || "Section"} / Block` : "SECTION"}</small><h2>{title}</h2></div>
+      <div><h2>{title}</h2><p className="studio-inspector-sub">{block ? `Block in ${meta?.label || "a section"}` : "Section on this page"}</p></div>
       <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>
     </header>
     <div className="studio-edit-context" role="status">
       <strong>{device === "mobile" ? "Phone" : device === "tablet" ? "Tablet" : "Desktop"} preview</strong>
-      <span>Words and pictures are the same on every screen. Layout changes here apply to this screen size only.</span>
+      <span>Layout changes apply to this size only.</span>
     </div>
     <div className="studio-inspector-actions">
       {block && <IconButton label="Back to section" onClick={() => onSelectBlock(null)}><ArrowLeft size={15} /></IconButton>}

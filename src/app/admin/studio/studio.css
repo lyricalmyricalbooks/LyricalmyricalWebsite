@@ -867,3 +867,39 @@
 .studio-editor .studio-btn-danger { border-color: var(--rp-danger, #c4321f); color: var(--rp-danger, #c4321f); }
 /* 1024–1099px: the tighter bar spacing from the base rules, so the one-row bar still fits */
 @media (max-width: 1099px) { .studio-editor.rp-calm .studio-topbar { padding: 8px; gap: 5px; } .studio-editor.rp-calm .studio-topbar .studio-picker-trigger { min-width: 150px; } }
+
+/* ── One inspector on the right (concept A, 30 November 2026) ──────────────────────────────────────────────────────
+   Every setting opens in the inspector: a part's or section's own, Theme settings (Whole site when nothing is
+   selected) and Text & labels. The left panel is the page's structure only. Scope sits in chips under the tabs. */
+.studio-scope-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--c-hair, var(--rp-divider)); }
+.studio-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px; border: 1px solid var(--c-border, var(--rp-border)); border-radius: 999px; background: transparent; color: var(--c-muted, var(--rp-text-subtle)); font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.studio-chip:hover:not(:disabled) { color: var(--c-ink, var(--rp-text)); border-color: var(--c-ink, var(--rp-text)); }
+.studio-chip[aria-pressed="true"] { background: var(--c-ink, var(--rp-text)); border-color: var(--c-ink, var(--rp-text)); color: var(--c-card, #fff); }
+.studio-chip:disabled { opacity: .45; cursor: not-allowed; }
+.studio-chip:focus-visible { outline: 2px solid var(--c-accent, #e8402a); outline-offset: 2px; }
+.studio-chip-device { margin-left: auto; }
+
+.studio-settings-inspector { min-height: 0; }
+.studio-settings-head { display: block; padding: 16px 16px 12px; }
+.studio-settings-head h2 { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
+.studio-settings-head p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--c-muted, var(--rp-text-subtle)); }
+.studio-settings-head .studio-back { min-height: 28px; margin: -4px 0 4px; color: var(--c-muted, var(--rp-text-subtle)); font-weight: 600; }
+.studio-settings-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.studio-settings-inspector .studio-settings-search { padding: 12px 16px 4px; border: 0; }
+
+.studio-whole-site { list-style: none; margin: 0; padding: 8px; border-bottom: 1px solid var(--c-hair, var(--rp-divider)); }
+.studio-whole-site button { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 10px; border-radius: 8px; text-align: left; font-size: 13px; color: var(--c-ink, var(--rp-text)); }
+.studio-whole-site button:hover, .studio-whole-site button:focus-visible { background: var(--c-hover, var(--rp-surface-sunken)); }
+.studio-whole-site strong { font-weight: 600; }
+.studio-whole-site span { font-size: 11px; color: var(--c-faint, var(--rp-text-subtle)); font-variant-numeric: tabular-nums; }
+.studio-whole-site svg { color: var(--c-faint, var(--rp-text-subtle)); }
+
+/* The fold buttons sit at both ends of the preview's status line. */
+.studio-canvas-status .studio-fold { flex: none; }
+.studio-canvas-status .studio-canvas-where { margin-right: auto; }
+/* Side by side, the page list is already on the left: the inspector's own "Back to Page layout" is for phones. */
+@media (min-width: 768px) { .studio-element-inspector > .studio-structure-switch { display: none; } }
+/* Inspector heads: the name first, then one quiet line saying what it is. */
+.studio-editor.rp-calm .studio-inspector-head { align-items: flex-start; padding: 16px 16px 12px; }
+.studio-editor.rp-calm .studio-inspector-head h2 { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
+.studio-inspector-sub { margin: 3px 0 0; font-size: 12px; line-height: 1.45; color: var(--c-muted, var(--rp-text-subtle)); }

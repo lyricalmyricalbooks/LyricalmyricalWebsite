@@ -1069,7 +1069,7 @@ content from responsive layout overrides. Existing draft/publish persistence is 
       Find anything opens the sub-section holding the field (`fieldFocus`). Fields that differ from the default
       design show **Changed from default** + **Reset to default**, and **What I've changed** lists them all.
       Text & labels uses the same home (`TEXT_HEADINGS`, `TEXT_BLURBS`, "Text I've changed"). Page layout shows
-      **Add section**, **Auto-fit page for phones** and a **Section tools** menu (copy / paste / save for reuse);
+      **Add section**, **Fit for phones** and a **Section tools** menu (copy / paste / save for reuse);
       saved sections are picked from Add section › **Your saved sections**. A three-line **How Studio works** card
       opens from Theme actions › Show Studio tips (since 30 November 2026 it no longer shows on a first visit; Page
       layout keeps a one-line click tip). `settingsMap.test.ts` fails if any Style category,
@@ -1136,7 +1136,7 @@ content from responsive layout overrides. Existing draft/publish persistence is 
       a smaller large heading (`mobileHeadingSize`, rendered as a phone-only `h1,h2` rule in `sectionRender.tsx`),
       fewer grid columns, and — for **Flexible composition** — stacked tablet (two-up) and phone (one per row)
       block placement in reading order. Own values are kept unless **Redo all phone values** is used; **Reset
-      phone layout** removes them. Entry points: Sections tab › **Auto-fit page for phones** (whole page),
+      phone layout** removes them. Entry points: Sections tab › **Fit for phones** (whole page),
       section › **Layout & style** › **Phone & tablet layout** (one section), and Find anything › "Auto-fit this
       page for phones". Fixed along the way: tablet/phone grid rules in `compositionBreakpointCss` are now
       `!important` — the desktop placement is an inline style, so previously per-device grid overrides never won.

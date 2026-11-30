@@ -6,6 +6,7 @@ import { ELEMENT_TABS, visibleTabs, type ElementRef, type ElementTabId, type Ele
 import { TARGET_LABELS } from "./targetLabels";
 import { STYLE_GROUPS } from "./styleSchema";
 import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
+import { ScopeChips } from "./StudioInspectorParts";
 
 type Props = {
   element: ElementRef;
@@ -16,6 +17,8 @@ type Props = {
   /** Published shop settings (Text & labels defaults that come from the shop's own text). */
   settings?: any;
   deviceLabel: string;
+  device?: "desktop" | "tablet" | "mobile";
+  onDevice?: (device: "desktop" | "tablet" | "mobile") => void;
   scope: "all" | "page";
   pageLabel: string;
   onScope: (scope: "all" | "page") => void;
@@ -60,23 +63,15 @@ export function StudioElementInspector(p: Props) {
     aria-label={`${p.element.label} settings`} tabIndex={-1} data-studio-element-inspector>
     {p.onBack && <button type="button" className="studio-structure-switch" onClick={p.onBack}><ArrowLeft size={14} aria-hidden="true" /> Back to Page layout</button>}
     <header className="studio-inspector-head">
-      <div><small>{p.path.length ? p.path.join(" › ") : "PAGE PART"}</small><h2>{p.element.label || "Page part"}</h2></div>
+      <div><h2>{p.element.label || "Page part"}</h2><p className="studio-inspector-sub">{p.path.length ? `Built in · ${p.path.filter((x, i) => x !== p.path[i - 1]).join(" › ")}` : "Built in"}</p></div>
       <IconButton label="Close settings" onClick={p.onClose}><X size={17} /></IconButton>
     </header>
-    {styled && <div className="studio-edit-context" role="status">
-      <strong>{p.deviceLabel} preview</strong>
-      <label className="studio-scope">Changes apply to
-        <select aria-label="Changes apply to" value={p.scope} onChange={e => p.onScope(e.target.value as "all" | "page")}>
-          <option value="all">All pages</option>
-          <option value="page">This page only: {p.pageLabel}</option>
-        </select>
-      </label>
-    </div>}
-    {p.tabs.required && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
     {available.length > 1 && <div className="studio-tabs" role="tablist" aria-label={`${p.element.label} settings`}>
       {ELEMENT_TABS.filter(t => available.includes(t.id)).map(t => <button key={t.id} role="tab" aria-selected={current === t.id}
         onClick={() => { setTab(t.id); setSearch(""); }}>{t.label}</button>)}
     </div>}
+    {p.tabs.required && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
+    {styled && <ScopeChips scope={p.scope} onScope={p.onScope} pageLabel={p.pageLabel} device={p.device} onDevice={p.onDevice} />}
     <div className="studio-inspector-body">
       {!available.length && <p className="studio-hint">This part is edited elsewhere — use the links below.</p>}
       {count > 8 && <input className="studio-search" aria-label={`Search ${current} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
