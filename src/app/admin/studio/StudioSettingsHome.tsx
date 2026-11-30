@@ -31,7 +31,6 @@ export function ShopMap({ blocks }: { blocks: ShopMapBlock[] }) {
   return (
     <section className="studio-shop-map" aria-label="Where is it on the shop?">
       <strong>Where is it on the shop?</strong>
-      <small>Pick the part you are looking at. Or click it in the preview.</small>
       <div className="studio-shop-map-grid">
         {blocks.map((b) => (
           <button key={b.heading} type="button" className="studio-shop-map-block" data-shape={b.shape}
@@ -74,7 +73,6 @@ export function SettingsHome({ headings, onOpen, changedTotal, onOpenChanged, ch
               {h.title ? <h3 id={`studio-heading-${h.id}`}>{h.title}</h3> : <span id={`studio-heading-${h.id}`} className="rp-sr-only">{h.band}</span>}
               {h.advanced && <ChangedBadge count={changed} />}
             </div>
-            {h.blurb && <p className="studio-hint">{h.blurb}</p>}
             {h.advanced && (
               <button type="button" className="studio-advanced-toggle" aria-expanded={Boolean(open)}
                 onClick={() => setShowAdvanced((s) => ({ ...s, [h.id]: !s[h.id] }))}>
@@ -85,7 +83,7 @@ export function SettingsHome({ headings, onOpen, changedTotal, onOpenChanged, ch
             {open && <div className="studio-category-cards">
               {h.categories.map((c) => (
                 <div key={c.id} className="studio-category-item">
-                  <button type="button" className="studio-category-card" onClick={() => onOpen(c.id)}>
+                  <button type="button" className="studio-category-card" title={c.blurb || undefined} onClick={() => onOpen(c.id)}>
                     <span className="studio-category-card-text"><strong>{c.title}</strong>{c.blurb && <small>{c.blurb}</small>}</span>
                     <span className="studio-category-card-side"><ChangedBadge count={c.changed} /><ChevronRight size={15} aria-hidden="true" /></span>
                   </button>
@@ -141,25 +139,21 @@ export function SettingsSubsection({ title, count, changed, defaultOpen = false,
   );
 }
 
-const TIPS_KEY = "studio-tips-dismissed";
-const readDismissed = () => { try { return window.localStorage.getItem(TIPS_KEY) === "1"; } catch { return false; } };
-
-/** Four-line orientation card. Dismissal is remembered in this browser only. */
+/** Three-line orientation card, opened from Theme actions › Show Studio tips. First visits get the one-line
+ *  click hint on Page layout instead, so the panel opens on the page, not on instructions. */
 export function StudioTips({ forceOpen = 0 }: { forceOpen?: number }) {
-  const [hidden, setHidden] = useState(readDismissed);
+  const [hidden, setHidden] = useState(true);
   useEffect(() => { if (forceOpen) setHidden(false); }, [forceOpen]);
   if (hidden) return null;
-  const dismiss = () => { setHidden(true); try { window.localStorage.setItem(TIPS_KEY, "1"); } catch { /* private mode */ } };
   return (
     <aside className="studio-tips" aria-label="How Studio works">
       <strong>How Studio works</strong>
       <ol>
-        <li><b>Click anything in the preview</b> to open its settings. Double-click text to type over it.</li>
-        <li><b>Theme settings</b> change the look of every page; <b>Page layout</b> adds and arranges sections.</li>
-        <li><b>Save draft</b> keeps your work private. <b>Publish</b> puts it live. Press <kbd>Ctrl</kbd> <kbd>K</kbd> to find any setting.</li>
-        <li>Not sure where to start? Open <b>Theme actions › Open the Workbench › Setup</b> for a checklist.</li>
+        <li>Click anything in the preview to edit it. Double-click text to type.</li>
+        <li><b>Save draft</b> keeps it private. <b>Publish</b> puts it live.</li>
+        <li><kbd>Ctrl</kbd> <kbd>K</kbd> finds any setting.</li>
       </ol>
-      <button type="button" className="studio-reset" onClick={dismiss}>Got it, hide these tips</button>
+      <button type="button" className="studio-reset" onClick={() => setHidden(true)}>Hide tips</button>
     </aside>
   );
 }
@@ -174,7 +168,7 @@ export function PreviewClickHint() {
   const dismiss = () => { setHidden(true); try { window.localStorage.setItem(HINT_KEY, "1"); } catch { /* private mode */ } };
   return (
     <p className="studio-click-hint" role="note">
-      <span><b>Tip:</b> click anything in the preview to edit it. Or use <b>Style</b> and <b>Words</b> beside a part below.</span>
+      <span>Tip: click anything in the preview to edit it.</span>
       <button type="button" className="studio-click-hint-close" aria-label="Hide this tip" onClick={dismiss}><X size={13} aria-hidden="true" /></button>
     </p>
   );

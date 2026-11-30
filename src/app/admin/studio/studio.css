@@ -695,3 +695,171 @@
 .studio-structure-actions button:hover, .studio-structure-actions button:focus-visible { text-decoration-thickness: 2px; }
 @media (pointer: coarse) { .studio-structure-actions button { min-height: 32px; padding: 0 2px; } }
 .studio-field-note { display: block; margin-top: 4px; font-size: 11px; line-height: 1.4; color: var(--rp-muted, #6b6b6b); }
+
+/* ── Calm v4 for Studio (30 November 2026) ────────────────────────────────────────────────────────────────────────
+ * Studio takes the admin's calm layer (`rp-calm`, tokens and components in riso/calm.css). This block converts
+ * Studio's own pieces: white panels on the warm ground, 1px soft lines, 8–14px corners, no offset shadows, no
+ * tinted red boxes, sentence-case labels (DM Mono only for small counts and keys). Selection = paper fill + ink. */
+.studio-editor.rp-calm {
+  --rp-stroke: 1px;
+  --rp-primary-tint: var(--c-panel);
+  --rp-primary-text: var(--c-text);
+  --rp-border-strong: var(--c-input);
+  --rp-input-bg: var(--c-card);
+  --rp-surface-sunken: var(--c-ground);
+  --sc-radius: 10px;
+  --sc-label: 600 12px/1.3 var(--rp-font-body);
+  background: var(--c-ground);
+}
+/* Frame: top bar, rail, side panels, canvas */
+.studio-editor.rp-calm .studio-topbar { min-height: 60px; padding: 10px 16px; gap: 8px; border-bottom: 1px solid var(--c-hair); background: var(--c-card); }
+.studio-editor.rp-calm .studio-rail { flex-basis: 72px; gap: 2px; padding: 10px 8px; border-right: 1px solid var(--c-hair); background: var(--c-card); }
+.studio-editor.rp-calm .studio-rail button { min-height: 56px; border: 0; border-radius: var(--sc-radius); font: 600 11px/1.2 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--c-muted); }
+.studio-editor.rp-calm .studio-rail button:hover { background: var(--c-hover); color: var(--c-text); }
+.studio-editor.rp-calm .studio-rail button[aria-pressed=true] { background: var(--c-paper); color: var(--c-text); border: 0; box-shadow: none; }
+.studio-editor.rp-calm :is(.studio-sidebar, .studio-inspector, .studio-inspector-empty) { background: var(--c-card); border-color: var(--c-hair); }
+.studio-editor.rp-calm .studio-canvas { background: var(--c-ground); }
+.studio-editor.rp-calm .studio-preview-frame { border: 1px solid var(--c-border); border-radius: 12px; box-shadow: var(--c-shadow); }
+.studio-editor.rp-calm .studio-canvas-status { font-size: 12px; color: var(--c-muted); }
+.studio-editor.rp-calm .studio-resize-handle::before { background: var(--c-hair); }
+.studio-editor.rp-calm .studio-resize-handle:hover::before, .studio-editor.rp-calm .studio-resize-handle[data-separator="active"]::before { background: var(--c-line); }
+.studio-editor.rp-calm .studio-resize-handle::after { background: var(--c-faint); opacity: .5; }
+.studio-editor.rp-calm .studio-resize-handle:hover::after, .studio-editor.rp-calm .studio-resize-handle[data-separator="active"]::after { background: var(--c-text); opacity: .8; }
+.studio-editor.rp-calm :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; }
+/* Panel heads: one title, one quiet line */
+.studio-editor.rp-calm .studio-panel-context { gap: 4px; padding: 18px 20px 14px; border-bottom: 1px solid var(--c-hair); }
+.studio-editor.rp-calm .studio-panel-context strong { font: 700 18px/1.25 var(--rp-font-body); letter-spacing: -0.015em; }
+.studio-editor.rp-calm .studio-panel-context :is(span, small) { font-size: 12px; color: var(--c-muted); }
+.studio-editor.rp-calm .studio-hint { font-size: 12.5px; line-height: 1.5; color: var(--c-muted); }
+/* Inputs and selects */
+.studio-editor.rp-calm select,
+.studio-editor.rp-calm :is(.studio-search, .studio-copy-field > input, .studio-copy-field > textarea, .studio-control-card input[type=number], .studio-connect select) {
+  min-height: 36px; border: 1px solid var(--c-input); border-radius: 8px; background-color: var(--c-card); color: var(--c-text); font-size: 13px;
+}
+.studio-editor.rp-calm :is(.studio-find-box, .studio-picker-search, .studio-library-search) { border: 1px solid var(--c-input); border-radius: 8px; background: var(--c-card); }
+.studio-editor.rp-calm .studio-picker-trigger { min-height: 40px; border: 1px solid var(--c-input); border-radius: 8px; background: var(--c-card); }
+.studio-editor.rp-calm :is(.studio-picker-group, .studio-picker-heading, .studio-find-group, .studio-structure-sub) { font: 500 11px/1.3 var(--rp-font-mono, monospace); letter-spacing: 0; text-transform: none; color: var(--c-muted); }
+.studio-editor.rp-calm .studio-picker-panel { border: 1px solid var(--c-border); border-radius: 12px; box-shadow: var(--rp-shadow-lg); }
+.studio-editor.rp-calm :is(.studio-find-kind, .studio-find-keys, .studio-topbar kbd, .studio-tips kbd, .studio-shortcuts kbd) { border-color: var(--c-border); border-radius: 6px; background: var(--c-subtle); font-weight: 500; letter-spacing: 0; text-transform: none; }
+.studio-editor.rp-calm .studio-find-list { border-color: var(--c-border); border-radius: 12px; }
+/* Rows, cards and boxes: 1px soft line, 10–12px corners, quiet hover */
+.studio-editor.rp-calm :is(.studio-category-card, .studio-category-link, .studio-panel-navigation button, .studio-link-button, .studio-media-card, .studio-media-filters button, .studio-bulk-bar button, .studio-structure-open, .studio-field-picker-button, .studio-field-picker-list li, .studio-theme-thumb) {
+  border: 1px solid var(--c-border); border-radius: var(--sc-radius); background: var(--c-card); box-shadow: none;
+}
+.studio-editor.rp-calm :is(.studio-tips, .studio-overrides, .studio-shop-map, .studio-region-context, .studio-media-note, .studio-workbench, .studio-scheme, .studio-announcement, .studio-connected, .studio-template-card, .studio-pdp-blocks, .studio-ai-menu, .studio-ai-draft, .studio-control-card, .studio-tree-section, .studio-changed-link, .studio-bulk-bar, .studio-category-books) {
+  border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-card); box-shadow: none;
+}
+.studio-editor.rp-calm :is(.studio-region-context, .studio-control-card) { background: var(--c-subtle); }
+.studio-editor.rp-calm :is(.studio-category-card, .studio-category-link, .studio-subsection-toggle, .studio-media-card, .studio-find-chip, .studio-structure-switch, .studio-insert):is(:hover, :focus-visible) { background: var(--c-hover); border-color: var(--c-line); color: var(--c-text); }
+.studio-editor.rp-calm :is(.studio-panel-navigation button, .studio-media-filters button)[aria-pressed=true] { background: var(--c-paper); border-color: var(--c-line); color: var(--c-text); box-shadow: none; }
+.studio-editor.rp-calm :is(.studio-library-card, .studio-brand-steps [aria-current="step"] button):is(:hover, :focus-visible, [aria-pressed="true"], [aria-checked="true"]),
+.studio-editor.rp-calm .studio-brand-steps [aria-current="step"] button,
+.studio-editor.rp-calm .studio-field-picker-panel { border-color: var(--c-line); box-shadow: var(--c-lift); }
+.studio-editor.rp-calm :is(.studio-structure-switch, .studio-field-picker-add, .studio-brand-logo, .studio-connect select) { border-style: solid; border-color: var(--c-border); border-radius: var(--sc-radius); }
+/* Page structure tree */
+.studio-editor.rp-calm .studio-structure-group { border-bottom-color: var(--c-hair); }
+.studio-editor.rp-calm .studio-structure-group > summary { min-height: 48px; padding: 0 20px; font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; }
+.studio-editor.rp-calm .studio-structure-group > summary small { font: 500 11px/1 var(--rp-font-mono, monospace); color: var(--c-faint); }
+.studio-editor.rp-calm .studio-structure-group[open] > summary { border-bottom: 1px solid var(--c-hair); }
+.studio-editor.rp-calm .studio-structure-builtin { border-left-color: var(--c-hair); }
+.studio-editor.rp-calm .studio-tree-row { border-radius: 8px; }
+.studio-editor.rp-calm .studio-tree-row:hover { background: var(--c-hover); }
+.studio-editor.rp-calm .studio-tree-row[data-selected=true], .studio-editor.rp-calm .studio-tree-row[data-picked=true] { background: var(--c-paper); box-shadow: inset 2px 0 var(--c-accent); }
+.studio-editor.rp-calm .studio-tree-row[data-hovered=true] { box-shadow: inset 0 0 0 1px var(--c-line); }
+.studio-editor.rp-calm .studio-tree-label { font-size: 13px; }
+.studio-editor.rp-calm .studio-tree-label small { font-size: 11px; color: var(--c-muted); }
+/* Section headings inside panels: sentence case, no spaced capitals */
+.studio-editor.rp-calm :is(.studio-settings-heading h3, .studio-shortcuts h3, .studio-history-group h3, .studio-health h3, .studio-themes h3, .studio-share h3, .studio-schedule h3, .studio-workbench-panel h3, .studio-scale-preview h4, .studio-library-group > h3, .studio-library-shared > summary, .studio-connected-label, .studio-health-cat, .studio-history-change, .studio-scheme-swatch-tag) {
+  font: 600 12px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--c-muted);
+}
+.studio-editor.rp-calm .studio-settings-band { margin: 28px 20px 4px; padding-top: 16px; border-top: 1px solid var(--c-hair); font: 700 15px/1.3 var(--rp-font-body); letter-spacing: -0.01em; }
+.studio-editor.rp-calm .studio-settings-band:first-child { margin-top: 8px; border-top: 0; }
+.studio-editor.rp-calm .studio-category-header { padding: 12px 20px 14px; border-bottom-color: var(--c-hair); }
+.studio-editor.rp-calm .studio-category-header h3 { font: 700 16px/1.3 var(--rp-font-body); }
+.studio-editor.rp-calm .studio-subsection { border-bottom-color: var(--c-hair); }
+.studio-editor.rp-calm .studio-subsection-toggle { padding: 10px 20px; font-size: 13.5px; font-weight: 600; }
+.studio-editor.rp-calm .studio-subsection-body { padding: 4px 20px 20px; }
+.studio-editor.rp-calm .studio-changed-badge, .studio-editor.rp-calm .studio-overrides-count { border-radius: 999px; padding: 2px 8px; background: var(--c-blush); color: var(--c-text); font: 500 11px/1.3 var(--rp-font-mono, monospace); }
+.studio-editor.rp-calm :is(.studio-reset, .studio-show-on-page) { color: var(--c-second); text-decoration: underline; text-decoration-color: var(--c-line); text-underline-offset: 3px; }
+.studio-editor.rp-calm :is(.studio-reset, .studio-show-on-page):hover { color: var(--c-text); text-decoration-color: currentColor; }
+.studio-editor.rp-calm .studio-copy-field > label { font: var(--sc-label); }
+.studio-editor.rp-calm .studio-field-status { font-size: 11.5px; color: var(--c-muted); }
+/* "Where is it on the shop?" map and the one-time tips */
+.studio-editor.rp-calm .studio-shop-map { margin: 16px 20px 8px; padding: 14px; gap: 8px; }
+.studio-editor.rp-calm .studio-shop-map-block { border: 1px solid var(--c-border); border-radius: 8px; background: var(--c-subtle); }
+.studio-editor.rp-calm .studio-shop-map-block:is(:hover, :focus-visible) { background: var(--c-hover); border-color: var(--c-line); }
+.studio-editor.rp-calm .studio-shop-map-block[data-shape=float] { border-style: solid; }
+.studio-editor.rp-calm .studio-tips { margin: 16px 20px; padding: 14px 16px; gap: 8px; font-size: 13px; background: var(--c-subtle); }
+.studio-editor.rp-calm .studio-click-hint { margin: 12px 20px 4px; padding: 8px 10px; border: 1px solid var(--c-border); border-radius: 8px; background: var(--c-subtle); font-size: 12px; }
+/* Workbench strip under the preview, toasts and warnings */
+.studio-editor.rp-calm .studio-workbench { border-radius: 12px; box-shadow: var(--c-shadow); }
+.studio-editor.rp-calm .studio-workbench-meter { border: 0; border-radius: 999px; background: var(--c-track); overflow: hidden; }
+.studio-editor.rp-calm .studio-site-health { border-top-width: 1px; border-bottom-width: 1px; border-color: var(--c-hair); }
+.studio-editor.rp-calm .studio-toast.studio-toast-warn { border: 1px solid var(--rp-warning); border-radius: 10px; }
+.studio-editor.rp-calm .studio-dialog-warn { border-left-width: 2px; border-radius: 0 8px 8px 0; }
+/* One line per card: the full description stays in the title tooltip and in Find anything. */
+.studio-editor.rp-calm .studio-category-card-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--c-muted); }
+.studio-editor.rp-calm .studio-category-card-text strong { font-size: 13.5px; font-weight: 600; }
+.studio-editor.rp-calm .studio-category-card { min-height: 56px; padding: 10px 14px; }
+/* Top bar: one row from 1024px up. Below 1440 Find and View website drop to icons (names stay as aria-labels). */
+@media (min-width: 1024px) { .studio-editor.rp-calm .studio-topbar { flex-wrap: nowrap; } }
+@media (max-width: 1439px) {
+  .studio-editor.rp-calm .studio-topbar :is(.studio-topbar-label, kbd) { display: none; }
+  .studio-editor.rp-calm .studio-topbar .studio-picker-trigger { min-width: 180px; max-width: 220px; }
+}
+.studio-editor.rp-calm .studio-topbar [aria-pressed] .studio-topbar-label { display: inline; }
+.studio-editor.rp-calm .studio-status { padding: 4px 10px; background: transparent; font-size: 12px; white-space: nowrap; }
+.studio-editor.rp-calm .studio-status > strong { font-weight: 600; }
+.studio-editor.rp-calm .studio-status > span:last-child { font-weight: 400; color: var(--c-muted); }
+.studio-editor.rp-calm .studio-home-toggle { display: grid; gap: 4px; margin: 12px 20px; padding: 12px 14px; border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-card); font-size: 12px; color: var(--c-muted); }
+.studio-editor.rp-calm .studio-home-toggle label { font-weight: 600; color: var(--c-text); }
+.studio-editor.rp-calm .studio-section-tools { margin: 12px 20px; }
+/* Studio's own buttons (StudioEditor `btn` / `btnPrimary`) */
+.studio-editor .studio-btn { border: 1px solid var(--c-input, var(--rp-border)); border-radius: 8px; background: var(--c-card, var(--rp-surface)); color: var(--c-text, var(--rp-text)); font: 600 13px/1 var(--rp-font-body); white-space: nowrap; transition: box-shadow .12s ease, background .12s ease; }
+.studio-editor .studio-btn:hover:not(:disabled) { box-shadow: var(--c-lift, none); }
+.studio-editor .studio-btn[aria-pressed=true] { background: var(--c-paper, var(--rp-surface-2)); border-color: var(--c-line, var(--rp-border)); }
+.studio-editor .studio-btn-primary { border-color: var(--c-accent, var(--rp-primary)); background: var(--c-accent, var(--rp-primary)); color: #100f0d; }
+.studio-editor .studio-btn-primary:hover:not(:disabled) { background: #ef5a45; border-color: #ef5a45; }
+.studio-editor .studio-btn-primary:disabled { opacity: 1; background: var(--c-track, var(--rp-surface-2)); border-color: var(--c-track, var(--rp-border)); color: var(--c-faint, var(--rp-text-subtle)); }
+@media (prefers-reduced-motion: reduce) { .studio-editor .studio-btn { transition: none; } }
+.studio-editor.rp-calm .studio-style-focus { border-bottom: 1px solid var(--c-hair); background: var(--c-card); }
+.studio-editor.rp-calm .studio-style-focus > div:first-child { padding: 16px 20px 8px; }
+/* Old spaced-capital eyebrow labels (Tailwind `uppercase` + heavy weight + tracking) read as calm field labels. */
+.studio-editor.rp-calm :is(label, span, p, small).uppercase:is(.font-black, .font-bold, .font-extrabold)[class*="tracking-"] {
+  font: 600 12px/1.35 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--c-second);
+}
+.studio-editor.rp-calm .studio-tools-menu .rp-icon-btn, .studio-editor.rp-calm .studio-topbar .rp-icon-btn { width: 36px; height: 36px; min-height: 36px; }
+.studio-editor.rp-calm .studio-theme-card { border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-card); box-shadow: none; }
+.studio-editor.rp-calm .studio-theme-thumb { border-radius: 8px; }
+.studio-editor.rp-calm .studio-style-focus > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.studio-editor.rp-calm .studio-style-focus > div:first-child > .studio-btn { justify-self: start; order: -1; height: 30px; padding: 0 10px; font-size: 12px; }
+.studio-editor.rp-calm .studio-style-focus > div:first-child > div > p:first-child { font: 700 16px/1.3 var(--rp-font-body); }
+/* The admin shell wraps Studio in the legacy `.admin-light` / `.admin-reso` compat layer (styles/adminCompat.css),
+ * whose !important rules square every field, paint the canvas slate and set headings in Anton. Inside Studio the
+ * calm layer wins: same triple-attribute pattern as adminCompat's own Studio block. The preview is an iframe, so
+ * none of this reaches the shop. */
+[data-studio-editor][data-studio-editor].rp-calm .studio-canvas { background-color: var(--c-ground) !important; }
+[data-studio-editor][data-studio-editor].rp-calm :is(h1, h2, h3) { color: var(--c-text) !important; font-family: var(--rp-font-body); font-weight: 700 !important; letter-spacing: -0.01em; }
+[data-studio-editor][data-studio-editor].rp-calm :is(input:not([type=checkbox], [type=radio], [type=color], [type=range], [type=file]), textarea, select) {
+  background-color: var(--c-card) !important; border: 1px solid var(--c-input) !important; border-radius: 8px !important; color: var(--c-text) !important;
+}
+[data-studio-editor][data-studio-editor].rp-calm :is(input, textarea)::placeholder { color: var(--c-faint) !important; }
+[data-studio-editor][data-studio-editor].rp-calm :is(input, textarea, select):focus { border-color: var(--c-text) !important; }
+/* Input-like wrappers that hold a bare input keep their own border */
+[data-studio-editor][data-studio-editor].rp-calm :is(.studio-find-box, .studio-picker-search, .studio-library-search) input { border: 0 !important; background: transparent !important; }
+/* Shop map sits flush in the settings home; three narrow tiles get tighter type */
+.studio-editor.rp-calm .studio-settings-home .studio-shop-map, .studio-editor.rp-calm .studio-shop-map { margin: 4px 0 8px; }
+.studio-editor.rp-calm .studio-shop-map-block { padding: 8px 10px; }
+.studio-editor.rp-calm .studio-shop-map-block b { font-size: 12.5px; font-weight: 600; overflow-wrap: normal; hyphens: manual; }
+.studio-editor.rp-calm .studio-shop-map-block span { font-size: 11.5px; color: var(--c-muted); }
+.studio-editor.rp-calm .studio-settings-home { padding: 12px 20px 24px; gap: 20px; }
+.studio-editor.rp-calm .studio-settings-home .studio-settings-band { margin-left: 0; margin-right: 0; }
+.studio-editor.rp-calm .studio-shop-map-grid { gap: 6px; }
+/* The map is a small drawing of a page: flat in the panel (no card in a card); a narrow panel keeps tile names only. */
+.studio-editor.rp-calm .studio-shop-map { padding: 0; border: 0; background: transparent; container-type: inline-size; }
+.studio-editor.rp-calm .studio-shop-map > strong { font: 600 13.5px/1.3 var(--rp-font-body); margin-bottom: 4px; }
+.studio-editor.rp-calm .studio-shop-map-block[data-shape=look] { border-style: solid; border-width: 1px; }
+@container (max-width: 380px) {
+  .studio-editor.rp-calm .studio-shop-map-block[data-shape=body] { min-height: 56px; }
+  .studio-editor.rp-calm .studio-shop-map-block[data-shape=body] span { display: none; }
+}

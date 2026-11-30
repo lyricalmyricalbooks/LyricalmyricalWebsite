@@ -145,7 +145,7 @@ card-after-card margin. Restyle new pages through these classes rather than page
 (imported after `riso.css`) restyles the shell (`AppShell className="rp-calm"`, also on the book editor root) and every page
 through `.rp.rp-calm .rp-page …`: `--c-*` tokens (ground #f7f6f2, white cards, tomato accent, pastel sky/mint/butter/blush),
 older `--rp-*`/`--bp-*`/`--rs-*` shadows and borders neutralised, 252px sidebar, 60px top bar, one-row page header
-(28px title + inline description, no eyebrow). Studio never gets `rp-calm`.
+(28px title + inline description, no eyebrow). Studio got `rp-calm` on 30 November 2026 (see `studio/studio.css` › Calm v4 for Studio).
 - **Side menu:** `Tabs rail={RailInfo}` portals the tabs as a vertical menu (pastel icon tiles, hint, count pill, `alert` = red)
   into Dashboard's `.rp-subrail-slot` via `RailHost`; outside that context the tabs render in place. Up/Down move
   (`nextTabIndex(…, vertical)`). Phones get a chip row. Menus live in `RAILS` (`riso/nav.ts`) and Inventory's `INVENTORY_RAIL`.

@@ -3,7 +3,7 @@
  * outlines, no Anton outside the wordmark. Pages with sub-pages draw a section menu (`.rp-subrail`) beside the page.
  * Scope: the shell root carries `rp-calm` (Dashboard); page rules sit under `.rp.rp-calm .rp-page` (or the book
  * editor's own root) so they outrank the older Riso, Pressroom and bento layers without !important. Studio
- * (`.studio-editor`) never takes `rp-calm`.
+ * (`.studio-editor`) takes `rp-calm` since 30 November 2026: the component rules list it, its own pieces are in studio.css.
  * Type: Archivo 28/700 titles · 20/700 card titles · 15–14.5 body · DM Mono 10.5–11.5 labels.
  * Radii: 14 cards · 12 rows · 8–10 buttons, inputs, chips · 999 pills. Shadows: 0 1px 2px cards, 0 6px 16px hover. */
 
@@ -181,97 +181,97 @@
 }
 
 /* ── Page content ─────────────────────────────────────────────────────────────────────────────────────────────── */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) { --rp-font-display: var(--rp-font-body); --rs-gap: 20px; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-stack { gap: 20px; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) { --rp-font-display: var(--rp-font-body); --rs-gap: 20px; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-stack { gap: 20px; }
 
 /* Cards: white, 1px border, 14px corners, a soft shadow */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.rp-card, .dc-card, .rv-card, .od-list, .rp-wb-widget) {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.rp-card, .dc-card, .rv-card, .od-list, .rp-wb-widget) {
   border: 1px solid var(--c-border); border-radius: 14px; background: var(--c-card); box-shadow: var(--c-shadow);
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-card > .rp-card-head:first-child { border-radius: 13px 13px 0 0; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-card-head { padding: 18px 24px; border-bottom: 1px solid var(--c-hair); background: transparent; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.rp-card-title, .ms-reader-subject, .rp-state-title, .rp-dialog-title) {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-card > .rp-card-head:first-child { border-radius: 13px 13px 0 0; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-card-head { padding: 18px 24px; border-bottom: 1px solid var(--c-hair); background: transparent; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.rp-card-title, .ms-reader-subject, .rp-state-title, .rp-dialog-title) {
   font: 700 18px/1.25 var(--rp-font-body); letter-spacing: -0.015em; text-transform: none; font-style: normal; color: var(--c-text);
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-card-desc { font-size: 13px; color: var(--c-muted); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-field > .rp-label {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-card-desc { font-size: 13px; color: var(--c-muted); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-field > .rp-label {
   font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--c-text);
 }
 
 /* Figures: white cards, mono label, 28px value */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-kpi-grid { gap: 16px; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.rp-kpi-grid > .rp-metric, .rp-kpi-grid > .rp-metric:first-child, .rp-kpi-grid > .rp-metric:hover, .rp-metric) {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-kpi-grid { gap: 16px; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.rp-kpi-grid > .rp-metric, .rp-kpi-grid > .rp-metric:first-child, .rp-kpi-grid > .rp-metric:hover, .rp-metric) {
   border: 1px solid var(--c-border); border-radius: 14px; background: var(--c-card); box-shadow: var(--c-shadow); transform: none;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-metric-value { font: 700 28px/1.1 var(--rp-font-body); letter-spacing: -0.025em; font-style: normal; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-metric-value { font: 700 28px/1.1 var(--rp-font-body); letter-spacing: -0.025em; font-style: normal; }
 
 /* Buttons: 8px corners, sentence case; primary red-orange, secondary white with a thin line, ink for the dark one */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-btn {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-btn {
   min-height: 36px; padding: 0 14px; border-width: 1px; border-radius: 8px; box-shadow: none; transform: none;
   font: 600 14px/1 var(--rp-font-body); letter-spacing: 0; text-transform: none;
   transition: box-shadow 0.12s ease, background 0.12s ease;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-btn-sm { min-height: 30px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-btn:hover:not(:disabled) { box-shadow: var(--c-lift); transform: none; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-btn:active:not(:disabled) { transform: none; box-shadow: none; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-btn-primary { border: 1px solid var(--c-accent); background: var(--c-accent); color: #100f0d; font-weight: 600; box-shadow: none; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-btn-primary:hover:not(:disabled) { background: #ef5a45; border-color: #ef5a45; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-btn-secondary { border: 1px solid var(--c-input); background: var(--c-card); color: var(--c-text); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-btn-ink { border: 1px solid var(--c-ink); background: var(--c-ink); color: var(--c-card); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-btn-ghost { border-color: transparent; background: transparent; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-icon-btn { border: 1px solid var(--c-input); border-radius: 8px; background: var(--c-card); box-shadow: none; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-btn-sm { min-height: 30px; padding: 0 10px; font-size: 13px; border-radius: 8px; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-btn:hover:not(:disabled) { box-shadow: var(--c-lift); transform: none; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-btn:active:not(:disabled) { transform: none; box-shadow: none; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-btn-primary { border: 1px solid var(--c-accent); background: var(--c-accent); color: #100f0d; font-weight: 600; box-shadow: none; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-btn-primary:hover:not(:disabled) { background: #ef5a45; border-color: #ef5a45; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-btn-secondary { border: 1px solid var(--c-input); background: var(--c-card); color: var(--c-text); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-btn-ink { border: 1px solid var(--c-ink); background: var(--c-ink); color: var(--c-card); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-btn-ghost { border-color: transparent; background: transparent; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-icon-btn { border: 1px solid var(--c-input); border-radius: 8px; background: var(--c-card); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .rp.rp-calm .rp-btn { transition: none; } }
 
 /* Inputs: white, a thin line, 8px corners */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) :is(.rp-input, .rp-select, .rp-textarea) {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) :is(.rp-input, .rp-select, .rp-textarea) {
   min-height: 40px; border: 1px solid var(--c-input); border-radius: 8px; background-color: var(--c-card); box-shadow: none;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) :is(.rp-input, .rp-textarea)::placeholder { color: var(--c-faint); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) :is(.rp-input, .rp-select, .rp-textarea):focus-visible { border-color: var(--c-text); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) :is(.rp-input, .rp-textarea)::placeholder { color: var(--c-faint); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) :is(.rp-input, .rp-select, .rp-textarea):focus-visible { border-color: var(--c-text); }
 
 /* Switches: 46 × 26, green when on */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-toggle-track {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-toggle-track {
   position: relative; width: 46px; height: 26px; border: 0; border-radius: 999px; background: var(--c-off); box-shadow: none;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-toggle-track::after {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-toggle-track::after {
   top: 3px; left: 3px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(16, 15, 13, 0.2);
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-toggle-track[aria-checked="true"] { background: var(--c-on); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-toggle-track[aria-checked="true"]::after { transform: translateX(20px); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-toggle-track[aria-checked="true"] { background: var(--c-on); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-toggle-track[aria-checked="true"]::after { transform: translateX(20px); }
 
 /* Filter chips (tab rows without a variant): 8px pills, warm idle, ink when chosen */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-tabs:not([data-variant]) { gap: 6px; padding: 0; background: transparent; box-shadow: none; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-tabs:not([data-variant]) .rp-tab,
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-tabs:not([data-variant]) .rp-tab[aria-selected="true"] {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-tabs:not([data-variant]) { gap: 6px; padding: 0; background: transparent; box-shadow: none; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-tabs:not([data-variant]) .rp-tab,
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-tabs:not([data-variant]) .rp-tab[aria-selected="true"] {
   min-height: 32px; margin: 0; padding: 0 11px; border: 0; border-radius: 8px; background: var(--c-panel); color: var(--c-text); box-shadow: none;
   font: 600 13px/1 var(--rp-font-body); letter-spacing: 0; text-transform: none;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-tabs:not([data-variant]) .rp-tab:hover { background: var(--c-track); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-tabs:not([data-variant]) .rp-tab[aria-selected="true"] { background: var(--c-ink); color: var(--c-card); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-tab-count { font: 400 11px var(--rp-font-mono); color: inherit; opacity: 0.7; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-tab[aria-selected="true"] .rp-tab-count { color: inherit; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-tabs:not([data-variant]) .rp-tab:hover { background: var(--c-track); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-tabs:not([data-variant]) .rp-tab[aria-selected="true"] { background: var(--c-ink); color: var(--c-card); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-tab-count { font: 400 11px var(--rp-font-mono); color: inherit; opacity: 0.7; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-tab[aria-selected="true"] .rp-tab-count { color: inherit; }
 /* Page tab rows that stay (a customer's details, the book editor, a shipping profile): quiet underlined words */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) {
   gap: 4px; width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--c-border); border-radius: 0; background: transparent; box-shadow: none; margin-bottom: 4px;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) .rp-tab,
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) .rp-tab[aria-selected="true"] {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) .rp-tab,
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) .rp-tab[aria-selected="true"] {
   min-height: 40px; margin: 0 0 -1px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
   color: var(--c-muted); box-shadow: none; font: 600 14px/1 var(--rp-font-body); letter-spacing: 0; text-transform: none;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) .rp-tab:hover { color: var(--c-text); background: transparent; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) .rp-tab[aria-selected="true"] { color: var(--c-text); border-bottom-color: var(--c-text); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) .rp-tab:hover { color: var(--c-text); background: transparent; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.rp-tabs[data-variant="page"], .rp-tabs[data-variant="switch"]) .rp-tab[aria-selected="true"] { color: var(--c-text); border-bottom-color: var(--c-text); }
 
 /* Badges: sentence case, tinted pills */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-badge {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge {
   height: 22px; padding: 0 9px; border: 0; border-radius: 999px; font: 600 12px/1 var(--rp-font-body); letter-spacing: 0; text-transform: none;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="success"] { background: rgba(18, 160, 106, 0.14); color: #0a6b47; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="warning"] { background: rgba(255, 201, 60, 0.38); color: #6b4600; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="danger"] { background: rgba(232, 64, 42, 0.13); color: #8f1d13; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="info"] { background: rgba(27, 63, 224, 0.1); color: #1b3fe0; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="neutral"] { background: rgba(16, 15, 13, 0.07); color: #3e3a34; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="primary"] { background: rgba(232, 64, 42, 0.13); color: #8f1d13; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="success"] { background: rgba(18, 160, 106, 0.14); color: #0a6b47; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="warning"] { background: rgba(255, 201, 60, 0.38); color: #6b4600; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="danger"] { background: rgba(232, 64, 42, 0.13); color: #8f1d13; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="info"] { background: rgba(27, 63, 224, 0.1); color: #1b3fe0; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="neutral"] { background: rgba(16, 15, 13, 0.07); color: #3e3a34; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor, .rp.rp-calm .rp-dialog) .rp-badge[data-tone="primary"] { background: rgba(232, 64, 42, 0.13); color: #8f1d13; }
 .rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog) .rp-badge[data-tone="success"] { background: rgba(18, 160, 106, 0.22); color: #8fe0bb; }
 .rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog) .rp-badge[data-tone="warning"] { background: rgba(255, 201, 60, 0.2); color: #f6d27a; }
 .rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog) .rp-badge:is([data-tone="danger"], [data-tone="primary"]) { background: rgba(232, 64, 42, 0.22); color: #ffa597; }
@@ -279,66 +279,66 @@
 .rp.rp-calm[data-rp-appearance="dark"] :is(.rp-page, .rp-dialog) .rp-badge[data-tone="neutral"] { background: rgba(245, 244, 238, 0.1); color: #e2dccd; }
 
 /* Tables: a warm header row in mono, quiet dividers */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-table-wrap { border: 0; border-radius: 0; box-shadow: none; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-table th {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-table-wrap { border: 0; border-radius: 0; box-shadow: none; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-table th {
   padding: 10px 20px; border-bottom: 1px solid var(--c-hair); background: var(--c-subtle); color: var(--c-muted);
   font: 400 10.5px/1.2 var(--rp-font-mono); letter-spacing: 0.08em; text-transform: uppercase;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-table td { padding: 10px 20px; border-bottom: 1px solid var(--c-hair); font-size: 14px; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-table tbody tr:hover td { background: var(--c-subtle); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-table td { padding: 10px 20px; border-bottom: 1px solid var(--c-hair); font-size: 14px; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-table tbody tr:hover td { background: var(--c-subtle); }
 
 /* Alerts: rounded tinted lines */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-alert { border-width: 1px; border-radius: 12px; box-shadow: none; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-alert { border-width: 1px; border-radius: 12px; box-shadow: none; }
 
 /* Orders and Books: cover cards as soft cards */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.od-card, .bk-grid-card) {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.od-card, .bk-grid-card) {
   border: 1px solid var(--c-border); border-radius: 14px; background: var(--c-card); box-shadow: var(--c-shadow); transform: none;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.od-card, .bk-grid-card):hover { border-color: var(--c-border); transform: none; box-shadow: var(--c-lift); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.bk-grid-card, .cu-tile):focus-visible { box-shadow: var(--rp-focus-ring); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .od-card-body { background: var(--c-subtle); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .od-card-cover { border-bottom: 1px solid var(--c-hair); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.bk-grid-title, .od-card-blank) { font-family: var(--rp-font-body); font-weight: 700; letter-spacing: -0.02em; text-transform: none; font-style: normal; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.od-card, .bk-grid-card):hover { border-color: var(--c-border); transform: none; box-shadow: var(--c-lift); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.bk-grid-card, .cu-tile):focus-visible { box-shadow: var(--rp-focus-ring); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .od-card-body { background: var(--c-subtle); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .od-card-cover { border-bottom: 1px solid var(--c-hair); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.bk-grid-title, .od-card-blank) { font-family: var(--rp-font-body); font-weight: 700; letter-spacing: -0.02em; text-transform: none; font-style: normal; }
 /* Covers / Table, Grid / List: one small segmented switch */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .od-switch { gap: 0; padding: 0; border: 1px solid var(--c-input); border-radius: 8px; overflow: hidden; background: var(--c-card); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) :is(.od-switch button, .od-switch button:first-child) {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .od-switch { gap: 0; padding: 0; border: 1px solid var(--c-input); border-radius: 8px; overflow: hidden; background: var(--c-card); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) :is(.od-switch button, .od-switch button:first-child) {
   min-height: 34px; padding: 0 14px; border: 0; border-radius: 0; background: var(--c-card); color: var(--c-text); font: 600 14px/1 var(--rp-font-body);
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .od-switch button.is-on { background: var(--c-ink); color: var(--c-card); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .od-switch button.is-on { background: var(--c-ink); color: var(--c-card); }
 
 /* Customers: four soft tiles in pastel */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .cu-tile,
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .cu-tile:not([data-tile="champions"]):not([data-tile="win-back"]) {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .cu-tile,
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .cu-tile:not([data-tile="champions"]):not([data-tile="win-back"]) {
   border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-paper); box-shadow: none; transform: none;
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .cu-tile.cu-tile:nth-child(4n+2):not([data-tile="x"]) { background: var(--c-sky); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .cu-tile.cu-tile:nth-child(4n+3):not([data-tile="x"]) { background: var(--c-mint); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .cu-tile.cu-tile:nth-child(4n+4):not([data-tile="x"]) { background: var(--c-butter); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .cu-tile:hover { box-shadow: var(--c-lift); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .cu-tile-value { font: 700 28px/1.1 var(--rp-font-body); letter-spacing: -0.025em; font-style: normal; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .cu-tile[aria-pressed="true"] { outline: 2px solid var(--c-text); outline-offset: 2px; border-radius: 12px; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .cu-tile.cu-tile:nth-child(4n+2):not([data-tile="x"]) { background: var(--c-sky); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .cu-tile.cu-tile:nth-child(4n+3):not([data-tile="x"]) { background: var(--c-mint); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .cu-tile.cu-tile:nth-child(4n+4):not([data-tile="x"]) { background: var(--c-butter); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .cu-tile:hover { box-shadow: var(--c-lift); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .cu-tile-value { font: 700 28px/1.1 var(--rp-font-body); letter-spacing: -0.025em; font-style: normal; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .cu-tile[aria-pressed="true"] { outline: 2px solid var(--c-text); outline-offset: 2px; border-radius: 12px; }
 
 /* Discounts, Reviews, Messages */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .dc-stub { border-radius: 13px 0 0 13px; font-family: var(--rp-font-body); font-weight: 700; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rv-card[data-handled] { background: var(--c-subtle); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .ms-row[data-selected] { background: var(--c-panel); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .dc-stub { border-radius: 13px 0 0 13px; font-family: var(--rp-font-body); font-weight: 700; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rv-card[data-handled] { background: var(--c-subtle); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .ms-row[data-selected] { background: var(--c-panel); }
 
 /* Settings: one page of form cards, each with a pastel header band */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings :is(.rp-card, .rp-card:hover) {
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings :is(.rp-card, .rp-card:hover) {
   overflow: visible; border: 1px solid var(--c-border); border-radius: 14px; background: var(--c-card); box-shadow: var(--c-shadow);
 }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings .rp-card > .rp-card-head { padding: 20px 24px; background: var(--c-butter); border-bottom: 1px solid var(--c-hair); border-radius: 13px 13px 0 0; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings .rp-card[data-folded] > .rp-card-head { border-radius: 13px; border-bottom: 0; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings .rp-card > .rp-card-head { padding: 20px 24px; background: var(--c-butter); border-bottom: 1px solid var(--c-hair); border-radius: 13px 13px 0 0; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings .rp-card[data-folded] > .rp-card-head { border-radius: 13px; border-bottom: 0; }
 /* Header bands cycle butter → sky → mint → blush down each topic (cards sit in their own anchor wrappers) */
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+2) :is(.rp-card) > .rp-card-head { background: var(--c-sky); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+3) :is(.rp-card) > .rp-card-head { background: var(--c-mint); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+4) :is(.rp-card) > .rp-card-head { background: var(--c-blush); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+2):is(.rp-card) > .rp-card-head { background: var(--c-sky); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+3):is(.rp-card) > .rp-card-head { background: var(--c-mint); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+4):is(.rp-card) > .rp-card-head { background: var(--c-blush); }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings .rp-card-head .rp-card-desc { margin-top: 2px; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings .rp-card-title { font-size: 20px; }
-:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root) .rp-settings .rp-card-body { padding: 20px 24px 24px; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+2) :is(.rp-card) > .rp-card-head { background: var(--c-sky); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+3) :is(.rp-card) > .rp-card-head { background: var(--c-mint); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+4) :is(.rp-card) > .rp-card-head { background: var(--c-blush); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+2):is(.rp-card) > .rp-card-head { background: var(--c-sky); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+3):is(.rp-card) > .rp-card-head { background: var(--c-mint); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings :is(.rp-settings-grid, .rp-stack) > :nth-child(4n+4):is(.rp-card) > .rp-card-head { background: var(--c-blush); }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings .rp-card-head .rp-card-desc { margin-top: 2px; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings .rp-card-title { font-size: 20px; }
+:is(.rp.rp-calm .rp-page, .rp.rp-calm.rp-editor-root, .rp.rp-calm.studio-editor) .rp-settings .rp-card-body { padding: 20px 24px 24px; }
 .rp-flat-section + .rp-flat-section { margin-top: 20px; }
 .rp-flat-anchor { display: block; scroll-margin-top: 16px; }
 
