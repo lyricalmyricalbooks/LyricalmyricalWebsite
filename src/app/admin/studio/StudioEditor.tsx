@@ -148,10 +148,9 @@ function conflictLabel(path: string, templates: { id: string; label: string }[])
 const CHANGED_CATEGORY = "__changed";
 
 // ── tiny shared UI bits ────────────────────────────────────────────────────
-const btn =
-  "inline-flex items-center gap-1.5 px-3 h-9 text-xs font-bold border border-neutral-300 rounded-lg bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed";
-const btnPrimary =
-  "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
+// Calm v4 buttons (studio.css › .studio-btn): 36px, 8px corners, a thin line; primary is the red-orange accent.
+const btn = "studio-btn inline-flex items-center gap-1.5 px-3 h-9 disabled:opacity-40 disabled:cursor-not-allowed";
+const btnPrimary = "studio-btn studio-btn-primary inline-flex items-center gap-1.5 px-4 h-9 disabled:opacity-40 disabled:cursor-not-allowed";
 const iconBtn =
   "inline-flex items-center justify-center w-9 h-9 min-w-[36px] min-h-[36px] rounded-md text-neutral-600 hover:bg-neutral-200 disabled:opacity-30";
 
@@ -2126,7 +2125,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <div className="studio-panel-context">
             <strong>{panelTitle}</strong>
             <span>{leftTab === "sections" ? (showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}` : `Previewing: ${showGlobal ? groupLabel(globalGroup) : template.label}`}</span>
-            <small>{leftTab === "sections" ? "Select content here or click it in the preview." : leftTab === "style" ? "Choose a category or search every setting." : leftTab === "text" ? "Edit the words your shoppers see." : leftTab === "menus" ? "Manage links, categories and their order." : leftTab === "media" ? "Upload images, describe them and see where each is used." : leftTab === "themes" ? "Save, compare, share and switch whole designs." : "Create pages and edit their content or layout."}</small>
           </div>
           <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[leftTab] = e.currentTarget.scrollTop; }}>
             {brandKit && <StudioBrandKit design={design} onPreview={setBrandChoice} onApply={applyBrandKit} onClose={() => setBrandKit(false)} />}
@@ -2163,7 +2161,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)} />
             )}
             {leftTab === "sections" && adding === null && !blockPicker && template.id === "heroPage" && (
-              <div className="m-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2">
+              <div className="studio-home-toggle">
                 <label className="flex items-center justify-between gap-3 font-bold text-sm">
                   Show a Home page
                   <input type="checkbox" role="switch" checked={design.showHero !== false}
@@ -2171,8 +2169,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 </label>
                 <p id="studio-home-toggle-help" className="text-neutral-500">
                   {design.showHero === false
-                    ? "Off: your shop opens straight on the catalog. The sections below are kept but not shown."
-                    : "On: your shop opens on these sections, with the catalog one click away. Turn off to open straight on the catalog."}
+                    ? "Off: the shop opens on the catalog. These sections are kept."
+                    : "On: the shop opens on these sections."}
                 </p>
               </div>
             )}
@@ -2351,10 +2349,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 : focusGroup.fields.map(f => ({ g: focusGroup, f }));
               const picked = region ? pickedAll.filter(({ f }) => regionFieldDevice(f.key) === device) : pickedAll;
               return (
-                <div className="border-b border-neutral-200 bg-neutral-50" data-studio-panel="style-focus">
+                <div className="studio-style-focus" data-studio-panel="style-focus">
                   <div className="px-4 pt-3 pb-2 flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-[10px] font-black tracking-widest uppercase text-neutral-500">Editing element</p>
                       <p className="text-sm font-bold">{styleFocus.label}</p>
                       <p className="text-xs text-neutral-500 mt-0.5">{picked.length} settings for this element{styleScope === "page" ? "" : " · all pages"}</p>
                     </div>
@@ -2367,7 +2364,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   <div className="px-4 pb-4 space-y-4">
                     {region && <div className="studio-region-context">
                       <p>{REGION_DEVICE_LABELS[device]} · {styleScope === "page" ? template.label : "All pages"}</p>
-                      <p className="studio-hint">{device === "desktop" ? "Base styling for all sizes. Tablet and phone overrides take precedence." : "Blank values inherit from larger sizes. Changes apply at this size and smaller unless overridden."}</p>
+                      <p className="studio-hint">{device === "desktop" ? "Applies to every screen size." : "Empty boxes follow the larger screen."}</p>
                       <div className="studio-region-actions">
                         <button type="button" className="studio-reset" onClick={() => resetRegion(styleFocus.id, region.id)}>Reset {REGION_DEVICE_LABELS[device].toLowerCase()} styling</button>
                         <button type="button" className="studio-reset" onClick={() => {
@@ -2549,7 +2546,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   );
   const canvasPanel = (
         <main className="studio-canvas">
-          <div className="studio-canvas-status"><span>{template.label} · {device} ({canvasWidth}px) · {mode === "edit" ? "Double-click text to type · click other elements for settings" : "Browse your storefront"}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Use Switch to Browse mode to follow them.</span>}<span role="status">{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+          <div className="studio-canvas-status"><span>{template.label} · {device} ({canvasWidth}px) · {mode === "edit" ? "Double-click text to type · click other elements for settings" : "Browse your storefront"}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status">{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             {device === "desktop" && <label className="studio-zoom">Screen width<select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <label className="studio-zoom">Zoom<select aria-label="Preview zoom" value={String(zoom)} onChange={e => setZoom(e.target.value === "fit" ? "fit" : Number(e.target.value) as Zoom)}>
@@ -2597,12 +2594,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     <StudioPickerProvider value={pickerData}>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
-    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel}>
+    <div className="rp rp-calm studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel}>
       {/* top bar */}
       <header className="studio-topbar">
         <button className={btn} disabled={Boolean(inlineEditing)} onClick={exit}><ArrowLeft size={14} /> Exit</button>
         <strong className="studio-title">Design studio</strong>
-        <button className={btn} onClick={() => setFindOpen(true)} aria-label="Find anything (Ctrl+K)" title="Find any setting, word, page, section or action"><Search size={14} /> Find <kbd aria-hidden="true">Ctrl K</kbd></button>
+        <button className={btn} onClick={() => setFindOpen(true)} aria-label="Find anything (Ctrl+K)" title="Find any setting, word, page, section or action"><Search size={14} /> <span className="studio-topbar-label">Find</span> <kbd aria-hidden="true">Ctrl K</kbd></button>
         <TemplatePicker options={pickerList} current={pickerCurrent} onPick={pickPage} />
         <div className="flex items-center gap-0.5" role="group" aria-label="Preview size">
           {([["desktop", Monitor, "Computer"], ["tablet", Tablet, "Tablet"], ["mobile", Smartphone, "Phone"]] as const).map(([d, Icon, name]) => (
@@ -2611,8 +2608,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           ))}
         </div>
         <button className={btn} aria-pressed={mode === "browse"} onClick={() => setMode(m => m === "edit" ? "browse" : "edit")}
+          aria-label={mode === "edit" ? "Switch to Browse mode" : "Switch to Edit mode"}
           title={mode === "edit" ? "You are in Edit mode: clicking the preview selects parts to edit. Click to switch to Browse mode, where links and buttons work like on the shop." : "You are in Browse mode: links and buttons work like on the shop. Click to switch to Edit mode and select parts to edit."}>
-          {mode === "edit" ? <Globe size={14} aria-hidden="true" /> : <Pencil size={14} aria-hidden="true" />} {mode === "edit" ? "Switch to Browse mode" : "Switch to Edit mode"}</button>
+          {mode === "edit" ? <Globe size={14} aria-hidden="true" /> : <Pencil size={14} aria-hidden="true" />} <span className="studio-topbar-label">{mode === "edit" ? "Browse" : "Edit"}</span></button>
 
         <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.past.length} onClick={() => stepHistory("undo")} aria-label="Undo (Ctrl+Z)" title={hist.past.length ? `Undo: ${undoLabel(hist)} (Ctrl+Z)` : "Nothing to undo"}><Undo2 size={15} /></button>
         <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.future.length} onClick={() => stepHistory("redo")} aria-label="Redo (Ctrl+Shift+Z)" title={hist.future.length ? `Redo: ${redoLabel(hist)} (Ctrl+Shift+Z or Ctrl+Y)` : "Nothing to redo"}><Redo2 size={15} /></button>
@@ -2631,9 +2629,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           { label: "Show Studio tips", onSelect: () => setTipsNonce(n => n + 1) },
           ...(unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
         ]} /></div>
-        <button className={btn} onClick={openPreviewTab} data-studio-view-website
+        <button className={btn} onClick={openPreviewTab} data-studio-view-website aria-label="View website"
           title={dirtyDraft ? "Open your shop in a new tab with all your changes, including ones not saved yet. Shoppers still see the live shop until you Publish." : unpublished ? "Open your shop in a new tab with your saved draft. Shoppers still see the live shop until you Publish." : "Open your shop in a new tab. It matches the live shop: nothing is waiting to be published."}>
-          <Eye size={14} aria-hidden="true" /> View website</button>
+          <Eye size={14} aria-hidden="true" /> <span className="studio-topbar-label">View website</span></button>
         <button className={btn} disabled={Boolean(inlineEditing) || !dirtyDraft || busy !== null} onClick={saveDraft}
           title={inlineEditing ? "Finish the text edit first" : !dirtyDraft ? "Nothing new to save" : "Save your changes without putting them on the shop"}>{busy === "draft" ? "Saving…" : "Save draft"}</button>
         <button className={btnPrimary} disabled={Boolean(inlineEditing) || (!unpublished && !dirtyDraft) || busy !== null} onClick={() => setConfirmAction("publish")}
@@ -2767,7 +2765,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               : <>Studio Health checked {template.label} on {REGION_DEVICE_LABELS[device].toLowerCase()} only (other pages and sizes were not checked): {publishHealth.text}</>}
             {(publishHealth.issues > 0 || publishHealth.tips > 0 || (site.report?.totals.issues ?? 0) > 0) && <button type="button" className="studio-link-button" onClick={() => { setConfirmAction(null); openHealth(); }}>Review</button>}
           </p>}
-          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} border-red-300 text-red-700`} disabled={busy !== null || Boolean(inlineEditing)} title={busy !== null ? "Still saving — wait a moment" : inlineEditing ? "Finish the preview text edit first" : undefined} onClick={() => { const action = confirmAction; setConfirmAction(null); action === "publish" ? publish() : discard(); }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
+          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} studio-btn-danger`} disabled={busy !== null || Boolean(inlineEditing)} title={busy !== null ? "Still saving — wait a moment" : inlineEditing ? "Finish the preview text edit first" : undefined} onClick={() => { const action = confirmAction; setConfirmAction(null); action === "publish" ? publish() : discard(); }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
         </div>
       </Dialog>
       <Dialog open={!!conflict} onClose={() => resolveConflict("cancel")} title="Saved in another tab or device"

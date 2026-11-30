@@ -10,7 +10,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 ## Standing rules
 
 ### Look and components
-- Build pages from `riso/components.tsx` (Tabs, Dialog, DataTable, SaveBar, `useConfirm()`…); don't add new `.admin-reso` compat rules or wrap `rp-*` chrome in `.admin-light`. The current standard is Calm v4 (`riso/calm.css`, `--c-*` tokens); restyle through shared classes, not page overrides. Keep any new `riso.css` layer rule scoped `.rp:not(.studio-editor)`; Studio never gets `rp-calm`.
+- Build pages from `riso/components.tsx` (Tabs, Dialog, DataTable, SaveBar, `useConfirm()`…); don't add new `.admin-reso` compat rules or wrap `rp-*` chrome in `.admin-light`. The current standard is Calm v4 (`riso/calm.css`, `--c-*` tokens); restyle through shared classes, not page overrides. Keep any new `riso.css` layer rule scoped `.rp:not(.studio-editor)`. Studio takes `rp-calm` (30 November 2026): calm component rules list `.rp.rp-calm.studio-editor`, and Studio's own pieces are restyled in `studio/studio.css` › *Calm v4 for Studio*.
 - Never show raw `err.message`: use `admin/plainError.ts`, `friendlyError` or `admin/loginError.ts`.
 - Split long pages into sub tabs (panels stay mounted, mark edits `unsaved`, unique tab ids). Settings card descriptions are one line of 70 characters at most (`settingsWording.test.ts`).
 - Order page: one main button per state; put a new order state into `next` (`FulfillmentWorkbench`), not a new card.
