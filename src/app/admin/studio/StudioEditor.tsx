@@ -92,6 +92,7 @@ import { diffDesigns, restoreItem, summariseDiff, type DiffContext, type DiffIte
 import { MediaLibraryButton, MediaPickerContext } from "./mediaPicker";
 import type { UsagePlace } from "./mediaLibrary";
 import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
+import { ZoomControl } from "./StudioZoomControl";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
 import { TemplatePicker } from "./TemplatePicker";
 import { currentOption, pickerOptions, type PickerOption } from "./templatePicker";
@@ -443,6 +444,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (!panel) return;
     if (panel.isCollapsed()) panel.expand(); else panel.collapse();
   };
+  /** Focus: fold both side panels for the biggest preview, or bring both back. */
+  const toggleFocus = () => {
+    const panels = [leftPanelRef.current, rightPanelRef.current].filter(Boolean) as NonNullable<typeof leftPanelRef.current>[];
+    const anyOpen = panels.some(p => !p.isCollapsed());
+    panels.forEach(p => anyOpen ? p.collapse() : p.expand());
+  };
+  // The scale "Fit" lands on, shown beside the zoom buttons.
+  const [fitScale, setFitScale] = useState(1);
   useEffect(() => {
     const media = window.matchMedia?.("(max-width: 767px)");
     if (!media) return;
@@ -1681,6 +1690,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "back": goBackPlace(); break;
       case "desktop": case "tablet": case "mobile": setDevice(action); break;
       case "toggleMode": setMode(m => m === "edit" ? "browse" : "edit"); break;
+      case "realSize": setZoom(z => z === "fit" ? 100 : "fit"); break;
+      case "focus": if (!narrow) toggleFocus(); break;
       case "workbench":
         if (narrow) openHealth();
         else if (workbench.open) setWorkbench(w => ({ ...w, open: false }));
@@ -2468,17 +2479,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         <main className="studio-canvas">
           <div className="studio-canvas-status">
             {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={() => toggleFold("left")} aria-pressed={folded.left}
-              aria-label={folded.left ? "Show the page list" : "Hide the page list"} title={folded.left ? "Show the page list" : "Hide the page list for a bigger preview"}>
-              {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label} · {REGION_DEVICE_LABELS[device]} {canvasWidth}px</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status">{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
-            {device === "desktop" && <label className="studio-zoom">Screen width<select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
+              aria-label={folded.left ? "Show the page list" : "Hide the page list"} title={folded.left ? "Show the page list" : "Hide the page list (\\ hides both)"}>
+              {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label}{device === "desktop" ? "" : ` · ${REGION_DEVICE_LABELS[device]} ${canvasWidth}px`}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status" className={previewStatus === "ready" ? "rp-sr-only" : undefined}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+            {device === "desktop" && <label className="studio-zoom"><select className="studio-width-select" aria-label="Desktop preview screen width" title="Screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
-            <label className="studio-zoom">Zoom<select aria-label="Preview zoom" value={String(zoom)} onChange={e => setZoom(e.target.value === "fit" ? "fit" : Number(e.target.value) as Zoom)}>
-              <option value="fit">Fit to screen</option><option value="100">100%</option><option value="75">75%</option><option value="50">50%</option></select></label>
+            <ZoomControl zoom={zoom} fitPercent={Math.round(fitScale * 100)} onZoom={setZoom} />
             {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={() => toggleFold("right")} aria-pressed={folded.right}
-              aria-label={folded.right ? "Show settings" : "Hide settings"} title={folded.right ? "Show settings" : "Hide settings for a bigger preview"}>
+              aria-label={folded.right ? "Show settings" : "Hide settings"} title={folded.right ? "Show settings" : "Hide settings (\\ hides both)"}>
               {folded.right ? <PanelRightOpen size={15} aria-hidden="true" /> : <PanelRightClose size={15} aria-hidden="true" />}</button>}</div>
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
-          <StudioPreviewFrame deviceWidth={canvasWidth} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
+          <StudioPreviewFrame deviceWidth={canvasWidth} zoom={zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
           </StudioPreviewFrame>}
           {workbenchPanel}

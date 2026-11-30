@@ -2,6 +2,8 @@
 // the editor was laid out. Never design data. Every read is validated; bad values fall back.
 
 export type Zoom = "fit" | 100 | 75 | 50;
+/** The fixed zoom steps, smallest first (− and + step through them). */
+export const ZOOM_STEPS = [50, 75, 100] as const;
 export type StudioUiState = {
   leftTab?: string; templateId?: string; showGlobal?: boolean; globalGroup?: string;
   device?: "desktop" | "tablet" | "mobile"; zoom?: Zoom;

@@ -229,7 +229,7 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
       the button grid; on tablets/desktops the settings panel, canvas and inspector are resizable panels
       (`react-resizable-panels`, sizes remembered as `studio-panels-v1`) and the inspector stays docked with a
       "Nothing selected" state, so the preview never jumps. `StudioPreviewFrame.tsx` keeps the iframe at the
-      device's real width and scales it (**Zoom**: Fit to screen / 100% / 75% / 50%), so the full 1200px desktop
+      device's real width and scales it (zoom: − and + step through 50, 75 and 100%; the number toggles Fit and real size, key Z; \\ hides both side panels), so the full 1200px desktop
       fits on a laptop. One searchable **Page to edit** picker (`TemplatePicker.tsx`, `templatePicker.ts`) lists
       store pages, every shop category, every book, custom pages (drafts included) and the every-page sections,
       replacing the three dropdowns; switching page keeps the open workspace. Page, workspace, device, zoom and

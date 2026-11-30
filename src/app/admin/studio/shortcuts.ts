@@ -1,7 +1,7 @@
 // Studio keyboard shortcuts: one table drives the key handler and the "?" cheat sheet.
 
 export type ShortcutAction = "find" | "save" | "undo" | "redo" | "delete" | "duplicate" | "moveUp" | "moveDown"
-  | "deselect" | "help" | "desktop" | "tablet" | "mobile" | "toggleMode"
+  | "deselect" | "help" | "desktop" | "tablet" | "mobile" | "toggleMode" | "realSize" | "focus"
   | "workbench" | "back" | "addSection" | "prevSection" | "nextSection" | "goPrefix" | GoAction;
 
 /** "G then a letter" jumps to a Studio workspace (a two-key sequence, like Gmail or GitHub). */
@@ -47,6 +47,8 @@ export const SHORTCUTS: { action: ShortcutAction; keys: string; label: string; g
   { action: "tablet", keys: "2", label: "Tablet preview", group: "Preview" },
   { action: "mobile", keys: "3", label: "Phone preview", group: "Preview" },
   { action: "toggleMode", keys: "E", label: "Switch between Edit and Browse mode", group: "Preview" },
+  { action: "realSize", keys: "Z", label: "Show the shop at real size, or fit it to the space", group: "Preview" },
+  { action: "focus", keys: "\\", label: "Hide both side panels for the biggest preview, or bring them back", group: "Preview" },
 ];
 
 export type KeyInput = { key: string; ctrl?: boolean; meta?: boolean; shift?: boolean; alt?: boolean; typing?: boolean; dialogOpen?: boolean; /** Focus is on a button or link (Backspace there must not delete). */ onControl?: boolean };
@@ -77,6 +79,8 @@ export function resolveShortcut(e: KeyInput): ShortcutAction | null {
   if (key === "3") return "mobile";
   if (key === "e") return "toggleMode";
   if (key === "w") return "workbench";
+  if (key === "z") return "realSize";
+  if (key === "\\") return "focus";
   if (key === "a") return "addSection";
   if (key === "[") return "prevSection";
   if (key === "]") return "nextSection";
