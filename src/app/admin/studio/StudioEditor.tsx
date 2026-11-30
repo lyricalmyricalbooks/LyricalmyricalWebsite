@@ -1,11 +1,12 @@
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
 import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
 import { StudioRegionBrowser } from "./StudioRegionBrowser";
-import { ScopeChips, WholeSiteRows, type WholeSiteRow } from "./StudioInspectorParts";
+import { AlignButtons, AllSettings, ScopeChips, SizeSlider, SpacingBox, SwatchRow, WholeSiteRows, type WholeSiteRow } from "./StudioInspectorParts";
+import { splitEssentials } from "./essentials";
 import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice, regionKey, regionValue, type RegionDevice } from "../../features/site/storefrontRegions";
 import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
-import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sparkles,
   ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Plus, Redo2, Search, ShieldCheck, Smartphone,
   Download, Globe, ListChecks, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pencil, Tablet, Trash2, Undo2, Upload,
@@ -46,7 +47,7 @@ import { THEME_LIBRARY, PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
 import { StudioElementInspector } from "./StudioElementInspector";
-import { elementTabs, type ElementRef } from "./elementCatalog";
+import { elementTabs, type ElementRef, type PickedField } from "./elementCatalog";
 import { buildPageStructure, primaryTarget, readStructure, structurePath, type PageStructure, type StructureItem } from "./pageStructure";
 import { StudioInspector } from "./StudioInspector";
 import { StudioSearch } from "./StudioSearch.tsx";
@@ -868,7 +869,23 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     else setStyle(path, value);
   };
 
-  const renderStyleField = (g: StyleGroup, field: StyleField) => {
+  /** Several settings in one undo step (the spacing box's linked sides). */
+  const setScopedStyles = (group: string, paths: string[], value: any, label: string) => {
+    if (styleScope === "page" && PAGE_STYLE_GROUPS.has(group)) change(d => paths.reduce((next, path) => applyPageStyle(next, template.id, path, value), d), { label });
+    else change(d => paths.reduce((next, path) => applyGlobalStyle(next, path, value, surfaceIds), d), { label, coalesce: `style:${paths.join(",")}` });
+  };
+  /** What a style field shows: its own value, else the larger screen's, the all-pages one or the default. */
+  const styleFieldValue = (g: StyleGroup, f: StyleField) => {
+    const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id);
+    const region = REGION_GROUPS.find(group => group.id === g.id)?.regions.find(r => f.key.startsWith('regions.' + r.id));
+    if (!region) return (local ? readStyle(design[template.id], f.key) : undefined) ?? readStyle(design, f.key) ?? readStyle(defaults, f.key) ?? f.defaultValue;
+    const values = { ...design.regions, ...(local ? design[template.id]?.regions : {}) };
+    const suffix = f.key.slice(('regions.' + regionKey(region.id, "", regionFieldDevice(f.key))).length);
+    return regionValue(values, region.id, suffix, regionFieldDevice(f.key)) ?? f.defaultValue;
+  };
+
+  /** `custom` swaps the plain control for another (a slider, swatches) and keeps the field's notes and resets. */
+  const renderStyleField = (g: StyleGroup, field: StyleField, custom?: (p: { value: any; set: (v: any) => void; editor: ReactNode }) => ReactNode) => {
     const f = schemeFieldOptions(field, colorSchemes);
     const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id);
     const region = REGION_GROUPS.find(group => group.id === g.id)?.regions.find(r => f.key.startsWith('regions.' + r.id));
@@ -883,9 +900,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const tuned = region ? null : fineTuneConflict(design, f.key, "productPage");
     return (
       <div key={f.key} className="studio-field" data-style-key={f.key}>
-        <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
-          onChange={v => setScopedStyle(g.id, f.key, v)}
-          uploadFile={uploadStudioImage} />
+        {(() => {
+          const editor = <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
+            onChange={v => setScopedStyle(g.id, f.key, v)} uploadFile={uploadStudioImage} />;
+          return custom ? custom({ value: effective ?? f.defaultValue, set: v => setScopedStyle(g.id, f.key, v), editor }) : editor;
+        })()}
         {(region || local) && <div className="studio-field-status">
           <small>{own != null && own !== "" ? "Custom value" : region ? "Same as the larger screen" : "Same as all pages"}</small>
           {own !== undefined && <button type="button" className="studio-reset" aria-label={`${local ? "Use the all-pages value" : "Use the larger screen's value"}: ${f.label}`}
@@ -913,6 +932,63 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </div>}
       </div>
     );
+  };
+
+  // The shop's main colours, offered as one-click swatches on a part's colour settings.
+  const shopSwatches = useMemo(() => {
+    const colours = STYLE_GROUPS.find(g => g.id === "colors")?.fields.filter(f => f.kind === "color") || [];
+    const seen = new Set<string>();
+    return colours.flatMap(f => {
+      const v = readStyle(design, f.key) ?? readStyle(defaults, f.key) ?? f.defaultValue;
+      if (typeof v !== "string" || !/^#[0-9a-f]{3,8}$/i.test(v.trim()) || seen.has(v.trim().toLowerCase())) return [];
+      seen.add(v.trim().toLowerCase());
+      return [{ color: v.trim(), name: f.label }];
+    }).slice(0, 6);
+  }, [design, defaults]);
+  const shortLabel = (label: string) => label.split(" · ").pop() || label;
+  /**
+   * A part's settings, essentials first (step 3): colours with the shop's swatches, a text size slider, one
+   * spacing box and alignment buttons, then "All settings" with everything else. Every field stays reachable.
+   */
+  const renderPartFields = (all: PickedField[]) => {
+    // The inspector already names the part, so "Newsletter button · Background" reads "Background" here.
+    const e = splitEssentials(all.map(x => ({ group: x.group, field: { ...x.field, label: shortLabel(x.field.label) } })));
+    const label = (f: StyleField) => <span className="studio-essential-label">{shortLabel(f.label)}</span>;
+    const spacing = e.spacing;
+    const num = (raw: any) => raw === undefined || raw === null || raw === "" || !Number.isFinite(Number(raw)) ? undefined : Number(raw);
+    const sideOwn = (x: PickedField) => num(readStyle(styleScope === "page" && PAGE_STYLE_GROUPS.has(x.group.id) ? design[template.id] : design, x.field.key));
+    const sideValue = (x: PickedField) => num(styleFieldValue(x.group, x.field));
+    const sides = spacing && (["top", "right", "bottom", "left"] as const);
+    const ownSides = spacing && sides ? Object.fromEntries(sides.map(s => [s, sideOwn(spacing[s])])) as Record<(typeof sides)[number], number | undefined> : null;
+    // A part's settings are not keyed by part, so the box's own state (linked sides) starts over for each part.
+    const partKey = all.map(x => x.field.key).join("|");
+    const onPhoneOrTablet = spacing && regionFieldDevice(spacing.top.field.key) !== "desktop";
+    return <div className="studio-essentials">
+      {e.colors.map(x => renderStyleField(x.group, x.field, ({ value, set, editor }) => <>{editor}
+        <SwatchRow value={value} swatches={shopSwatches} label={shortLabel(x.field.label)} onPick={set} /></>))}
+      {e.size && renderStyleField(e.size.group, e.size.field, ({ value, set }) => {
+        const f = e.size!.field as Extract<StyleField, { kind: "range" | "number" }>;
+        const n = value === undefined || value === "" ? undefined : Number(value);
+        return <>{label(f)}<SizeSlider label={shortLabel(f.label)} value={Number.isFinite(n) ? n : undefined} min={f.min} max={Math.min(f.max, 96)} step={f.step} suffix={f.suffix} onChange={set} /></>;
+      })}
+      {spacing && <div className="studio-field studio-spacing-field" data-style-key={spacing.top.field.key}>
+        <span className="studio-essential-label">Spacing</span>
+        <SpacingBox key={partKey} label="Spacing inside" values={ownSides!}
+          inherited={{ top: sideValue(spacing.top), right: sideValue(spacing.right), bottom: sideValue(spacing.bottom), left: sideValue(spacing.left) }}
+          keys={{ top: spacing.top.field.key, right: spacing.right.field.key, bottom: spacing.bottom.field.key, left: spacing.left.field.key }}
+          onChange={(changed, v) => setScopedStyles(spacing.top.group.id, changed.map(side => spacing[side].field.key), v, "Change spacing")} />
+        {Object.values(ownSides!).some(v => v !== undefined) && <div className="studio-field-status">
+          <small>Custom spacing</small>
+          <button type="button" className="studio-reset" onClick={() => setScopedStyles(spacing.top.group.id, sides!.map(side => spacing[side].field.key), undefined, "Clear spacing")}>
+            {onPhoneOrTablet ? "Use the larger screen's value" : styleScope === "page" && PAGE_STYLE_GROUPS.has(spacing.top.group.id) ? "Use the all-pages value" : "Clear spacing"}</button>
+        </div>}
+      </div>}
+      {e.align && renderStyleField(e.align.group, e.align.field, ({ value, set }) => <>{label(e.align!.field)}
+        <AlignButtons value={value} onChange={set} label={shortLabel(e.align!.field.label)} /></>)}
+      {e.rest.length > 0 && (e.colors.length || e.size || spacing || e.align
+        ? <AllSettings key={partKey} count={e.rest.length} keys={e.rest.map(x => x.field.key)} focusKey={fieldFocus}>{e.rest.map(x => renderStyleField(x.group, x.field))}</AllSettings>
+        : e.rest.map(x => renderStyleField(x.group, x.field)))}
+    </div>;
   };
 
   const openRegion = (id: string, label: string, previewDevice?: RegionDevice, from: ElementRef | null = null) => {
@@ -2593,7 +2669,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                         }}>Edit words in Text &amp; labels</button>
                       </div>
                     </div>}
-                    {picked.map(({ g, f }) => renderStyleField(g, f))}
+                    {renderPartFields(picked.map(({ g, f }) => ({ group: g, field: f })))}
                   </div>
                 </div>
               );
@@ -2666,6 +2742,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <StudioElementInspector element={selectedElement} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
             deviceLabel={REGION_DEVICE_LABELS[device]} device={device} onDevice={setDevice} scope={styleScope} pageLabel={template.label} onScope={setStyleScope}
             renderField={({ group, field }) => renderStyleField(group, field)}
+            renderFields={renderPartFields}
             onCopy={(key, value) => setCopy(key, value)}
             onOpenTheme={() => openElementInTheme(selectedElement)}
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); toSettings("text", selectedElement); }}

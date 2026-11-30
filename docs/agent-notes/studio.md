@@ -599,6 +599,14 @@ panels are collapsible (`usePanelRef`, fold buttons at both ends of the preview'
 the inspector. Panel widths are 20% / 26% under layout key `studio-panels-v3`. Theme settings and Text & labels scroll in
 `.studio-settings-body` (`tabScroll` keys `inspector:<tab>`).
 
+**Essentials first (30 November 2026, step 3).** A built-in part's Style and Layout tabs and the part card render through
+`renderPartFields`: `splitEssentials` (`essentials.ts`, pure, tested over every style group) picks up to two colours
+(background, text, border last; drawn with the full picker plus `SwatchRow` of the shop's Colours), a text-size `SizeSlider`,
+the four `Padding<Side>` fields as one `SpacingBox` (own values in the boxes, inherited greyed, link toggle, writes in one undo
+step through `setScopedStyles`) and an `Align` select as `AlignButtons` only when every option is ""/left/center/right.
+The rest sit in `AllSettings` (opens on `fieldFocus`). Every field comes back exactly once. Theme settings categories are not
+changed. Inside a part's inspector labels drop the part's name (`shortLabel`).
+
 ## Public designer coverage (2 October 2026)
 
 Wishlist, Customer account and Order tracking have Studio canvases and section stacks. `features/site/storefrontRegions.ts` owns the public region manifest, responsive styling and click-to-edit hooks; its categories are generated in `studio/styleSchema.ts`. Attach `regionProps` in every supported renderer layout when adding optional public elements. Required commerce/consent regions support presentation controls without hide toggles. Merge page-only regions with root settings, preserve product overrides over catalog defaults, and keep phone overrides in `autoFitRegions`. `docs/THEME_EDITOR.md` records the page-by-page ownership and authenticated/live verification limits. Local validation reasons and public order statuses use Text & labels; provider diagnostics must not bypass editable recovery copy.

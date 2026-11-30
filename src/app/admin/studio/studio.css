@@ -903,3 +903,44 @@
 .studio-editor.rp-calm .studio-inspector-head { align-items: flex-start; padding: 16px 16px 12px; }
 .studio-editor.rp-calm .studio-inspector-head h2 { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
 .studio-inspector-sub { margin: 3px 0 0; font-size: 12px; line-height: 1.45; color: var(--c-muted, var(--rp-text-subtle)); }
+
+/* ── Essentials first (step 3, 30 November 2026) ───────────────────────────────────────────────────────────────────
+   A part's everyday controls lead: colours with the shop's swatches, a text size slider, one spacing box, alignment.
+   Everything else waits under All settings. Same tokens as the rest of calm Studio. */
+.studio-essentials { display: grid; gap: 18px; }
+.studio-essential-label { display: block; margin-bottom: 8px; font-size: 12.5px; font-weight: 600; color: var(--c-text, var(--rp-text)); }
+.studio-swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.studio-swatch { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--c-border, var(--rp-border)); cursor: pointer; }
+.studio-swatch:hover { transform: translateY(-1px); }
+.studio-swatch[aria-pressed="true"] { outline: 2px solid var(--c-ink, var(--rp-text)); outline-offset: 2px; }
+.studio-swatch:focus-visible { outline: 2px solid var(--c-accent, #e8402a); outline-offset: 2px; }
+
+.studio-size { display: grid; grid-template-columns: 1fr 64px auto; align-items: center; gap: 10px; }
+.studio-size input[type=range] { width: 100%; accent-color: var(--c-ink, var(--rp-text)); }
+.studio-size input[type=range][data-inherited] { opacity: .5; }
+.studio-size > span { font-size: 11px; color: var(--c-faint, var(--rp-text-subtle)); font-variant-numeric: tabular-nums; }
+[data-studio-editor][data-studio-editor].rp-calm .studio-size input[type=number] { height: 32px !important; padding: 0 8px !important; text-align: right; font-variant-numeric: tabular-nums; }
+
+.studio-spacing { display: grid; grid-template-columns: 1fr 64px 1fr; grid-template-areas: ". top ." "left link right" ". bottom ."; align-items: center; justify-items: center; gap: 6px;
+  padding: 10px; border: 1px dashed var(--c-border, var(--rp-border)); border-radius: 10px; background: var(--c-panel, var(--rp-surface-sunken)); }
+.studio-spacing-top { grid-area: top; } .studio-spacing-right { grid-area: right; } .studio-spacing-bottom { grid-area: bottom; } .studio-spacing-left { grid-area: left; }
+[data-studio-editor][data-studio-editor].rp-calm .studio-spacing input { width: 56px !important; height: 30px !important; padding: 0 4px !important; text-align: center; font-variant-numeric: tabular-nums; }
+.studio-spacing-link { grid-area: link; display: grid; place-items: center; width: 64px; height: 30px; border-radius: 6px; border: 1px solid var(--c-hair, var(--rp-divider)); background: var(--c-card, var(--rp-surface)); color: var(--c-muted, var(--rp-text-subtle)); }
+.studio-spacing-link[aria-pressed="true"] { color: var(--c-ink, var(--rp-text)); border-color: var(--c-ink, var(--rp-text)); }
+
+.studio-align { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--c-border, var(--rp-border)); border-radius: 8px; overflow: hidden; }
+.studio-align button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; font-size: 12px; font-weight: 500; color: var(--c-muted, var(--rp-text-subtle)); }
+.studio-align button + button { border-left: 1px solid var(--c-border, var(--rp-border)); }
+.studio-align button:hover { color: var(--c-ink, var(--rp-text)); background: var(--c-hover, var(--rp-surface-sunken)); }
+.studio-align button[aria-pressed="true"] { background: var(--c-ink, var(--rp-text)); color: var(--c-card, #fff); }
+
+.studio-all-settings-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--c-border, var(--rp-border)); border-radius: 10px; font-size: 13px; font-weight: 600; text-align: left; }
+.studio-all-settings-toggle span { flex: 1; }
+.studio-all-settings-toggle small { font-size: 11px; font-weight: 500; color: var(--c-faint, var(--rp-text-subtle)); font-variant-numeric: tabular-nums; }
+.studio-all-settings-toggle:hover, .studio-all-settings-toggle:focus-visible { background: var(--c-hover, var(--rp-surface-sunken)); }
+.studio-all-settings-body { display: grid; gap: 16px; padding-top: 16px; }
+.studio-essentials > .studio-field, .studio-all-settings-body > .studio-field { margin: 0; }
+.studio-editor.rp-calm .studio-element-links { display: grid; gap: 6px; }
+.studio-editor.rp-calm .studio-element-links .studio-link-button { min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--c-muted); }
+.studio-element-inspector .studio-inspector-body > .studio-search { margin-bottom: 16px; }
+[data-studio-editor][data-studio-editor].rp-calm :is(.studio-size, .studio-spacing) input[type=number] { font-size: 13px !important; }

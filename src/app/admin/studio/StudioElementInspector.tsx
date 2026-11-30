@@ -23,6 +23,8 @@ type Props = {
   pageLabel: string;
   onScope: (scope: "all" | "page") => void;
   renderField: (picked: PickedField) => ReactNode;
+  /** A tab's settings, essentials first with the rest under All settings (used when not searching). */
+  renderFields?: (list: PickedField[]) => ReactNode;
   onCopy: (key: string, value: string | undefined) => void;
   onOpenTheme: () => void;
   onOpenText: (group: string) => void;
@@ -76,12 +78,11 @@ export function StudioElementInspector(p: Props) {
       {!available.length && <p className="studio-hint">This part is edited elsewhere — use the links below.</p>}
       {count > 8 && <input className="studio-search" aria-label={`Search ${current} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
       {current === "words" && <>
-        <p className="studio-hint">{p.tabs.wordsNarrowed ? "The words shown in this part." : `All words for ${p.tabs.copyGroups.join(" and ")}.`} Changes apply to every page.</p>
+        <p className="studio-hint">Words change on every page.</p>
         {words.map(f => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />)}
       </>}
       {current && current !== "words" && <>
-        {current === "layout" && <p className="studio-hint">Sizes and spacing for the {p.deviceLabel.toLowerCase()} preview. Blank values follow the larger size.</p>}
-        {picked.map(x => p.renderField(x))}
+        {!q && p.renderFields ? p.renderFields(picked) : picked.map(x => p.renderField(x))}
       </>}
       {q && !words.length && !picked.length && <p className="studio-empty">No settings match “{search}”.</p>}
       <div className="studio-element-links">
