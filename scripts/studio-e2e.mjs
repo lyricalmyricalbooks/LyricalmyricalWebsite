@@ -193,7 +193,7 @@ await check("clicking a section in the preview opens its settings", desktop, asy
   await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("button", { name: /^Newsletter/ }).first().click();
   await page.getByRole("button", { name: "Close settings" }).click();
-  await page.getByText("Nothing selected").waitFor({ timeout: 5000 });
+  await page.getByRole("heading", { name: "Whole site" }).waitFor({ timeout: 5000 });
   await expectText(page, "Preview connected", 30000);
   // Studio sends its click-to-edit maps shortly after the preview connects.
   await page.waitForTimeout(1500);
@@ -273,7 +273,7 @@ await check("Back closes a page part opened by clicking the preview", desktop, a
   if (!/^Page layout › Home › \S/.test(await crumbs())) throw new Error(`the path does not name the clicked part: ${await crumbs()}`);
   await page.waitForTimeout(900);
   await page.locator("[data-studio-back]").click();
-  await page.getByText("Nothing selected").waitFor({ timeout: 5000 });
+  await page.getByRole("heading", { name: "Whole site" }).waitFor({ timeout: 5000 });
   if ((await crumbs()) !== "Page layout › Home") throw new Error(`Back left the path at: ${await crumbs()}`);
 });
 
@@ -291,7 +291,7 @@ await check("Theme settings lists the shop top to bottom, and the Where-is-it ma
   await page.getByRole("button", { name: "Jump to Bottom of every page" }).click();
   await page.waitForFunction(() => {
     const heading = document.getElementById("studio-heading-bottom");
-    const scroller = document.querySelector(".studio-sidebar .flex-1");
+    const scroller = document.querySelector(".studio-settings-body");
     if (!heading || !scroller) return false;
     const h = heading.getBoundingClientRect(), s = scroller.getBoundingClientRect();
     return h.top >= s.top - 2 && h.top < s.top + s.height / 2;
@@ -344,7 +344,7 @@ await check("a page part opens in the inspector with its words, and an edit show
   await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
   if ((await fields.nth(edited.i).inputValue()) !== edited.value) throw new Error("Undo did not restore the word");
   await page.keyboard.press("Escape");
-  await page.getByText("Nothing selected").waitFor({ timeout: 5000 });
+  await page.getByRole("heading", { name: "Whole site" }).waitFor({ timeout: 5000 });
 });
 
 await check("a section's Style, Layout and Visibility tabs save its look", desktop, async page => {
@@ -439,7 +439,7 @@ await check("every Show on page button selects its part or opens its settings, n
   await expectText(page, "Preview connected", 30000);
   const openHome = async () => {
     await page.getByRole("button", { name: "Theme settings", exact: true }).first().click();
-    const back = page.getByRole("button", { name: /All theme settings|Back to theme settings/ }).first();
+    const back = page.getByRole("button", { name: /^(Whole site|Back to Whole site)$/ }).first();
     if (await back.isVisible().catch(() => false)) await back.click();
     await page.getByText("Where is it on the shop?").first().waitFor({ timeout: 5000 });
   };
@@ -1098,7 +1098,7 @@ await check("Studio Health checks the previewed page, shows a finding and opens 
   await dialog.locator("[data-health-id]").first().waitFor({ timeout: 5000 });
   await dialog.locator('[data-health-id^="noname:"]').first().getByRole("button", { name: "Edit this part" }).click();
   await page.locator("[data-studio-element-inspector], [data-studio-panel='section-inspector'], .studio-inspector [role=tab]").first().waitFor({ timeout: 5000 });
-  if (await page.getByText("Nothing selected").isVisible()) throw new Error("Edit this part opened nothing");
+  if (await page.getByRole("heading", { name: "Whole site" }).isVisible()) throw new Error("Edit this part opened nothing");
   // Publish says how the page checks out.
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Add section" }).first().click();
@@ -1533,7 +1533,7 @@ await check("a page can be hidden from search engines and says so in the page li
 // Theme settings helpers: open a category card on the Theme settings home, then set one control.
 const openStyleCategory = async (page, title) => {
   await page.getByRole("button", { name: "Theme settings", exact: true }).first().click();
-  const back = page.getByRole("button", { name: "All theme settings" });
+  const back = page.getByRole("button", { name: "Whole site", exact: true });
   if (await back.count()) await back.first().click();
   await page.getByText("Where is it on the shop?").first().waitFor({ timeout: 5000 });
   await page.getByRole("button", { name: new RegExp("^" + title.replace(/[.*+?^${}()|[\]\\&]/g, "\\$&")) }).first().click();
@@ -1542,7 +1542,7 @@ const styleControl = (page, key, tag) => page.locator(`[data-style-key="${key}"]
 // Search Theme settings for a control by its label and wait for its field.
 const findStyleField = async (page, label, key) => {
   await page.getByRole("button", { name: "Theme settings", exact: true }).first().click();
-  const back = page.getByRole("button", { name: "All theme settings" });
+  const back = page.getByRole("button", { name: "Whole site", exact: true });
   if (await back.count()) await back.first().click();
   await page.getByLabel("Search style settings").fill(label);
   await page.locator(`[data-style-key="${key}"]`).first().waitFor({ timeout: 5000 });
@@ -1640,7 +1640,7 @@ await check("the bag's own background wins over the checkout background", deskto
   await openStyleCategory(page, "Checkout");
   await openStyleField(page, "checkoutBgColor");
   await styleControl(page, "checkoutBgColor", "input:not([type=color])").fill("#000000");
-  await page.getByRole("button", { name: "All theme settings" }).first().click();
+  await page.getByRole("button", { name: "Whole site", exact: true }).first().click();
   await page.getByRole("button", { name: "Show Cart drawer (shopping bag) on the page" }).click();
   const frame = page.frames().find(f => /preview=true/.test(f.url()));
   await frame.waitForSelector(".fm-bag", { timeout: 10000 });
@@ -1764,7 +1764,7 @@ async function checkPartButtons(page) {
     const result = await page.evaluate(() => {
       const links = window.__studioDeadLinks || []; window.__studioDeadLinks = [];
       const focus = document.querySelector('[data-studio-panel="style-focus"]');
-      const count = focus ? Number((focus.textContent.match(/(\d+) settings for this element/) || [])[1] ?? -1) : -1;
+      const count = focus ? Number((focus.querySelector(".studio-settings-head p")?.textContent.match(/^(\d+) settings?$/) || [])[1] ?? -1) : -1;
       return { links, emptyFocus: count === 0 };
     });
     if (result.links.length) dead.push(`${what} (${result.links.join(", ")})`);

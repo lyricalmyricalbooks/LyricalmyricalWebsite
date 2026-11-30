@@ -1,13 +1,14 @@
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
 import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
 import { StudioRegionBrowser } from "./StudioRegionBrowser";
+import { ScopeChips, WholeSiteRows, type WholeSiteRow } from "./StudioInspectorParts";
 import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice, regionKey, regionValue, type RegionDevice } from "../../features/site/storefrontRegions";
 import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Sparkles,
   ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Plus, Redo2, Search, ShieldCheck, Smartphone,
-  Download, Globe, ListChecks, Pencil, Tablet, Trash2, Undo2, Upload,
+  Download, Globe, ListChecks, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pencil, Tablet, Trash2, Undo2, Upload,
 } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
@@ -70,7 +71,7 @@ import { saveSavedThemes, type Workspace } from "../themeStore";
 import { writeDesignValue } from "../../features/site/designModel";
 import { StudioPageOverrides, fieldPageOverride, shown as shownValue } from "./StudioPageOverrides";
 import { fineTuneConflict } from "./fineTuneConflicts";
-import { Group as PanelGroup, Panel, Separator, useDefaultLayout, type LayoutStorage } from "react-resizable-panels";
+import { Group as PanelGroup, Panel, Separator, useDefaultLayout, usePanelRef, type LayoutStorage } from "react-resizable-panels";
 import { StudioRail } from "./StudioRail";
 import { MediaPickerDialog, StudioMediaPanel, useMediaLibrary } from "./StudioMedia";
 import { StudioHistory, versionName, type ThemeVersion } from "./StudioHistory";
@@ -115,6 +116,8 @@ import { CANDIDATE_ID, deletePreset, deleteSharedBlock, renamePreset, renameShar
 import "./studio.css";
 
 type LeftTab = "sections" | "style" | "text" | "menus" | "pages" | "media" | "themes";
+/** Whole site: the inspector's first rows when nothing is selected (the settings that shape every page). */
+const WHOLE_SITE: [string, string][] = [["colors", "Colours"], ["type", "Fonts"], ["buttons", "Buttons"], ["layout", "Spacing & width"]];
 /** `expect`: the design the toast's Undo belongs to (filled in once the change lands); see `undoAction`. */
 type ToastAction = { label: string; run: () => void; expect?: { present?: any; past?: any[] } };
 /** "ok" fades by itself (and waits while hovered or focused); "warn" and "err" stay until dismissed. */
@@ -428,8 +431,17 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [desktopWidth, setDesktopWidth] = useState<DesktopWidth>(isDesktopWidth(remembered.desktopWidth) ? remembered.desktopWidth : 1200);
   const canvasWidth = device === "desktop" ? desktopWidth : parseInt(DEVICE_W[device], 10);
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 767px)").matches);
-  // Panel widths are remembered per browser (react-resizable-panels v4 format; "v1" was v2's).
-  const panelLayout = useDefaultLayout({ id: "studio-panels-v2", storage: PANEL_STORAGE, onlySaveAfterUserInteractions: true });
+  // Panel widths are remembered per browser (react-resizable-panels v4 format; "v1" was v2's; "v3" since the
+  // inspector holds every setting, 30 November 2026, so it starts wider and the page list narrower).
+  const panelLayout = useDefaultLayout({ id: "studio-panels-v3", storage: PANEL_STORAGE, onlySaveAfterUserInteractions: true });
+  // Either side panel folds away for a bigger preview; opening something to edit unfolds the inspector.
+  const leftPanelRef = usePanelRef(), rightPanelRef = usePanelRef();
+  const [folded, setFolded] = useState({ left: false, right: false });
+  const toggleFold = (side: "left" | "right") => {
+    const panel = (side === "left" ? leftPanelRef : rightPanelRef).current;
+    if (!panel) return;
+    if (panel.isCollapsed()) panel.expand(); else panel.collapse();
+  };
   useEffect(() => {
     const media = window.matchMedia?.("(max-width: 767px)");
     if (!media) return;
@@ -459,14 +471,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [fieldFocus, setFieldFocus] = useState<{ key: string; nonce: number } | null>(null);
   const [tipsNonce, setTipsNonce] = useState(0);
   const sidebarScrollRef = useRef<HTMLDivElement>(null);
+  const settingsScrollRef = useRef<HTMLDivElement>(null);
   // Opening (or leaving) a category starts at its top; Find anything then scrolls to its field.
   // Each rail tab remembers how far it was scrolled; coming back through the rail puts the owner back there.
   const tabScroll = useRef<Record<string, number>>({});
   const restoreScrollFor = useRef<string | null>(null);
+  // Theme settings and Text & labels scroll in the inspector; the page list on the left keeps its place.
   useEffect(() => {
-    const back = restoreScrollFor.current === leftTab ? tabScroll.current[leftTab] || 0 : 0;
+    const inInspector = leftTab === "style" || leftTab === "text";
+    const key = inInspector ? `inspector:${leftTab}` : leftTab;
+    const back = restoreScrollFor.current === leftTab ? tabScroll.current[key] || 0 : 0;
     restoreScrollFor.current = null;
-    sidebarScrollRef.current?.scrollTo?.({ top: back });
+    if (inInspector) settingsScrollRef.current?.scrollTo?.({ top: back });
+    else if (leftTab !== "sections") sidebarScrollRef.current?.scrollTo?.({ top: back });
   }, [styleCategory, textCategory, leftTab]);
   const [styleSearch, setStyleSearch] = useState("");
   // Region clicked in the preview → a pinned "Editing: <label>" card with only that region's controls.
@@ -537,6 +554,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [hoverKey, setHoverKey] = useState<string | null>(null);
   // A built-in part of the page (header, buy card, bag…) open in the inspector, instead of a section.
   const [selectedElement, setSelectedElement] = useState<ElementRef | null>(null);
+  // A part's settings opened from its own inspector ("Open in Theme settings"): the inspector's Back returns to it.
+  const [inspectorReturn, setInspectorReturn] = useState<ElementRef | null>(null);
+  // Something opened to edit while the inspector is folded away: unfold it, so the click isn't lost.
+  useEffect(() => {
+    const opened = selectedId || selectedElement || styleFocus || leftTab === "style" || leftTab === "text";
+    if (opened && rightPanelRef.current?.isCollapsed()) rightPanelRef.current.expand();
+  }, [selectedId, selectedElement, styleFocus, leftTab, styleCategory, textCategory]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [toast, setToast] = useState<Toast>(null);
   const [askConfirm, confirmNode] = useConfirm();
@@ -888,10 +912,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     );
   };
 
-  const openRegion = (id: string, label: string, previewDevice?: RegionDevice) => {
+  const openRegion = (id: string, label: string, previewDevice?: RegionDevice, from: ElementRef | null = null) => {
     if (previewDevice) setDevice(previewDevice);
     setStyleSearch(""); setStyleCategory(id); setStyleFocus({ id, label });
-    setLeftTab("style"); setSelectedId(null); setBlockId(null);
+    toSettings("style", from);
   };
   const resetRegion = (group: string, id: string) => change(d => REGION_SUFFIXES.reduce((next, suffix) => {
     const path = 'regions.' + regionKey(id, suffix, device);
@@ -1084,20 +1108,32 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { setStructure(null); setHoverKey(null); setSelectedElement(null); }, [previewUrl, previewRevision]);
   useEffect(() => { setPreviewStatus("loading"); const timer = setTimeout(() => setPreviewStatus(s => s === "loading" ? "error" : s), 15000); return () => clearTimeout(timer); }, [previewUrl, previewRevision]);
 
+  /**
+   * Every setting opens in the right-hand inspector (concept A, 30 November 2026): Theme settings and
+   * Text & labels show there, so whatever was selected there makes way. `from` is the part they were
+   * opened from, for the inspector's Back.
+   */
+  const toSettings = (tab: "style" | "text", from: ElementRef | null = null) => {
+    setLeftTab(tab); setSelectedId(null); setBlockId(null); setMobilePanel("settings");
+    setSelectedElement(current => { if (current) postPreview({ type: "SELECT_NODE", key: null }); return null; });
+    setInspectorReturn(from);
+  };
   // Open the settings behind a click-to-edit target (from the preview or the page structure).
   /** `keepElement`: called from the open part's own inspector ("Open in Theme settings"), so that part stays open. */
   const openTarget = (target: string, label = "", keepElement = false) => {
     const [kind, rest = ""] = target.split(":");
     const tab: LeftTab | null = kind === "style" ? "style" : kind === "copy" ? "text" : kind === "menus" ? "menus" : kind === "pages" ? "pages" : null;
     if (!tab) return;
-    setMobilePanel("outline");
-    setSelectedId(null); setBlockId(null);
-    // A part opened earlier (in the inspector) is not what the owner asked for now: close it so the path and Back stay true.
-    if (selectedElement && !keepElement) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
+    // Settings open in the inspector, in place of the part or section selected there; opened from that
+    // part's own inspector (`keepElement`), the inspector's Back returns to it.
+    if (tab === "style" || tab === "text") toSettings(tab, keepElement ? selectedElement : null);
+    else {
+      setMobilePanel("outline"); setSelectedId(null); setBlockId(null); setLeftTab(tab);
+      if (selectedElement) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
+    }
     if (tab === "style") { setStyleSearch(""); setStyleCategory(EXTRA_STYLE_CATEGORIES[rest] ? rest : null); }
     setStyleFocus(tab === "style" && STYLE_GROUPS.some(g => g.id === rest) ? { id: rest, label: label || (STYLE_GROUPS.find(g => g.id === rest)?.title || rest) } : null);
     if (tab === "text") { setCopyFilter(""); setTextCategory(rest); }
-    setLeftTab(tab);
     const panel = kind === "menus" && (rest === "header" || rest === "footer") ? "menus:links" : tab === "style" && STYLE_GROUPS.some(g => g.id === rest) ? "style-focus" : target;
     setFocus(f => ({ id: target, nonce: f.nonce + 1 }));
     // The panel can mount a moment later (lazy tabs): look again before calling the button dead.
@@ -1247,7 +1283,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // "Open in Theme settings" from the element inspector: the region's own controls, else its style category.
   const openElementInTheme = (el: ElementRef) => {
     const region = el.region && REGION_GROUPS.flatMap(g => g.regions).find(r => r.id === el.region);
-    if (region) { openRegion(region.id, region.label); return; }
+    if (region) { openRegion(region.id, region.label, undefined, el); return; }
     const target = primaryTarget(el.target);
     if (target) openTarget(target, el.label, true);
   };
@@ -1287,7 +1323,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     request.timer = window.setTimeout(() => {
       if (pendingShow.current !== request) return;
       pendingShow.current = null;
-      setLeftTab("style"); setStyleCategory(groupId); setMobilePanel("outline");
+      toSettings("style"); setStyleCategory(groupId);
       say("warn", `${categoryTitle(groupId)} isn't showing on this page right now — it may be switched off or need content first. Its settings are open instead.`);
     }, 8000);
     pendingShow.current = request;
@@ -1447,7 +1483,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else setTemplateId(owner.surface); }
           setLeftTab("sections"); setSelectedId(d.sectionId); setBlockId(d.blockId || null); setMobilePanel("settings");
         } else if (d.kind === "copy") {
-          const openWords = () => { setCopyFilter(d.key || ""); if (d.key) setFieldFocus({ key: String(d.key), nonce: Date.now() }); setLeftTab("text"); setMobilePanel("outline"); };
+          const openWords = () => { setCopyFilter(d.key || ""); if (d.key) setFieldFocus({ key: String(d.key), nonce: Date.now() }); toSettings("text"); };
           openWords();
           say("warn", "This text is built from a template; open Text & labels to change it.", { label: "Open Text & labels", run: openWords });
           return;
@@ -1514,11 +1550,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // `forPanel`: a command that names the panel's section itself (Find › current selection), not a keyboard shortcut.
   // Clicking the tab you are already on keeps what you selected; changing tabs clears it and remembers each tab's scroll.
   const selectRail = (id: LeftTab) => {
-    setMobilePanel("outline");
+    const settingsTab = id === "style" || id === "text";
     // Clicking the tab already open keeps the selection; on Theme settings it still leaves an element's focus card.
-    if (id === leftTab) { setStyleFocus(null); return; }
+    if (id === leftTab) { setStyleFocus(null); setMobilePanel(settingsTab ? "settings" : "outline"); return; }
     restoreScrollFor.current = id;
-    setLeftTab(id); setStyleFocus(null); setSelectedId(null); setBlockId(null); setSelectedElement(null);
+    setStyleFocus(null);
+    // Theme settings and Text & labels open in the inspector, beside the page list.
+    if (settingsTab) { toSettings(id); return; }
+    setMobilePanel("outline");
+    setLeftTab(id); setSelectedId(null); setBlockId(null); setSelectedElement(null);
   };
   /** Moves the selected section one place on its page (shortcut and the inspector's Move up / Move down). */
   const moveSelectedSection = (direction: -1 | 1) => {
@@ -2049,12 +2089,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (t.type === "book") { setSelectedId(null); setBlockId(null); setShowGlobal(false); setProductSlug(t.slug); setTemplateId("productPage"); setLeftTab("sections"); return; }
     if (t.type === "tab") {
       // "Browse Theme settings / Text & labels" means the browse home, not the last category used.
-      setLeftTab(t.tab); setStyleFocus(null); setSelectedId(null); setBlockId(null);
+      if (t.tab === "style" || t.tab === "text") toSettings(t.tab); else setLeftTab(t.tab);
+      setStyleFocus(null); setSelectedId(null); setBlockId(null);
       setStyleCategory(null); setStyleSearch(""); setTextCategory(""); setCopyFilter("");
       return;
     }
     if (t.type === "style") {
-      setSelectedId(null); setBlockId(null); setStyleSearch(""); setStyleCategory(t.groupId); setStyleFocus(null); setLeftTab("style");
+      toSettings("style"); setStyleSearch(""); setStyleCategory(t.groupId); setStyleFocus(null);
       // Search lists an element setting once (its desktop field); open it at the size being previewed.
       let key = t.key;
       const region = key ? REGION_GROUPS.find(g => g.id === t.groupId)?.regions.find(r => {
@@ -2076,7 +2117,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       return;
     }
     if (t.type === "copy") {
-      setTextCategory(t.group); setLeftTab("text"); setSelectedId(null); setBlockId(null);
+      toSettings("text"); setTextCategory(t.group);
       setCopyFilter(t.key || "");
       if (t.key) setFieldFocus({ key: t.key, nonce: Date.now() });
       setFocus(f => ({ id: `copy:${t.group}`, nonce: f.nonce + 1 }));
@@ -2100,18 +2141,29 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const visibleStyleGroups = filterSettingGroups(STYLE_GROUPS, styleSearch, styleCategory);
   // Theme settings home: task headings over the same categories, with "changed" counts.
   // "N changed" badges walk every Theme settings field: only while Theme settings is open (Phase 4).
-  const changed = useMemo(() => leftTab === "style" ? changedCounts(STYLE_GROUPS, design, defaults) : { total: 0, byGroup: {} as Record<string, number> },
-    [leftTab, design, defaults]);
+  // What the inspector shows when no section or part is selected: Text & labels, else Whole site (Theme settings).
+  const settingsView: "style" | "text" | null = selected || selectedElement ? null : leftTab === "text" ? "text" : "style";
+  /** Theme settings' own place (a category, a part's card, a search) only counts while Theme settings is open. */
+  const styleOpen = leftTab === "style";
+  const styleHome = settingsView === "style" && (!styleOpen || (!styleSearch.trim() && !styleCategory && !styleFocus));
+  const openStyleCategory = (id: string) => { if (!styleOpen) toSettings("style"); setStyleCategory(id); setStyleFocus(null); };
+  const changed = useMemo(() => settingsView === "style" ? changedCounts(STYLE_GROUPS, design, defaults) : { total: 0, byGroup: {} as Record<string, number> },
+    [settingsView, design, defaults]);
   const themeHome: HomeHeading[] = THEME_HEADINGS.map(h => ({ ...h, categories: h.groups.map(id => {
     const group = STYLE_GROUPS.find(g => g.id === id);
     return { id, title: EXTRA_STYLE_CATEGORIES[id]?.title || group?.title || id, blurb: blurbFor(group, id), changed: changed.byGroup[id], onPage: Boolean(CATEGORY_PAGES[id]) };
   }) }));
+  const wholeSiteRows: WholeSiteRow[] = WHOLE_SITE.map(([id, title]) => ({ id, title, count: STYLE_GROUPS.find(g => g.id === id)?.fields.length || 0, changed: changed.byGroup[id] }));
   const textHome: HomeHeading[] = TEXT_HEADINGS.map(h => ({ ...h, categories: h.groups.map(name => {
     const group = COPY_SCHEMA.find(g => g.group === name);
     return { id: name, title: name, blurb: TEXT_BLURBS[name] || "", changed: group ? changedCopyCount(group.fields, design) : 0 };
   }) }));
   const textChangedTotal = useMemo(() => leftTab === "text" ? COPY_SCHEMA.reduce((n, g) => n + changedCopyCount(g.fields, design), 0) : 0, [leftTab, design]);
-  const panelTitle = sidebarTabs.find(([id]) => id === leftTab)?.[1];
+  // The left panel is the page itself (its structure) for Page layout, Theme settings and Text & labels:
+  // their settings open in the inspector on the right.
+  const structureTab = leftTab === "sections" || leftTab === "style" || leftTab === "text";
+  const navTab: LeftTab = structureTab ? "sections" : leftTab;
+  const panelTitle = sidebarTabs.find(([id]) => id === navTab)?.[1];
 
   // Media › Where it's used: section names as Page layout shows them; a click opens that section.
   const mediaNames = useMemo(() => ({ surface: surfaceLabel, section: (s: any) => s.label || sectionTitle(s).label }), [templates]);
@@ -2124,14 +2176,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         <div className="studio-sidebar" aria-label="Editor panel" role="region">
           <div className="studio-panel-context">
             <strong>{panelTitle}</strong>
-            <span>{leftTab === "sections" ? (showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}` : `Previewing: ${showGlobal ? groupLabel(globalGroup) : template.label}`}</span>
+            <span>{structureTab ? (showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}` : `Previewing: ${showGlobal ? groupLabel(globalGroup) : template.label}`}</span>
           </div>
-          <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[leftTab] = e.currentTarget.scrollTop; }}>
+          <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[navTab] = e.currentTarget.scrollTop; }}>
             {brandKit && <StudioBrandKit design={design} onPreview={setBrandChoice} onApply={applyBrandKit} onClose={() => setBrandKit(false)} />}
             <div hidden={brandKit}>
             <StudioTips forceOpen={tipsNonce} />
-            {leftTab === "sections" && <PreviewClickHint />}
-            {leftTab === "sections" && adding !== null && (
+            {structureTab && <PreviewClickHint />}
+            {structureTab && adding !== null && (
               <StudioSectionLibrary registry={SECTION_REGISTRY} design={design}
                 surface={showGlobal ? globalGroup : template.id}
                 surfaceLabel={showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label}
@@ -2142,12 +2194,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 onRenameShared={renameSharedAsk} onDeleteShared={deleteSharedNow}
                 onClose={() => setAdding(null)} />
             )}
-            {leftTab === "sections" && adding === null && pickerOwner && (
+            {structureTab && adding === null && pickerOwner && (
               <StudioBlockPicker key={blockPicker!} sectionLabel={sectionTitle(pickerOwner.section).label} choices={pickerChoices}
                 onPreview={choice => setBlockCandidate(choice ? choice.make() : null)} onPick={addBlockFromPicker}
                 onClose={() => setBlockPicker(null)} />
             )}
-            {leftTab === "sections" && adding === null && !blockPicker && !showGlobal && (
+            {structureTab && adding === null && !blockPicker && !showGlobal && (
               <StudioTemplateCard design={design} templateId={template.id} books={books} previewBookSlug={productSlug}
                 onSwitch={id => { setTemplateId(id); setSelectedId(null); setBlockId(null); }}
                 onPreviewBook={setProductSlug}
@@ -2156,11 +2208,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     .then(ok => { if (ok) deleteTemplateNow(base, id, name); });
                 }} />
             )}
-            {leftTab === "sections" && adding === null && !blockPicker && !showGlobal && isProductTemplate(template.id) && (
+            {structureTab && adding === null && !blockPicker && !showGlobal && isProductTemplate(template.id) && (
               <StudioProductBlocks design={design} templateId={template.id} change={change}
                 onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)} />
             )}
-            {leftTab === "sections" && adding === null && !blockPicker && template.id === "heroPage" && (
+            {structureTab && adding === null && !blockPicker && template.id === "heroPage" && (
               <div className="studio-home-toggle">
                 <label className="flex items-center justify-between gap-3 font-bold text-sm">
                   Show a Home page
@@ -2174,7 +2226,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 </p>
               </div>
             )}
-            {leftTab === "sections" && adding === null && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some((s) => s.type === "PageContentSection") && (
+            {structureTab && adding === null && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some((s) => s.type === "PageContentSection") && (
               <div className="m-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">
                 <p className="font-bold text-sm">The page text is fixed at the bottom</p>
                 <p className="text-neutral-500">This page's title and text (written in Pages) always sit below every section here, so nothing can go under them. Make them a <b>Page content</b> section, then move it up or down like any other section. The page looks the same until you move it.</p>
@@ -2184,9 +2236,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 }}>Make page text movable</button>
               </div>
             )}
-            {leftTab === "sections" && adding === null && !blockPicker && <div className="studio-section-tools">
+            {structureTab && adding === null && !blockPicker && <div className="studio-section-tools">
               <button className={btn} onClick={() => setAdding(sections.length)}><Plus size={13} /> Add section</button>
-              <button className={btn} onClick={() => autoFitPage(false)} title="Works out phone spacing, text sizes, columns and stacked blocks for this page's sections and built-in regions. Anything you set yourself is kept."><Smartphone size={13} /> Auto-fit page for phones</button>
+              <button className={btn} onClick={() => autoFitPage(false)} title="Works out phone spacing, text sizes, columns and stacked blocks for this page's sections and built-in regions. Anything you set yourself is kept."><Smartphone size={13} /> Fit for phones</button>
               <div className="studio-tools-menu"><span>Section tools</span><ActionMenu label="Section tools" actions={[
                 { label: selected ? "Copy selected section" : "Copy a section (select one first)", icon: <Copy size={14} />,
                   onSelect: () => { if (!selected) { say("ok", "Select a section in the list or the preview first, then copy it."); return; } setCopiedSection(JSON.parse(JSON.stringify(selected))); say("ok", "Section copied. Open any page, then Section tools › Paste copied section."); } },
@@ -2196,7 +2248,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   onSelect: () => { if (!selected) { say("ok", "Select a section first, then save it. Saved sections appear in Add section."); return; } saveSection(selected); } },
               ]} /></div>
             </div>}
-            {leftTab === "sections" && adding === null && !blockPicker && <StudioStructure structure={structure} hoverKey={hoverKey} selectedKey={selectedElement?.key || null} deviceLabel={REGION_DEVICE_LABELS[device]}
+            {structureTab && adding === null && !blockPicker && <StudioStructure structure={structure} hoverKey={hoverKey} selectedKey={selectedElement?.key || null} deviceLabel={REGION_DEVICE_LABELS[device]}
               pageLabel={template.label} showGlobal={showGlobal} group={globalGroup}
               groupCounts={Object.fromEntries(SECTION_GROUP_KEYS.map(k => [k, Array.isArray(design[k]) ? design[k].length : 0]))}
               onHover={key => postPreview({ type: "HOVER_NODE", key })}
@@ -2216,226 +2268,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               onAdd={setAdding} onAddBlock={openBlockPicker} onDuplicate={dupSection} onDelete={delSection}
               onToggle={id => setList(list => toggleSection(list, id))} />
             </StudioStructure>}
-            {leftTab === "style" && <div className="studio-settings-search">
-              <input className="studio-search" aria-label="Search style settings" placeholder="Search colors, fonts, spacing…" value={styleSearch} onChange={e => { setStyleSearch(e.target.value); if (e.target.value) setStyleFocus(null); }} />
-              <label>Editing scope<select aria-label="Style scope" value={styleScope} onChange={e => setStyleScope(e.target.value as any)}><option value="all">All pages</option><option value="page" disabled={parseAltSurface(template.id)?.base === "collectionPage"}>This page only: {template.label}</option></select></label>
-              {styleSearch && <button className={btn} onClick={() => setStyleSearch("")}>Clear search</button>}
-            </div>}
-            {leftTab === "style" && !styleSearch.trim() && !styleCategory && !styleFocus && !showGlobal && (
-              <StudioPageOverrides design={design} surface={template.id} pageLabel={template.label}
-                onUseAll={key => change(d => writeDesignValue(d, key, undefined, { surface: template.id }))}
-                onMakeAll={(key, value) => change(d => writeDesignValue(d, key, value, "all"))} />
-            )}
-            {leftTab === "style" && !styleSearch.trim() && !styleCategory && !styleFocus && (
-              <SettingsHome headings={themeHome} map={SHOP_MAP} onOpen={(id) => setStyleCategory(id)} onShowOnPage={showOnPage}
-                changedTotal={changed.total} onOpenChanged={() => setStyleCategory(CHANGED_CATEGORY)} />
-            )}
-            {leftTab === "style" && !styleSearch.trim() && styleCategory && !styleFocus && (() => {
-              const group = STYLE_GROUPS.find(g => g.id === styleCategory);
-              const extra = EXTRA_STYLE_CATEGORIES[styleCategory];
-              const isChangedView = styleCategory === CHANGED_CATEGORY;
-              const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(styleCategory);
-              const scopeNote = isChangedView ? "Every setting that differs from the default, grouped by category. Reset one to go back to the default."
-                : local ? `Changes here apply to this page only (${template.label}). Reset a field to use the all-pages value.`
-                : PAGE_STYLE_GROUPS.has(styleCategory) ? "Applies to every page. To change just this page, set Editing scope to “This page only”."
-                : "Applies to every page.";
-              const subs = group ? subsectionsFor(group) : [];
-              return (
-                <div data-studio-panel={`style:${styleCategory}`}>
-                  <CategoryHeader title={isChangedView ? "What I've changed" : extra?.title || group?.title || styleCategory}
-                    blurb={isChangedView ? undefined : blurbFor(group, styleCategory)} backLabel="All theme settings"
-                    onBack={() => setStyleCategory(null)} extra={<p className="studio-scope-note">{scopeNote}</p>} />
-                  {styleCategory === "themeLook" && <div className="px-4 pb-4 space-y-4">
-                    <button type="button" className={`${btn} w-full justify-center`} onClick={() => setLeftTab("themes")}>Open Themes (thumbnails, preview, share links)</button>
-                    <p className="studio-hint">Current look: {design.themeLibraryPreset === RISO_NOIR_ID ? "Riso Noir" : riso ? "Riso Press" : "Standard / custom"}. One click sets every colour, font and print detail; you can still change each one afterwards.</p>
-
-                <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={applyNoirLook}>Apply Riso Noir (black &amp; white)</button>
-                <button type="button" className={`${btn} w-full justify-center`} onClick={installNoirHome}>Also install the Noir homepage layout</button>
-                <button type="button" className={`${btn} w-full justify-center`} disabled={!riso} onClick={() => setStyle("themeStyle", "default")}>Turn off Riso print style</button>
-                <div className="pt-2 border-t border-neutral-200 space-y-2">
-                  <p className="text-[10px] font-black tracking-widest uppercase text-neutral-500">My themes</p>
-                  <button type="button" className={`${btn} w-full justify-center`} onClick={saveCurrentAsTheme}>Save current design as a theme…</button>
-                  <label className={`${btn} w-full justify-center cursor-pointer`}>
-                    <Upload size={14} /> Import a theme file…
-                    <input type="file" accept="application/json,.json" className="sr-only" aria-label="Import a theme file"
-                      onChange={(e) => { importTheme(e.target.files?.[0]); e.target.value = ""; }} />
-                  </label>
-                  {savedThemes.map((t) => (
-                    <div key={t.id} className="flex items-stretch gap-1">
-                      <button type="button" onClick={() => applySavedTheme(t)} className="flex-1 text-left border border-neutral-200 rounded-lg px-3 py-2 hover:bg-neutral-50">
-                        <span className="block text-xs font-bold">{t.name}</span>
-                        <span className="block text-[11px] text-neutral-500">Saved {new Date(t.savedAt).toLocaleDateString()}</span>
-                      </button>
-                      <button type="button" aria-label={`Rename ${t.name}`} title="Rename" className={iconBtn} onClick={() => renameTheme(t)}><Pencil size={14} /></button>
-                      <button type="button" aria-label={`Duplicate ${t.name}`} title="Duplicate" className={iconBtn}
-                        onClick={() => duplicateTheme(t)}><Copy size={14} /></button>
-                      <button type="button" aria-label={`Download ${t.name} as a file`} title="Download file" className={iconBtn} onClick={() => exportTheme(t)}><Download size={14} /></button>
-                      <button type="button" aria-label={`Delete ${t.name}`} className={iconBtn}
-                        onClick={() => { void askConfirm({ title: "Delete saved theme?", message: `“${t.name}” will be removed from My themes. This can't be undone.`, confirmLabel: "Delete theme" }).then(ok => { if (ok) persistThemes(removeSavedTheme(savedThemes, t.id), "Theme deleted."); }); }}><Trash2 size={14} /></button>
-                    </div>
-                  ))}
-                </div>
-                <div className="pt-2 border-t border-neutral-200 space-y-2">
-                  <p className="text-[10px] font-black tracking-widest uppercase text-neutral-500">Theme library</p>
-                  {THEME_LIBRARY.map((t: any) => (
-                    <button key={t.id} type="button" onClick={() => applyLibraryTheme(t)}
-                      className="w-full text-left border border-neutral-200 rounded-lg px-3 py-2 hover:bg-neutral-50">
-                      <span className="block text-xs font-bold">{t.name}{design.themeLibraryPreset === t.id ? "  ✓ current" : ""}</span>
-                      <span className="block text-[11px] text-neutral-500">{t.mood}</span>
-                    </button>
-                  ))}
-                </div>
-                  </div>}
-                  {styleCategory === "header" && <div className="px-4 pb-4">
-                    <StudioAnnouncements design={design} change={change}
-                      onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />
-                  </div>}
-                  {styleCategory === "tokens" && <div className="px-4 pb-4"><StudioScalePreview design={design} /></div>}
-                  {styleCategory === "schemes" && <div className="px-4 pb-4">
-                    <StudioColorSchemes design={design} change={change} confirm={askConfirm}
-                      onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />
-                  </div>}
-                  {styleCategory === "paymentIcons" && <div className="px-4 pb-4 space-y-4">
-                    <p className="studio-hint">Checkout itself always offers the methods enabled in Settings › Payments.</p>
-
-                {PAYMENT_BADGE_OPTIONS.map((o) => {
-                  const cur = resolveFooterBadges(design, settings);
-                  const on = cur.includes(o.id);
-                  return (
-                    <label key={o.id} className="flex items-center gap-2 text-xs">
-                      <input type="checkbox" checked={on}
-                        onChange={() => setStyle("footerBadges", on ? cur.filter((x: string) => x !== o.id) : [...cur, o.id])} />
-                      {o.label}
-                    </label>
-                  );
-                })}
-                <button type="button" className={btn} onClick={() => setStyle("footerBadges", undefined)}>Reset to Settings › Payments</button>
-                  </div>}
-                  {isChangedView && <div className="studio-changed-list">
-                    {!changed.total && <p className="studio-empty">Nothing changed yet. Every theme setting uses its default.</p>}
-                    {STYLE_GROUPS.filter(g => changed.byGroup[g.id]).map(g => (
-                      <section key={g.id} className="studio-subsection">
-                        <div className="studio-changed-group"><strong>{g.title}</strong>
-                          <button type="button" className="studio-reset" onClick={() => setStyleCategory(g.id)}>Open category</button></div>
-                        <div className="studio-subsection-body">{changedFields(g, design, defaults).map(f => renderStyleField(g, f))}</div>
-                      </section>
-                    ))}
-                  </div>}
-                  {group && (REGION_GROUPS.some(r => r.id === group.id)
-                    ? <div className="px-4 pb-4"><StudioRegionBrowser groupId={group.id} fields={group.fields} device={device}
-                        values={{ ...design.regions, ...(local ? design[template.id]?.regions : {}) }} onPick={openRegion} /></div>
-                    : subs.map((sub, i) => (
-                      <SettingsSubsection key={sub.title || i} title={sub.title} count={sub.fields.length}
-                        changed={sub.fields.filter(f => isChanged(f, design, defaults)).length}
-                        defaultOpen={i === 0 || subs.length <= 2} keys={sub.fields.map(f => f.key)} focusKey={fieldFocus}>
-                        {sub.fields.map(f => renderStyleField(group, f))}
-                      </SettingsSubsection>
-                    )))}
-                </div>
-              );
-            })()}
-            {leftTab === "style" && styleFocus && !styleSearch && (() => {
-              const focusGroup = STYLE_GROUPS.find(g => g.id === styleFocus.id)!;
-              const pattern = STYLE_TARGET_FIELDS[styleFocus.label];
-              const regionGroup = REGION_GROUPS.find(g => g.id === styleFocus.id);
-              const region = regionGroup?.regions.find(r => r.label === styleFocus.label);
-              // A part that spans several elements (the cookie banner) lists them to pick from.
-              if (regionGroup && !region) return <div data-studio-panel="style-focus"><Group title={regionGroup.title} open>
-                <StudioRegionBrowser groupId={regionGroup.id} fields={focusGroup.fields} device={device}
-                  values={{ ...design.regions, ...(styleScope === "page" ? design[template.id]?.regions : {}) }} onPick={openRegion} />
-              </Group></div>;
-              const pickedAll = region ? regionStyleFields(focusGroup, region.id).map(f => ({ g: focusGroup, f })) : pattern
-                ? STYLE_GROUPS.flatMap(g => g.fields.filter(f => pattern.test(f.key)).map(f => ({ g, f })))
-                : focusGroup.fields.map(f => ({ g: focusGroup, f }));
-              const picked = region ? pickedAll.filter(({ f }) => regionFieldDevice(f.key) === device) : pickedAll;
-              return (
-                <div className="studio-style-focus" data-studio-panel="style-focus">
-                  <div className="px-4 pt-3 pb-2 flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold">{styleFocus.label}</p>
-                      <p className="text-xs text-neutral-500 mt-0.5">{picked.length} settings for this element{styleScope === "page" ? "" : " · all pages"}</p>
-                    </div>
-                    <button type="button" className={btn} onClick={() => setStyleFocus(null)}>{(() => {
-                      // Back to the category the owner came from (its element list), else the Theme settings home.
-                      const from = styleCategory && (EXTRA_STYLE_CATEGORIES[styleCategory]?.title || STYLE_GROUPS.find(g => g.id === styleCategory)?.title);
-                      return from ? `Back to ${from}` : "Back to theme settings";
-                    })()}</button>
-                  </div>
-                  <div className="px-4 pb-4 space-y-4">
-                    {region && <div className="studio-region-context">
-                      <p>{REGION_DEVICE_LABELS[device]} · {styleScope === "page" ? template.label : "All pages"}</p>
-                      <p className="studio-hint">{device === "desktop" ? "Applies to every screen size." : "Empty boxes follow the larger screen."}</p>
-                      <div className="studio-region-actions">
-                        <button type="button" className="studio-reset" onClick={() => resetRegion(styleFocus.id, region.id)}>Reset {REGION_DEVICE_LABELS[device].toLowerCase()} styling</button>
-                        <button type="button" className="studio-reset" onClick={() => {
-                          setTextCategory(region.copy || regionGroup!.copy); setCopyFilter(""); setStyleFocus(null); setLeftTab("text");
-                        }}>Edit words in Text &amp; labels</button>
-                      </div>
-                    </div>}
-                    {picked.map(({ g, f }) => renderStyleField(g, f))}
-                  </div>
-                </div>
-              );
-            })()}
-            {leftTab === "style" && !styleFocus && styleSearch.trim() && visibleStyleGroups.map(g => {
-              const fields = g.fields;
-              if (!fields.length) return null;
-              const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id);
-              return <Group key={g.id} id={`style:${g.id}`} title={g.title} hint={local ? "This page only. Reset a field to inherit its global value." : "All pages"} open={Boolean(styleSearch || styleCategory)}>
-                {REGION_GROUPS.some(group => group.id === g.id)
-                  ? <StudioRegionBrowser groupId={g.id} fields={fields} device={device}
-                    values={{ ...design.regions, ...(local ? design[template.id]?.regions : {}) }} onPick={openRegion} />
-                  : fields.map(f => renderStyleField(g, f))}
-              </Group>;
-            })}
-            {leftTab === "style" && styleSearch && !STYLE_GROUPS.some(g => g.fields.some(f => (g.title + " " + f.label + " " + f.key).toLowerCase().includes(styleSearch.toLowerCase()))) && <p className="studio-empty">No matching settings.</p>}
-
-            {leftTab === "text" && (
-              <div>
-                <div className="p-3 border-b">
-                  <input value={copyFilter} onChange={(e) => setCopyFilter(e.target.value)} placeholder="Search any label or message…"
-                    aria-label="Search text" className="w-full h-9 border border-neutral-300 rounded-lg px-3 text-xs" />
-                </div>
-                {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
-                  changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
-                {!q && textCategory && <CategoryHeader title={textCategory === CHANGED_CATEGORY ? "Text I've changed" : textCategory}
-                  blurb={textCategory === CHANGED_CATEGORY ? "Every label you rewrote. Reset one to go back to the default wording." : TEXT_BLURBS[textCategory]}
-                  backLabel="All text categories" onBack={() => setTextCategory(null)} />}
-                {!q && textCategory === CHANGED_CATEGORY && <div className="studio-changed-list">
-                  {!textChangedTotal && <p className="studio-empty">No labels changed yet. Every word uses its default.</p>}
-                  {COPY_SCHEMA.filter(g => changedCopyCount(g.fields, design)).map(g => (
-                    <section key={g.group} className="studio-subsection">
-                      <div className="studio-changed-group"><strong>{g.group}</strong>
-                        <button type="button" className="studio-reset" onClick={() => setTextCategory(g.group)}>Open category</button></div>
-                      <div className="studio-subsection-body">{g.fields.filter(f => typeof design.copy?.[f.key] === "string").map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group}
-                        onChange={value => setCopy(f.key, value)} />)}</div>
-                    </section>
-                  ))}
-                </div>}
-                {q && !COPY_SCHEMA.some(g => g.fields.some(f => `${f.label} ${g.group} ${f.default} ${f.key}`.toLowerCase().includes(q))) && <p className="studio-empty">No matching text. Try a shorter word or clear search.</p>}
-                {COPY_SCHEMA.map((g) => {
-                  if (!q && g.group !== textCategory) return null;
-                  const fs = g.fields.filter((f) => !q || `${f.label} ${g.group} ${f.default} ${f.key}`.toLowerCase().includes(q));
-                  if (!fs.length) return null;
-                  const fieldsList = fs.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group}
-                    onChange={value => setCopy(f.key, value)} />);
-                  if (!q) return <div key={g.group} data-studio-panel={`copy:${g.group}`} className="px-4 pb-4 space-y-4">
-                    {textSubsectionsFor(g).map((sub, i, all) => <SettingsSubsection key={sub.title || "all"} title={all.length > 1 ? sub.title : ""} noun="word"
-                      /* Opens the short list holding the word being focused or searched for; otherwise the first one. */
-                      count={sub.fields.length} changed={changedCopyCount(sub.fields, design)} keys={sub.fields.map(f => f.key)} focusKey={fieldFocus}
-                      defaultOpen={(() => { const at = fieldFocus ? all.findIndex(x => x.fields.some(f => f.key === fieldFocus.key)) : -1; return at >= 0 ? i === at : i === 0; })()}>
-                      {sub.fields.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group} onChange={value => setCopy(f.key, value)} />)}
-                    </SettingsSubsection>)}
-                  </div>;
-                  return (
-                    <Group key={g.group} id={`copy:${g.group}`} title={g.group} open>
-                      {fieldsList}
-                    </Group>
-                  );
-                })}
-              </div>
-            )}
-
             <div hidden={leftTab !== "pages"}>
               <StudioPages pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
                 loadError={pageLoadError} onRetryLoad={loadPages}
@@ -2546,11 +2378,17 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   );
   const canvasPanel = (
         <main className="studio-canvas">
-          <div className="studio-canvas-status"><span>{template.label} · {device} ({canvasWidth}px) · {mode === "edit" ? "Double-click text to type · click other elements for settings" : "Browse your storefront"}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status">{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+          <div className="studio-canvas-status">
+            {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={() => toggleFold("left")} aria-pressed={folded.left}
+              aria-label={folded.left ? "Show the page list" : "Hide the page list"} title={folded.left ? "Show the page list" : "Hide the page list for a bigger preview"}>
+              {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label} · {REGION_DEVICE_LABELS[device]} {canvasWidth}px</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status">{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             {device === "desktop" && <label className="studio-zoom">Screen width<select aria-label="Desktop preview screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <label className="studio-zoom">Zoom<select aria-label="Preview zoom" value={String(zoom)} onChange={e => setZoom(e.target.value === "fit" ? "fit" : Number(e.target.value) as Zoom)}>
-              <option value="fit">Fit to screen</option><option value="100">100%</option><option value="75">75%</option><option value="50">50%</option></select></label></div>
+              <option value="fit">Fit to screen</option><option value="100">100%</option><option value="75">75%</option><option value="50">50%</option></select></label>
+            {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={() => toggleFold("right")} aria-pressed={folded.right}
+              aria-label={folded.right ? "Show settings" : "Hide settings"} title={folded.right ? "Show settings" : "Hide settings for a bigger preview"}>
+              {folded.right ? <PanelRightOpen size={15} aria-hidden="true" /> : <PanelRightClose size={15} aria-hidden="true" />}</button>}</div>
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
           <StudioPreviewFrame deviceWidth={canvasWidth} zoom={zoom} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
@@ -2570,23 +2408,257 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }} />
   );
 
-  const inspectorEmpty = (
-          <div className="studio-inspector-empty" role="note">
-            <strong>Nothing selected</strong>
-            <span>Click any part of the preview, or pick it under Page layout, to edit its words, style and layout here.</span>
-          </div>
+  // Nothing selected: the inspector shows Whole site (Theme settings) or, from the rail, Text & labels.
+  const backToWholeSite = () => { toSettings("style"); setStyleCategory(null); setStyleFocus(null); setStyleSearch(""); };
+  // Under the title of whatever is open: every page or only this one, and the screen size.
+  const styleScopeChips = <ScopeChips scope={styleScope} onScope={setStyleScope} pageLabel={template.label}
+    pageDisabled={parseAltSurface(template.id)?.base === "collectionPage"} device={device} onDevice={setDevice} />;
+  const settingsInspector = settingsView && (
+          <aside className="studio-inspector studio-settings-inspector" aria-label={settingsView === "text" ? "Text & labels" : "Theme settings"} data-studio-settings-inspector={settingsView}>
+            {styleHome && <header className="studio-inspector-head studio-settings-head">
+              <div><h2>Whole site</h2><p>Applies to every page.</p></div>
+            </header>}
+            {settingsView === "text" && !textCategory && <header className="studio-inspector-head studio-settings-head">
+              <div><button type="button" className="studio-back" onClick={backToWholeSite}><ArrowLeft size={14} aria-hidden="true" /> Whole site</button><h2>Text &amp; labels</h2></div>
+            </header>}
+            {styleHome && styleScopeChips}
+            <div className="studio-settings-body" ref={settingsScrollRef} onScroll={e => { tabScroll.current[`inspector:${leftTab}`] = e.currentTarget.scrollTop; }}>
+            {(styleHome || (styleOpen && !styleFocus && styleSearch.trim())) && <div className="studio-settings-search">
+              <input className="studio-search" aria-label="Search style settings" placeholder="Search colours, fonts, spacing…" value={styleOpen ? styleSearch : ""}
+                onChange={e => { if (!styleOpen) toSettings("style"); setStyleSearch(e.target.value); if (e.target.value) setStyleFocus(null); }} />
+              {styleOpen && styleSearch && <button className={btn} onClick={() => setStyleSearch("")}>Clear search</button>}
+            </div>}
+            {styleOpen && !styleFocus && styleSearch.trim() && styleScopeChips}
+            {styleHome && <WholeSiteRows rows={wholeSiteRows} onOpen={openStyleCategory} />}
+            {styleHome && !showGlobal && (
+              <StudioPageOverrides design={design} surface={template.id} pageLabel={template.label}
+                onUseAll={key => change(d => writeDesignValue(d, key, undefined, { surface: template.id }))}
+                onMakeAll={(key, value) => change(d => writeDesignValue(d, key, value, "all"))} />
+            )}
+            {styleHome && (
+              <SettingsHome headings={themeHome} map={SHOP_MAP} onOpen={openStyleCategory} onShowOnPage={showOnPage}
+                changedTotal={changed.total} onOpenChanged={() => openStyleCategory(CHANGED_CATEGORY)} />
+            )}
+            {styleOpen && !styleSearch.trim() && styleCategory && !styleFocus && (() => {
+              const group = STYLE_GROUPS.find(g => g.id === styleCategory);
+              const extra = EXTRA_STYLE_CATEGORIES[styleCategory];
+              const isChangedView = styleCategory === CHANGED_CATEGORY;
+              const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(styleCategory);
+              const scopeNote = isChangedView ? "Everything that differs from the default. Reset one to go back."
+                : local ? `Only ${template.label}. Reset a field to use the all-pages value.` : "";
+              const subs = group ? subsectionsFor(group) : [];
+              return (
+                <div data-studio-panel={`style:${styleCategory}`}>
+                  <CategoryHeader title={isChangedView ? "What I've changed" : extra?.title || group?.title || styleCategory}
+                    blurb={isChangedView ? undefined : blurbFor(group, styleCategory)} backLabel="Whole site"
+                    onBack={() => setStyleCategory(null)} extra={scopeNote ? <p className="studio-scope-note">{scopeNote}</p> : undefined} />
+                  {!isChangedView && styleScopeChips}
+                  {styleCategory === "themeLook" && <div className="px-4 pb-4 space-y-4">
+                    <button type="button" className={`${btn} w-full justify-center`} onClick={() => setLeftTab("themes")}>Open Themes (thumbnails, preview, share links)</button>
+                    <p className="studio-hint">Current look: {design.themeLibraryPreset === RISO_NOIR_ID ? "Riso Noir" : riso ? "Riso Press" : "Standard / custom"}. One click sets every colour, font and print detail; you can still change each one afterwards.</p>
+
+                <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={applyNoirLook}>Apply Riso Noir (black &amp; white)</button>
+                <button type="button" className={`${btn} w-full justify-center`} onClick={installNoirHome}>Also install the Noir homepage layout</button>
+                <button type="button" className={`${btn} w-full justify-center`} disabled={!riso} onClick={() => setStyle("themeStyle", "default")}>Turn off Riso print style</button>
+                <div className="pt-2 border-t border-neutral-200 space-y-2">
+                  <p className="text-[10px] font-black tracking-widest uppercase text-neutral-500">My themes</p>
+                  <button type="button" className={`${btn} w-full justify-center`} onClick={saveCurrentAsTheme}>Save current design as a theme…</button>
+                  <label className={`${btn} w-full justify-center cursor-pointer`}>
+                    <Upload size={14} /> Import a theme file…
+                    <input type="file" accept="application/json,.json" className="sr-only" aria-label="Import a theme file"
+                      onChange={(e) => { importTheme(e.target.files?.[0]); e.target.value = ""; }} />
+                  </label>
+                  {savedThemes.map((t) => (
+                    <div key={t.id} className="flex items-stretch gap-1">
+                      <button type="button" onClick={() => applySavedTheme(t)} className="flex-1 text-left border border-neutral-200 rounded-lg px-3 py-2 hover:bg-neutral-50">
+                        <span className="block text-xs font-bold">{t.name}</span>
+                        <span className="block text-[11px] text-neutral-500">Saved {new Date(t.savedAt).toLocaleDateString()}</span>
+                      </button>
+                      <button type="button" aria-label={`Rename ${t.name}`} title="Rename" className={iconBtn} onClick={() => renameTheme(t)}><Pencil size={14} /></button>
+                      <button type="button" aria-label={`Duplicate ${t.name}`} title="Duplicate" className={iconBtn}
+                        onClick={() => duplicateTheme(t)}><Copy size={14} /></button>
+                      <button type="button" aria-label={`Download ${t.name} as a file`} title="Download file" className={iconBtn} onClick={() => exportTheme(t)}><Download size={14} /></button>
+                      <button type="button" aria-label={`Delete ${t.name}`} className={iconBtn}
+                        onClick={() => { void askConfirm({ title: "Delete saved theme?", message: `“${t.name}” will be removed from My themes. This can't be undone.`, confirmLabel: "Delete theme" }).then(ok => { if (ok) persistThemes(removeSavedTheme(savedThemes, t.id), "Theme deleted."); }); }}><Trash2 size={14} /></button>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-2 border-t border-neutral-200 space-y-2">
+                  <p className="text-[10px] font-black tracking-widest uppercase text-neutral-500">Theme library</p>
+                  {THEME_LIBRARY.map((t: any) => (
+                    <button key={t.id} type="button" onClick={() => applyLibraryTheme(t)}
+                      className="w-full text-left border border-neutral-200 rounded-lg px-3 py-2 hover:bg-neutral-50">
+                      <span className="block text-xs font-bold">{t.name}{design.themeLibraryPreset === t.id ? "  ✓ current" : ""}</span>
+                      <span className="block text-[11px] text-neutral-500">{t.mood}</span>
+                    </button>
+                  ))}
+                </div>
+                  </div>}
+                  {styleCategory === "header" && <div className="px-4 pb-4">
+                    <StudioAnnouncements design={design} change={change}
+                      onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />
+                  </div>}
+                  {styleCategory === "tokens" && <div className="px-4 pb-4"><StudioScalePreview design={design} /></div>}
+                  {styleCategory === "schemes" && <div className="px-4 pb-4">
+                    <StudioColorSchemes design={design} change={change} confirm={askConfirm}
+                      onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />
+                  </div>}
+                  {styleCategory === "paymentIcons" && <div className="px-4 pb-4 space-y-4">
+                    <p className="studio-hint">Checkout itself always offers the methods enabled in Settings › Payments.</p>
+
+                {PAYMENT_BADGE_OPTIONS.map((o) => {
+                  const cur = resolveFooterBadges(design, settings);
+                  const on = cur.includes(o.id);
+                  return (
+                    <label key={o.id} className="flex items-center gap-2 text-xs">
+                      <input type="checkbox" checked={on}
+                        onChange={() => setStyle("footerBadges", on ? cur.filter((x: string) => x !== o.id) : [...cur, o.id])} />
+                      {o.label}
+                    </label>
+                  );
+                })}
+                <button type="button" className={btn} onClick={() => setStyle("footerBadges", undefined)}>Reset to Settings › Payments</button>
+                  </div>}
+                  {isChangedView && <div className="studio-changed-list">
+                    {!changed.total && <p className="studio-empty">Nothing changed yet. Every theme setting uses its default.</p>}
+                    {STYLE_GROUPS.filter(g => changed.byGroup[g.id]).map(g => (
+                      <section key={g.id} className="studio-subsection">
+                        <div className="studio-changed-group"><strong>{g.title}</strong>
+                          <button type="button" className="studio-reset" onClick={() => setStyleCategory(g.id)}>Open category</button></div>
+                        <div className="studio-subsection-body">{changedFields(g, design, defaults).map(f => renderStyleField(g, f))}</div>
+                      </section>
+                    ))}
+                  </div>}
+                  {group && (REGION_GROUPS.some(r => r.id === group.id)
+                    ? <div className="px-4 pb-4"><StudioRegionBrowser groupId={group.id} fields={group.fields} device={device}
+                        values={{ ...design.regions, ...(local ? design[template.id]?.regions : {}) }} onPick={openRegion} /></div>
+                    : subs.map((sub, i) => (
+                      <SettingsSubsection key={sub.title || i} title={sub.title} count={sub.fields.length}
+                        changed={sub.fields.filter(f => isChanged(f, design, defaults)).length}
+                        defaultOpen={i === 0 || subs.length <= 2} keys={sub.fields.map(f => f.key)} focusKey={fieldFocus}>
+                        {sub.fields.map(f => renderStyleField(group, f))}
+                      </SettingsSubsection>
+                    )))}
+                </div>
+              );
+            })()}
+            {styleOpen && styleFocus && !styleSearch && (() => {
+              const focusGroup = STYLE_GROUPS.find(g => g.id === styleFocus.id)!;
+              const pattern = STYLE_TARGET_FIELDS[styleFocus.label];
+              const regionGroup = REGION_GROUPS.find(g => g.id === styleFocus.id);
+              const region = regionGroup?.regions.find(r => r.label === styleFocus.label);
+              // A part that spans several elements (the cookie banner) lists them to pick from.
+              if (regionGroup && !region) return <div data-studio-panel="style-focus"><Group title={regionGroup.title} open>
+                <StudioRegionBrowser groupId={regionGroup.id} fields={focusGroup.fields} device={device}
+                  values={{ ...design.regions, ...(styleScope === "page" ? design[template.id]?.regions : {}) }} onPick={openRegion} />
+              </Group></div>;
+              const pickedAll = region ? regionStyleFields(focusGroup, region.id).map(f => ({ g: focusGroup, f })) : pattern
+                ? STYLE_GROUPS.flatMap(g => g.fields.filter(f => pattern.test(f.key)).map(f => ({ g, f })))
+                : focusGroup.fields.map(f => ({ g: focusGroup, f }));
+              const picked = region ? pickedAll.filter(({ f }) => regionFieldDevice(f.key) === device) : pickedAll;
+              return (
+                <div className="studio-style-focus" data-studio-panel="style-focus">
+                  <header className="studio-inspector-head studio-settings-head">
+                    <div>
+                      <button type="button" className="studio-back" onClick={() => { if (inspectorReturn) openElement(inspectorReturn); else setStyleFocus(null); }}>
+                        <ArrowLeft size={14} aria-hidden="true" /> {(() => {
+                          // Back to the part it was opened from, else the category the owner came from, else Whole site.
+                          const from = styleCategory && (EXTRA_STYLE_CATEGORIES[styleCategory]?.title || STYLE_GROUPS.find(g => g.id === styleCategory)?.title);
+                          return inspectorReturn ? `Back to ${inspectorReturn.label || "the part"}` : from ? `Back to ${from}` : "Back to Whole site";
+                        })()}</button>
+                      <h2>{styleFocus.label}</h2>
+                      <p>{picked.length} {picked.length === 1 ? "setting" : "settings"}</p>
+                    </div>
+                  </header>
+                  {styleScopeChips}
+                  <div className="px-4 py-4 space-y-4">
+                    {region && <div className="studio-region-context">
+                      <p className="studio-hint">{device === "desktop" ? "Applies to every screen size." : "Empty boxes follow the larger screen."}</p>
+                      <div className="studio-region-actions">
+                        <button type="button" className="studio-reset" onClick={() => resetRegion(styleFocus.id, region.id)}>Reset {REGION_DEVICE_LABELS[device].toLowerCase()} styling</button>
+                        <button type="button" className="studio-reset" onClick={() => {
+                          setTextCategory(region.copy || regionGroup!.copy); setCopyFilter(""); setStyleFocus(null); toSettings("text", inspectorReturn);
+                        }}>Edit words in Text &amp; labels</button>
+                      </div>
+                    </div>}
+                    {picked.map(({ g, f }) => renderStyleField(g, f))}
+                  </div>
+                </div>
+              );
+            })()}
+            {styleOpen && !styleFocus && styleSearch.trim() && visibleStyleGroups.map(g => {
+              const fields = g.fields;
+              if (!fields.length) return null;
+              const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id);
+              return <Group key={g.id} id={`style:${g.id}`} title={g.title} hint={local ? "This page only. Reset a field to inherit its global value." : "All pages"} open={Boolean(styleSearch || styleCategory)}>
+                {REGION_GROUPS.some(group => group.id === g.id)
+                  ? <StudioRegionBrowser groupId={g.id} fields={fields} device={device}
+                    values={{ ...design.regions, ...(local ? design[template.id]?.regions : {}) }} onPick={openRegion} />
+                  : fields.map(f => renderStyleField(g, f))}
+              </Group>;
+            })}
+            {styleOpen && styleSearch && !STYLE_GROUPS.some(g => g.fields.some(f => (g.title + " " + f.label + " " + f.key).toLowerCase().includes(styleSearch.toLowerCase()))) && <p className="studio-empty">No matching settings.</p>}
+
+            {settingsView === "text" && (
+              <div>
+                <div className="px-4 py-3 border-b">
+                  <input value={copyFilter} onChange={(e) => setCopyFilter(e.target.value)} placeholder="Search any label or message…"
+                    aria-label="Search text" className="w-full h-9 border border-neutral-300 rounded-lg px-3 text-xs" />
+                </div>
+                {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
+                  changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
+                {!q && textCategory && <CategoryHeader title={textCategory === CHANGED_CATEGORY ? "Text I've changed" : textCategory}
+                  blurb={textCategory === CHANGED_CATEGORY ? "Every label you rewrote. Reset one to go back to the default wording." : TEXT_BLURBS[textCategory]}
+                  backLabel="All text categories" onBack={() => setTextCategory(null)} />}
+                {!q && textCategory === CHANGED_CATEGORY && <div className="studio-changed-list">
+                  {!textChangedTotal && <p className="studio-empty">No labels changed yet. Every word uses its default.</p>}
+                  {COPY_SCHEMA.filter(g => changedCopyCount(g.fields, design)).map(g => (
+                    <section key={g.group} className="studio-subsection">
+                      <div className="studio-changed-group"><strong>{g.group}</strong>
+                        <button type="button" className="studio-reset" onClick={() => setTextCategory(g.group)}>Open category</button></div>
+                      <div className="studio-subsection-body">{g.fields.filter(f => typeof design.copy?.[f.key] === "string").map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group}
+                        onChange={value => setCopy(f.key, value)} />)}</div>
+                    </section>
+                  ))}
+                </div>}
+                {q && !COPY_SCHEMA.some(g => g.fields.some(f => `${f.label} ${g.group} ${f.default} ${f.key}`.toLowerCase().includes(q))) && <p className="studio-empty">No matching text. Try a shorter word or clear search.</p>}
+                {COPY_SCHEMA.map((g) => {
+                  if (!q && g.group !== textCategory) return null;
+                  const fs = g.fields.filter((f) => !q || `${f.label} ${g.group} ${f.default} ${f.key}`.toLowerCase().includes(q));
+                  if (!fs.length) return null;
+                  const fieldsList = fs.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group}
+                    onChange={value => setCopy(f.key, value)} />);
+                  if (!q) return <div key={g.group} data-studio-panel={`copy:${g.group}`} className="px-4 pb-4 space-y-4">
+                    {textSubsectionsFor(g).map((sub, i, all) => <SettingsSubsection key={sub.title || "all"} title={all.length > 1 ? sub.title : ""} noun="word"
+                      /* Opens the short list holding the word being focused or searched for; otherwise the first one. */
+                      count={sub.fields.length} changed={changedCopyCount(sub.fields, design)} keys={sub.fields.map(f => f.key)} focusKey={fieldFocus}
+                      defaultOpen={(() => { const at = fieldFocus ? all.findIndex(x => x.fields.some(f => f.key === fieldFocus.key)) : -1; return at >= 0 ? i === at : i === 0; })()}>
+                      {sub.fields.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group} onChange={value => setCopy(f.key, value)} />)}
+                    </SettingsSubsection>)}
+                  </div>;
+                  return (
+                    <Group key={g.group} id={`copy:${g.group}`} title={g.group} open>
+                      {fieldsList}
+                    </Group>
+                  );
+                })}
+              </div>
+            )}
+
+            </div>
+          </aside>
   );
 
   const selectedTabs = useMemo(() => selectedElement ? elementTabs(selectedElement, device, design) : null, [selectedElement, device, design]);
   const elementPanel = selectedElement && selectedTabs && (
           <StudioElementInspector element={selectedElement} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
-            deviceLabel={REGION_DEVICE_LABELS[device]} scope={styleScope} pageLabel={template.label} onScope={setStyleScope}
+            deviceLabel={REGION_DEVICE_LABELS[device]} device={device} onDevice={setDevice} scope={styleScope} pageLabel={template.label} onScope={setStyleScope}
             renderField={({ group, field }) => renderStyleField(group, field)}
             onCopy={(key, value) => setCopy(key, value)}
             onOpenTheme={() => openElementInTheme(selectedElement)}
-            onOpenText={group => { setCopyFilter(""); setTextCategory(group); setLeftTab("text"); setMobilePanel("outline"); }}
+            onOpenText={group => { setCopyFilter(""); setTextCategory(group); toSettings("text", selectedElement); }}
             onOpenTarget={target => openTarget(target, selectedElement.label, true)}
-            onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
+            onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setStyleFocus(null); setMobilePanel("outline"); }}
             onClose={closeElement} />
   );
 
@@ -2687,15 +2759,17 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         {narrow ? <>
           {sidebarPanel}
           {canvasPanel}
-          {selected ? inspectorPanel : elementPanel || <aside className="studio-inspector" aria-label="Content settings">{inspectorEmpty}</aside>}
+          {selected ? inspectorPanel : elementPanel || settingsInspector}
         </> : (
           <PanelGroup orientation="horizontal" className="studio-panels" defaultLayout={panelLayout.defaultLayout} onLayoutChanged={panelLayout.onLayoutChanged}>
-            <Panel id="studio-left" defaultSize="24%" minSize="18%" maxSize="45%" style={PANEL_STYLE}>{sidebarPanel}</Panel>
-            <Separator className="studio-resize-handle" aria-label="Resize the settings panel" />
+            <Panel id="studio-left" panelRef={leftPanelRef} collapsible collapsedSize="0%" defaultSize="20%" minSize="16%" maxSize="40%" style={PANEL_STYLE}
+              onResize={size => setFolded(f => f.left === (size.asPercentage === 0) ? f : { ...f, left: size.asPercentage === 0 })}>{sidebarPanel}</Panel>
+            <Separator className="studio-resize-handle" aria-label="Resize the page list" />
             <Panel id="studio-canvas" minSize="30%" style={PANEL_STYLE}>{canvasPanel}</Panel>
             <Separator className="studio-resize-handle" aria-label="Resize the inspector" />
-            <Panel id="studio-inspector" defaultSize="22%" minSize="16%" maxSize="45%" style={PANEL_STYLE}>
-              {selected ? inspectorPanel : elementPanel || inspectorEmpty}
+            <Panel id="studio-inspector" panelRef={rightPanelRef} collapsible collapsedSize="0%" defaultSize="26%" minSize="20%" maxSize="45%" style={PANEL_STYLE}
+              onResize={size => setFolded(f => f.right === (size.asPercentage === 0) ? f : { ...f, right: size.asPercentage === 0 })}>
+              {selected ? inspectorPanel : elementPanel || settingsInspector}
             </Panel>
           </PanelGroup>
         )}

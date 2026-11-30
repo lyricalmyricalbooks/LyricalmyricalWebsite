@@ -39,7 +39,7 @@ string, Menus panel, page, section and action (`studio/studioSearch.ts` + `Studi
 `StudioEditor.tsx` navigates). It indexes `STYLE_GROUPS` and `COPY_SCHEMA`, so new controls are findable with no extra
 work — give them clear labels. It also lists the parts of the previewed page and books, opens on commands for the current selection
 (`contextCommands`), then Recent and Shortcuts; `>` searches commands only (`paletteGroups`). **Auto-fit for phones** (`studio/autoMobile.ts`) fills phone/tablet values from the
-desktop design: Sections tab › *Auto-fit page for phones*, or section › Layout & style › *Phone & tablet layout*.
+desktop design: Sections tab › *Fit for phones*, or section › Layout & style › *Phone & tablet layout*.
 
 Studio's Sections outline supports sortable sections and blocks. Canvas clicks
 open their inspector; **Edit mode** selects content and **Browse mode** lets
@@ -582,10 +582,22 @@ Text & labels uses the same home (`TEXT_HEADINGS`, `TEXT_BLURBS`, "Text I've cha
 Order tracking, Customer account, Product page, Cart) open as short sub-sections (`TEXT_SUBSECTIONS`, regex by key,
 leftovers in **More words**; a new key always shows). Find anything indexes region fields once (desktop entry,
 tagged tablet/phone) instead of per device. Page layout shows
-**Add section**, **Auto-fit page for phones** and a **Section tools** menu (copy / paste / save for reuse);
+**Add section**, **Fit for phones** and a **Section tools** menu (copy / paste / save for reuse);
 saved sections are picked from Add section › **Your saved sections**. A dismissible **How Studio works** card
 (Theme actions › Show Studio tips) orients first-time use. `settingsMap.test.ts` fails if any Style category,
 text group or field stops being reachable — place new STYLE_GROUPS / COPY_SCHEMA groups under a heading.
+
+**One inspector on the right (30 November 2026, concept A).** The left panel is the page's structure only, for Page layout,
+Theme settings and Text & labels alike (`structureTab`); Pages, Menus, Media and Themes keep their own left panels. Every
+setting opens in the right-hand inspector, in this order: the selected section (`StudioInspector`), else the selected
+built-in part (`StudioElementInspector`), else `settingsInspector` — Text & labels when that rail tab is open, otherwise
+Theme settings, whose home is titled **Whole site** (`WHOLE_SITE` rows: Colours, Fonts, Buttons, Spacing & width, then the
+shop map and every category). Open Theme settings or Text & labels only through `toSettings(tab, from)`: it clears the
+selected section or part (else it would hide the settings) and records `from`, so the part card's Back returns to it.
+Scope is `ScopeChips` (`StudioInspectorParts.tsx`): All pages / Only <page> / the screen size, under each title. Both side
+panels are collapsible (`usePanelRef`, fold buttons at both ends of the preview's status line); opening something unfolds
+the inspector. Panel widths are 20% / 26% under layout key `studio-panels-v3`. Theme settings and Text & labels scroll in
+`.studio-settings-body` (`tabScroll` keys `inspector:<tab>`).
 
 ## Public designer coverage (2 October 2026)
 
