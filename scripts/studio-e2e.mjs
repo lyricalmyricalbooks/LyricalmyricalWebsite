@@ -106,8 +106,23 @@ await check("device switch keeps the real viewport width", desktop, async page =
 await check("desktop preview fits the canvas and zoom can show it at full size", desktop, async page => {
   const scale = () => page.evaluate(() => Number(document.querySelector(".studio-preview-frame")?.getAttribute("data-scale")));
   if (!(await scale() < 1)) throw new Error("the 1200px desktop preview was not scaled to fit the canvas");
-  await page.getByLabel("Preview zoom").selectOption("100");
+  const zoom = page.getByRole("group", { name: "Preview zoom" });
+  const readout = zoom.getByRole("button", { name: /Fit to screen, \d+%/ });
+  await readout.click();
   await page.waitForFunction(() => document.querySelector(".studio-preview-frame")?.getAttribute("data-scale") === "1.000");
+  if (!(await zoom.getByRole("button", { name: "Zoom in" }).isDisabled())) throw new Error("Zoom in should stop at real size");
+  await zoom.getByRole("button", { name: "Zoom out" }).click();
+  await page.waitForFunction(() => document.querySelector(".studio-preview-frame")?.getAttribute("data-scale") === "0.750");
+  // Z goes back to Fit, \ folds both side panels so Fit grows, and \ again brings them back.
+  await page.evaluate(() => document.activeElement?.blur?.());
+  await page.keyboard.press("z");
+  await page.waitForFunction(() => Number(document.querySelector(".studio-preview-frame")?.getAttribute("data-scale")) < 1);
+  const before = await scale();
+  await page.keyboard.press("Backslash");
+  await page.waitForFunction(b => Number(document.querySelector(".studio-preview-frame")?.getAttribute("data-scale")) > b, before);
+  if (!(await page.getByRole("button", { name: "Show settings" }).isVisible())) throw new Error("\\ did not fold the settings panel");
+  await page.keyboard.press("Backslash");
+  await page.getByRole("button", { name: "Hide settings" }).waitFor();
 });
 
 await check("page picker searches pages, collections and books, and keeps the workspace", desktop, async page => {

@@ -554,6 +554,11 @@ renderer **+** storefront mapping **+** library entry **+** verify on the live
 storefront. Theme data persists as `design` (live, public `settings/website`) and the private
 draft in `themes/workspace`, both written only through `admin/themeStore.ts`.
 
+**Bigger preview (step 4, 30 November 2026).** Zoom is `StudioZoomControl.tsx`: − / readout / + over `ZOOM_STEPS`
+(50, 75, 100); the readout shows Fit's real percentage (`StudioPreviewFrame` reports it through `onFitScale`) and toggles
+Fit ↔ 100%. Shortcuts `Z` (`realSize`) and `\` (`focus`, folds or unfolds both side panels via `toggleFocus`). The canvas
+status line never wraps: the desktop width shows only in the width picker, and "Preview connected" is screen-reader only.
+
 ## Studio organization
 
 Studio organization milestone: Page layout, Theme settings, Text & labels, Navigation and Pages
@@ -598,6 +603,14 @@ Scope is `ScopeChips` (`StudioInspectorParts.tsx`): All pages / Only <page> / th
 panels are collapsible (`usePanelRef`, fold buttons at both ends of the preview's status line); opening something unfolds
 the inspector. Panel widths are 20% / 26% under layout key `studio-panels-v3`. Theme settings and Text & labels scroll in
 `.studio-settings-body` (`tabScroll` keys `inspector:<tab>`).
+
+**Essentials first (30 November 2026, step 3).** A built-in part's Style and Layout tabs and the part card render through
+`renderPartFields`: `splitEssentials` (`essentials.ts`, pure, tested over every style group) picks up to two colours
+(background, text, border last; drawn with the full picker plus `SwatchRow` of the shop's Colours), a text-size `SizeSlider`,
+the four `Padding<Side>` fields as one `SpacingBox` (own values in the boxes, inherited greyed, link toggle, writes in one undo
+step through `setScopedStyles`) and an `Align` select as `AlignButtons` only when every option is ""/left/center/right.
+The rest sit in `AllSettings` (opens on `fieldFocus`). Every field comes back exactly once. Theme settings categories are not
+changed. Inside a part's inspector labels drop the part's name (`shortLabel`).
 
 ## Public designer coverage (2 October 2026)
 
