@@ -4,6 +4,7 @@
 - [x] Tooling check (Node, firebase-tools, Actions deprecation warnings, keep-alive)
 - [x] Docs drift check (CLAUDE.md, FIREBASE_HOSTING.md, THEME_EDITOR.md, INVENTORY_LINK.md)
 - [x] Cleanup: fix clear factual drift in CLAUDE.md and docs
+- [x] CI dependency-audit red on react-router 8.5.0 (two high advisories): patch bump to 8.5.1 (#937 had a broken lockfile)
 - [x] Verify: pnpm test, typecheck, vite build (docs-only change; Studio suites run in CI)
 - [ ] PR, merge when green; monthly report issue
 
