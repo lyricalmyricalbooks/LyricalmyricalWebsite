@@ -40,6 +40,11 @@ short; edit an old rule instead of adding a near-duplicate.
 
 ## Shipping work
 
+- **Check every visible change in the running app with `/run-lyricalmyrical`** before merging: shots of the pages you
+  touched on phone and desktop (night where it applies), read with your own eyes, and attached to the PR. Reproduce
+  bug reports with it first. Tests alone don't count as seeing it work. **Why:** 1 Dec 2026, Julian: "the project
+  should be using this skill often".
+
 - **Ship a PR early, keep follow-ups small.** With parallel helpers, open the PR with what is done instead of waiting
   for every helper; still run tests and a fresh-context review before merging. **Why:** 20 Oct 2026, the owner
   complained the agents "aren't working" and wanted the PR.

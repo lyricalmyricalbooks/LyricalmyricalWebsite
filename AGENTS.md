@@ -374,6 +374,8 @@ Style › Book page · buy box & details (see CLAUDE.md). Trust-signal lines wer
   stay consistent.
 - Validate before shipping: `npm run build` should succeed, and exercise the
   affected flow (storefront purchase path or admin action) end-to-end.
+- Exercise it with the `/run-lyricalmyrical` skill (`.claude/skills/run-lyricalmyrical/`): screenshot the changed pages
+  on phone and desktop, or run `flow` for the purchase path, and look at the shots before calling it done.
 
 Live carrier choices show up to five distinct Canada Post methods, cheapest first, using the lowest quote for each service. Server quote selection sorts prices before resolving duplicate service names.
 
