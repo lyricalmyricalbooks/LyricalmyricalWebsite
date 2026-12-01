@@ -1,6 +1,6 @@
 ---
 name: run-lyricalmyrical
-description: Run, start, build, screenshot and drive the Lyricalmyrical shop (storefront, checkout, admin dashboard, Studio theme editor) in a headless browser. Use when asked to run the app, take a screenshot of a page (desktop, phone or night mode), check a change in the real app, walk the add-to-bag/checkout flow, open an admin page or Studio, or run the test suites.
+description: Run, start, build, screenshot and drive the Lyricalmyrical shop (storefront, checkout, admin dashboard, Studio theme editor) in a headless browser. Use whenever you change anything a shopper or the owner sees (to check it before merging and for PR screenshots), to reproduce a reported bug, or when asked to run the app, take a screenshot of a page (desktop, phone or night mode), walk the add-to-bag/checkout flow, open an admin page or Studio, or run the test suites.
 ---
 
 The shop is one Vite + React SPA (storefront and admin) reading the **live** Firebase project. Agents drive it with

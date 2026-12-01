@@ -26,6 +26,10 @@ start of every task**, before planning.
    memory) as a rule that prevents the same mistake.
 4. **Verify before done.** Never call work complete without proof: run the tests, check logs, diff behaviour against
    `main`, take screenshots for UI. Ask "would a staff engineer approve this?"
+   **Use the `/run-lyricalmyrical` skill for every change a shopper or the owner can see** (shop, checkout, admin,
+   Studio): run its driver (`.claude/skills/run-lyricalmyrical/driver.mjs`) on the pages you touched, phone and
+   desktop (night too where it applies), read the shots before merging, and use them as the PR's screenshots.
+   Use it as well to reproduce a reported bug before fixing it.
 5. **Demand elegance (balanced).** For non-trivial changes, ask "is there a more elegant way?" and replace a hacky fix
    with the clean one. Don't over-engineer simple, obvious fixes. Challenge your own work before presenting it.
 6. **Autonomous bug fixing.** Given a bug report or failing CI, just fix it: find the logs, errors and failing tests
@@ -178,6 +182,9 @@ npm run logs
   tracking, account, admin sign-in, 404, search and phone against the live published catalog. It fails on a page error,
   on the error panel and on a caught section/page crash ("failed to render" / "Storefront render error"), never writes
   (cookies rejected, no email typed, nothing paid). `CHROMIUM_PATH` reuses a local browser; `SMOKE_URL` checks a running site.
+- **Run and screenshot the app:** skill `/run-lyricalmyrical` (`.claude/skills/run-lyricalmyrical/SKILL.md`): `shot <path>`,
+  `flow` (book → bag → checkout, never pays) and `eval`, with `--phone` / `--dark`; admin pages via `/admin?debug=true#<tab>`
+  on the dev server. Read its Gotchas before driving the app another way.
 - **Studio fixture:** `pnpm dev` then open `/studio-fixture.html` — the real Studio with in-memory data
   (`studio/fixture/fakeStudioApi.ts`; writes are recorded in `window.__studioFixture.calls`, nothing reaches
   Firestore). `pnpm run test:studio` drives it in Chromium (`CHROMIUM_PATH` to reuse an installed browser,
