@@ -18,7 +18,7 @@ const admin = require("./adminSdk")(require("firebase-admin"));
 const crypto = require("crypto");
 const { browserRequestHandler } = require("./appCheck");
 const { explainEmailError } = require("./emailErrors");
-const { risoButton, risoLayout, placeItemsTable } = require("./emailTheme");
+const { risoButton, risoLayout, placeItemsTable, slipBox, slipButton, slipFacts, slipLayout, emailLayout } = require("./emailTheme");
 // Stripe, nodemailer and Resend load on first use, so the many functions that never pay or mail start faster.
 // `new Stripe(key)` / `new Resend(key)` work unchanged (a constructor that returns an object hands that object back).
 function Stripe(...args) { return new (require("stripe"))(...args); }
@@ -47,6 +47,7 @@ const { readBooks, writeStock } = require("./inventory");
 const { resolveCountry } = require("./shared/shippingZones");
 const { emailIdentity, openClaims, limitReached } = require("./discountClaims");
 const { REQUIRED_WEBHOOK_EVENTS, modesToTry, intentAsSession, paidIntentOrderId, webhookEndpointReport, signingSecrets, reversalState, failedRefundId } = require("./stripeRecovery");
+const { orderSlip } = require("./emailSlip");
 const { orderMoneyFmt, chargedTotalFmt, refundAmountText, withoutTrackingLines, withoutCarrierLines, refundEmailFacts, withoutBankRefundSentences, forDigitalOnlyOrder } = require("./emailMoney");
 const { pendingRecord, confirmedRecord, confirmationEmail } = require("./newsletter");
 const { findByEmail: findByEmailData, neverPaid, redactedOrderFields, redactedOperationsFields, giftCardsFor, reviewErasure, GIFT_CARD_PERSONAL } = require("./privacyData");
@@ -438,6 +439,13 @@ async function sendOrderEmailOnce(orderId, kind, message) {
 // the server-only retry queue (emailOutbox) instead of losing it; the thrown error carries
 // `.queued` (the queue id). `outboxId` marks a send made by the retry queue itself.
 // `attachments` ([{ filename, content: Buffer, contentType }]) go with the email but never into the retry queue (pass no `queue`).
+// The shell for an email that isn't a full document yet, in the chosen look (Email branding).
+// Emails to the shop itself get the owner footer in the Order slip look.
+function wrapEmail(html, brand = {}, recipients = []) {
+  const toShop = (Array.isArray(recipients) ? recipients : [recipients]).every(r => String(r).toLowerCase() === ADMIN_TO);
+  return emailLayout(html, { style: slipStyleOf(brand), logoUrl: brand.logoUrl || "", accent: brand.brandColor, theme: brand.emailTheme, siteUrl: SITE_URL, footer: toShop ? "owner" : "customer" });
+}
+
 async function sendEmail({ to, subject, html, secret, queue = "", outboxId = "", attempt = 0, claimId = "", about = {}, attachments = [] }) {
   const recipientList = cleanRecipients(to);
   subject = cleanSubject(subject);
@@ -517,7 +525,7 @@ async function sendEmail({ to, subject, html, secret, queue = "", outboxId = "",
   if (gmailPass) {
     try {
       if (html && !/<html[\s>]/i.test(html)) {
-        html = risoLayout(html, { logoUrl: brand.logoUrl || "", accent: brand.brandColor, theme: brand.emailTheme });
+        html = wrapEmail(html, brand, recipientList);
       }
       // Bounded waits: a hung connection must not stall a trigger or the 15-minute sweep.
       const transport = nodemailer.createTransport({ service: "gmail", auth: { user: ADMIN_TO, pass: gmailPass }, connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000 });
@@ -565,7 +573,7 @@ async function sendEmail({ to, subject, html, secret, queue = "", outboxId = "",
   // Every email gets the Riso Press shell (light/dark, accent and logo from Notifications › Email branding);
   // templates from compileEmailTemplate are already full documents.
   if (html && !/<html[\s>]/i.test(html)) {
-    html = risoLayout(html, { logoUrl: brand.logoUrl || "", accent: brand.brandColor, theme: brand.emailTheme });
+    html = wrapEmail(html, brand, recipientList);
   }
 
   // If using a Resend onboarding key, force the sender to onboarding@resend.dev
@@ -2838,7 +2846,9 @@ const DEFAULT_NOTIFICATIONS = {
   brand: {
     logoUrl: "",
     brandColor: "#e8402a",
-    emailTheme: "light"
+    emailTheme: "light",
+    // "classic" (today's look) or "slip" (Order slip, Settings › Notifications › Email look).
+    emailStyle: "classic"
   },
   order_confirmation: {
     subject: "Order confirmed: {{order_id}}",
@@ -3033,7 +3043,35 @@ function getTrackingUrl(carrier, trackingNum, customUrl) {
   return `https://www.google.com/search?q=${encodeURIComponent(carrier + " " + cleanNum)}`;
 }
 
-function compileEmailTemplate(templateId, settings, vars, additionalSection) {
+// Order slip look: the big headline over each email (editable per email as `headline`).
+const SLIP_HEADLINES = {
+  order_confirmation: "Order confirmed", order_pending_payment: "Payment needed", shipping_confirmation: "On its way",
+  delivery_update: "Delivery update", order_cancelled: "Order cancelled", order_refunded: "Order refunded",
+  abandoned_cart: "Still thinking?", customer_welcome: "Welcome", contact_reply: "Message received",
+  gift_card: "A gift for you", review_request: "How's the book?",
+};
+const slipStyleOf = brand => (brand?.emailStyle === "slip" ? "slip" : "classic");
+// The order's slip for compileEmailTemplate when the Order slip look is on; null keeps today's look.
+const slipFor = (settings, order, opts) => (slipStyleOf(settings?.brand) === "slip" ? orderSlip(order, opts) : null);
+
+// An email to the shop itself in the Order slip look, or null when the classic look is on (callers keep their own HTML).
+// intro is plain text; slip is an orderSlip(...) result; button = [url, label]; facts as slipFacts takes them.
+function ownerAlertHtml(settings, { headline, ref = "", intro = "", slip = null, button = null, facts = null, extraHtml = "" }) {
+  const brand = settings?.brand || {};
+  if (slipStyleOf(brand) !== "slip") return null;
+  const theme = brand.emailTheme;
+  const href = button && /^(https?:|mailto:)/i.test(String(button[0] || "")) ? escapeHtml(button[0]) : "";
+  return slipLayout(`
+    ${intro ? `<p style="margin:0;">${escapeHtml(intro)}</p>` : ""}
+    ${slip?.box ? slipBox(slip.box, { accent: brand.brandColor, theme }) : ""}
+    ${extraHtml}
+    ${href ? slipButton(href, escapeHtml(button[1]), brand.brandColor, theme) : ""}
+    ${facts || slip?.facts ? slipFacts([...(facts || []), ...(slip?.facts || [])], { theme }) : ""}
+  `, { headline, ref, logoUrl: brand.logoUrl || "", accent: brand.brandColor, theme, siteUrl: SITE_URL, footer: "owner" });
+}
+
+// slip (Order slip look only): { box, facts, preheader } — box/facts as emailTheme.slipBox/slipFacts take them.
+function compileEmailTemplate(templateId, settings, vars, additionalSection, slip = null) {
   const brand = settings.brand || {};
   const logoUrl = brand.logoUrl || "";
   const brandColor = brand.brandColor || "#e8402a";
@@ -3069,10 +3107,28 @@ function compileEmailTemplate(templateId, settings, vars, additionalSection) {
   const buttonUrl = /^https?:\/\//i.test(String(vars.button_url || "")) ? escapeHtml(String(vars.button_url)) : "";
   const ctaButtonHtml = buttonText && buttonUrl ? risoButton(buttonUrl, buttonText, brandColor, brand.emailTheme) : "";
 
+  const signoffHtml = signoff.replace(/\n/g, "<br/>");
+  if (slipStyleOf(brand) === "slip") {
+    const theme = brand.emailTheme;
+    const box = slip?.box ? slipBox(slip.box, { accent: brandColor, theme }) : "";
+    // The slip replaces the order table; without a slip the table keeps its place.
+    const placedSlip = placeItemsTable(body.replace(/\n/g, "<br/>"), box ? "" : (vars.items_table || ""));
+    const headline = blankUnknownPlaceholders(String(template.headline || SLIP_HEADLINES[templateId] || "").replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in vars && k !== "items_table" ? String(vars[k] ?? "") : m))).replace(/[\r\n]+/g, " ").trim();
+    const html = slipLayout(`
+    <p style="margin:0;">${placedSlip.body}</p>
+    ${placedSlip.after}
+    ${box}
+    ${buttonText && buttonUrl ? slipButton(buttonUrl, buttonText, brandColor, theme) : ""}
+    ${slip?.facts ? slipFacts(slip.facts, { theme }) : ""}
+    ${additionalSection || ""}
+    <p style="margin:30px 0 0;font-weight:600;">${signoffHtml}</p>
+  `, { headline, ref: vars.order_id ? `No. ${vars.order_id}` : "", preheader: slip?.preheader || "", logoUrl, accent: brandColor, theme, siteUrl: SITE_URL });
+    return { subject, html };
+  }
+
   const placed = placeItemsTable(body.replace(/\n/g, "<br/>"), vars.items_table || "");
   const finalBody = placed.body;
   const itemsTableHtml = placed.after;
-  const signoffHtml = signoff.replace(/\n/g, "<br/>");
 
   const html = risoLayout(`
     <p style="margin-top:0;">${finalBody}</p>
@@ -3331,7 +3387,16 @@ async function handleOrderUpdated(event) {
             <h3 style="margin-top:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;">Pre-order</h3>
             ${preorderLines.map(line => `<p style="font-size:13px;margin:4px 0;line-height:1.6;">${escapeHtml(line)}</p>`).join("")}
           </div>` : "";
-      const combinedSection = [preorderSection, deliverySection, paymentConfirmedSection, downloadSection].filter(Boolean).join("\n");
+      // The Order slip look shows delivery beside "Ship to" instead of in its own box.
+      const slipLook = slipStyleOf(notificationSettings.brand) === "slip";
+      const combinedSection = [preorderSection, slipLook ? "" : deliverySection, paymentConfirmedSection, downloadSection].filter(Boolean).join("\n");
+      const confirmationSlip = slipLook ? orderSlip(order, {
+        status: [preorderLines.length ? "Paid · Ships on release" : digitalOnlyOrder ? "Paid · Ready to download" : isLocalOrder(order) ? "Paid · Getting it ready" : "Paid · Packing next", "Thank you"],
+        delivery: delivery.heading ? { heading: delivery.heading === "Shipping" ? "Delivery" : delivery.heading,
+          lines: delivery.heading === "Shipping" ? [delivery.method, delivery.estimate] : delivery.lines.filter(l => !/^We'll email/.test(l)) } : null,
+        shipTo: delivery.heading === "Shipping",
+        preheader: digitalOnlyOrder ? "Your order is confirmed." : "Your order is confirmed. We'll email you when it ships.",
+      }) : null;
 
       const confirmationSettings = digitalOnlyOrder ? { ...notificationSettings, order_confirmation: { ...notificationSettings.order_confirmation,
         body: forDigitalOnlyOrder(notificationSettings.order_confirmation?.body || DEFAULT_NOTIFICATIONS.order_confirmation.body, { hasDownloads: digitalItems.length > 0 }) } } : notificationSettings;
@@ -3344,7 +3409,7 @@ async function handleOrderUpdated(event) {
         button_url: await trackUrl(),
         items_table: itemsTable,
         total_price: chargedTotalFmt(order)
-      }, combinedSection);
+      }, combinedSection, confirmationSlip);
 
       const adminOrderUrl = siteLink(`/admin#orders/${encodeURIComponent(orderId)}`);
       const adminAddr = order.customer?.address
@@ -3376,11 +3441,20 @@ async function handleOrderUpdated(event) {
       }
       // The shop's one email per paid order (Settings › Notifications › new-order alert).
       // It goes out even when the customer's address is rejected.
+      const adminPaidSlipHtml = shopPaidOn ? ownerAlertHtml(notificationSettings, {
+        headline: preorderLines.length ? "New pre-order" : "New order", ref: `No. ${order.orderId || orderId}`,
+        intro: `${order.customer?.name || "A customer"} paid ${chargedTotalFmt(order)} by ${order.paymentMethod || "Stripe"}.${order.sandboxPayment ? " This was a test payment." : ""}`,
+        slip: orderSlip(order, { status: [preorderLines.length ? "Paid · Awaiting release" : "Paid · Ready to pack", ""], shipTo: !!order.customer?.address?.street,
+          delivery: delivery.heading ? { heading: delivery.heading === "Shipping" ? "Delivery" : delivery.heading, lines: [delivery.method] } : null }),
+        button: [adminOrderUrl, "Fulfil this order"],
+        facts: [["Customer", [order.customer?.name, order.customer?.email, order.customer?.phone]]],
+        extraHtml: preorderLines.length ? `<p style="margin:20px 0 0;font-size:14px;">${preorderLines.map(escapeHtml).join(" ")}</p>` : "",
+      }) : null;
       if (shopPaidOn) try {
         await sendOrderEmailOnce(orderId, "shopNewOrder", {
           to: ADMIN_TO,
           subject: `${order.sandboxPayment ? "[TEST] " : ""}[NEW ${preorderLines.length ? "PRE-ORDER" : "ORDER"}] ${order.orderId || orderId} · paid · ${chargedTotalFmt(order)} · ${order.customer.name}`,
-          html: adminPaidHtml,
+          html: adminPaidSlipHtml || adminPaidHtml,
           secret: RESEND_API_KEY.value(),
         });
       } catch (err) {
@@ -3413,7 +3487,12 @@ async function handleOrderUpdated(event) {
         tracking_number: after.trackingNumber || "",
         button_url: trackingUrl,
         tracking_url: trackingUrl
-      });
+      }, "", slipFor(shippedSettings, after, {
+        prices: false, at: new Date().toISOString(), status: ["Shipped · On its way", ""],
+        tracking: after.trackingNumber ? [`${after.trackingCarrier || "Carrier"} tracking number`, after.trackingNumber] : null,
+        delivery: after.shippingMethod ? { heading: "Service", lines: [after.shippingMethod] } : null,
+        preheader: `Your order is on its way${after.trackingCarrier ? ` with ${after.trackingCarrier}` : ""}.`,
+      }));
 
       const shippedAdminHtml = `
         <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
@@ -3442,7 +3521,14 @@ async function handleOrderUpdated(event) {
         await sendOrderEmailOnce(orderId, "shopShipped", {
           to: ADMIN_TO,
           subject: `[SHIPPED] ${after.orderId || orderId} · ${after.customer?.name}`,
-          html: shippedAdminHtml,
+          html: ownerAlertHtml(notificationSettings, {
+            headline: "Shipped", ref: `No. ${after.orderId || orderId}`,
+            intro: `${after.customer?.name || "The customer"}'s order is on its way${after.trackingCarrier ? ` with ${after.trackingCarrier}` : ""}.`,
+            slip: orderSlip(after, { prices: false, at: new Date().toISOString(), status: ["Shipped", ""],
+              tracking: after.trackingNumber ? [`${after.trackingCarrier || "Carrier"} tracking number`, after.trackingNumber] : null }),
+            button: after.trackingNumber && /^https?:\/\//i.test(trackingUrl) ? [trackingUrl, "Track the parcel"] : [siteLink(`/admin#orders/${encodeURIComponent(orderId)}`), "Open the order"],
+            facts: [["Customer", [after.customer?.name, after.customer?.email]]],
+          }) || shippedAdminHtml,
           secret: RESEND_API_KEY.value(),
         });
       } catch (err) {
@@ -3470,7 +3556,8 @@ async function handleOrderUpdated(event) {
       }, localMethod === "pickup" ? (() => {
         const lines = deliveryDetails(after).lines.filter(line => !/we'll email you/i.test(line));
         return lines.length ? `<div style="margin-top:28px;padding:20px 24px;border:2px solid #111;"><h3 style="margin-top:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;">Pickup</h3>${lines.map(line => `<p style="font-size:13px;margin:4px 0;line-height:1.6;">${escapeHtml(line)}</p>`).join("")}</div>` : "";
-      })() : "");
+      })() : "", slipFor(localSettings, after, { prices: false, shipTo: localMethod !== "pickup", at: new Date().toISOString(),
+        status: [{ ready_for_pickup: "Ready to collect", out_for_delivery: "Out for delivery", delivered: "Delivered" }[after.fulfillmentStatus] || "Update", ""] }));
       try {
         await sendOrderEmailOnce(orderId, `local_${after.fulfillmentStatus}`, {
           to: after.customer.email,
@@ -3498,7 +3585,7 @@ async function handleOrderUpdated(event) {
         customer_name: after.customer?.name || "there",
         order_id: after.orderId || orderId,
         button_url: await trackUrl()
-      });
+      }, "", slipFor(notificationSettings, after, { prices: false, shipTo: false, at: new Date().toISOString(), status: ["Cancelled · Not charged", ""] }));
 
       try {
         await sendOrderEmailOnce(orderId, "cancelled", {
@@ -3556,7 +3643,7 @@ async function handleOrderUpdated(event) {
         // What was actually refunded, in the currency it went back in.
         total_price: facts.amountText,
         button_url: await trackUrl()
-      }, giftSection);
+      }, giftSection, slipFor(refundSettings, after, { prices: false, shipTo: false, at: new Date().toISOString(), total: ["Refunded", facts.amountText], status: ["Refunded", ""] }));
 
       try {
         await sendOrderEmailOnce(orderId, "refunded", {
@@ -3585,7 +3672,8 @@ async function handleOrderUpdated(event) {
         order_id: after.orderId || orderId,
         total_price: amountText,
         button_url: await trackUrl()
-      }, `<p style="margin-top:20px;font-size:13px;line-height:1.6;">This is a partial refund. The rest of your order is unchanged.</p>`);
+      }, `<p style="margin-top:20px;font-size:13px;line-height:1.6;">This is a partial refund. The rest of your order is unchanged.</p>`,
+      slipFor(notificationSettings, after, { prices: false, shipTo: false, at: new Date().toISOString(), total: ["Refunded", amountText], status: ["Partly refunded", ""] }));
       try {
         await sendOrderEmailOnce(orderId, `partialRefund_${refundedAfter}`, {
           to: after.customer.email,
@@ -3886,7 +3974,13 @@ exports.onOrderCreated = onDocumentCreated(
           about: { orderId },
           to: ADMIN_TO,
           subject: `[NEW ORDER] ${order.orderId || orderId}`,
-          html: adminHtml,
+          html: ownerAlertHtml(notificationSettings, {
+            headline: "New order", ref: `No. ${order.orderId || orderId}`,
+            intro: `${order.customer?.name || "A customer"} ordered and will pay ${chargedTotalFmt(order)} by ${order.paymentMethod || "manual payment"}. Confirm the payment in the order once it arrives.`,
+            slip: orderSlip(order, { status: ["Awaiting payment", order.paymentMethod || ""] }),
+            button: [siteLink(`/admin#orders/${encodeURIComponent(orderId)}`), "Open this order"],
+            facts: [["Customer", [order.customer?.name, order.customer?.email]]],
+          }) || adminHtml,
           secret: RESEND_API_KEY.value(),
         });
       } catch (err) {
@@ -3923,7 +4017,7 @@ exports.onOrderCreated = onDocumentCreated(
         button_url: await orderTrackUrl(orderId, order),
         items_table: itemsTable,
         total_price: chargedTotalFmt(order)
-      }, additionalSection);
+      }, additionalSection, slipFor(notificationSettings, order, { status: ["Reserved · Awaiting payment", ""], preheader: `Your order is reserved. Please pay ${chargedTotalFmt(order)} to confirm it.` }));
 
       try {
         await sendEmail({
@@ -3942,6 +4036,7 @@ exports.onOrderCreated = onDocumentCreated(
 );
 
 const shopMail = shopEmails({
+  ownerAlertHtml,
   onBrowserRequest, onDocumentCreated, admin, db, nodemailer, applyCors, requireAdmin, ADMIN_TO,
   DEFAULT_NOTIFICATIONS, RESEND_API_KEY, claimEmailSend, cleanRecipients, compileEmailTemplate,
   loadNotificationSettings, logEmailAttempt, publicOutboxEntry, sendEmail: lateSendEmail, sendQueuedEmail,

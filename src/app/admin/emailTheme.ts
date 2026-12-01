@@ -92,6 +92,134 @@ function risoLayout(inner, { logoUrl = "", accent = "", theme = "light", year = 
 </html>`;
 }
 
+// ── Order slip look (Settings › Notifications › Email branding › Email look) ──
+// The checkout's order slip, mailed: white page, ink rules, a ruled slip with a flare offset
+// shadow and a flare status strip. "dark" draws the same slip on black with paper-white rules.
+// Built from tables with inline styles so Gmail, Apple Mail and Outlook keep the layout.
+const escText = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const slipPalette = (theme) => {
+  const p = risoPalette(theme);
+  return theme === "dark" ? { ...p, page: "#000000", card: "#000000", sunken: "#100f0d" } : { ...p, page: "#ffffff", card: "#ffffff", sunken: "#f6f2e8" };
+};
+const SLIP_TD = "padding:0;";
+const monoLabel = (p, extra = "") => `font-family:${FONT_MONO};font-size:11px;line-height:1.4;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;color:${p.subtle};${extra}`;
+
+// One flare button that Outlook still draws (the colour sits on the table cell, not only the link).
+function slipButton(href, label, accent, theme) {
+  const p = slipPalette(theme);
+  const a = risoAccent(accent);
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;border-collapse:separate;"><tr><td class="sl-rule" bgcolor="${a}" style="background:${a};border:2px solid ${p.rule};box-shadow:3px 3px 0 ${p.rule};"><a href="${href}" style="display:inline-block;padding:13px 24px;color:${RISO.ink};text-decoration:none;font-family:${FONT_MONO};font-size:12px;font-weight:500;letter-spacing:0.12em;text-transform:uppercase;">${label}</a></td></tr></table>`;
+}
+
+// The slip itself. Every value is plain text (escaped here); covers must be https images.
+// slip = { title, date, lines: [{ title, sub, price, image }], ledger: [[label, value]], total: [label, value],
+//          tracking: [label, number], strip: [left, right] }
+function slipBox(slip, { accent = "", theme = "light" } = {}) {
+  if (!slip) return "";
+  const p = slipPalette(theme);
+  const a = risoAccent(accent);
+  const rows = [];
+  const row = (inner, style = "") => rows.push(`<tr><td style="${SLIP_TD}${style}">${inner}</td></tr>`);
+  const pair = (left, right, lStyle, rStyle) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="${lStyle}">${left}</td><td align="right" style="text-align:right;white-space:nowrap;${rStyle}">${right}</td></tr></table>`;
+  if (slip.title || slip.date) row(pair(escText(slip.title || "Order slip"), escText(slip.date || ""), monoLabel(p, `color:${p.text};padding:10px 16px;`), monoLabel(p, "padding:10px 16px;")).replace("<table ", '<table class="sl-sunk" '), `background:${p.sunken};border-bottom:2px solid ${p.rule};`);
+  if (slip.tracking && slip.tracking[1]) row(`<div style="${monoLabel(p)}">${escText(slip.tracking[0] || "Tracking number")}</div><div style="font-family:${FONT_MONO};font-size:20px;line-height:1.3;font-weight:500;letter-spacing:0.04em;color:${p.text};word-break:break-all;">${escText(slip.tracking[1])}</div>`, `padding:14px 16px;border-bottom:1px solid ${p.hair};`);
+  const lines = Array.isArray(slip.lines) ? slip.lines : [];
+  const covers = lines.some((l) => l && safeLogoUrl(l.image));
+  lines.forEach((l, i) => {
+    const img = safeLogoUrl(l.image);
+    const cover = covers ? `<td width="46" style="width:46px;padding:0 14px 0 0;vertical-align:middle;">${img ? `<img src="${img}" width="46" alt="" style="display:block;width:46px;height:auto;border:0;" />` : `<div style="width:46px;height:62px;background:${p.sunken};"></div>`}</td>` : "";
+    row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>`
+      + `<td width="30" style="width:30px;vertical-align:middle;font-family:${FONT_MONO};font-size:11px;color:${p.subtle};">${String(i + 1).padStart(2, "0")}</td>${cover}`
+      + `<td style="vertical-align:middle;font-family:${FONT_BODY};"><div style="font-size:15px;line-height:1.3;font-weight:600;color:${p.text};">${escText(l.title)}</div>${l.sub ? `<div style="font-size:13px;line-height:1.45;color:${p.subtle};">${escText(l.sub)}</div>` : ""}</td>`
+      + `<td align="right" style="vertical-align:middle;text-align:right;white-space:nowrap;padding-left:12px;font-family:${FONT_BODY};font-size:15px;color:${p.text};">${escText(l.price || "")}</td></tr></table>`, `padding:12px 16px;border-bottom:1px solid ${p.hair};`);
+  });
+  const ledger = (Array.isArray(slip.ledger) ? slip.ledger : []).filter((e) => e && e[1] !== undefined && e[1] !== "");
+  if (ledger.length) row(ledger.map(([label, value]) => pair(escText(label), escText(value), `padding:3px 0;font-family:${FONT_BODY};font-size:14px;color:${p.subtle};`, `padding:3px 0;font-family:${FONT_BODY};font-size:14px;color:${p.text};`)).join(""), "padding:10px 16px;");
+  if (slip.total && slip.total[1]) row(pair(escText(slip.total[0] || "Total"), escText(slip.total[1]), monoLabel(p, `color:${p.text};vertical-align:bottom;`), `font-family:${FONT_DISPLAY};font-size:32px;line-height:1;color:${p.text};vertical-align:bottom;`), `padding:14px 16px;border-top:2px solid ${p.rule};`);
+  if (slip.strip && (slip.strip[0] || slip.strip[1])) row(pair(escText(slip.strip[0] || ""), escText(slip.strip[1] || ""), monoLabel(p, `color:${RISO.ink};padding:11px 16px;`), monoLabel(p, `color:${RISO.ink};padding:11px 16px;`)).replace(/<td /g, '<td class="sl-keep" '), `background:${a};`);
+  return `<table role="presentation" class="sl-rule sl-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;border:2px solid ${p.rule};border-collapse:separate;background:${p.card};box-shadow:6px 6px 0 ${a};">${rows.join("")}</table>`;
+}
+
+// Labelled blocks side by side under the slip ("Ship to" / "Delivery"). facts = [[label, [lines]]].
+function slipFacts(facts, { theme = "light" } = {}) {
+  const p = slipPalette(theme);
+  const list = (Array.isArray(facts) ? facts : []).filter((f) => f && Array.isArray(f[1]) && f[1].some(Boolean));
+  if (!list.length) return "";
+  const cells = list.map(([label, lines]) => `<td class="sl-col" width="${Math.floor(100 / list.length)}%" style="vertical-align:top;padding:0 16px 0 0;"><div style="${monoLabel(p)}">${escText(label)}</div><div style="font-family:${FONT_BODY};font-size:14px;line-height:1.55;color:${p.text};">${lines.filter(Boolean).map(escText).join("<br/>")}</div></td>`).join("");
+  return `<table role="presentation" class="sl-rule" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;border-top:2px solid ${p.rule};"><tr><td style="height:16px;line-height:16px;font-size:0;" colspan="${list.length}">&nbsp;</td></tr><tr>${cells}</tr></table>`;
+}
+
+// Slip look only: the older note boxes (payment instructions, payment verified, downloads, pre-order,
+// pickup) become flat ruled panels on the slip's sunken paper, so nothing amber, green or rounded remains.
+function slipize(html, theme) {
+  const p = slipPalette(theme);
+  return String(html || "")
+    .replace(/border:\s*1px solid #(d97706|10b981)20;?/gi, `border:2px solid ${p.rule};`)
+    .replace(/border:\s*2px solid #111;?/gi, `border:2px solid ${p.rule};`)
+    .replace(/#fffbeb|#ecfdf5/gi, p.sunken)
+    .replace(/#d97706|#10b981/gi, p.accentText)
+    .replace(/#451a03|#065f46/gi, p.text);
+}
+
+// The page around every slip email. headline and ref are plain text; inner is trusted HTML.
+// footer: "customer" (reply line + shop links) or "owner" (link to the admin).
+function slipLayout(inner, { headline = "", ref = "", preheader = "", logoUrl = "", accent = "", theme = "light", year = new Date().getFullYear(), siteUrl = "", footer = "customer" } = {}) {
+  const p = slipPalette(theme);
+  const a = risoAccent(accent);
+  const logo = safeLogoUrl(logoUrl);
+  const site = /^https:\/\/[^\s"'<>]+$/i.test(String(siteUrl)) ? String(siteUrl).replace(/\/+$/, "") : "";
+  const wordmark = logo
+    ? `<img src="${logo}" alt="Lyricalmyrical Books" style="max-height:40px;width:auto;display:block;border:0;" />`
+    : `<div class="sl-text" style="font-family:${FONT_DISPLAY};font-size:22px;line-height:1;letter-spacing:0.01em;text-transform:uppercase;color:${p.text};">Lyricalmyrical Books</div>`;
+  const link = (path, label) => (site ? `<a href="${site}${path}" style="color:${p.subtle};text-decoration:underline;">${label}</a>` : label);
+  const foot = footer === "owner"
+    ? `Sent to you by your website.${site ? ` ${link("/admin", "Open the admin")}` : ""}`
+    : `Questions? Just reply to this email.<br/>Lyricalmyrical Books${site ? ` &middot; ${link("/", "Shop")} &middot; ${link("/track", "Track an order")}` : ""}`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="${theme === "dark" ? "dark" : "light dark"}">
+<meta name="supported-color-schemes" content="${theme === "dark" ? "dark" : "light dark"}">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; padding:0; background:${p.page}; color:${p.text}; font-family:${FONT_BODY}; }
+  a { color:${p.text}; }
+  h2, h3 { font-family:${FONT_DISPLAY}; font-weight:400; text-transform:uppercase; letter-spacing:0.01em; color:${p.text}; }
+  h4 { font-family:${FONT_MONO}; font-weight:500; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:${p.subtle}; }
+  @media (max-width:520px) { .sl-pad { padding-left:18px !important; padding-right:18px !important; } .sl-h { font-size:38px !important; } .sl-col { display:block !important; width:100% !important; padding:0 0 14px !important; } }${theme === "dark" ? "" : `
+  @media (prefers-color-scheme: dark) { .sl-page { background:#000000 !important; } .sl-text, .sl-page p, .sl-page td, .sl-page div { color:#faf6ec !important; } .sl-rule { border-color:#faf6ec !important; } .sl-card { background:#000000 !important; } .sl-sunk { background:#100f0d !important; } .sl-page td.sl-keep { color:#100f0d !important; } }`}
+</style>
+</head>
+<body class="sl-page" style="margin:0;padding:0;background:${p.page};">
+${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escText(preheader)}</div>` : ""}
+<table role="presentation" class="sl-page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${p.page};"><tr><td align="center" style="padding:28px 0 36px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+  <tr><td class="sl-pad" style="padding:0 32px;">
+    <table role="presentation" class="sl-rule" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:2px solid ${p.rule};"><tr>
+      <td style="padding:0 0 16px;vertical-align:bottom;">${wordmark}</td>
+      <td align="right" style="padding:0 0 16px;vertical-align:bottom;text-align:right;white-space:nowrap;${monoLabel(p)}">${ref ? escText(ref) : ""}</td>
+    </tr></table>
+  </td></tr>
+  <tr><td class="sl-pad" style="padding:26px 32px 0;font-family:${FONT_BODY};font-size:16px;line-height:1.6;color:${p.text};">
+    ${headline ? `<h1 class="sl-h sl-text" style="margin:0 0 14px;font-family:${FONT_DISPLAY};font-weight:400;font-size:46px;line-height:0.98;letter-spacing:0.005em;text-transform:uppercase;color:${p.text};">${escText(headline)}</h1>` : ""}
+    ${slipize(risoize(inner, a, theme), theme)}
+  </td></tr>
+  <tr><td class="sl-pad" style="padding:36px 32px 0;">
+    <table role="presentation" class="sl-rule" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:2px solid ${p.rule};"><tr><td style="padding:14px 0 0;font-family:${FONT_BODY};font-size:12px;line-height:1.7;color:${p.subtle};">${foot}<br/>&copy; ${year} Lyricalmyrical Books</td></tr></table>
+  </td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>`;
+}
+
+// The shell for an email, by Settings › Notifications › Email look: "slip" or today's "classic".
+function emailLayout(inner, opts = {}) {
+  return opts.style === "slip" ? slipLayout(inner, opts) : risoLayout(inner, opts);
+}
+
 // The order table goes where {{items_table}} sits in the (already line-broken) body; a body
 // without the placeholder gets the table under the button. Never both.
 function placeItemsTable(bodyHtml, tableHtml) {
@@ -102,4 +230,4 @@ function placeItemsTable(bodyHtml, tableHtml) {
 }
 
 
-export { RISO, RISO_THEMES, risoPalette, risoAccent, safeLogoUrl, risoButton, risoize, risoLayout, placeItemsTable };
+export { RISO, RISO_THEMES, risoPalette, risoAccent, safeLogoUrl, risoButton, risoize, risoLayout, placeItemsTable, slipPalette, slipize, slipButton, slipBox, slipFacts, slipLayout, emailLayout };
