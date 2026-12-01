@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Link2, Monitor, Smartphone, Tablet, TextAlignCenter, TextAlignEnd, TextAlignStart, Unlink2 } from "lucide-react";
 
 type Device = "desktop" | "tablet" | "mobile";
@@ -64,7 +64,7 @@ export function SwatchRow({ value, swatches, onPick, label }: {
   return (
     <div className="studio-swatches" role="group" aria-label={`${label}: shop colours`}>
       {swatches.map(s => (
-        <button key={s.color} type="button" className="studio-swatch" style={{ background: s.color }} title={s.name}
+        <button key={s.color} type="button" className="studio-swatch" style={{ "--swatch": s.color } as CSSProperties} title={s.name}
           aria-label={`${s.name} (${s.color})`} aria-pressed={current === s.color.toLowerCase()} onClick={() => onPick(s.color)} />
       ))}
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Lock, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, ClipboardPaste, Copy, Lock, RotateCcw, X } from "lucide-react";
 import { IconButton, useFocusTrap } from "../riso/components";
 import { StudioCopyField } from "./StudioCopyField";
 import { ELEMENT_TABS, visibleTabs, type ElementRef, type ElementTabId, type ElementTabs, type PickedField } from "./elementCatalog";
@@ -7,6 +7,18 @@ import { TARGET_LABELS } from "./targetLabels";
 import { STYLE_GROUPS } from "./styleSchema";
 import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
 import { ScopeChips } from "./StudioInspectorParts";
+
+export type PartTools = {
+  changed: number;
+  /** What to say when nothing is set here ("Default look", "Same as all pages"…). */
+  idle: string;
+  onReset: () => void;
+  /** Only parts with their own styling can share a look. */
+  onCopyLook?: () => void;
+  onPasteLook?: () => void;
+  /** The part whose look is waiting to be pasted (not this one). */
+  pasteFrom?: string;
+};
 
 type Props = {
   element: ElementRef;
@@ -26,6 +38,8 @@ type Props = {
   /** A tab's settings, essentials first with the rest under All settings (used when not searching). */
   renderFields?: (list: PickedField[]) => ReactNode;
   onCopy: (key: string, value: string | undefined) => void;
+  /** How many of the part's settings differ from the default, Reset part, and Copy look / Paste look. */
+  tools?: PartTools;
   onOpenTheme: () => void;
   onOpenText: (group: string) => void;
   onOpenTarget: (target: string) => void;
@@ -75,6 +89,17 @@ export function StudioElementInspector(p: Props) {
     </div>}
     {p.tabs.required && <p className="studio-element-note"><Lock size={12} aria-hidden="true" /> Shoppers need this part, so it can be restyled but not hidden.</p>}
     {styled && <ScopeChips scope={p.scope} onScope={p.onScope} pageLabel={p.pageLabel} device={p.device} onDevice={p.onDevice} />}
+    {styled && p.tools && <div className="studio-part-tools" data-studio-part-tools>
+      <span className="studio-part-changed" data-changed={p.tools.changed || undefined}>
+        {p.tools.changed ? `${p.tools.changed} changed` : p.tools.idle}
+        {p.tools.changed > 0 && <button type="button" className="studio-part-tool" onClick={p.tools.onReset}><RotateCcw size={13} aria-hidden="true" /> Reset part</button>}
+      </span>
+      {p.tools.onCopyLook && <span className="studio-part-look">
+        <button type="button" className="studio-part-tool" onClick={p.tools.onCopyLook} title="Copy this part's colours, type and spacing"><Copy size={13} aria-hidden="true" /> Copy look</button>
+        {p.tools.pasteFrom && p.tools.onPasteLook && <button type="button" className="studio-part-tool studio-part-paste" onClick={p.tools.onPasteLook}
+          title={`Make this part look like ${p.tools.pasteFrom}`}><ClipboardPaste size={13} aria-hidden="true" /> Paste look</button>}
+      </span>}
+    </div>}
     <div className="studio-inspector-body">
       {!available.length && <p className="studio-hint">This part is edited elsewhere — use the links below.</p>}
       {count > 8 && <input className="studio-search" aria-label={`Search ${current} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
@@ -86,13 +111,14 @@ export function StudioElementInspector(p: Props) {
         {!q && p.renderFields ? p.renderFields(picked) : picked.map(x => p.renderField(x))}
       </>}
       {q && !words.length && !picked.length && <p className="studio-empty">No settings match “{search}”.</p>}
-      <div className="studio-element-links">
+      <div className="studio-element-links" aria-label="Related settings">
+        <span className="studio-element-links-title">Related</span>
         {/* A whole-page part spans several categories (colours, fonts, spacing): one button each, so "Space between sections" opens Layout & spacing. */}
         {p.tabs.styleGroups.length > 1 && !p.element.region
-          ? p.tabs.styleGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(`style:${g}`)}>Open {styleGroupTitle(g)} in Theme settings</button>)
-          : p.tabs.styleGroups.length > 0 && <button type="button" className="studio-link-button" onClick={p.onOpenTheme}>Open in Theme settings</button>}
-        {p.tabs.copyGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenText(g)}>All words: {g}</button>)}
-        {links.map(t => <button key={t} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(t)}>{TARGET_LABELS[t] || t}</button>)}
+          ? p.tabs.styleGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(`style:${g}`)}>{styleGroupTitle(g)} <ChevronRight size={14} aria-hidden="true" /></button>)
+          : p.tabs.styleGroups.length > 0 && <button type="button" className="studio-link-button" onClick={p.onOpenTheme}>All {p.element.label || "part"} settings in Theme <ChevronRight size={14} aria-hidden="true" /></button>}
+        {p.tabs.copyGroups.map(g => <button key={g} type="button" className="studio-link-button" onClick={() => p.onOpenText(g)}>Words · {g} <ChevronRight size={14} aria-hidden="true" /></button>)}
+        {links.map(t => <button key={t} type="button" className="studio-link-button" onClick={() => p.onOpenTarget(t)}>{TARGET_LABELS[t] || t} <ChevronRight size={14} aria-hidden="true" /></button>)}
       </div>
     </div>
   </aside>;

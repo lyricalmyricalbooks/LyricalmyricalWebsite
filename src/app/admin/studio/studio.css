@@ -963,3 +963,34 @@
 .studio-left-structure { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .studio-left-structure[hidden] { display: none; }
 .studio-left-stack > .studio-inspector { flex: 1 1 auto; width: 100%; border: 0; }
+
+/* ── Designer clarity pass (1 December 2026) ──────────────────────────────────────────────────────────────────────
+   Setting names stand alone; a bracketed note becomes one quiet hint line under them (fieldLabel.ts). */
+.studio-field-hint { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; line-height: 1.4; letter-spacing: 0; text-transform: none; color: var(--c-muted, var(--rp-text-subtle)); }
+.studio-essential-label .studio-field-hint { margin-top: 1px; }
+/* Colour box: one field with a swatch and the code, not a box inside a box. */
+[data-studio-editor][data-studio-editor].rp-calm [data-color-field] { min-height: 40px; padding: 4px 10px 4px 4px; gap: 10px; border-radius: 8px; border-color: var(--c-input, var(--rp-border)); background: var(--c-card, #fff); }
+[data-studio-editor][data-studio-editor].rp-calm [data-color-field] input:not([type=color]) { height: 30px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  font-size: 13px !important; font-weight: 500 !important; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+[data-studio-editor][data-studio-editor].rp-calm [data-color-field] > div:first-child { width: 30px; height: 30px; border-radius: 6px; }
+[data-studio-editor][data-studio-editor].rp-calm [data-color-field]:focus-within { border-color: var(--c-text, var(--rp-text)); }
+
+/* A part's tools: what's changed with Reset, and Copy look / Paste look, on one quiet line under the scope chips. */
+.studio-part-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 16px; border-bottom: 1px solid var(--c-hair, var(--rp-divider)); font-size: 12px; color: var(--c-muted, var(--rp-text-subtle)); }
+.studio-part-changed, .studio-part-look { display: inline-flex; align-items: center; gap: 4px; }
+.studio-part-changed[data-changed] { color: var(--c-text, var(--rp-text)); font-weight: 600; }
+.studio-part-changed[data-changed]::before { content: ""; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--c-accent, #e8402a); }
+.studio-part-tool { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--c-muted, var(--rp-text-subtle)); }
+.studio-part-tool:hover { color: var(--c-ink, var(--rp-text)); background: var(--c-hover, var(--rp-surface-sunken)); }
+.studio-part-paste { color: var(--c-ink, var(--rp-text)); background: var(--c-hover, var(--rp-surface-sunken)); }
+
+/* Related settings: a quiet list of links, not a stack of outlined buttons. */
+[data-studio-editor].rp-calm .studio-element-links { gap: 0; margin-top: 24px; padding-top: 12px; }
+.studio-element-links-title { margin-bottom: 4px; font-size: 11.5px; font-weight: 600; color: var(--c-faint, var(--rp-text-subtle)); }
+[data-studio-editor][data-studio-editor].rp-calm .studio-element-links .studio-link-button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 8px; margin: 0 -8px; width: calc(100% + 16px);
+  border: 0; border-radius: 6px; background: transparent; font-size: 13px; font-weight: 500; color: var(--c-text, var(--rp-text)); text-align: left; }
+[data-studio-editor][data-studio-editor].rp-calm .studio-element-links .studio-link-button:hover { background: var(--c-hover, var(--rp-surface-sunken)); }
+.studio-element-links .studio-link-button svg { flex: none; color: var(--c-faint, var(--rp-text-subtle)); }
+/* A picked swatch keeps its own colour (a shared pressed-button rule used to paint it pale). */
+[data-studio-editor][data-studio-editor] .studio-swatch, [data-studio-editor][data-studio-editor] .studio-swatch[aria-pressed="true"] { background: var(--swatch) !important; }
+.studio-field-status:empty { display: none; }

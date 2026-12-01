@@ -1863,6 +1863,37 @@ await check("every part's Style, Words and inspector buttons open real settings 
   await checkPartButtons(page);
 }, "?live=1");
 
+await check("a part's look can be copied onto another part, counted and reset in one step", desktop, async page => {
+  const tools = () => page.locator("[data-studio-part-tools]").innerText().then(t => t.replace(/\s+/g, " ").trim());
+  const part = async name => {
+    await page.locator('nav[aria-label="Studio workspaces"] button[aria-label="Page layout"]').click();
+    await page.locator(".studio-structure").waitFor({ timeout: 8000 });
+    for (const d of await page.locator(".studio-structure details.studio-structure-group").all()) await d.evaluate(el => { el.open = true; });
+    await page.locator(".studio-tree-label", { hasText: new RegExp(`^${name}`) }).first().click();
+  };
+  await expectText(page, "Preview connected", 30000);
+  await page.waitForTimeout(1500);
+  await part("Footer brand");
+  await page.getByRole("tab", { name: "Style" }).click();
+  await page.locator(".studio-swatch").nth(2).click();
+  if (!/1 changed/.test(await tools())) throw new Error(`the button's change was not counted: ${await tools()}`);
+  await page.getByRole("button", { name: "Copy look" }).click();
+  await page.getByRole("button", { name: /^Back to/ }).first().click();
+  await part("Footer link groups");
+  await page.getByRole("button", { name: "Paste look" }).click();
+  if (!/1 changed/.test(await tools())) throw new Error(`Paste look did not reach the heading: ${await tools()}`);
+  await page.getByRole("button", { name: "Reset part" }).click();
+  if (!/Default look/.test(await tools())) throw new Error(`Reset part left settings behind: ${await tools()}`);
+  await page.keyboard.press("Control+z");
+  if (!/1 changed/.test(await tools())) throw new Error("Undo did not bring the pasted look back");
+  // Pasting a look that changes nothing says so and offers no Undo (which would undo an earlier edit).
+  await part("Footer bottom bar");
+  await page.getByRole("button", { name: "Copy look" }).click();
+  await part("Footer legal links");
+  await page.getByRole("button", { name: "Paste look" }).click();
+  await expectText(page, "already looks like Footer bottom bar", 5000);
+}, "?live=1");
+
 await check("phone-sized editor loads without errors", { width: 390, height: 844 }, async page => {
   await page.waitForTimeout(1500);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

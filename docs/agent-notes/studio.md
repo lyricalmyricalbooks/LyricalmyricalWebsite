@@ -645,3 +645,11 @@ Local fixture checks do not certify authenticated Firestore publishing or live c
 Preview canvases retain their selected viewport width (1200px desktop, 820px tablet,
 390px phone) in a scrollable canvas, so narrow editor windows cannot activate the
 wrong breakpoint while the owner edits a different device.
+
+**Part tools and plain labels (1 December 2026).** A setting label's trailing bracketed note shows as a quiet hint under
+the name (`fieldLabel.ts` `splitFieldLabel`, used by `SectionFieldEditor` and the essentials); aria-labels and search keep
+the whole label. Inside a part `partFieldLabel` drops the part's name but keeps a trailing screen size ("Card title size ·
+desktop"). The element inspector shows a tools line (`PartTools`, built in `StudioEditor` as `partTools`): **N changed** with
+**Reset part** (regions: `resetRegion` at the current size; other parts: their changed fields back to default, shop-wide),
+and for regions **Copy look** / **Paste look** (`partLook.ts`: own values at one size, every suffix but `Visible`; paste
+clears what the copy left empty, one undo step). Related links are a quiet list titled Related.
