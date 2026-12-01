@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { splitFieldLabel } from "./studio/fieldLabel";
 import { MediaLibraryButton, uploadIntoField, useMediaPicker } from "./studio/mediaPicker";
 import { SortableList, SortableRow } from "./dndSortable";
 import {
@@ -54,7 +55,7 @@ function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7" }: 
   const text = typeof value === "string" ? value : "";
   const unset = !text.trim();
   return (
-    <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-2 py-1.5" data-color-unset={unset ? "true" : undefined}>
+    <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-2 py-1.5" data-color-field data-color-unset={unset ? "true" : undefined}>
       <div className={`${size} flex-shrink-0 rounded-lg border border-neutral-200 relative overflow-hidden`}
         style={{ background: unset ? UNSET_SWATCH : text }} title={unset ? "Not set" : text}>
         <input aria-label={label}
@@ -1336,9 +1337,12 @@ export function BlockFieldEditor({
   const [uploadError, setUploadError] = useState("");
   const media = useMediaPicker();
 
+  // "Name (note)" shows the name, with the note as a quiet hint under it; aria-labels keep the whole label.
+  const { title: labelTitle, hint: labelHint } = splitFieldLabel(field.label);
   const labelEl = (
     <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
-      {field.label}
+      {labelTitle}
+      {labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
     </label>
   );
 
@@ -2066,9 +2070,12 @@ export function SectionFieldEditor({
   const [uploadError, setUploadError] = useState("");
   const media = useMediaPicker();
 
+  // "Name (note)" shows the name, with the note as a quiet hint under it; aria-labels keep the whole label.
+  const { title: labelTitle, hint: labelHint } = splitFieldLabel(field.label);
   const labelEl = (
     <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
-      {field.label}
+      {labelTitle}
+      {labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
     </label>
   );
 
@@ -2184,7 +2191,7 @@ export function SectionFieldEditor({
       const on = Boolean(value ?? (field as any).defaultValue);
       return (
         <div className="flex items-center justify-between bg-white border border-neutral-200 rounded-xl px-3 py-2">
-          <span className="text-[11px] font-bold text-neutral-700">{field.label}</span>
+          <span className="text-[11px] font-bold text-neutral-700">{labelTitle}{labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}</span>
           <button
             type="button"
             role="switch" aria-checked={on} aria-label={field.label}

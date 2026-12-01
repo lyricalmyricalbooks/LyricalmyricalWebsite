@@ -1,6 +1,8 @@
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
 import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
 import { StudioRegionBrowser } from "./StudioRegionBrowser";
+import { partFieldLabel, splitFieldLabel } from "./fieldLabel";
+import { partChangedCount, pasteLookWrites, readPartLook, type PartLook } from "./partLook";
 import { AlignButtons, AllSettings, ScopeChips, SizeSlider, SpacingBox, SwatchRow, WholeSiteRows, type WholeSiteRow } from "./StudioInspectorParts";
 import { splitEssentials } from "./essentials";
 import { REGION_GROUPS, REGION_SUFFIXES, REGION_DEVICE_LABELS, regionFieldDevice, regionKey, regionValue, type RegionDevice } from "../../features/site/storefrontRegions";
@@ -539,6 +541,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [blockPicker]); // eslint-disable-line react-hooks/exhaustive-deps
   // A section's look (Style / Layout / Visibility settings) copied from the outline, to paste onto others.
   const [copiedStyle, setCopiedStyle] = useState<Record<string, any> | null>(null);
+  /** A built-in part's look, copied to paste onto another part (Copy look / Paste look). */
+  const [copiedLook, setCopiedLook] = useState<{ look: PartLook; label: string; from: string } | null>(null);
   // "Move to…" dialog: sections to another page, or a block to another section.
   const [moveDialog, setMoveDialog] = useState<null | { kind: "sections"; ids: string[] } | { kind: "block"; sectionId: string; blockId: string }>(null);
   const [moveDest, setMoveDest] = useState("");
@@ -911,9 +915,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           return custom ? custom({ value: effective ?? f.defaultValue, set: v => setScopedStyle(g.id, f.key, v), editor }) : editor;
         })()}
         {(region || local) && <div className="studio-field-status">
-          <small>{own != null && own !== "" ? "Custom value" : region ? "Same as the larger screen" : "Same as all pages"}</small>
-          {own !== undefined && <button type="button" className="studio-reset" aria-label={`${local ? "Use the all-pages value" : "Use the larger screen's value"}: ${f.label}`}
-            onClick={() => setScopedStyle(g.id, f.key, undefined)}>{local ? "Use the all-pages value" : "Use the larger screen's value"}</button>}
+          {(() => {
+            // Desktop is the largest screen: its own value simply goes back to the default.
+            const top = region && !local && regionFieldDevice(f.key) === "desktop";
+            const action = local ? "Use the all-pages value" : top ? "Reset to default" : "Use the larger screen's value";
+            // An untouched desktop setting needs no note: it is simply the default.
+            if (top && (own == null || own === "")) return null;
+            return <>
+              <small>{own != null && own !== "" ? "Custom value" : top ? "Default" : region ? "Same as the larger screen" : "Same as all pages"}</small>
+              {own !== undefined && <button type="button" className="studio-reset" aria-label={`${action}: ${f.label}`}
+                onClick={() => setScopedStyle(g.id, f.key, undefined)}>{action}</button>}
+            </>;
+          })()}
         </div>}
         {WIDTH_KEYS.has(f.key) && !design.fullWidth && <small className="studio-field-note" data-width-note>
           {device !== "desktop" ? `Phones and tablets always use their whole screen; switch the preview to Desktop to see this width.`
@@ -950,7 +963,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       return [{ color: v.trim(), name: f.label }];
     }).slice(0, 6);
   }, [design, defaults]);
-  const shortLabel = (label: string) => label.split(" · ").pop() || label;
+  const shortLabel = partFieldLabel;
   /**
    * A part's settings, essentials first (step 3): colours with the shop's swatches, a text size slider, one
    * spacing box and alignment buttons, then "All settings" with everything else. Every field stays reachable.
@@ -958,7 +971,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const renderPartFields = (all: PickedField[]) => {
     // The inspector already names the part, so "Newsletter button · Background" reads "Background" here.
     const e = splitEssentials(all.map(x => ({ group: x.group, field: { ...x.field, label: shortLabel(x.field.label) } })));
-    const label = (f: StyleField) => <span className="studio-essential-label">{shortLabel(f.label)}</span>;
+    const label = (f: StyleField) => { const l = splitFieldLabel(shortLabel(f.label));
+      return <span className="studio-essential-label">{l.title}{l.hint && <small className="studio-field-hint" data-field-hint>{l.hint}</small>}</span>; };
     const spacing = e.spacing;
     const num = (raw: any) => raw === undefined || raw === null || raw === "" || !Number.isFinite(Number(raw)) ? undefined : Number(raw);
     const sideOwn = (x: PickedField) => num(readStyle(styleScope === "page" && PAGE_STYLE_GROUPS.has(x.group.id) ? design[template.id] : design, x.field.key));
@@ -1001,11 +1015,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setStyleSearch(""); setStyleCategory(id); setStyleFocus({ id, label });
     toSettings("style", from);
   };
-  const resetRegion = (group: string, id: string) => change(d => REGION_SUFFIXES.reduce((next, suffix) => {
+  const resetRegion = (group: string, id: string, label = `Reset ${REGION_DEVICE_LABELS[device].toLowerCase()} styling`) => change(d => REGION_SUFFIXES.reduce((next, suffix) => {
     const path = 'regions.' + regionKey(id, suffix, device);
     return styleScope === "page" && PAGE_STYLE_GROUPS.has(group)
       ? applyPageStyle(next, template.id, path, undefined) : applyGlobalStyle(next, path, undefined, surfaceIds);
-  }, d));
+  }, d), { label });
 
   // The shop's own categories (sub-categories as "Parent › Child"), for Preview collection.
   const previewCollections = useMemo(() => {
@@ -2757,11 +2771,47 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   );
 
   const selectedTabs = useMemo(() => selectedElement ? elementTabs(selectedElement, device, design) : null, [selectedElement, device, design]);
+  /**
+   * The open part's tools (parts with their own styling only): how many of its own settings are set in the
+   * current scope and screen size, Reset part, and Copy look / Paste look between parts.
+   */
+  const partTools = (() => {
+    const regionId = selectedElement?.region;
+    const groupId = regionId ? REGION_GROUPS.find(g => g.regions.some(r => r.id === regionId))?.id : undefined;
+    const group = groupId ? STYLE_GROUPS.find(g => g.id === groupId) : undefined;
+    if (!selectedElement || !regionId || !groupId || !group) return undefined;
+    const name = selectedElement.label || "this part";
+    const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(groupId);
+    const own = (local ? design[template.id]?.regions : design.regions) || {};
+    const shown = { ...design.regions, ...(local ? design[template.id]?.regions : {}) };
+    const suffixes = regionStyleFields(group, regionId, device).map(f => f.key.slice(("regions." + regionKey(regionId, "", regionFieldDevice(f.key))).length));
+    return {
+      changed: partChangedCount(own, regionId, device),
+      idle: local ? `Same as all pages` : device !== "desktop" ? "Same as the larger screen" : "Default look",
+      onReset: () => { resetRegion(groupId, regionId, `Reset ${name}`); say("ok", `${name} is back to ${local ? "the all-pages look" : device !== "desktop" ? "the larger screen's look" : "its default look"}.`, undoAction()); },
+      onCopyLook: () => {
+        setCopiedLook({ look: readPartLook(shown, regionId, device), label: name, from: regionId });
+        say("ok", `Look copied from ${name}. Open another part and choose Paste look.`);
+      },
+      pasteFrom: copiedLook && copiedLook.from !== regionId ? copiedLook.label : undefined,
+      onPasteLook: () => {
+        if (!copiedLook) return;
+        const before = designRef.current;
+        const writes = pasteLookWrites(copiedLook.look, regionId, device, suffixes);
+        const next = writes.reduce((d, w) => local ? applyPageStyle(d, template.id, w.path, w.value) : applyGlobalStyle(d, w.path, w.value, surfaceIds), before);
+        // Nothing to change: say so, and offer no Undo (it would undo an earlier edit).
+        if (designEqual(next, before)) { say("ok", `${name} already looks like ${copiedLook.label}.`); return; }
+        change(() => next, { label: `Paste look from ${copiedLook.label}` });
+        say("ok", `${name} now looks like ${copiedLook.label}.`, undoAction());
+      },
+    };
+  })();
   const elementPanel = selectedElement && selectedTabs && (
           <StudioElementInspector element={selectedElement} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
             deviceLabel={REGION_DEVICE_LABELS[device]} device={device} onDevice={setDevice} scope={styleScope} pageLabel={template.label} onScope={setStyleScope}
             renderField={({ group, field }) => renderStyleField(group, field)}
             renderFields={renderPartFields}
+            tools={partTools}
             onCopy={(key, value) => setCopy(key, value)}
             onOpenTheme={() => openElementInTheme(selectedElement)}
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); toSettings("text", selectedElement); }}
