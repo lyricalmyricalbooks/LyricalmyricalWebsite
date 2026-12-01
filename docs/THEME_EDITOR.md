@@ -265,7 +265,7 @@ assistant, personalization/A-B tests, author/series/event pages, multi-language 
       (`section.label`, Studio-only, searchable). Still to do with 1.5: multi-select, a right-click menu, dragging blocks
       between sections and "move to another page".
 - [x] 1.5 Unified inspector. Clicking a built-in part in the preview (`STUDIO_ELEMENT`, no more multi-target pop-up)
-      or in Page layout's structure list (`SELECT_NODE` → `ELEMENT_INFO`) opens it in the right-hand inspector:
+      or in Page layout's structure list (`SELECT_NODE` → `ELEMENT_INFO`) opens it in the left panel, in place of the page list (one panel since 1 December 2026):
       **Words** (the strings visible inside the part, matched on its text, else its whole Text & labels group),
       **Style**, **Layout** (sizes/spacing for the previewed device) and **Visibility** (none for required parts),
       with breadcrumb, All pages / This page only and links to Theme settings and all words. Controls are picked

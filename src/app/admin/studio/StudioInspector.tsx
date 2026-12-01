@@ -14,13 +14,19 @@ import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
-export function StudioInspector({ section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock }: {
+/** The last section kind and tab, kept while the inspector is closed: in the one side panel, going back to the page
+ * list closes it, and picking another section of the same kind should open on the same tab. */
+const lastSeen: { type: string; tab: string } = { type: "", tab: "content" };
+
+export function StudioInspector({ section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel }: {
   section: Section; blockId: string | null; colorSchemes: any[];
   device: "desktop" | "tablet" | "mobile"; sharedBlocks: SharedBlock[];
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
   onPatchShared: (sharedId: string, patch: Record<string, any>) => void;
   onPatch: (patch: Record<string, any>, meta?: { label: string }) => void; onSelectBlock: (id: string | null) => void;
   onDuplicate: () => void; onDelete: () => void; onToggle: () => void; onClose: () => void;
+  /** Shown above the name as a Back link to the page list. */
+  backLabel?: string;
   onNotice?: (text: string) => void;
   /** Move the section one place up/down on its page, and whether there is room to (Move up / Move down buttons). */
   onMoveSection?: (direction: -1 | 1) => void; sectionRoom?: { up: boolean; down: boolean };
@@ -31,7 +37,8 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
   /** Block library 3.0: open the block picker, copy a block, and paste the copied block (after a block, or at the end). */
   onAddBlock?: () => void; onCopyBlock?: (blockId: string) => void; canPasteBlock?: boolean; onPasteBlock?: (afterId: string | null) => void;
 }) {
-  const [sectionTab, setTab] = useState<"content" | SectionTab>("content");
+  const [sectionTab, setTab] = useState<"content" | SectionTab>(() => tabAfterSelection(lastSeen.tab, lastSeen.type, section.type) as "content" | SectionTab);
+  useEffect(() => { lastSeen.type = section.type; lastSeen.tab = sectionTab; }, [section.type, sectionTab]);
   const [askText, promptNode] = usePrompt();
   const [search, setSearch] = useState("");
   // Docked in its own resizable panel on tablets and desktops; a full-screen sheet on phones.
@@ -96,7 +103,7 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
   return <aside ref={ref} className="studio-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-label="Content settings" tabIndex={-1}>
     {promptNode}
     <header className="studio-inspector-head">
-      <div><h2>{title}</h2><p className="studio-inspector-sub">{block ? `Block in ${meta?.label || "a section"}` : "Section on this page"}</p></div>
+      <div>{backLabel && <button type="button" className="studio-back" onClick={onClose} aria-label={`Back to ${backLabel}`}><ArrowLeft size={14} aria-hidden="true" /> {backLabel}</button>}<h2>{title}</h2><p className="studio-inspector-sub">{block ? `Block in ${meta?.label || "a section"}` : "Section on this page"}</p></div>
       <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>
     </header>
     <div className="studio-edit-context" role="status">

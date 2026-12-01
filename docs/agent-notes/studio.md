@@ -554,6 +554,13 @@ renderer **+** storefront mapping **+** library entry **+** verify on the live
 storefront. Theme data persists as `design` (live, public `settings/website`) and the private
 draft in `themes/workspace`, both written only through `admin/themeStore.ts`.
 
+**One panel on the left (1 December 2026).** Julian wanted concept B, not A. On a computer the left panel
+(`studio-left-stack`) shows the page list, or in its place what `leftEditing` says is open (section inspector, element
+inspector, settings inspector); the page list stays mounted (`hidden`). Both inspectors show `← <page>` above the name
+(`backLabel`). Style / Words beside a part in the list set `listReturn`, so Back returns to the list and the rail keeps
+Layout lit; Layout again closes an open part. One fold button (or `\\`) hides the panel. Panel sizes: `studio-panels-v4`.
+Phones keep their three tabs.
+
 **Bigger preview (step 4, 30 November 2026).** Zoom is `StudioZoomControl.tsx`: − / readout / + over `ZOOM_STEPS`
 (50, 75, 100); the readout shows Fit's real percentage (`StudioPreviewFrame` reports it through `onFitScale`) and toggles
 Fit ↔ 100%. Shortcuts `Z` (`realSize`) and `\` (`focus`, folds or unfolds both side panels via `toggleFocus`). The canvas

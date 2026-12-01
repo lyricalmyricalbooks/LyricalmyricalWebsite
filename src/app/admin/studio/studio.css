@@ -898,7 +898,7 @@
 .studio-canvas-status .studio-fold { flex: none; }
 .studio-canvas-status .studio-canvas-where { margin-right: auto; }
 /* Side by side, the page list is already on the left: the inspector's own "Back to Page layout" is for phones. */
-@media (min-width: 768px) { .studio-element-inspector > .studio-structure-switch { display: none; } }
+/* (Element inspector Back now sits in its head.) */
 /* Inspector heads: the name first, then one quiet line saying what it is. */
 .studio-editor.rp-calm .studio-inspector-head { align-items: flex-start; padding: 16px 16px 12px; }
 .studio-editor.rp-calm .studio-inspector-head h2 { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
@@ -957,3 +957,9 @@
 .studio-canvas-status .studio-canvas-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--c-ink, var(--rp-text)); }
 .studio-canvas-status > [role=status]:not(.rp-sr-only) { white-space: nowrap; }
 [data-studio-editor][data-studio-editor].rp-calm .studio-width-select { height: 28px; min-height: 28px; padding: 0 26px 0 12px; border-radius: 999px !important; border-color: var(--c-border) !important; font-size: 12px; font-weight: 500; background-color: transparent !important; }
+
+/* One side panel (1 December 2026): the page list, or what is open to edit in its place. */
+.studio-left-stack { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; background: var(--c-card, var(--rp-surface)); }
+.studio-left-structure { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.studio-left-structure[hidden] { display: none; }
+.studio-left-stack > .studio-inspector { flex: 1 1 auto; width: 100%; border: 0; }
