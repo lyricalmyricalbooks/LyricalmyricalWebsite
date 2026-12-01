@@ -338,10 +338,8 @@ await check("Theme settings lists the shop top to bottom, and the Where-is-it ma
   }, null, { timeout: 5000 });
 });
 
-await check("Page layout: the click tip hides for good, and Style / Words on a part open its settings", desktop, async page => {
+await check("Page layout: Style / Words on a part open its settings, and Help opens the guide", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const tip = page.getByRole("note").filter({ hasText: "click anything in the preview to edit it" });
-  await tip.waitFor({ timeout: 5000 });
   const panel = page.locator(".studio-structure");
   await panel.locator("summary", { hasText: "Header" }).click();
   await panel.getByRole("button", { name: /^Header/ }).first().waitFor({ timeout: 15000 });
@@ -353,12 +351,10 @@ await check("Page layout: the click tip hides for good, and Style / Words on a p
   await panel.getByRole("button", { name: "Style settings for Header", exact: true }).click();
   await page.locator("[data-studio-panel=style-focus]").waitFor({ timeout: 5000 });
   await page.getByRole("button", { name: "Page layout", exact: true }).first().click();
-  await tip.getByRole("button", { name: "Hide this tip" }).click();
-  await tip.waitFor({ state: "detached", timeout: 3000 });
-  await page.reload();
-  await page.waitForSelector("[data-studio-editor]", { timeout: 30000 });
-  await page.locator(".studio-structure").waitFor({ timeout: 10000 });
-  if (await page.getByRole("note").filter({ hasText: "click anything in the preview to edit it" }).count()) throw new Error("the tip came back after it was hidden");
+  await page.getByRole("button", { name: "Help, tips and shortcuts" }).click();
+  const helpDialog = page.getByRole("dialog", { name: "Help & keyboard shortcuts" });
+  await helpDialog.waitFor({ timeout: 5000 });
+  await helpDialog.getByText("How Studio works").waitFor({ timeout: 5000 });
 });
 
 await check("a page part opens in the inspector with its words, and an edit shows in the preview", desktop, async page => {
@@ -1026,7 +1022,7 @@ await check("the buy box follows Buy box blocks, and Add to bag still adds to th
   const saved = design.productPage?.productInfoBlocks || [];
   if (!saved.some(b => b.type === "collapsible") || !saved.find(b => b.type === "tag")?.hidden) throw new Error(`blocks not saved: ${JSON.stringify(saved)}`);
   // Commerce safety: the moved buy box still buys.
-  await page.getByRole("button", { name: "Switch to Browse mode" }).click();
+  await page.getByRole("button", { name: "Browse", exact: true }).click();
   await frame.evaluate(() => localStorage.removeItem("fm_cart"));
   await frame.locator(".fm-pdp-card [data-section=buttons]").click();
   await frame.waitForFunction(() => (JSON.parse(localStorage.getItem("fm_cart") || "[]")).length === 1, undefined, { timeout: 10000 });
@@ -1748,12 +1744,14 @@ await check("adding a section to a custom page makes its text a movable Page con
 
 await check("mode button names what it does, and the inspector keeps its tab and can move a section", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const toBrowse = page.getByRole("button", { name: "Switch to Browse mode" });
+  const toBrowse = page.getByRole("button", { name: "Browse", exact: true });
+  const toEdit = page.getByRole("button", { name: "Edit", exact: true });
   await toBrowse.click();
-  const toEdit = page.getByRole("button", { name: "Switch to Edit mode" });
-  if ((await toEdit.getAttribute("aria-pressed")) !== "true") throw new Error("the mode button is not marked pressed in Browse mode");
+  if ((await toBrowse.getAttribute("aria-pressed")) !== "true") throw new Error("the Browse button is not marked pressed in Browse mode");
+  await page.locator("[data-studio-browse-banner]").waitFor({ state: "visible", timeout: 5000 });
   await toEdit.click();
-  await page.getByRole("button", { name: "Switch to Browse mode" }).waitFor({ timeout: 5000 });
+  if ((await toEdit.getAttribute("aria-pressed")) !== "true") throw new Error("the Edit button is not marked pressed in Edit mode");
+  await page.locator("[data-studio-browse-banner]").waitFor({ state: "detached", timeout: 5000 });
   for (let i = 0; i < 2; i++) {
     await showList(page); await page.getByRole("button", { name: "Add section" }).first().click();
     await page.getByRole("button", { name: /^Newsletter/ }).first().click();

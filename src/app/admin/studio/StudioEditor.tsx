@@ -11,7 +11,7 @@ import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDIN
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sparkles,
   ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Plus, Redo2, Search, ShieldCheck, Smartphone,
-  Download, Globe, ListChecks, PanelLeftClose, PanelLeftOpen, Pencil, Tablet, Trash2, Undo2, Upload,
+  Download, ListChecks, PanelLeftClose, PanelLeftOpen, Tablet, Trash2, Undo2,
 } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
@@ -68,7 +68,7 @@ import { applyInlineText, INLINE_STYLE_KEYS } from "./inlineText";
 import { filterSettingGroups } from "./studioNavigation";
 import { designChecks as buildDesignChecks, designSize } from "./studioChecks";
 import { CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, textSubsectionsFor, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged, subsectionsFor } from "./settingsMap";
-import { CategoryHeader, PreviewClickHint, SettingsHome, SettingsSubsection, StudioTips, type HomeHeading } from "./StudioSettingsHome";
+import { CategoryHeader, SettingsHome, SettingsSubsection, StudioQuickGuide, type HomeHeading } from "./StudioSettingsHome";
 
 import { saveSavedThemes, type Workspace } from "../themeStore";
 import { writeDesignValue } from "../../features/site/designModel";
@@ -96,7 +96,7 @@ import type { UsagePlace } from "./mediaLibrary";
 import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { ZoomControl } from "./StudioZoomControl";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
-import { TemplatePicker } from "./TemplatePicker";
+import { TemplatePicker } from "./TemplatePicker.tsx";
 import { currentOption, pickerOptions, type PickerOption } from "./templatePicker";
 import { loadUiState, saveUiState, uiStateKey, type Zoom } from "./studioUiState";
 import { auth } from "../../../lib/firebase";
@@ -475,7 +475,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [textCategory, setTextCategory] = useState<string | null>(null);
   // Field Find anything is jumping to, so its collapsed sub-section opens first.
   const [fieldFocus, setFieldFocus] = useState<{ key: string; nonce: number } | null>(null);
-  const [tipsNonce, setTipsNonce] = useState(0);
   const sidebarScrollRef = useRef<HTMLDivElement>(null);
   const settingsScrollRef = useRef<HTMLDivElement>(null);
   // Opening (or leaving) a category starts at its top; Find anything then scrolls to its field.
@@ -2304,8 +2303,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[navTab] = e.currentTarget.scrollTop; }}>
             {brandKit && <StudioBrandKit design={design} onPreview={setBrandChoice} onApply={applyBrandKit} onClose={() => setBrandKit(false)} />}
             <div hidden={brandKit}>
-            <StudioTips forceOpen={tipsNonce} />
-            {structureTab && <PreviewClickHint />}
             {structureTab && adding !== null && (
               <StudioSectionLibrary registry={SECTION_REGISTRY} design={design}
                 surface={showGlobal ? globalGroup : template.id}
@@ -2360,9 +2357,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               </div>
             )}
             {structureTab && adding === null && !blockPicker && <div className="studio-section-tools">
-              <button className={btn} onClick={() => setAdding(sections.length)}><Plus size={13} /> Add section</button>
-              <button className={btn} onClick={() => autoFitPage(false)} title="Works out phone spacing, text sizes, columns and stacked blocks for this page's sections and built-in regions. Anything you set yourself is kept."><Smartphone size={13} /> Fit for phones</button>
-              <div className="studio-tools-menu"><span>Section tools</span><ActionMenu label="Section tools" actions={[
+              <button className={`${btn} studio-add-cta`} onClick={() => setAdding(sections.length)}><Plus size={14} /> Add section</button>
+              <div className="studio-tools-menu"><ActionMenu label="Section tools" actions={[
+                { label: "Auto-fit page for phones", icon: <Smartphone size={14} />,
+                  onSelect: () => autoFitPage(false) },
                 { label: selected ? "Copy selected section" : "Copy a section (select one first)", icon: <Copy size={14} />,
                   onSelect: () => { if (!selected) { say("ok", "Select a section in the list or the preview first, then copy it."); return; } setCopiedSection(JSON.parse(JSON.stringify(selected))); say("ok", "Section copied. Open any page, then Section tools › Paste copied section."); } },
                 { label: copiedSection ? "Paste copied section" : "Paste (nothing copied yet)", icon: <Clipboard size={14} />,
@@ -2500,7 +2498,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       setup={{ items: setupItems, onGo: goSetup }} />
   );
   const canvasPanel = (
-        <main className="studio-canvas">
+        <main className="studio-canvas" data-mode={mode}>
           <div className="studio-canvas-status">
             {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={toggleFocus} aria-pressed={folded.left}
               aria-label={folded.left ? "Show the side panel" : "Hide the side panel"} title={folded.left ? "Show the side panel (\\)" : "Hide the side panel for a bigger preview (\\)"}>
@@ -2509,6 +2507,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <ZoomControl zoom={zoom} fitPercent={Math.round(fitScale * 100)} onZoom={setZoom} />
             </div>
+          {mode === "browse" && (
+            <div className="studio-browse-banner" role="status" data-studio-browse-banner>
+              <span>Browsing live links — switch to Edit to click &amp; select parts</span>
+              <button type="button" onClick={() => setMode("edit")}>Switch to Edit</button>
+            </div>
+          )}
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
           <StudioPreviewFrame deviceWidth={canvasWidth} zoom={zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
@@ -2581,39 +2585,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 <button type="button" className={`${btnPrimary} w-full justify-center`} onClick={applyNoirLook}>Apply Riso Noir (black &amp; white)</button>
                 <button type="button" className={`${btn} w-full justify-center`} onClick={installNoirHome}>Also install the Noir homepage layout</button>
                 <button type="button" className={`${btn} w-full justify-center`} disabled={!riso} onClick={() => setStyle("themeStyle", "default")}>Turn off Riso print style</button>
-                <div className="pt-2 border-t border-neutral-200 space-y-2">
-                  <p className="text-[10px] font-black tracking-widest uppercase text-neutral-500">My themes</p>
-                  <button type="button" className={`${btn} w-full justify-center`} onClick={saveCurrentAsTheme}>Save current design as a theme…</button>
-                  <label className={`${btn} w-full justify-center cursor-pointer`}>
-                    <Upload size={14} /> Import a theme file…
-                    <input type="file" accept="application/json,.json" className="sr-only" aria-label="Import a theme file"
-                      onChange={(e) => { importTheme(e.target.files?.[0]); e.target.value = ""; }} />
-                  </label>
-                  {savedThemes.map((t) => (
-                    <div key={t.id} className="flex items-stretch gap-1">
-                      <button type="button" onClick={() => applySavedTheme(t)} className="flex-1 text-left border border-neutral-200 rounded-lg px-3 py-2 hover:bg-neutral-50">
-                        <span className="block text-xs font-bold">{t.name}</span>
-                        <span className="block text-[11px] text-neutral-500">Saved {new Date(t.savedAt).toLocaleDateString()}</span>
-                      </button>
-                      <button type="button" aria-label={`Rename ${t.name}`} title="Rename" className={iconBtn} onClick={() => renameTheme(t)}><Pencil size={14} /></button>
-                      <button type="button" aria-label={`Duplicate ${t.name}`} title="Duplicate" className={iconBtn}
-                        onClick={() => duplicateTheme(t)}><Copy size={14} /></button>
-                      <button type="button" aria-label={`Download ${t.name} as a file`} title="Download file" className={iconBtn} onClick={() => exportTheme(t)}><Download size={14} /></button>
-                      <button type="button" aria-label={`Delete ${t.name}`} className={iconBtn}
-                        onClick={() => { void askConfirm({ title: "Delete saved theme?", message: `“${t.name}” will be removed from My themes. This can't be undone.`, confirmLabel: "Delete theme" }).then(ok => { if (ok) persistThemes(removeSavedTheme(savedThemes, t.id), "Theme deleted."); }); }}><Trash2 size={14} /></button>
-                    </div>
-                  ))}
-                </div>
-                <div className="pt-2 border-t border-neutral-200 space-y-2">
-                  <p className="text-[10px] font-black tracking-widest uppercase text-neutral-500">Theme library</p>
-                  {THEME_LIBRARY.map((t: any) => (
-                    <button key={t.id} type="button" onClick={() => applyLibraryTheme(t)}
-                      className="w-full text-left border border-neutral-200 rounded-lg px-3 py-2 hover:bg-neutral-50">
-                      <span className="block text-xs font-bold">{t.name}{design.themeLibraryPreset === t.id ? "  ✓ current" : ""}</span>
-                      <span className="block text-[11px] text-neutral-500">{t.mood}</span>
-                    </button>
-                  ))}
-                </div>
+                <button type="button" className={`${btn} w-full justify-center`} onClick={saveCurrentAsTheme}>Save current design as a theme…</button>
                   </div>}
                   {styleCategory === "header" && <div className="px-4 pb-4">
                     <StudioAnnouncements design={design} change={change}
@@ -2838,10 +2810,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               onClick={() => setDevice(d)} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={device === d}><Icon size={15} /></button>
           ))}
         </div>
-        <button className={btn} aria-pressed={mode === "browse"} onClick={() => setMode(m => m === "edit" ? "browse" : "edit")}
-          aria-label={mode === "edit" ? "Switch to Browse mode" : "Switch to Edit mode"}
-          title={mode === "edit" ? "You are in Edit mode: clicking the preview selects parts to edit. Click to switch to Browse mode, where links and buttons work like on the shop." : "You are in Browse mode: links and buttons work like on the shop. Click to switch to Edit mode and select parts to edit."}>
-          {mode === "edit" ? <Globe size={14} aria-hidden="true" /> : <Pencil size={14} aria-hidden="true" />} <span className="studio-topbar-label">{mode === "edit" ? "Browse" : "Edit"}</span></button>
+        <div className="studio-segmented studio-mode-group" role="group" aria-label="Preview mode" data-studio-mode={mode}>
+          <button type="button" aria-pressed={mode === "edit"} title="Edit mode: click parts in the preview to edit them (E)" onClick={() => setMode("edit")}>Edit</button>
+          <button type="button" aria-pressed={mode === "browse"} title="Browse mode: links and buttons work like on the live shop (E)" onClick={() => setMode("browse")}>Browse</button>
+        </div>
 
         <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.past.length} onClick={() => stepHistory("undo")} aria-label="Undo (Ctrl+Z)" title={hist.past.length ? `Undo: ${undoLabel(hist)} (Ctrl+Z)` : "Nothing to undo"}><Undo2 size={15} /></button>
         <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.future.length} onClick={() => stepHistory("redo")} aria-label="Redo (Ctrl+Shift+Z)" title={hist.future.length ? `Redo: ${redoLabel(hist)} (Ctrl+Shift+Z or Ctrl+Y)` : "Nothing to redo"}><Redo2 size={15} /></button>
@@ -2857,7 +2829,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           { label: "Schedule publishing…", icon: <Clock size={14} />, onSelect: () => setSchedule({ themeId: null }) },
           { label: "Studio Health", icon: <ShieldCheck size={14} />, onSelect: openHealth },
           ...(!narrow ? [{ label: workbench.open ? "Close the Workbench" : "Open the Workbench", icon: <ListChecks size={14} />, onSelect: () => (workbench.open ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench(workbench.tab)) }] : []),
-          { label: "Show Studio tips", onSelect: () => setTipsNonce(n => n + 1) },
+          { label: "Help & shortcuts", onSelect: () => setShortcutsOpen(true) },
           ...(unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
         ]} /></div>
         <button className={btn} onClick={openPreviewTab} data-studio-view-website aria-label="View website"
@@ -2914,7 +2886,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
       <FocusContext.Provider value={focus}>
       <div className="studio-workspace" {...inertWhen(busy === "discard")}>
-        <StudioRail active={listReturn && !narrow ? "sections" : leftTab} onSelect={selectRail} />
+        <StudioRail active={listReturn && !narrow ? "sections" : leftTab} onSelect={selectRail}
+          onFind={() => setFindOpen(true)}
+          onHealth={() => narrow ? openHealth() : (workbench.open ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench("health"))}
+          onHelp={() => setShortcutsOpen(true)}
+          healthIssues={healthIssues} workbenchOpen={workbench.open} />
         {narrow ? <>
           {sidebarPanel}
           {canvasPanel}
@@ -2957,7 +2933,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           </div> : <p className="studio-hint">There's no other section of this kind yet. Add one first, then move the block into it.</p>;
         })()}
       </Dialog>
-      <Dialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} title="Keyboard shortcuts" description="Plain-key shortcuts work when you aren't typing in a field.">
+      <Dialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} title="Help & keyboard shortcuts" description="Plain-key shortcuts work when you aren't typing in a field.">
+        <StudioQuickGuide />
         <div className="studio-shortcuts">
           {[...new Set(SHORTCUTS.map(x => x.group))].map(group => <section key={group}>
             <h3>{group}</h3>

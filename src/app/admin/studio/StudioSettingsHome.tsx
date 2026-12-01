@@ -173,3 +173,18 @@ export function PreviewClickHint() {
     </p>
   );
 }
+
+/** Concise orientation guide shown inside the Help & keyboard shortcuts dialog. */
+export function StudioQuickGuide() {
+  return (
+    <aside className="studio-help-guide" aria-label="How Studio works">
+      <h3>How Studio works</h3>
+      <ol>
+        <li><b>Click anything in the preview</b> to open its settings, or use <b>Style</b> and <b>Words</b> beside any part in Page layout. Double-click text to type over it.</li>
+        <li><b>Theme settings</b> change the look of every page (or switch scope to <b>This page</b>); <b>Page layout</b> adds and arranges sections.</li>
+        <li><b>Save draft</b> keeps your work private. <b>Publish</b> puts it live. Press <kbd>Ctrl</kbd> <kbd>K</kbd> to find any setting or action.</li>
+        <li>Not sure where to start? Open <b>Health</b> (in the left rail) › <b>Setup</b> for a launch checklist.</li>
+      </ol>
+    </aside>
+  );
+}
