@@ -48,10 +48,9 @@ the same SPA), backed by **Firebase** (Firestore, Auth, Storage) and a set of
 **Cloud Functions** that handle payments, email, and fulfillment. The UI was
 originally generated from a Figma design ("Artsy Website for Publisher").
 
-> Note: `README.md` still documents an older Express `backend/server.js` with a
-> password-protected admin. That backend no longer exists — payments,
-> fulfillment, and admin auth have all moved to Firebase (see below). Trust this
-> file and the actual code over the README's "Backend API + Admin" section.
+> Note: the old Express `backend/server.js` and its password-protected admin are
+> gone — payments, fulfillment, and admin auth all live in Firebase (see below;
+> `README.md` › "Backend + Admin" says the same).
 
 ## Tech stack
 
@@ -86,7 +85,7 @@ src/
                             shared cross-page styling lives under `.admin-reso`
                             in `src/styles/theme.css`.
     components/             MainSite, CartDrawer, shared components, ui/ (shadcn)
-    features/site/          Storefront pages: BookDetail, CollectionPage,
+    features/site/          Storefront pages: BookDetail, ArtistPage,
                             Wishlist, Account, OrderTracking, Search, Reviews,
                             plus constants.ts / storeCopy.ts / types.ts
     lib/                    seo, wishlist, recentlyViewed, functionsBase helpers
@@ -102,8 +101,8 @@ firebase.json / .firebaserc Firebase deploy config (project lyricalmyrical-web-v
 ```
 
 ### Routes (`src/app/App.tsx`)
-`/` storefront · `/books/:slug` · `/collections/:slug` · `/wishlist` ·
-`/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track`
+`/` storefront · `/books/:slug` · `/artists` · `/artists/:slug` · `/collections/:slug` · `/cart` ·
+`/wishlist` · `/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track` · anything else → 404
 
 Pages are lazy-loaded via `React.lazy` + `Suspense`.
 
@@ -221,7 +220,7 @@ npm run logs
 ## Conventions & gotchas
 
 - Path alias `@` → `src/` (see `vite.config.ts`).
-- `package.json` `pnpm.overrides` pins `@grpc/grpc-js` ≥1.14.6 and `protobufjs` ≥7.6.5: every `firebase` release (to 13.1)
+- `package.json` `pnpm.overrides` pins `@grpc/grpc-js` ≥1.14.6 and `protobufjs` ≥7.6.6: every `firebase` release (to 13.1)
   still asks for `@grpc/grpc-js ~1.9`, which has a high advisory. Only Firestore's Node build loads it, never the browser.
   Keep the override until `@firebase/firestore` moves on. Functions run on firebase-admin 14, which has no
   `admin.firestore()` / `admin.auth()` namespace API: `functions/adminSdk.js` rebuilds that shape from the modular
