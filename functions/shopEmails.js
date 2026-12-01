@@ -4,11 +4,13 @@
 // table): index.js passes in its own Firebase wrappers, db, mail transport and email helpers, so the vm-based handler
 // tests' fakes still apply, and keeps each `exports.<name> =` line.
 
+const { sampleSlip } = require("./emailSlip");
+
 function shopEmails({
   onBrowserRequest, onDocumentCreated, admin, db, nodemailer, applyCors, requireAdmin, ADMIN_TO,
   DEFAULT_NOTIFICATIONS, RESEND_API_KEY, claimEmailSend, cleanRecipients, compileEmailTemplate,
   loadNotificationSettings, logEmailAttempt, publicOutboxEntry, sendEmail, sendQueuedEmail,
-  sendWeeklySummary, siteLink,
+  sendWeeklySummary, siteLink, ownerAlertHtml = () => null,
 }) {
   // Studio › Style › Customer accounts. On unless the published design turns it off.
   async function customerAccountsEnabled() {
@@ -48,6 +50,19 @@ function shopEmails({
       // message still waits in Messages (status stays "new"), it just isn't emailed.
       // The shop-wide hourly/daily budget (claimEmailSend) also applies, so rotating fake sender
       // addresses can't drain the Gmail quota either.
+      // The Order slip look (Email branding › Email look) draws the same message in the slip shell.
+      let slipHtml = null;
+      try {
+        const settings = await loadNotificationSettings();
+        slipHtml = ownerAlertHtml(settings, {
+          headline: "New message", ref: m.subject ? String(m.subject).slice(0, 60) : "",
+          extraHtml: `<p style="margin:0;white-space:pre-wrap;border-left:3px solid #e8402a;padding-left:14px;">${escContact(m.message)}</p>`,
+          button: senderOk ? [`mailto:${String(m.email).trim()}`, "Reply"] : null,
+          facts: [["From", [m.name, m.email, m.phone]], ["Sent from", [m.page]]],
+        });
+      } catch (err) {
+        console.warn("Could not read email look; sending the classic message email:", err);
+      }
       const notifyOwner = await claimEmailSend(db, "ownerNotify", senderOk ? m.email : "invalid-sender", { failOpen: true });
       if (!notifyOwner) console.warn("Contact message not emailed to the shop: sender or shop-wide email limit reached");
       if (notifyOwner) try {
@@ -55,7 +70,7 @@ function shopEmails({
           queue: "contactNotify",
           to: ADMIN_TO,
           subject: `[CONTACT] ${String(m.subject || m.name || "New message").slice(0, 120)}`,
-          html,
+          html: slipHtml || html,
           secret: RESEND_API_KEY.value(),
         });
         // Don't undo an admin who already opened/archived it in Messages.
@@ -266,7 +281,7 @@ function shopEmails({
         const draft = body.template && typeof body.template === "object" ? body.template : null;
         if (draft) {
           const field = (value, max) => (typeof value === "string" ? value.slice(0, max) : undefined);
-          const fields = { subject: field(draft.subject, 300), body: field(draft.body, 10000), buttonText: field(draft.buttonText, 80), signoff: field(draft.signoff, 500) };
+          const fields = { subject: field(draft.subject, 300), body: field(draft.body, 10000), buttonText: field(draft.buttonText, 80), signoff: field(draft.signoff, 500), headline: field(draft.headline, 80) };
           notificationSettings[templateId] = { ...notificationSettings[templateId], ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) };
         }
         const draftBrand = body.brand && typeof body.brand === "object" ? body.brand : null;
@@ -275,6 +290,7 @@ function shopEmails({
           if (typeof draftBrand.logoUrl === "string" && (draftBrand.logoUrl === "" || /^https:\/\/[^\s"'<>]{1,500}$/.test(draftBrand.logoUrl))) brand.logoUrl = draftBrand.logoUrl;
           if (typeof draftBrand.brandColor === "string" && /^#[0-9a-f]{3,8}$/i.test(draftBrand.brandColor)) brand.brandColor = draftBrand.brandColor;
           if (draftBrand.emailTheme === "light" || draftBrand.emailTheme === "dark") brand.emailTheme = draftBrand.emailTheme;
+          if (draftBrand.emailStyle === "classic" || draftBrand.emailStyle === "slip") brand.emailStyle = draftBrand.emailStyle;
           notificationSettings.brand = brand;
         }
 
@@ -345,7 +361,7 @@ function shopEmails({
           `;
         }
 
-        const compiled = compileEmailTemplate(templateId, notificationSettings, mockVars, sampleDownloadSection);
+        const compiled = compileEmailTemplate(templateId, notificationSettings, mockVars, sampleDownloadSection, sampleSlip(templateId));
 
         await sendEmail({
           to: email,

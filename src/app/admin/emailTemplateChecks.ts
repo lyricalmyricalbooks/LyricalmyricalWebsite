@@ -8,7 +8,8 @@ export type TemplateId =
   | "order_confirmation" | "order_pending_payment" | "shipping_confirmation" | "abandoned_cart" | "order_cancelled"
   | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request";
 
-export type TemplateFields = { subject: string; body: string; buttonText: string; signoff: string; enabled?: boolean };
+/** headline: the big title in the Order slip look (blank = the email's default headline). */
+export type TemplateFields = { subject: string; body: string; buttonText: string; signoff: string; headline?: string; enabled?: boolean };
 
 export const PLACEHOLDERS: Record<TemplateId, string[]> = {
   order_confirmation: ["customer_name", "order_id", "order_url", "items_table", "total_price", "shipping_method", "delivery_estimate"],

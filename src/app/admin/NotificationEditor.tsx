@@ -2,8 +2,8 @@ import { useState, useEffect, type ReactNode, type SyntheticEvent } from "react"
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
-import { placeItemsTable, risoButton, risoLayout, safeLogoUrl } from "./emailTheme";
-import { orderPreviewVars, previewItemsTable } from "./emailPreviewData";
+import { placeItemsTable, risoButton, risoLayout, safeLogoUrl, slipBox, slipButton, slipFacts, slipLayout } from "./emailTheme";
+import { orderPreviewVars, previewItemsTable, previewSlip, SLIP_HEADLINES } from "./emailPreviewData";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { currentRows, emailLogBadge, emailLogDetail, needsAttention } from "./emailLogDisplay";
 import { fillSample, insertAt, PLACEHOLDERS, problemTemplates, templateProblems, withRequiredPlaceholders, type TemplateFields } from "./emailTemplateChecks";
@@ -59,6 +59,8 @@ type NotificationSettings = {
     logoUrl: string;
     brandColor: string;
     emailTheme?: "light" | "dark";
+    /** "classic" = today's look; "slip" = the Order slip look (checkout's slip, mailed). */
+    emailStyle?: "classic" | "slip";
     resendApiKey?: string;
     resendApiKeyStored?: boolean;
   };
@@ -87,6 +89,7 @@ const DEFAULT_SETTINGS: NotificationSettings = {
     logoUrl: "",
     brandColor: "#e8402a",
     emailTheme: "light",
+    emailStyle: "classic",
     resendApiKey: ""
   },
   order_confirmation: {
@@ -213,6 +216,22 @@ function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings,
   const itemsTableHtml = placed.after;
 
   const signoffHtml = signoff.replace(/\n/g, "<br/>");
+
+  if (brand.emailStyle === "slip") {
+    const theme = brand.emailTheme;
+    const slip = previewSlip(templateId, order);
+    // As on the server: the slip replaces the order table; without a slip the table keeps its place.
+    const slipPlaced = placeItemsTable(fillSample(templateId, body, hasTable ? { ...values, items_table: "{{items_table}}" } : values).replace(/\n/g, "<br/>"), hasTable && !slip ? previewItemsTable(order, theme) : "");
+    const headline = fillSample(templateId, (template as TemplateFields).headline || SLIP_HEADLINES[templateId] || "", values);
+    return slipLayout(`
+    <p style="margin:0;">${slipPlaced.body}</p>
+    ${slipPlaced.after}
+    ${slip ? slipBox(slip.box, { accent: brandColor, theme }) : ""}
+    ${buttonText ? slipButton("#", buttonText, brandColor, theme) : ""}
+    ${slip ? slipFacts(slip.facts, { theme }) : ""}
+    <p style="margin:30px 0 0;font-weight:600;">${signoffHtml}</p>
+  `, { headline, ref: values.order_id ? `No. ${values.order_id}` : (PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("order_id") ? "No. LM-98241" : "", logoUrl: brand.logoUrl || "", accent: brandColor, theme, siteUrl: "https://lyricalmyricalbooks.com" });
+  }
 
   return risoLayout(`
     <p style="margin-top:0;">${finalBody}</p>
@@ -439,7 +458,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     handleFieldChange("enabled", !isCurrentlyEnabled);
   };
 
-  const handleBrandChange = (field: "logoUrl" | "brandColor" | "emailTheme" | "resendApiKey", val: string) => {
+  const handleBrandChange = (field: "logoUrl" | "brandColor" | "emailTheme" | "emailStyle" | "resendApiKey", val: string) => {
     setData(prev => ({
       ...prev,
       brand: {
@@ -458,13 +477,13 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     setTestResult(null);
     try {
       // What is on screen, saved or not: the template's words and the email branding.
-      const { subject, body, buttonText, signoff } = currentTemplate;
-      const { logoUrl, brandColor, emailTheme } = data.brand || ({} as NotificationSettings["brand"]);
+      const { subject, body, buttonText, signoff, headline } = currentTemplate;
+      const { logoUrl, brandColor, emailTheme, emailStyle } = data.brand || ({} as NotificationSettings["brand"]);
       await emailFunction({
         templateId: activeTab,
         email: testEmail.trim(),
-        template: { subject, body, buttonText, signoff },
-        brand: { logoUrl, brandColor, emailTheme },
+        template: { subject, body, buttonText, signoff, headline },
+        brand: { logoUrl, brandColor, emailTheme, emailStyle },
       });
 
       setTestResult({ ok: true, message: `Sent to ${testEmail.trim()}. Check that inbox (and its spam folder).` });
@@ -513,7 +532,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const badColor = !!data.brand?.brandColor && !/^#[0-9a-f]{3,8}$/i.test(data.brand.brandColor.trim());
   const problems = templateProblems(activeTab, currentTemplate);
   const defaults = DEFAULT_SETTINGS[activeTab];
-  const isDefault = (["subject", "body", "buttonText", "signoff"] as const).every((k) => (currentTemplate[k] || "") === (defaults[k] || ""));
+  const isDefault = (["subject", "body", "buttonText", "signoff", "headline"] as const).every((k) => (currentTemplate[k] || "") === (defaults[k] || ""));
   const resetTemplate = () => {
     setData((prev) => ({ ...prev, [activeTab]: { ...defaults, enabled: prev[activeTab]?.enabled } }));
     toast.success("Default words restored. Save to keep them, or Discard to undo.");
@@ -662,10 +681,15 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             </div>
             {badColor && <p className="rp-error-text" role="alert" style={{ margin: "6px 0 0" }}>Use a colour code like #e8402a. Until then emails use flare red.</p>}
           </div>
+          <SelectField label="Email look" value={data.brand?.emailStyle === "slip" ? "slip" : "classic"} onChange={(e) => handleBrandChange("emailStyle", e.target.value)}
+            hint="Order slip = the checkout slip, with covers.">
+            <option value="classic">Classic</option>
+            <option value="slip">Order slip</option>
+          </SelectField>
           <SelectField label="Email theme" value={data.brand?.emailTheme === "dark" ? "dark" : "light"} onChange={(e) => handleBrandChange("emailTheme", e.target.value)}
-            hint="Light = cream paper. Dark = black paper.">
-            <option value="light">Light (newsprint)</option>
-            <option value="dark">Dark (Riso Noir)</option>
+            hint={data.brand?.emailStyle === "slip" ? "Light = white slip. Dark = black slip." : "Light = cream paper. Dark = black paper."}>
+            <option value="light">{data.brand?.emailStyle === "slip" ? "Light (white slip)" : "Light (newsprint)"}</option>
+            <option value="dark">{data.brand?.emailStyle === "slip" ? "Dark (black slip)" : "Dark (Riso Noir)"}</option>
           </SelectField>
         </div>
         <details style={{ marginTop: 16 }}>
@@ -754,6 +778,10 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                   }
                   setDelayDraft(null);
                 }} />
+            )}
+            {data.brand?.emailStyle === "slip" && (
+              <TextField label="Headline" value={currentTemplate.headline || ""} placeholder={SLIP_HEADLINES[activeTab] || "Headline"} maxLength={80}
+                hint="The big title in the Order slip look." onChange={(e) => handleFieldChange("headline", e.target.value)} />
             )}
             <TextField label="Subject line" value={currentTemplate.subject} placeholder="Subject line" onSelect={remember("subject")} onChange={(e) => handleFieldChange("subject", e.target.value)} />
             <TextArea label="Body copy" rows={7} value={currentTemplate.body} placeholder="Write your email body here…" onSelect={remember("body")} onChange={(e) => handleFieldChange("body", e.target.value)} />

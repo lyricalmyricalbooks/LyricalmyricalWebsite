@@ -804,3 +804,23 @@ this project): the gate is the stockroom ID token verified against the inventory
 `inventoryLinkStore.js`), `ADMIN_EMAILS` + `email_verified`, `STOCKROOM_ORIGINS` and `LIMITS.stockroomAi`. Requests are
 rebuilt field by field (`cleanStockroomRequest`): model from the owner's choice, at most 8192 output tokens, no server tools.
 Keep `https://lyricalmyricalbooks.github.io` in `STOCKROOM_ORIGINS` when the shop's old Pages address leaves `ALLOWED_ORIGINS`.
+
+## Order slip email look (1 December 2026)
+
+A second email look the owner switches to in Settings › Email sender › Email branding › **Email look** (`brand.emailStyle`:
+`"classic"` default, or `"slip"`). Classic output is unchanged (`emailSlip.test.js` pins it). Slip = concept A2 in a
+white slip; `brand.emailTheme: "dark"` draws the black slip.
+- `emailTheme.js` (mirrored in `admin/emailTheme.ts`, parity test): `slipLayout` (page, masthead with order no., Anton
+  headline, footer: customer reply line + shop links, or owner footer), `slipBox` (numbered lines with https covers,
+  ledger, total, flare status strip; escapes every value), `slipFacts`, `slipButton` (colour on the cell for Outlook),
+  `slipize` (restyles the older note boxes), `emailLayout` (picks the shell). Light emails carry a
+  `prefers-color-scheme` block that turns them into the black slip in Apple Mail.
+- `emailSlip.js`: `orderSlip(order, opts)` builds the plain-text slip (covers from `items[].photoUrl`);
+  `SLIP_STATUS`/`sampleSlip` drive the test send. The admin preview mirrors it in `emailPreviewData.ts` (`previewSlip`,
+  `SLIP_HEADLINES`).
+- `compileEmailTemplate(id, settings, vars, extra, slip)`: in the slip look the slip replaces `{{items_table}}`; the
+  headline is `template.headline` (owner-editable, placeholders filled, escaped) or `SLIP_HEADLINES[id]`. Order call
+  sites pass `slipFor(settings, order, opts)` (null in the classic look).
+- Owner alerts: `ownerAlertHtml(settings, …)` returns the slip version (null in classic) for new order (paid and
+  manual), shipped and the contact message (`shopEmails` dep). Other HTML fragments go through `sendEmail` →
+  `wrapEmail`, which uses the owner footer when every recipient is `ADMIN_TO`.
