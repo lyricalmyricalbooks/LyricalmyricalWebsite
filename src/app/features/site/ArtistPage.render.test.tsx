@@ -98,6 +98,32 @@ describe("an artist page", () => {
     expect(crumbs.itemListElement[1].item).toMatch(/\/artists$/);
   });
 
+  it("lists press about their books (each description's opening Press line) as real links, once each", async () => {
+    const pressed = [
+      { ...BOOKS[0], description: "Press: [Maclean's](https://macleans.ca/hound) [Slate](https://slate.com/hound)\n\nA book about buses." },
+      { ...BOOKS[1], description: "Press: [Maclean's](https://macleans.ca/hound)\n\nAnother book." },
+      BOOKS[2],
+    ];
+    const el = await open("/artists/ian-willms", { books: pressed });
+    const press = [...el.querySelectorAll("aside h2")].find(h => h.textContent === "In the press")!;
+    const links = [...press.parentElement!.querySelectorAll("a")].map(a => [a.textContent, a.getAttribute("href")]);
+    expect(links).toEqual([["Maclean's", "https://macleans.ca/hound"], ["Slate", "https://slate.com/hound"]]);
+    const none = await open("/artists/ian-willms", { books: BOOKS });
+    expect([...none.querySelectorAll("aside h2")].map(h => h.textContent)).toEqual(["Website"]);
+  });
+
+  it("keeps who they are in Google's description when the bio is too long to follow the books line whole", async () => {
+    const { artistDescription } = await import("./ArtistPage");
+    const intro = "Photobooks by Ian Willms published by Lyricalmyrical Books: The Hound.";
+    const bio = "Ian Willms (b. 1985) is a Canadian photographer and a member of Panos Pictures, one of the world's leading photojournalism agencies.";
+    const text = artistDescription(intro, bio);
+    expect(text.startsWith(intro + " Ian Willms (b. 1985) is a Canadian photographer")).toBe(true);
+    expect(text.length).toBeLessThanOrEqual(160);
+    expect(text.endsWith("…")).toBe(true);
+    expect(artistDescription(intro, "")).toBe(intro);
+    expect(artistDescription(intro, "Short bio.")).toBe(intro + " Short bio.");
+  });
+
   it("is not found (noindex) for an unknown artist once the fresh read confirms it", async () => {
     const el = await open("/artists/various-artists", { books: BOOKS });
     expect(el.querySelector("h1")?.textContent).not.toContain("photobooks");
