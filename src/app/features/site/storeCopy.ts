@@ -511,6 +511,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "artistPageListAnd", label: "Artist page: word before the last book title", default: "and", hint: "Joins three or more titles: “A, B and C”." },
       { key: "artistPageCrumbArtists", label: "Artist page: breadcrumb Artists", default: "Artists" },
       { key: "artistPageLinksHeading", label: "Artist page: heading above their website links", default: "Website" },
+      { key: "artistPagePressHeading", label: "Artist page: heading above press about their books", default: "In the press", hint: "Lists the links from the \"Press:\" line that opens each of their book descriptions." },
       { key: "artistPageBooksHeading", label: "Artist page: heading above their books", default: "Photobooks" },
       { key: "artistPageBooksCount", label: "Artist page: number of books", default: "{count}", hint: "Beside the books heading. {count} is the number of books." },
       { key: "artistsDirectoryTitle", label: "Artists directory: main heading", default: "Artists & photographers" },

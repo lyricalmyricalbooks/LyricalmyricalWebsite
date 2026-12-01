@@ -12,7 +12,7 @@ import { useMissingRedirect } from "./useMissingRedirect";
 import { ga4PageNotFound } from "../../lib/ga4";
 import { prerenderedHtml } from "../../lib/prerenderedPage";
 import { useSEO } from "../../lib/seo";
-import { artistStructuredData, breadcrumbData, leadSentences, searchText } from "../../lib/bookSeo";
+import { artistStructuredData, breadcrumbData, leadSentences, searchText, snippet, splitPress } from "../../lib/bookSeo";
 import { getCopy } from "./storeCopy";
 import { sitePageStyle } from "./PageView";
 import { regionProps } from "./storefrontRegions";
@@ -62,6 +62,20 @@ export function artistIntro(design: any, artist: Pick<Artist, "name" | "books">,
   return rest.length ? [before, ...parts, rest.join("")] : [line];
 }
 
+/** Google's summary of an artist page: the line naming their books, then their bio. When the bio's first sentence
+ *  doesn't fit after that line, it is cut on a word instead of dropped, so the snippet still says who they are. */
+export function artistDescription(intro: string, bio: string, max = 160): string {
+  const both = [intro, bio].filter(Boolean).join(" ");
+  const lead = leadSentences(both, max);
+  return bio && lead.length < both.length && !lead.includes(bio.slice(0, 24)) ? snippet(both, max) : lead;
+}
+
+/** Articles about the artist's books (each description's opening "Press:" line), once each. */
+export function artistPress(artist: Pick<Artist, "books">): { name: string; url: string }[] {
+  const seen = new Set<string>();
+  return artist.books.flatMap(b => splitPress(String((b as any).description || "")).press).filter(l => !seen.has(l.url) && !!seen.add(l.url));
+}
+
 const isStudioPreview = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "true";
 const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 
@@ -88,7 +102,7 @@ export default function ArtistPage() {
   const coverPhoto = artist?.books.find(b => b.photos?.[0]?.url)?.photos?.[0];
   useSEO(artist ? {
     title: getCopy(design, "seoArtistTitle", { name: artist.name }),
-    description: leadSentences([introText, bioText].filter(Boolean).join(" ")),
+    description: artistDescription(introText, bioText),
     url: pageUrl,
     type: "profile",
     image: coverPhoto?.url,
@@ -156,6 +170,7 @@ export default function ArtistPage() {
 
 /** The page body, without header and footer (rendered on its own by the tests). */
 export function ArtistContent({ design, artist, bookPath }: { design: any; artist: Artist; bookPath: (book: any) => string }) {
+  const press = artistPress(artist);
   const { formatBookPrice } = useCurrency();
   // The heading, rule and text width follow Style › Custom pages; the colours stay the shop's; the cards follow the grid.
   const look = sitePageStyle(layerDesign(design || {}, design?.page), "");
@@ -197,7 +212,7 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
       </h1>
       {look.showRule && <hr aria-hidden="true" style={{ border: 0, borderTop: `${ruleWidth}px solid ${look.ruleColor || "rgb(var(--fg-rgb, 255, 255, 255))"}`, marginBlock: `${ruleSpacing}px` }} />}
 
-      <div className={`grid gap-10 ${artist.links.length ? "lg:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)] lg:gap-20" : ""}`}>
+      <div className={`grid gap-10 ${artist.links.length || press.length ? "lg:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)] lg:gap-20" : ""}`}>
         <div style={{ maxWidth: textMax }}>
           <p {...regionProps("artistIntro")} className="text-[20px] md:text-[24px] leading-[1.4] tracking-tight font-medium">
             {artistIntro(design, artist, titleLink).map((part, i) => <Fragment key={i}>{part}</Fragment>)}
@@ -208,19 +223,26 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
             </div>
           )}
         </div>
-        {artist.links.length > 0 && (
-          <aside {...regionProps("artistLinks")} className="lg:pt-1.5">
-            <h2 className="text-[10px] font-black tracking-[0.4em] uppercase text-white/40 mb-3">{getCopy(design, "artistPageLinksHeading")}</h2>
-            <ul className="border-t border-white/10">
-              {artist.links.map(link => (
-                <li key={link.url} className="border-b border-white/10">
-                  <a href={link.url} target="_blank" rel="noopener" className="group flex items-center justify-between gap-4 py-3 text-[13px] tracking-wide text-inherit hover:text-[var(--accent)] transition-colors">
-                    <span className="min-w-0 truncate">{hostOf(link.url)}</span>
-                    <ArrowUpRight size={14} aria-hidden="true" className="flex-none opacity-60 group-hover:opacity-100" />
-                  </a>
-                </li>
-              ))}
-            </ul>
+        {(artist.links.length > 0 || press.length > 0) && (
+          <aside {...regionProps("artistLinks")} className="lg:pt-1.5 grid gap-10 content-start">
+            {([
+              { heading: "artistPageLinksHeading", items: artist.links.map(link => ({ url: link.url, label: hostOf(link.url) })) },
+              { heading: "artistPagePressHeading", items: press.map(link => ({ url: link.url, label: link.name })) },
+            ] as { heading: string; items: { url: string; label: string }[] }[]).filter(group => group.items.length).map(group => (
+              <div key={group.heading}>
+                <h2 className="text-[10px] font-black tracking-[0.4em] uppercase text-white/40 mb-3">{getCopy(design, group.heading)}</h2>
+                <ul className="border-t border-white/10">
+                  {group.items.map(link => (
+                    <li key={link.url} className="border-b border-white/10">
+                      <a href={link.url} target="_blank" rel="noopener" className="group flex items-center justify-between gap-4 py-3 text-[13px] tracking-wide text-inherit hover:text-[var(--accent)] transition-colors">
+                        <span className="min-w-0 truncate">{link.label}</span>
+                        <ArrowUpRight size={14} aria-hidden="true" className="flex-none opacity-60 group-hover:opacity-100" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </aside>
         )}
       </div>
