@@ -32,6 +32,8 @@ type Props = {
   onClose: () => void;
   /** Returns to the Page layout outline (the list of parts and sections), closing this part. */
   onBack?: () => void;
+  /** Where Back goes, shown above the name (the page being edited). */
+  backLabel?: string;
 };
 
 /**
@@ -63,9 +65,8 @@ export function StudioElementInspector(p: Props) {
 
   return <aside ref={ref as any} className="studio-inspector studio-element-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined}
     aria-label={`${p.element.label} settings`} tabIndex={-1} data-studio-element-inspector>
-    {p.onBack && <button type="button" className="studio-structure-switch" onClick={p.onBack}><ArrowLeft size={14} aria-hidden="true" /> Back to Page layout</button>}
     <header className="studio-inspector-head">
-      <div><h2>{p.element.label || "Page part"}</h2><p className="studio-inspector-sub">{p.path.length ? `Built in · ${p.path.filter((x, i) => x !== p.path[i - 1]).join(" › ")}` : "Built in"}</p></div>
+      <div>{p.onBack && <button type="button" className="studio-back" onClick={p.onBack} aria-label={`Back to ${p.backLabel || "Page layout"}`}><ArrowLeft size={14} aria-hidden="true" /> {p.backLabel || "Page layout"}</button>}<h2>{p.element.label || "Page part"}</h2><p className="studio-inspector-sub">{p.path.length ? `Built in · ${p.path.filter((x, i) => x !== p.path[i - 1]).join(" › ")}` : "Built in"}</p></div>
       <IconButton label="Close settings" onClick={p.onClose}><X size={17} /></IconButton>
     </header>
     {available.length > 1 && <div className="studio-tabs" role="tablist" aria-label={`${p.element.label} settings`}>

@@ -48,7 +48,7 @@ export const SHORTCUTS: { action: ShortcutAction; keys: string; label: string; g
   { action: "mobile", keys: "3", label: "Phone preview", group: "Preview" },
   { action: "toggleMode", keys: "E", label: "Switch between Edit and Browse mode", group: "Preview" },
   { action: "realSize", keys: "Z", label: "Show the shop at real size, or fit it to the space", group: "Preview" },
-  { action: "focus", keys: "\\", label: "Hide both side panels for the biggest preview, or bring them back", group: "Preview" },
+  { action: "focus", keys: "\\", label: "Hide the side panel for the biggest preview, or bring it back", group: "Preview" },
 ];
 
 export type KeyInput = { key: string; ctrl?: boolean; meta?: boolean; shift?: boolean; alt?: boolean; typing?: boolean; dialogOpen?: boolean; /** Focus is on a button or link (Backspace there must not delete). */ onControl?: boolean };

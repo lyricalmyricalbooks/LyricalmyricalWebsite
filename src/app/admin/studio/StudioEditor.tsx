@@ -9,7 +9,7 @@ import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDIN
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sparkles,
   ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Plus, Redo2, Search, ShieldCheck, Smartphone,
-  Download, Globe, ListChecks, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Pencil, Tablet, Trash2, Undo2, Upload,
+  Download, Globe, ListChecks, PanelLeftClose, PanelLeftOpen, Pencil, Tablet, Trash2, Undo2, Upload,
 } from "lucide-react";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
@@ -435,20 +435,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 767px)").matches);
   // Panel widths are remembered per browser (react-resizable-panels v4 format; "v1" was v2's; "v3" since the
   // inspector holds every setting, 30 November 2026, so it starts wider and the page list narrower).
-  const panelLayout = useDefaultLayout({ id: "studio-panels-v3", storage: PANEL_STORAGE, onlySaveAfterUserInteractions: true });
-  // Either side panel folds away for a bigger preview; opening something to edit unfolds the inspector.
-  const leftPanelRef = usePanelRef(), rightPanelRef = usePanelRef();
-  const [folded, setFolded] = useState({ left: false, right: false });
-  const toggleFold = (side: "left" | "right") => {
-    const panel = (side === "left" ? leftPanelRef : rightPanelRef).current;
+  const panelLayout = useDefaultLayout({ id: "studio-panels-v4", storage: PANEL_STORAGE, onlySaveAfterUserInteractions: true });
+  // The side panel folds away for a bigger preview (button or \\); opening something to edit unfolds it.
+  const leftPanelRef = usePanelRef();
+  const [folded, setFolded] = useState({ left: false });
+  const toggleFocus = () => {
+    const panel = leftPanelRef.current;
     if (!panel) return;
     if (panel.isCollapsed()) panel.expand(); else panel.collapse();
-  };
-  /** Focus: fold both side panels for the biggest preview, or bring both back. */
-  const toggleFocus = () => {
-    const panels = [leftPanelRef.current, rightPanelRef.current].filter(Boolean) as NonNullable<typeof leftPanelRef.current>[];
-    const anyOpen = panels.some(p => !p.isCollapsed());
-    panels.forEach(p => anyOpen ? p.collapse() : p.expand());
   };
   // The scale "Fit" lands on, shown beside the zoom buttons.
   const [fitScale, setFitScale] = useState(1);
@@ -566,13 +560,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [selectedElement, setSelectedElement] = useState<ElementRef | null>(null);
   // A part's settings opened from its own inspector ("Open in Theme settings"): the inspector's Back returns to it.
   const [inspectorReturn, setInspectorReturn] = useState<ElementRef | null>(null);
+  /** Settings opened from the page list (Style / Words beside a part): Back returns to the list. */
+  const [listReturn, setListReturn] = useState(false);
   // Something opened to edit while the inspector is folded away: unfold it, so the click isn't lost.
   // Not on first load: a fold remembered from last time stays folded.
   const unfoldReady = useRef(false);
   useEffect(() => {
     if (!unfoldReady.current) { unfoldReady.current = true; return; }
     const opened = selectedId || selectedElement || styleFocus || leftTab === "style" || leftTab === "text";
-    if (opened && rightPanelRef.current?.isCollapsed()) rightPanelRef.current.expand();
+    if (opened && leftPanelRef.current?.isCollapsed()) leftPanelRef.current.expand();
   }, [selectedId, selectedElement, styleFocus, leftTab, styleCategory, textCategory]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [toast, setToast] = useState<Toast>(null);
@@ -1204,7 +1200,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const toSettings = (tab: "style" | "text", from: ElementRef | null = null) => {
     setLeftTab(tab); setSelectedId(null); setBlockId(null); setMobilePanel("settings");
     setSelectedElement(current => { if (current) postPreview({ type: "SELECT_NODE", key: null }); return null; });
-    setInspectorReturn(from);
+    setInspectorReturn(from); setListReturn(false);
   };
   // Open the settings behind a click-to-edit target (from the preview or the page structure).
   /** `keepElement`: called from the open part's own inspector ("Open in Theme settings"), so that part stays open. */
@@ -1643,12 +1639,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const selectRail = (id: LeftTab) => {
     cancelPendingShow();
     const settingsTab = id === "style" || id === "text";
+    // Settings opened from the page list show Layout as the active tab: Theme or Text opens its own home.
+    if (!settingsTab) setListReturn(false);
+    if (listReturn && settingsTab && !narrow) { setStyleFocus(null); setStyleCategory(null); setTextCategory(null); toSettings(id); return; }
     // Clicking the tab already open keeps the selection; on Theme settings it still leaves an element's focus card.
     if (id === leftTab) {
       setStyleFocus(null);
       // From Theme settings the page list stays on the left, so a section or part may have been picked since:
       // clicking the tab again brings its settings back.
       if (settingsTab && (selectedId || selectedElement)) toSettings(id);
+      else if (!settingsTab && !narrow && (selectedId || selectedElement)) {
+        // The side panel is showing that part's settings: the tab again goes back to the page list.
+        setSelectedId(null); setBlockId(null); closeElement();
+      }
       else setMobilePanel(settingsTab ? "settings" : "outline");
       return;
     }
@@ -2246,6 +2249,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // "N changed" badges walk every Theme settings field: only while Theme settings is open (Phase 4).
   // What the inspector shows when no section or part is selected: Text & labels, else Whole site (Theme settings).
   const settingsView: "style" | "text" | null = selected || selectedElement ? null : leftTab === "text" ? "text" : "style";
+  /** On a computer the one side panel shows what is open to edit in place of the page list. */
+  // The section and block libraries live with the page list, so they show over whatever was open.
+  const leftEditing = !!(selected || selectedElement || leftTab === "style" || leftTab === "text") && adding === null && !pickerOwner;
   /** Theme settings' own place (a category, a part's card, a search) only counts while Theme settings is open. */
   const styleOpen = leftTab === "style";
   const styleHome = settingsView === "style" && (!styleOpen || (!styleSearch.trim() && !styleCategory && !styleFocus));
@@ -2355,8 +2361,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               pageLabel={template.label} showGlobal={showGlobal} group={globalGroup}
               groupCounts={Object.fromEntries(SECTION_GROUP_KEYS.map(k => [k, Array.isArray(design[k]) ? design[k].length : 0]))}
               onHover={key => postPreview({ type: "HOVER_NODE", key })}
-              onOpen={openStructureItem}
-              onOpenTarget={(target, label) => openTarget(target, label)}
+              onOpen={item => { openStructureItem(item); if (!narrow) setListReturn(true); }}
+              onOpenTarget={(target, label) => { openTarget(target, label); if (!narrow) setListReturn(true); }}
               onOverlay={overlay => { if (overlay !== "close") setMode("edit"); postPreview({ type: "OPEN_OVERLAY", overlay }); }}
               regionState={regionToggleState} onToggleRegion={toggleRegion}
               onGlobal={group => { setShowGlobal(true); setGlobalGroup(group); setSelectedId(null); setBlockId(null); }}
@@ -2482,15 +2488,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const canvasPanel = (
         <main className="studio-canvas">
           <div className="studio-canvas-status">
-            {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={() => toggleFold("left")} aria-pressed={folded.left}
-              aria-label={folded.left ? "Show the page list" : "Hide the page list"} title={folded.left ? "Show the page list" : "Hide the page list (\\ hides both)"}>
+            {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={toggleFocus} aria-pressed={folded.left}
+              aria-label={folded.left ? "Show the side panel" : "Hide the side panel"} title={folded.left ? "Show the side panel (\\)" : "Hide the side panel for a bigger preview (\\)"}>
               {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label}{device === "desktop" ? "" : ` · ${REGION_DEVICE_LABELS[device]} ${canvasWidth}px`}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status" className={previewStatus === "ready" ? "rp-sr-only" : undefined}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             {device === "desktop" && <label className="studio-zoom"><select className="studio-width-select" aria-label="Desktop preview screen width" title="Screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <ZoomControl zoom={zoom} fitPercent={Math.round(fitScale * 100)} onZoom={setZoom} />
-            {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={() => toggleFold("right")} aria-pressed={folded.right}
-              aria-label={folded.right ? "Show settings" : "Hide settings"} title={folded.right ? "Show settings" : "Hide settings (\\ hides both)"}>
-              {folded.right ? <PanelRightOpen size={15} aria-hidden="true" /> : <PanelRightClose size={15} aria-hidden="true" />}</button>}</div>
+            </div>
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
           <StudioPreviewFrame deviceWidth={canvasWidth} zoom={zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
             <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
@@ -2507,7 +2511,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onToggle={() => setList((l) => toggleSection(l, selected.id))} onNotice={(text) => say("ok", text)}
             onMoveSection={moveSelectedSection} sectionRoom={(() => { const i = sections.findIndex(x => x.id === selected?.id); return { up: i > 0, down: i >= 0 && i < sections.length - 1 }; })()}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
-            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }} />
+            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }}
+            backLabel={narrow ? undefined : showGlobal ? groupLabel(globalGroup) : template.label} />
   );
 
   // Nothing selected: the inspector shows Whole site (Theme settings) or, from the rail, Text & labels.
@@ -2518,7 +2523,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const settingsInspector = settingsView && (
           <aside className="studio-inspector studio-settings-inspector" aria-label={settingsView === "text" ? "Text & labels" : "Theme settings"} data-studio-settings-inspector={settingsView}>
             {styleHome && <header className="studio-inspector-head studio-settings-head">
-              <div><h2>Whole site</h2><p>Applies to every page.</p></div>
+              <div>{!narrow && <button type="button" className="studio-back" onClick={() => selectRail("sections")} aria-label={`Back to ${showGlobal ? groupLabel(globalGroup) : template.label}`}><ArrowLeft size={14} aria-hidden="true" /> {showGlobal ? groupLabel(globalGroup) : template.label}</button>}<h2>Whole site</h2><p>Applies to every page.</p></div>
             </header>}
             {settingsView === "text" && !textCategory && <header className="studio-inspector-head studio-settings-head">
               <div><button type="button" className="studio-back" onClick={backToWholeSite}><ArrowLeft size={14} aria-hidden="true" /> Whole site</button><h2>Text &amp; labels</h2></div>
@@ -2662,11 +2667,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 <div className="studio-style-focus" data-studio-panel="style-focus">
                   <header className="studio-inspector-head studio-settings-head">
                     <div>
-                      <button type="button" className="studio-back" onClick={() => { if (inspectorReturn) openElement(inspectorReturn); else setStyleFocus(null); }}>
+                      <button type="button" className="studio-back" onClick={() => { if (inspectorReturn) openElement(inspectorReturn); else if (listReturn) selectRail("sections"); else setStyleFocus(null); }}>
                         <ArrowLeft size={14} aria-hidden="true" /> {(() => {
                           // Back to the part it was opened from, else the category the owner came from, else Whole site.
                           const from = styleCategory && (EXTRA_STYLE_CATEGORIES[styleCategory]?.title || STYLE_GROUPS.find(g => g.id === styleCategory)?.title);
-                          return inspectorReturn ? `Back to ${inspectorReturn.label || "the part"}` : from ? `Back to ${from}` : "Back to Whole site";
+                          return inspectorReturn ? `Back to ${inspectorReturn.label || "the part"}` : listReturn ? (showGlobal ? groupLabel(globalGroup) : template.label) : from ? `Back to ${from}` : "Back to Whole site";
                         })()}</button>
                       <h2>{styleFocus.label}</h2>
                       <p>{picked.length} {picked.length === 1 ? "setting" : "settings"}</p>
@@ -2711,7 +2716,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
                 {!q && textCategory && <CategoryHeader title={textCategory === CHANGED_CATEGORY ? "Text I've changed" : textCategory}
                   blurb={textCategory === CHANGED_CATEGORY ? "Every label you rewrote. Reset one to go back to the default wording." : TEXT_BLURBS[textCategory]}
-                  backLabel="All text categories" onBack={() => setTextCategory(null)} />}
+                  backLabel={listReturn ? (showGlobal ? groupLabel(globalGroup) : template.label) : "All text categories"} onBack={() => listReturn ? selectRail("sections") : setTextCategory(null)} />}
                 {!q && textCategory === CHANGED_CATEGORY && <div className="studio-changed-list">
                   {!textChangedTotal && <p className="studio-empty">No labels changed yet. Every word uses its default.</p>}
                   {COPY_SCHEMA.filter(g => changedCopyCount(g.fields, design)).map(g => (
@@ -2762,6 +2767,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); toSettings("text", selectedElement); }}
             onOpenTarget={target => openTarget(target, selectedElement.label, true)}
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setStyleFocus(null); setMobilePanel("outline"); }}
+            backLabel={showGlobal ? groupLabel(globalGroup) : template.label}
             onClose={closeElement} />
   );
 
@@ -2858,22 +2864,24 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
       <FocusContext.Provider value={focus}>
       <div className="studio-workspace" {...inertWhen(busy === "discard")}>
-        <StudioRail active={leftTab} onSelect={selectRail} />
+        <StudioRail active={listReturn && !narrow ? "sections" : leftTab} onSelect={selectRail} />
         {narrow ? <>
           {sidebarPanel}
           {canvasPanel}
           {selected ? inspectorPanel : elementPanel || settingsInspector}
         </> : (
           <PanelGroup orientation="horizontal" className="studio-panels" defaultLayout={panelLayout.defaultLayout} onLayoutChanged={panelLayout.onLayoutChanged}>
-            <Panel id="studio-left" panelRef={leftPanelRef} collapsible collapsedSize="0%" defaultSize="20%" minSize="16%" maxSize="40%" style={PANEL_STYLE}
-              onResize={size => setFolded(f => f.left === (size.asPercentage === 0) ? f : { ...f, left: size.asPercentage === 0 })}>{sidebarPanel}</Panel>
-            <Separator className="studio-resize-handle" aria-label="Resize the page list" />
-            <Panel id="studio-canvas" minSize="30%" style={PANEL_STYLE}>{canvasPanel}</Panel>
-            <Separator className="studio-resize-handle" aria-label="Resize the inspector" />
-            <Panel id="studio-inspector" panelRef={rightPanelRef} collapsible collapsedSize="0%" defaultSize="26%" minSize="20%" maxSize="45%" style={PANEL_STYLE}
-              onResize={size => setFolded(f => f.right === (size.asPercentage === 0) ? f : { ...f, right: size.asPercentage === 0 })}>
-              {selected ? inspectorPanel : elementPanel || settingsInspector}
+            {/* One panel on the left (1 December 2026): the page list, and in its place whatever is open to edit
+                (a section, a part, Theme settings, Text & labels). The page list stays mounted underneath. */}
+            <Panel id="studio-left" panelRef={leftPanelRef} collapsible collapsedSize="0%" defaultSize="27%" minSize="20%" maxSize="45%" style={PANEL_STYLE}
+              onResize={size => setFolded(f => f.left === (size.asPercentage === 0) ? f : { ...f, left: size.asPercentage === 0 })}>
+              <div className="studio-left-stack" data-studio-left={leftEditing ? "edit" : "structure"}>
+                <div className="studio-left-structure" hidden={leftEditing}>{sidebarPanel}</div>
+                {leftEditing && (selected ? inspectorPanel : elementPanel || settingsInspector)}
+              </div>
             </Panel>
+            <Separator className="studio-resize-handle" aria-label="Resize the side panel" />
+            <Panel id="studio-canvas" minSize="40%" style={PANEL_STYLE}>{canvasPanel}</Panel>
           </PanelGroup>
         )}
       </div>

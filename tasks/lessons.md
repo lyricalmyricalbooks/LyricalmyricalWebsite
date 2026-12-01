@@ -17,6 +17,11 @@ short; edit an old rule instead of adding a near-duplicate.
 
 ## Admin UI
 
+- **Before building a picked concept, say back its layout in one plain line** ("settings open in a panel on the
+  right; the page list stays on the left") and build that. If Julian's earlier words describe something else ("one
+  panel"), ask once before building. **Why:** 1 Dec 2026, he tapped concept A (inspector on the right) but wanted
+  B (one panel on the left); two steps shipped on the wrong layout before he noticed.
+
 - **Inventory's use of Riso is the reference for every admin page** (components, type, colours, spacing, tables,
   buttons), now in the flat "Pressroom" layer: flat sheets, ledger figures, 36px flat buttons. Compose the shared
   `.rp-*` pieces; never hand-roll a page-only restyle. **Why:** 22 Oct 2026, two coexisting looks were the main

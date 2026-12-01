@@ -41,7 +41,7 @@ Studio is the only designer. Read `docs/THEME_EDITOR.md` too before changing it.
 - Code reading setting values as text must tolerate `$dyn` objects; show them in Studio UI through `displayValue()`.
 
 ### Studio code rules
-- Every setting opens in the right-hand inspector; the left panel is page structure only (30 November 2026). Open Theme settings or Text & labels through `toSettings(tab, from)`, never a bare `setLeftTab("style"|"text")`, so the selected part makes way and Back returns to it.
+- One side panel, on the left (1 December 2026, Julian's choice; the right-hand inspector of 30 November is gone): it shows the page list, and whatever is open to edit (a section, a part, Theme settings, Text & labels) takes its place with a Back link to the page. Never add a second settings panel. Open Theme settings or Text & labels through `toSettings(tab, from)`, never a bare `setLeftTab("style"|"text")`, so the selected part makes way and Back returns to it.
 - No `window.confirm/prompt/alert`: Undo toasts via `say(…, { label: "Undo", run })`, permanent actions via `useConfirm`, names via `usePrompt`. Name every edit `change(fn, { label })`. Failures go through `studio/friendlyError.ts`. Shortcuts live in `studio/shortcuts.ts`. Link in with `studioHash()`.
 - Moves and bulk edits use `moveSectionTo`/`moveBlockTo`/`updateSectionsById`/`writeSections` (`studioWorkflow.ts`); never splice section arrays by hand.
 - Uploads use `uploadStudioImage`/`uploadMediaImage` into folders `storage.rules` allows (`admin/storagePaths.test.ts`); never store `data:` pictures. New `<img>`s in sections use `ResponsiveImage`.
