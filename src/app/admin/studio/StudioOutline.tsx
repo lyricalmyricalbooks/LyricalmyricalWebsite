@@ -138,6 +138,7 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
   const showTools = sections.length >= 4 || searching;
   const STARTERS: [string, string][] = [
     ["HeroSection", "Hero banner"],
+    ["PhotomontageSection", "Photomontage"],
     ["ImageWithTextSection", "Image with text"],
     ["FeaturedProductSection", "Featured book"],
     ["NewsletterSection", "Newsletter"],

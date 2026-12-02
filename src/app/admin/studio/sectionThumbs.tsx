@@ -1,7 +1,7 @@
 // Add section thumbnails (Studio 2.6): a small wireframe per kind of section, drawn in code so every section type
 // has one and nothing needs regenerating. The live "try it on the page" preview shows the real thing.
 const KIND: Record<string, string> = {
-  HeroSection: "hero", ImageBannerSection: "hero", VideoHeroSection: "hero", SlideshowSection: "hero",
+  HeroSection: "hero", ImageBannerSection: "hero", VideoHeroSection: "hero", SlideshowSection: "hero", PhotomontageSection: "montage",
   ProductGridHeaderSection: "books", ProductShowcaseGridSection: "books", FeaturedCollectionSection: "books", CollectionListSection: "books",
   ProductCoverCarouselSection: "carousel",
   FeaturedProductSection: "spotlight", BookSpotlightSection: "spotlight", ImageWithTextSection: "spotlight",
@@ -27,6 +27,7 @@ const line = (x: number, y: number, w: number, strong = false, key?: string) =>
 function shapes(kind: string) {
   switch (kind) {
     case "hero": return [box(6, 6, 108, 60, true), line(30, 28, 60, true), line(40, 38, 40), box(48, 46, 24, 8)];
+    case "montage": return [box(4, 6, 66, 46, true), box(72, 6, 44, 22, true), box(72, 30, 44, 22, true), line(4, 56, 112, true)];
     case "books": return [line(6, 8, 40, true), ...[0, 1, 2, 3].flatMap(i => [box(6 + i * 28, 18, 22, 30, true, `b${i}`), line(6 + i * 28, 52, 18, false, `t${i}`), line(6 + i * 28, 58, 10, false, `p${i}`)])];
     case "carousel": return [box(34, 10, 52, 52, true), box(8, 18, 20, 36), box(92, 18, 20, 36)];
     case "spotlight": return [box(8, 8, 46, 56, true), line(62, 16, 44, true), line(62, 26, 36), line(62, 32, 40), line(62, 38, 30), box(62, 48, 28, 8)];

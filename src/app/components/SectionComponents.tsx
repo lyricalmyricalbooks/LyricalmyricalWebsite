@@ -2987,3 +2987,261 @@ export function StickyAddToBagSection({ settings }: any) {
     </section>
   );
 }
+
+// PHOTOMONTAGE — full-bleed cinematic top-of-page photomontage (crossfade, filmstrip, or split).
+const PHOTOMONTAGE_HEIGHTS: Record<string, string> = {
+  sm: "min-h-[260px] h-[38vh] max-h-[460px]",
+  md: "min-h-[340px] h-[52vh] max-h-[620px]",
+  lg: "min-h-[440px] h-[70vh] max-h-[820px]",
+  full: "min-h-[540px] h-[88vh] max-h-[1000px]",
+};
+const PHOTOMONTAGE_FILTERS: Record<string, string> = {
+  bw: "grayscale(1) contrast(1.06)",
+  "bw-high": "grayscale(1) contrast(1.32) brightness(0.95)",
+  duotone: "grayscale(1) contrast(1.12) sepia(0.28)",
+  color: "none",
+};
+const PHOTOMONTAGE_FOCAL: Record<string, string> = {
+  center: "50% 50%",
+  top: "50% 15%",
+  bottom: "50% 85%",
+  left: "15% 50%",
+  right: "85% 50%",
+};
+const PHOTOMONTAGE_POSITIONS: Record<string, string> = {
+  "bottom-left": "items-end justify-start text-left",
+  center: "items-center justify-center text-center",
+  "bottom-center": "items-end justify-center text-center",
+};
+const PHOTOMONTAGE_GRAIN =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E\")";
+
+export function PhotomontageSection({ settings, onCtaClick, enableAnimations }: any) {
+  const blocks = visibleBlocks(settings.items || settings.blocks || []);
+  const frames = blocks.filter((item: any) => Boolean(item?.imageUrl));
+  const hasCopy = Boolean(settings.eyebrow || settings.title || settings.subtitle || settings.ctaText);
+  const preview = inStudioPreview();
+  const mode = settings.mode || "crossfade";
+  const heightCls = PHOTOMONTAGE_HEIGHTS[settings.height || "md"] || PHOTOMONTAGE_HEIGHTS.md;
+  const filterCss = PHOTOMONTAGE_FILTERS[settings.filter || "bw"] ?? PHOTOMONTAGE_FILTERS.bw;
+  const overlayOpacity = Math.max(0, Math.min(85, Number(settings.overlayOpacity ?? 25))) / 100;
+  const fadeToBg = settings.fadeToBg !== false;
+  const grain = settings.grain !== false;
+  const kenBurns = settings.kenBurns !== false;
+  const gap = Math.max(0, Math.min(24, Number(settings.gap ?? 0)));
+  const intervalMs = Math.max(2, Math.min(12, Number(settings.intervalSeconds) || 5)) * 1000;
+  const reducedMotion =
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false;
+  const animate = enableAnimations !== false && !reducedMotion;
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const slideCount = frames.length;
+  const safeActive = slideCount > 0 ? activeIndex % slideCount : 0;
+
+  useEffect(() => {
+    if (mode !== "crossfade" || slideCount <= 1 || paused || !animate) return;
+    const id = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slideCount);
+    }, intervalMs);
+    return () => clearInterval(id);
+  }, [mode, slideCount, paused, animate, intervalMs]);
+
+  if (!frames.length && !hasCopy && !preview) return null;
+
+  const renderFrame = (item: any, idx: number, extraStyle?: any, extraClass = "") => {
+    const pos = PHOTOMONTAGE_FOCAL[item.focalPoint || "center"] || "50% 50%";
+    const inner = (
+      <div
+        {...blockEditAttrs(item, idx)}
+        className={`relative w-full h-full overflow-hidden ${extraClass}`}
+        style={{ filter: filterCss === "none" ? undefined : filterCss, ...extraStyle }}
+      >
+        <StyledImage
+          src={item.imageUrl}
+          alt={item.alt || ""}
+          settings={item}
+          fieldKey="imageUrl"
+          loading={idx === 0 ? "eager" : "lazy"}
+          decoding="async"
+          className="w-full h-full object-cover"
+          style={{ objectPosition: pos }}
+        />
+        {item.caption && (
+          <span className="sr-only" data-theme-field="caption">{item.caption}</span>
+        )}
+      </div>
+    );
+    return item.linkUrl
+      ? <a key={item.id || idx} href={siteHref(item.linkUrl)} className="block w-full h-full">{inner}</a>
+      : <div key={item.id || idx} className="w-full h-full">{inner}</div>;
+  };
+
+  const posCls = PHOTOMONTAGE_POSITIONS[settings.contentPosition || "bottom-left"] || PHOTOMONTAGE_POSITIONS["bottom-left"];
+
+  return (
+    <section
+      aria-label={settings.title || "Photomontage"}
+      className={`relative w-full overflow-hidden ${heightCls}`}
+      style={{ backgroundColor: "#0a0a0a", ...bgStyle(settings), ...spacingStyle(settings) }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      {frames.length === 0 ? (
+        <div
+          className="absolute inset-0 grid place-items-center"
+          style={{
+            background: "radial-gradient(circle at 35% 35%, rgba(255,255,255,0.14), rgba(15,15,15,0.95) 70%)",
+          }}
+        >
+          {preview && (
+            <p className="px-6 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-white/55">
+              Add photos in the Photomontage blocks to build your montage
+            </p>
+          )}
+        </div>
+      ) : mode === "strip" ? (
+        <div
+          className="absolute inset-0 grid h-full w-full"
+          data-montage-mode="strip"
+          style={{
+            gap: `${gap}px`,
+            gridTemplateColumns: `repeat(${Math.min(frames.length, 5)}, minmax(0, 1fr))`,
+          }}
+        >
+          {frames.slice(0, 5).map((item: any, idx: number) => renderFrame(item, idx))}
+        </div>
+      ) : mode === "split" ? (
+        <div
+          className="absolute inset-0 grid h-full w-full grid-cols-1 md:grid-cols-[1.45fr_1fr]"
+          data-montage-mode="split"
+          style={{ gap: `${gap}px` }}
+        >
+          <div className="relative h-full w-full overflow-hidden">
+            {renderFrame(frames[0], 0)}
+          </div>
+          {frames.length > 1 && (
+            <div
+              className="hidden md:grid h-full w-full"
+              style={{
+                gap: `${gap}px`,
+                gridTemplateRows: `repeat(${Math.min(frames.length - 1, 3)}, minmax(0, 1fr))`,
+              }}
+            >
+              {frames.slice(1, 4).map((item: any, idx: number) => renderFrame(item, idx + 1))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="absolute inset-0" data-montage-mode="crossfade">
+          {frames.map((item: any, idx: number) => {
+            const isActive = idx === safeActive;
+            const driftScale = kenBurns && animate && isActive ? "scale(1.06)" : "scale(1)";
+            return (
+              <div
+                key={item.id || idx}
+                aria-hidden={!isActive}
+                className="absolute inset-0"
+                style={{
+                  opacity: isActive ? 1 : 0,
+                  zIndex: isActive ? 1 : 0,
+                  transform: driftScale,
+                  transition: animate
+                    ? "opacity 1000ms ease-in-out, transform 7000ms ease-out"
+                    : "none",
+                }}
+              >
+                {renderFrame(item, idx)}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Dark scrim */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10"
+        style={{ backgroundColor: `rgba(0, 0, 0, ${overlayOpacity})` }}
+      />
+
+      {/* Film grain overlay */}
+      {grain && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 opacity-[0.08] mix-blend-overlay"
+          style={{ backgroundImage: PHOTOMONTAGE_GRAIN }}
+        />
+      )}
+
+      {/* Seamless bottom fade into page background */}
+      {fadeToBg && (
+        <div
+          aria-hidden="true"
+          data-montage-fade="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2"
+          style={{
+            background: "linear-gradient(to bottom, transparent 0%, var(--bg-color, #000000) 100%)",
+          }}
+        />
+      )}
+
+      {/* Optional overlay copy & CTA */}
+      {hasCopy && (
+        <div className={`relative z-20 flex h-full w-full px-6 py-10 md:px-12 md:py-14 ${posCls}`}>
+          <div className="max-w-2xl text-white">
+            {settings.eyebrow && (
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.3em] text-white/80" data-theme-field="eyebrow">
+                {settings.eyebrow}
+              </p>
+            )}
+            {settings.title && (
+              <h1 className="text-3xl font-black leading-none tracking-tight md:text-6xl" style={hStyle(settings)} data-theme-field="title">
+                {settings.title}
+              </h1>
+            )}
+            {settings.subtitle && (
+              <p className="mt-4 text-sm leading-relaxed text-white/80 md:text-base" style={bStyle(settings)} data-theme-field="subtitle">
+                {settings.subtitle}
+              </p>
+            )}
+            {settings.ctaText && (
+              <div className="mt-6">
+                <BannerButton
+                  url={settings.ctaUrl}
+                  fallback={onCtaClick}
+                  className="min-h-11 px-7 py-3 text-[10px] font-bold uppercase tracking-[0.2em]"
+                  style={{ backgroundColor: "var(--btn-bg, #fff)", color: "var(--btn-text, #000)", ...btnS(settings) }}
+                >
+                  <span data-theme-field="ctaText">{settings.ctaText}</span>
+                </BannerButton>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Optional crossfade slide dots */}
+      {mode === "crossfade" && settings.showIndicators && frames.length > 1 && (
+        <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2" role="tablist" aria-label="Photomontage slides">
+          {frames.map((_: any, idx: number) => (
+            <button
+              key={idx}
+              type="button"
+              role="tab"
+              aria-selected={idx === safeActive}
+              aria-label={`Show photo ${idx + 1} of ${frames.length}`}
+              onClick={() => setActiveIndex(idx)}
+              className={`h-2 rounded-full transition-all ${idx === safeActive ? "w-6 bg-white" : "w-2 bg-white/45 hover:bg-white/75"}`}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
