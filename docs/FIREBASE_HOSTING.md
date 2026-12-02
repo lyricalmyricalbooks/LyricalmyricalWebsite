@@ -10,7 +10,7 @@ The move happens in three steps so that each one can be checked, and undone, on 
 | Step | What changes | Status |
 | --- | --- | --- |
 | 1. Side by side | Every release also publishes the shop to web.app, hidden from search engines. GitHub Pages stays the live shop. | Done (merged) |
-| 2. Cutover | web.app becomes the shop's address: links in emails, sitemap and search listings. The old Pages address forwards every link (including ones in emails already sent) to the same page on web.app, bringing the shopper's bag along. | This change |
+| 2. Cutover | web.app becomes the shop's address: links in emails, sitemap and search listings. The old Pages address forwards every link (including ones in emails already sent) to the same page on web.app, bringing the shopper's bag along. | Done (October 2026) |
 | 3. Cleanup | Remove the GitHub Pages-only redirect code; after 30–60 days stop accepting checkout calls from the old address. | Later |
 
 ## Before switching step 1 on (owner, in the consoles)

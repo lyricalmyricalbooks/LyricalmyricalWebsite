@@ -70,7 +70,7 @@ The editor is **not** a blank slate. It already supports:
 | `src/app/components/sectionRender.tsx` | **Shared section renderer** (single source of truth for section→renderer mapping). `SectionList` (pure: maps a `sections` array → renderers via `(Sections as any)[type]` and emits stable `data-fm-section` / `data-section-id` edit hooks); `TemplateSections` (renders `design[templateId].sections` for a page-type template); `GlobalSections` (renders the flat `design.globalSections`). Used by MainSite **and** every standalone page. |
 | `src/app/components/MainSite.tsx` | Renders the homepage/storefront. Uses `SectionList` for `heroPage.sections` and the shared `GlobalSections` from `sectionRender`. |
 | `src/app/features/site/StorefrontThemeStyle.tsx` + `themeTokens` | Injects the semantic token / CSS-variable layer onto any storefront surface via the `[data-fm-store]` attribute. |
-| `src/app/admin/api.ts` | Persistence: `getSettings`, `updateSettings(settings, { publish })`, `schedulePublish`. |
+| `src/app/admin/api.ts` | Persistence: `getSettings`, `updateSettings(settings, { publish })`. Scheduled publishes and campaigns: `studio/StudioSchedule.tsx` + `functions/themeSchedule.js` (roadmap item 3.5 below). |
 | `src/app/admin/studio/StudioMedia.tsx` / `mediaLibrary.ts` / `mediaPicker.tsx` | Media library (2.4): rail panel, picker dialog, pure where-used/replace/filter helpers; `components/ResponsiveImage.tsx` renders library pictures with `srcset`. |
 | `src/app/admin/studio/studioModel.ts` | Immutable Studio state, recursive block-tree operations (three levels), linked shared-block resolution, normalization, and undo/redo. |
 
@@ -111,7 +111,7 @@ To add (or fix) a section end-to-end, all of these must line up:
 5. **Verify on the live storefront**, not just in the editor preview — render it,
    reorder it, hide/show it, and save+publish.
 
-Blocks follow the same idea: schema via `getBlockFields` + `BlocksEditor`,
+Blocks follow the same idea: schema via `getBlockFields` (`ThemeEditorExtensions.tsx`), edited in Studio's inspector,
 rendered by the section's renderer (e.g. `RowSection`/`RowBlock`).
 
 Field kinds: a link field is `kind: "link"` (never a bare `text` box), a video URL `video`, a book
@@ -135,8 +135,8 @@ Field kinds: a link field is `kind: "link"` (never a bare `text` box), a video U
 - `adminApi.discardThemeDraft(design)` replaces `draftDesign` with the current
   published design. The editor clears local undo/redo state at the same time so
   a discarded draft cannot accidentally be restored and re-saved.
-- `adminApi.schedulePublish(design, at)` stores `scheduledPublish` so the
-  storefront can promote a design at a future time.
+- Scheduled publishes are admin-only `themeSchedule/{id}` entries promoted by `functions/themeSchedule.js`
+  (the old client-side `schedulePublish` / `scheduledPublish` path is removed).
 - `design.sectionPresets` holds saved section presets.
 - **Per-page section stacks** live at `design["page:<slug>"]` — one dynamic
   surface per published custom page, listed by `buildPageTemplates(pages)`
@@ -149,9 +149,9 @@ Field kinds: a link field is `kind: "link"` (never a bare `text` box), a video U
   (logo, header menu, published in-header pages, wishlist and account controls),
   and newly created pages opt into that header navigation by default.
 - **Full-theme presets** (`THEME_LIBRARY` in `studio/themeLibrary.ts`) may carry a
-  `global` record; `applyThemePreset` bulk-writes those keys to the design
+  `global` record; Studio's theme apply (`StudioEditor.tsx`) bulk-writes those keys to the design
   root and **every static/dynamic page surface** in one undo step via
-  `applyGlobalDesignKeys`. The same mechanism powers the editor's **All pages**
+  `applyThemeKeysToSurfaces` (`admin/themeScope.ts`). The same mechanism powers the editor's **All pages**
   setting scope for colors, typography, layout, controls, and feature toggles.
   This matters because page surfaces resolve object-first, so surface clones
   shadow root-only writes. A preset may also name a `homeLayoutTemplate`
