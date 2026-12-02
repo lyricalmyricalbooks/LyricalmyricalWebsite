@@ -10,9 +10,10 @@ import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sparkles,
-  ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Copy, Eye, History, Monitor, Plus, Redo2, Search, ShieldCheck, Smartphone,
+  ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Plus, Redo2, Search, ShieldCheck, Smartphone,
   Download, ListChecks, PanelLeftClose, PanelLeftOpen, Tablet, Trash2, Undo2,
 } from "lucide-react";
+import { SortableList, SortableRow } from "../dndSortable";
 import { adminApi } from "../api";
 import { uploadStudioImage } from "./mediaUpload";
 import {
@@ -306,23 +307,30 @@ function NavOrderPanel({ design, pages, onChange, onSecondaryChange }: { design:
   const cats = raw.map((c, i) => (typeof c === "string" ? { id: `cat-${i}`, name: c, description: "", showInNav: true } : c));
   const items = buildNavItems(cats, pages, design.navOrder);
   return (
-    <div className="p-4 space-y-3 border-b border-neutral-200" data-studio-panel="menus:header-order">
-      <div>
+    <div className="studio-nav-card" data-studio-panel="menus:header-order">
+      <div className="studio-nav-card-head">
         <p className="text-sm font-bold">Header bar order</p>
-        <p className="text-xs text-neutral-500">Keep shopping in the main bar and place submissions, history and open calls in publisher navigation. Use the arrows to order links; select the row for each page.</p>
+        <p className="text-xs text-neutral-500">Drag handles or use arrows to order links; choose the bar for each page.</p>
       </div>
       {items.length === 0 && <p className="text-xs text-neutral-400">Nothing is set to show in the header yet.</p>}
-      {items.map((it, i) => (
-        <div key={it.key} className="flex items-center gap-1 border border-neutral-200 rounded-lg px-2 py-1 bg-white">
-          <span className="flex-1 min-w-0 truncate text-xs font-bold uppercase">{it.label}</span>
-          {it.kind === "page" ? <select aria-label={`Navigation row for ${it.label}`} className="text-xs rounded border px-1 py-1" value={splitNavigation(items, design).secondary.some(item => item.key === it.key) ? "secondary" : "primary"} onChange={(event) => {
-            const keys = splitNavigation(items, design).secondary.map(item => item.key).filter(key => key !== it.key);
-            onSecondaryChange(event.target.value === "secondary" ? [...keys, it.key] : keys);
-          }}><option value="primary">Main shopping bar</option><option value="secondary">Publisher navigation</option></select> : <span className="text-[10px] uppercase tracking-wider text-neutral-400">Category</span>}
-          <button className={iconBtn} onClick={() => onChange(moveNavItem(items, i, -1))} disabled={i === 0} aria-label={`Move ${it.label} earlier`}><ChevronUp size={14} /></button>
-          <button className={iconBtn} onClick={() => onChange(moveNavItem(items, i, 1))} disabled={i === items.length - 1} aria-label={`Move ${it.label} later`}><ChevronDown size={14} /></button>
-        </div>
-      ))}
+      <SortableList items={items} getId={it => it.key} onReorder={next => onChange(next.map(it => it.key))}>
+        {items.map((it, i) => (
+          <SortableRow key={it.key} id={it.key} className="studio-nav-row-wrap">
+            {({ handleProps }) => (
+              <div className="studio-nav-row">
+                <button type="button" {...handleProps} className="studio-grip" title="Drag to reorder" aria-label={`Reorder ${it.label}`}><GripVertical size={14} /></button>
+                <span className="flex-1 min-w-0 truncate text-xs font-bold uppercase">{it.label}</span>
+                {it.kind === "page" ? <select aria-label={`Navigation row for ${it.label}`} className="text-xs rounded border px-1 py-1" value={splitNavigation(items, design).secondary.some(item => item.key === it.key) ? "secondary" : "primary"} onChange={(event) => {
+                  const keys = splitNavigation(items, design).secondary.map(item => item.key).filter(key => key !== it.key);
+                  onSecondaryChange(event.target.value === "secondary" ? [...keys, it.key] : keys);
+                }}><option value="primary">Main shopping bar</option><option value="secondary">Publisher navigation</option></select> : <span className="text-[10px] uppercase tracking-wider text-neutral-400">Category</span>}
+                <button type="button" className={iconBtn} onClick={() => onChange(moveNavItem(items, i, -1))} disabled={i === 0} aria-label={`Move ${it.label} earlier`}><ChevronUp size={14} /></button>
+                <button type="button" className={iconBtn} onClick={() => onChange(moveNavItem(items, i, 1))} disabled={i === items.length - 1} aria-label={`Move ${it.label} later`}><ChevronDown size={14} /></button>
+              </div>
+            )}
+          </SortableRow>
+        ))}
+      </SortableList>
     </div>
   );
 }
@@ -340,28 +348,38 @@ function MenusPanel({ design, settings, pages, onChange, onRemove }: {
   const set = (next: MenuItem[]) => onChange({ ...menus, [which]: next });
   const remove = (next: MenuItem[], gone: MenuItem) => onRemove({ ...menus, [which]: next }, gone.label?.trim() || "the link");
   return (
-    <div className="p-4 space-y-3" data-studio-panel="menus:links">
-      <div className="flex gap-1" role="tablist">
+    <div className="studio-nav-card" data-studio-panel="menus:links">
+      <div className="studio-segmented" role="tablist" aria-label="Menu location">
         {(["header", "footer"] as const).map((w) => (
-          <button key={w} role="tab" aria-selected={which === w} onClick={() => setWhich(w)}
-            className={`px-3 h-8 text-xs font-bold rounded-lg ${which === w ? "bg-neutral-900 text-white" : "bg-neutral-100"}`}>
+          <button key={w} type="button" role="tab" aria-selected={which === w} aria-pressed={which === w} onClick={() => setWhich(w)}>
             {w === "header" ? "Header menu" : "Footer menu"}
           </button>
         ))}
       </div>
-      <p className="text-xs text-neutral-500">Leave empty to use the automatic menu built from your pages.</p>
+      <p className="text-xs text-neutral-500">Leave empty to use the automatic menu built from your pages. Drag or use arrows to reorder.</p>
       {which === "footer" && !items.length && <button className={btn} onClick={() => set(automaticFooterItems({ ...settings, design }, pages))}>Customize automatic footer links</button>}
-      {items.map((it, i) => (
-        <MenuRow key={it.id} item={it} pages={pages} footer={which === "footer"} depth={0}
-          onChange={(n) => set(items.map((x, j) => (j === i ? n : x)))}
-          onRemove={() => remove(items.filter((_, j) => j !== i), it)}
-          onRemoveChild={(next, gone) => remove(items.map((x, j) => (j === i ? { ...x, children: next } : x)), gone)}
-          onMove={(d) => {
-            const j = i + d;
-            if (j < 0 || j >= items.length) return;
-            const c = [...items]; [c[i], c[j]] = [c[j], c[i]]; set(c);
-          }} />
-      ))}
+      <SortableList items={items} getId={it => it.id} onReorder={set}>
+        {items.map((it, i) => (
+          <SortableRow key={it.id} id={it.id} className="studio-nav-row-wrap">
+            {({ handleProps }) => (
+              <div className="studio-nav-menu-item">
+                <button type="button" {...handleProps} className="studio-grip studio-nav-menu-grip" title="Drag to reorder" aria-label={`Reorder ${it.label || "link"}`}><GripVertical size={14} /></button>
+                <div className="flex-1 min-w-0">
+                  <MenuRow item={it} pages={pages} footer={which === "footer"} depth={0}
+                    onChange={(n) => set(items.map((x, j) => (j === i ? n : x)))}
+                    onRemove={() => remove(items.filter((_, j) => j !== i), it)}
+                    onRemoveChild={(next, gone) => remove(items.map((x, j) => (j === i ? { ...x, children: next } : x)), gone)}
+                    onMove={(d) => {
+                      const j = i + d;
+                      if (j < 0 || j >= items.length) return;
+                      const c = [...items]; [c[i], c[j]] = [c[j], c[i]]; set(c);
+                    }} />
+                </div>
+              </div>
+            )}
+          </SortableRow>
+        ))}
+      </SortableList>
       {/* An empty footer menu shows the automatic links: adding one keeps them and appends the new link. */}
       <button className={btn} onClick={() => set([...(which === "footer" && !items.length ? automaticFooterItems({ ...settings, design }, pages) : items), newMenuItem()])}><Plus size={14} /> Add link</button>
     </div>
@@ -504,6 +522,26 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [historyPreview, setHistoryPreview] = useState<ThemeVersion | null>(null);
   // Studio › Themes › Preview: a whole theme shown in the canvas without touching the draft.
   const [themePreview, setThemePreview] = useState<{ id: string; label: string; design: any } | null>(null);
+  const [compareLive, setCompareLive] = useState(false);
+  const [splitView, setSplitView] = useState(false);
+  const splitIframeRef = useRef<HTMLIFrameElement>(null);
+  const [undoMenuOpen, setUndoMenuOpen] = useState(false);
+  const undoMenuRef = useRef<HTMLDivElement>(null);
+  const [menusView, setMenusView] = useState<"all" | "links" | "order" | "categories">("all");
+  useEffect(() => {
+    if (focus.id === "menus:header-order") setMenusView("order");
+    else if (focus.id === "menus:categories") setMenusView("categories");
+    else if (focus.id === "menus:header" || focus.id === "menus:footer" || focus.id === "menus:links") setMenusView("links");
+  }, [focus]);
+  useEffect(() => {
+    if (!undoMenuOpen) return;
+    const close = (e: MouseEvent) => { if (!undoMenuRef.current?.contains(e.target as Node)) setUndoMenuOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setUndoMenuOpen(false); };
+    document.addEventListener("mousedown", close);
+    window.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); window.removeEventListener("keydown", esc); };
+  }, [undoMenuOpen]);
+  useEffect(() => { if (narrow && splitView) setSplitView(false); }, [narrow, splitView]);
   // Theme actions › Schedule publishing (3.5); a saved theme can be pre-selected from Themes.
   const [schedule, setSchedule] = useState<{ themeId: string | null } | null>(null);
   const [confirmAction, setConfirmAction] = useState<"publish" | "discard" | null>(null);
@@ -1084,16 +1122,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (inlineEditingRef.current) return;
     const current = designRef.current;
     const candidateOwner = blockCandidate && blockPicker ? findSectionOwner(current, blockPicker) : null;
-    const previewDesign = historyPreview?.design || themePreview?.design || ((candidate || draftCandidate) && adding !== null
+    const previewDesign = compareLive ? published : (historyPreview?.design || themePreview?.design || ((candidate || draftCandidate) && adding !== null
       ? withCandidate(current, showGlobal ? globalGroup : template.id, getSections(current, target), adding, candidate ? makeSection(candidate, getSectionMeta(candidate)?.defaults || {}) : draftCandidate!)
       : candidateOwner ? withBlockCandidate(current, blockPicker!, getBlocksKey(candidateOwner.section.type), blockCandidate)
       : brandChoice ? brandKitDesign(current, brandChoice, getSectionMeta)
-      : current);
+      : current));
     let state: ReturnType<typeof buildPreviewState>;
     try { state = buildPreviewState(settings, previewDesign, withDraftPage(pages, draftPage), books); }
     catch (err) { console.warn("[Studio] preview snapshot could not be built", err); return; }
     try {
       deliverPreviewState(iframeRef.current?.contentWindow, state, window.location.origin);
+      if (splitIframeRef.current?.contentWindow) {
+        deliverPreviewState(splitIframeRef.current.contentWindow, state, window.location.origin);
+      }
     } catch (err) { console.warn("[Studio] preview delivery failed", err); }
     // The View website tab shows the draft itself (never an Add-section try-out, a theme being previewed or a brand-kit
     // trial) plus whether it is saved, so its banner can say so. Built only once a tab has said hello.
@@ -1103,7 +1144,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         channelRef.current.postMessage({ ...tabState, studioStatus: draftStatusRef.current });
       } catch (err) { console.warn("[Studio] preview tab delivery failed", err); }
     }
-  }, [historyPreview, themePreview, settings, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [compareLive, published, historyPreview, themePreview, settings, pages, books, draftPage, candidate, draftCandidate, adding, blockCandidate, blockPicker, brandChoice, showGlobal, globalGroup, template.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const sendPreviewRef = useRef(sendPreviewState);
   sendPreviewRef.current = sendPreviewState;
   useEffect(() => {
@@ -2386,7 +2427,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               onRename={renameSection} actions={outlineActions} sharedBlocks={design.sharedBlocks || []} templateId={showGlobal ? "" : template.id}
               onSelect={(id, block) => { setSelectedId(id); setBlockId(block || null); setMobilePanel("settings"); highlight(id, true, block || null); }}
               onReorder={list => setList(() => list)} onPatch={(id, patch) => setList(list => patchSectionSettings(list, id, patch))}
-              onAdd={setAdding} onAddBlock={openBlockPicker} onDuplicate={dupSection} onDelete={delSection}
+              onAdd={setAdding} onQuickAdd={addSection} onAddBlock={openBlockPicker} onDuplicate={dupSection} onDelete={delSection}
               onToggle={id => setList(list => toggleSection(list, id))} />
             </StudioStructure>}
             <div hidden={leftTab !== "pages"}>
@@ -2440,15 +2481,28 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
             {leftTab === "menus" && (
               <>
-                <StudioCategories design={design} published={published} confirm={askConfirm} onChange={(c) => setStyle("categories", c)}
-                  onReorder={(c) => change(d => ({ ...d, categories: c, navOrder: categoryNavOrder(d.categories ?? [...CATEGORIES], c, pages, d.navOrder) }))}
-                  onBooksChanged={(all) => setBooks(all.filter(b => b.status === "published" || !b.status))} />
-                <NavOrderPanel design={design} pages={pages} onChange={(o) => setStyle("navOrder", o)} onSecondaryChange={(keys) => setStyle("secondaryNavKeys", keys)} />
-                <MenusPanel design={design} settings={settings} pages={pages} onChange={(m) => setStyle("menus", m)}
-                  onRemove={(m, label) => {
-                    change((d) => applyGlobalStyle(d, "menus", m, surfaceIds), { label: `Remove menu link “${label}”` });
-                    say("warn", `Removed “${label}” from the menu.`, undoAction());
-                  }} />
+                <div className="studio-nav-subtabs">
+                  <div className="studio-segmented" role="tablist" aria-label="Navigation sections">
+                    {([["all", "All"], ["links", "Menus"], ["order", "Header order"], ["categories", "Categories"]] as const).map(([id, label]) => (
+                      <button key={id} type="button" role="tab" aria-selected={menusView === id} aria-pressed={menusView === id} onClick={() => setMenusView(id)}>{label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div hidden={menusView !== "all" && menusView !== "categories"}>
+                  <StudioCategories design={design} published={published} confirm={askConfirm} onChange={(c) => setStyle("categories", c)}
+                    onReorder={(c) => change(d => ({ ...d, categories: c, navOrder: categoryNavOrder(d.categories ?? [...CATEGORIES], c, pages, d.navOrder) }))}
+                    onBooksChanged={(all) => setBooks(all.filter(b => b.status === "published" || !b.status))} />
+                </div>
+                <div hidden={menusView !== "all" && menusView !== "order"}>
+                  <NavOrderPanel design={design} pages={pages} onChange={(o) => setStyle("navOrder", o)} onSecondaryChange={(keys) => setStyle("secondaryNavKeys", keys)} />
+                </div>
+                <div hidden={menusView !== "all" && menusView !== "links"}>
+                  <MenusPanel design={design} settings={settings} pages={pages} onChange={(m) => setStyle("menus", m)}
+                    onRemove={(m, label) => {
+                      change((d) => applyGlobalStyle(d, "menus", m, surfaceIds), { label: `Remove menu link “${label}”` });
+                      say("warn", `Removed “${label}” from the menu.`, undoAction());
+                    }} />
+                </div>
               </>
             )}
             </div>
@@ -2470,6 +2524,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const deferredDesign = useDeferredValue(design);
   const sinceLive = useMemo(() => changesOpen ? summariseDiff(diffDesigns(normalizeForDiff(published), normalizeForDiff(deferredDesign), diffContext)) : null,
     [changesOpen, published, deferredDesign, normalizeForDiff, diffContext]);
+  const liveDiffCount = useMemo(() => {
+    if (!unpublished && !dirtyDraft) return 0;
+    return diffDesigns(normalizeForDiff(published), normalizeForDiff(deferredDesign), diffContext).length;
+  }, [unpublished, dirtyDraft, published, deferredDesign, normalizeForDiff, diffContext]);
+  useEffect(() => { if (!unpublished && !dirtyDraft) setCompareLive(false); }, [unpublished, dirtyDraft]);
   const setupItems = useMemo(() => setupChecklist({
     design, defaults, policies: settings?.policies, phoneChecked: phoneSeen, healthIssues, siteIssues: site.history.length && site.history[site.history.length - 1].failed === 0 ? site.history[site.history.length - 1].issues : null,
     published: settings?.design || publishedNow ? published : null,
@@ -2498,25 +2557,49 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       setup={{ items: setupItems, onGo: goSetup }} />
   );
   const canvasPanel = (
-        <main className="studio-canvas" data-mode={mode}>
+        <main className="studio-canvas" data-mode={mode} data-compare={compareLive ? "true" : undefined}>
           <div className="studio-canvas-status">
             {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={toggleFocus} aria-pressed={folded.left}
               aria-label={folded.left ? "Show the side panel" : "Hide the side panel"} title={folded.left ? "Show the side panel (\\)" : "Hide the side panel for a bigger preview (\\)"}>
-              {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label}{device === "desktop" ? "" : ` · ${REGION_DEVICE_LABELS[device]} ${canvasWidth}px`}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status" className={previewStatus === "ready" ? "rp-sr-only" : undefined}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+              {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label}{device === "desktop" && !splitView ? "" : splitView && !narrow ? " · Desktop + Phone" : ` · ${REGION_DEVICE_LABELS[device]} ${canvasWidth}px`}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status" className={previewStatus === "ready" ? "rp-sr-only" : undefined}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+            <button type="button" className="studio-compare-btn" data-studio-compare-live aria-pressed={compareLive}
+              disabled={!unpublished && !dirtyDraft}
+              title={unpublished || dirtyDraft ? "Peek at your live published shop without losing your draft" : "No unpublished changes to compare"}
+              onClick={() => setCompareLive(c => !c)}>
+              <Eye size={13} aria-hidden="true" /> {compareLive ? "Viewing live" : "Compare live"}
+            </button>
             {device === "desktop" && <label className="studio-zoom"><select className="studio-width-select" aria-label="Desktop preview screen width" title="Screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <ZoomControl zoom={zoom} fitPercent={Math.round(fitScale * 100)} onZoom={setZoom} />
             </div>
-          {mode === "browse" && (
+          {compareLive && (
+            <div className="studio-compare-banner" role="status" data-studio-compare-banner>
+              <span>Viewing the live shop — your draft edits are safe</span>
+              <button type="button" onClick={() => setCompareLive(false)}>Back to draft</button>
+            </div>
+          )}
+          {mode === "browse" && !compareLive && (
             <div className="studio-browse-banner" role="status" data-studio-browse-banner>
               <span>Browsing live links — switch to Edit to click &amp; select parts</span>
               <button type="button" onClick={() => setMode("edit")}>Switch to Edit</button>
             </div>
           )}
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
-          <StudioPreviewFrame deviceWidth={canvasWidth} zoom={zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
-            <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
-          </StudioPreviewFrame>}
+          <div className="studio-preview-row" data-split={splitView && !narrow ? "true" : undefined}>
+            <StudioPreviewFrame deviceWidth={canvasWidth} zoom={splitView && !narrow ? "fit" : zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
+              <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
+            </StudioPreviewFrame>
+            {splitView && !narrow && (
+              <div className="studio-split-pane">
+                <span className="studio-split-label">Phone · 390px</span>
+                <StudioPreviewFrame deviceWidth={390} zoom="fit">
+                  <iframe ref={splitIframeRef} key={`split:${previewUrl}:${previewRevision}`} src={previewUrl} title="Phone split preview"
+                    onLoad={() => { sendPreviewRef.current(); try { splitIframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode: "browse" }, window.location.origin); } catch { /* ignore */ } }}
+                    className="w-full h-full border-0" />
+                </StudioPreviewFrame>
+              </div>
+            )}
+          </div>}
           {workbenchPanel}
         </main>
   );
@@ -2793,6 +2876,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onClose={closeElement} />
   );
 
+  const breadcrumbNode = (
+    <StudioBreadcrumb
+      crumbs={placeCrumbs(place, placeLabels).map(c => ({ label: c.label, onSelect: crumbAction(c.level) }))}
+      onBack={goBackPlace} canBack={placeHist.back.length > 0}
+      backTitle={backTarget ? `Back to ${describePlace(backTarget, placeLabels)} (Alt+←)` : "Nothing to go back to yet. Back returns you to where you were before your last jump (Alt+←)"} />
+  );
+
   return (
     <StudioPickerProvider value={pickerData}>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
@@ -2806,17 +2896,53 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         <TemplatePicker options={pickerList} current={pickerCurrent} onPick={pickPage} />
         <div className="flex items-center gap-0.5" role="group" aria-label="Preview size">
           {([["desktop", Monitor, "Computer"], ["tablet", Tablet, "Tablet"], ["mobile", Smartphone, "Phone"]] as const).map(([d, Icon, name]) => (
-            <button key={d} className={`${iconBtn} ${device === d ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
-              onClick={() => setDevice(d)} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={device === d}><Icon size={15} /></button>
+            <button key={d} className={`${iconBtn} ${!splitView && device === d ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
+              onClick={() => { setSplitView(false); setDevice(d); }} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={!splitView && device === d}><Icon size={15} /></button>
           ))}
+          {!narrow && (
+            <button type="button" className={`${iconBtn} ${splitView ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
+              onClick={() => { setSplitView(s => !s); if (!splitView) setDevice("desktop"); }}
+              aria-label="Split preview (Desktop and Phone)" title="Compare Desktop and Phone side by side" aria-pressed={splitView}>
+              <Columns2 size={15} />
+            </button>
+          )}
         </div>
         <div className="studio-segmented studio-mode-group" role="group" aria-label="Preview mode" data-studio-mode={mode}>
           <button type="button" aria-pressed={mode === "edit"} title="Edit mode: click parts in the preview to edit them (E)" onClick={() => setMode("edit")}>Edit</button>
           <button type="button" aria-pressed={mode === "browse"} title="Browse mode: links and buttons work like on the live shop (E)" onClick={() => setMode("browse")}>Browse</button>
         </div>
 
-        <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.past.length} onClick={() => stepHistory("undo")} aria-label="Undo (Ctrl+Z)" title={hist.past.length ? `Undo: ${undoLabel(hist)} (Ctrl+Z)` : "Nothing to undo"}><Undo2 size={15} /></button>
-        <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.future.length} onClick={() => stepHistory("redo")} aria-label="Redo (Ctrl+Shift+Z)" title={hist.future.length ? `Redo: ${redoLabel(hist)} (Ctrl+Shift+Z or Ctrl+Y)` : "Nothing to redo"}><Redo2 size={15} /></button>
+        <div className="studio-undo-history" ref={undoMenuRef}>
+          <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.past.length} onClick={() => stepHistory("undo")} aria-label="Undo (Ctrl+Z)" title={hist.past.length ? `Undo: ${undoLabel(hist)} (Ctrl+Z)` : "Nothing to undo"}><Undo2 size={15} /></button>
+          <button className={iconBtn} disabled={Boolean(inlineEditing) || !hist.future.length} onClick={() => stepHistory("redo")} aria-label="Redo (Ctrl+Shift+Z)" title={hist.future.length ? `Redo: ${redoLabel(hist)} (Ctrl+Shift+Z or Ctrl+Y)` : "Nothing to redo"}><Redo2 size={15} /></button>
+          <button type="button" className="studio-undo-chevron" data-studio-undo-menu aria-label="Recent edits" aria-haspopup="menu" aria-expanded={undoMenuOpen}
+            disabled={hist.past.length === 0 && hist.future.length === 0} title="Jump to a recent edit" onClick={() => setUndoMenuOpen(o => !o)}>
+            <ChevronDown size={13} aria-hidden="true" />
+          </button>
+          {undoMenuOpen && (
+            <div className="studio-undo-popover" role="menu" aria-label="Recent edits">
+              <div className="studio-undo-list">
+                {changeRows.slice(-12).reverse().map((row, idx) => {
+                  const realIndex = changeRows.length - 1 - idx;
+                  const steps = realIndex - hist.past.length;
+                  return (
+                    <button key={`${realIndex}-${row.label}`} type="button" role="menuitem" className="studio-undo-item"
+                      data-state={row.state} disabled={Boolean(inlineEditing) || row.state === "current"}
+                      onClick={() => { jumpHistory(steps); setUndoMenuOpen(false); }}>
+                      <span>{row.label}</span>
+                      {row.state === "current" && <small>Now</small>}
+                    </button>
+                  );
+                })}
+              </div>
+              {!narrow && (
+                <button type="button" className="studio-undo-footer" onClick={() => { setUndoMenuOpen(false); openWorkbench("changes"); }}>
+                  Open full Change log
+                </button>
+              )}
+            </div>
+          )}
+        </div>
         <div className="flex-1" />
         {/* Two short lines keep the bar on one row; the text still reads "Not saved yet · shop unchanged". */}
         <span className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100" role="status" data-studio-status={dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
@@ -2837,14 +2963,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <Eye size={14} aria-hidden="true" /> <span className="studio-topbar-label">View website</span></button>
         <button className={btn} disabled={Boolean(inlineEditing) || !dirtyDraft || busy !== null} onClick={saveDraft}
           title={inlineEditing ? "Finish the text edit first" : !dirtyDraft ? "Nothing new to save" : "Save your changes without putting them on the shop"}>{busy === "draft" ? "Saving…" : "Save draft"}</button>
-        <button className={btnPrimary} disabled={Boolean(inlineEditing) || (!unpublished && !dirtyDraft) || busy !== null} onClick={() => setConfirmAction("publish")}
-          title={inlineEditing ? "Finish the text edit first" : !unpublished && !dirtyDraft ? "No changes to publish yet: the shop already shows this design" : "Review and put your changes on the live shop"}>{busy === "publish" ? "Publishing…" : "Publish"}</button>
+        <button className={btnPrimary} aria-label={busy === "publish" ? "Publishing…" : "Publish"} disabled={Boolean(inlineEditing) || (!unpublished && !dirtyDraft) || busy !== null} onClick={() => setConfirmAction("publish")}
+          title={inlineEditing ? "Finish the text edit first" : !unpublished && !dirtyDraft ? "No changes to publish yet: the shop already shows this design" : "Review and put your changes on the live shop"}>
+          {busy === "publish" ? "Publishing…" : <>Publish{liveDiffCount > 0 && <span className="studio-publish-count" aria-hidden="true" data-studio-publish-count>{liveDiffCount}</span>}</>}
+        </button>
       </header>
 
-      <StudioBreadcrumb
-        crumbs={placeCrumbs(place, placeLabels).map(c => ({ label: c.label, onSelect: crumbAction(c.level) }))}
-        onBack={goBackPlace} canBack={placeHist.back.length > 0}
-        backTitle={backTarget ? `Back to ${describePlace(backTarget, placeLabels)} (Alt+←)` : "Nothing to go back to yet. Back returns you to where you were before your last jump (Alt+←)"} />
+      {narrow && breadcrumbNode}
       <div className="studio-mobile-tabs" role="tablist" aria-label="Studio workspace">{[["outline", "Sections"], ["preview", "Preview"], ["settings", "Edit"]].map(([panel, name]) => <button key={panel} role="tab" aria-selected={mobilePanel === panel} onClick={() => setMobilePanel(panel)}>{name}</button>)}</div>
       {inlineEditing && <div className="studio-inline-status" role="status">Editing {inlineEditing} in the preview. Finish the text edit or release the spacing handle to keep it; Escape cancels.</div>}
       {recovery && <div className="studio-recovery" role="status"><span>Local edits from {new Date(recovery.savedAt).toLocaleString()}.{recovery.conflict ? " The server draft has changed; recovering will load your local version as unsaved edits." : " Recover your unsaved work?"}</span><SecondaryButton onClick={recover}>Recover local changes</SecondaryButton><SecondaryButton onClick={() => { void askConfirm({ title: "Discard local edits?", message: "The unsaved edits kept on this device will be deleted. This can't be undone.", confirmLabel: "Discard local edits" }).then(ok => { if (ok) dismissRecovery(); }); }}>Discard local recovery</SecondaryButton></div>}
@@ -2902,6 +3027,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             <Panel id="studio-left" panelRef={leftPanelRef} collapsible collapsedSize="0%" defaultSize="27%" minSize="20%" maxSize="45%" style={PANEL_STYLE}
               onResize={size => setFolded(f => f.left === (size.asPercentage === 0) ? f : { ...f, left: size.asPercentage === 0 })}>
               <div className="studio-left-stack" data-studio-left={leftEditing ? "edit" : "structure"}>
+                {breadcrumbNode}
                 <div className="studio-left-structure" hidden={leftEditing}>{sidebarPanel}</div>
                 {leftEditing && (selected ? inspectorPanel : elementPanel || settingsInspector)}
               </div>
