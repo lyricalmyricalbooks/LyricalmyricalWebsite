@@ -3,6 +3,9 @@ import { splitFieldLabel } from "./studio/fieldLabel";
 import { MediaLibraryButton, uploadIntoField, useMediaPicker } from "./studio/mediaPicker";
 import { SortableList, SortableRow } from "./dndSortable";
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   ChevronDown,
   Plus,
   GripVertical,
@@ -2151,34 +2154,88 @@ export function SectionFieldEditor({
       const current = unset ? field.min : value;
       return (
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center justify-between mb-1">
             {labelEl}
-            <span className="text-[10px] font-bold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-lg mb-1.5">
-              {unset ? "Default" : <>{current}{field.suffix || ""}</>}
-            </span>
+            {unset && <span className="studio-range-default">Default</span>}
           </div>
-          <input aria-label={field.label}
-            type="range"
-            min={field.min}
-            max={field.max}
-            step={field.step ?? 1}
-            value={current}
-            onChange={(e) => onChange(Number(e.target.value))}
-            className={`w-full accent-blue-600 h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer${unset ? " opacity-50" : ""}`}
-          />
+          <div className="studio-range-row">
+            <input
+              aria-label={field.label}
+              type="range"
+              min={field.min}
+              max={field.max}
+              step={field.step ?? 1}
+              value={current}
+              onChange={(e) => onChange(Number(e.target.value))}
+              className={`studio-range-slider${unset ? " opacity-50" : ""}`}
+            />
+            <div className="studio-range-num-wrap">
+              <input
+                aria-label={`${field.label} value`}
+                type="number"
+                min={field.min}
+                max={field.max}
+                step={field.step ?? 1}
+                value={unset ? "" : current}
+                placeholder="Auto"
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === "") { onChange(undefined); return; }
+                  const n = Number(raw);
+                  if (Number.isFinite(n)) onChange(Math.max(field.min, Math.min(field.max, n)));
+                }}
+              />
+              {field.suffix && <span className="studio-range-unit">{field.suffix}</span>}
+              {!unset && <span className="rp-sr-only">{`${current}${field.suffix || ""}`}</span>}
+            </div>
+          </div>
         </div>
       );
     }
-    case "select":
+    case "select": {
+      const val = selectValue(field.options, value);
+      const needsDef = needsDefaultOption(field.options, value);
+      const canSegment =
+        field.options.length >= 2 &&
+        field.options.length <= 4 &&
+        field.options.every((o) => o.value !== "" && o.label.length <= 22);
+      const alignIcons: Record<string, any> = {
+        left: AlignLeft,
+        center: AlignCenter,
+        right: AlignRight,
+      };
+      const isAlign = canSegment && field.options.every((o) => o.value in alignIcons);
       return (
         <div>
           {labelEl}
-          <select aria-label={field.label}
-            value={selectValue(field.options, value)}
+          {canSegment && (
+            <div className="studio-polaris-seg" role="radiogroup" aria-label={field.label}>
+              {field.options.map((o) => {
+                const Icon = isAlign ? alignIcons[o.value] : null;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={val === o.value}
+                    onClick={() => onChange(o.value)}
+                  >
+                    {Icon && <Icon size={13} aria-hidden="true" />}
+                    <span>{o.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <select
+            aria-label={canSegment ? undefined : field.label}
+            aria-hidden={canSegment || undefined}
+            tabIndex={canSegment ? -1 : undefined}
+            value={val}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+            className={canSegment ? "rp-sr-only" : "studio-select-input"}
           >
-            {needsDefaultOption(field.options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
+            {needsDef && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
             {field.options.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -2187,20 +2244,24 @@ export function SectionFieldEditor({
           </select>
         </div>
       );
+    }
     case "toggle": {
       const on = Boolean(value ?? (field as any).defaultValue);
       return (
-        <div className="flex items-center justify-between bg-white border border-neutral-200 rounded-xl px-3 py-2">
-          <span className="text-[11px] font-bold text-neutral-700">{labelTitle}{labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}</span>
+        <div className="studio-toggle-row">
+          <span className="studio-toggle-label">
+            {labelTitle}
+            {labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
+          </span>
           <button
             type="button"
-            role="switch" aria-checked={on} aria-label={field.label}
+            role="switch"
+            aria-checked={on}
+            aria-label={field.label}
             onClick={() => onChange(!on)}
-            className={`w-10 h-5 rounded-full relative transition-all ${on ? "bg-blue-600" : "bg-neutral-200"}`}
+            className="studio-switch"
           >
-            <span
-              className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${on ? "left-6" : "left-1"}`}
-            />
+            <span className="studio-switch-thumb" />
           </button>
         </div>
       );
