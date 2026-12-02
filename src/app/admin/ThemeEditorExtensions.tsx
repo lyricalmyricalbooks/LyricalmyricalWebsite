@@ -171,7 +171,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     label: "Photomontage",
     description: "Full-bleed cinematic photomontage banner (crossfade, filmstrip, or split frames) with B&W filter, film grain, and seamless fade into the page.",
     category: "Media",
-    bestIn: { template: "heroPage", note: "Best at the top of your Home page (pair with Theme settings → Header & announcement bar → Transparent header over hero)" },
+    bestIn: { template: "storefront", note: "Great at the top of your Shop page (above your books) or Home page — pair with Theme settings → Header & announcement bar → Transparent header over hero" },
     blockType: "photo",
     blockLabel: "Photo",
     blockDefaults: { imageUrl: "", alt: "", caption: "", linkUrl: "", focalPoint: "center" },

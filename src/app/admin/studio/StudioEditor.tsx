@@ -2606,6 +2606,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     ? "Off: the shop opens on the catalog. These sections are kept."
                     : "On: the shop opens on these sections."}
                 </p>
+                {design.showHero === false && (
+                  <button type="button" className="mt-2 text-xs font-semibold underline text-amber-800 hover:text-amber-950" onClick={() => { setShowGlobal(false); setTemplateId("storefront"); setSelectedId(null); setBlockId(null); }}>
+                    Open Shop page
+                  </button>
+                )}
               </div>
             )}
             {structureTab && adding === null && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some((s) => s.type === "PageContentSection") && (
@@ -2895,6 +2900,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </main>
   );
   const inspectorPanel = selected && (
+          <>
+          {!showGlobal && template.id === "heroPage" && design.showHero === false && (
+            <div className="m-3 mb-0 p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-950 text-xs space-y-2" role="status">
+              <p className="font-semibold">Your site opens straight on the Shop page, so Home sections aren&apos;t shown.</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={btn} onClick={() => { setShowGlobal(false); setTemplateId("storefront"); setSelectedId(null); setBlockId(null); }}>Open Shop page</button>
+                <button type="button" className={btn} onClick={() => setStyle("showHero", undefined)}>Turn on Home page</button>
+              </div>
+            </div>
+          )}
           <StudioInspector section={selected} blockId={blockId} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
@@ -2905,6 +2920,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
             arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }}
             backLabel={narrow ? undefined : showGlobal ? groupLabel(globalGroup) : template.label} />
+          </>
   );
 
   // Nothing selected: the inspector shows Whole site (Theme settings) or, from the rail, Text & labels.
