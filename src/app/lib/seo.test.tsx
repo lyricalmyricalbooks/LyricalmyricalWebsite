@@ -3,7 +3,7 @@ import { act } from 'react';
 import { BrowserRouter, MemoryRouter, useNavigate } from 'react-router';
 import { createRoot } from 'react-dom/client';
 import { expect, it } from 'vitest';
-import { setSiteIdentity, useSEO } from './seo';
+import { setSiteIdentity, useSEO, formatPageTitle } from './seo';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 it('sets exact custom titles, canonical URLs, clears stale social images, and restores indexability', () => {
   const root = createRoot(document.createElement('div'));
@@ -114,5 +114,20 @@ it('gives a missing page no canonical or og:url, and the next real page gets the
   expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://example.com/books/two');
   expect(document.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe('https://example.com/books/two');
   expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow, max-image-preview:large');
+  act(() => root.unmount());
+});
+
+it('never shows the shop name twice when a page title already ends (or starts) with it', () => {
+  const root = createRoot(document.createElement('div'));
+  function Page(props: any) { useSEO(props); return null; }
+  setSiteIdentity({ copy: { siteName: 'Lyricalmyrical Books', siteTitleFormat: '{title} — {name}' } });
+  act(() => root.render(<MemoryRouter><Page title="Art Book Fairs — Lyricalmyrical Books " /></MemoryRouter>));
+  expect(document.title).toBe('Art Book Fairs — Lyricalmyrical Books');
+  expect(document.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe('Art Book Fairs — Lyricalmyrical Books');
+  act(() => root.render(<MemoryRouter><Page title="Art Book Fairs" /></MemoryRouter>));
+  expect(document.title).toBe('Art Book Fairs — Lyricalmyrical Books');
+  setSiteIdentity({ copy: { siteName: 'Press', siteTitleFormat: 'Press | {title}' } });
+  expect(formatPageTitle({ copy: { siteTitleFormat: 'Press | {title}' } }, 'Press | About')).toBe('Press | About');
+  expect(formatPageTitle({ copy: { siteTitleFormat: 'Press | {title}' } }, 'About')).toBe('Press | About');
   act(() => root.unmount());
 });

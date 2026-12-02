@@ -17,6 +17,7 @@ import { useCart, catalogUnitPrice, lineQuantityCap, backorderable } from "../..
 import { useCurrency } from "../../CurrencyContext";
 import { useSiteData } from "./useSiteData";
 import { StoreHeader } from "./StoreHeader";
+import { StoreChrome } from "./StoreChrome";
 import { contentMaxWidth, contentSideMargin, contentWidthMode, isFullWidth } from "./headerNav";
 import { StoreFooter } from "./StoreFooter";
 import { TemplateSections, GlobalSections } from "../../components/sectionRender";
@@ -935,8 +936,11 @@ export default function BookDetail() {
 
   // ── not found ──────────────────────────────────────────────────────────────
   if (!book) {
+    // Shop header and footer like every other missing page (Style › Header & announcement bar ›
+    // "Show the shop header & footer on … missing pages"); the message keeps the Product page words.
     return (
-      <div
+      <StoreChrome surface="page404">
+      <main
         data-fm-store data-studio-target="style:productPage|copy:Product page" data-studio-label="Product page"
         className="min-h-screen flex flex-col items-center justify-center gap-6"
         style={{
@@ -959,7 +963,8 @@ export default function BookDetail() {
         >
           {getCopy(settings?.design, "bookReturn")}
         </Link>
-      </div>
+      </main>
+      </StoreChrome>
     );
   }
 
