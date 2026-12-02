@@ -1,4 +1,5 @@
 import { createContext, useContext, useId } from "react";
+import { RotateCcw } from "lucide-react";
 import { getCopyTemplate, shopCopyFallback, type CopyField } from "../../features/site/storeCopy";
 import { StudioAiRewrite } from "./StudioAiRewrite";
 
@@ -33,13 +34,29 @@ export function StudioCopyField({ field, design, settings, onChange, aiWhere }: 
   const customized = typeof override === "string";
   const Tag = field.multiline ? "textarea" : "input";
   const shown = customized ? override : shopCopyFallback(settings, field.key) ?? getCopyTemplate(design, field.key);
+  const tokens = copyPlaceholders(field);
   return <div data-copy-key={field.key} className="studio-copy-field">
-    <label htmlFor={id}>{field.label}</label>
+    <div className="studio-copy-head">
+      <label htmlFor={id}>{field.label}</label>
+      {customized && (
+        <button
+          type="button"
+          className="studio-reset-inline"
+          onClick={() => onChange(undefined)}
+          aria-label={`Reset to default: ${field.label}`}
+          title="Changed from default — click to reset"
+        >
+          <span className="studio-override-dot" aria-hidden="true" />
+          <RotateCcw size={12} aria-hidden="true" />
+        </button>
+      )}
+    </div>
     <Tag id={id} value={shown} rows={field.multiline ? 3 : undefined}
-      aria-describedby={`${id}-status`} onChange={e => onChange(e.target.value)} />
-    <div className="studio-field-status">
-      <small id={`${id}-status`}>{customized ? override === "" ? "Changed from default: left blank on purpose" : "Changed from default" : "Using default"}</small>
-      {customized && <button type="button" className="studio-reset" onClick={() => onChange(undefined)} aria-label={`Reset to default: ${field.label}`}>Reset to default</button>}
+      onChange={e => onChange(e.target.value)} />
+    {customized && override === "" && (
+      <small className="studio-copy-blank-note">This label is left blank on purpose.</small>
+    )}
+    <div className="studio-copy-ai-wrap" data-multiline={field.multiline ? "true" : undefined}>
       <StudioAiRewrite kind={field.multiline ? "textarea" : "text"} label={field.label} where={aiWhere ? `Text & labels › ${aiWhere}` : "Text & labels"} value={shown} onChange={onChange} />
     </div>
     {field.hint && <p className="studio-hint">{field.hint}</p>}
@@ -47,8 +64,19 @@ export function StudioCopyField({ field, design, settings, onChange, aiWhere }: 
       Theme settings › Product page › Add-to-bag text is set and wins. Clear it there to use these words.
       {openTarget && <> <button type="button" className="studio-reset" onClick={() => openTarget("style:productPage", "Book page · photos & layout")}>Open Add-to-bag text</button></>}
     </p>}
-    {copyPlaceholders(field).length > 0 && <p className="studio-hint" data-copy-tokens>
-      Words in {"{ }"} are filled in by the shop; keep them as they are: {copyPlaceholders(field).join(", ")}
-    </p>}
+    {tokens.length > 0 && <div className="studio-copy-tokens" data-copy-tokens>
+      <span>Fill-in tokens:</span>
+      {tokens.map((tok) => (
+        <button
+          key={tok}
+          type="button"
+          className="studio-token-chip"
+          title={`Insert ${tok}`}
+          onClick={() => onChange(shown.includes(tok) ? shown : `${shown}${shown ? " " : ""}${tok}`)}
+        >
+          {tok}
+        </button>
+      ))}
+    </div>}
   </div>;
 }
