@@ -433,4 +433,61 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(buttons("Section tools")[0]);
     expect(document.body.textContent).toContain("Auto-fit page for phones");
   });
+
+  it("empty page shows the starter card and 1-click starter chip adds a section", async () => {
+    await mount();
+    const starter = document.body.querySelector("[data-studio-empty-starter]");
+    expect(starter?.textContent).toContain("Build this page with sections");
+    await click(buttons(/Newsletter/)[0]);
+    expect(host.textContent).toMatch(/Home · 1 section/);
+    expect(document.body.querySelector("[data-studio-empty-starter]")).toBeNull();
+  });
+
+  it("Compare live toggles the live-shop banner and Publish shows a change-count badge", async () => {
+    await mount();
+    const compareBtn = document.body.querySelector("[data-studio-compare-live]") as HTMLButtonElement;
+    expect(compareBtn.disabled).toBe(true);
+    await click(buttons("Add section")[0]);
+    await click(buttons(/^Newsletter/)[0]);
+    await act(async () => { await new Promise(r => setTimeout(r, 20)); });
+    expect(compareBtn.disabled).toBe(false);
+    expect(document.body.querySelector("[data-studio-publish-count]")?.textContent).toBe("1");
+    await click(compareBtn);
+    expect(document.body.querySelector("[data-studio-compare-banner]")?.textContent).toContain("Viewing the live shop");
+    await click(buttons("Back to draft")[0]);
+    expect(document.body.querySelector("[data-studio-compare-banner]")).toBeNull();
+  });
+
+  it("Split preview toggles side-by-side Desktop and Phone iframes", async () => {
+    await mount();
+    expect(document.body.querySelector("iframe[title='Phone split preview']")).toBeNull();
+    await click(buttons("Split preview (Desktop and Phone)")[0]);
+    expect(document.body.querySelector("iframe[title='Phone split preview']")).not.toBeNull();
+    await click(buttons("Computer preview")[0]);
+    expect(document.body.querySelector("iframe[title='Phone split preview']")).toBeNull();
+  });
+
+  it("Recent edits undo popover lists history and jumps back on click", async () => {
+    await mount();
+    await click(buttons("Add section")[0]);
+    await click(buttons(/^Newsletter/)[0]);
+    expect(host.textContent).toMatch(/Home · 1 section/);
+    await click(buttons("Recent edits")[0]);
+    const menu = document.body.querySelector(".studio-undo-popover");
+    expect(menu?.textContent).toContain("Where you started");
+    await click(buttons("Where you started")[0]);
+    expect(host.textContent).toMatch(/Home · 0 sections/);
+  });
+
+  it("Navigation sub-tabs switch cleanly between All, Menus, Header order, and Categories", async () => {
+    await mount();
+    await click(buttons("Navigation")[0]);
+    const tabs = document.querySelector("[aria-label='Navigation sections']")!;
+    expect(tabs).not.toBeNull();
+    await click(buttons("Header order")[0]);
+    expect(document.querySelector("[data-studio-panel='menus:header-order']")?.parentElement?.hidden).toBe(false);
+    expect(document.querySelector("[data-studio-panel='menus:links']")?.parentElement?.hidden).toBe(true);
+    await click(buttons("All")[0]);
+    expect(document.querySelector("[data-studio-panel='menus:links']")?.parentElement?.hidden).toBe(false);
+  });
 });
