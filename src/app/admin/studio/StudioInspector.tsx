@@ -41,6 +41,7 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
   useEffect(() => { lastSeen.type = section.type; lastSeen.tab = sectionTab; }, [section.type, sectionTab]);
   const [askText, promptNode] = usePrompt();
   const [search, setSearch] = useState("");
+  const [changedOnly, setChangedOnly] = useState(false);
   // Docked in its own resizable panel on tablets and desktops; a full-screen sheet on phones.
   const [overlay, setOverlay] = useState(() => !!window.matchMedia?.("(max-width: 767px)").matches);
   const ref = useRef<HTMLDivElement>(null);
@@ -137,7 +138,17 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
       {SECTION_TABS.map(t => <button role="tab" aria-selected={tab === t.id} key={t.id} onClick={() => { setTab(t.id); setSearch(""); }}>{t.label}</button>)}
     </div>}
     <div className="studio-inspector-body">
-      {(tab === "content" || tab === "style") && <input className="studio-search" aria-label={`Search ${tab} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
+      {(tab === "content" || tab === "style" || tab === "layout" || tab === "visibility") && (
+        <div className="studio-inspector-filter-bar">
+          <input className="studio-search" aria-label={`Search ${tab} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />
+          {tab !== "content" && (
+            <button type="button" className="studio-changed-only-btn" data-studio-changed-only aria-pressed={changedOnly}
+              title="Show only settings changed from default" onClick={() => setChangedOnly(v => !v)}>
+              Changed only
+            </button>
+          )}
+        </div>
+      )}
       {tab === "content" && <>
         {(onAddBlock || onCopyBlock || onPasteBlock) && meta?.blockType && !search && <div className="studio-control-card" data-studio-panel="block-clipboard">
           <strong>{block ? "This block" : meta?.blockLabel ? `${meta.blockLabel}s` : "Blocks"}</strong>
@@ -215,14 +226,14 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
         <p className="studio-hint">Set it in the Motion group below. Shoppers whose device asks for less motion never see it.</p>
         <button className="studio-link-button" onClick={onReplayMotion}>Play this section's motion</button>
       </div>}
-      {tab === "style" && <StudioSectionStyle fields={styleFields} tab="style" settings={section.settings} search={search} onPatch={onPatch} />}
+      {tab === "style" && <StudioSectionStyle fields={styleFields} tab="style" settings={section.settings} search={search} changedOnly={changedOnly} onPatch={onPatch} />}
       {tab === "visibility" && <>
         <div className="studio-control-card">
           <strong>On the storefront</strong>
           <p className="studio-hint">{section.visible === false ? "Hidden everywhere. Shoppers don't see this section." : "Shown. Use the switches below to hide it on some screen sizes or outside a date window."}</p>
           <button className="studio-link-button" onClick={onToggle}>{section.visible === false ? "Show this section" : "Hide this section everywhere"}</button>
         </div>
-        <StudioSectionStyle fields={styleFields} tab="visibility" settings={section.settings} search="" onPatch={onPatch} />
+        <StudioSectionStyle fields={styleFields} tab="visibility" settings={section.settings} search={search} changedOnly={changedOnly} onPatch={onPatch} />
       </>}
       {tab === "layout" && <>
         <div className="studio-control-card" data-studio-panel="phone-layout">
@@ -233,7 +244,7 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
           <button className="studio-link-button" onClick={resetPhone}>Reset phone layout</button>
         </div>
         <StudioSpacingControls section={section} device={device} onPatch={onPatch} />
-        <StudioSectionStyle fields={styleFields} tab="layout" settings={section.settings} search="" onPatch={onPatch} />
+        <StudioSectionStyle fields={styleFields} tab="layout" settings={section.settings} search={search} changedOnly={changedOnly} onPatch={onPatch} />
       </>}
     </div>
   </aside>;

@@ -11,6 +11,8 @@ export type StudioUiState = {
   desktopWidth?: number; productSlug?: string; collectionSlug?: string;
   /** The Workbench under the preview: open or collapsed, which tab, and whether the phone preview was ever opened (Setup). */
   workbenchOpen?: boolean; workbenchTab?: "health" | "changes" | "setup"; phoneSeen?: boolean;
+  /** Favorite Theme settings keys ("groupId:fieldKey") pinned by the owner. */
+  pinnedSettings?: string[];
 };
 
 const TABS = new Set(["sections", "style", "text", "menus", "pages", "media", "themes"]);
@@ -34,6 +36,9 @@ export function parseUiState(raw: string | null): StudioUiState {
       workbenchOpen: typeof v.workbenchOpen === "boolean" ? v.workbenchOpen : undefined,
       workbenchTab: ["health", "changes", "setup"].includes(v.workbenchTab) ? v.workbenchTab : undefined,
       phoneSeen: v.phoneSeen === true ? true : undefined,
+      pinnedSettings: Array.isArray(v.pinnedSettings)
+        ? v.pinnedSettings.filter((x: any) => typeof x === "string" && x.includes(":") && x.length < 100).slice(0, 12)
+        : undefined,
     };
   } catch { return {}; }
 }

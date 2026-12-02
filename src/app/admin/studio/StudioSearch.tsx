@@ -15,18 +15,54 @@ const writeRecent = (list: string[]) => { try { localStorage.setItem(RECENT_KEY,
  * section and action. Before typing it offers commands for the current selection, recent results
  * and shortcuts; ">" lists commands only.
  */
-export function StudioSearch({ open, onClose, index, context = [], onPick }: {
+export type FindFilter = "all" | "style" | "text" | "page" | "action";
+
+const FIND_FILTERS: { id: FindFilter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "style", label: "Look" },
+  { id: "text", label: "Words" },
+  { id: "page", label: "On page" },
+  { id: "action", label: "Actions" },
+];
+
+function matchesFindFilter(entry: SearchEntry, filter: FindFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "style") return entry.kind === "style";
+  if (filter === "text") return entry.kind === "text";
+  if (filter === "page") return entry.kind === "element" || entry.kind === "section" || entry.kind === "page" || entry.kind === "book";
+  if (filter === "action") return entry.kind === "action" || entry.kind === "area" || entry.kind === "menu";
+  return true;
+}
+
+export function StudioSearch({ open, onClose, index, context = [], onPick, initialQuery = "", previewValue, quickTasks }: {
   open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; onPick: (entry: SearchEntry, query: string) => void;
+  initialQuery?: string;
+  previewValue?: (entry: SearchEntry) => { text?: string; color?: string } | null;
+  quickTasks?: { id: string; label: string; onClick: () => void }[];
 }) {
   const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<FindFilter>("all");
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<string[]>(readRecent);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const groups = useMemo(() => paletteGroups(index, q, { context, recent }), [index, q, context, recent]);
+  const filteredIndex = useMemo(() => filter === "all" ? index : index.filter(e => matchesFindFilter(e, filter)), [index, filter]);
+  const groups = useMemo(() => {
+    const raw = paletteGroups(filteredIndex, q, { context: filter === "all" ? context : [], recent });
+    if (filter === "all") return raw;
+    return raw.map(g => ({ ...g, entries: g.entries.filter(e => matchesFindFilter(e, filter)) })).filter(g => g.entries.length > 0);
+  }, [filteredIndex, q, context, recent, filter]);
   const results = useMemo(() => groups.flatMap(g => g.entries), [groups]);
-  useEffect(() => { if (open) { setQ(""); setActive(0); setRecent(readRecent()); setTimeout(() => inputRef.current?.focus(), 30); } }, [open]);
-  useEffect(() => { setActive(0); }, [q]);
+  useEffect(() => {
+    if (open) {
+      setQ(initialQuery);
+      setFilter("all");
+      setActive(0);
+      setRecent(readRecent());
+      setTimeout(() => inputRef.current?.focus(), 30);
+    }
+  }, [open, initialQuery]);
+  useEffect(() => { setActive(0); }, [q, filter]);
   // The first keystroke shouldn't wait for the index to be read: do that once the box has appeared.
   useEffect(() => {
     if (!open || !index.length) return;
@@ -59,17 +95,37 @@ export function StudioSearch({ open, onClose, index, context = [], onPick }: {
             aria-label="Find a setting, text, page, section or action" autoComplete="off" spellCheck={false}
             placeholder="Search settings, words, pages, books, sections…  (> for commands)" value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKeyDown} />
         </div>
+        <div className="studio-find-filters" data-studio-find-filters role="tablist" aria-label="Filter search results">
+          {FIND_FILTERS.map(f => (
+            <button key={f.id} type="button" role="tab" aria-selected={filter === f.id}
+              className="studio-find-filter-btn" onClick={() => setFilter(f.id)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {!q.trim() && filter === "all" && quickTasks && quickTasks.length > 0 && (
+          <div className="studio-find-quick" aria-label="Quick jumps">
+            {quickTasks.slice(0, 6).map(t => (
+              <button key={t.id} type="button" className="studio-find-chip" onClick={() => { onClose(); t.onClick(); }}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
         <ul id={listId} role="listbox" aria-label="Results" className="studio-find-list">
           {groups.map(g => (
             <Fragment key={g.title}>
               {(groups.length > 1 || !q || g.note) && <li role="presentation" className="studio-find-group">{g.note || g.title}</li>}
               {g.entries.map(r => {
                 const i = ++n;
+                const pv = previewValue?.(r);
                 return (
                   <li key={`${g.title}:${r.id}`} id={`${listId}-${i}`} role="option" aria-selected={i === active} className="studio-find-row"
                     data-active={i === active || undefined} onMouseEnter={() => setActive(i)} onClick={() => pick(r)}>
                     <span className="studio-find-kind" data-kind={r.kind}>{KIND_LABEL[r.kind]}</span>
                     <span className="studio-find-main"><strong>{r.title}</strong><small>{r.trail || r.where}</small></span>
+                    {pv?.color && <span className="studio-find-swatch" style={{ background: pv.color }} title={pv.color} aria-hidden="true" />}
+                    {pv?.text && <span className="studio-find-val">{pv.text}</span>}
                     {r.keys && <kbd className="studio-find-keys">{r.keys}</kbd>}
                   </li>
                 );

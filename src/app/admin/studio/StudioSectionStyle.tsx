@@ -1,7 +1,10 @@
-import { Fragment } from "react";
+import { useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { SectionFieldEditor } from "../ThemeEditorExtensions";
 import { uploadStudioImage } from "./mediaUpload";
 import { sectionStyleValue, type SectionStyleField, type SectionTab } from "./sectionStyleSchema";
+
+const ADVANCED_GROUPS = new Set(["Boxes & lines", "Effects", "Motion", "Custom code (advanced)"]);
 
 const POSITION_MATRIX: { value: string; label: string }[] = [
   { value: "top left", label: "Top left" },
@@ -88,32 +91,51 @@ function VisualStyleHelper({
   );
 }
 
-/** One tab of a section's look and layout settings, grouped under small headings. */
-export function StudioSectionStyle({ fields, tab, settings, search, onPatch }: {
-  fields: SectionStyleField[]; tab: SectionTab; settings: Record<string, any>; search: string;
+/** One tab of a section's look and layout settings, grouped under collapsible accordions. */
+export function StudioSectionStyle({ fields, tab, settings, search, changedOnly = false, onPatch }: {
+  fields: SectionStyleField[]; tab: SectionTab; settings: Record<string, any>; search: string; changedOnly?: boolean;
   onPatch: (patch: Record<string, any>) => void;
 }) {
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const q = search.trim().toLowerCase();
-  const shown = fields.filter(f => f.tab === tab && (!q || `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)));
+  const isSet = (f: SectionStyleField) => {
+    const value = settings[f.key];
+    return value !== undefined && value !== "" && (f.kind !== "toggle" || Boolean(value));
+  };
+  const shown = fields.filter(f => f.tab === tab && (!q || `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) && (!changedOnly || isSet(f)));
   const groups = [...new Set(shown.map(f => f.group))];
-  if (!shown.length) return q ? <p className="studio-hint">No matching settings.</p> : null;
-  return <>{groups.map(group => <Fragment key={group}>
-    <p className="studio-structure-sub">{group}</p>
-    {shown.filter(f => f.group === group).map(f => {
-      const value = settings[f.key];
-      const set = value !== undefined && value !== "" && (f.kind !== "toggle" || Boolean(value));
-      return <div key={f.key} className="studio-field" data-section-style-key={f.key} data-studio-field-overridden={set ? "true" : undefined}>
-        <SectionFieldEditor field={f as any} value={value} settings={settings} onPatch={onPatch} uploadFile={uploadStudioImage}
-          onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
-        <VisualStyleHelper field={f} value={value} onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
-        {(f.hint || set) && <div className="studio-field-status">
-          <small>
-            {set && <span className="studio-override-dot" data-studio-overridden="true" title="Custom value on this section — click Reset to inherit" />}
-            {f.hint || "Custom value"}
-          </small>
-          {set && <button type="button" className="studio-reset" aria-label={`Reset ${f.label}`} onClick={() => onPatch({ [f.key]: undefined })}>Reset</button>}
+  if (!shown.length) return (q || changedOnly) ? <p className="studio-hint">{changedOnly && !q ? "No custom settings in this tab yet." : "No matching settings."}</p> : null;
+  return <>{groups.map(group => {
+    const groupFields = shown.filter(f => f.group === group);
+    const customCount = groupFields.filter(isSet).length;
+    const expanded = Boolean(q || changedOnly || (openGroups[group] ?? (!ADVANCED_GROUPS.has(group) || customCount > 0)));
+    return (
+      <section key={group} className="studio-style-accordion" data-studio-style-group={group}>
+        <button type="button" className="studio-style-accordion-head" aria-expanded={expanded}
+          onClick={() => setOpenGroups(s => ({ ...s, [group]: !expanded }))}>
+          {expanded ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
+          <span>{group}</span>
+          {customCount > 0 && <small className="studio-style-accordion-count">{customCount} set</small>}
+        </button>
+        {expanded && <div className="studio-style-accordion-body">
+          {groupFields.map(f => {
+            const value = settings[f.key];
+            const set = isSet(f);
+            return <div key={f.key} className="studio-field" data-section-style-key={f.key} data-studio-field-overridden={set ? "true" : undefined}>
+              <SectionFieldEditor field={f as any} value={value} settings={settings} onPatch={onPatch} uploadFile={uploadStudioImage}
+                onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
+              <VisualStyleHelper field={f} value={value} onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
+              {(f.hint || set) && <div className="studio-field-status">
+                <small>
+                  {set && <span className="studio-override-dot" data-studio-overridden="true" title="Custom value on this section — click Reset to inherit" />}
+                  {f.hint || "Custom value"}
+                </small>
+                {set && <button type="button" className="studio-reset" aria-label={`Reset ${f.label}`} onClick={() => onPatch({ [f.key]: undefined })}>Reset</button>}
+              </div>}
+            </div>;
+          })}
         </div>}
-      </div>;
-    })}
-  </Fragment>)}</>;
+      </section>
+    );
+  })}</>;
 }

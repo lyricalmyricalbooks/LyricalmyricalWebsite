@@ -545,4 +545,43 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(resetBtn);
     expect(Boolean(document.body.querySelector("[data-style-key='stickyHeaderHideOnScroll']"))).toBe(initiallyOn);
   });
+
+  it("Theme settings shows Common tasks, live card previews, and Pinned settings", async () => {
+    await mount();
+    await click(buttons("Theme settings")[0]);
+    expect(document.body.querySelector("[data-studio-quick-tasks]")).not.toBeNull();
+    expect(document.body.querySelector(".studio-cat-swatches")).not.toBeNull();
+    await click(buttons("Colours")[0]);
+    const pinBtn = document.body.querySelector("[aria-label^='Pin setting:']") as HTMLButtonElement;
+    expect(pinBtn).not.toBeNull();
+    await click(pinBtn);
+    await click(buttons(/Whole site/)[0]);
+    expect(document.body.querySelector("[data-studio-pinned]")).not.toBeNull();
+  });
+
+  it("Find anything filters by kind and section Style uses accordions + Changed only", async () => {
+    await mount();
+    await click(buttons("Find anything (Ctrl+K)")[0]);
+    expect(document.body.querySelector("[data-studio-find-filters]")).not.toBeNull();
+    const wordsTab = [...document.body.querySelectorAll<HTMLButtonElement>("[data-studio-find-filters] button")].find(b => b.textContent === "Words")!;
+    await click(wordsTab);
+    const input = document.body.querySelector("[role='combobox']") as HTMLInputElement;
+    await act(async () => {
+      const proto = Object.getPrototypeOf(input);
+      Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(input, "bag");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    const kinds = [...document.body.querySelectorAll(".studio-find-kind")].map(el => el.textContent);
+    expect(kinds.length).toBeGreaterThan(0);
+    expect(kinds.every(k => k === "Words")).toBe(true);
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    await click(buttons("Add section")[0]);
+    await click(buttons(/^Hero/)[0]);
+    const styleTab = [...document.body.querySelectorAll<HTMLButtonElement>("[role='tablist'][aria-label='Section settings'] [role='tab']")].find(b => b.textContent === "Style")!;
+    await click(styleTab);
+    expect(document.body.querySelector("[data-studio-style-group='Effects'] [aria-expanded]")?.getAttribute("aria-expanded")).toBe("false");
+    await click(document.body.querySelector("[data-studio-changed-only]") as HTMLButtonElement);
+    expect(document.body.textContent).toContain("No custom settings in this tab yet.");
+  });
 });

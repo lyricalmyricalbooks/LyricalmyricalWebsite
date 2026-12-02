@@ -1,12 +1,14 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, Eye, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Eye, Pin, X } from "lucide-react";
 import type { ShopMapBlock } from "./settingsMap";
 
 // Presentation-only pieces for Studio's friendlier Theme settings / Text & labels homes.
 // They never edit the design themselves; StudioEditor passes the existing editors in as children.
 
-export type HomeCategory = { id: string; title: string; blurb: string; changed?: number; onPage?: boolean };
+export type HomeCategory = { id: string; title: string; blurb: string; changed?: number; onPage?: boolean; preview?: ReactNode; status?: string };
 export type HomeHeading = { id: string; title: string; blurb?: string; advanced?: boolean; band?: string; categories: HomeCategory[] };
+export type QuickTask = { id: string; label: string; onClick: () => void };
+export type PinnedSettingItem = { id: string; label: string; groupTitle: string; onOpen: () => void; onUnpin: () => void };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -44,17 +46,50 @@ export function ShopMap({ blocks }: { blocks: ShopMapBlock[] }) {
 }
 
 /** Category cards under task headings. Advanced headings stay folded until asked for. */
-export function SettingsHome({ headings, onOpen, changedTotal, onOpenChanged, changedNoun = "setting", onShowOnPage, map }: {
+export function SettingsHome({ headings, onOpen, changedTotal, onOpenChanged, changedNoun = "setting", onShowOnPage, map, quickTasks, pinned, onHoverCategory }: {
   headings: HomeHeading[]; onOpen: (id: string) => void;
   /** The shop drawing shown above the headings (Theme settings only). */
   map?: ShopMapBlock[];
   changedTotal?: number; onOpenChanged?: () => void; changedNoun?: string;
   /** "Show on page": open the page where this category's part appears and select it. */
   onShowOnPage?: (id: string) => void;
+  quickTasks?: QuickTask[];
+  pinned?: PinnedSettingItem[];
+  onHoverCategory?: (id: string | null) => void;
 }) {
   const [showAdvanced, setShowAdvanced] = useState<Record<string, boolean>>({});
   return (
     <div className="studio-settings-home">
+      {quickTasks && quickTasks.length > 0 && (
+        <section className="studio-quick-tasks" data-studio-quick-tasks aria-label="Common tasks">
+          <span className="studio-quick-tasks-label">Common tasks</span>
+          <div className="studio-quick-tasks-list">
+            {quickTasks.map((t) => (
+              <button key={t.id} type="button" className="studio-quick-task-chip" onClick={t.onClick}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {pinned && pinned.length > 0 && (
+        <section className="studio-pinned" data-studio-pinned aria-label="Pinned settings">
+          <span className="studio-quick-tasks-label"><Pin size={11} aria-hidden="true" /> Pinned settings</span>
+          <div className="studio-pinned-list">
+            {pinned.map((p) => (
+              <div key={p.id} className="studio-pinned-row">
+                <button type="button" className="studio-pinned-open" onClick={p.onOpen}>
+                  <strong>{p.label}</strong>
+                  <small>{p.groupTitle}</small>
+                </button>
+                <button type="button" className="studio-pinned-unpin" aria-label={`Unpin ${p.label}`} onClick={p.onUnpin}>
+                  <X size={12} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {map && <ShopMap blocks={map} />}
       {Boolean(changedTotal) && onOpenChanged && (
         <button type="button" className="studio-changed-link" onClick={onOpenChanged}>
@@ -82,9 +117,18 @@ export function SettingsHome({ headings, onOpen, changedTotal, onOpenChanged, ch
             )}
             {open && <div className="studio-category-cards">
               {h.categories.map((c) => (
-                <div key={c.id} className="studio-category-item">
+                <div key={c.id} className="studio-category-item"
+                  onMouseEnter={() => onHoverCategory?.(c.id)}
+                  onMouseLeave={() => onHoverCategory?.(null)}>
                   <button type="button" className="studio-category-card" title={c.blurb || undefined} onClick={() => onOpen(c.id)}>
-                    <span className="studio-category-card-text"><strong>{c.title}</strong>{c.blurb && <small>{c.blurb}</small>}</span>
+                    <span className="studio-category-card-text">
+                      <span className="studio-category-card-title-row">
+                        <strong>{c.title}</strong>
+                        {c.status && <span className="studio-cat-status">{c.status}</span>}
+                      </span>
+                      {c.blurb && <small>{c.blurb}</small>}
+                      {c.preview && <span className="studio-cat-preview">{c.preview}</span>}
+                    </span>
                     <span className="studio-category-card-side"><ChangedBadge count={c.changed} /><ChevronRight size={15} aria-hidden="true" /></span>
                   </button>
                   {c.onPage && onShowOnPage && <button type="button" className="studio-show-on-page" aria-label={`Show ${c.title} on the page`}
