@@ -10,7 +10,7 @@ import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sparkles,
-  ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Plus, Redo2, RotateCcw, Search, ShieldCheck, Smartphone,
+  ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Pin, Plus, Redo2, RotateCcw, Search, ShieldCheck, Smartphone,
   Download, ListChecks, PanelLeftClose, PanelLeftOpen, Tablet, Trash2, Undo2,
 } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
@@ -69,7 +69,7 @@ import { applyInlineText, INLINE_STYLE_KEYS } from "./inlineText";
 import { filterSettingGroups } from "./studioNavigation";
 import { designChecks as buildDesignChecks, designSize } from "./studioChecks";
 import { CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, textSubsectionsFor, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged, subsectionsFor } from "./settingsMap";
-import { CategoryHeader, SettingsHome, SettingsSubsection, StudioQuickGuide, type HomeHeading } from "./StudioSettingsHome";
+import { CategoryHeader, SettingsHome, SettingsSubsection, StudioQuickGuide, type HomeHeading, type PinnedSettingItem, type QuickTask } from "./StudioSettingsHome";
 
 import { saveSavedThemes, type Workspace } from "../themeStore";
 import { writeDesignValue } from "../../features/site/designModel";
@@ -590,6 +590,22 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [moveDialog, setMoveDialog] = useState<null | { kind: "sections"; ids: string[] } | { kind: "block"; sectionId: string; blockId: string }>(null);
   const [moveDest, setMoveDest] = useState("");
   const [findOpen, setFindOpen] = useState(false);
+  const [findInitialQuery, setFindInitialQuery] = useState("");
+  const openFindWith = (query = "") => { setFindInitialQuery(query); setFindOpen(true); };
+  const [pinnedSettings, setPinnedSettings] = useState<string[]>(() => remembered.pinnedSettings || []);
+  const togglePin = (groupId: string, fieldKey: string) => {
+    const id = `${groupId}:${fieldKey}`;
+    setPinnedSettings(cur => cur.includes(id) ? cur.filter(x => x !== id) : [id, ...cur].slice(0, 12));
+  };
+  const [statusOpen, setStatusOpen] = useState(false);
+  const statusRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!statusOpen) return;
+    const onDown = (e: MouseEvent) => { if (statusRef.current && !statusRef.current.contains(e.target as Node)) setStatusOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setStatusOpen(false); };
+    window.addEventListener("mousedown", onDown); window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
+  }, [statusOpen]);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [openPage, setOpenPage] = useState<{ slug: string; nonce: number } | null>(() =>
     initialLocation?.leftTab === "pages" && initialLocation.templateId?.startsWith("page:")
@@ -954,20 +970,33 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // All pages shows the shop-wide value; say so when the previewed page draws its own instead.
     const pageOwn = !region && !local && !showGlobal ? fieldPageOverride(design, template.id, f.key) : null;
     const tuned = region ? null : fineTuneConflict(design, f.key, "productPage");
+    const isPinned = pinnedSettings.includes(`${g.id}:${f.key}`);
     return (
       <div key={f.key} className="studio-field" data-style-key={f.key} data-nested={f.nested ? "true" : undefined}>
-        {differs && (
+        <div className="studio-field-actions">
           <button
             type="button"
-            className="studio-reset-inline"
-            aria-label={`Reset to default: ${f.label}`}
-            title="Changed from default — click to reset"
-            onClick={() => setScopedStyle(g.id, f.key, defaultFor(f, defaults))}
+            className="studio-pin-btn"
+            aria-label={isPinned ? `Unpin setting: ${f.label}` : `Pin setting: ${f.label}`}
+            aria-pressed={isPinned}
+            title={isPinned ? "Pinned to Theme settings — click to unpin" : "Pin to Theme settings for quick access"}
+            onClick={() => togglePin(g.id, f.key)}
           >
-            <span className="studio-override-dot" aria-hidden="true" />
-            <RotateCcw size={12} aria-hidden="true" />
+            <Pin size={11} aria-hidden="true" />
           </button>
-        )}
+          {differs && (
+            <button
+              type="button"
+              className="studio-reset-inline"
+              aria-label={`Reset to default: ${f.label}`}
+              title="Changed from default — click to reset"
+              onClick={() => setScopedStyle(g.id, f.key, defaultFor(f, defaults))}
+            >
+              <span className="studio-override-dot" aria-hidden="true" />
+              <RotateCcw size={12} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         {(() => {
           const editor = <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
             onChange={v => setScopedStyle(g.id, f.key, v)} uploadFile={uploadStudioImage} />;
@@ -1097,8 +1126,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => {
     saveUiState(uiKey, { leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug,
-      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}) });
-  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen]);
+      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(pinnedSettings.length ? { pinnedSettings } : {}) });
+  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, pinnedSettings]);
   useEffect(() => { if (device === "mobile") setPhoneSeen(true); }, [device]);
 
   // ── preview wiring ──
@@ -1309,7 +1338,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const land = (tries: number) => setTimeout(() => {
       const el = document.querySelector<HTMLElement>(`[data-studio-panel="${CSS.escape(panel)}"]`);
       if (!el) { if (tries > 0) land(tries - 1); else reportDeadStudioLink(target, panel); return; }
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      el.scrollIntoView?.({ behavior: "smooth", block: "start" });
       el.classList.add("studio-flash");
       setTimeout(() => el.classList.remove("studio-flash"), 1600);
     }, tries === 6 ? 120 : 200);
@@ -2373,10 +2402,93 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openStyleCategory = (id: string) => { if (!styleOpen) toSettings("style"); setStyleCategory(id); setStyleFocus(null); };
   const changed = useMemo(() => settingsView === "style" ? changedCounts(STYLE_GROUPS, design, defaults) : { total: 0, byGroup: {} as Record<string, number> },
     [settingsView, design, defaults]);
+  const categoryPreviewFor = (id: string): { preview?: ReactNode; status?: string } => {
+    if (id === "colors") {
+      const swatches = ["bgColor", "surfaceColor", "textColor", "accentColor"]
+        .map(k => readStyle(design, k) ?? readStyle(defaults, k))
+        .filter((v): v is string => typeof v === "string" && /^#/.test(v));
+      if (!swatches.length) return {};
+      return {
+        preview: (
+          <span className="studio-cat-swatches" aria-hidden="true">
+            {swatches.map((hex, i) => <span key={`${hex}:${i}`} className="studio-cat-swatch" style={{ background: hex }} />)}
+          </span>
+        ),
+      };
+    }
+    if (id === "typography") {
+      const hFont = readStyle(design, "headingFont") ?? readStyle(defaults, "headingFont");
+      const bFont = readStyle(design, "bodyFont") ?? readStyle(defaults, "bodyFont");
+      return {
+        preview: <span className="studio-cat-type" style={hFont ? { fontFamily: `"${hFont}", serif` } : undefined}>Aa · {hFont || bFont || "Default"}</span>,
+      };
+    }
+    if (id === "buttons") {
+      const bg = readStyle(design, "buttonBg") ?? readStyle(defaults, "buttonBg") ?? "#100f0d";
+      const fg = readStyle(design, "buttonText") ?? readStyle(defaults, "buttonText") ?? "#ffffff";
+      const rad = readStyle(design, "buttonRadius") ?? readStyle(defaults, "buttonRadius") ?? 0;
+      return {
+        preview: <span className="studio-cat-btn-sample" style={{ background: bg, color: fg, borderRadius: `${rad}px` }}>Button</span>,
+      };
+    }
+    if (id === "header") {
+      const parts = [design.stickyHeader ? "Sticky" : "", design.showAnnouncement ? "Announcement" : ""].filter(Boolean);
+      return parts.length ? { status: parts.join(" · ") } : {};
+    }
+    return {};
+  };
   const themeHome: HomeHeading[] = THEME_HEADINGS.map(h => ({ ...h, categories: h.groups.map(id => {
     const group = STYLE_GROUPS.find(g => g.id === id);
-    return { id, title: EXTRA_STYLE_CATEGORIES[id]?.title || group?.title || id, blurb: blurbFor(group, id), changed: changed.byGroup[id], onPage: Boolean(CATEGORY_PAGES[id]) };
+    const metaPreview = categoryPreviewFor(id);
+    return { id, title: EXTRA_STYLE_CATEGORIES[id]?.title || group?.title || id, blurb: blurbFor(group, id), changed: changed.byGroup[id], onPage: Boolean(CATEGORY_PAGES[id]), ...metaPreview };
   }) }));
+  const quickTasks: QuickTask[] = [
+    { id: "qt-logo", label: "Logo", onClick: () => goToResult({ target: { type: "style", groupId: "brand", key: "logoUrl" } } as SearchEntry) },
+    { id: "qt-colors", label: "Colours", onClick: () => { toSettings("style"); openStyleCategory("colors"); } },
+    { id: "qt-fonts", label: "Fonts", onClick: () => { toSettings("style"); openStyleCategory("typography"); } },
+    { id: "qt-announce", label: "Announcement bar", onClick: () => goToResult({ target: { type: "style", groupId: "header", key: "showAnnouncement" } } as SearchEntry) },
+    { id: "qt-menu", label: "Top menu", onClick: () => selectRail("menus") },
+    { id: "qt-cards", label: "Book cards", onClick: () => { toSettings("style"); openStyleCategory("cards"); } },
+    { id: "qt-buy", label: "Buy box", onClick: () => { toSettings("style"); openStyleCategory("productPage"); } },
+    { id: "qt-footer", label: "Footer", onClick: () => { toSettings("style"); openStyleCategory("footer"); } },
+  ];
+  const pinnedItems: PinnedSettingItem[] = pinnedSettings.flatMap((id) => {
+    const [groupId, fieldKey] = id.split(":");
+    const g = STYLE_GROUPS.find(x => x.id === groupId);
+    const f = g?.fields.find(x => x.key === fieldKey);
+    if (!g || !f) return [];
+    return [{
+      id,
+      label: splitFieldLabel(f.label).title,
+      groupTitle: g.title,
+      onOpen: () => goToResult({ target: { type: "style", groupId, key: fieldKey } } as SearchEntry),
+      onUnpin: () => togglePin(groupId, fieldKey),
+    }];
+  });
+  const onHoverStyleCategory = (id: string | null) => {
+    if (!id || !structure) { postPreview({ type: "HOVER_NODE", key: null }); return; }
+    const match = [...structure.header, ...structure.main, ...structure.footer, ...structure.overlay].find(n => n.target === `style:${id}`);
+    if (match) postPreview({ type: "HOVER_NODE", key: match.key });
+  };
+  const previewSearchValue = (entry: SearchEntry): { text?: string; color?: string } | null => {
+    const t = entry.target;
+    if (t.type === "style" && t.key) {
+      const g = STYLE_GROUPS.find(x => x.id === t.groupId);
+      const f = g?.fields.find(x => x.key === t.key);
+      if (!f) return null;
+      const v = readStyle(design, f.key) ?? readStyle(defaults, f.key) ?? f.defaultValue;
+      if (v === undefined || v === "") return null;
+      if (f.kind === "color" && typeof v === "string" && /^#/.test(v)) return { color: v, text: v };
+      if (typeof v === "boolean") return { text: v ? "On" : "Off" };
+      const s = String(v);
+      return { text: s.length > 16 ? s.slice(0, 15) + "…" : s };
+    }
+    if (t.type === "copy" && t.key) {
+      const v = design.copy?.[t.key];
+      if (typeof v === "string" && v) return { text: v.length > 18 ? v.slice(0, 17) + "…" : v };
+    }
+    return null;
+  };
   const wholeSiteRows: WholeSiteRow[] = WHOLE_SITE.map(([id, title]) => ({ id, title, count: STYLE_GROUPS.find(g => g.id === id)?.fields.length || 0, changed: changed.byGroup[id] }));
   const textHome: HomeHeading[] = TEXT_HEADINGS.map(h => ({ ...h, categories: h.groups.map(name => {
     const group = COPY_SCHEMA.find(g => g.group === name);
@@ -2771,6 +2883,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             )}
             {styleHome && (
               <SettingsHome headings={themeHome} map={SHOP_MAP} onOpen={openStyleCategory} onShowOnPage={showOnPage}
+                quickTasks={quickTasks} pinned={pinnedItems} onHoverCategory={onHoverStyleCategory}
                 changedTotal={changed.total} onOpenChanged={() => openStyleCategory(CHANGED_CATEGORY)} />
             )}
             {styleOpen && !styleSearch.trim() && styleCategory && !styleFocus && (() => {
@@ -2899,7 +3012,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   : fields.map(f => renderStyleField(g, f))}
               </Group>;
             })}
-            {styleOpen && styleSearch && !STYLE_GROUPS.some(g => g.fields.some(f => (g.title + " " + f.label + " " + f.key).toLowerCase().includes(styleSearch.toLowerCase()))) && <p className="studio-empty">No matching settings.</p>}
+            {styleOpen && styleSearch && !STYLE_GROUPS.some(g => g.fields.some(f => (g.title + " " + f.label + " " + f.key).toLowerCase().includes(styleSearch.toLowerCase()))) && (
+              <div className="studio-empty">
+                <p>No matching settings here.</p>
+                <button type="button" className="studio-link-button" onClick={() => openFindWith(styleSearch)}>
+                  Search everywhere for “{styleSearch}” (Ctrl+K)
+                </button>
+              </div>
+            )}
 
             {settingsView === "text" && (
               <div>
@@ -2923,7 +3043,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     </section>
                   ))}
                 </div>}
-                {q && !COPY_SCHEMA.some(g => g.fields.some(f => `${f.label} ${g.group} ${f.default} ${f.key}`.toLowerCase().includes(q))) && <p className="studio-empty">No matching text. Try a shorter word or clear search.</p>}
+                {q && !COPY_SCHEMA.some(g => g.fields.some(f => `${f.label} ${g.group} ${f.default} ${f.key}`.toLowerCase().includes(q))) && (
+                  <div className="studio-empty">
+                    <p>No matching text here.</p>
+                    <button type="button" className="studio-link-button" onClick={() => openFindWith(copyFilter)}>
+                      Search everywhere for “{copyFilter}” (Ctrl+K)
+                    </button>
+                  </div>
+                )}
                 {COPY_SCHEMA.map((g) => {
                   if (!q && g.group !== textCategory) return null;
                   const fs = g.fields.filter((f) => !q || `${f.label} ${g.group} ${f.default} ${f.key}`.toLowerCase().includes(q));
@@ -3070,11 +3197,34 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           )}
         </div>
         <div className="flex-1" />
-        {/* Two short lines keep the bar on one row; the text still reads "Not saved yet · shop unchanged". */}
-        <span className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100" role="status" data-studio-status={dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
-          title={statusTitle}>
-          <strong>{dirtyDraft ? "Not saved yet" : unpublished ? "Saved as draft" : "Live"}</strong><span className="studio-status-sep"> · </span><span>{dirtyDraft || unpublished ? "shop unchanged" : "the shop shows this"}</span>
-        </span>
+        <div className="studio-status-wrap" ref={statusRef}>
+          <button
+            type="button"
+            className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100"
+            role="status"
+            data-studio-status={dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
+            aria-expanded={statusOpen}
+            title={statusTitle}
+            onClick={() => (dirtyDraft || unpublished) && setStatusOpen(o => !o)}
+          >
+            <strong>{dirtyDraft ? "Not saved yet" : unpublished ? "Saved as draft" : "Live"}</strong><span className="studio-status-sep"> · </span><span>{dirtyDraft || unpublished ? "shop unchanged" : "the shop shows this"}</span>
+          </button>
+          {statusOpen && (dirtyDraft || unpublished) && (
+            <div className="studio-status-popover" data-studio-status-popover role="dialog" aria-label="Changes since live">
+              <strong>{liveDiffCount} {liveDiffCount === 1 ? "change" : "changes"} since live</strong>
+              <ul>
+                {diffDesigns(normalizeForDiff(published), normalizeForDiff(design), diffContext).slice(0, 8).map((item, i) => (
+                  <li key={`${item.label}:${i}`}>{item.label}</li>
+                ))}
+              </ul>
+              {!narrow && (
+                <button type="button" className="studio-undo-footer" onClick={() => { setStatusOpen(false); openWorkbench("changes"); }}>
+                  Review all in Changes
+                </button>
+              )}
+            </div>
+          )}
+        </div>
         <div className="studio-tools-menu"><span>Theme actions</span><ActionMenu label="Theme actions" actions={[
           { label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOpen(true); loadVersions(); } },
           { label: "Brand kit…", icon: <Sparkles size={14} />, onSelect: openBrandKit },
@@ -3194,7 +3344,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           </section>)}
         </div>
       </Dialog>
-      <StudioSearch open={findOpen} onClose={() => setFindOpen(false)} index={searchIndex} context={paletteContext} onPick={goToResult} />
+      <StudioSearch open={findOpen} onClose={() => { setFindOpen(false); setFindInitialQuery(""); }} index={searchIndex} context={paletteContext} onPick={goToResult} initialQuery={findInitialQuery} quickTasks={quickTasks} previewValue={previewSearchValue} />
       <StudioHistory open={historyOpen} onClose={() => { setHistoryOpen(false); setHistoryPreview(null); }}
         versions={versions} reload={loadVersions} draft={design} published={published} normalize={normalizeForDiff} ctx={diffContext}
         previewingId={historyPreview?.id || null} onPreview={setHistoryPreview}
