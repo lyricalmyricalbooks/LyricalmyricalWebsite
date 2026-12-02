@@ -994,3 +994,34 @@
 /* A picked swatch keeps its own colour (a shared pressed-button rule used to paint it pale). */
 [data-studio-editor][data-studio-editor] .studio-swatch, [data-studio-editor][data-studio-editor] .studio-swatch[aria-pressed="true"] { background: var(--swatch) !important; }
 .studio-field-status:empty { display: none; }
+
+/* Grouped rail workspaces & pinned bottom utilities */
+.studio-rail-group { display: flex; flex-direction: column; gap: 3px; }
+.studio-rail-divider { height: 1px; margin: 4px 6px; background: var(--rp-divider); flex: none; }
+.studio-rail-utilities { margin-top: auto; display: flex; flex-direction: column; gap: 3px; padding-top: 4px; }
+.studio-rail-icon-wrap { position: relative; display: inline-flex; }
+.studio-rail-dot { position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--rp-danger); border: 1px solid var(--rp-surface); }
+@media (max-width: 767px) {
+  .studio-rail-group, .studio-rail-utilities { flex-direction: row; margin-top: 0; padding-top: 0; }
+  .studio-rail-divider { width: 1px; height: auto; margin: 6px 2px; }
+}
+
+/* Segmented Edit | Browse control + Browse-mode banner */
+.studio-segmented { display: inline-flex; align-items: center; padding: 2px; border: 1px solid var(--rp-border); border-radius: 8px; background: var(--rp-surface-sunken); gap: 2px; }
+.studio-segmented button { min-height: 28px; padding: 0 10px; border-radius: 6px; font-size: 11px; font-weight: 700; color: var(--rp-text-subtle); background: transparent; white-space: nowrap; }
+.studio-segmented button:hover:not(:disabled) { color: var(--rp-text); }
+.studio-mode-group button[aria-pressed=true] { background: var(--rp-inverse); color: var(--rp-on-inverse); }
+.studio-browse-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 680px; margin: 0 auto 8px; padding: 6px 12px; border: 1px solid var(--rp-info); border-radius: var(--rp-radius-pill); background: var(--rp-info-tint); color: var(--rp-info); font-size: 12px; font-weight: 700; }
+.studio-browse-banner button { padding: 3px 10px; border-radius: var(--rp-radius-pill); background: var(--rp-info); color: #ffffff; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.studio-canvas[data-mode="browse"] .studio-preview-frame { border: 2px solid var(--rp-info); }
+
+/* Single-row Page layout section tools + primary Add section CTA */
+.studio-section-tools { display: flex; align-items: center; gap: 6px; }
+.studio-add-cta { flex: 1; justify-content: center; border-color: var(--rp-border-strong); box-shadow: var(--rp-shadow-sm); }
+.studio-add-cta:hover { background: var(--rp-primary-tint); }
+
+/* Help & shortcuts quick guide */
+.studio-help-guide { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--rp-border); border-radius: 8px; background: var(--rp-surface-sunken); display: grid; gap: 8px; font-size: 12px; line-height: 1.5; }
+.studio-help-guide h3 { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--rp-text-subtle); }
+.studio-help-guide ol { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.studio-help-guide kbd { font: 600 10px/1 var(--rp-font-mono, monospace); padding: 2px 4px; border: 1px solid var(--rp-border); background: var(--rp-surface); }

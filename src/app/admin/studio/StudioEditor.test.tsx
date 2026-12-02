@@ -403,4 +403,34 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(buttons("Delete image").at(-1));
     expect(fixture.calls.find(c => c.method === "removeMedia")?.args[0]).toBe("m-riso-print");
   });
+
+  it("segmented Edit / Browse buttons toggle mode and show the Browse banner", async () => {
+    await mount();
+    const editBtn = buttons("Edit").find(b => b.closest("[data-studio-mode]"))!;
+    const browseBtn = buttons("Browse").find(b => b.closest("[data-studio-mode]"))!;
+    expect(editBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.querySelector("[data-studio-browse-banner]")).toBeNull();
+    await click(browseBtn);
+    expect(browseBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.querySelector("[data-studio-browse-banner]")).not.toBeNull();
+    await click(buttons("Switch to Edit")[0]);
+    expect(editBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.querySelector("[data-studio-browse-banner]")).toBeNull();
+  });
+
+  it("rail Help button opens the Help & keyboard shortcuts dialog with the quick guide", async () => {
+    await mount();
+    await click(buttons("Help, tips and shortcuts")[0]);
+    const dialog = document.body.querySelector("[role=dialog]");
+    expect(dialog?.textContent).toContain("Help & keyboard shortcuts");
+    expect(dialog?.textContent).toContain("How Studio works");
+  });
+
+  it("rail groups Design and Site workspaces and Section tools holds Auto-fit page for phones", async () => {
+    await mount();
+    const groups = document.querySelectorAll("nav[aria-label='Studio workspaces'] .studio-rail-group");
+    expect(groups.length).toBe(2);
+    await click(buttons("Section tools")[0]);
+    expect(document.body.textContent).toContain("Auto-fit page for phones");
+  });
 });
