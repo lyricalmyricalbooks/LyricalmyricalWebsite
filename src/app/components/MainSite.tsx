@@ -818,13 +818,14 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             <HomeShopAll design={activeDesign} />
           </main>
         ) : (
-        <main className="mx-auto w-full flex-1 px-6 py-12 md:py-20" style={{ maxWidth: isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
+        <main className="w-full flex-1">
           {siteNameHeading}
-          {/* Theme-editor sections authored for the storefront page template */}
+          {/* Theme-editor sections authored for the storefront page template (full-bleed above the catalog container) */}
           <SectionPageContext.Provider value={categoryContext}>
             <TemplateSections design={activeDesign} templateId={onCollectionRoute ? categoryTemplateSurface(activeDesign, categories.find((c: any) => c?.id && c.id === activeCategory?.id) || activeCategory, previewTemplate()) : "storefront"} books={books} />
           </SectionPageContext.Provider>
 
+          <div className="mx-auto w-full px-6 py-12 md:py-20" style={{ maxWidth: isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
           {/* Catalog heading + title count, with the shop filter bar beside them (Style › Catalog page header & filters) */}
           {(storefrontDesign?.catalogHeading || storefrontDesign?.showCatalogCount || filterBarOn) && (
             <div data-studio-target="style:catalog" data-studio-label="Catalog heading" className={`flex justify-between flex-wrap gap-4 mb-8 ${filterBarOn ? "items-end" : "items-baseline"}`}>
@@ -1235,6 +1236,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             </div>
           )}
           {quickViewBook && <QuickView book={quickViewBook} design={activeDesign} look={storefrontDesign} onClose={() => setQuickViewBook(null)} />}
+          </div>
         </main>
         )}
 
