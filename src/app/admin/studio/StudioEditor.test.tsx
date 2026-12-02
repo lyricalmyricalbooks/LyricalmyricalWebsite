@@ -521,4 +521,28 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(buttons("Position: Top left")[0]);
     expect(document.body.querySelector("[data-section-style-key='bgImagePosition'] [data-studio-overridden='true']")).not.toBeNull();
   });
+
+  it("Shopify-style inspector uses segmented pills, range + numeric box, inline reset, and conditional visibility", async () => {
+    await mount();
+    await click(buttons("Theme settings")[0]);
+    await click(buttons(/Header & announcement bar/)[0]);
+    // Logo alignment renders as a 3-button segmented radiogroup
+    const alignGroup = document.body.querySelector("[role='radiogroup'][aria-label='Logo alignment']");
+    expect(alignGroup).not.toBeNull();
+    // Logo height renders both range slider and editable number box
+    expect(document.body.querySelector("input[type='range'][aria-label='Logo height']")).not.toBeNull();
+    expect(document.body.querySelector("input[type='number'][aria-label='Logo height value']")).not.toBeNull();
+    // Dependent stickyHeaderHideOnScroll tracks Stick header to top
+    const stickySwitch = document.body.querySelector("[role='switch'][aria-label='Stick header to top']") as HTMLButtonElement;
+    const initiallyOn = stickySwitch.getAttribute("aria-checked") === "true";
+    expect(Boolean(document.body.querySelector("[data-style-key='stickyHeaderHideOnScroll']"))).toBe(initiallyOn);
+    await click(stickySwitch);
+    expect(Boolean(document.body.querySelector("[data-style-key='stickyHeaderHideOnScroll']"))).toBe(!initiallyOn);
+    // Changed field shows compact inline reset icon without verbose "Changed from default" footer
+    expect(document.body.textContent).not.toContain("Changed from default");
+    const resetBtn = document.body.querySelector("[aria-label='Reset to default: Stick header to top']") as HTMLButtonElement;
+    expect(resetBtn).not.toBeNull();
+    await click(resetBtn);
+    expect(Boolean(document.body.querySelector("[data-style-key='stickyHeaderHideOnScroll']"))).toBe(initiallyOn);
+  });
 });

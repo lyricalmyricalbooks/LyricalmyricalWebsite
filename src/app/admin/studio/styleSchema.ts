@@ -13,10 +13,19 @@ import { STOREFRONT_FEATURES } from "../../features/site/extras/registry";
 
 // `defaultValue` is what the storefront itself uses when the key is unset, so an untouched slider or
 // toggle shows the real setting instead of its minimum / "off".
-export type StyleField =
-  | { key: string; label: string; defaultValue?: any; kind: "text" | "textarea" | "color" | "toggle" | "image" | "html" | "link" }
-  | { key: string; label: string; defaultValue?: any; kind: "range" | "number"; min: number; max: number; step?: number; suffix?: string }
-  | { key: string; label: string; defaultValue?: any; kind: "select"; options: { value: string; label: string }[] };
+type StyleFieldBase = {
+  key: string;
+  label: string;
+  defaultValue?: any;
+  visibleWhen?: (design: any) => boolean;
+  nested?: boolean;
+};
+
+export type StyleField = StyleFieldBase & (
+  | { kind: "text" | "textarea" | "color" | "toggle" | "image" | "html" | "link" }
+  | { kind: "range" | "number"; min: number; max: number; step?: number; suffix?: string }
+  | { kind: "select"; options: { value: string; label: string }[] }
+);
 
 export type StyleGroup = { id: string; title: string; hint?: string; fields: StyleField[] };
 
@@ -304,34 +313,34 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     id: "header",
     title: "Header & announcement bar",
     fields: [
-      { key: "headerStyle", label: "Header see-through amount (only while Header background colour is empty: full = nearly solid)", kind: "select", options: opts("minimal", "centered", "full") },
+      { key: "headerStyle", label: "Header style (see-through amount when background colour is empty)", kind: "select", options: opts("minimal", "centered", "full") },
       { key: "showSecondaryNavigation", label: "Show publisher navigation row", kind: "toggle", defaultValue: true },
       { key: "logoPosition", label: "Logo alignment", kind: "select", options: opts("left", "center", "right") },
       { key: "logoHeight", label: "Logo height", kind: "range", min: 12, max: 120, step: 1, suffix: "px" },
       { key: "stickyHeader", label: "Stick header to top", kind: "toggle" },
-      { key: "stickyHeaderHideOnScroll", label: "Hide the header while shoppers scroll down; it slides back as soon as they scroll up (needs Stick header to top)", kind: "toggle", defaultValue: false },
+      { key: "stickyHeaderHideOnScroll", label: "Hide on scroll down (slides back when scrolling up)", kind: "toggle", defaultValue: false, visibleWhen: (d) => Boolean(d.stickyHeader), nested: true },
       { key: "transparentHeader", label: "Transparent header over hero", kind: "toggle" },
       { key: "headerBg", label: "Header background", kind: "color" },
       { key: "headerColor", label: "Header text", kind: "color" },
       { key: "showAnnouncement", label: "Show announcement bar", kind: "toggle" },
-      { key: "announcementText", label: "Announcement text", kind: "textarea" },
-      { key: "announcementBg", label: "Announcement background", kind: "color" },
-      { key: "announcementColor", label: "Announcement text color", kind: "color" },
-      { key: "announcementScrolling", label: "Scrolling ticker", kind: "toggle" },
-      { key: "announcementFontSize", label: "Announcement text size", kind: "range", min: 9, max: 20, step: 1, suffix: "px" },
-      { key: "announcementWeight", label: "Announcement weight", kind: "select", options: weights },
-      { key: "announcementTracking", label: "Announcement letter spacing", kind: "range", min: 0, max: 0.5, step: 0.02, suffix: "em" },
-      { key: "announcementSpeed", label: "Ticker speed (seconds per loop)", kind: "range", min: 5, max: 90, step: 1 },
-      { key: "announcementRotateSeconds", label: "Seconds each message shows (several messages)", kind: "range", min: 2, max: 20, step: 1, suffix: "s", defaultValue: 5 },
-      { key: "announcementCountdown", label: "Announcement countdown (“Ends in 5h 12m” after a message in its last hours; needs Announcement messages › Show until; words: Text & labels › Header)", kind: "toggle", defaultValue: false },
-      { key: "announcementCountdownWithin", label: "Announcement countdown: start counting this many hours before the message ends", kind: "number", min: 1, max: 336, step: 1, defaultValue: 72 },
-      { key: "announcementDismissible", label: "Close button on the announcement bar (shoppers can close it; it comes back when you change the messages; words: Text & labels › Header)", kind: "toggle", defaultValue: false },
+      { key: "announcementText", label: "Announcement text", kind: "textarea", visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementBg", label: "Announcement background", kind: "color", visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementColor", label: "Announcement text color", kind: "color", visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementScrolling", label: "Scrolling ticker", kind: "toggle", visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementFontSize", label: "Announcement text size", kind: "range", min: 9, max: 20, step: 1, suffix: "px", visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementWeight", label: "Announcement weight", kind: "select", options: weights, visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementTracking", label: "Announcement letter spacing", kind: "range", min: 0, max: 0.5, step: 0.02, suffix: "em", visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementSpeed", label: "Ticker speed (seconds per loop)", kind: "range", min: 5, max: 90, step: 1, visibleWhen: (d) => Boolean(d.showAnnouncement && d.announcementScrolling), nested: true },
+      { key: "announcementRotateSeconds", label: "Seconds each message shows (several messages)", kind: "range", min: 2, max: 20, step: 1, suffix: "s", defaultValue: 5, visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementCountdown", label: "Announcement countdown (shows “Ends in 5h 12m” near Show until)", kind: "toggle", defaultValue: false, visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementCountdownWithin", label: "Countdown start (hours before message ends)", kind: "number", min: 1, max: 336, step: 1, defaultValue: 72, visibleWhen: (d) => Boolean(d.showAnnouncement && d.announcementCountdown), nested: true },
+      { key: "announcementDismissible", label: "Allow closing announcement bar (reappears when messages change)", kind: "toggle", defaultValue: false, visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
       { key: "navStyle", label: "Nav link style", kind: "select", options: [{ value: "default", label: "Plain" }, { value: "stickers", label: "Sticker pills" }] },
       { key: "showMobileNavigation", label: "Show phone navigation", kind: "toggle", defaultValue: true },
-      { key: "phoneCompactHeader", label: "Compact header on phones (thin announcement line, one-line logo, search & bag)", kind: "toggle", defaultValue: true },
-      { key: "mobileNavStyle", label: "Phone navigation style", kind: "select", options: [{ value: "tabs", label: "Tabs across the top" }, { value: "menu", label: "Drop-down menu" }], defaultValue: "tabs" },
-      { key: "mobileNavTabSize", label: "Phone tab text size", kind: "range", min: 11, max: 22, step: 1, suffix: "px", defaultValue: 14 },
-      { key: "showStoreChromeOnUtilityPages", label: "Show the shop header & footer on wishlist, account, order tracking and missing pages", kind: "toggle", defaultValue: true },
+      { key: "phoneCompactHeader", label: "Compact header on phones (thin announcement, one-line logo, search & bag)", kind: "toggle", defaultValue: true, visibleWhen: (d) => d.showMobileNavigation !== false, nested: true },
+      { key: "mobileNavStyle", label: "Phone navigation style", kind: "select", options: [{ value: "tabs", label: "Tabs across the top" }, { value: "menu", label: "Drop-down menu" }], defaultValue: "tabs", visibleWhen: (d) => d.showMobileNavigation !== false, nested: true },
+      { key: "mobileNavTabSize", label: "Phone tab text size", kind: "range", min: 11, max: 22, step: 1, suffix: "px", defaultValue: 14, visibleWhen: (d) => d.showMobileNavigation !== false && (d.mobileNavStyle ?? "tabs") === "tabs", nested: true },
+      { key: "showStoreChromeOnUtilityPages", label: "Show header & footer on account & utility pages", kind: "toggle", defaultValue: true },
       { key: "hideHeaderSearch", label: "Hide search icon", kind: "toggle" },
       { key: "hideHeaderWishlist", label: "Hide wishlist (heart) icon", kind: "toggle" },
       { key: "hideHeaderAccount", label: "Hide account icon", kind: "toggle" },

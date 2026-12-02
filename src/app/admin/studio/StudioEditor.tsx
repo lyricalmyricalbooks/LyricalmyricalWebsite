@@ -10,7 +10,7 @@ import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sparkles,
-  ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Plus, Redo2, Search, ShieldCheck, Smartphone,
+  ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Plus, Redo2, RotateCcw, Search, ShieldCheck, Smartphone,
   Download, ListChecks, PanelLeftClose, PanelLeftOpen, Tablet, Trash2, Undo2,
 } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
@@ -940,6 +940,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const renderStyleField = (g: StyleGroup, field: StyleField, custom?: (p: { value: any; set: (v: any) => void; editor: ReactNode }) => ReactNode) => {
     const f = schemeFieldOptions(field, colorSchemes);
     const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id);
+    if (f.visibleWhen && !styleSearch.trim() && fieldFocus?.key !== f.key) {
+      const effectiveDesign = { ...defaults, ...design, ...(local ? design[template.id] : {}) };
+      if (!f.visibleWhen(effectiveDesign)) return null;
+    }
     const region = REGION_GROUPS.find(group => group.id === g.id)?.regions.find(r => f.key.startsWith('regions.' + r.id));
     const values = { ...design.regions, ...(local ? design[template.id]?.regions : {}) };
     const own = readStyle(local ? design[template.id] : design, f.key);
@@ -951,7 +955,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const pageOwn = !region && !local && !showGlobal ? fieldPageOverride(design, template.id, f.key) : null;
     const tuned = region ? null : fineTuneConflict(design, f.key, "productPage");
     return (
-      <div key={f.key} className="studio-field" data-style-key={f.key}>
+      <div key={f.key} className="studio-field" data-style-key={f.key} data-nested={f.nested ? "true" : undefined}>
+        {differs && (
+          <button
+            type="button"
+            className="studio-reset-inline"
+            aria-label={`Reset to default: ${f.label}`}
+            title="Changed from default — click to reset"
+            onClick={() => setScopedStyle(g.id, f.key, defaultFor(f, defaults))}
+          >
+            <span className="studio-override-dot" aria-hidden="true" />
+            <RotateCcw size={12} aria-hidden="true" />
+          </button>
+        )}
         {(() => {
           const editor = <SectionFieldEditor field={f as any} value={effective ?? f.defaultValue}
             onChange={v => setScopedStyle(g.id, f.key, v)} uploadFile={uploadStudioImage} />;
@@ -985,11 +1001,6 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <small>Fine-tune one element › <b>{tuned.label}</b> sets its own value ({shownValue(tuned.value)}), which is drawn instead of this.</small>
           <button type="button" className="studio-reset" aria-label={`Clear the ${tuned.label} element setting so ${f.label} applies`}
             onClick={() => change(d => tuned.paths.reduce((next, path) => applyGlobalStyle(next, path, undefined, surfaceIds), d), { label: `Clear ${tuned.label} element setting` })}>Use this control instead</button>
-        </div>}
-        {differs && <div className="studio-field-status">
-          <small>Changed from default</small>
-          <button type="button" className="studio-reset" aria-label={`Reset to default: ${f.label}`}
-            onClick={() => setScopedStyle(g.id, f.key, defaultFor(f, defaults))}>Reset to default</button>
         </div>}
       </div>
     );
