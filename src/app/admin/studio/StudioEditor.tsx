@@ -451,8 +451,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Desktop preview screen (Laptop 1200 / Large laptop 1440 / Big monitor 1920). Widens by itself when
   // Content width or the shop header width wouldn't fit, so a wider column actually shows (previewWidth.ts).
   const [desktopWidth, setDesktopWidth] = useState<DesktopWidth>(isDesktopWidth(remembered.desktopWidth) ? remembered.desktopWidth : 1200);
-  const [customWidth, setCustomWidth] = useState<number | null>(null);
-  const canvasWidth = customWidth ?? (device === "desktop" ? desktopWidth : parseInt(DEVICE_W[device], 10));
+  const canvasWidth = device === "desktop" ? desktopWidth : parseInt(DEVICE_W[device], 10);
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 767px)").matches);
   // Panel widths are remembered per browser (react-resizable-panels v4 format; "v1" was v2's; "v3" since the
   // inspector holds every setting, 30 November 2026, so it starts wider and the page list narrower).
@@ -2632,7 +2631,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <div className="studio-canvas-status">
             {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={toggleFocus} aria-pressed={folded.left}
               aria-label={folded.left ? "Show the side panel" : "Hide the side panel"} title={folded.left ? "Show the side panel (\\)" : "Hide the side panel for a bigger preview (\\)"}>
-              {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label}{device === "desktop" && !splitView && customWidth == null ? "" : splitView && !narrow ? " · Desktop + Phone" : ` · ${REGION_DEVICE_LABELS[device]} ${canvasWidth}px`}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status" className={previewStatus === "ready" ? "rp-sr-only" : undefined}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+              {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label}{device === "desktop" && !splitView ? "" : splitView && !narrow ? " · Desktop + Phone" : ` · ${REGION_DEVICE_LABELS[device]} ${canvasWidth}px`}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status" className={previewStatus === "ready" ? "rp-sr-only" : undefined}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             <button type="button" className="studio-compare-btn" data-studio-compare-live aria-pressed={compareLive}
               disabled={!unpublished && !dirtyDraft}
               title={unpublished || dirtyDraft ? "Peek at your live published shop without losing your draft" : "No unpublished changes to compare"}
@@ -2678,7 +2677,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 </div>
               )}
             </div>
-            {device === "desktop" && <label className="studio-zoom"><select className="studio-width-select" aria-label="Desktop preview screen width" title="Screen width" value={String(desktopWidth)} onChange={e => { setCustomWidth(null); setDesktopWidth(Number(e.target.value) as DesktopWidth); }}>
+            {device === "desktop" && <label className="studio-zoom"><select className="studio-width-select" aria-label="Desktop preview screen width" title="Screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <ZoomControl zoom={zoom} fitPercent={Math.round(fitScale * 100)} onZoom={setZoom} />
             </div>
@@ -2702,9 +2701,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           )}
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
           <div className="studio-preview-row" data-split={splitView && !narrow ? "true" : undefined} style={simFilter ? { filter: simFilter } : undefined}>
-            <StudioPreviewFrame deviceWidth={canvasWidth} zoom={splitView && !narrow ? "fit" : zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…"
-              resizable={!narrow && !splitView} customWidth={customWidth}
-              onResizeWidth={(w) => setCustomWidth(w)} onResetWidth={() => setCustomWidth(null)}>
+            <StudioPreviewFrame deviceWidth={canvasWidth} zoom={splitView && !narrow ? "fit" : zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
               <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
             </StudioPreviewFrame>
             {splitView && !narrow && (
@@ -3015,11 +3012,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         <div className="flex items-center gap-0.5" role="group" aria-label="Preview size">
           {([["desktop", Monitor, "Computer"], ["tablet", Tablet, "Tablet"], ["mobile", Smartphone, "Phone"]] as const).map(([d, Icon, name]) => (
             <button key={d} className={`${iconBtn} ${!splitView && device === d ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
-              onClick={() => { setSplitView(false); setCustomWidth(null); setDevice(d); }} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={!splitView && device === d}><Icon size={15} /></button>
+              onClick={() => { setSplitView(false); setDevice(d); }} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={!splitView && device === d}><Icon size={15} /></button>
           ))}
           {!narrow && (
             <button type="button" className={`${iconBtn} ${splitView ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
-              onClick={() => { setSplitView(s => !s); if (!splitView) { setCustomWidth(null); setDevice("desktop"); } }}
+              onClick={() => { setSplitView(s => !s); if (!splitView) setDevice("desktop"); }}
               aria-label="Split preview (Desktop and Phone)" title="Compare Desktop and Phone side by side" aria-pressed={splitView}>
               <Columns2 size={15} />
             </button>

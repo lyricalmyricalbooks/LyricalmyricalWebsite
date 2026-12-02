@@ -1130,19 +1130,6 @@
 .studio-seg-btn[aria-pressed="true"] { background: var(--rp-primary-tint); border-color: var(--rp-primary); color: var(--rp-primary-text); }
 .studio-align-row { display: grid; gap: 6px; margin-top: 4px; }
 
-.studio-ruler { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--rp-divider); background: var(--rp-surface); font-size: 11px; flex-wrap: wrap; }
-.studio-ruler-ticks { display: inline-flex; gap: 4px; }
-.studio-ruler-tick { min-height: 22px; padding: 0 7px; border-radius: 5px; border: 1px solid var(--rp-border); background: var(--rp-surface); font-size: 11px; font-weight: 700; color: var(--rp-text-subtle); }
-.studio-ruler-tick[data-active="true"] { background: var(--rp-primary-tint); border-color: var(--rp-primary); color: var(--rp-primary-text); }
-.studio-ruler-readout { font-weight: 700; color: var(--rp-text); font-variant-numeric: tabular-nums; }
-.studio-ruler-reset { font-size: 11px; font-weight: 700; color: var(--rp-primary-text); text-decoration: underline; }
-.studio-preview-stage { position: relative; }
-.studio-resize-handle { position: absolute; top: 0; bottom: 0; width: 10px; z-index: 30; cursor: ew-resize; display: flex; align-items: center; justify-content: center; }
-.studio-resize-handle::after { content: ""; width: 3px; height: 36px; border-radius: 99px; background: var(--rp-border-strong); transition: background .12s; }
-.studio-resize-handle:hover::after { background: var(--rp-primary); }
-.studio-resize-handle-left { left: -10px; }
-.studio-resize-handle-right { right: -10px; }
-
 .studio-sim-wrap { position: relative; display: inline-flex; }
 .studio-sim-popover { position: absolute; top: calc(100% + 6px); right: 0; z-index: 420; width: 250px; padding: 12px; border: 1px solid var(--rp-border-strong); border-radius: 8px; background: var(--rp-surface); box-shadow: var(--rp-shadow); display: grid; gap: 10px; }
 .studio-sim-field { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--rp-text); }
