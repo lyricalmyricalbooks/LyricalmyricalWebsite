@@ -124,4 +124,16 @@ describe("Studio pickers in the section editor", () => {
     act(() => Simulate.change(select, { target: { value: "" } } as any));
     expect(value).toBe("");
   });
+
+  it("the visual font browser filters by category and applies a bookshop pairing", () => {
+    let value = "";
+    mount(() => h(SectionFieldEditor, { field: field("PageContentSection", "titleFont"), value, onChange: (v: string) => { value = v; } }));
+    act(() => button("Browse fonts").click());
+    expect(host.querySelector("[data-studio-font-browser]")).not.toBeNull();
+    act(() => button("Serif").click());
+    expect(host.textContent).toContain("Cormorant Garamond");
+    const pairing = [...host.querySelectorAll<HTMLButtonElement>(".studio-font-pairing")].find(b => b.textContent?.includes("Literary Press"))!;
+    act(() => pairing.click());
+    expect(value).toBe("Cormorant Garamond");
+  });
 });

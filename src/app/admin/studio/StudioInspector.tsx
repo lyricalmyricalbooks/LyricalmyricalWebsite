@@ -1,6 +1,6 @@
 import { StudioSpacingControls } from "./StudioSpacingControls";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Trash2, X } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Trash2, X } from "lucide-react";
 import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
 import { BlockFieldEditor, BlockListFieldEditor, getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SectionFieldEditor } from "../ThemeEditorExtensions";
@@ -180,7 +180,16 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
         {block && section.type === "CompositionSection" && <div className="studio-control-card">
           <strong>Responsive layout · {device}</strong>
           <p className="studio-hint">Changes here only apply at this screen size. Blank = same as the computer version. The Hide boxes work whichever size you are previewing.</p>
-          <label>Alignment<select value={block.responsive?.[device]?.align || ""} onChange={e => patchResponsive("responsive", "align", e.target.value || undefined)}><option value="">Same as the larger screen</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+          <label>Alignment {block.responsive?.[device]?.align && <span className="studio-override-dot" data-studio-overridden="true" title={`Custom alignment on ${device}`} />}
+            <div className="studio-align-row">
+              <div className="studio-seg-picker" role="group" aria-label="Block alignment quick buttons">
+                <button type="button" className="studio-seg-btn" aria-label="Align left" aria-pressed={block.responsive?.[device]?.align === "left"} onClick={() => patchResponsive("responsive", "align", block.responsive?.[device]?.align === "left" ? undefined : "left")}><AlignLeft size={13} aria-hidden="true" /></button>
+                <button type="button" className="studio-seg-btn" aria-label="Align center" aria-pressed={block.responsive?.[device]?.align === "center"} onClick={() => patchResponsive("responsive", "align", block.responsive?.[device]?.align === "center" ? undefined : "center")}><AlignCenter size={13} aria-hidden="true" /></button>
+                <button type="button" className="studio-seg-btn" aria-label="Align right" aria-pressed={block.responsive?.[device]?.align === "right"} onClick={() => patchResponsive("responsive", "align", block.responsive?.[device]?.align === "right" ? undefined : "right")}><AlignRight size={13} aria-hidden="true" /></button>
+              </div>
+              <select value={block.responsive?.[device]?.align || ""} onChange={e => patchResponsive("responsive", "align", e.target.value || undefined)}><option value="">Same as the larger screen</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
+            </div>
+          </label>
           <div className="studio-hide-devices" role="group" aria-label="Hide this block on some screens">
             {HIDE_DEVICES.map(h => {
               // Hidden on tablets covers phones too (the storefront rule is "up to tablet width").

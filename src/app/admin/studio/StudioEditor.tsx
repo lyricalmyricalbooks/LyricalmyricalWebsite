@@ -451,7 +451,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Desktop preview screen (Laptop 1200 / Large laptop 1440 / Big monitor 1920). Widens by itself when
   // Content width or the shop header width wouldn't fit, so a wider column actually shows (previewWidth.ts).
   const [desktopWidth, setDesktopWidth] = useState<DesktopWidth>(isDesktopWidth(remembered.desktopWidth) ? remembered.desktopWidth : 1200);
-  const canvasWidth = device === "desktop" ? desktopWidth : parseInt(DEVICE_W[device], 10);
+  const [customWidth, setCustomWidth] = useState<number | null>(null);
+  const canvasWidth = customWidth ?? (device === "desktop" ? desktopWidth : parseInt(DEVICE_W[device], 10));
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 767px)").matches);
   // Panel widths are remembered per browser (react-resizable-panels v4 format; "v1" was v2's; "v3" since the
   // inspector holds every setting, 30 November 2026, so it starts wider and the page list narrower).
@@ -527,6 +528,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const splitIframeRef = useRef<HTMLIFrameElement>(null);
   const [undoMenuOpen, setUndoMenuOpen] = useState(false);
   const undoMenuRef = useRef<HTMLDivElement>(null);
+  const [simOpen, setSimOpen] = useState(false);
+  const simMenuRef = useRef<HTMLDivElement>(null);
+  const [simVision, setSimVision] = useState<"none" | "deuteranopia" | "protanopia" | "tritanopia" | "grayscale" | "low-contrast">("none");
+  const [simReducedMotion, setSimReducedMotion] = useState(false);
+  const [simThemeMode, setSimThemeMode] = useState<"default" | "light" | "dark">("default");
+  const simActive = simVision !== "none" || simReducedMotion || simThemeMode !== "default";
   const [menusView, setMenusView] = useState<"all" | "links" | "order" | "categories">("all");
   useEffect(() => {
     if (focus.id === "menus:header-order") setMenusView("order");
@@ -1188,13 +1195,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const targets: SectionTarget[] = [{ kind: "global" }, { kind: "global", group: "headerSections" }, { kind: "global", group: "overlaySections" }, ...templates.map(t => ({ kind: "template", id: t.id }) as SectionTarget)];
     for (const target of targets) for (const section of getSections(designRef.current, target)) {
       const gaps = getSectionFields(section.type).filter(f => GAP_KEYS.includes(f.key));
-      canvas.push({sectionId:section.id,blockId:null,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)]))});
+      const imageField = getSectionFields(section.type).find(f => f.kind === "image");
+      canvas.push({sectionId:section.id,blockId:null,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)])),colorSchemeId:section.settings.colorSchemeId || "",imageKey:imageField?.key || "bgImageUrl"});
       for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? "") });
       scanBlocks(section, resolveSharedBlocks(section.settings[getBlocksKey(section.type)] || section.settings.blocks || [], designRef.current.sharedBlocks || []));
     }
+    const schemes = (designRef.current.colorSchemes?.length ? designRef.current.colorSchemes : DEFAULT_COLOR_SCHEMES).map((s: any) => ({ id: s.id, name: s.name, bg: s.background || s.bg || "#faf6ec", accent: s.accent || s.buttonBg || "#e8402a" }));
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_EDIT_MAP", items: editable }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || key, multiline: key === "announcementText", editable: true })) }, window.location.origin); } catch { /* ignore */ }
-    try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device},window.location.origin); } catch { /* ignore */ }
+    try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device,schemes},window.location.origin); } catch { /* ignore */ }
   }, [templates, device]);
   // The edit map is a full scan of every section; run it only once typing/dragging settles, and when idle.
   useEffect(() => {
@@ -1236,6 +1245,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { canvasSelectionRef.current = null; highlight(selectedId); }, [selectedId, highlight]);
   useEffect(() => { if (selectedId) setSelectedElement(null); }, [selectedId]);
   useEffect(() => { const t = setTimeout(() => { const canvas = canvasSelectionRef.current; highlight(canvas?.sectionId || selectedId, false, canvas ? canvas.blockId : blockId); }, 250); return () => clearTimeout(t); }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!simOpen) return;
+    const onDown = (e: MouseEvent) => { if (simMenuRef.current && !simMenuRef.current.contains(e.target as Node)) setSimOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSimOpen(false); };
+    window.addEventListener("mousedown", onDown); window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
+  }, [simOpen]);
+  useEffect(() => {
+    const msg = { type: "PREVIEW_SIMULATE", reducedMotion: simReducedMotion, themeMode: simThemeMode };
+    try { iframeRef.current?.contentWindow?.postMessage(msg, window.location.origin); } catch { /* ignore */ }
+    try { splitIframeRef.current?.contentWindow?.postMessage(msg, window.location.origin); } catch { /* ignore */ }
+  }, [simReducedMotion, simThemeMode, previewStatus, previewRevision]);
   useEffect(() => { iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
   // Arranging follows the selection: it stops when another section is chosen or Browse mode is on.
   useEffect(() => { if (arrangeId && (selectedId !== arrangeId || mode !== "edit")) setArrangeId(null); }, [selectedId, mode, arrangeId]);
@@ -1587,6 +1608,36 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         change(current => applyContextAction(current, d, getBlocksKey));
         if (d.action === "delete" || d.action === "hide") { canvasSelectionRef.current = null; highlight(null,false,null); setSelectedId(null); setBlockId(null); }
         if (d.action === "delete") say("warn", d.blockId ? "Block deleted." : "Section deleted.", undoAction());
+      }
+      if (d.type === "QUICK_SCHEME" && typeof d.sectionId === "string") {
+        const schemeId = typeof d.schemeId === "string" && d.schemeId ? d.schemeId : undefined;
+        change(current => {
+          const owner = findSectionOwner(current, d.sectionId);
+          if (!owner) return current;
+          return writeSections(current, owner.surface, patchSectionSettings(owner.sections, d.sectionId, { colorSchemeId: schemeId }));
+        }, { label: "Change section colour scheme" });
+      }
+      if (d.type === "QUICK_IMAGE" && typeof d.sectionId === "string") {
+        setLeftTab("sections");
+        setSelectedId(d.sectionId);
+        setBlockId(null);
+        setMobilePanel("settings");
+      }
+      if (d.type === "CANVAS_IMAGE_DROP" && typeof d.sectionId === "string" && d.buffer) {
+        const fileName = typeof d.name === "string" ? d.name : "image.png";
+        const mime = typeof d.mimeType === "string" && d.mimeType ? d.mimeType : "image/png";
+        const file = new File([d.buffer], fileName, { type: mime });
+        uploadStudioImage(file).then((url) => {
+          if (!url) return;
+          change(current => {
+            const owner = findSectionOwner(current, d.sectionId);
+            if (!owner) return current;
+            const imgField = getSectionFields(owner.section.type).find(f => f.kind === "image");
+            const key = imgField?.key || "bgImageUrl";
+            return writeSections(current, owner.surface, patchSectionSettings(owner.sections, d.sectionId, { [key]: url }));
+          }, { label: "Replace section image" });
+          say("ok", "Image uploaded and applied.", undoAction());
+        }).catch(() => say("err", "Couldn't upload that image."));
       }
       if ((d.type === "SPACING_COMMIT" || d.type === "SPACING_RESET") && typeof d.sectionId === "string") {
         change(current => {
@@ -2556,22 +2607,87 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       changes={{ rows: changeRows, onJump: jumpHistory, sinceLive, blocked: inlineEditing ? "Finish the text edit in the preview first" : null }}
       setup={{ items: setupItems, onGo: goSetup }} />
   );
+  const simFilter = simVision === "deuteranopia" ? "url(#studio-vision-deuteranopia)"
+    : simVision === "protanopia" ? "url(#studio-vision-protanopia)"
+    : simVision === "tritanopia" ? "url(#studio-vision-tritanopia)"
+    : simVision === "grayscale" ? "grayscale(100%)"
+    : simVision === "low-contrast" ? "blur(1.2px) contrast(0.75)"
+    : undefined;
+  const resetSim = () => { setSimVision("none"); setSimReducedMotion(false); setSimThemeMode("default"); };
+  const simSummary = [
+    simVision !== "none" ? `Vision: ${simVision}` : "",
+    simReducedMotion ? "Reduced motion" : "",
+    simThemeMode !== "default" ? `Theme: ${simThemeMode}` : "",
+  ].filter(Boolean).join(" · ");
+
   const canvasPanel = (
         <main className="studio-canvas" data-mode={mode} data-compare={compareLive ? "true" : undefined}>
+          <svg aria-hidden="true" className="rp-sr-only">
+            <defs>
+              <filter id="studio-vision-deuteranopia"><feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0" /></filter>
+              <filter id="studio-vision-protanopia"><feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0" /></filter>
+              <filter id="studio-vision-tritanopia"><feColorMatrix type="matrix" values="0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0" /></filter>
+            </defs>
+          </svg>
           <div className="studio-canvas-status">
             {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={toggleFocus} aria-pressed={folded.left}
               aria-label={folded.left ? "Show the side panel" : "Hide the side panel"} title={folded.left ? "Show the side panel (\\)" : "Hide the side panel for a bigger preview (\\)"}>
-              {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label}{device === "desktop" && !splitView ? "" : splitView && !narrow ? " · Desktop + Phone" : ` · ${REGION_DEVICE_LABELS[device]} ${canvasWidth}px`}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status" className={previewStatus === "ready" ? "rp-sr-only" : undefined}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
+              {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label}{device === "desktop" && !splitView && customWidth == null ? "" : splitView && !narrow ? " · Desktop + Phone" : ` · ${REGION_DEVICE_LABELS[device]} ${canvasWidth}px`}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status" className={previewStatus === "ready" ? "rp-sr-only" : undefined}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             <button type="button" className="studio-compare-btn" data-studio-compare-live aria-pressed={compareLive}
               disabled={!unpublished && !dirtyDraft}
               title={unpublished || dirtyDraft ? "Peek at your live published shop without losing your draft" : "No unpublished changes to compare"}
               onClick={() => setCompareLive(c => !c)}>
               <Eye size={13} aria-hidden="true" /> {compareLive ? "Viewing live" : "Compare live"}
             </button>
-            {device === "desktop" && <label className="studio-zoom"><select className="studio-width-select" aria-label="Desktop preview screen width" title="Screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
+            <div className="studio-sim-wrap" ref={simMenuRef}>
+              <button type="button" className="studio-compare-btn" data-studio-sim-btn aria-expanded={simOpen} aria-pressed={simActive}
+                title="Simulate vision conditions, reduced motion, or light/dark theme"
+                onClick={() => setSimOpen(o => !o)}>
+                Preview as…
+              </button>
+              {simOpen && (
+                <div className="studio-sim-popover" data-studio-sim-popover role="dialog" aria-label="Preview simulator">
+                  <label className="studio-sim-field">
+                    <span>Vision simulation</span>
+                    <select aria-label="Vision simulation" value={simVision} onChange={e => setSimVision(e.target.value as any)}>
+                      <option value="none">Normal vision</option>
+                      <option value="deuteranopia">Deuteranopia (red-green)</option>
+                      <option value="protanopia">Protanopia (red-weak)</option>
+                      <option value="tritanopia">Tritanopia (blue-yellow)</option>
+                      <option value="grayscale">Grayscale</option>
+                      <option value="low-contrast">Low contrast / blur</option>
+                    </select>
+                  </label>
+                  <label className="studio-sim-check">
+                    <input type="checkbox" checked={simReducedMotion} onChange={e => setSimReducedMotion(e.target.checked)} />
+                    <span>Simulate reduced motion</span>
+                  </label>
+                  <div className="studio-sim-field">
+                    <span>Shopper theme</span>
+                    <div className="studio-seg-picker" role="group" aria-label="Simulated theme mode">
+                      {(["default", "light", "dark"] as const).map(m => (
+                        <button key={m} type="button" className="studio-seg-btn" aria-pressed={simThemeMode === m} onClick={() => setSimThemeMode(m)}>
+                          {m[0].toUpperCase() + m.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {simActive && (
+                    <button type="button" className="studio-link-button" onClick={resetSim}>Reset all</button>
+                  )}
+                </div>
+              )}
+            </div>
+            {device === "desktop" && <label className="studio-zoom"><select className="studio-width-select" aria-label="Desktop preview screen width" title="Screen width" value={String(desktopWidth)} onChange={e => { setCustomWidth(null); setDesktopWidth(Number(e.target.value) as DesktopWidth); }}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <ZoomControl zoom={zoom} fitPercent={Math.round(fitScale * 100)} onZoom={setZoom} />
             </div>
+          {simActive && (
+            <div className="studio-sim-banner" role="status" data-studio-sim-banner>
+              <span>Simulating: {simSummary}</span>
+              <button type="button" onClick={resetSim}>Reset preview</button>
+            </div>
+          )}
           {compareLive && (
             <div className="studio-compare-banner" role="status" data-studio-compare-banner>
               <span>Viewing the live shop — your draft edits are safe</span>
@@ -2585,8 +2701,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             </div>
           )}
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
-          <div className="studio-preview-row" data-split={splitView && !narrow ? "true" : undefined}>
-            <StudioPreviewFrame deviceWidth={canvasWidth} zoom={splitView && !narrow ? "fit" : zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
+          <div className="studio-preview-row" data-split={splitView && !narrow ? "true" : undefined} style={simFilter ? { filter: simFilter } : undefined}>
+            <StudioPreviewFrame deviceWidth={canvasWidth} zoom={splitView && !narrow ? "fit" : zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…"
+              resizable={!narrow && !splitView} customWidth={customWidth}
+              onResizeWidth={(w) => setCustomWidth(w)} onResetWidth={() => setCustomWidth(null)}>
               <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
             </StudioPreviewFrame>
             {splitView && !narrow && (
@@ -2897,11 +3015,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         <div className="flex items-center gap-0.5" role="group" aria-label="Preview size">
           {([["desktop", Monitor, "Computer"], ["tablet", Tablet, "Tablet"], ["mobile", Smartphone, "Phone"]] as const).map(([d, Icon, name]) => (
             <button key={d} className={`${iconBtn} ${!splitView && device === d ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
-              onClick={() => { setSplitView(false); setDevice(d); }} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={!splitView && device === d}><Icon size={15} /></button>
+              onClick={() => { setSplitView(false); setCustomWidth(null); setDevice(d); }} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={!splitView && device === d}><Icon size={15} /></button>
           ))}
           {!narrow && (
             <button type="button" className={`${iconBtn} ${splitView ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
-              onClick={() => { setSplitView(s => !s); if (!splitView) setDevice("desktop"); }}
+              onClick={() => { setSplitView(s => !s); if (!splitView) { setCustomWidth(null); setDevice("desktop"); } }}
               aria-label="Split preview (Desktop and Phone)" title="Compare Desktop and Phone side by side" aria-pressed={splitView}>
               <Columns2 size={15} />
             </button>
