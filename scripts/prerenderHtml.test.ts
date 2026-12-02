@@ -112,3 +112,16 @@ it('rejects /artists directory snapshots until ready and injects an LCP image pr
   expect(preload?.getAttribute('imagesizes')).toBe('100vw');
   expect(preload?.getAttribute('fetchpriority')).toBe('high');
 });
+
+it('deduplicates modulepreload links and places local stylesheets before modulepreload tags', () => {
+  document.documentElement.innerHTML = '<head><link rel="modulepreload" href="http://localhost/assets/a.js"><link rel="modulepreload" href="http://localhost/assets/a.js"><link rel="modulepreload" href="http://localhost/assets/b.js"><link rel="stylesheet" href="http://localhost/assets/index.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo&display=swap"></head><body><div id="root"><p>Ready</p></div></body>';
+  const html = captureDocument({ template: '<html></html>', publicUrl: base + '/', localOrigin: 'http://localhost' });
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const preloads = [...doc.querySelectorAll('link[rel="modulepreload"]')].map(l => l.getAttribute('href'));
+  expect(preloads).toEqual(['/assets/a.js', '/assets/b.js']);
+  const headLinks = [...doc.querySelectorAll('head link')];
+  const cssIndex = headLinks.findIndex(l => l.getAttribute('rel') === 'stylesheet' && l.getAttribute('href') === '/assets/index.css');
+  const firstPreloadIndex = headLinks.findIndex(l => l.getAttribute('rel') === 'modulepreload');
+  expect(cssIndex).toBeGreaterThanOrEqual(0);
+  expect(firstPreloadIndex).toBeGreaterThan(cssIndex);
+});

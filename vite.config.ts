@@ -116,6 +116,37 @@ export default defineConfig(({ command }) => ({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: 'firebase',
+              test: /[\\/]node_modules[\\/](@?firebase|@grpc|idb|tslib)[\\/]/,
+              priority: 35,
+            },
+            {
+              name: 'ui-vendor',
+              test: /[\\/]node_modules[\\/](lucide-react|motion|framer-motion|@radix-ui|embla-carousel|sonner|react-hot-toast|clsx|tailwind-merge|class-variance-authority)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'storefront-shared',
+              test: /[\\/]src[\\/](app[\\/](lib|components|features[\\/]site)|shared|lib)[\\/]/,
+              minShareCount: 2,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
+  },
   assetsInclude: ['**/*.svg', '**/*.csv'],
   test: {
     // Vitest 5 caches transformed files on disk by default, and the cache doesn't notice a new file joining an
