@@ -13,6 +13,8 @@ export type StudioUiState = {
   workbenchOpen?: boolean; workbenchTab?: "health" | "changes" | "setup"; phoneSeen?: boolean;
   /** Favorite Theme settings keys ("groupId:fieldKey") pinned by the owner. */
   pinnedSettings?: string[];
+  /** Opt-in Brand Guardrails toggle highlighting approved brand palette colors. */
+  brandGuardrails?: boolean;
 };
 
 const TABS = new Set(["sections", "style", "text", "menus", "pages", "media", "themes"]);
@@ -39,6 +41,7 @@ export function parseUiState(raw: string | null): StudioUiState {
       pinnedSettings: Array.isArray(v.pinnedSettings)
         ? v.pinnedSettings.filter((x: any) => typeof x === "string" && x.includes(":") && x.length < 100).slice(0, 12)
         : undefined,
+      brandGuardrails: v.brandGuardrails === true ? true : undefined,
     };
   } catch { return {}; }
 }

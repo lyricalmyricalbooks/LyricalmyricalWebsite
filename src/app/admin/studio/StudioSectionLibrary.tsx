@@ -1,6 +1,6 @@
 // Add section, Studio 2.6: a panel beside the preview (not a pop-up that covers it). Pointing at a card shows that
 // section on the page at the spot it would be added; clicking adds it. Saved sections and shared blocks are managed here.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, Pencil, Search, Trash2 } from "lucide-react";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 import { libraryGroups, placementHint, sharedBlockUsage, type LibraryMeta } from "./sectionLibrary";
@@ -31,6 +31,8 @@ export type LibraryProps = {
   onAddDraft?: (section: Section) => void;
   /** Changes when Find anything › Draft a section with AI opens the panel: the AI form starts open. */
   draftOpen?: number;
+  /** Active draft palette to tint section thumbnails. */
+  themeTint?: { bg: string; ink: string; accent: string };
 };
 
 export function StudioSectionLibrary(p: LibraryProps) {
@@ -49,8 +51,12 @@ export function StudioSectionLibrary(p: LibraryProps) {
   useEffect(() => () => { window.clearTimeout(timer.current); p.onPreview(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const label = pointed ? p.registry.find(m => m.type === pointed)?.label : null;
 
+  const tintStyle = p.themeTint
+    ? ({ "--thumb-bg": p.themeTint.bg, "--thumb-ink": p.themeTint.ink, "--thumb-accent": p.themeTint.accent } as CSSProperties)
+    : undefined;
+
   return (
-    <div className="studio-library" role="dialog" aria-modal="false" aria-label="Add section" data-studio-library
+    <div className="studio-library" style={tintStyle} role="dialog" aria-modal="false" aria-label="Add section" data-studio-library
       onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); p.onClose(); } }}>
       <div className="studio-library-head">
         <button type="button" className="studio-structure-switch" onClick={p.onClose}><ArrowLeft size={14} aria-hidden /> Back to sections</button>

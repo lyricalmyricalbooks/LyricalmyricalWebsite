@@ -1,6 +1,7 @@
 import { displayValue } from "../../features/site/dynamicSources";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { ArrowRightLeft, Check, ChevronDown, Copy, Eye, EyeOff, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowRightLeft, Check, ChevronDown, Copy, Eye, EyeOff, GripVertical, Plus, Sparkles, Trash2 } from "lucide-react";
+import { BOOKSTORE_RECIPES } from "./pageRecipes";
 import { SortableList, SortableRow } from "../dndSortable";
 import { getBlocksKey, getBlockFields, getSectionMeta } from "../ThemeEditorExtensions";
 import { IconButton, SecondaryButton } from "../riso/components";
@@ -73,7 +74,7 @@ function NestedBlocks({ blocks, section, depth, selectedId, blockId, label, onSe
   </div>;
 }
 
-export function StudioOutline({ sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onQuickAdd, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "" }: {
+export function StudioOutline({ sections, selectedId, blockId, onSelect, onReorder, onPatch, onAdd, onQuickAdd, onApplyRecipe, onAddBlock, onDuplicate, onDelete, onToggle, hoveredId, onHover, onRename, actions, device = "desktop", sharedBlocks = [], templateId = "" }: {
   sections: Section[]; selectedId: string | null; blockId: string | null;
   /** The previewed size, so rows can say when a section is hidden there (or scheduled) and so missing from the preview. */
   device?: string;
@@ -83,6 +84,7 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
   onReorder: (sections: Section[]) => void; onPatch: (id: string, patch: any) => void;
   onAdd: (index: number) => void;
   onQuickAdd?: (type: string) => void;
+  onApplyRecipe?: (recipeId: string) => void;
   onDuplicate: (id: string) => void;
   /** Opens the block picker for a section (Block library 3.0); without it, Add block adds the section's default block. */
   onAddBlock?: (sectionId: string) => void;
@@ -250,6 +252,18 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
                 <Plus size={12} aria-hidden="true" /> {label}
               </button>
             ))}
+          </div>
+        )}
+        {onApplyRecipe && (
+          <div className="studio-recipe-box" data-studio-recipes>
+            <span className="studio-recipe-label"><Sparkles size={11} aria-hidden="true" /> Full-page bookstore recipes</span>
+            <div className="studio-starter-chips">
+              {BOOKSTORE_RECIPES.map((r) => (
+                <button key={r.id} type="button" className="studio-starter-chip" title={r.summary} onClick={() => onApplyRecipe(r.id)}>
+                  {r.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         <SecondaryButton onClick={() => onAdd(0)}>Browse all sections…</SecondaryButton>
