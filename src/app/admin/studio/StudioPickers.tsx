@@ -5,6 +5,7 @@ import {
   type PickOption,
 } from "./pickers";
 import { joinSlugList, parseSlugList } from "../../features/site/merchandising";
+import { googleFontHref } from "../../features/site/fonts";
 
 // Studio's catalog pickers (2.3). The section/block field editors (ThemeEditorExtensions.tsx)
 // render these for `link`, `book`, `books`, `category`, `page`, `video` and `font` fields. Each
@@ -199,11 +200,72 @@ export function VideoPicker({ label, value, onChange }: { label: string; value: 
   );
 }
 
+const FONT_CATEGORY: Record<string, "Serif" | "Sans" | "Display" | "Mono"> = {
+  "Anton": "Display",
+  "Archivo Black": "Display",
+  "Bebas Neue": "Display",
+  "Oswald": "Display",
+  "Syne": "Display",
+  "Archivo": "Sans",
+  "Archivo Narrow": "Sans",
+  "Space Grotesk": "Sans",
+  "Inter": "Sans",
+  "Work Sans": "Sans",
+  "Cormorant Garamond": "Serif",
+  "Playfair Display": "Serif",
+  "Libre Baskerville": "Serif",
+  "DM Mono": "Mono",
+  "Space Mono": "Mono",
+  "IBM Plex Mono": "Mono",
+};
+
+const FONT_PAIRINGS: { name: string; heading: string; body: string }[] = [
+  { name: "Literary Press", heading: "Cormorant Garamond", body: "Libre Baskerville" },
+  { name: "Riso Zine", heading: "Anton", body: "Archivo" },
+  { name: "Modern Indie", heading: "Space Grotesk", body: "Inter" },
+  { name: "Editorial Noir", heading: "Playfair Display", body: "Work Sans" },
+];
+
+function ensureStudioFontLoaded(family: string) {
+  const name = family.trim();
+  if (!name || typeof document === "undefined" || !document.head) return;
+  const selector = `link[data-studio-font="${name.replace(/"/g, '\\"')}"]`;
+  if (document.head.querySelector(selector)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.setAttribute("data-studio-font", name);
+  link.href = googleFontHref(name);
+  document.head.appendChild(link);
+}
+
 /** Google Fonts family: the curated list, a typed name kept as-is, blank = the theme's font. */
 export function FontPicker({ label, value, onChange, blankLabel = "Theme font (blank)" }: { label: string; value: any; onChange: (v: string) => void; blankLabel?: string }) {
   const id = useId();
   const current = typeof value === "string" ? value : "";
   const options = useMemo(() => fontOptions(current), [current]);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState<"All" | "Serif" | "Sans" | "Display" | "Mono">("All");
+  const isBodyField = /body/i.test(label);
+
+  useEffect(() => {
+    if (current) ensureStudioFontLoaded(current);
+  }, [current]);
+
+  useEffect(() => {
+    if (!open) return;
+    options.forEach((o) => ensureStudioFontLoaded(o.value));
+  }, [open, options]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return options.filter((o) => {
+      const c = FONT_CATEGORY[o.value] || "Sans";
+      if (cat !== "All" && c !== cat) return false;
+      return !q || `${o.value} ${o.label} ${c}`.toLowerCase().includes(q);
+    });
+  }, [options, query, cat]);
+
   return (
     <div className="studio-field-picker" data-picker-kind="font">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -211,6 +273,95 @@ export function FontPicker({ label, value, onChange, blankLabel = "Theme font (b
         <option value="">{blankLabel}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
+      <div className="studio-font-specimen-row">
+        <span
+          className="studio-font-specimen"
+          style={current ? { fontFamily: `"${current}", sans-serif` } : undefined}
+        >
+          {current ? `Aa Bb · ${current}` : "Aa Bb · Theme default"}
+        </span>
+        <button
+          type="button"
+          className="studio-link-button"
+          data-studio-font-browse
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? "Close" : "Browse fonts"}
+        </button>
+      </div>
+      {open && (
+        <div className="studio-picker-panel studio-font-browser" data-studio-font-browser>
+          <div className="studio-picker-search">
+            <Search size={13} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label={`Search ${label}`}
+              placeholder="Search fonts…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="studio-font-cats" role="tablist" aria-label="Font categories">
+            {(["All", "Serif", "Sans", "Display", "Mono"] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="tab"
+                aria-selected={cat === c}
+                className="studio-font-cat"
+                onClick={() => setCat(c)}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="studio-font-pairings">
+            <span className="studio-font-pairings-label">Bookshop pairings</span>
+            <div className="studio-font-pairings-list">
+              {FONT_PAIRINGS.map((p) => {
+                const pick = isBodyField ? p.body : p.heading;
+                return (
+                  <button
+                    key={p.name}
+                    type="button"
+                    className="studio-font-pairing"
+                    data-active={current === pick ? "true" : undefined}
+                    onClick={() => { onChange(pick); setOpen(false); }}
+                    title={`${p.heading} + ${p.body}`}
+                  >
+                    <strong>{p.name}</strong>
+                    <small>{pick}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="studio-font-cards">
+            {current && (
+              <button type="button" className="studio-font-card" onClick={() => { onChange(""); setOpen(false); }}>
+                <strong>{blankLabel}</strong>
+                <small>Inherit from theme</small>
+              </button>
+            )}
+            {filtered.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                className="studio-font-card"
+                data-active={current === o.value ? "true" : undefined}
+                onClick={() => { onChange(o.value); setOpen(false); }}
+              >
+                <span className="studio-font-card-sample" style={{ fontFamily: `"${o.value}", sans-serif` }}>
+                  {o.value}
+                </span>
+                <small>{FONT_CATEGORY[o.value] || "Font"} · The quick brown fox</small>
+              </button>
+            ))}
+            {!filtered.length && <p className="studio-hint">No matching fonts.</p>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

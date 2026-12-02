@@ -490,4 +490,45 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(buttons("All")[0]);
     expect(document.querySelector("[data-studio-panel='menus:links']")?.parentElement?.hidden).toBe(false);
   });
+
+  it("Breakpoint ruler updates preview width and resets back to device width", async () => {
+    await mount();
+    const ruler = document.body.querySelector("[data-studio-ruler]");
+    expect(ruler).not.toBeNull();
+    await click(buttons("768")[0]);
+    expect(document.body.querySelector("[data-studio-ruler-readout]")?.textContent).toContain("768px");
+    await click(buttons("Reset")[0]);
+    expect(document.body.querySelector("[data-studio-ruler-readout]")?.textContent).toContain("1200px");
+  });
+
+  it("Preview as simulator toggles vision filter, reduced motion banner, and resets", async () => {
+    await mount();
+    await click(document.body.querySelector("[data-studio-sim-btn]") as HTMLButtonElement);
+    const select = document.body.querySelector("[data-studio-sim-popover] select") as HTMLSelectElement;
+    await act(async () => {
+      select.value = "grayscale";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(document.body.querySelector("[data-studio-sim-banner]")?.textContent).toContain("grayscale");
+    expect((document.body.querySelector(".studio-preview-row") as HTMLElement)?.style.filter).toContain("grayscale");
+    await click(buttons("Reset preview")[0]);
+    expect(document.body.querySelector("[data-studio-sim-banner]")).toBeNull();
+  });
+
+  it("Box-model spacing links top/bottom padding and style inspector shows override dots + 3x3 grid", async () => {
+    await mount();
+    await click(buttons("Add section")[0]);
+    await click(buttons(/^Hero/)[0]);
+    const layoutTab = [...document.body.querySelectorAll<HTMLButtonElement>("[role='tablist'][aria-label='Section settings'] [role='tab']")].find(b => b.textContent === "Layout")!;
+    await click(layoutTab);
+    expect(document.body.querySelector("[data-studio-box-model='true']")).not.toBeNull();
+    await click(buttons("48")[0]);
+    expect((document.body.querySelector("input[aria-label='padding top · desktop']") as HTMLInputElement)?.value).toBe("48");
+    expect((document.body.querySelector("input[aria-label='padding bottom · desktop']") as HTMLInputElement)?.value).toBe("48");
+    const styleTab = [...document.body.querySelectorAll<HTMLButtonElement>("[role='tablist'][aria-label='Section settings'] [role='tab']")].find(b => b.textContent === "Style")!;
+    await click(styleTab);
+    expect(document.body.querySelector("[data-studio-pos-matrix]")).not.toBeNull();
+    await click(buttons("Position: Top left")[0]);
+    expect(document.body.querySelector("[data-section-style-key='bgImagePosition'] [data-studio-overridden='true']")).not.toBeNull();
+  });
 });
