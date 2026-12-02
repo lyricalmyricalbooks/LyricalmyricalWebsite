@@ -36,6 +36,9 @@ import { menuLinksTo, redirectsAfterRename, renamePageInMenus } from "./pageRena
 import { STATIC_SURFACES, STYLE_GROUPS, STYLE_TARGET_FIELDS, applyGlobalStyle, readStyle, regionStyleFields, schemeFieldOptions, type StyleField, type StyleGroup } from "./styleSchema";
 import { StudioColorSchemes } from "./StudioColorSchemes";
 import { StudioScalePreview } from "./StudioScalePreview";
+import { StudioTokenGovernance } from "./StudioTokenGovernance";
+import { snapSectionColorsToBrand } from "./tokenAudit";
+import { BOOKSTORE_RECIPES, buildRecipeSections } from "./pageRecipes";
 import { applyGridMessage } from "./gridPlacement";
 import { StudioAnnouncements } from "./StudioAnnouncements";
 import { StudioPages } from "./StudioPages";
@@ -599,6 +602,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [findInitialQuery, setFindInitialQuery] = useState("");
   const openFindWith = (query = "") => { setFindInitialQuery(query); setFindOpen(true); };
   const [pinnedSettings, setPinnedSettings] = useState<string[]>(() => remembered.pinnedSettings || []);
+  const [brandGuardrails, setBrandGuardrails] = useState<boolean>(() => Boolean(remembered.brandGuardrails));
+  const [releaseLabel, setReleaseLabel] = useState("");
   const togglePin = (groupId: string, fieldKey: string) => {
     const id = `${groupId}:${fieldKey}`;
     setPinnedSettings(cur => cur.includes(id) ? cur.filter(x => x !== id) : [id, ...cur].slice(0, 12));
@@ -1132,8 +1137,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => {
     saveUiState(uiKey, { leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug,
-      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(pinnedSettings.length ? { pinnedSettings } : {}) });
-  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, pinnedSettings]);
+      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(pinnedSettings.length ? { pinnedSettings } : {}), ...(brandGuardrails ? { brandGuardrails } : {}) });
+  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, pinnedSettings, brandGuardrails]);
   useEffect(() => { if (device === "mobile") setPhoneSeen(true); }, [device]);
 
   // ── preview wiring ──
@@ -1926,6 +1931,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setMobilePanel("settings");
     setTimeout(() => highlight(s.id, true), 400);
   };
+  const applyRecipe = (recipeId: string) => {
+    const recipe = BOOKSTORE_RECIPES.find(r => r.id === recipeId);
+    const built = buildRecipeSections(recipeId, (type) => {
+      const meta = getSectionMeta(type);
+      return meta ? makeSection(type, meta.defaults || {}) : null;
+    });
+    if (!built.length) return;
+    setList(() => keepPageText(built), { label: `Apply recipe: ${recipe?.label || recipeId}` });
+    setSelectedId(built[0].id);
+    setBlockId(null);
+    say("ok", `Added ${built.length} sections from “${recipe?.label || recipeId}”.`, undoAction());
+  };
   /** Add section › Draft with AI › Add to page: the drafted section, as one undoable change. */
   const addDraftedSection = (drafted: Section) => {
     const s = { ...drafted, id: newId() };
@@ -2544,6 +2561,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             <div hidden={brandKit}>
             {structureTab && adding !== null && (
               <StudioSectionLibrary registry={SECTION_REGISTRY} design={design}
+                themeTint={{
+                  bg: String(readStyle(design, "bgColor") ?? readStyle(defaults, "bgColor") ?? "#faf6ec"),
+                  ink: String(readStyle(design, "textColor") ?? readStyle(defaults, "textColor") ?? "#100f0d"),
+                  accent: String(readStyle(design, "accentColor") ?? readStyle(defaults, "accentColor") ?? "#e8402a"),
+                }}
                 surface={showGlobal ? globalGroup : template.id}
                 surfaceLabel={showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label}
                 at={adding} total={sections.length}
@@ -2625,7 +2647,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               onRename={renameSection} actions={outlineActions} sharedBlocks={design.sharedBlocks || []} templateId={showGlobal ? "" : template.id}
               onSelect={(id, block) => { setSelectedId(id); setBlockId(block || null); setMobilePanel("settings"); highlight(id, true, block || null); }}
               onReorder={list => setList(() => list)} onPatch={(id, patch) => setList(list => patchSectionSettings(list, id, patch))}
-              onAdd={setAdding} onQuickAdd={addSection} onAddBlock={openBlockPicker} onDuplicate={dupSection} onDelete={delSection}
+              onAdd={setAdding} onQuickAdd={addSection} onApplyRecipe={applyRecipe} onAddBlock={openBlockPicker} onDuplicate={dupSection} onDelete={delSection}
               onToggle={id => setList(list => toggleSection(list, id))} />
             </StudioStructure>}
             <div hidden={leftTab !== "pages"}>
@@ -2943,7 +2965,21 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     <StudioAnnouncements design={design} change={change}
                       onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />
                   </div>}
-                  {styleCategory === "tokens" && <div className="px-4 pb-4"><StudioScalePreview design={design} /></div>}
+                  {styleCategory === "tokens" && (
+                    <div className="px-4 pb-4 space-y-3">
+                      <StudioScalePreview design={design} />
+                      <StudioTokenGovernance
+                        design={design}
+                        defaults={defaults}
+                        guardrails={brandGuardrails}
+                        onToggleGuardrails={setBrandGuardrails}
+                        onSnapColors={(palette) => {
+                          change(d => snapSectionColorsToBrand(d, palette), { label: "Snap section colours to brand palette" });
+                          say("ok", "Off-palette section colours snapped to your brand palette.", undoAction());
+                        }}
+                      />
+                    </div>
+                  )}
                   {styleCategory === "schemes" && <div className="px-4 pb-4">
                     <StudioColorSchemes design={design} change={change} confirm={askConfirm}
                       onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />
@@ -3442,12 +3478,37 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <Dialog open={confirmAction !== null} onClose={() => setConfirmAction(null)} title={confirmAction === "publish" ? "Publish this design?" : "Discard this draft?"}>
         <div className="space-y-4">
           {confirmAction !== null && (() => {
+            const fromD = normalizeForDiff(confirmAction === "publish" ? published : design);
+            const toD = normalizeForDiff(confirmAction === "publish" ? design : published);
             const summary = publishSummary(confirmAction === "publish" ? published : design, confirmAction === "publish" ? design : published);
+            const diffItems = confirmAction === "publish" ? diffDesigns(fromD, toD, diffContext) : [];
             if (!summary.count) return <p className="text-sm font-bold" data-publish-empty>{confirmAction === "publish" ? "Nothing differs from the live shop — publishing changes nothing." : "Nothing differs from the live shop — discarding changes nothing."}</p>;
             return <>
               <p className="text-sm font-bold" data-publish-count>{summary.count} change{summary.count === 1 ? "" : "s"}</p>
               <p className="text-sm">{confirmAction === "publish" ? "These changes will become visible to shoppers immediately:" : "These draft changes will be permanently replaced by the current live design:"}</p>
-              <ul className="list-disc pl-5 text-sm space-y-1">{summary.lines.map(x => <li key={x}>{x}</li>)}</ul>
+              {confirmAction === "publish" && diffItems.length > 0 ? (
+                <ul className="studio-publish-diff-list">
+                  {diffItems.map((item, idx) => (
+                    <li key={`${item.label}:${idx}`} className="studio-publish-diff-row">
+                      <span>{item.label}</span>
+                      <button type="button" className="studio-reset" aria-label={`Revert ${item.label}`}
+                        onClick={() => {
+                          change(d => restoreItem(d, fromD, item), { label: `Revert ${item.label}` });
+                          say("ok", `Reverted “${item.label}”.`, undoAction());
+                        }}>Revert</button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="list-disc pl-5 text-sm space-y-1">{summary.lines.map(x => <li key={x}>{x}</li>)}</ul>
+              )}
+              {confirmAction === "publish" && (
+                <label className="studio-release-label">
+                  <span>Release label (optional)</span>
+                  <input type="text" data-studio-release-label value={releaseLabel} onChange={e => setReleaseLabel(e.target.value)}
+                    placeholder="e.g. Spring catalog refresh" />
+                </label>
+              )}
             </>;
           })()}
           {liveCheckFailed && <p className="text-sm font-bold studio-dialog-warn" role="status" data-publish-live-check-failed>Couldn't check the live shop just now. The list above compares with the last version Studio saw, so it may miss changes made elsewhere.</p>}
@@ -3459,7 +3520,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               : <>Studio Health checked {template.label} on {REGION_DEVICE_LABELS[device].toLowerCase()} only (other pages and sizes were not checked): {publishHealth.text}</>}
             {(publishHealth.issues > 0 || publishHealth.tips > 0 || (site.report?.totals.issues ?? 0) > 0) && <button type="button" className="studio-link-button" onClick={() => { setConfirmAction(null); openHealth(); }}>Review</button>}
           </p>}
-          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} studio-btn-danger`} disabled={busy !== null || Boolean(inlineEditing)} title={busy !== null ? "Still saving — wait a moment" : inlineEditing ? "Finish the preview text edit first" : undefined} onClick={() => { const action = confirmAction; setConfirmAction(null); action === "publish" ? publish() : discard(); }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
+          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} studio-btn-danger`} disabled={busy !== null || Boolean(inlineEditing)} title={busy !== null ? "Still saving — wait a moment" : inlineEditing ? "Finish the preview text edit first" : undefined} onClick={() => { const action = confirmAction; const label = releaseLabel.trim(); setConfirmAction(null); if (action === "publish") { const snap = design; publish(); if (label) { setReleaseLabel(""); void adminApi.saveThemeCheckpoint?.(label, snap).catch(() => {}); } } else { discard(); } }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
         </div>
       </Dialog>
       <Dialog open={!!conflict} onClose={() => resolveConflict("cancel")} title="Saved in another tab or device"

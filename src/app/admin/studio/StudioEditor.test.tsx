@@ -599,4 +599,23 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await act(async () => { focusCheck.click(); });
     expect(document.body.querySelector("[data-studio-sim-banner]")?.textContent).toContain("Focus rings");
   });
+
+  it("Enterprise Token Governance, Bookstore Recipes, and Release Gate work end-to-end", async () => {
+    await mount();
+    // Apply a full-page bookstore recipe from the empty starter card
+    expect(document.body.querySelector("[data-studio-recipes]")).not.toBeNull();
+    await click(buttons("Press & Praise Kit")[0]);
+    expect(host.textContent).toContain("Home · 4 sections");
+
+    // Token Governance appears in Theme settings › Design scales
+    await click(buttons("Theme settings")[0]);
+    await click(buttons(/Design scales/)[0]);
+    expect(document.body.querySelector("[data-studio-token-audit]")).not.toBeNull();
+
+    // Publish dialog shows per-item Revert and Release label input
+    await click(buttons("Publish")[0]);
+    expect(document.body.querySelector("[data-studio-release-label]")).not.toBeNull();
+    const revertBtn = document.body.querySelector("[aria-label^='Revert ']") as HTMLButtonElement;
+    expect(revertBtn).not.toBeNull();
+  });
 });

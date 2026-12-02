@@ -35,6 +35,7 @@ export function HealthFindings(p: BodyProps) {
   // Each time it opens, check the page as it is now.
   useEffect(() => { if (p.runKey) check(); }, [p.runKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const summary = findings ? summarise(findings) : null;
+  const qaScore = summary ? Math.max(0, Math.min(100, 100 - summary.issues * 12 - summary.tips * 3)) : null;
   const issues = (findings || []).filter(f => f.severity === "issue");
   const tips = (findings || []).filter(f => f.severity === "tip");
   const row = (f: HealthFinding) => (
@@ -59,6 +60,7 @@ export function HealthFindings(p: BodyProps) {
         </div>
         {findings === null && <p className="studio-empty">The preview isn't ready yet. Wait for it to load, then choose Check again.</p>}
         {summary && <p className="studio-health-summary" role="status">
+          {qaScore !== null && <StatusBadge tone={qaScore >= 90 ? "success" : qaScore >= 70 ? "info" : "warning"} data-studio-qa-score>QA score: {qaScore}/100</StatusBadge>}
           {summary.issues ? <StatusBadge tone="warning">{summary.issues} to fix</StatusBadge> : <StatusBadge tone="success">Nothing to fix</StatusBadge>}
           {summary.tips > 0 && <StatusBadge tone="info">{summary.tips} suggestion{summary.tips === 1 ? "" : "s"}</StatusBadge>}
         </p>}
