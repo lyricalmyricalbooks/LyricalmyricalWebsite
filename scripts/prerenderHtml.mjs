@@ -101,6 +101,26 @@ export function captureDocument({ template, publicUrl, localOrigin }) {
     rail.style.removeProperty('--thumb-h');
     if (!rail.getAttribute('style')?.trim()) rail.removeAttribute('style');
   });
+  // Deduplicate modulepreload links and ensure local CSS stylesheets load before any JS modulepreload tags
+  // so crawlers (e.g. Googlebot) always style the page even under tight per-page resource budgets.
+  const head = clone.querySelector('head');
+  if (head) {
+    const seenPreloads = new Set();
+    head.querySelectorAll('link[rel="modulepreload"]').forEach(link => {
+      const href = link.getAttribute('href') || '';
+      if (!href || seenPreloads.has(href)) link.remove();
+      else seenPreloads.add(href);
+    });
+    const firstPreload = head.querySelector('link[rel="modulepreload"]');
+    if (firstPreload) {
+      head.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+        const href = link.getAttribute('href') || '';
+        if (!href.startsWith('https://fonts.googleapis.com/')) {
+          head.insertBefore(link, firstPreload);
+        }
+      });
+    }
+  }
   let canonical = clone.querySelector('link[rel="canonical"]');
   if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; clone.querySelector('head').appendChild(canonical); }
   canonical.setAttribute('href', publicUrl);
