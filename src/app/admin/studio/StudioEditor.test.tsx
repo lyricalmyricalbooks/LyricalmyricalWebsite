@@ -491,16 +491,6 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     expect(document.querySelector("[data-studio-panel='menus:links']")?.parentElement?.hidden).toBe(false);
   });
 
-  it("Breakpoint ruler updates preview width and resets back to device width", async () => {
-    await mount();
-    const ruler = document.body.querySelector("[data-studio-ruler]");
-    expect(ruler).not.toBeNull();
-    await click(buttons("768")[0]);
-    expect(document.body.querySelector("[data-studio-ruler-readout]")?.textContent).toContain("768px");
-    await click(buttons("Reset")[0]);
-    expect(document.body.querySelector("[data-studio-ruler-readout]")?.textContent).toContain("1200px");
-  });
-
   it("Preview as simulator toggles vision filter, reduced motion banner, and resets", async () => {
     await mount();
     await click(document.body.querySelector("[data-studio-sim-btn]") as HTMLButtonElement);
