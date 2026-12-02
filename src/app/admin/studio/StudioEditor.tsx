@@ -1,5 +1,6 @@
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
 import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
+import { exportCopyCsv, exportCopyJson, filterCopyGroupsForPage, parseCopyImport } from "./copyFilter";
 import { StudioRegionBrowser } from "./StudioRegionBrowser";
 import { partFieldLabel, splitFieldLabel } from "./fieldLabel";
 import { partChangedCount, pasteLookWrites, readPartLook, type PartLook } from "./partLook";
@@ -531,8 +532,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const simMenuRef = useRef<HTMLDivElement>(null);
   const [simVision, setSimVision] = useState<"none" | "deuteranopia" | "protanopia" | "tritanopia" | "grayscale" | "low-contrast">("none");
   const [simReducedMotion, setSimReducedMotion] = useState(false);
+  const [simFocusRings, setSimFocusRings] = useState(false);
   const [simThemeMode, setSimThemeMode] = useState<"default" | "light" | "dark">("default");
-  const simActive = simVision !== "none" || simReducedMotion || simThemeMode !== "default";
+  const simActive = simVision !== "none" || simReducedMotion || simFocusRings || simThemeMode !== "default";
+  const [textView, setTextView] = useState<"all" | "page" | "changed">("all");
+  const copyImportRef = useRef<HTMLInputElement>(null);
   const [menusView, setMenusView] = useState<"all" | "links" | "order" | "categories">("all");
   useEffect(() => {
     if (focus.id === "menus:header-order") setMenusView("order");
@@ -584,6 +588,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [blockPicker]); // eslint-disable-line react-hooks/exhaustive-deps
   // A section's look (Style / Layout / Visibility settings) copied from the outline, to paste onto others.
   const [copiedStyle, setCopiedStyle] = useState<Record<string, any> | null>(null);
+  const copiedStyleRef = useRef<Record<string, any> | null>(null);
+  copiedStyleRef.current = copiedStyle;
   /** A built-in part's look, copied to paste onto another part (Copy look / Paste look). */
   const [copiedLook, setCopiedLook] = useState<{ look: PartLook; label: string; from: string } | null>(null);
   // "Move to…" dialog: sections to another page, or a block to another section.
@@ -1242,8 +1248,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const schemes = (designRef.current.colorSchemes?.length ? designRef.current.colorSchemes : DEFAULT_COLOR_SCHEMES).map((s: any) => ({ id: s.id, name: s.name, bg: s.background || s.bg || "#faf6ec", accent: s.accent || s.buttonBg || "#e8402a" }));
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_EDIT_MAP", items: editable }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || key, multiline: key === "announcementText", editable: true })) }, window.location.origin); } catch { /* ignore */ }
-    try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device,schemes},window.location.origin); } catch { /* ignore */ }
-  }, [templates, device]);
+    try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device,schemes,hasCopiedStyle:Boolean(copiedStyleRef.current)},window.location.origin); } catch { /* ignore */ }
+  }, [templates, device, copiedStyle]);
   // The edit map is a full scan of every section; run it only once typing/dragging settles, and when idle.
   useEffect(() => {
     let idle: number | undefined;
@@ -1292,10 +1298,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     return () => { window.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
   }, [simOpen]);
   useEffect(() => {
-    const msg = { type: "PREVIEW_SIMULATE", reducedMotion: simReducedMotion, themeMode: simThemeMode };
+    const msg = { type: "PREVIEW_SIMULATE", reducedMotion: simReducedMotion, focusRings: simFocusRings, themeMode: simThemeMode };
     try { iframeRef.current?.contentWindow?.postMessage(msg, window.location.origin); } catch { /* ignore */ }
     try { splitIframeRef.current?.contentWindow?.postMessage(msg, window.location.origin); } catch { /* ignore */ }
-  }, [simReducedMotion, simThemeMode, previewStatus, previewRevision]);
+  }, [simReducedMotion, simFocusRings, simThemeMode, previewStatus, previewRevision]);
   useEffect(() => { iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
   // Arranging follows the selection: it stops when another section is chosen or Browse mode is on.
   useEffect(() => { if (arrangeId && (selectedId !== arrangeId || mode !== "edit")) setArrangeId(null); }, [selectedId, mode, arrangeId]);
@@ -1644,6 +1650,25 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         openBlockPickerRef.current(d.sectionId);
       }
       if (d.type === "CONTEXT_ACTION" && typeof d.sectionId === "string") {
+        if (d.action === "copy-style") {
+          const owner = findSectionOwner(designRef.current, d.sectionId);
+          if (owner) {
+            setCopiedStyle(Object.fromEntries(STYLE_KEYS.filter(k => owner.section.settings[k] !== undefined).map(k => [k, JSON.parse(JSON.stringify(owner.section.settings[k]))])));
+            say("ok", "Style copied. Select another section and click Paste look.");
+          }
+          return;
+        }
+        if (d.action === "paste-style") {
+          const copied = copiedStyleRef.current;
+          if (!copied) return;
+          change(current => updateSectionsById(current, [d.sectionId], sec => {
+            const settings = { ...sec.settings };
+            for (const k of STYLE_KEYS) delete settings[k];
+            return { ...sec, settings: { ...settings, ...JSON.parse(JSON.stringify(copied)) } };
+          }), { label: "Paste style" });
+          say("ok", "Style pasted.", undoAction());
+          return;
+        }
         change(current => applyContextAction(current, d, getBlocksKey));
         if (d.action === "delete" || d.action === "hide") { canvasSelectionRef.current = null; highlight(null,false,null); setSelectedId(null); setBlockId(null); }
         if (d.action === "delete") say("warn", d.blockId ? "Block deleted." : "Section deleted.", undoAction());
@@ -2735,10 +2760,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     : simVision === "grayscale" ? "grayscale(100%)"
     : simVision === "low-contrast" ? "blur(1.2px) contrast(0.75)"
     : undefined;
-  const resetSim = () => { setSimVision("none"); setSimReducedMotion(false); setSimThemeMode("default"); };
+  const resetSim = () => { setSimVision("none"); setSimReducedMotion(false); setSimFocusRings(false); setSimThemeMode("default"); };
   const simSummary = [
     simVision !== "none" ? `Vision: ${simVision}` : "",
     simReducedMotion ? "Reduced motion" : "",
+    simFocusRings ? "Focus rings" : "",
     simThemeMode !== "default" ? `Theme: ${simThemeMode}` : "",
   ].filter(Boolean).join(" · ");
 
@@ -2783,6 +2809,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   <label className="studio-sim-check">
                     <input type="checkbox" checked={simReducedMotion} onChange={e => setSimReducedMotion(e.target.checked)} />
                     <span>Simulate reduced motion</span>
+                  </label>
+                  <label className="studio-sim-check">
+                    <input type="checkbox" checked={simFocusRings} onChange={e => setSimFocusRings(e.target.checked)} />
+                    <span>Show keyboard focus rings</span>
                   </label>
                   <div className="studio-sim-field">
                     <span>Shopper theme</span>
@@ -3023,21 +3053,71 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
             {settingsView === "text" && (
               <div>
-                <div className="px-4 py-3 border-b">
+                <div className="px-4 py-3 border-b space-y-2">
                   <input value={copyFilter} onChange={(e) => setCopyFilter(e.target.value)} placeholder="Search any label or message…"
                     aria-label="Search text" className="w-full h-9 border border-neutral-300 rounded-lg px-3 text-xs" />
+                  {!q && (
+                    <div className="studio-text-toolbar">
+                      <div className="studio-segmented" role="tablist" aria-label="Filter text by scope" data-studio-text-view>
+                        {([["all", "All"], ["page", "On this page"], ["changed", `Changed${textChangedTotal ? ` (${textChangedTotal})` : ""}`]] as const).map(([id, label]) => (
+                          <button key={id} type="button" role="tab" aria-selected={textView === id} onClick={() => { setTextView(id); if (id !== "all") setTextCategory(null); }}>
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="studio-text-io">
+                        <button type="button" className="studio-reset" onClick={() => {
+                          const blob = new Blob([exportCopyJson(design)], { type: "application/json" });
+                          const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "storefront-copy.json"; a.click(); URL.revokeObjectURL(url);
+                        }}>JSON</button>
+                        <button type="button" className="studio-reset" onClick={() => {
+                          const blob = new Blob([exportCopyCsv(design, COPY_SCHEMA)], { type: "text/csv" });
+                          const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "storefront-copy.csv"; a.click(); URL.revokeObjectURL(url);
+                        }}>CSV</button>
+                        <button type="button" className="studio-reset" onClick={() => copyImportRef.current?.click()}>Import…</button>
+                        <input ref={copyImportRef} type="file" accept=".json,.csv" className="rp-sr-only" aria-label="Import copy file" onChange={async (e) => {
+                          const file = e.target.files?.[0]; e.target.value = "";
+                          if (!file) return;
+                          try {
+                            const validKeys = new Set(COPY_SCHEMA.flatMap(g => g.fields.map(f => f.key)));
+                            const { entries, skipped } = parseCopyImport(await file.text(), validKeys);
+                            const count = Object.keys(entries).length;
+                            if (!count) { say("err", "No matching text keys found in that file."); return; }
+                            change(d => {
+                              let next = d;
+                              for (const [k, v] of Object.entries(entries)) next = applyGlobalStyle(next, `copy.${k}`, v, surfaceIds);
+                              return next;
+                            }, { label: `Import ${count} text labels` });
+                            say("ok", `Imported ${count} label${count === 1 ? "" : "s"}${skipped ? ` (${skipped} skipped)` : ""}.`, undoAction());
+                          } catch { say("err", "Couldn't read that copy file."); }
+                        }} />
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {!q && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
+                {!q && textView === "all" && !textCategory && <SettingsHome headings={textHome} onOpen={(id) => setTextCategory(id)}
                   changedTotal={textChangedTotal} changedNoun="label" onOpenChanged={() => setTextCategory(CHANGED_CATEGORY)} />}
-                {!q && textCategory && <CategoryHeader title={textCategory === CHANGED_CATEGORY ? "Text I've changed" : textCategory}
+                {!q && textView === "page" && (
+                  <div className="px-4 py-3 space-y-3" data-studio-text-page>
+                    <p className="studio-hint">Showing text groups used on <b>{template.label}</b>.</p>
+                    {filterCopyGroupsForPage(COPY_SCHEMA, template.id).map((g, idx) => (
+                      <SettingsSubsection key={g.group} title={g.group} count={g.fields.length}
+                        changed={changedCopyCount(g.fields, design)} keys={g.fields.map(f => f.key)} focusKey={fieldFocus}
+                        defaultOpen={idx === 0}>
+                        {g.fields.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group} onChange={value => setCopy(f.key, value)} />)}
+                      </SettingsSubsection>
+                    ))}
+                  </div>
+                )}
+                {!q && textView === "all" && textCategory && <CategoryHeader title={textCategory === CHANGED_CATEGORY ? "Text I've changed" : textCategory}
                   blurb={textCategory === CHANGED_CATEGORY ? "Every label you rewrote. Reset one to go back to the default wording." : TEXT_BLURBS[textCategory]}
                   backLabel={listReturn ? (showGlobal ? groupLabel(globalGroup) : template.label) : "All text categories"} onBack={() => listReturn ? selectRail("sections") : setTextCategory(null)} />}
-                {!q && textCategory === CHANGED_CATEGORY && <div className="studio-changed-list">
+                {!q && (textView === "changed" || (textView === "all" && textCategory === CHANGED_CATEGORY)) && <div className="studio-changed-list">
                   {!textChangedTotal && <p className="studio-empty">No labels changed yet. Every word uses its default.</p>}
                   {COPY_SCHEMA.filter(g => changedCopyCount(g.fields, design)).map(g => (
                     <section key={g.group} className="studio-subsection">
                       <div className="studio-changed-group"><strong>{g.group}</strong>
-                        <button type="button" className="studio-reset" onClick={() => setTextCategory(g.group)}>Open category</button></div>
+                        <button type="button" className="studio-reset" onClick={() => { setTextView("all"); setTextCategory(g.group); }}>Open category</button></div>
                       <div className="studio-subsection-body">{g.fields.filter(f => typeof design.copy?.[f.key] === "string").map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group}
                         onChange={value => setCopy(f.key, value)} />)}</div>
                     </section>
@@ -3052,7 +3132,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   </div>
                 )}
                 {COPY_SCHEMA.map((g) => {
-                  if (!q && g.group !== textCategory) return null;
+                  if (!q && (textView !== "all" || g.group !== textCategory)) return null;
                   const fs = g.fields.filter((f) => !q || `${f.label} ${g.group} ${f.default} ${f.key}`.toLowerCase().includes(q));
                   if (!fs.length) return null;
                   const fieldsList = fs.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group}

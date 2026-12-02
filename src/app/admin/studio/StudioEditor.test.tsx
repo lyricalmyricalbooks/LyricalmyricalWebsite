@@ -584,4 +584,19 @@ describe("Studio editor (mounted with an in-memory API)", () => {
     await click(document.body.querySelector("[data-studio-changed-only]") as HTMLButtonElement);
     expect(document.body.textContent).toContain("No custom settings in this tab yet.");
   });
+
+  it("Text & labels shows On this page filter without Using default noise and Preview simulator toggles focus rings", async () => {
+    await mount();
+    await click(buttons("Text & labels")[0]);
+    expect(document.body.querySelector("[data-studio-text-view]")).not.toBeNull();
+    const onPageTab = [...document.body.querySelectorAll<HTMLButtonElement>("[data-studio-text-view] button")].find(b => b.textContent === "On this page")!;
+    await click(onPageTab);
+    expect(document.body.querySelector("[data-studio-text-page]")).not.toBeNull();
+    expect(document.body.textContent).not.toContain("Using default");
+
+    await click(document.body.querySelector("[data-studio-sim-btn]") as HTMLButtonElement);
+    const focusCheck = [...document.body.querySelectorAll<HTMLInputElement>("[data-studio-sim-popover] input[type='checkbox']")][1];
+    await act(async () => { focusCheck.click(); });
+    expect(document.body.querySelector("[data-studio-sim-banner]")?.textContent).toContain("Focus rings");
+  });
 });
