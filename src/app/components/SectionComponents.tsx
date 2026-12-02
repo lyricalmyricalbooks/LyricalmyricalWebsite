@@ -23,6 +23,7 @@ import { gridPhotoSizes, photoSrcSet, FEATURE_PHOTO_SIZES, smallPhotoUrl } from 
 import { framingStyle } from "../features/site/photoFraming";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { shopInstant } from "../features/site/shopTime";
+import { unwrapEmptyLinks } from "../lib/emptyLinks";
 
 // ──────────────────────────────
 // Animation helper
@@ -2554,7 +2555,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
   const title = settings.titleOverride || page?.title || fb("PageContentSection.page.title");
   const body = settings.bodyOverride
     ? settings.bodyOverride.split(/\n{2,}/).map((p: string) => `<p>${p.replace(/[<>&]/g, (c: string) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" } as any)[c]).replace(/\n/g, "<br/>")}</p>`).join("")
-    : sampleHtml(page?.body, "<p>Your page text appears here. Write it in Studio › Pages.</p>");
+    : unwrapEmptyLinks(sampleHtml(page?.body, "<p>Your page text appears here. Write it in Studio › Pages.</p>"));
   // Option D "Ruled" pieces — each value comes from Style › Custom pages or the section's own fields.
   const lineUp = settings.maxWidth === "header";
   // "full", a side-margin width (`min(…)` from contentMaxWidth) or a px Content width (up to 2560, like the header).

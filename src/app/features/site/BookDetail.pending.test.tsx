@@ -57,6 +57,8 @@ describe("product page before the fresh catalog read", () => {
     const heading = el.querySelector('[role="heading"]');
     expect(heading?.getAttribute("aria-level")).toBe("1");
     expect(heading?.textContent).toBe("Missing-copy");
+    // Inside the shop header and footer like the other missing pages, with the message as the main landmark.
+    expect(el.querySelector('[data-store-chrome="page404"] main')?.textContent).toContain("Missing-copy");
   });
 
   it("renders a cached book straight away without waiting for the fresh read", async () => {

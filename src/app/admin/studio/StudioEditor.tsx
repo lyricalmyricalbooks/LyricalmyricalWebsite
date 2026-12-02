@@ -24,6 +24,7 @@ import { CATEGORIES } from "../../features/site/constants";
 import { designEqual } from "../../features/site/designEqual";
 import { splitNavigation, buildNavItems, moveNavItem, normalizeCategories, parentOf, reslotPages } from "../../features/site/navItems";
 import { COPY_SCHEMA, DEFAULT_COPY, getCopy } from "../../features/site/storeCopy";
+import { formatPageTitle } from "../../lib/seo";
 import { automaticFooterItems, footerGroup } from "../../features/site/footerNavigation";
 import { MENU_LINK_TYPES, newMenuItem, slugify, type MenuItem } from "../../features/site/storeMenu";
 import {
@@ -422,7 +423,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [hist, setHist] = useState(() => initHistory(normalizeDesign(settings?.draftDesign ?? settings?.design, defaults)));
   const design = hist.present;
   // Search titles in Pages are measured in the draft's tab-title format (Text & labels › Site & sharing).
-  const pageTitleFormat = useCallback((title: string) => getCopy(design, "siteTitleFormat", { title }), [design]);
+  const pageTitleFormat = useCallback((title: string) => formatPageTitle(design, title), [design]);
   const [savedDraft, setSavedDraft] = useState<any>(design);
   const [published, setPublished] = useState<any>(() => normalizeDesign(settings?.design, defaults));
   /** The design that is live right now (settings/website). Fresh from the server, normalised like the rest. */

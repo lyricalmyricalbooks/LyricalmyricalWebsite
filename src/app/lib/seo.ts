@@ -38,6 +38,19 @@ export function setSiteIdentity(design: any) {
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const getSiteDesign = () => siteDesign;
 
+/**
+ * A page's tab title in Studio's format (Text & labels › Site & sharing › Other pages' tab title).
+ * A page title that already carries the format's own shop-name part (an SEO title typed as
+ * "Book Fairs — Lyricalmyrical Books") is used as it is, so the name never shows twice.
+ */
+export function formatPageTitle(design: any, title: string): string {
+  const own = title.trim();
+  const mark = "\u0001";
+  const [before = "", after = ""] = getCopy(design, "siteTitleFormat", { title: mark }).split(mark);
+  if ((before.trim() && own.startsWith(before.trim())) || (after.trim() && own.endsWith(after.trim()))) return own;
+  return getCopy(design, "siteTitleFormat", { title: own });
+}
+
 function setMeta(selector: string, attr: string, value: string) {
   let el = document.head.querySelector(selector) as HTMLMetaElement | null;
   if (!el) {
@@ -85,7 +98,7 @@ export function useSEO(seo: SEO) {
   useEffect(() => {
     if (seo.keep) return;
     const title = seo.title
-      ? (seo.exactTitle ? seo.title : getCopy(design, "siteTitleFormat", { title: seo.title }))
+      ? (seo.exactTitle ? seo.title : formatPageTitle(design, seo.title))
       : getCopy(design, "siteDefaultTitle");
     const description = seo.description || getCopy(design, "siteDefaultDescription");
     const rawImage = seo.image || design?.shareImageUrl || "";
