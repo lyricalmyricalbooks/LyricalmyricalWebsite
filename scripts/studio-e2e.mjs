@@ -594,6 +594,8 @@ await check("Motion: blocks set to appear as you scroll get the motion CSS, and 
   await showList(page); await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: /^Flexible composition/ }).first().click();
   await page.getByRole("tablist", { name: "Section settings" }).getByRole("tab", { name: "Style" }).click();
+  const motionHead = page.locator('[data-studio-style-group="Motion"] > button');
+  if ((await motionHead.getAttribute("aria-expanded")) === "false") await motionHead.click();
   await page.locator("[data-section-style-key=revealBlocks] select").selectOption("fade-up");
   const frame = page.frames().find(f => /preview=true/.test(f.url()));
   if (!frame) throw new Error("no preview frame");
