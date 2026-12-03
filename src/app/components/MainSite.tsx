@@ -825,7 +825,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             <TemplateSections design={activeDesign} templateId={onCollectionRoute ? categoryTemplateSurface(activeDesign, categories.find((c: any) => c?.id && c.id === activeCategory?.id) || activeCategory, previewTemplate()) : "storefront"} books={books} />
           </SectionPageContext.Provider>
 
-          <div className="mx-auto w-full px-6 py-12 md:py-20" style={{ maxWidth: isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
+          <div data-catalog-container className="mx-auto w-full px-6 py-12 md:py-20" style={{ maxWidth: isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
           {/* Catalog heading + title count, with the shop filter bar beside them (Style › Catalog page header & filters) */}
           {(storefrontDesign?.catalogHeading || storefrontDesign?.showCatalogCount || filterBarOn) && (
             <div data-studio-target="style:catalog" data-studio-label="Catalog heading" className={`flex justify-between flex-wrap gap-4 mb-8 ${filterBarOn ? "items-end" : "items-baseline"}`}>

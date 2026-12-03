@@ -1604,7 +1604,7 @@ await check("full width and the shop filter bar: off until switched on, then the
   if (await frame.locator(".fm-filter-bar").count()) throw new Error("the filter bar shows before it is switched on");
   const toggle = async (label, key) => { await findStyleField(page, label, key); await page.locator(`[data-style-key="${key}"] [role=switch]`).first().click(); };
   await toggle("full screen width", "fullWidth");
-  await preview().waitForFunction(() => { const m = document.querySelector("main"); return !!m && getComputedStyle(m).maxWidth === "100%"; }, null, { timeout: 10000 });
+  await preview().waitForFunction(() => { const m = document.querySelector("[data-catalog-container]"); return !!m && getComputedStyle(m).maxWidth === "100%"; }, null, { timeout: 10000 });
   await toggle("shop filter bar beside", "showShopFilterBar");
   await findStyleField(page, "Heading (leave empty", "catalogHeading");
   await styleControl(page, "catalogHeading", "input").fill("Publications");
