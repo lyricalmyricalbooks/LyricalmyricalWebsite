@@ -2,7 +2,7 @@
 // has one and nothing needs regenerating. The live "try it on the page" preview shows the real thing.
 const KIND: Record<string, string> = {
   HeroSection: "hero", ImageBannerSection: "hero", VideoHeroSection: "hero", SlideshowSection: "hero", PhotomontageSection: "montage",
-  ProductGridHeaderSection: "books", ProductShowcaseGridSection: "books", FeaturedCollectionSection: "books", CollectionListSection: "books",
+  ProductGridHeaderSection: "books", PublicationsGridSection: "books", ProductShowcaseGridSection: "books", FeaturedCollectionSection: "books", CollectionListSection: "books",
   ProductCoverCarouselSection: "carousel",
   FeaturedProductSection: "spotlight", BookSpotlightSection: "spotlight", ImageWithTextSection: "spotlight",
   FeatureGridSection: "columns", MulticolumnSection: "columns", StatsCounterSection: "columns", PricingTableSection: "columns", LogoListSection: "logos", BlogPostsSection: "columns",
