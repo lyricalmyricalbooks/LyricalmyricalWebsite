@@ -659,6 +659,23 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     },
   },
   {
+    type: "PublicationsGridSection",
+    label: "Publications Product Grid",
+    description: "Just the product grid exactly as shown in Publications — inherits your card layout, hover button, wishlist heart, divider line, and typography.",
+    category: "Commerce",
+    defaults: {
+      eyebrow: "",
+      title: "",
+      productSource: "all",
+      productCategory: "",
+      manualSlugs: "",
+      productSort: "",
+      productLimit: 24,
+      columnsDesktop: 0,
+      columnsMobile: 0,
+    },
+  },
+  {
     type: "StaffNotesTableSection",
     label: "Staff Notes Table",
     description: "Editorial table of books with a hand-written note per title. Rows link to the product page.",
@@ -2038,6 +2055,14 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "grainOpacity", label: "Film grain", kind: "range", min: 0, max: 1, step: 0.05 },
     { key: "tagBg", label: "Tag background", kind: "color" },
     { key: "tagText", label: "Tag text color", kind: "color" },
+  ],
+  PublicationsGridSection: [
+    { key: "eyebrow", label: "Eyebrow label (optional)", kind: "text" },
+    { key: "title", label: "Heading (optional — leave blank for just the grid)", kind: "text" },
+    ...bookSourceFields("Which books"),
+    { key: "productLimit", label: "Maximum books to show", kind: "range", min: 1, max: 48, step: 1 },
+    { key: "columnsDesktop", label: "Desktop columns (0 = match Publications)", kind: "range", min: 0, max: 6, step: 1 },
+    { key: "columnsMobile", label: "Mobile columns (0 = match Publications)", kind: "range", min: 0, max: 3, step: 1 },
   ],
   StaffNotesTableSection: [
     { key: "title", label: "Title", kind: "text" },
