@@ -28,6 +28,8 @@ describe("linked shared blocks", () => {
     it(`${meta.type} shows the shared block's content`, () => {
       const block: Record<string, any> = { ...(meta as any).blockDefaults };
       for (const f of getBlockFields(meta.type)) if (isStringField(f)) block[f.key] = `Zqx shared ${f.key}`;
+      // Photo-only blocks (Photomontage) hide a frame without a photo, so give image fields one.
+      for (const f of getBlockFields(meta.type)) if (f.kind === "image") block[f.key] = "https://example.com/zqx.jpg";
       if (meta.type === "CompositionSection") block.type = "text";
       if ("slug" in block) block.slug = BOOK.slug;
       const sharedBlocks = [{ id: "shared-1", name: "Shared", sectionType: meta.type, block, updatedAt: "2026-10-08" }];

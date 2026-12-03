@@ -3085,9 +3085,9 @@ export function PhotomontageSection({ settings, onCtaClick, enableAnimations }: 
 
   return (
     <section
-      aria-label={settings.title || "Photomontage"}
+      aria-label={settings.title || (settings.regionAria ?? fb("PhotomontageSection.regionAria"))}
       className={`relative w-full overflow-hidden ${heightCls}`}
-      style={{ backgroundColor: "#0a0a0a", ...bgStyle(settings), ...spacingStyle(settings) }}
+      style={{ backgroundColor: "var(--montage-bg, #0a0a0a)", ...bgStyle(settings), ...spacingStyle(settings) }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -3097,7 +3097,7 @@ export function PhotomontageSection({ settings, onCtaClick, enableAnimations }: 
         <div
           className="absolute inset-0 grid place-items-center"
           style={{
-            background: "radial-gradient(circle at 35% 35%, rgba(255,255,255,0.14), rgba(15,15,15,0.95) 70%)",
+            background: "radial-gradient(circle at 35% 35%, var(--montage-glow, rgba(255,255,255,0.14)), var(--montage-bg, rgba(15,15,15,0.95)) 70%)",
           }}
         >
           {preview && (
@@ -3168,7 +3168,7 @@ export function PhotomontageSection({ settings, onCtaClick, enableAnimations }: 
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-10"
-        style={{ backgroundColor: `rgba(0, 0, 0, ${overlayOpacity})` }}
+        style={{ backgroundColor: settings.overlayColor || "#000000", opacity: overlayOpacity }}
       />
 
       {/* Film grain overlay */}
@@ -3236,9 +3236,9 @@ export function PhotomontageSection({ settings, onCtaClick, enableAnimations }: 
               type="button"
               role="tab"
               aria-selected={idx === safeActive}
-              aria-label={`Show photo ${idx + 1} of ${frames.length}`}
+              aria-label={(settings.dotAria ?? fb("PhotomontageSection.dotAria")).replace("{n}", String(idx + 1)).replace("{total}", String(frames.length))}
               onClick={() => setActiveIndex(idx)}
-              className={`h-2 rounded-full transition-all ${idx === safeActive ? "w-6 bg-white" : "w-2 bg-white/45 hover:bg-white/75"}`}
+              className={`h-2 rounded-full transition-all ${idx === safeActive ? "w-6 bg-white" : "w-2 bg-white/40 hover:bg-white/90"}`}
             />
           ))}
         </div>
