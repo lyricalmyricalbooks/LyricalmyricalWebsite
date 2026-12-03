@@ -1,11 +1,25 @@
 import { backgroundImageValue } from "../features/site/backgroundSources";
 import { m, useMotionValue, useSpring } from "motion/react";
 import { quickAddChoice } from "../features/site/buyable";
-import { displayPrice, showsSale } from "../features/site/displayPrice";
+import { displayPrice, salePercentOff, showsSale } from "../features/site/displayPrice";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
-import { Send, ChevronLeft, ChevronRight, MapPin, Clock } from "lucide-react";
+import { Send, ChevronLeft, ChevronRight, MapPin, Clock, Heart, Zap } from "lucide-react";
+import { Link } from "react-router";
 import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
+import { useWishlist } from "../lib/wishlist";
+import { RADIUS_SCALES } from "../features/site/designTokens";
+import { schemeButtonColors } from "../features/site/colorSchemes";
+import { preorderActive } from "../features/site/preorder";
+import { comingSoonActive } from "../features/site/comingSoon";
+import { placeholderImage } from "../features/site/constants";
+import { designNumber } from "../features/site/designNumber";
+import { SoldOutBadge, soldOutPhotoStyle } from "../features/site/SoldOutBadge";
+import { cardFormats } from "../features/site/cardFormats";
+import { cardCreator } from "../features/site/cardCreator";
+import CardRatingStars from "../features/site/CardRatingStars";
+import { describedAlt } from "../features/site/photoAlt";
+import { bookSlug } from "../features/site/staffNotes";
 import { resolveStaffNoteRows } from "../features/site/staffNotes";
 import { textGradientStyle, hoverEffectClassName, hoverEffectGlowStyle, imageFilterCss, imageObjectPositionFromFocal } from "./sectionStyleHelpers";
 import { resolveSharedBlocks } from "../features/site/sharedBlocks";
@@ -3243,6 +3257,348 @@ export function PhotomontageSection({ settings, onCtaClick, enableAnimations }: 
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+/**
+ * Standalone product grid matching Publications (`MainSite.tsx`) card-for-card,
+ * inheriting Studio's Product cards & grid styling without a forced header or tag pills.
+ */
+export function PublicationsGridSection({ settings, books, onProductClick, enableAnimations }: any) {
+  const sc = useSectionCopy();
+  const storefrontDesign = useSectionDesign() || {};
+  const { formatBookPrice } = useCurrency();
+  const { addToCart } = useCart();
+  const { has: isWished, toggle: toggleWish } = useWishlist();
+
+  const items = useSectionBooks(books, settings).slice(0, Math.max(1, Math.min(48, settings.productLimit ?? 24)));
+  const isReferenceCatalog = storefrontDesign?.catalogLayoutStyle !== "modern";
+  const mobileCols = Number(settings.columnsMobile) > 0
+    ? Math.max(1, Math.min(3, Number(settings.columnsMobile)))
+    : Math.max(1, Math.min(3, storefrontDesign?.productColumnsMobile ?? 1));
+  const desktopCols = Number(settings.columnsDesktop) > 0
+    ? Math.max(2, Math.min(6, Number(settings.columnsDesktop)))
+    : Math.max(2, Math.min(6, storefrontDesign?.productColumnsDesktop ?? (isReferenceCatalog ? 3 : 4)));
+
+  const storefrontText = storefrontDesign?.textColor || "var(--fg, #ffffff)";
+  const storefrontAccent = storefrontDesign?.primaryColor || "var(--accent, #e8402a)";
+  const storefrontButtonBg = storefrontDesign?.buttonColor || storefrontAccent;
+  const storefrontButtonText = storefrontDesign?.buttonTextColor || "var(--on-accent, #100f0d)";
+  const cardButton = schemeButtonColors(storefrontDesign, "cards", { bg: storefrontButtonBg, text: storefrontButtonText });
+  const storefrontCardRadius = Math.max(0, Math.min(30, RADIUS_SCALES[storefrontDesign?.radiusScale]?.m ?? storefrontDesign?.cardRadius ?? 8));
+  const storefrontGridGap = Math.max(8, Math.min(72, storefrontDesign?.catalogGridGap ?? 20));
+  const shopSectionSpacing = Math.max(24, Math.min(120, storefrontDesign?.sectionSpacing ?? 64));
+  const storefrontImageFit = storefrontDesign?.catalogImageFit === "contain" ? "object-contain" : "object-cover";
+  const storefrontTitleTransform = (storefrontDesign?.catalogTitleTransform || (isReferenceCatalog ? "none" : "uppercase")) as any;
+  const catalogImageFocalX = Math.max(0, Math.min(100, storefrontDesign?.catalogImageFocalX ?? 50));
+  const catalogImageFocalY = Math.max(0, Math.min(100, storefrontDesign?.catalogImageFocalY ?? 50));
+  const storefrontButtonRadius = Math.max(0, Math.min(999, storefrontDesign?.buttonRadius ?? 999));
+  const storefrontButtonStyle = storefrontDesign?.buttonStyle || "solid";
+  const storefrontButtonUppercase = storefrontDesign?.buttonUppercase ?? true;
+  const storefrontButtonShadow = storefrontDesign?.buttonShadow ?? true;
+
+  const storefrontCtaText = storefrontDesign?.productCTA || "VIEW";
+  const soldOutLabel = sc("soldOutLabel");
+  const showCollectionMeta = storefrontDesign?.showCollectionMeta ?? true;
+  const cardRuleWidth = Math.max(0, Math.min(8, storefrontDesign?.catalogCardRuleWidth ?? 2));
+  const cardStyle = (storefrontDesign?.productCardStyle || "editorial") as "card" | "minimal" | "editorial";
+  const priceTagBoxed = (storefrontDesign?.catalogPriceStyle ?? (cardStyle === "minimal" ? "plain" : "boxed")) !== "plain";
+  const priceOnHover = storefrontDesign?.showPriceOnHover === true;
+  const showSoldOutBadge = storefrontDesign?.showSoldOutBadge ?? true;
+  const showQuickAdd = storefrontDesign?.showQuickAdd === true;
+  const showCardWishlist = storefrontDesign?.showCardWishlist !== false;
+  const showSaleBadge = storefrontDesign?.showSaleBadge ?? true;
+  const showSalePercent = storefrontDesign?.showSalePercent ?? false;
+  const showCardHoverPhoto = storefrontDesign?.showCardHoverPhoto === true;
+  const showCardFormats = storefrontDesign?.showCardFormats === true;
+  const showCardCreator = storefrontDesign?.showCardCreator === true;
+  const showCardRating = storefrontDesign?.showCardRating === true;
+  const showPreorderBadge = storefrontDesign?.showPreorderBadge ?? true;
+  const showComingSoonBadge = storefrontDesign?.showComingSoonBadge ?? true;
+  const saleBadgeLabel = storefrontDesign?.saleBadgeLabel || "SALE";
+  const showNewBadge = storefrontDesign?.showNewBadge ?? false;
+  const newBadgeLabel = storefrontDesign?.newBadgeLabel || "NEW";
+  const newBadgeDays = Math.max(1, Math.min(365, storefrontDesign?.newBadgeDays ?? 30));
+
+  const imageAspect = storefrontDesign?.imageAspectRatio || (isReferenceCatalog ? "1:1" : "3:4");
+  const imageAspectStyle = aspectRatioValue(imageAspect);
+  const gridSteps = [{ from: 0, cols: mobileCols }, { from: 1024, cols: desktopCols }];
+  const mobileColsClass = mobileCols === 1 ? "grid-cols-1" : mobileCols === 3 ? "grid-cols-3" : "grid-cols-2";
+  const desktopColsClass =
+    desktopCols === 2
+      ? "lg:grid-cols-2"
+      : desktopCols === 3
+        ? "lg:grid-cols-3"
+        : desktopCols === 5
+          ? "lg:grid-cols-5"
+          : desktopCols === 6
+            ? "lg:grid-cols-6"
+            : "lg:grid-cols-4";
+
+  return (
+    <section style={bgStyle(settings)}>
+      <div className={`py-12 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
+        <AnimationContainer enabled={enableAnimations}>
+          {(settings.eyebrow || settings.title) && (
+            <div className="mb-8">
+              {settings.eyebrow && (
+                <p className="text-[10px] tracking-[0.3em] font-bold uppercase mb-2" style={{ color: "var(--accent, #e8402a)" }} data-theme-field="eyebrow">
+                  {settings.eyebrow}
+                </p>
+              )}
+              {settings.title && (
+                <h2 className="text-3xl md:text-4xl tracking-tight" style={hStyle(settings)} data-theme-field="title">
+                  {settings.title}
+                </h2>
+              )}
+            </div>
+          )}
+
+          <div
+            data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states"
+            data-studio-label="Product grid"
+            className={`grid ${mobileColsClass} ${desktopColsClass}`}
+            style={{
+              gap: storefrontGridGap,
+              rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5),
+            }}
+          >
+            {items.map((item: any, index: number) => {
+              const slug = bookSlug(item) || slugify(item.title || "");
+              const stock = item.stockLevel ?? 999;
+              const isComingSoon = comingSoonActive(item);
+              const isOutOfStock = !isComingSoon && stock === 0;
+              const isLowStock = stock > 0 && stock !== 999 && stock <= designNumber(storefrontDesign, "lowStockCardThreshold", 5);
+              const onSale = showsSale(item);
+              const price = displayPrice(item);
+              const isNewArrival = (() => {
+                if (!item.createdAt) return false;
+                const created = new Date(item.createdAt).getTime();
+                if (Number.isNaN(created)) return false;
+                return Date.now() - created <= newBadgeDays * 86_400_000;
+              })();
+              const wished = item.id ? isWished(item.id) : false;
+              const hoverPhoto = showCardHoverPhoto && !(isOutOfStock && showSoldOutBadge) && Array.isArray(item.photos) && item.photos.length > 1 && item.photos[1]?.url
+                ? item.photos[1]
+                : null;
+              const cardUrl = `/books/${encodeURIComponent(slug)}`;
+
+              return (
+                <article
+                  key={item.id || slug || index}
+                  className={`fm-card group relative min-w-0 transition-[translate,background-color,border-color,box-shadow] duration-500 ${storefrontDesign?.productHoverEffect === "lift" ? "hover:-translate-y-2" : ""} ${cardStyle === "card" ? "fm-surface border border-white/10 p-3" : ""}`}
+                  style={cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
+                >
+                  {showCardWishlist && item.id && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWish(item.id); }}
+                      aria-label={sc(wished ? "wishlistRemoveAria" : "wishlistAddAria")}
+                      className={`absolute top-3 right-3 z-10 w-9 h-9 max-md:before:absolute max-md:before:-inset-1.5 max-md:before:content-[''] rounded-full backdrop-blur-md flex items-center justify-center transition-colors ${
+                        wished
+                          ? "fm-favorite-active border"
+                          : "bg-black/40 text-white/70 border border-white/10 hover:text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                      }`}
+                    >
+                      <Heart size={13} fill={wished ? "currentColor" : "none"} />
+                    </button>
+                  )}
+
+                  <Link
+                    to={cardUrl}
+                    onClick={(e) => {
+                      if (onProductClick) {
+                        e.preventDefault();
+                        onProductClick(item);
+                      }
+                    }}
+                  >
+                    <div
+                      className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`}
+                      style={{ borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}
+                    >
+                      <img
+                        src={item.photos?.[0]?.url || placeholderImage(storefrontDesign)}
+                        {...photoSrcSet(item.photos?.[0], gridPhotoSizes(gridSteps, { photo: item.photos?.[0], frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}
+                        alt={describedAlt(item.photos?.[0]?.altText) || item.title}
+                        loading={index < 4 ? "eager" : "lazy"}
+                        decoding="async"
+                        className={`w-full h-full ${storefrontImageFit} transition-transform duration-700 ease-out ${storefrontDesign?.productHoverEffect === "zoom" ? "group-hover:scale-110" : ""}`}
+                        style={{
+                          ...framingStyle(item.photos?.[0], { x: catalogImageFocalX, y: catalogImageFocalY }),
+                          ...(isOutOfStock && showSoldOutBadge ? soldOutPhotoStyle(storefrontDesign) : undefined),
+                        }}
+                      />
+                      <PhotoToneDefs photo={item.photos?.[0]} />
+                      {hoverPhoto && (
+                        <img
+                          src={hoverPhoto.url}
+                          {...photoSrcSet(hoverPhoto, gridPhotoSizes(gridSteps, { photo: hoverPhoto, frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}
+                          alt=""
+                          aria-hidden="true"
+                          loading="lazy"
+                          decoding="async"
+                          className={`absolute inset-0 w-full h-full ${storefrontImageFit} opacity-0 group-hover:opacity-100 transition-[opacity,scale,transform] duration-700 ease-out ${storefrontDesign?.productHoverEffect === "zoom" ? "group-hover:scale-110" : ""}`}
+                          style={framingStyle(hoverPhoto, { x: catalogImageFocalX, y: catalogImageFocalY })}
+                        />
+                      )}
+                      {isOutOfStock && showSoldOutBadge && <SoldOutBadge design={storefrontDesign} label={soldOutLabel} />}
+
+                      <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
+                        {isComingSoon && showComingSoonBadge && (
+                          <span
+                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
+                            className="fm-coming-soon-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                          >
+                            {sc("comingSoonBadge")}
+                          </span>
+                        )}
+                        {!isOutOfStock && !isComingSoon && showPreorderBadge && preorderActive(item) && (
+                          <span
+                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
+                            className="fm-preorder-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                          >
+                            {sc("preorderBadge")}
+                          </span>
+                        )}
+                        {!isOutOfStock && onSale && showSaleBadge && (
+                          <span
+                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(244 63 94 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#ffffff" }}
+                            className="text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                          >
+                            {(() => {
+                              const pct = showSalePercent ? salePercentOff(item) : 0;
+                              return pct ? sc("saleBadgePercent", { label: saleBadgeLabel, percent: pct }) : saleBadgeLabel;
+                            })()}
+                          </span>
+                        )}
+                        {!isOutOfStock && isNewArrival && showNewBadge && (
+                          <span
+                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(16 185 129 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#000000" }}
+                            className="text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                          >
+                            {newBadgeLabel}
+                          </span>
+                        )}
+                        {!isOutOfStock && !isComingSoon && isLowStock && (
+                          <span
+                            style={{
+                              color: storefrontDesign?.lowInventoryColor || "#f59e0b",
+                              borderColor: `${storefrontDesign?.lowInventoryColor || "#f59e0b"}40`,
+                              backgroundColor: `${storefrontDesign?.lowInventoryColor || "#f59e0b"}15`,
+                            }}
+                            className="flex items-center gap-1 border backdrop-blur-md text-[8px] tracking-widest px-2 py-1 uppercase rounded-full"
+                          >
+                            <Zap size={9} /> {sc("onlyLeft", { count: stock })}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
+                        <span
+                          style={{
+                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : "transparent",
+                            color: storefrontButtonStyle === "solid" ? cardButton.text : cardButton.bg,
+                            border: storefrontButtonStyle !== "solid" ? `1px solid ${cardButton.bg}` : "none",
+                            borderRadius: storefrontButtonRadius,
+                          }}
+                          className={`w-full py-3 text-[10px] tracking-[0.2em] font-bold text-center transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 store-btn-primary ${storefrontButtonShadow ? "shadow-xl" : ""} ${storefrontButtonUppercase ? "uppercase" : ""}`}
+                        >
+                          {isOutOfStock ? soldOutLabel : isComingSoon ? sc("comingSoonBadge") : storefrontCtaText}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      data-studio-target="style:products"
+                      data-studio-label="Card title & price"
+                      className={cardRuleWidth > 0 ? "pt-3" : ""}
+                      style={cardRuleWidth > 0 ? { borderTop: `${cardRuleWidth}px solid rgba(var(--fg-rgb), 0.85)` } : undefined}
+                    >
+                      <div className="fm-card-meta flex items-start justify-between gap-3">
+                        <h3
+                          className={`fm-card-title ${isReferenceCatalog ? "text-lg md:text-xl font-black tracking-tight" : "text-sm tracking-wider font-medium"} leading-tight min-w-0 break-words`}
+                          style={{ color: storefrontDesign?.productTitleColor || storefrontText, textTransform: storefrontTitleTransform }}
+                        >
+                          {item.title}
+                        </h3>
+                        {price > 0 && (
+                          <span
+                            translate="no"
+                            className={`fm-card-price-wrap shrink-0 flex flex-col items-end leading-none font-mono tabular-nums ${priceOnHover ? "opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100" : ""}`}
+                            style={{ color: storefrontDesign?.productPriceColor || storefrontText }}
+                          >
+                            <span
+                              className={`fm-card-price ${priceTagBoxed ? "fm-card-price-tag px-2 py-1" : ""} text-sm md:text-base font-bold whitespace-nowrap`}
+                              style={priceTagBoxed ? { border: "2px solid currentColor" } : undefined}
+                            >
+                              {formatBookPrice(item)}
+                            </span>
+                            {onSale && (
+                              <span className="fm-card-price-old mt-1 text-[10px] line-through opacity-50">{formatBookPrice(item, true)}</span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      {showCardCreator && (() => {
+                        const credit = cardCreator(item);
+                        return credit ? (
+                          <p className="fm-card-creator mt-1.5 text-xs leading-snug text-white/70 break-words">
+                            <span className="sr-only">{sc("cardCreatorLead")} </span>
+                            {credit}
+                          </p>
+                        ) : null;
+                      })()}
+                      {showCardRating && item.id && (
+                        <CardRatingStars
+                          bookId={item.id}
+                          label={r => sc("cardRatingLabel", { average: r.average, count: r.count })}
+                          countText={r => sc("cardRatingCount", { average: r.average, count: r.count })}
+                        />
+                      )}
+                      {showCardFormats && (() => {
+                        const formats = cardFormats(item);
+                        return formats.length ? (
+                          <p className="fm-card-formats mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50">
+                            <span className="sr-only">{sc("cardFormatsLead")} </span>
+                            {formats.map(key => sc("filterFormat_" + key)).join(" · ")}
+                          </p>
+                        ) : null;
+                      })()}
+                      {showCollectionMeta && (
+                        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50">
+                          {item.genres?.[0] || item.categories?.[0] || sc("categoryFallback")}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+
+                  {showQuickAdd && !isOutOfStock && (() => {
+                    const needsChoice = (Array.isArray(item.variants) && item.variants.length > 1) || (Array.isArray(item.addOns) && item.addOns.length > 0) || item.productType === "giftCard" || (Array.isArray(item.bundleItems) && item.bundleItems.length > 0);
+                    const choice = quickAddChoice(item);
+                    const btnClass = "fm-card-quickadd mt-3 w-full min-h-[44px] flex items-center justify-center text-[10px] font-bold tracking-[0.2em] uppercase border border-current hover:opacity-80 transition-opacity";
+                    if (needsChoice || !choice.inStock) {
+                      return needsChoice ? (
+                        <Link to={cardUrl} className={btnClass}>{sc("quickAddChoose")}</Link>
+                      ) : null;
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => addToCart(item, choice.variant)}
+                        className={btnClass}
+                      >
+                        {sc("quickAddButton")}
+                      </button>
+                    );
+                  })()}
+                </article>
+              );
+            })}
+          </div>
+        </AnimationContainer>
+      </div>
     </section>
   );
 }
