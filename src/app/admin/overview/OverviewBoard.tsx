@@ -98,9 +98,16 @@ type Focus = { kind: "widget"; id: string } | { kind: "type"; type: WidgetType }
 const bandMeta = (id: BandId) => BANDS.find(b => b.id === id)!;
 /** A topic tab's name: the first topic is the Daily desk (owner's mockup, 12 November 2026). */
 const tabTitle = (id: BandId) => (id === "today" ? "Daily desk" : bandMeta(id).title);
-/** Widgets the Daily desk already shows, so the board doesn't repeat them under it. Every open job stays: the calm v4
- * desk dropped its Needs you card, so the board's widget is where open jobs show on the first tab. */
-const DESK_COVERS = new Set<WidgetType>(["changes", "newest"]);
+/** Widgets a designed page already draws (owner's handoff, 3 December 2026), so the board under it doesn't repeat them. */
+const PAGE_COVERS: Partial<Record<BandId | "all", ReadonlySet<WidgetType>>> = {
+  today: new Set<WidgetType>(["needs", "figures", "story", "chart"]),
+  all: new Set<WidgetType>(["needs", "figures", "story", "chart"]),
+  sales: new Set<WidgetType>(["chart", "money", "newest"]),
+  titles: new Set<WidgetType>(["titles"]),
+  traffic: new Set<WidgetType>(["sources", "funnel"]),
+  stock: new Set<WidgetType>(["stockKpis", "reprint", "low"]),
+};
+const MORE_KEY = "lm:overview-widgets-open";
 const SAVE_WORDS: Record<SaveState, string> = {
   loading: "Opening your boards…", saving: "Saving…", saved: "✓ Saved to your account", local: "⚠ Saved on this browser only", error: "✕ Not saved to your account",
 };
@@ -227,8 +234,11 @@ export type BoardHeader = {
   figures?: ReactNode;
   /** The ink "Needs you" strip, right under the title (live, not tied to the period). */
   needs?: ReactNode;
-  /** The Daily desk shown at the top of the first tab (revenue, what changed, newest orders). */
-  desk?: ReactNode;
+  /** A designed page for this tab (Daily desk, Sales & money, Titles, Visitors, Stock; Everything shows the desk), drawn
+   *  above the tab's widgets; null for a tab the handoff didn't design. `openPage` switches the Overview's tab. */
+  page?: (tab: BandId | "all", openPage: (band: BandId) => void) => ReactNode | null;
+  /** The page's title and line under it, per tab. */
+  pageHead?: (tab: BandId | "all") => { title: string; sub: string };
   /** Titles sold out or running low (null = not counted yet): the red count on Stock in the section menu. */
   stockAlert?: number | null;
   /** The period's name ("the last 12 months"), for "Open this board on these dates". */
@@ -455,8 +465,9 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
       if (existing) { commit(b => updateBand(revealWidget(b, existing.id), meta.band, { hidden: false })); if (!opts.fromTray) { goToType(type); setFlash(existing.id); } }
       return existing?.id || null;
     }
-    // A widget added to a hidden topic shows that topic again, or it would vanish.
+    // A widget added to a hidden topic shows that topic again, or it would vanish; a folded "Your widgets" opens.
     commit(() => updateBand(added, meta.band, { hidden: false }));
+    setMoreOpen(true);
     goToType(type);
     if (opts.fromTray) return id;
     setFlash(id);
@@ -516,15 +527,21 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
   const bands = visibleBands(board, editing);
   // The bands and widgets the open tab shows. Editing shows a whole topic, so moving a widget never skips hidden ones.
   const shownBands = tab.band === "all" ? bands : bands.filter(b => b.id === tab.band);
-  // The Daily desk (first tab, not while editing) draws Needs you, What changed and Newest orders itself, so the
-  // band below it only shows the rest of that topic's widgets, and disappears when nothing else is on it.
-  const onDesk = tab.band === "today" && !editing && !!header.desk;
+  // A designed page (not while editing) draws its own figures, so the bands below it leave out the widgets it covers,
+  // and a band with nothing else on it disappears.
+  const pageNode = !editing && header.page ? header.page(tab.band, band => openTab({ band, sub: "all" })) : null;
+  const onDesk = !!pageNode;
+  const covers = onDesk ? PAGE_COVERS[tab.band] : undefined;
+  // Under a designed page, the board's widgets fold into one "Your widgets" line (open or shut, remembered here).
+  const [moreOpen, setMoreOpenState] = useState(() => { try { return localStorage.getItem(MORE_KEY) === "1"; } catch { return false; } });
+  const setMoreOpen = (open: boolean) => { setMoreOpenState(open); try { localStorage.setItem(MORE_KEY, open ? "1" : "0"); } catch { /* private window */ } };
+  const boardShut = onDesk && !moreOpen;
   const tabName = tab.band === "all" ? "Everything" : tabTitle(tab.band);
   useEffect(() => {
     window.dispatchEvent(new CustomEvent(OVERVIEW_TAB_EVENT, { detail: tabName }));
   }, [tabName]);
   useEffect(() => () => { window.dispatchEvent(new CustomEvent(OVERVIEW_TAB_EVENT, { detail: "" })); }, []);
-  const shownWidgets = (band: BoardBand) => (onDesk && band.id === "today" ? band.widgets.filter(w => !DESK_COVERS.has(w.type)) : band.widgets);
+  const shownWidgets = (band: BoardBand) => (covers ? band.widgets.filter(w => !covers.has(w.type)) : band.widgets);
   const hiddenBands = board.bands.filter(b => b.hidden);
   const widgetCount = board.bands.reduce((n, b) => n + b.widgets.length, 0);
 
@@ -629,12 +646,17 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
   // The header (Pressroom, 22 October 2026): the title with the period beside it, then the topic tabs, then the
   // figures with one line under them (which dates, when they were updated). The Board menu sits with the tab actions.
   const viewSaved = sameView(board.view, header.view);
+  const pageHead = header.pageHead ? header.pageHead(focus ? "all" : tab.band) : { title: "Overview", sub: "" };
   const pageAlerts = useContext(PageAlertsSlot);
   const head = (
     <>
-      {/* Calm v4: the shell draws the title; the board opens with its toolbar (period, comparison, Add widgets). */}
-      <header className="rp-wb-head">
-        <div className="rp-wb-head-title">
+      {/* The handoff's header (3 December 2026): the page's title and one line, then the period and Add widgets. */}
+      <header className="ovp-head">
+        <div className="ovp-head-title">
+          <h1 className="ovp-h1">{pageHead.title}</h1>
+          {pageHead.sub && <p className="ovp-sub">{pageHead.sub}</p>}
+        </div>
+        <div className="ovp-head-tools">
           <div className="rp-wb-period" ref={periodRef} role="group" aria-label="Period and comparison" onKeyDown={periodKeys}>{header.period}</div>
           <PrimaryButton size="sm" className="rp-wb-addbtn" onClick={() => openTray("all")} data-new={unseenNew || undefined}>
             <Plus size={14} aria-hidden /> Add widgets{unseenNew && <span className="rp-wb-newdot" aria-label="(new widgets)" />}
@@ -691,9 +713,8 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
     <div className="rp-wb-figures">
       {!onDesk && header.figures}
       <div className="rp-wb-meta">
-        {/* The Daily desk says when it was updated under its revenue card; here only the refresh button stays. */}
-        <span className="rp-wb-updated">{!onDesk && <><span className="rp-wb-dot" aria-hidden="true" />
-          <span className="rp-wb-lbl" aria-live="polite">{header.updated}</span></>}
+        <span className="rp-wb-updated"><span className="rp-wb-dot" aria-hidden="true" />
+          <span className="rp-wb-lbl" aria-live="polite">{header.updated}</span>
           <IconButton className="rp-wb-refresh" label={header.refreshing ? "Refreshing…" : "Refresh the figures"} onClick={header.onRefresh} disabled={header.refreshing}>
             <RefreshCw size={14} aria-hidden data-spin={header.refreshing || undefined} />
           </IconButton>
@@ -791,8 +812,14 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
             ...(id === "stock" && header.stockAlert ? { count: header.stockAlert, alert: true } : {}) }))} />
         </div>
       </div>
-      {onDesk && header.desk}
-      {figures(
+      {pageNode}
+      {onDesk && (moreOpen || editing || shownBands.some(b => shownWidgets(b).length > 0)) && (
+        <button type="button" className="ovp-more-toggle" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
+          <ChevronRight size={16} aria-hidden style={{ transform: moreOpen ? "rotate(90deg)" : "none" }} />
+          Your widgets<span className="ovp-more-count">{shownBands.reduce((n, b) => n + shownWidgets(b).length, 0)}</span>
+        </button>
+      )}
+      {!boardShut && figures(
         <div className="rp-wb-toolbar-actions">
           {(past.length > 0 || future.length > 0) && (
             <span className="rp-wb-undo">
@@ -821,7 +848,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
         </p>
       </div>}
 
-      {widgetCount === 0 && (
+      {!boardShut && widgetCount === 0 && (
         <EmptyState icon="▦" title="This board is empty" description="Add the figures and lists you want to watch, or start from a ready-made board. Widgets sit under their own topic, so the board stays tidy."
           action={<span style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
             <PrimaryButton onClick={() => openTray("all")}>Add widgets</PrimaryButton>
@@ -829,12 +856,12 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
           </span>} />
       )}
 
-      {shownBands.map(band => {
+      {!boardShut && shownBands.map(band => {
         const bi = bands.indexOf(band);
         const meta = bandMeta(band.id);
         const folded = !!band.collapsed;
         const widgets = shownWidgets(band);
-        if (onDesk && band.id === "today" && widgets.length === 0) return null;
+        if (onDesk && widgets.length === 0) return null;
         const allWidgetsFolded = widgets.length > 0 && widgets.every(w => w.collapsed);
         const sizes = widgets.map(w => w.size);
         const fillD = editing ? [] : rowFills(sizes, SPAN_DESK);

@@ -302,13 +302,18 @@ export function Dashboard() {
     // Local development only: ?debug=true shows the admin without signing in. Production builds drop it
     // (Firestore rules would refuse every read anyway, but the shell must never pretend to be signed in).
     if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("debug") === "true") {
-      setUser({
-        displayName: "Debug Admin",
-        email: "lyricalmyricalbooks@gmail.com",
-        photoURL: null
-      });
-      setLoading(false);
-      loadSettings();
+      const show = () => {
+        setUser({
+          displayName: "Debug Admin",
+          email: "lyricalmyricalbooks@gmail.com",
+          photoURL: null
+        });
+        setLoading(false);
+        loadSettings();
+      };
+      // &sample=overview fills the Overview with made-up figures (screenshots of its pages; nothing is written).
+      if (new URLSearchParams(window.location.search).get("sample") === "overview") import("./overview/overviewSample").then(m => { m.installOverviewSample(); show(); });
+      else show();
       return;
     }
 
@@ -659,8 +664,9 @@ export function Dashboard() {
   })();
 
   // The Overview draws its own masthead and shows the alerts under it (PageAlertsSlot); every other page gets them under its PageHeader.
-  // Calm v4 (12 November 2026): every page, the Overview too, gets the one-row header; the board draws only its toolbar.
-  const ownMasthead = false;
+  // The Overview redesign (owner's handoff, 3 December 2026): its header sits beside the page list, with each page's own
+  // title, so the shell's header steps aside there. Every other page gets the one-row header (calm v4).
+  const ownMasthead = (activeTab === "overview" || activeTab === "analytics") && !selectedOrder;
   const pageAlerts = (
     <AdminAlerts
       alerts={[...settingsAlerts(originalSettings), ...alerts]}

@@ -1,0 +1,167 @@
+// The Overview's designed pages (owner's handoff "UI Overview page redesign", 3 December 2026): Daily desk,
+// Sales & money, Titles, Visitors and Stock. Pure helpers the pages draw from; OverviewPages.tsx draws them.
+import type { Order, PeriodTotals } from "./overviewInsights";
+import { orderDay } from "./overviewInsights";
+import { bucketSeries, buildRangeSeries, metricValue, type Bucket, type ChartMetric } from "./overviewSeries";
+import { resolveRange, type Range } from "./overviewRange";
+import { isSoldOut, stockRowLabel, trackedStockRows, stockRowsFor, isStockListed, type StockRow } from "../stockRules";
+
+export type Tone = "up" | "down" | "flat";
+/** A change in words with its colour: "▲ 1 more" green, "▼ 15 fewer" red, "Same as before" plain. */
+export type Delta = { text: string; tone: Tone };
+
+const signOf = (now: number, before: number): Tone => (now > before ? "up" : now < before ? "down" : "flat");
+const arrow = (t: Tone) => (t === "up" ? "▲" : t === "down" ? "▼" : "");
+
+/** The pill under a figure. Counts say more/fewer, money says how much, percentages where they came from. */
+export function deltaWords(now: number, before: number, kind: "count" | "money" | "percent", money: (n: number) => string = String): Delta {
+  const tone = signOf(now, before);
+  if (tone === "flat") return { text: "Same as before", tone };
+  const a = arrow(tone);
+  if (kind === "percent") return { text: `${a} ${tone === "up" ? "up" : "down"} from ${before.toFixed(1)}%`, tone };
+  const diff = Math.abs(now - before);
+  if (kind === "money") return { text: `${a} ${money(diff)} ${tone === "up" ? "more" : "less"}`, tone };
+  const n = Math.round(diff).toLocaleString();
+  return { text: `${a} ${n} ${tone === "up" ? "more" : "fewer"}`, tone };
+}
+
+/** "▼ 21%" beside a big number; null when there is nothing to compare with. */
+export function percentChange(now: number, before: number): Delta | null {
+  if (before === 0) return now === 0 ? { text: "0%", tone: "flat" } : { text: "▲ new", tone: "up" };
+  const pct = ((now - before) / before) * 100;
+  const tone = signOf(Math.round(pct), 0);
+  return { text: `${arrow(tone)} ${Math.abs(Math.round(pct))}%`.trim(), tone };
+}
+
+/** The grain the pages chart a range at: days up to a month, then weeks, then months. "Today" shows the last 7 days. */
+export function chartRange(range: Range): { range: Range; grain: "day" | "week" | "month" } {
+  const r = range.preset === "today" ? resolveRange("7d", { compare: range.compare }) : range;
+  return { range: r, grain: r.days <= 31 ? "day" : r.days <= 120 ? "week" : "month" };
+}
+
+/** The buckets the Trend and revenue charts draw (current with the period before at the same positions). */
+export function pageSeries(paid: Order[], range: Range, visitsOn: (dayKey: string) => number = () => 0): Bucket[] {
+  const { range: r, grain } = chartRange(range);
+  return bucketSeries(buildRangeSeries(paid, r, visitsOn), grain);
+}
+
+const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+/** Axis words: weekdays for a week of days, the bucket's own label otherwise. */
+export function axisLabel(b: Pick<Bucket, "date" | "label">, count: number): string {
+  if (count <= 7 && /^\d{4}-\d{2}-\d{2}$/.test(b.date)) return WEEKDAYS[new Date(`${b.date}T12:00:00Z`).getUTCDay()];
+  return b.label.toUpperCase();
+}
+
+/** At most `max` evenly spaced axis labels (first and last always). */
+export function axisTicks(count: number, max = 7): number[] {
+  if (count <= max) return Array.from({ length: count }, (_, i) => i);
+  const out = new Set<number>();
+  for (let i = 0; i < max; i++) out.add(Math.round((i * (count - 1)) / (max - 1)));
+  return [...out];
+}
+
+/** One metric's line over the buckets (current and before). Conversion needs visits; null where it can't be worked out. */
+export function metricLine(buckets: Bucket[], metric: ChartMetric) {
+  return { cur: buckets.map(b => metricValue(b, metric)), prev: buckets.map(b => metricValue(b, metric, true)) };
+}
+
+/** A smooth SVG path through the points (Catmull–Rom as cubic Béziers), so the trend reads like the mockup. */
+export function smoothPath(pts: Array<[number, number]>): string {
+  if (pts.length === 0) return "";
+  if (pts.length === 1) return `M${pts[0][0]} ${pts[0][1]}`;
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+/** Where visitors came from, biggest first: Google Analytics channels when connected, else the shop counter's sources. */
+export function sourceRows(input: { gaChannels?: Array<Record<string, any>> | null; shopSources?: Record<string, number> | null }, limit = 4): Array<{ name: string; value: number }> {
+  const NAMES: Record<string, string> = { direct: "Direct", google: "Google", instagram: "Instagram", facebook: "Facebook", newsletter: "Newsletter", email: "Email", bing: "Bing" };
+  const name = (s: string) => NAMES[s.toLowerCase()] || s.replace(/^www\./, "").replace(/^\w/, c => c.toUpperCase());
+  const rows = input.gaChannels && input.gaChannels.length
+    ? input.gaChannels.map(r => ({ name: String(r.sessionDefaultChannelGroup || "Other"), value: Number(r.activeUsers ?? r.sessions) || 0 }))
+    : Object.entries(input.shopSources || {}).map(([k, v]) => ({ name: name(k), value: Number(v) || 0 }));
+  return rows.filter(r => r.value > 0).sort((a, b) => b.value - a.value).slice(0, limit);
+}
+
+export type StockState = "soldOut" | "low" | "healthy";
+export type StockLine = { key: string; bookId: string; label: string; stock: number; state: StockState };
+
+/** Every tracked book or edition with its state: sold out, low (at or under the Inventory threshold) or healthy. */
+export function stockLines(books: any[], threshold: number): StockLine[] {
+  return trackedStockRows(books).map((r: StockRow) => ({
+    key: `${r.bookId}:${r.variantId ?? ""}`, bookId: r.bookId, label: stockRowLabel(r), stock: r.stock,
+    state: isSoldOut(r) ? "soldOut" as const : r.stock <= threshold ? "low" as const : "healthy" as const,
+  }));
+}
+
+/** Sold out first, then the lowest counts. */
+export const runningOut = (lines: StockLine[]) => [...lines].sort((a, b) => {
+  const rank = (s: StockState) => (s === "soldOut" ? 0 : s === "low" ? 1 : 2);
+  return rank(a.state) - rank(b.state) || a.stock - b.stock || a.label.localeCompare(b.label);
+});
+
+export const stockCounts = (lines: StockLine[]) => ({
+  soldOut: lines.filter(l => l.state === "soldOut").length,
+  low: lines.filter(l => l.state === "low").length,
+  healthy: lines.filter(l => l.state === "healthy").length,
+});
+
+/** A book's stock chip: its tracked editions together. Untracked and digital books say so instead. */
+export function bookStock(book: any, threshold: number): { state: StockState | "untracked" | "digital"; stock: number } {
+  const rows = stockRowsFor(book);
+  const tracked = rows.filter(r => r.kind === "tracked");
+  if (!tracked.length) return { state: rows.some(r => r.kind === "digital") && rows.every(r => r.kind === "digital") ? "digital" : "untracked", stock: 0 };
+  const stock = tracked.reduce((s, r) => s + r.stock, 0);
+  const state: StockState = tracked.every(isSoldOut) ? "soldOut" : stock <= threshold ? "low" : "healthy";
+  return { state, stock };
+}
+
+export type TitleLine = { id: string; title: string; units: number; revenue: number; spark: number[]; stock: ReturnType<typeof bookStock> };
+
+/** Every listed book (gift cards and box sets left out) with its sales in the period and a units-per-bucket line. */
+export function titleLines(books: any[], current: Order[], buckets: Array<Pick<Bucket, "date">>, grain: "day" | "week" | "month", threshold: number): TitleLine[] {
+  const starts = buckets.map(b => b.date);
+  const at = (day: string) => {
+    let i = -1;
+    for (let j = 0; j < starts.length; j++) if (starts[j] <= day) i = j;
+    return grain === "day" ? starts.indexOf(day) : i;
+  };
+  const sales = new Map<string, { units: number; revenue: number; spark: number[] }>();
+  current.forEach(o => {
+    const day = orderDay(o.createdAt);
+    (o.items || []).forEach((i: any) => {
+      const id = String(i?.id || "");
+      if (!id) return;
+      const s = sales.get(id) || { units: 0, revenue: 0, spark: starts.map(() => 0) };
+      const q = Number(i.quantity) || 0;
+      s.units += q; s.revenue += q * (Number(i.price) || 0);
+      const k = at(day);
+      if (k >= 0) s.spark[k] += q;
+      sales.set(id, s);
+    });
+  });
+  return (books || [])
+    .filter(b => isStockListed(b) && b.productType !== "giftCard" && !(Array.isArray(b.bundleItems) && b.bundleItems.length))
+    .map(b => {
+      const s = sales.get(String(b.id)) || { units: 0, revenue: 0, spark: starts.map(() => 0) };
+      return { id: String(b.id), title: String(b.title || "Untitled"), ...s, stock: bookStock(b, threshold) };
+    })
+    .sort((a, b) => b.units - a.units || b.revenue - a.revenue || a.title.localeCompare(b.title));
+}
+
+/** Money taken in the period, line by line, as the orders recorded it (no card fees: the shop doesn't store them). */
+export function takings(t: PeriodTotals) {
+  return { gross: t.revenue, books: t.subtotal, shipping: t.shipping, tax: t.tax, codes: t.discounts, refunds: t.refunded, net: t.net };
+}
+
+/** The channel chip on Recent orders: paid on the website, or taken by hand (cash, e-Transfer…). */
+export function orderChannel(o: Order): string {
+  const m = String(o?.paymentMethod || "").toLowerCase();
+  return !m || m === "stripe" || m === "paypal" || m === "free" || m === "card" ? "Web" : "Direct";
+}
