@@ -37,8 +37,10 @@ import { OverviewNewSales, type NewSalesWidget } from "./OverviewNewSales";
 import { figureSeries, figureSpark, NewestOrdersList } from "./OverviewFiguresViz";
 import { OverviewNewLive, type NewLiveWidget } from "./OverviewNewLive";
 import { NeedsStrip } from "./NeedsStrip";
-import { OverviewDesk } from "./OverviewDesk";
-import { revenueSteps } from "./overviewDesk";
+import { DESIGNED, OverviewPage, PAGE_HEAD, type DesignedPage, type PagesInput } from "./OverviewPages";
+import { sourceRows } from "./overviewPages";
+import { lowStockThreshold } from "../inventoryInsights";
+import "./overviewPages.css";
 import { lowestInStock, orderNeeds } from "./needsStrip";
 import { OverviewBoard, useBoardStore, type BoardHeader, type RenderWidget } from "./OverviewBoard";
 import { DEFAULT_FIGURES, FIGURES, widgetMeta, type BoardView, type FigureId } from "./overviewBoard";
@@ -275,7 +277,6 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
 
   // Real sales only: abandoned/unpaid card attempts and test orders are not orders to look at here.
   const recentOrders = useMemo(() => newestSales(allOrders.orders || []), [allOrders.orders]);
-  const deskSteps = useMemo(() => (periods ? revenueSteps(periods.paid, range) : null), [periods, range]);
 
   const downloadReport = () => {
     if (!periods) return;
@@ -516,6 +517,22 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
     return null;
   };
 
+  const shopSources = useMemo(() => sumMap(dailyCurrent, "sources"), [dailyCurrent]);
+  const pagesInput: Omit<PagesInput, "openPage"> = {
+    range, money,
+    paid: periods ? periods.paid : null, current: periods ? periods.current : null,
+    cur: insights ? insights.cur : null, prev: insights ? insights.prev : null, ordersFailed: allOrders.error,
+    visitors: trafficReady ? visits : null, trafficFailed: !!trafficFailed && ga.status !== "loading",
+    visitsOn: traffic?.visitsOn,
+    funnel: trafficReady && funnel ? funnel : null,
+    sources: trafficReady ? sourceRows({ gaChannels: gaReport && traffic?.source === "google" ? gaReport.channels : null, shopSources }) : null,
+    story: story ? { headline: story.headline, dek: story.dek } : null,
+    needs: needsInput,
+    books: stock.books, booksFailed: stock.error, lowAt: lowStockThreshold(launch.parts?.settings),
+    recentOrders: allOrders.orders ? newestSales(allOrders.orders, 6) : null,
+    setActiveTab, onEditBook: onEditBook ? (id: string) => { void handleEditClick(id); } : undefined, onRetry: refresh,
+  };
+
   // The board's header (design B4): the period buttons and comparison every figure follows. The board adds the
   // title, layout picker, Edit board and the hint line around it.
   const view: BoardView = { preset, compare: compareMode, ...(preset === "custom" ? { from: custom.from, to: custom.to } : {}) };
@@ -556,8 +573,8 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
         )}
         <label className="rp-wb-vs" htmlFor="wb-compare">vs</label>
         <select id="wb-compare" className="rp-wb-select rp-wb-compare" title={`${range.phrase} against ${range.before}`} value={compareMode} onChange={e => setCompareMode(e.target.value as CompareMode)}>
-          <option value="previous">Period before</option>
-          <option value="lastYear">Same days last year</option>
+          <option value="previous">vs Period before</option>
+          <option value="lastYear">vs Same days last year</option>
         </select>
       </>
     ),
@@ -570,13 +587,9 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
       </section>
     ),
     needs: <NeedsStrip setActiveTab={setActiveTab} input={needsInput} />,
-    // The Daily desk bento (owner's mockup, 12 November 2026): the first tab's fixed top half.
-    desk: (
-      <OverviewDesk cur={insights?.cur ?? null} prev={insights?.prev ?? null} steps={deskSteps} current={periods?.current || []}
-        phrase={range.phrase} before={range.before} changes={changes} newest={allOrders.orders ? recentOrders.slice(0, 4) : null}
-        status={<>{loadedAt ? `Updated ${loadedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · refreshes every 5 min` : "Loading…"}{traffic ? ` · ${sourceName}` : ""}</>}
-        ordersFailed={allOrders.error} onRetry={refresh} setActiveTab={setActiveTab} />
-    ),
+    // The designed pages (owner's handoff "UI Overview page redesign", 3 December 2026).
+    page: (tab, openPage) => (DESIGNED.has(tab) ? <OverviewPage page={tab as DesignedPage} input={{ ...pagesInput, openPage }} /> : null),
+    pageHead: tab => PAGE_HEAD[tab],
     stockAlert: insights && stock.books ? insights.shelf.soldOut + insights.reprint.filter(r => r.stock > 0).length : null,
     viewName: range.phrase,
     view, onApplyView: applyView,

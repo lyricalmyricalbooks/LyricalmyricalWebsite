@@ -124,14 +124,15 @@ opens Studio; closing Studio returns there. Books default to a cover grid (`lm:b
 (`SEGMENT_TILES`), Discounts to coupon cards (`discountStub`, header button via `NEW_DISCOUNT_EVENT`), Reviews keep decided
 cards with Undo (`handled`), Messages is a two-pane inbox. Search is a ⌘K palette listing every page when empty.
 
-**Daily desk bento (12 November 2026, owner's mockup "Admin Overview v3"):** the Overview's first tab ("Today" band, now
-called **Daily desk**) opens with a fixed bento (`overview/OverviewDesk.tsx`, pure `overviewDesk.ts`, CSS `overviewDesk.css`):
-revenue tile (running total vs the period before, biggest order sticker), Needs you (`deskNeeds` over `needsStrip.ts`), four stat
-tiles, What changed (rows show `Change.delta`) and newest orders. `BoardHeader.desk` carries it; outside edit mode the band under
-it hides `needs`/`changes`/`newest` (`DESK_COVERS`) and the ink Needs you strip and figures strip show on the other tabs only.
-The page (`.rp-ovb`) has a white ground, eyebrow + 54px title + one line, pill tabs and rounded widget tiles. Shell for every
-page: `NAV` items carry `section` (Sell / Promote / Shop), icons show, the active item is paper with a tomato offset, counts are
-tomato squares, and the top bar shows a crumb (`OVERVIEW_TAB_EVENT` names the Overview's open tab).
+**Overview pages (3 December 2026, owner's handoff "UI Overview page redesign"):** replaces the November Daily desk bento.
+Daily desk, Everything, Sales & money, Titles, Visitors and Stock each draw a designed page (`overview/OverviewPages.tsx`,
+pure helpers `overviewPages.ts`, CSS `overviewPages.css`, tokens `--ov-*`) under one header (`.ovp-head`: 44px title, one line,
+period segment, compare select, black Add widgets); the shell header steps aside (`ownMasthead` in `Dashboard.tsx`).
+`BoardHeader.page` carries the page; `PAGE_COVERS` hides widget types the page already shows, and the rest fold under a
+"Your widgets" toggle (`lm:overview-widgets-open`). Search & site health and Customers keep their widgets. The money card is
+"Taken in" (gross, books, shipping, tax, codes, refunds), not the mockup's payout: the shop stores no payout or fee data.
+Sample data for screenshots: `/admin?debug=true&sample=overview` (dev only, `overviewSample.ts`, writes nothing).
+The page list on the left takes per-section tints (`RailInfo` `tint`, `riso/nav.ts`).
 
 **Bento pages (12 November 2026, owner chose "Overview now, others next PR"):** every page but the Overview now takes
 `rp-rs` (Orders and the order page included; `keepsOldLook` is only Overview/analytics) and the last `riso.css` layer

@@ -1,0 +1,476 @@
+// The Overview's designed pages (owner's handoff "UI Overview page redesign", 3 December 2026). Each page is one fixed
+// layout drawn from the figures the board already loads; nothing here reads Firestore. Model: overviewPages.ts.
+import { useMemo, useState, type ReactNode } from "react";
+import { openOrdersQueue } from "../Orders";
+import { smallPhotoUrl } from "../../features/site/photoSources";
+import { bookAuthor } from "../catalogList";
+import { needsAction, needsItems, needsCalm, type NeedsInput, type NeedsLink } from "./needsStrip";
+import { orderHref } from "./OverviewParts";
+import type { Order, PeriodTotals } from "./overviewInsights";
+import type { Range } from "./overviewRange";
+import type { Funnel } from "./overviewSources";
+import type { LeadStory } from "./overviewStory";
+import type { BandId } from "./overviewBoard";
+import type { ChartMetric } from "./overviewSeries";
+import {
+  axisLabel, axisTicks, chartRange, deltaWords, metricLine, orderChannel, pageSeries, percentChange, runningOut, smoothPath,
+  stockCounts, stockLines, takings, titleLines, type Delta, type StockLine, type TitleLine,
+} from "./overviewPages";
+
+/** Pages the handoff designed. Search & site health and Customers keep their widgets. */
+export type DesignedPage = "today" | "sales" | "titles" | "traffic" | "stock" | "all";
+export const DESIGNED: ReadonlySet<string> = new Set<DesignedPage>(["today", "sales", "titles", "traffic", "stock", "all"]);
+
+/** Each page's title and line under it (the handoff's words). */
+export const PAGE_HEAD: Record<BandId | "all", { title: string; sub: string }> = {
+  today: { title: "Overview", sub: "Sales, orders, and catalog health at a glance." },
+  all: { title: "Overview", sub: "Sales, orders, and catalog health at a glance." },
+  sales: { title: "Sales & money", sub: "Revenue, takings, and the newest orders." },
+  titles: { title: "Titles", sub: "Every book side by side." },
+  traffic: { title: "Visitors", sub: "Traffic, sources, and conversion." },
+  search: { title: "Search & site health", sub: "Searches and page speed." },
+  customers: { title: "Customers", sub: "Who buys and comes back." },
+  stock: { title: "Stock", sub: "What is running out, and what is already gone." },
+};
+
+export type PagesInput = {
+  range: Range;
+  money: (n: number) => string;
+  paid: Order[] | null; current: Order[] | null;
+  cur: PeriodTotals | null; prev: PeriodTotals | null;
+  ordersFailed: boolean;
+  visitors: { cur: number; prev: number } | null; trafficFailed: boolean;
+  visitsOn?: (dayKey: string) => number;
+  funnel: Funnel | null;
+  sources: Array<{ name: string; value: number }> | null;
+  story: LeadStory | null;
+  needs: NeedsInput;
+  books: any[] | null; booksFailed: boolean; lowAt: number;
+  recentOrders: Order[] | null;
+  openPage: (page: BandId) => void;
+  setActiveTab?: (tab: string) => void;
+  onEditBook?: (id: string) => void;
+  onRetry: () => void;
+};
+
+const Mono = ({ children, className = "" }: { children: ReactNode; className?: string }) => <div className={`ovp-mono ${className}`}>{children}</div>;
+const Pill = ({ d, className = "" }: { d: Delta; className?: string }) => <span className={`ovp-pill ${className}`} data-tone={d.tone}>{d.text}</span>;
+const Wait = ({ children = "Loading…" }: { children?: ReactNode }) => <p className="ovp-wait" role="status">{children}</p>;
+const Failed = ({ what, onRetry }: { what: string; onRetry?: () => void }) => (
+  <p className="ovp-wait">{what} could not be loaded.{onRetry && <> <button type="button" className="ovp-link" onClick={onRetry}>Try again</button></>}</p>
+);
+
+function CoverBlock({ book, title, size }: { book: any; title: string; size: "sm" | "md" | "lg" }) {
+  const url = smallPhotoUrl(book?.photos?.[0], 80);
+  return url ? <img className="ovp-cover" data-size={size} src={url} alt="" loading="lazy" decoding="async" />
+    : <span className="ovp-cover" data-size={size} aria-hidden="true">{title.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase()}</span>;
+}
+
+// ── Needs you ────────────────────────────────────────────────────────────────────────────────────────────────────
+type Chip = { id: string; text: string; tone: "red" | "amber" | "sky" | "mint"; to: () => void; mark?: string };
+
+function NeedsBar({ input, low, go }: { input: NeedsInput; low: number | null; go: { link: (to: NeedsLink) => void; page: (p: BandId) => void } }) {
+  const items = needsItems({ ...input, lowest: null });
+  const byId = new Map(items.map(i => [i.id, i]));
+  const chips: Chip[] = [];
+  const add = (id: string, tone: Chip["tone"], mark?: string) => { const i = byId.get(id); if (i) chips.push({ id, text: i.text, tone, mark, to: () => go.link(i.to) }); };
+  add("requests", "red"); add("pack", "sky"); add("ship", "sky");
+  add("soldOut", "red", "▲");
+  if (low && low > 0) chips.push({ id: "low", text: `${low} low on stock`, tone: "amber", to: () => go.page("stock") });
+  add("reviews", "mint"); add("messages", "sky");
+  const action = needsAction(input);
+  const stockFirst = !action && (byId.has("soldOut") || (low || 0) > 0);
+  return (
+    <section className="ovp-needs" aria-label="Needs you">
+      <h2 className="ovp-needs-label">Needs you</h2>
+      <div className="ovp-needs-chips">
+        {chips.length > 0 ? chips.map(c => (
+          <button key={c.id} type="button" className="ovp-chip" data-tone={c.tone} onClick={c.to}>{c.mark && <span aria-hidden="true">{c.mark} </span>}{c.text}</button>
+        )) : <span className="ovp-needs-calm" role="status">{needsCalm(input)}</span>}
+      </div>
+      {action ? <button type="button" className="ovp-needs-go" onClick={() => go.link(action.to)}>{action.label} →</button>
+        : stockFirst ? <button type="button" className="ovp-needs-go" onClick={() => go.page("stock")}>Review stock →</button>
+        : chips[0] ? <button type="button" className="ovp-needs-go" onClick={chips[0].to}>Open →</button> : null}
+    </section>
+  );
+}
+
+// ── Charts ───────────────────────────────────────────────────────────────────────────────────────────────────────
+function HeroSpark({ values }: { values: Array<number | null> }) {
+  const vs = values.map(v => Number(v) || 0);
+  if (vs.length < 2) return <div className="ovp-hero-spark" aria-hidden="true" />;
+  const max = Math.max(...vs, 1);
+  const pts = vs.map((v, i) => [(i / (vs.length - 1)) * 200, 28 - (v / max) * 25] as [number, number]);
+  return <svg className="ovp-hero-spark" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d={pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ")} vectorEffect="non-scaling-stroke" /></svg>;
+}
+
+function AreaChart({ cur, prev, labels, label }: { cur: Array<number | null>; prev: Array<number | null>; labels: string[]; label: string }) {
+  const W = 600, H = 200, top = 16, bottom = 196;
+  const all = [...cur, ...prev].map(v => Number(v) || 0);
+  const max = Math.max(...all, 0) || 1;
+  const x = (i: number, n: number) => (n <= 1 ? W / 2 : (i / (n - 1)) * W);
+  const y = (v: number | null) => bottom - ((Number(v) || 0) / max) * (bottom - top);
+  const line = (vs: Array<number | null>) => smoothPath(vs.map((v, i) => [x(i, vs.length), y(v)]));
+  const curPath = line(cur);
+  const ticks = axisTicks(labels.length);
+  return (
+    <figure className="ovp-area" aria-label={label}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
+        <g className="ovp-grid"><path d={`M0 20H${W}M0 70H${W}M0 120H${W}M0 170H${W}`} vectorEffect="non-scaling-stroke" /></g>
+        {cur.length > 1 && <path className="ovp-area-fill" d={`${curPath} L${W} ${H} L0 ${H}Z`} />}
+        {prev.length > 1 && <path className="ovp-area-prev" d={line(prev)} vectorEffect="non-scaling-stroke" />}
+        {cur.length > 1 && <path className="ovp-area-line" d={curPath} vectorEffect="non-scaling-stroke" />}
+      </svg>
+      <figcaption className="ovp-axis" data-spread={ticks.length === labels.length || undefined}>
+        {ticks.map(i => <span key={i}>{labels[i]}</span>)}
+      </figcaption>
+    </figure>
+  );
+}
+
+function BarChart({ values, labels, label }: { values: number[]; labels: string[]; label: string }) {
+  const W = 700, H = 220, floor = 200, n = Math.max(values.length, 1);
+  const max = Math.max(...values, 0) || 1;
+  const slot = W / n, bw = Math.min(60, slot * 0.6);
+  const ticks = new Set(axisTicks(labels.length));
+  return (
+    <figure className="ovp-bars" aria-label={label}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
+        <g className="ovp-grid"><path d={`M0 30H${W}M0 90H${W}M0 150H${W}`} vectorEffect="non-scaling-stroke" /></g>
+        {values.map((v, i) => {
+          const h = Math.max(10, (v / max) * 160);
+          return <rect key={i} className="ovp-bar" data-last={i === values.length - 1 || undefined} x={i * slot + (slot - bw) / 2} y={floor - h} width={bw} height={h} rx={h > 12 ? 6 : 4}><title>{`${labels[i]}: ${v}`}</title></rect>;
+        })}
+      </svg>
+      <figcaption className="ovp-axis ovp-axis-bars">{labels.map((l, i) => <span key={i}>{ticks.has(i) ? l : ""}</span>)}</figcaption>
+    </figure>
+  );
+}
+
+function Bars({ rows, tone, failed, empty }: { rows: Array<{ name: string; value: number }> | null; tone: "ink" | "red"; failed?: boolean; empty: string }) {
+  if (failed) return <Wait>Visits could not be loaded.</Wait>;
+  if (!rows) return <Wait />;
+  if (!rows.length) return <Wait>{empty}</Wait>;
+  const max = Math.max(...rows.map(r => r.value), 1);
+  return (
+    <ul className="ovp-hbars">
+      {rows.map(r => (
+        <li key={r.name}>
+          <span className="ovp-hbars-name">{r.name}</span>
+          <span className="ovp-track"><span className="ovp-fill" data-tone={tone} style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }} /></span>
+          <b>{r.value.toLocaleString()}</b>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ── Daily desk ───────────────────────────────────────────────────────────────────────────────────────────────────
+const TREND_TABS: Array<{ id: ChartMetric; label: string }> = [
+  { id: "revenue", label: "Net revenue" }, { id: "orders", label: "Orders" }, { id: "visitors", label: "Visitors" }, { id: "conversion", label: "Conversion" },
+];
+
+function useSeries(input: PagesInput) {
+  return useMemo(() => {
+    if (!input.paid) return null;
+    const buckets = pageSeries(input.paid, input.range, input.visitsOn);
+    const n = buckets.length;
+    return { buckets, labels: buckets.map(b => axisLabel(b, n)) };
+  }, [input.paid, input.range, input.visitsOn]);
+}
+
+function Desk({ input, go }: { input: PagesInput; go: Go }) {
+  const { cur, prev, visitors, money, range } = input;
+  const [metric, setMetric] = useState<ChartMetric>("visitors");
+  const series = useSeries(input);
+  const lines = useMemo(() => (input.books ? stockLines(input.books, input.lowAt) : null), [input.books, input.lowAt]);
+  const counts = lines ? stockCounts(lines) : null;
+  const conv = cur && visitors ? { cur: visitors.cur > 0 ? (cur.orders / visitors.cur) * 100 : 0, prev: visitors.prev > 0 ? (prev!.orders / visitors.prev) * 100 : 0 } : null;
+  const trafficWait = input.trafficFailed ? "—" : "…";
+  const kpis: Array<{ id: string; label: string; value: string; delta: Delta | null }> = [
+    { id: "orders", label: "Orders", value: cur ? cur.orders.toLocaleString() : "…", delta: cur && prev ? deltaWords(cur.orders, prev.orders, "count") : null },
+    { id: "visitors", label: "Visitors", value: visitors ? visitors.cur.toLocaleString() : trafficWait, delta: visitors ? deltaWords(visitors.cur, visitors.prev, "count") : null },
+    { id: "conversion", label: "Visitors → Sale", value: conv ? `${conv.cur.toFixed(1)}%` : trafficWait, delta: conv ? deltaWords(conv.cur, conv.prev, "percent") : null },
+  ];
+  // The Trend card: one metric at a time, with the period before as a dashed line.
+  const needsTraffic = metric === "visitors" || metric === "conversion";
+  const trend = series ? metricLine(series.buckets, metric) : null;
+  const big = metric === "revenue" ? (cur ? { v: money(cur.net), words: "net revenue", d: prev ? percentChange(cur.net, prev.net) : null } : null)
+    : metric === "orders" ? (cur ? { v: cur.orders.toLocaleString(), words: cur.orders === 1 ? "order" : "orders", d: prev ? percentChange(cur.orders, prev.orders) : null } : null)
+    : metric === "visitors" ? (visitors ? { v: visitors.cur.toLocaleString(), words: "visitors in total", d: percentChange(visitors.cur, visitors.prev) } : null)
+    : conv ? { v: `${conv.cur.toFixed(1)}%`, words: "of visitors bought", d: percentChange(conv.cur, conv.prev) } : null;
+  const top = useMemo(() => {
+    if (!input.current || !input.books) return null;
+    const byId = new Map(input.books.map(b => [String(b.id), b]));
+    const units = new Map<string, { id: string; title: string; units: number }>();
+    input.current.forEach(o => (o.items || []).forEach((i: any) => {
+      if (!i?.id || i.giftCard) return;
+      const r = units.get(i.id) || { id: String(i.id), title: String(i.title || byId.get(i.id)?.title || "Untitled"), units: 0 };
+      r.units += Number(i.quantity) || 0; units.set(i.id, r);
+    }));
+    return [...units.values()].filter(r => r.units > 0).sort((a, b) => b.units - a.units).slice(0, 3).map(r => ({ ...r, book: byId.get(r.id) }));
+  }, [input.current, input.books]);
+  return (
+    <>
+      <NeedsBar input={input.needs} low={counts ? counts.low : null} go={go} />
+      <div className="ovp-kpis">
+        <article className="ovp-card ovp-hero">
+          <Mono>Net revenue</Mono>
+          <div>
+            <div className="ovp-hero-value">{input.ordersFailed ? "—" : cur ? money(cur.net) : "…"}</div>
+            <div className="ovp-hero-delta" data-tone={cur && prev ? (cur.net > prev.net ? "up" : cur.net < prev.net ? "down" : "flat") : "flat"}>
+              {input.ordersFailed ? <Failed what="Orders" onRetry={input.onRetry} /> : cur && prev ? (cur.net === prev.net ? `Same as ${range.before}` : `${deltaWords(cur.net, prev.net, "money", money).text.replace(/ (more|less)$/, "")} vs ${range.before}`) : "Counting this period's sales…"}
+            </div>
+          </div>
+          <HeroSpark values={series ? metricLine(series.buckets, "revenue").cur : []} />
+        </article>
+        {kpis.map(k => (
+          <article key={k.id} className="ovp-card ovp-kpi">
+            <Mono>{k.label}</Mono>
+            <div className="ovp-kpi-value">{k.value}</div>
+            {k.delta ? <Pill d={k.delta} /> : <span className="ovp-pill" data-tone="flat">{k.value === "—" ? "Not available" : "Loading…"}</span>}
+          </article>
+        ))}
+      </div>
+      <div className="ovp-row ovp-row-21">
+        <article className="ovp-card ovp-trend">
+          <div className="ovp-card-head">
+            <h2 className="ovp-h2">Trend</h2>
+            <div className="ovp-tabs" role="group" aria-label="Trend figure">
+              {TREND_TABS.map(t => <button key={t.id} type="button" className="ovp-tab" aria-pressed={metric === t.id} onClick={() => setMetric(t.id)}>{t.label}</button>)}
+            </div>
+          </div>
+          <div className="ovp-trend-big">
+            {big ? <><span className="ovp-trend-value">{big.v}</span><span className="ovp-trend-words">{big.words}</span>{big.d && <Pill d={big.d} />}</>
+              : <span className="ovp-trend-words">{needsTraffic && input.trafficFailed ? "Visits could not be loaded." : input.ordersFailed ? "Orders could not be loaded." : "Loading…"}</span>}
+          </div>
+          {series && trend && !(needsTraffic && !input.visitors)
+            ? <AreaChart cur={trend.cur} prev={trend.prev} labels={series.labels} label={`${TREND_TABS.find(t => t.id === metric)!.label}, ${range.phrase}, against ${range.before}`} />
+            : <div className="ovp-area ovp-area-empty" />}
+        </article>
+        <article className="ovp-card ovp-lead">
+          <Mono className="ovp-lead-kicker">■ Lead story · {range.phrase}</Mono>
+          <p className="ovp-lead-head">{input.ordersFailed ? "Sales figures unavailable" : input.story ? input.story.headline : "Counting this period's sales…"}</p>
+          <button type="button" className="ovp-lead-go" onClick={() => go.page("sales")}>{input.story?.dek ? "See sales & money →" : "Open sales →"}</button>
+        </article>
+      </div>
+      <div className="ovp-row ovp-row-11">
+        <article className="ovp-card">
+          <h2 className="ovp-h2 ovp-mb">Traffic sources</h2>
+          <Bars rows={input.sources} tone="ink" failed={input.trafficFailed} empty="No visits recorded in this period." />
+        </article>
+        <article className="ovp-card">
+          <h2 className="ovp-h2 ovp-mb">Top titles</h2>
+          {input.ordersFailed ? <Failed what="Orders" onRetry={input.onRetry} /> : !top ? <Wait /> : top.length === 0 ? <Wait>No books sold in this period yet.</Wait> : (
+            <ul className="ovp-books">
+              {top.map(b => (
+                <li key={b.id}>
+                  <button type="button" className="ovp-book" onClick={() => input.onEditBook?.(b.id)}>
+                    <CoverBlock book={b.book} title={b.title} size="sm" />
+                    <span className="ovp-book-text"><span className="ovp-book-title">{b.title}</span><span className="ovp-book-sub">{bookAuthor(b.book) || " "}</span></span>
+                    <b>{b.units}</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </div>
+    </>
+  );
+}
+
+// ── Sales & money ───────────────────────────────────────────────────────────────────────────────────────────────
+function Sales({ input }: { input: PagesInput }) {
+  const { cur, prev, money, range } = input;
+  const series = useSeries(input);
+  const bars = series ? metricLine(series.buckets, "revenue").cur.map(v => Number(v) || 0) : null;
+  const t = cur ? takings(cur) : null;
+  const d = cur && prev ? percentChange(cur.net, prev.net) : null;
+  const byId = useMemo(() => new Map((input.books || []).map(b => [String(b.id), b])), [input.books]);
+  return (
+    <>
+      <div className="ovp-row ovp-row-21">
+        <article className="ovp-card ovp-pad28">
+          <Mono>Net revenue · {range.phrase}</Mono>
+          <div className="ovp-sales-big"><span className="ovp-sales-value">{input.ordersFailed ? "—" : cur ? money(cur.net) : "…"}</span>{d && <Pill d={d} className="ovp-pill-lg" />}</div>
+          {input.ordersFailed ? <Failed what="Orders" onRetry={input.onRetry} /> : bars && series ? <BarChart values={bars} labels={series.labels} label={`Net revenue by ${chartRange(range).grain}, ${range.phrase}`} /> : <div className="ovp-bars ovp-area-empty" />}
+        </article>
+        <article className="ovp-card ovp-ink ovp-pad28 ovp-money">
+          <Mono className="ovp-ink-mono">Taken in</Mono>
+          <div className="ovp-money-value">{t ? money(t.gross) : "…"}</div>
+          <div className="ovp-ink-sub">{t ? `${range.phrase.replace(/^\w/, c => c.toUpperCase())} · before refunds` : " "}</div>
+          {t && (
+            <dl className="ovp-money-rows">
+              <div><dt>Books</dt><dd>{money(t.books)}</dd></div>
+              <div><dt>Shipping</dt><dd>{money(t.shipping)}</dd></div>
+              <div><dt>Tax</dt><dd>{money(t.tax)}</dd></div>
+              <div><dt>Codes</dt><dd>−{money(t.codes)}</dd></div>
+              <div><dt>Refunds</dt><dd>−{money(t.refunds)}</dd></div>
+            </dl>
+          )}
+        </article>
+      </div>
+      <article className="ovp-card">
+        <div className="ovp-card-head"><h2 className="ovp-h2">Recent orders</h2><button type="button" className="ovp-link" onClick={() => input.setActiveTab?.("orders")}>All orders →</button></div>
+        <div className="ovp-table ovp-orders" role="table" aria-label="Recent orders">
+          <div className="ovp-thead" role="row"><span role="columnheader">Order</span><span role="columnheader">Title</span><span role="columnheader" className="ovp-hide-phone">Channel</span><span role="columnheader" className="ovp-right">Total</span></div>
+          {input.ordersFailed ? <Failed what="Orders" onRetry={input.onRetry} /> : !input.recentOrders ? <Wait /> : input.recentOrders.length === 0 ? <Wait>No orders yet.</Wait>
+            : input.recentOrders.map(o => {
+              const first = (o.items || [])[0] || {};
+              const more = (o.items || []).length - 1;
+              return (
+                <a key={o.id} className="ovp-tr" role="row" href={orderHref(o.id)}>
+                  <span role="cell" className="ovp-mono-cell">{o.orderId || o.id}</span>
+                  <span role="cell" className="ovp-strong ovp-ellipsis">{String(first.title || byId.get(first.id)?.title || "Order")}{more > 0 && <span className="ovp-muted"> +{more}</span>}</span>
+                  <span role="cell" className="ovp-hide-phone"><span className="ovp-chip-flat">{orderChannel(o)}</span></span>
+                  <b role="cell" className="ovp-right">{money(Number(o.total) || 0)}</b>
+                </a>
+              );
+            })}
+        </div>
+      </article>
+    </>
+  );
+}
+
+// ── Titles ──────────────────────────────────────────────────────────────────────────────────────────────────────
+const STOCK_CHIP: Record<string, { tone: string; text: (n: number) => string }> = {
+  healthy: { tone: "green", text: () => "Healthy" }, low: { tone: "amber", text: n => `Low · ${n}` }, soldOut: { tone: "red", text: () => "Sold out" },
+  untracked: { tone: "flat", text: () => "Not tracked" }, digital: { tone: "flat", text: () => "Digital" },
+};
+
+function MiniLine({ values }: { values: number[] }) {
+  if (values.length < 2) return <span className="ovp-mini" />;
+  const max = Math.max(...values, 0);
+  const pts = values.map((v, i) => `${i ? "L" : "M"}${((i / (values.length - 1)) * 100).toFixed(1)} ${(22 - (max ? (v / max) * 20 : 0)).toFixed(1)}`).join(" ");
+  return <svg className="ovp-mini" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d={pts} vectorEffect="non-scaling-stroke" /></svg>;
+}
+
+function Titles({ input }: { input: PagesInput }) {
+  const [filter, setFilter] = useState<"all" | "selling" | "soldOut">("all");
+  const series = useSeries(input);
+  const grain = chartRange(input.range).grain;
+  const rows: TitleLine[] | null = useMemo(() => (input.books && input.current && series ? titleLines(input.books, input.current, series.buckets, grain, input.lowAt) : null),
+    [input.books, input.current, series, grain, input.lowAt]);
+  const byId = useMemo(() => new Map((input.books || []).map(b => [String(b.id), b])), [input.books]);
+  const shown = rows ? rows.filter(r => filter === "all" || (filter === "selling" ? r.units > 0 : r.stock.state === "soldOut")) : null;
+  const days = input.range.preset === "today" ? 7 : input.range.days;
+  const salesHead = input.range.preset === "mtd" ? "This month" : days === 365 ? "12-month sales" : `${days}-day sales`;
+  const fails = input.ordersFailed || input.booksFailed;
+  return (
+    <section className="ovp-card" aria-label="Titles">
+      <div className="ovp-filters" role="group" aria-label="Show">
+        {([["all", `All${rows ? ` ${rows.length}` : ""}`], ["selling", "Selling"], ["soldOut", "Sold out"]] as const).map(([id, label]) => (
+          <button key={id} type="button" className="ovp-tab ovp-tab-lg" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
+        ))}
+      </div>
+      <div className="ovp-table ovp-titles" role="table" aria-label="Titles">
+        <div className="ovp-thead" role="row"><span role="columnheader">Title</span><span role="columnheader">Units</span><span role="columnheader" className="ovp-hide-phone">{salesHead}</span><span role="columnheader" className="ovp-hide-phone">Revenue</span><span role="columnheader">Stock</span></div>
+        {fails ? <Failed what={input.booksFailed ? "Books" : "Orders"} onRetry={input.onRetry} /> : !shown ? <Wait /> : shown.length === 0 ? <Wait>{filter === "soldOut" ? "Nothing is sold out." : "No titles here yet."}</Wait>
+          : shown.map(r => {
+            const chip = STOCK_CHIP[r.stock.state];
+            return (
+              <button key={r.id} type="button" className="ovp-tr" role="row" onClick={() => input.onEditBook?.(r.id)}>
+                <span role="cell" className="ovp-title-cell"><CoverBlock book={byId.get(r.id)} title={r.title} size="md" /><span className="ovp-book-text"><span className="ovp-book-title">{r.title}</span><span className="ovp-book-sub">{bookAuthor(byId.get(r.id)) || " "}</span></span></span>
+                <b role="cell">{r.units}</b>
+                <span role="cell" className="ovp-hide-phone"><MiniLine values={r.spark} /></span>
+                <b role="cell" className="ovp-hide-phone">{input.money(r.revenue)}</b>
+                <span role="cell"><span className="ovp-pill" data-tone={chip.tone}>{chip.text(r.stock.stock)}</span></span>
+              </button>
+            );
+          })}
+      </div>
+    </section>
+  );
+}
+
+// ── Visitors ────────────────────────────────────────────────────────────────────────────────────────────────────
+function Visitors({ input }: { input: PagesInput }) {
+  const { visitors, funnel, cur } = input;
+  const steps = visitors && funnel && cur ? [
+    { n: "Visitors", v: visitors.cur }, { n: "Viewed a book", v: funnel.view }, { n: "Added to cart", v: funnel.add_to_cart }, { n: "Purchased", v: cur.orders },
+  ] : null;
+  const top = steps ? Math.max(steps[0].v, ...steps.map(s => s.v), 1) : 1;
+  const d = visitors ? deltaWords(visitors.cur, visitors.prev, "count") : null;
+  return (
+    <>
+      <article className="ovp-card ovp-pad28">
+        <h2 className="ovp-h2 ovp-mb20">Visitor to sale</h2>
+        {input.trafficFailed ? <Wait>Visits could not be loaded.</Wait> : !steps ? <Wait /> : (
+          <ol className="ovp-funnel">
+            {steps.map((s, i) => (
+              <li key={s.n}><span>{s.n}</span><span className="ovp-funnel-track"><span className="ovp-funnel-bar" data-step={i} style={{ width: `${Math.max(2, (s.v / top) * 100)}%` }} /></span><b>{s.v.toLocaleString()}</b></li>
+            ))}
+          </ol>
+        )}
+      </article>
+      <div className="ovp-row ovp-row-11">
+        <article className="ovp-card ovp-blush">
+          <Mono className="ovp-ink-text">Visitors</Mono>
+          <div className="ovp-visitors-value">{visitors ? visitors.cur.toLocaleString() : input.trafficFailed ? "—" : "…"}</div>
+          {d && <div className="ovp-visitors-delta" data-tone={d.tone}>{d.tone === "flat" ? `Same as ${input.range.before}` : `${d.text} than ${input.range.before}`}</div>}
+        </article>
+        <article className="ovp-card">
+          <h2 className="ovp-h2 ovp-mb">Sources</h2>
+          <Bars rows={input.sources} tone="red" failed={input.trafficFailed} empty="No visits recorded in this period." />
+        </article>
+      </div>
+    </>
+  );
+}
+
+// ── Stock ───────────────────────────────────────────────────────────────────────────────────────────────────────
+function Stock({ input }: { input: PagesInput }) {
+  const lines: StockLine[] | null = useMemo(() => (input.books ? runningOut(stockLines(input.books, input.lowAt)) : null), [input.books, input.lowAt]);
+  const counts = lines ? stockCounts(lines) : null;
+  const byId = useMemo(() => new Map((input.books || []).map(b => [String(b.id), b])), [input.books]);
+  const full = Math.max(input.lowAt * 4, 20);
+  const tile = (key: "soldOut" | "low" | "healthy", label: string) => (
+    <article className="ovp-card ovp-stock-tile" data-tone={key}>
+      <Mono className="ovp-ink-text">{label}</Mono>
+      <div className="ovp-stock-value">{counts ? counts[key] : input.booksFailed ? "—" : "…"}</div>
+    </article>
+  );
+  return (
+    <>
+      <div className="ovp-tiles">{tile("soldOut", "Sold out")}{tile("low", "Low stock")}{tile("healthy", "Healthy")}</div>
+      <article className="ovp-card">
+        <div className="ovp-card-head"><h2 className="ovp-h2">What is running out</h2><button type="button" className="ovp-link" onClick={() => input.setActiveTab?.("inventory")}>Open inventory →</button></div>
+        {input.booksFailed ? <Failed what="Books" onRetry={input.onRetry} /> : !lines ? <Wait /> : lines.length === 0 ? <Wait>No books track their stock yet.</Wait> : (
+          <ul className="ovp-stock-list">
+            {lines.slice(0, 12).map(l => {
+              const chip = STOCK_CHIP[l.state];
+              return (
+                <li key={l.key}>
+                  <span className="ovp-title-cell"><CoverBlock book={byId.get(l.bookId)} title={l.label} size="sm" /><b className="ovp-ellipsis">{l.label}</b></span>
+                  <span className="ovp-track"><span className="ovp-fill" data-tone={chip.tone} style={{ width: `${Math.max(2, Math.min(100, (l.stock / full) * 100))}%` }} /></span>
+                  <span className="ovp-pill" data-tone={chip.tone}>{chip.text(l.stock)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </article>
+    </>
+  );
+}
+
+type Go = { link: (to: NeedsLink) => void; page: (p: BandId) => void };
+
+/** One designed page. Everything shows the Daily desk (the handoff), with the whole board below it. */
+export function OverviewPage({ page, input }: { page: DesignedPage; input: PagesInput }) {
+  const go: Go = {
+    link: to => { if (to.queue) openOrdersQueue(to.queue); input.setActiveTab?.(to.tab); },
+    page: p => input.openPage(p),
+  };
+  return (
+    <div className="ovp-page" data-page={page}>
+      {page === "today" || page === "all" ? <Desk input={input} go={go} />
+        : page === "sales" ? <Sales input={input} />
+        : page === "titles" ? <Titles input={input} />
+        : page === "traffic" ? <Visitors input={input} />
+        : <Stock input={input} />}
+    </div>
+  );
+}

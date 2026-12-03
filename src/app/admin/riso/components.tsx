@@ -425,7 +425,7 @@ export function nextTabIndex(key: string, index: number, count: number, vertical
  */
 export type RailInfo = {
   title: string; icon: LucideIcon;
-  sections: Record<string, { hint?: string; icon?: LucideIcon; group?: string }>;
+  sections: Record<string, { hint?: string; icon?: LucideIcon; group?: string; /** A fixed tile colour (the Overview's page list); else the tiles take turns. */ tint?: "sky" | "red" | "butter" | "blush" | "mint" }>;
 };
 
 /**
@@ -490,7 +490,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
             return (
               <Fragment key={t.id}>
                 {group && <span className="rp-subrail-group" aria-hidden="true">{group}</span>}
-                <button id={`rp-tab-${idPrefix}${t.id}`} type="button" role="tab" className="rp-subrail-item" data-tone={i % 4}
+                <button id={`rp-tab-${idPrefix}${t.id}`} type="button" role="tab" className="rp-subrail-item" data-tone={i % 4} data-tint={info.tint}
                   aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => onChange(t.id)} onKeyDown={(e) => onKey(e, i)}>
                   <span className="rp-subrail-tile" aria-hidden="true"><Icon size={18} /></span>
                   <span className="rp-subrail-text">
