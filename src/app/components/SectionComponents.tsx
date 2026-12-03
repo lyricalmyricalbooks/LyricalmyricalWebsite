@@ -3432,16 +3432,19 @@ export function PublicationsGridSection({ settings, books, onProductClick, enabl
                       />
                       <PhotoToneDefs photo={item.photos?.[0]} />
                       {hoverPhoto && (
-                        <img
-                          src={hoverPhoto.url}
-                          {...photoSrcSet(hoverPhoto, gridPhotoSizes(gridSteps, { photo: hoverPhoto, frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}
-                          alt=""
-                          aria-hidden="true"
-                          loading="lazy"
-                          decoding="async"
-                          className={`absolute inset-0 w-full h-full ${storefrontImageFit} opacity-0 group-hover:opacity-100 transition-[opacity,scale,transform] duration-700 ease-out ${storefrontDesign?.productHoverEffect === "zoom" ? "group-hover:scale-110" : ""}`}
-                          style={framingStyle(hoverPhoto, { x: catalogImageFocalX, y: catalogImageFocalY })}
-                        />
+                        <>
+                          <img
+                            src={hoverPhoto.url}
+                            {...photoSrcSet(hoverPhoto, gridPhotoSizes(gridSteps, { photo: hoverPhoto, frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}
+                            alt=""
+                            aria-hidden="true"
+                            loading="lazy"
+                            decoding="async"
+                            className={`absolute inset-0 w-full h-full ${storefrontImageFit} opacity-0 group-hover:opacity-100 transition-[opacity,scale,transform] duration-700 ease-out ${storefrontDesign?.productHoverEffect === "zoom" ? "group-hover:scale-110" : ""}`}
+                            style={framingStyle(hoverPhoto, { x: catalogImageFocalX, y: catalogImageFocalY })}
+                          />
+                          <PhotoToneDefs photo={hoverPhoto} />
+                        </>
                       )}
                       {isOutOfStock && showSoldOutBadge && <SoldOutBadge design={storefrontDesign} label={soldOutLabel} />}
 
