@@ -192,8 +192,6 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
       ctaText: "",
       ctaUrl: "",
       contentPosition: "bottom-left",
-      paddingTop: 0,
-      paddingBottom: 0,
       items: [
         { id: "pm-1", imageUrl: "", alt: "Photomontage frame 1", caption: "", linkUrl: "", focalPoint: "center" },
         { id: "pm-2", imageUrl: "", alt: "Photomontage frame 2", caption: "", linkUrl: "", focalPoint: "center" },
@@ -1683,6 +1681,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
       { value: "duotone", label: "Tinted monochrome" },
     ] },
     { key: "overlayOpacity", label: "Dark overlay", kind: "range", min: 0, max: 85, step: 5, suffix: "%" },
+    { key: "overlayColor", label: "Overlay colour", kind: "color" },
     { key: "fadeToBg", label: "Fade bottom edge into page background", kind: "toggle", defaultValue: true },
     { key: "grain", label: "Subtle film grain", kind: "toggle", defaultValue: true },
     { key: "intervalSeconds", label: "Slide speed (crossfade)", kind: "range", min: 2, max: 12, step: 1, suffix: "s" },
@@ -1699,6 +1698,8 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
       { value: "center", label: "Center" },
       { value: "bottom-center", label: "Bottom center" },
     ] },
+    { key: "regionAria", label: "Section name (screen readers, when there is no heading)", kind: "text" },
+    { key: "dotAria", label: "Slide dot label (screen readers, {n} = photo number, {total} = photo count)", kind: "text" },
   ],
   ImageBannerSection: [
     { key: "eyebrow", label: "Eyebrow label", kind: "text" },
