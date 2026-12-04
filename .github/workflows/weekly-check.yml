@@ -1,0 +1,96 @@
+name: Weekly check
+
+# Runs every Monday morning even when nothing in the repository changed, so a change outside it (Stripe, PayPal,
+# Google, Firebase, a browser or a package release) is caught before a customer meets it: the tests, the type-check,
+# Cloud Functions loading like the deploy, and the shopper click-through against the LIVE shop. The click-through
+# writes nothing: cookies are rejected, no email is typed, carrier quotes are cut off and nothing is paid
+# (scripts/storefront-smoke.mjs). A failure is a red run and opens (or comments on) one "Weekly check failed" issue.
+# keep-refresh-alive.yml re-enables this workflow monthly, so GitHub's 60-day inactivity rule can't switch it off.
+# See .github/CLAUDE.md > Weekly check.
+
+on:
+  schedule:
+    - cron: "23 11 * * 1" # Monday 6:23 AM Toronto (7:23 AM in summer)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-check-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: npm ci
+        working-directory: functions
+
+      - name: Cloud Functions load like the deploy
+        working-directory: functions
+        run: node -e "const n = Object.keys(require('./index.js')).length; if (!n) throw new Error('functions/index.js exports no functions'); console.log(n + ' functions load')"
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Type-check (no new errors)
+        run: pnpm run typecheck
+
+      # The whole suite with the clock a year ahead (scripts/shiftedClock.ts), so a date that would break the shop
+      # next year shows up now. About 6 minutes.
+      - name: Tests a year ahead
+        run: pnpm run test:year-ahead
+
+      - uses: ./.github/actions/chromium
+
+      # Same address rule as deploy-pages.yml: the repository variable SITE_URL, else the Firebase Hosting default.
+      - name: Shopper click-through on the live shop
+        env:
+          CUSTOM_SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          set -euo pipefail
+          CUSTOM_SITE_URL="$(printf '%s' "$CUSTOM_SITE_URL" | tr '[:upper:]' '[:lower:]')"
+          export SMOKE_URL="${CUSTOM_SITE_URL:-https://lyricalmyrical-web-v2.web.app}"
+          echo "Checking $SMOKE_URL"
+          pnpm run test:storefront
+
+  report:
+    needs: check
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the "Weekly check failed" issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Weekly check failed"
+          body="The Monday check of the live shop failed on $(date -u +%Y-%m-%d). Something outside the code may have changed (a payment provider, Google, Firebase or a browser). Details: $RUN_URL"
+          number=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "map(select(.title == \"$title\" and (.pull_request | not))) | .[0].number // empty")
+          if [ -n "$number" ]; then
+            gh api -X POST "repos/$REPO/issues/$number/comments" -f body="$body" > /dev/null
+            echo "Commented on issue #$number"
+          else
+            gh api -X POST "repos/$REPO/issues" -f title="$title" -f body="$body" > /dev/null
+            echo "Opened a new issue"
+          fi

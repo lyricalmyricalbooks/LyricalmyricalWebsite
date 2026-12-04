@@ -85,7 +85,7 @@ console-made indexes or functions missing from the repo (delete deliberately: ed
 best-effort step (`functions:artifacts:setpolicy`). **Scheduled refresh keep-alive:** GitHub disables scheduled workflows in
 a public repo after 60 days without repository activity, and Studio/admin edits are not repo activity.
 `keep-refresh-alive.yml` runs monthly and calls `PUT /actions/workflows/{id}/enable` (needs `actions: write`) for
-`deploy-pages.yml` and itself, warning when it finds one disabled. Prerender: a book/page slug that cannot be a file name
+`deploy-pages.yml`, `weekly-check.yml` and itself, warning when it finds one disabled. Prerender: a book/page slug that cannot be a file name
 (`scripts/routeSafety.mjs`) is skipped with a warning and left out of the sitemap instead of failing the build. The
 published-content fingerprint (`publicStorefrontData.mjs`) also covers Toronto-date sale/pre-order state and approved
 reviews. Workflow changes can only be verified by their first real run.
@@ -95,6 +95,14 @@ writes `dist/asset-manifest.txt` (this build's `assets/` only) and copies back t
 older generation; it only warns on failure, and refuses HTML answers (a host's 404 page) as an asset or list. The
 `check-published-change.mjs` marker must be a 64-hex digest (`isFingerprint`), so an HTML page means "rebuild". `index.html`'s first inline script reloads once (per minute, sessionStorage
 `lm:stale-asset-reload`) when the site's own stylesheet/script or a lazy chunk (`vite:preloadError`) fails to load.
+
+### Weekly check (4 December 2026)
+
+`weekly-check.yml` runs every Monday 6:23 AM Toronto (and by hand), even when nothing changed: Functions load, `pnpm test`,
+typecheck, and `scripts/storefront-smoke.mjs` with `SMOKE_URL` = `SITE_URL` (else the web.app default), i.e. against the
+live shop. The smoke writes nothing and aborts paid lookups (Shippo rates, address finder). On failure the `report` job
+opens or comments on one open issue titled "Weekly check failed" (`issues: write`, default token). Keep it in
+`keep-refresh-alive.yml`'s list. Only its first real run proves it.
 
 ### Release banner (removed)
 

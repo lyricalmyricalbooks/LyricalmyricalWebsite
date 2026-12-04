@@ -3708,6 +3708,7 @@ async function handleOrderUpdated(event) {
 const { digestSince, digestNeedsOperations, DIGEST_ORDER_LIMIT } = require("./orderDigest");
 const { lastWeek, buildWeeklySummary, weeklyHighlights, weeklySummaryEnabled, firstOrders, WEEKLY_PDF_LINE } = require("./weeklySummary");
 const { buildWeeklyPdf, weeklyPdfName } = require("./weeklyPdf");
+const { weeklyProblems, isJanuaryCheckup, torontoDate, buildCheckupEmail } = require("./weeklyProblems");
 const { pruneOldCarts } = require("./cartCleanup");
 
 // Back-in-stock emails are sent a few at a time inside a time budget. Alerts a run could not reach keep
@@ -3721,8 +3722,8 @@ const jobs = scheduledJobs({
   buildOrderDigest, catalogUnitPrice, claimEmailSend, compileEmailTemplate, dailyDigestEnabled,
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
-  reminderFirstName, runInBatches, sendEmail: lateSendEmail, sendRestockAlerts, sendWeeklySummary, siteLink,
-  stockOf, unsubscribeToken, weeklySummaryEnabled, beat,
+  reminderFirstName, runInBatches, sendEmail: lateSendEmail, sendRestockAlerts, sendWeeklySummary, sendCheckupEmail, siteLink,
+  stockOf, unsubscribeToken, weeklySummaryEnabled, isJanuaryCheckup, beat,
 });
 
 exports.dailyOrderDigest = jobs.dailyOrderDigest;
@@ -3744,7 +3745,9 @@ async function sendWeeklySummary(nowMs = Date.now()) {
     .where("createdAt", ">=", digestSince(nowMs)).orderBy("createdAt", "desc").limit(DIGEST_ORDER_LIMIT).get();
   const toShip = buildOrderDigest(recentSnap.docs.map(d => ({ id: d.id, ...d.data() })), new Map(), nowMs).unshipped.length;
   const firstOrderIds = firstOrders(paid);
-  const { subject, html } = buildWeeklySummary({ orders: paid, daily, week, firstOrderIds, toDo: { toShip }, link: siteLink, withPdf: true });
+  const problems = await readWeeklyProblems(nowMs).catch(err => { console.warn("Weekly summary: problems unavailable:", err.message); return []; });
+  const checkupYear = isJanuaryCheckup(nowMs) ? torontoDate(nowMs).year : null;
+  const { subject, html } = buildWeeklySummary({ orders: paid, daily, week, firstOrderIds, toDo: { toShip }, link: siteLink, withPdf: true, problems, checkupYear });
   // The attached PDF (functions/weeklyPdf.js) names the most looked-at books, so it needs their titles.
   const bookTitles = new Map();
   await db.collection("books").select("title").get()
@@ -3758,6 +3761,31 @@ async function sendWeeklySummary(nowMs = Date.now()) {
     console.error("Weekly summary PDF failed; sending the email without it:", err);
   }
   await sendEmail({ to: ADMIN_TO, subject, html: attachments.length ? html : html.replace(WEEKLY_PDF_LINE, ""), secret: RESEND_API_KEY.value(), attachments });
+  return { subject };
+}
+
+// "Problems this week" for the Monday summary (functions/weeklyProblems.js). Small, bounded reads of records the shop
+// already keeps; each one that fails is skipped. systemStatus/health and /jobs are written by the health watch.
+async function readWeeklyProblems(nowMs = Date.now()) {
+  const sinceIso = new Date(nowMs - 7 * 86_400_000).toISOString();
+  const data = snap => snap.docs.map(d => d.data());
+  const skip = what => err => { console.warn(`Weekly problems: ${what} unavailable:`, err.message); return null; };
+  const [clientErrors, emailLog, outbox, status] = await Promise.all([
+    db.collection("clientErrors").where("lastSeenAt", ">=", new Date(nowMs - 7 * 86_400_000))
+      .select("kind", "message", "count", "lastSeenAt", "lastPath").limit(100).get().then(data).catch(skip("shop errors")),
+    db.collection("emailLog").where("at", ">=", sinceIso).select("status", "at", "subject").limit(1000).get().then(data).catch(skip("email log")),
+    db.collection("emailOutbox").where("status", "==", "pending").select("status", "attempts", "gaveUpAt").limit(100).get().then(data).catch(skip("email queue")),
+    Promise.all(["backup", "health", "jobs"].map(id => db.collection("systemStatus").doc(id).get()))
+      .then(snaps => snaps.map(s => (s.exists ? s.data() : null))).catch(skip("status records")),
+  ]);
+  const [backup, health, jobs] = status || [null, null, null];
+  return weeklyProblems({ nowMs, clientErrors: clientErrors || [], emailLog: emailLog || [], outbox: outbox || [], backup, health, jobs });
+}
+
+// The January check-up still goes out when the Monday summary is switched off (the weeklySummary job).
+async function sendCheckupEmail(nowMs = Date.now()) {
+  const { subject, html } = buildCheckupEmail(nowMs);
+  await sendEmail({ to: ADMIN_TO, subject, html, secret: RESEND_API_KEY.value() });
   return { subject };
 }
 

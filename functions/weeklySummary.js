@@ -2,6 +2,8 @@
 // Toronto days) against the week before, from real paid orders and the shop's own daily traffic counters. Same rules as
 // the admin Overview: test orders, unpaid/refunded orders and the owner's own orders (placed with the shop's own email:
 // src/app/lib/ownerDevice.ts isOwnOrder) don't count; revenue is after partial refunds. Pure.
+// "Problems this week" and the January check-up are built in functions/weeklyProblems.js.
+const { problemsSection, checkupSection } = require("./weeklyProblems");
 const OWNER_EMAIL = "lyricalmyricalbooks@gmail.com";
 const TZ = "America/Toronto";
 const DAY = 86_400_000;
@@ -87,9 +89,10 @@ const WEEKLY_PDF_LINE = `<p style="margin:24px 0 0;">The attached PDF has last w
 /**
  * The email for the week. `orders` are the paid orders of at least the last two weeks (any extra are ignored),
  * `firstOrderIds` the ids of each customer's first-ever paid order (for "new customers"), `daily` the analytics docs.
- * `toDo` is what still needs the owner today ({ toShip: paid orders waiting 3+ days, as in the daily digest }). Returns { subject, html, figures }.
+ * `toDo` is what still needs the owner today ({ toShip: paid orders waiting 3+ days, as in the daily digest }).
+ * `problems` (weeklyProblems) adds "Problems this week"; `checkupYear` adds the January check-up. Returns { subject, html, figures }.
  */
-function buildWeeklySummary({ orders, daily, week, firstOrderIds = new Set(), toDo = {}, link = p => p, withPdf = false }) {
+function buildWeeklySummary({ orders, daily, week, firstOrderIds = new Set(), toDo = {}, link = p => p, withPdf = false, problems = [], checkupYear = null }) {
   const sales = (orders || []).filter(countsAsSale);
   const cur = figures(sales, week.start, week.end, firstOrderIds);
   const prev = figures(sales, week.prevStart, week.prevEnd, firstOrderIds);
@@ -126,11 +129,15 @@ function buildWeeklySummary({ orders, daily, week, firstOrderIds = new Set(), to
       <table style="width:100%;border-collapse:collapse;">${rows}</table>
       ${top}
       ${todo}
+      ${problemsSection(problems, link)}
+      ${checkupYear ? checkupSection(checkupYear) : ""}
       ${withPdf ? WEEKLY_PDF_LINE : ""}
       <p style="margin:24px 0 0;"><a href="${link("/admin#overview")}">See everything on the Overview &rarr;</a></p>
       <p style="margin:24px 0 0;color:#999;font-size:12px;">Test orders and your own orders are left out. Turn this email off in Settings › Email sender › Shop alerts.</p>
     </div>`;
-  const subject = `[WEEKLY] ${cur.orders === 0 ? "No sales" : `${money(cur.revenue)} · ${cur.orders} ${cur.orders === 1 ? "order" : "orders"}`} last week`;
+  const toCheck = (problems || []).length;
+  const subject = `[WEEKLY] ${cur.orders === 0 ? "No sales" : `${money(cur.revenue)} · ${cur.orders} ${cur.orders === 1 ? "order" : "orders"}`} last week`
+    + (toCheck ? ` · ${toCheck} ${toCheck === 1 ? "problem" : "problems"} to check` : "") + (checkupYear ? " · yearly check-up" : "");
   return { subject, html, figures: { cur, prev, traffic: tCur, conversion: conv } };
 }
 
