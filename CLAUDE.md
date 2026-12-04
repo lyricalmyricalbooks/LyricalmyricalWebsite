@@ -176,6 +176,10 @@ npm run logs
   control shards. The control baseline is one file per control in `scripts/studio-control-baseline/` (`~` for `:`), read
   and written only through `scripts/studioControlBaseline.mjs`, so parallel PRs adding controls never conflict. A branch that still edits the old `.json`: merge main, run
   `node scripts/studioControlBaseline.mjs scripts/studio-control-baseline.json`, then delete the `.json`.
+- **A year from now (4 December 2026):** `pnpm run test:year-ahead` runs the whole vitest suite with the clock moved a
+  year ahead (`CLOCK_SHIFT_DAYS=730` for two, `CLOCK_AT=2026-12-31T23:30:00-05:00` for New Year's Eve in Toronto;
+  `scripts/shiftedClock.ts`), and `src/app/lib/yearAhead.test.ts` pins the date rules across New Year, week 53, daylight
+  saving and leap day. Tests use dates relative to today (or pass `now`), never a fixed date that will one day be past.
 - **Shopper click-through:** CI job `storefront-smoke` (same pull requests as the Studio checks) serves `vite build` and runs
   `pnpm run test:storefront` (`scripts/storefront-smoke.mjs`): home, book page, add to bag, checkout (filled in up to Pay: name, a Toronto address, a delivery choice), collection, wishlist,
   tracking, account, admin sign-in, 404, search and phone against the live published catalog. It fails on a page error,

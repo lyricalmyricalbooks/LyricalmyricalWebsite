@@ -2,12 +2,15 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AddOnsEditor, BoxSetEditor, ProductTypeCard, SaleWindowFields } from "./BookEditorExtras";
+import { addDays, shopDayKey } from "../lib/shopDay";
 
 const noop = () => {};
 
 describe("book editor extras", () => {
   it("explains blank sale dates and flags an end before the start", () => {
-    const html = renderToStaticMarkup(<SaleWindowFields form={{ isOnSale: true, salePrice: 10, saleStartsAt: "2026-12-10", saleEndsAt: "2026-12-01" }} set={noop} />);
+    // Dates from today (not fixed ones), so "Scheduled" stays true whenever this runs.
+    const start = addDays(shopDayKey(Date.now()), 30), end = addDays(start, -9);
+    const html = renderToStaticMarkup(<SaleWindowFields form={{ isOnSale: true, salePrice: 10, saleStartsAt: start, saleEndsAt: end }} set={noop} />);
     expect(html).toContain("Sale starts");
     expect(html).toContain("Leave blank to start now.");
     expect(html).toContain("end date must be on or after");

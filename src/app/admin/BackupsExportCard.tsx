@@ -10,6 +10,7 @@ import { exportOrdersCsv } from "./orderCsv";
 import { describeBackup, describeBackupDay, type BackupDay, type BackupRecord } from "./backupStatus";
 import { friendlyError } from "./settingsLayout";
 import { DataTable, GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { shopDayKey } from "../lib/shopDay";
 
 const IAM_URL = "https://console.cloud.google.com/iam-admin/iam?project=lyricalmyrical-web-v2";
 
@@ -31,7 +32,7 @@ const backupNow = () => callServer<{ ok: boolean; error?: string }>({ action: "b
 const listBackups = () => callServer<{ backups: BackupDay[] }>({ action: "backups", op: "list" }, "Couldn't read the backups. Try again in a minute.");
 const downloadLink = (day: string) => callServer<{ url: string }>({ action: "backups", op: "download", day }, "Couldn't prepare the download. Try again in a minute.");
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => shopDayKey(Date.now());
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));

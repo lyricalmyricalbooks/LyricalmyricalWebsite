@@ -191,7 +191,8 @@ test('fault 5: a failed refund for a different id does not undo a completed refu
 });
 
 test('fault 5: the sweep re-reads recently refunded Stripe orders and reverts a Dashboard refund that failed', async () => {
-  const refunded = paidOrder({ paymentStatus: 'refunded', refund: { id: null, provider: 'stripe', status: 'succeeded' }, refundedAt: new Date().toISOString(), preRefund: { status: 'open' } });
+  // Paid three days ago (not on a fixed date), so this keeps passing once that date is past the 120-day watch.
+  const refunded = paidOrder({ paymentStatus: 'refunded', paidAt: new Date(Date.now() - 3 * 864e5).toISOString(), refund: { id: null, provider: 'stripe', status: 'succeeded' }, refundedAt: new Date().toISOString(), preRefund: { status: 'open' } });
   expect(ordersDueReversalCheck([refunded, { ...refunded, refundedAt: '2020-01-01T00:00:00Z' }, { ...refunded, refund: { provider: 'dispute' } }])).toHaveLength(1);
   const charge = { amount: 3000, amount_refunded: 0, refunded: false, currency: 'cad', disputed: false };
   expect(failedRefundId(refunded, charge, [{ id: 're_9', status: 'failed' }])).toBe('re_9');

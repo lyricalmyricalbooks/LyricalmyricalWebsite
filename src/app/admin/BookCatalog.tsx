@@ -22,6 +22,7 @@ import {
 } from "./riso/components";
 import { preorderActive, releaseDateOf } from "../features/site/preorder";
 import { normalizeCategories } from "../features/site/navItems";
+import { shopDayKey } from "../lib/shopDay";
 import {
   STATUS_FILTERS, STOCK_FILTERS, bookAuthor, bookReferences, inlineEditable, matchesStatus, matchesStock, priceInfo, publicationBadge, stockInfo,
 } from "./catalogList";
@@ -277,7 +278,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const exportCsv = () => {
     const list = exportScope === "selected" ? selectedBooks : exportScope === "filtered" ? rows : books;
     if (!list.length) return toast.error("Nothing to export");
-    const day = new Date().toISOString().slice(0, 10);
+    const day = shopDayKey(Date.now());
     if (exportKind === "inventory") download(`inventory-${day}.csv`, inventoryCsv(list));
     else download(`books-${day}.csv`, catalogToCsv(list));
     setExportOpen(false);

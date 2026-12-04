@@ -56,7 +56,10 @@ function risoize(html, accent, theme) {
     .replace(/background:\s*#fff(fff)?\b/gi, `background:${p.card}`);
 }
 
-function risoLayout(inner, { logoUrl = "", accent = "", theme = "light", year = new Date().getFullYear() } = {}) {
+// The shop's calendar year (Toronto): the server runs on UTC, so on New Year's Eve evening the footer said next year.
+const shopYear = (now = new Date()) => Number(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric" }).format(now));
+
+function risoLayout(inner, { logoUrl = "", accent = "", theme = "light", year = shopYear() } = {}) {
   const a = risoAccent(accent);
   const p = risoPalette(theme);
   const logo = safeLogoUrl(logoUrl);
@@ -162,7 +165,7 @@ function slipize(html, theme) {
 
 // The page around every slip email. headline and ref are plain text; inner is trusted HTML.
 // footer: "customer" (reply line + shop links) or "owner" (link to the admin).
-function slipLayout(inner, { headline = "", ref = "", preheader = "", logoUrl = "", accent = "", theme = "light", year = new Date().getFullYear(), siteUrl = "", footer = "customer" } = {}) {
+function slipLayout(inner, { headline = "", ref = "", preheader = "", logoUrl = "", accent = "", theme = "light", year = shopYear(), siteUrl = "", footer = "customer" } = {}) {
   const p = slipPalette(theme);
   const a = risoAccent(accent);
   const logo = safeLogoUrl(logoUrl);
@@ -229,4 +232,4 @@ function placeItemsTable(bodyHtml, tableHtml) {
 }
 
 
-module.exports = { RISO, RISO_THEMES, risoPalette, risoAccent, safeLogoUrl, risoButton, risoize, risoLayout, placeItemsTable, slipPalette, slipize, slipButton, slipBox, slipFacts, slipLayout, emailLayout };
+module.exports = { RISO, RISO_THEMES, risoPalette, risoAccent, safeLogoUrl, risoButton, risoize, risoLayout, placeItemsTable, slipPalette, slipize, slipButton, slipBox, slipFacts, slipLayout, emailLayout, shopYear };
