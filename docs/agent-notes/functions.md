@@ -856,3 +856,13 @@ Resend ping uses `sendEmail`'s "no key" rule (placeholder or non-`re_` value = o
 failed backup shows only on the backup row; each ping has a 20 s deadline (`withDeadline`).
 The admin shows the card (`ConnectionsCard.tsx`, words in `connections.ts`) and `connectionsAlert` for problems other
 alerts don't already cover. `?debug=true&sample=overview` shows a sample record.
+
+## Problems this week and the January check-up (4 December 2026)
+
+`functions/weeklyProblems.js` (pure) adds two parts to the Monday summary (`buildWeeklySummary` `problems` / `checkupYear`).
+`readWeeklyProblems` (index.js) reads, each bounded and skipped on failure: `clientErrors` seen in 7 days (100),
+`emailLog` rows from 7 days (1000, `status: "failed"` counts), `emailOutbox` `status == "pending"` (100) and
+`systemStatus/backup|health|jobs`. `health` = `{ checks: [{ id, label, ok, detail }] }` and `jobs` =
+`{ [name]: { lastOkAt, lastErrorAt, lastError } }` come from the health watch (reliability round 1); missing = skipped.
+`isJanuaryCheckup` = Toronto date in 1–7 January, so exactly one Monday a year; with the summary switched off the
+`weeklySummary` job sends `buildCheckupEmail` alone. The live-shop check is `.github/workflows/weekly-check.yml`.

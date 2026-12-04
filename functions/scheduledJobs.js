@@ -8,8 +8,8 @@ function scheduledJobs({
   buildOrderDigest, catalogUnitPrice, claimEmailSend, compileEmailTemplate, dailyDigestEnabled,
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
-  reminderFirstName, runInBatches, sendEmail, sendRestockAlerts, sendWeeklySummary, siteLink,
-  stockOf, unsubscribeToken, weeklySummaryEnabled,
+  reminderFirstName, runInBatches, sendEmail, sendRestockAlerts, sendWeeklySummary, sendCheckupEmail, siteLink,
+  stockOf, unsubscribeToken, weeklySummaryEnabled, isJanuaryCheckup,
   // functions/healthWatch.js heartbeat: records each job's last good run (tests may leave it out).
   beat = (_name, fn) => fn,
 }) {
@@ -68,7 +68,12 @@ function scheduledJobs({
     { schedule: "every monday 08:00", timeZone: "America/Toronto", timeoutSeconds: 120, secrets: [RESEND_API_KEY] },
     beat("weeklySummary", async () => {
       const notificationDoc = await db.collection("settings").doc("notifications").get().catch(() => null);
-      if (!weeklySummaryEnabled(notificationDoc?.data?.() || {})) return;
+      // The first Monday of January also carries the yearly check-up (functions/weeklyProblems.js); with the
+      // summary switched off, the check-up still goes out on its own.
+      if (!weeklySummaryEnabled(notificationDoc?.data?.() || {})) {
+        if (isJanuaryCheckup && isJanuaryCheckup(Date.now())) await sendCheckupEmail();
+        return;
+      }
       await sendWeeklySummary();
     })
   );
