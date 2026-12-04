@@ -62,6 +62,13 @@ describe("jobProblems", () => {
     expect(out.map(p => p.name).sort()).toEqual(["dailyOrderDigest", "unpaidPaymentSweep"]);
     expect(out.find(p => p.name === "dailyOrderDigest").words).toContain("Resend said no");
   });
+  it("lets a one-off failure go quiet after a day, and leaves a failed backup to the backup row", () => {
+    const jobs = {
+      weeklySummary: { lastOkAt: iso(NOW - 3 * DAY), lastErrorAt: iso(NOW - 2 * DAY), lastError: "timeout" },
+      nightlyFirestoreBackup: { lastOkAt: iso(NOW - DAY), lastErrorAt: iso(NOW - HOUR), lastError: "Backup failed" },
+    };
+    expect(hw.jobProblems(jobs, NOW)).toEqual([]);
+  });
   it("is quiet before a job has ever run (just after deploying)", () => {
     expect(hw.jobProblems({}, NOW)).toEqual([]);
     expect(hw.jobProblems(null, NOW)).toEqual([]);
@@ -69,11 +76,15 @@ describe("jobProblems", () => {
 });
 
 describe("webhookProblem", () => {
-  it("counts only a failure newer than the last message received, within a week", () => {
-    expect(hw.webhookProblem({ lastReceivedAt: iso(NOW - HOUR), lastFailureAt: iso(NOW - 2 * HOUR), lastFailure: "x" }, NOW)).toBe("");
-    expect(hw.webhookProblem({ lastReceivedAt: iso(NOW - 2 * HOUR), lastFailureAt: iso(NOW - HOUR), lastFailure: "bad signature" }, NOW)).toBe("bad signature");
-    expect(hw.webhookProblem({ lastFailureAt: iso(NOW - 8 * DAY), lastFailure: "old" }, NOW)).toBe("");
+  it("counts only a processing failure newer than the last message received, within a week", () => {
+    expect(hw.webhookProblem({ lastReceivedAt: iso(NOW - HOUR), lastProcessingFailureAt: iso(NOW - 2 * HOUR), lastProcessingFailure: "x" }, NOW)).toBe("");
+    expect(hw.webhookProblem({ lastReceivedAt: iso(NOW - 2 * HOUR), lastProcessingFailureAt: iso(NOW - HOUR), lastProcessingFailure: "order missing" }, NOW)).toBe("order missing");
+    expect(hw.webhookProblem({ lastProcessingFailureAt: iso(NOW - 8 * DAY), lastProcessingFailure: "old" }, NOW)).toBe("");
     expect(hw.webhookProblem(null, NOW)).toBe("");
+  });
+  it("ignores junk posted to the public webhook address (bad signatures)", () => {
+    expect(hw.webhookProblem({ lastSignatureFailureAt: iso(NOW - HOUR) }, NOW)).toBe("");
+    expect(hw.webhookProblem({ lastFailureAt: iso(NOW - HOUR), lastFailure: "its signature didn't check out" }, NOW)).toBe("");
   });
 });
 
@@ -94,7 +105,7 @@ describe("evaluateHealth", () => {
     const checks = byId(hw.evaluateHealth({
       now: NOW,
       pings: { stripe: { configured: true, ok: false, error: "Invalid API Key provided" }, shippo: { configured: true, ok: false, error: "HTTP 401" } },
-      paypalWebhook: { lastFailureAt: iso(NOW - HOUR), lastFailure: "its signature didn't check out" },
+      paypalWebhook: { lastProcessingFailureAt: iso(NOW - HOUR), lastProcessingFailure: "order not found" },
       rates: { fetchedAt: iso(NOW - 4 * DAY) },
       backup: { ok: false, lastAttemptAt: iso(NOW - 12 * HOUR), error: "PERMISSION_DENIED" },
       outboxStuck: 2,
@@ -167,6 +178,18 @@ describe("runHealthWatch", () => {
     const shippo = record.checks.find(c => c.id === "shippo");
     expect(shippo).toMatchObject({ state: "problem", since: iso(NOW - 2 * HOUR), emailedAt: iso(NOW) });
     expect(db.store["systemStatus/health"].pings.stripe.ok).toBe(true);
+  });
+
+  it("still saves the record when a provider never answers", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      const db = fakeDb({});
+      const run = hw.runHealthWatch({ db, pingers: { paypal: () => new Promise(() => {}), stripe: async () => ({ ok: true }) }, now: () => NOW });
+      await vi.advanceTimersByTimeAsync(hw.PING_TIMEOUT_MS + 1);
+      const record = await run;
+      expect(record.pings.paypal).toMatchObject({ ok: false, error: expect.stringContaining("no answer") });
+      expect(db.store["systemStatus/health"]).toBeTruthy();
+    } finally { vi.useRealTimers(); }
   });
 
   it("doesn't ping again within the day while everything is fine, and Check now sends no email", async () => {

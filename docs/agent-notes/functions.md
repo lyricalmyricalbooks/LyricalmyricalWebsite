@@ -834,5 +834,9 @@ scheduled job (index.js passes `beat` into `scheduledJobs.js`). Checks: Stripe (
 processing failure newer than the last message), PayPal (daily token, plus `adminSecrets/paypalWebhookStatus`), Shippo
 (daily carrier list), email (queued over an hour, Resend key), backup, exchange rates over 3 days old, jobs past
 `JOB_LIMITS`. A problem is emailed to the shop once it has lasted an hour, then once a day while it lasts.
+Only failures that can be trusted count: the PayPal webhook writes `lastProcessingFailureAt` only after the signature
+verified (a bad signature writes `lastSignatureFailureAt`, which nothing alarms on, since anyone can post there); the
+Resend ping uses `sendEmail`'s "no key" rule (placeholder or non-`re_` value = off); a job failure counts for a day and a
+failed backup shows only on the backup row; each ping has a 20 s deadline (`withDeadline`).
 The admin shows the card (`ConnectionsCard.tsx`, words in `connections.ts`) and `connectionsAlert` for problems other
 alerts don't already cover. `?debug=true&sample=overview` shows a sample record.
