@@ -1354,6 +1354,11 @@ export const adminApi = {
     const snap = await getDoc(doc(db, "systemStatus", "backup"));
     return snap.exists() ? snap.data() : null;
   },
+  // The hourly health watch (functions/healthWatch.js): Settings › General › Upkeep › Connections (null = never run).
+  getHealthStatus: async (): Promise<any | null> => {
+    const snap = await getDoc(doc(db, "systemStatus", "health"));
+    return snap.exists() ? snap.data() : null;
+  },
 
   // Guest order lookup (thank-you page, /track) lives in publicApi so those pages never load this file.
   getPublicOrder: publicApi.getPublicOrder,

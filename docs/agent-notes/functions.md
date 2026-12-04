@@ -824,3 +824,15 @@ white slip; `brand.emailTheme: "dark"` draws the black slip.
 - Owner alerts: `ownerAlertHtml(settings, …)` returns the slip version (null in classic) for new order (paid and
   manual), shipped and the contact message (`shopEmails` dep). Other HTML fragments go through `sendEmail` →
   `wrapEmail`, which uses the owner footer when every recipient is `ADMIN_TO`.
+
+## Health watch and Connections (4 December 2026)
+
+`functions/healthWatch.js`, `exports.healthWatch` (every 60 minutes), admin action `healthCheck` (Settings › General ›
+Upkeep › Connections › Check now; no email). Writes admin-read `systemStatus/health` (`checks[]` with `state`
+ok/problem/off, `since`, `lastOkAt`, `fix`) and reads `systemStatus/jobs`, which `beat(name, fn)` fills around every
+scheduled job (index.js passes `beat` into `scheduledJobs.js`). Checks: Stripe (daily `balance.retrieve`, plus a webhook
+processing failure newer than the last message), PayPal (daily token, plus `adminSecrets/paypalWebhookStatus`), Shippo
+(daily carrier list), email (queued over an hour, Resend key), backup, exchange rates over 3 days old, jobs past
+`JOB_LIMITS`. A problem is emailed to the shop once it has lasted an hour, then once a day while it lasts.
+The admin shows the card (`ConnectionsCard.tsx`, words in `connections.ts`) and `connectionsAlert` for problems other
+alerts don't already cover. `?debug=true&sample=overview` shows a sample record.

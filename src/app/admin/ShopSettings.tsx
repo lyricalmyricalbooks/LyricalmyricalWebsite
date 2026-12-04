@@ -32,6 +32,7 @@ import { TaxesSettings } from "./TaxesSettings";
 import { BackupsExportCard } from "./BackupsExportCard";
 import { ShopErrorsCard } from "./ShopErrorsCard";
 import { useSettingsDirty } from "./settingsDirty";
+import { ConnectionsCard } from "./ConnectionsCard";
 import { SettingsAnchor, SettingsGroup, SettingsTabs, friendlyError, useSubTab, type SettingsTab } from "./settingsLayout";
 import { testSaleSteps } from "./testSaleWalkthrough";
 import { studioHash } from "../lib/studioLocation";
@@ -297,6 +298,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
       </SettingsGroup>
 
       <SettingsGroup id="gs-tools" active={view === "gs-tools"}>
+        <SettingsAnchor id="gs-connections"><ConnectionsCard /></SettingsAnchor>
         <SettingsAnchor id="gs-ai"><AiWriterCard /></SettingsAnchor>
         <SettingsAnchor id="gs-privacy"><PrivacyRequestsCard /></SettingsAnchor>
         <SettingsAnchor id="gs-backups"><BackupsExportCard /></SettingsAnchor>
