@@ -46,6 +46,9 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 - Check every rules change with `scripts/firestore-rules-emulator.mjs` and extend it.
 - Don't change the consent defaults in `lib/consent.ts` (owner's closed decision).
 
+### Scheduled jobs
+- Wrap every scheduled job's handler in `beat("<exportName>", async () => …)` and give it a `JOB_LIMITS` entry in `healthWatch.js` (`healthWatch.test.js` checks), so a job that stops is noticed and emailed.
+
 ### Deploy
 - Rules, indexes and Functions deploy with or before the frontend that needs them. Exception: private book fields need the dual-read frontend, then the migration, then rules.
 - A new Stripe event in `REQUIRED_WEBHOOK_EVENTS` needs **Fix webhook** after deploying. Local tests never prove live payments, webhooks, refunds, email or carrier purchases.
@@ -54,6 +57,7 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 
 Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-notes/functions.md) (read the section before changing that feature; Grep its heading). Sections:
 - Cloud Functions (`functions/index.js`)
+- Health watch and Connections (4 December 2026)
 - Shipping engine
 - Discount codes: start date and one-use-per-customer (6 October 2026)
 - Customer bug sweep (6 October 2026)

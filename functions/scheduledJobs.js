@@ -10,6 +10,8 @@ function scheduledJobs({
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
   reminderFirstName, runInBatches, sendEmail, sendRestockAlerts, sendWeeklySummary, siteLink,
   stockOf, unsubscribeToken, weeklySummaryEnabled,
+  // functions/healthWatch.js heartbeat: records each job's last good run (tests may leave it out).
+  beat = (_name, fn) => fn,
 }) {
   // ──────────────────────────────────────────────────────────────
   // 7. Abandoned cart sweep: every hour, recover carts older than 1h
@@ -19,7 +21,7 @@ function scheduledJobs({
   // Shippo. Nothing is sent on days with nothing to report.
   const dailyOrderDigest = onSchedule(
     { schedule: "every day 08:00", timeZone: "America/Toronto", secrets: [RESEND_API_KEY] },
-    async () => {
+    beat("dailyOrderDigest", async () => {
       // Settings › Notifications › Shop alerts › Daily "orders needing you" email.
       const notificationDoc = await db.collection("settings").doc("notifications").get().catch(() => null);
       if (!dailyDigestEnabled(notificationDoc?.data?.() || {})) return;
@@ -57,18 +59,18 @@ function scheduledJobs({
       } catch (err) {
         console.error("Daily order digest failed", err);
       }
-    }
+    })
   );
 
   // The Monday summary email: last week's sales and visits against the week before (functions/weeklySummary.js).
   // Reads every paid order once a week (only the fields it needs) so "new customers" means first-ever orders.
   const weeklySummary = onSchedule(
     { schedule: "every monday 08:00", timeZone: "America/Toronto", timeoutSeconds: 120, secrets: [RESEND_API_KEY] },
-    async () => {
+    beat("weeklySummary", async () => {
       const notificationDoc = await db.collection("settings").doc("notifications").get().catch(() => null);
       if (!weeklySummaryEnabled(notificationDoc?.data?.() || {})) return;
       await sendWeeklySummary();
-    }
+    })
   );
 
   const ABANDONED_CART_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -79,7 +81,7 @@ function scheduledJobs({
 
   const abandonedCartSweep = onSchedule(
     { schedule: "every 60 minutes", timeoutSeconds: 300, secrets: [RESEND_API_KEY] },
-    async () => {
+    beat("abandonedCartSweep", async () => {
       const sweepDeadline = Date.now() + 240 * 1000;
       // Carts nobody can still be reminded about are deleted, so this collection (and every later sweep)
       // stays small however many carts visitors have written. Own try/catch: never blocks the reminders.
@@ -237,7 +239,7 @@ function scheduledJobs({
         await doc.ref.update({ notified: true, notifiedAt: new Date().toISOString() })
           .catch(err => console.error("Abandoned cart sent but not marked", err));
       }, { deadline: sweepDeadline });
-    },
+    }),
   );
 
   // Storage bandwidth (October 2026): book photos still served only as their original get resized WebP copies
@@ -246,7 +248,7 @@ function scheduledJobs({
   // Daily: new uploads make their own copies in the browser, so this only catches older or missed photos.
   const storageImageSweep = onSchedule(
     { schedule: "every day 04:17", timeZone: "America/Toronto", timeoutSeconds: 300, memory: "1GiB" },
-    async () => {
+    beat("storageImageSweep", async () => {
       const { runImageCopies, runCacheControl } = require("./imageCopies");
       const sharp = require("sharp");
       sharp.cache(false);
@@ -262,12 +264,12 @@ function scheduledJobs({
         const cache = await runCacheControl({ db, bucket, deadline: Math.max(Date.now() + 20_000, start + 260_000) });
         if (cache.updated) console.log("storageImageSweep: cache headers", cache);
       } catch (err) { console.error("storageImageSweep: cache headers failed:", err.message); }
-    }
+    })
   );
 
   const backInStockSweep = onSchedule(
     { schedule: "every 60 minutes", timeoutSeconds: 300, secrets: [RESEND_API_KEY] },
-    async () => {
+    beat("backInStockSweep", async () => {
       const deadline = Date.now() + RESTOCK_BUDGET_MS;
       const snap = await db.collection("stockAlerts").where("restockPending", "==", true).limit(300).get();
       if (snap.empty) return;
@@ -293,7 +295,7 @@ function scheduledJobs({
         await Promise.all(alerts.filter(doc => !due.includes(doc)).map(clear));
         if (due.length) await sendRestockAlerts({ bookId, book, docs: due, deadline }).catch(err => console.error("backInStockSweep:", err.message));
       }
-    },
+    }),
   );
 
   return { dailyOrderDigest, weeklySummary, abandonedCartSweep, storageImageSweep, backInStockSweep };

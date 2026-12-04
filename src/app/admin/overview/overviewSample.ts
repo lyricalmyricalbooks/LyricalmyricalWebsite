@@ -31,6 +31,18 @@ const rand = (seed: number) => { const x = Math.sin(seed * 9301 + 49297) * 23328
 
 export function installOverviewSample() {
   const today = shopDayKey(Date.now());
+  // Settings › General › Upkeep › Connections (and its alert): one stopped service among working ones.
+  const ago = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+  const check = (id: string, label: string, state: string, fix = "", detail = "", lastOkAt = ago(14)) => ({ id, label, state, fix, detail, lastOkAt, since: state === "problem" ? ago(190) : "" });
+  (adminApi as any).getHealthStatus = async () => ({ checkedAt: ago(14), pingedAt: ago(14), checks: [
+    check("stripe", "Stripe", "ok", "payments"),
+    check("paypal", "PayPal", "problem", "payments", "PayPal refused the shop's sign-in: Client Authentication failed", ago(26 * 60)),
+    check("shippo", "Shippo labels", "ok", "shipping"),
+    check("email", "Email sending", "ok", "notifications"),
+    check("backup", "Nightly backup", "ok", "backups", "", ago(11 * 60)),
+    check("rates", "Exchange rates", "ok", "", "", ago(5 * 60)),
+    check("jobs", "Scheduled jobs", "ok"),
+  ] });
   const books = BOOKS.map(([id, title, authorName, stockLevel, price]) => ({
     id, title, authorName, stockLevel, price, retailPrice: price, status: "published", trackInventory: true, photos: [],
   }));

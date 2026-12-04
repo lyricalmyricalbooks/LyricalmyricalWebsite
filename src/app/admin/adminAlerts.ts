@@ -16,7 +16,7 @@ export type AdminAlert = {
   orderIds: string[];
   /** What the alert is about when no order is (held books…): a change brings a hidden alert back. */
   key?: string;
-  action: "order" | "orders" | "webhook" | "notifications" | "payments" | "general" | "retry" | "inventory" | "inventoryApp";
+  action: "order" | "orders" | "webhook" | "notifications" | "payments" | "general" | "connections" | "retry" | "inventory" | "inventoryApp";
   /** action "inventoryApp": where in the inventory app the button opens (a `#…` the app handles). */
   appHash?: string;
 };
@@ -29,6 +29,7 @@ const ALERT_ROUTES: Partial<Record<AdminAlert["action"], AlertRoute>> = {
   webhook: { tab: "settings", settingsTab: "payments", subTab: "pay-methods" },                 // Stripe › Webhook health
   payments: { tab: "settings", settingsTab: "payments" },                                       // the test mode switch: Ready to take payments?
   general: { tab: "settings", settingsTab: "general", subTab: "gs-tools" },                     // Backups & export
+  connections: { tab: "settings", settingsTab: "general", subTab: "gs-tools" },                 // Upkeep › Connections
 };
 /** The page (and sub tab) an alert's button opens; null for order, orders and retry, which aren't settings pages. */
 export function alertRoute(a: Pick<AdminAlert, "action">): AlertRoute | null {

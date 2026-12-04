@@ -22,6 +22,8 @@ const { risoButton, risoLayout, placeItemsTable, slipBox, slipButton, slipFacts,
 // Stripe, nodemailer and Resend load on first use, so the many functions that never pay or mail start faster.
 // `new Stripe(key)` / `new Resend(key)` work unchanged (a constructor that returns an object hands that object back).
 function Stripe(...args) { return new (require("stripe"))(...args); }
+// Records each scheduled job's last good run and last failure in systemStatus/jobs (functions/healthWatch.js).
+function beat(name, fn) { return require("./healthWatch").heartbeat(db, name, fn); }
 function Resend(...args) { return new (require("resend").Resend)(...args); }
 const nodemailer = { createTransport: (...args) => require("nodemailer").createTransport(...args) };
 const { calculateShipping } = require("./orderMath");
@@ -924,11 +926,11 @@ function validateDiscountCustomer(discount, email) {
 const { FALLBACK_RATES, createRateReader, refreshStoredRates } = require("./exchangeRates");
 const getExchangeRates = createRateReader({ db });
 
-exports.refreshExchangeRates = onSchedule({ schedule: "every 12 hours", timeoutSeconds: 60 }, async () => {
+exports.refreshExchangeRates = onSchedule({ schedule: "every 12 hours", timeoutSeconds: 60 }, beat("refreshExchangeRates", async () => {
   const saved = await refreshStoredRates({ db });
   if (saved) console.log(`Exchange rates saved: 1 CAD = ${saved.usd} USD, ${saved.eur} EUR (feed updated ${saved.providerUpdatedAt || "unknown"}).`);
   else console.warn("Exchange-rate refresh failed: the shop keeps its last saved rates.");
-});
+}));
 
 // ──────────────────────────────────────────────────────────────
 // PayPal Orders API helpers
@@ -1690,6 +1692,11 @@ exports.capturePayPalOrder = onBrowserRequest(
   }
 );
 
+// PayPal's payment messages, for the health watch (functions/healthWatch.js): the last one received and the last failure.
+async function recordPayPalWebhook(fields) {
+  await db.collection("adminSecrets").doc("paypalWebhookStatus").set(fields, { merge: true }).catch(() => {});
+}
+
 exports.paypalWebhook = onRequest(
   { secrets: [PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID] },
   async (req, res) => {
@@ -1705,7 +1712,10 @@ exports.paypalWebhook = onRequest(
           webhook_event: req.body,
         }),
       });
-      if (verification.verification_status !== "SUCCESS") return res.status(400).send("Invalid PayPal webhook signature");
+      if (verification.verification_status !== "SUCCESS") {
+        await recordPayPalWebhook({ lastFailureAt: new Date().toISOString(), lastFailure: "its signature didn't check out (check the webhook ID in PayPal settings)" });
+        return res.status(400).send("Invalid PayPal webhook signature");
+      }
       const eventRef = db.collection("payment-webhook-events").doc(`paypal-${req.body.id}`);
       if ((await eventRef.get()).exists) return res.json({ received: true, duplicate: true });
       if (req.body.event_type === "PAYMENT.CAPTURE.COMPLETED") {
@@ -1746,9 +1756,11 @@ exports.paypalWebhook = onRequest(
         }
       }
       await eventRef.set({ eventType: req.body.event_type, paypalEventId: req.body.id, processedAt: new Date().toISOString(), expiresAt: retainFor(90) });
+      await recordPayPalWebhook({ lastReceivedAt: new Date().toISOString(), lastEventType: String(req.body.event_type || "").slice(0, 80) });
       res.json({ received: true });
     } catch (err) {
       console.error("PayPal webhook failed:", err);
+      await recordPayPalWebhook({ lastFailureAt: new Date().toISOString(), lastFailure: String(err?.message || err).slice(0, 300) });
       res.status(500).send("Webhook processing failed.");
     }
   }
@@ -1790,6 +1802,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   giftCardAdmin: handleGiftCardAdmin,
   inventoryLink: handleInventoryLinkAdmin,
   backupNow: handleBackupNow,
+  healthCheck: handleHealthCheck,
   restockRefunded: handleRestockRefunded,
   ...adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit, LIMITS }),
   cancelOrder: handleCancelOrder,
@@ -1816,7 +1829,8 @@ const { handleManualLocalOrder, handleUnsubscribe, handleCompleteFreeOrder, hand
 exports.createStripeCheckoutSession = onBrowserRequest(
   // SHIPPO_API_TOKEN: live carrier rates are re-priced here; STRIPE_WEBHOOK_SECRET: webhook health reports it.
   // RESEND_API_KEY: Admin › Gift cards emails codes through this function (Gmail first, Resend fallback).
-  { secrets: [STRIPE_SECRET_KEY, SHIPPO_API_TOKEN, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY] },
+  // PAYPAL_CLIENT_ID/SECRET: Connections › Check now signs in to PayPal with the original Functions secrets too.
+  { secrets: [STRIPE_SECRET_KEY, SHIPPO_API_TOKEN, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET] },
   async (req, res) => {
     if (applyCors(req, res)) return;
     if (req.method !== "POST") {
@@ -3704,7 +3718,7 @@ const jobs = scheduledJobs({
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
   reminderFirstName, runInBatches, sendEmail: lateSendEmail, sendRestockAlerts, sendWeeklySummary, siteLink,
-  stockOf, unsubscribeToken, weeklySummaryEnabled,
+  stockOf, unsubscribeToken, weeklySummaryEnabled, beat,
 });
 
 exports.dailyOrderDigest = jobs.dailyOrderDigest;
@@ -4246,10 +4260,10 @@ exports.stockroomClaude = onRequest({ timeoutSeconds: 60, memory: "512MiB" }, as
   }
 });
 
-exports.inventoryLinkSweep = onSchedule({ schedule: "every 15 minutes", timeoutSeconds: 300 }, async () => {
+exports.inventoryLinkSweep = onSchedule({ schedule: "every 15 minutes", timeoutSeconds: 300 }, beat("inventoryLinkSweep", async () => {
   const out = await require("./inventoryLinkJobs").runSweep(inventoryLinkDeps(), { stock: "auto" });
   if (out.error) console.error("inventoryLinkSweep:", out.error);
-});
+}));
 
 // The storefront's catalog file stays in use only while nothing it holds has changed (functions/catalogVersion.js).
 // Books and pages count only when a published version is involved (the file holds nothing else).
@@ -4463,7 +4477,7 @@ async function checkLabelRefunds(now = Date.now()) {
 
 exports.unpaidPaymentSweep = onSchedule(
   { schedule: "every 15 minutes", timeoutSeconds: 300, secrets: [STRIPE_SECRET_KEY, RESEND_API_KEY, SHIPPO_API_TOKEN] },
-  async () => {
+  beat("unpaidPaymentSweep", async () => {
     const runStartedAt = Date.now();
     // Studio 3.5: scheduled theme publishes and campaigns ride on this sweep (own try/catch: never blocks payments).
     try { await require("./themeSchedule").runThemeSchedule(db); }
@@ -4590,7 +4604,7 @@ exports.unpaidPaymentSweep = onSchedule(
         }
       } catch (err) { console.error("unpaidPaymentSweep: review requests failed:", err.message); }
     }
-  }
+  })
 );
 
 /**
@@ -4712,12 +4726,100 @@ async function runFirestoreBackup({ trigger, budgetMs }) {
 
 exports.nightlyFirestoreBackup = onSchedule(
   { schedule: "every day 03:17", timeZone: "America/Toronto", timeoutSeconds: 540, memory: "512MiB" },
-  async () => {
+  beat("nightlyFirestoreBackup", async () => {
     const result = await runFirestoreBackup({ trigger: "nightly", budgetMs: 480 * 1000 });
     if (result.busy) { console.warn("nightlyFirestoreBackup: another backup is running; skipped."); return; }
     if (!result.ok) throw new Error(`Backup failed: ${result.error}`);
+  })
+);
+
+// ──────────────────────────────────────────────────────────────
+// Health watch (functions/healthWatch.js): every hour, notice a connected service or a scheduled job that quietly
+// stopped, record it for Settings › General › Upkeep › Connections, and email the shop once it has lasted an hour.
+// ──────────────────────────────────────────────────────────────
+// Live sign-in checks, about once a day. Each answers { configured, ok, error }; "not configured" is never a problem.
+function healthPingers() {
+  const timeout = (ms) => AbortSignal.timeout(ms);
+  return {
+    stripe: async () => {
+      const mode = (await shopTestMode()) ? "test" : "live";
+      const secret = await stripeSecretFor(mode);
+      if (!secret) return { configured: false };
+      try {
+        await Stripe(secret, { timeout: 15000, maxNetworkRetries: 1 }).balance.retrieve();
+        return { ok: true };
+      } catch (err) {
+        // A restricted key that may not read the balance still signed in fine.
+        if (err?.type === "StripePermissionError") return { ok: true };
+        return { ok: false, error: err?.message || String(err) };
+      }
+    },
+    paypal: async () => {
+      const config = await getPayPalConfig().catch(() => null);
+      if (!config) return { configured: false };
+      const creds = paypalCredentials({ testMode: config.testMode, settingsPaypal: config.settingsPaypal, privateSecrets: config.privateSecrets,
+        fallback: { clientId: config.clientId, clientSecret: config.clientSecret } });
+      if (!creds.ok) return { configured: false };
+      await getPayPalAccessToken(config);
+      return { ok: true };
+    },
+    shippo: async () => {
+      const token = await getShippoToken();
+      if (!token) return { configured: false };
+      const response = await fetch("https://api.goshippo.com/carrier_accounts/?results=1", { headers: shippoHeaders(token), signal: timeout(15000) });
+      if (response.ok) return { ok: true };
+      const body = await response.json().catch(() => ({}));
+      return { ok: false, error: `HTTP ${response.status}${body.detail ? `: ${body.detail}` : ""}` };
+    },
+    resend: async () => {
+      // Same key order as sendEmail: adminSecrets/resend, then the old settings copies, then the Functions secret.
+      const [priv, notes] = await Promise.all([readAdminSecret("resend"), db.collection("settings").doc("notifications").get().catch(() => null)]);
+      const n = notes?.exists ? notes.data() || {} : {};
+      let key = priv.apiKey || n.brand?.resendApiKey || n.resendApiKey || "";
+      if (!key) { try { key = RESEND_API_KEY.value() || ""; } catch { key = ""; } }
+      key = String(key).trim();
+      if (!key) return { configured: false };
+      const response = await fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${key}` }, signal: timeout(15000) });
+      const body = await response.json().catch(() => ({}));
+      // A sending-only key may not list domains: it was still accepted.
+      if (response.ok || body?.name === "restricted_api_key") return { ok: true };
+      return { ok: false, error: body?.message || `HTTP ${response.status}` };
+    },
+  };
+}
+
+function healthWatchDeps() {
+  return {
+    db,
+    pingers: healthPingers(),
+    adminUrl: siteLink("/admin#settings/general/tools"),
+    sendAlert: ({ subject, html }) => sendEmail({ to: ADMIN_TO, subject, html, secret: RESEND_API_KEY.value() }),
+  };
+}
+
+exports.healthWatch = onSchedule(
+  { schedule: "every 60 minutes", timeoutSeconds: 120, secrets: [STRIPE_SECRET_KEY, RESEND_API_KEY, SHIPPO_API_TOKEN, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET] },
+  async () => {
+    const record = await require("./healthWatch").runHealthWatch(healthWatchDeps());
+    const problems = record.checks.filter(c => c.state === "problem").map(c => c.id);
+    if (problems.length) console.warn("healthWatch: problems:", problems.join(", "));
   }
 );
+
+/** Settings › General › Upkeep › Connections › Check now (admin): the same watch with sign-in checks, no email. */
+async function handleHealthCheck(req, res) {
+  const adminUser = await requireAdmin(req, res);
+  if (!adminUser) return;
+  try {
+    const previous = await db.collection("systemStatus").doc("health").get().then(s => (s.exists ? s.data() : null)).catch(() => null);
+    if (previous?.checkedAt && Date.now() - Date.parse(previous.checkedAt) < 60 * 1000) return res.status(200).json({ ok: true, health: previous });
+    const health = await require("./healthWatch").runHealthWatch(healthWatchDeps(), { email: false, forcePings: true });
+    res.status(200).json({ ok: true, health });
+  } catch (err) {
+    console.error("healthCheck failed:", err);
+    res.status(500).json({ error: "The check didn't finish. Try again in a minute." });
+  }
+}
 
 // Order detail › Put the books back in stock: a refund that left its books out (Restock items unticked).
 async function handleRestockRefunded(req, res) {

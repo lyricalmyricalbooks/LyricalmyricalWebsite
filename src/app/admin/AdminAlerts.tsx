@@ -21,7 +21,7 @@ const GLYPH: Record<string, string> = { danger: "✕", warning: "⚠" };
 const WORD: Record<string, string> = { danger: "Urgent", warning: "Needs attention" };
 
 const ACTION_LABEL: Record<string, string> = {
-  retry: "Try again", inventory: "Open Inventory app", general: "Open Backups", notifications: "Open email deliveries",
+  retry: "Try again", inventory: "Open Inventory app", general: "Open Backups", connections: "Open Connections", notifications: "Open email deliveries",
   payments: "Open Payments", webhook: "Open webhook health", order: "Open order", inventoryApp: "Open the inventory app",
 };
 
@@ -64,7 +64,7 @@ export function AdminAlerts({ alerts, onOpenOrder, onOpenOrders, onOpenWebhook, 
     else runAction(a);
   };
   const runAction = (a: AdminAlert) => (a.action === "inventoryApp" ? openApp(a.appHash) : a.action === "retry" ? onRetry?.() : a.action === "inventory" ? onOpenInventory?.()
-    : a.action === "general" ? onOpenGeneral?.() : a.action === "notifications" ? onOpenNotifications()
+    : a.action === "general" || a.action === "connections" ? onOpenGeneral?.() : a.action === "notifications" ? onOpenNotifications()
       : a.action === "webhook" || a.action === "payments" ? onOpenWebhook()
         : a.action === "order" ? onOpenOrder(a.orderIds[0]) : onOpenOrders());
 
