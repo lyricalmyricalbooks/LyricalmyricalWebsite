@@ -1701,6 +1701,7 @@ exports.paypalWebhook = onRequest(
   { secrets: [PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID] },
   async (req, res) => {
     if (req.method !== "POST") return res.status(405).send("Method Not Allowed");
+    let verified = false;
     try {
       const config = await getPayPalConfig();
       const verification = await paypalRequest(config, "/v1/notifications/verify-webhook-signature", {
@@ -1712,10 +1713,13 @@ exports.paypalWebhook = onRequest(
           webhook_event: req.body,
         }),
       });
+      // Anyone can post here, so a bad signature is noted but never raised as a problem (health watch reads only
+      // lastProcessingFailureAt, written below once the message is proven to come from PayPal).
       if (verification.verification_status !== "SUCCESS") {
-        await recordPayPalWebhook({ lastFailureAt: new Date().toISOString(), lastFailure: "its signature didn't check out (check the webhook ID in PayPal settings)" });
+        await recordPayPalWebhook({ lastSignatureFailureAt: new Date().toISOString() });
         return res.status(400).send("Invalid PayPal webhook signature");
       }
+      verified = true;
       const eventRef = db.collection("payment-webhook-events").doc(`paypal-${req.body.id}`);
       if ((await eventRef.get()).exists) return res.json({ received: true, duplicate: true });
       if (req.body.event_type === "PAYMENT.CAPTURE.COMPLETED") {
@@ -1760,7 +1764,7 @@ exports.paypalWebhook = onRequest(
       res.json({ received: true });
     } catch (err) {
       console.error("PayPal webhook failed:", err);
-      await recordPayPalWebhook({ lastFailureAt: new Date().toISOString(), lastFailure: String(err?.message || err).slice(0, 300) });
+      if (verified) await recordPayPalWebhook({ lastProcessingFailureAt: new Date().toISOString(), lastProcessingFailure: String(err?.message || err).slice(0, 300) });
       res.status(500).send("Webhook processing failed.");
     }
   }
@@ -4775,10 +4779,12 @@ function healthPingers() {
       // Same key order as sendEmail: adminSecrets/resend, then the old settings copies, then the Functions secret.
       const [priv, notes] = await Promise.all([readAdminSecret("resend"), db.collection("settings").doc("notifications").get().catch(() => null)]);
       const n = notes?.exists ? notes.data() || {} : {};
-      let key = priv.apiKey || n.brand?.resendApiKey || n.resendApiKey || "";
+      const site = await db.collection("settings").doc("website").get().catch(() => null);
+      let key = priv.apiKey || n.brand?.resendApiKey || n.resendApiKey || (site?.exists ? site.data()?.communications?.resendApiKey : "") || "";
       if (!key) { try { key = RESEND_API_KEY.value() || ""; } catch { key = ""; } }
       key = String(key).trim();
-      if (!key) return { configured: false };
+      // sendEmail's own rule: a placeholder or non-Resend value means "no Resend key" (Gmail-only shops).
+      if (!key || key === "dummy_value" || !key.startsWith("re_")) return { configured: false };
       const response = await fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${key}` }, signal: timeout(15000) });
       const body = await response.json().catch(() => ({}));
       // A sending-only key may not list domains: it was still accepted.

@@ -14,6 +14,7 @@ const DAY = 24 * HOUR;
 
 const ALERT_AFTER_MS = HOUR;
 const REMIND_EVERY_MS = DAY;
+const PING_TIMEOUT_MS = 20 * 1000;    // one slow provider must not stop the whole run
 const PING_EVERY_MS = 20 * HOUR;      // live sign-in checks (Stripe, PayPal, Shippo, Resend): about once a day…
 const RATES_STALE_MS = 3 * DAY;       // the rates refresh every 12 hours
 const OUTBOX_STUCK_MS = HOUR;         // a queued email normally goes on the next 15-minute sweep
@@ -73,21 +74,24 @@ function jobProblems(jobs, now) {
     if (!job || (!job.lastOkAt && !job.lastErrorAt)) continue;
     const okAt = ms(job.lastOkAt);
     const errAt = ms(job.lastErrorAt);
-    if (errAt > okAt) out.push({ name, words: `${JOB_NAMES[name] || name} failed: ${short(job.lastError, 160) || "unknown error"}` });
+    // A failure counts for a day (the job's next run usually clears it sooner), so a weekly job that failed once
+    // doesn't alarm all week. The backup row already reports a failed backup.
+    if (errAt > okAt && now - errAt < DAY) {
+      if (name !== "nightlyFirestoreBackup") out.push({ name, words: `${JOB_NAMES[name] || name} failed: ${short(job.lastError, 160) || "unknown error"}` });
+    }
     else if (now - okAt > limit) out.push({ name, words: `${JOB_NAMES[name] || name} hasn't run since ${new Date(okAt).toISOString().slice(0, 16).replace("T", " ")} UTC` });
   }
   return out;
 }
 
 /** The last provider message failed (and nothing arrived since), within the window: "" when fine. */
-function webhookProblem(status, now, failureKeys = ["lastProcessingFailureAt", "lastFailureAt"]) {
+function webhookProblem(status, now, failureKeys = ["lastProcessingFailureAt"]) {
   if (!status) return "";
   const received = ms(status.lastReceivedAt);
   for (const key of failureKeys) {
     const at = ms(status[key]);
     if (at && at > received && now - at < WEBHOOK_WINDOW_MS) {
-      const reason = key === "lastProcessingFailureAt" ? status.lastProcessingFailure : status.lastFailure;
-      return short(reason, 200) || "the last message failed";
+      return short(status[key.replace(/At$/, "")], 200) || "the last message failed";
     }
   }
   return "";
@@ -195,6 +199,13 @@ function pingsDue(previous, now, force = false) {
   return failing || !pingedAt || now - pingedAt >= PING_EVERY_MS;
 }
 
+/** The promise's answer, or a "no answer" error after `limit` ms. */
+function withDeadline(promise, limit) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`no answer in ${Math.round(limit / 1000)} seconds`)), limit); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 /**
  * One run. deps: { db, now(), pingers: { stripe, paypal, shippo, resend } (each async () => { configured, ok, error }),
  * sendAlert({ subject, html }), adminUrl }. `email: false` skips the email (Check now); `forcePings` checks sign-ins now.
@@ -223,7 +234,7 @@ async function runHealthWatch(deps, { email = true, forcePings = false } = {}) {
     const at = new Date(now).toISOString();
     const entries = await Promise.all(Object.entries(pingers).map(async ([id, ping]) => {
       try {
-        const out = await ping();
+        const out = await withDeadline(ping(), PING_TIMEOUT_MS);
         return [id, { configured: out.configured !== false, ok: !!out.ok, error: short(out.error, 200), checkedAt: at, okAt: out.ok ? at : (previousPings[id] && previousPings[id].okAt) || "" }];
       } catch (err) {
         return [id, { configured: true, ok: false, error: short(err, 200), checkedAt: at, okAt: (previousPings[id] && previousPings[id].okAt) || "" }];
@@ -252,6 +263,6 @@ async function runHealthWatch(deps, { email = true, forcePings = false } = {}) {
 }
 
 module.exports = {
-  ALERT_AFTER_MS, REMIND_EVERY_MS, PING_EVERY_MS, RATES_STALE_MS, JOB_LIMITS, JOB_NAMES,
+  ALERT_AFTER_MS, REMIND_EVERY_MS, PING_EVERY_MS, PING_TIMEOUT_MS, RATES_STALE_MS, JOB_LIMITS, JOB_NAMES,
   heartbeat, jobProblems, webhookProblem, evaluateHealth, mergeChecks, dueForEmail, alertEmail, pingsDue, runHealthWatch,
 };
