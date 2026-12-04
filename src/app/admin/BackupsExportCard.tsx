@@ -7,7 +7,7 @@ import { adminApi } from "./api";
 import { catalogToCsv } from "./bulkPricing";
 import { buildCustomers, customersToCsv } from "./customerInsights";
 import { exportOrdersCsv } from "./orderCsv";
-import { describeBackup, describeBackupDay, type BackupDay, type BackupRecord } from "./backupStatus";
+import { describeBackup, describeBackupDay, describeOutside, OUTSIDE_ACCESS_URL, OUTSIDE_BUCKET, type BackupDay, type BackupRecord } from "./backupStatus";
 import { friendlyError } from "./settingsLayout";
 import { DataTable, GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
 import { shopDayKey } from "../lib/shopDay";
@@ -98,8 +98,10 @@ export function BackupsExportCard() {
   const realOrders = async () => (await adminApi.getAllOrders()).filter((o: any) => o.isTest !== true);
 
   const view = record === undefined ? null : describeBackup(record);
+  const outside = record === undefined || loadFailed ? null : describeOutside(record);
+  const copyAddress = (text: string) => navigator.clipboard?.writeText(text).then(() => toast.success("Copied."), () => toast.error("Couldn't copy. Select it instead."));
   return (
-    <SectionCard title="Backups & export" description="Nightly at 3:17 am. Kept 30 days.">
+    <SectionCard title="Backups & export" description="Nightly at 3:17 am. 14 days, plus one a month for a year.">
       <p style={{ margin: "0 0 8px" }}>
         {loadFailed ? <><StatusBadge tone="warning">Couldn't read the backup status</StatusBadge> <span className="rp-hint">Check your connection and reload this page.</span></>
           : view ? <><StatusBadge tone={view.tone}>{view.running ? "Backing up…" : view.label}</StatusBadge> <span className="rp-hint">{view.detail}</span></>
@@ -111,9 +113,24 @@ export function BackupsExportCard() {
           <summary className="rp-label" style={{ cursor: "pointer" }}>How to switch on the full Firestore export</summary>
           <ol className="rp-hint" style={{ margin: "8px 0 0", paddingLeft: 20 }}>
             <li>Open <a href={IAM_URL} target="_blank" rel="noreferrer">Google Cloud › IAM</a> for this project (sign in as the shop's Google account).</li>
-            <li>Find {view.serviceAccount ? <><code>{view.serviceAccount}</code> <GhostButton size="sm" onClick={() => navigator.clipboard?.writeText(view.serviceAccount).then(() => toast.success("Address copied."), () => toast.error("Couldn't copy. Select the address instead."))}>Copy</GhostButton></> : <>the <strong>Default compute service account</strong> (ends in <code>-compute@developer.gserviceaccount.com</code>)</>} and press its pencil (Edit).</li>
+            <li>Find {view.serviceAccount ? <><code>{view.serviceAccount}</code> <GhostButton size="sm" onClick={() => copyAddress(view.serviceAccount)}>Copy</GhostButton></> : <>the <strong>Default compute service account</strong> (ends in <code>-compute@developer.gserviceaccount.com</code>)</>} and press its pencil (Edit).</li>
             <li>Press <strong>Add another role</strong>, choose <strong>Cloud Datastore Import Export Admin</strong>, then <strong>Save</strong>.</li>
             <li>Come back here and press <strong>Back up now</strong>.</li>
+          </ol>
+        </details>
+      )}
+      {outside && (
+        <p style={{ margin: "0 0 8px" }}>
+          <StatusBadge tone={outside.tone}>{outside.label}</StatusBadge> <span className="rp-hint">{outside.detail}</span>
+        </p>
+      )}
+      {outside?.needsAccess && (
+        <details style={{ margin: "0 0 12px" }} open>
+          <summary className="rp-label" style={{ cursor: "pointer" }}>How to let the shop write the outside copy</summary>
+          <ol className="rp-hint" style={{ margin: "8px 0 0", paddingLeft: 20 }}>
+            <li>Open <a href={OUTSIDE_ACCESS_URL} target="_blank" rel="noreferrer">the inventory app's Storage permissions</a> (bucket <code>{OUTSIDE_BUCKET}</code>).</li>
+            <li>Press <strong>Grant access</strong> and paste the shop's address: {view?.serviceAccount ? <><code>{view.serviceAccount}</code> <GhostButton size="sm" onClick={() => copyAddress(view.serviceAccount)}>Copy</GhostButton></> : <>its service account, ending in <code>-compute@developer.gserviceaccount.com</code></>}</li>
+            <li>Choose the role <strong>Storage Object Admin</strong>, then <strong>Save</strong>. Tonight's backup tries again.</li>
           </ol>
         </details>
       )}

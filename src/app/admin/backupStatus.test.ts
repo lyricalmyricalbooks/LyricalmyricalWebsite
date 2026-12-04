@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describeBackup, describeBackupDay } from "./backupStatus";
+import { describeBackup, describeBackupDay, describeOutside } from "./backupStatus";
+import { backupAlert } from "./adminAlerts";
 
 const now = Date.parse("2026-10-10T12:00:00Z");
 const at = "2026-10-10T07:17:00Z";
@@ -53,5 +54,38 @@ describe("describeBackupDay", () => {
   it("never shows an unfinished day as good", () => {
     expect(describeBackupDay({ ...row, documents: null, complete: null, downloadable: false })).toMatchObject({ tone: "danger", label: "Not finished" });
     expect(describeBackupDay({ ...row, documents: null, complete: null, downloadable: false, hasExport: true }).label).toBe("Export only");
+  });
+});
+
+describe("describeOutside (the copy in the inventory app's project)", () => {
+  const good = { ok: true, lastAttemptAt: at, lastSuccessAt: at };
+  it("before the first outside run, says it starts tonight (no alarm)", () => {
+    expect(describeOutside(good, now)).toMatchObject({ tone: "neutral", label: "Outside copy: first one tonight" });
+    expect(backupAlert(good, now)).toBeNull();
+  });
+  it("switched off", () => {
+    expect(describeOutside({ ...good, outside: { configured: false } }, now)).toMatchObject({ tone: "neutral", label: "Outside copy: not set up" });
+  });
+  it("a good night counts the mirrored files", () => {
+    const v = describeOutside({ ...good, outside: { configured: true, ok: true, lastSuccessDay: "2026-10-10", photos: { total: 412, copied: 3 } } }, now);
+    expect(v).toMatchObject({ tone: "success", label: "Outside copy" });
+    expect(v.detail).toContain("412 photos and files mirrored");
+  });
+  it("a first night still copying says how many are left", () => {
+    const v = describeOutside({ ...good, outside: { configured: true, ok: true, lastSuccessDay: "2026-10-10", photos: { total: 412, copied: 300, waiting: 112 } } }, now);
+    expect(v.detail).toContain("112 still to copy");
+  });
+  it("a refusal shows the access steps and raises an admin alert", () => {
+    const record = { ...good, outside: { configured: true, ok: false, permission: true, error: "403" } };
+    expect(describeOutside(record, now)).toMatchObject({ tone: "danger", label: "Outside copy refused", needsAccess: true });
+    expect(backupAlert(record, now)).toMatchObject({ id: "backup-outside", tone: "warning", action: "general" });
+  });
+  it("an old last copy is overdue", () => {
+    const v = describeOutside({ ...good, outside: { configured: true, ok: true, lastSuccessDay: "2026-10-01" } }, now);
+    expect(v).toMatchObject({ tone: "warning", label: "Outside copy is overdue" });
+  });
+  it("the shop's own backup problem comes first", () => {
+    const record = { ok: false, lastAttemptAt: at, error: "x", outside: { configured: true, ok: false, permission: true } };
+    expect(backupAlert(record, now)?.id).toBe("backup");
   });
 });

@@ -108,6 +108,22 @@ Add new feature notes here, newest last, and put any new must-follow rule in the
   Each copy also writes `backup.json` (every document in one file, stored gzip-encoded so browsers save plain JSON);
   the card's **Daily backups** list and **Download** use action `backups` (`op: list | download`, `functions/backupAdmin.js`,
   15-minute signed link). The restore script accepts that downloaded file too.
+- **Backups you can come back from (reliability round 4, 4 December 2026).** Kept 14 days plus the first backup of each
+  month for 12 months (`backupFoldersToPrune(…, { keepMonths })`, `sweepLimits.js`). Each nightly run (not Back up now)
+  then sends the day's document copy and a mirror of the shop's original files (`products/`, `assets/`,
+  `digital-assets/`; resized `-NNNw.webp` copies are skipped) to another Google project: `functions/backupOutside.js`,
+  `OUTSIDE_BACKUP` = bucket `lyricalmyrical-37c46.firebasestorage.app` (the inventory app's project, owner's choice),
+  folder `website-backups/` (`<day>/json/`, pruned by the same rule; `files/<path>`, copied only when new or changed by
+  MD5; a file deleted from the shop is marked `missingSince` and kept 90 days). It needs the Functions service account
+  to hold **Storage Object Admin** on that bucket; a refusal is recorded as `systemStatus/backup.outside` (`permission`)
+  and shown in Backups & export with the grant steps, plus a `backup-outside` admin alert. Set `bucket: ""` to switch it
+  off. It never fails the backup itself.
+- **Restore rehearsal.** `scripts/backup-rehearsal.mjs` (`npm run backup:rehearse`; CI job `firestore-rules` runs it)
+  backs up a sample shop with the real `runJsonBackup`, empties the Firestore emulator, restores with
+  `restore-json-backup.mjs` and compares every document. **Once a year (January)** rehearse a real one: download
+  `backups/<latest day>/json/` (Storage console, or `gsutil -m cp -r gs://lyricalmyrical-web-v2.firebasestorage.app/backups/<day>/json ./restore`),
+  then `npx firebase-tools emulators:exec --only firestore --project demo-rehearsal "node scripts/backup-rehearsal.mjs --from ./restore"`.
+  It must print "Restore rehearsal passed" with books, orders and settings all present. Nothing touches the live shop.
 
 **Email sending:** `sendEmail` sends through Gmail SMTP (nodemailer, account `lyricalmyricalbooks@gmail.com`) first, because the shop has no Resend-verified domain. The Gmail app password is entered in Settings › Notifications › **Gmail sending** (`admin/GmailSendingCard.tsx`) and stored in the admin-only `adminSecrets/gmail` doc (never in public `settings/*`). If it is unset or Gmail fails, sending falls back to Resend (`onboarding@resend.dev` only reaches the account owner).
 

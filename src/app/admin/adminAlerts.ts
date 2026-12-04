@@ -1,7 +1,7 @@
 import { physicalItems } from "./fulfillment";
 import { labelRefundProblems } from "./labelRefunds";
 import { currentRows } from "./emailLogDisplay";
-import { describeBackup, type BackupRecord } from "./backupStatus";
+import { describeBackup, describeOutside, type BackupRecord } from "./backupStatus";
 import { waitingPreorderLines, preorderClockStart } from "../features/site/preorder";
 import { appOnlyBooks, detailDiffs, openMatches } from "./inventoryLink";
 // Admin-wide alerts shown above every admin page (AdminAlerts.tsx). Pure, tested.
@@ -159,8 +159,13 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
 export function backupAlert(record: BackupRecord | undefined, now = Date.now()): AdminAlert | null {
   if (!record) return null;
   const view = describeBackup(record, now);
-  if (view.tone !== "danger" && view.tone !== "warning") return null;
-  return { id: "backup", tone: view.tone === "danger" ? "danger" : "warning", title: view.label, detail: view.detail, orderIds: [], action: "general" };
+  if (view.tone === "danger" || view.tone === "warning") {
+    return { id: "backup", tone: view.tone === "danger" ? "danger" : "warning", title: view.label, detail: view.detail, orderIds: [], action: "general" };
+  }
+  // The shop's own backup is fine: is the copy in the other Google project failing?
+  const outside = describeOutside(record, now);
+  if (outside.tone !== "danger" && outside.tone !== "warning") return null;
+  return { id: "backup-outside", tone: "warning", title: outside.label, detail: outside.detail, orderIds: [], action: "general" };
 }
 
 // A refresh that could not read part of what the alerts need must say so: an empty list would
