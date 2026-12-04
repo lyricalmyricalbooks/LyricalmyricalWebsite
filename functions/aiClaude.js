@@ -13,6 +13,29 @@ const PRICES = {
   "claude-haiku-5-5": { input: 0.10, output: 0.50 },
   "claude-sonnet-5-5": { input: 2, output: 10 },
 };
+// Anthropic retires model names over time (as Google did with Gemini, the 25 Nov 2026 outage, PR #918). When
+// Anthropic answers "no such model", callClaude asks Anthropic's model list for the newest model of the same family
+// (haiku, sonnet, opus), remembers it for this server instance and tries again once, so the AI buttons keep
+// working until the names above are updated.
+const familyOf = model => (String(model || "").match(/haiku|sonnet|opus/) || [""])[0];
+const replacements = new Map(); // retired name -> working name (per server instance)
+
+/** Pure: the newest listed model of `model`'s family other than `model` itself, or "" (`listed` is newest first). */
+function replacementModel(model, listed) {
+  const family = familyOf(model);
+  if (!family) return "";
+  const ids = (Array.isArray(listed) ? listed : []).map(m => String(m?.id || "")).filter(id => id && id !== model && familyOf(id) === family);
+  return ids[0] || "";
+}
+
+/** Price row for a model: its own, else its family's (a newer model found by replacementModel), else Best writing's. */
+function priceFor(model) {
+  if (PRICES[model]) return PRICES[model];
+  const family = familyOf(model);
+  const known = Object.keys(PRICES).find(id => familyOf(id) === family);
+  return PRICES[known] || PRICES[CLAUDE_MODELS.best];
+}
+
 /** Monthly limits the owner can pick, in US dollars (0 = no limit of the shop's own; credits still cap it). */
 const CLAUDE_CAPS = [1, 2, 5, 10, 20, 50, 0];
 const DEFAULT_CAP = 5;
@@ -37,7 +60,7 @@ function claudeCap(value) {
 
 /** Pure: what one answer cost, in millionths of a dollar (rounded up, so the meter never under-counts). */
 function costMicros(model, usage) {
-  const p = PRICES[model] || PRICES[CLAUDE_MODELS.best];
+  const p = priceFor(model);
   const u = usage || {};
   const input = (Number(u.input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0) * 1.25 + (Number(u.cache_read_input_tokens) || 0) * 0.1;
   const output = Number(u.output_tokens) || 0;
@@ -92,18 +115,32 @@ async function callClaude({ apiKey, body, fetchImpl, onCost = async () => {} }) 
   // The base address is fixed so nothing in the server's environment can send the key elsewhere.
   const client = new Anthropic({ apiKey, baseURL: "https://api.anthropic.com", maxRetries: 0, timeout: CLAUDE_TIMEOUT_MS, ...(fetchImpl && fetchImpl !== globalThis.fetch ? { fetch: fetchImpl } : {}) });
   let message;
+  const asked = body.model;
+  let model = replacements.get(asked) || asked;
   try {
-    message = await client.messages.create(body);
+    try {
+      message = await client.messages.create({ ...body, model });
+    } catch (e) {
+      // A retired model name: find its newest sibling once, then try again with it.
+      if (!(e instanceof Anthropic.APIError) || e.status !== 404) throw e;
+      let next = "";
+      try { next = replacementModel(model, (await client.models.list({ limit: 100 })).data); } catch { next = ""; }
+      if (!next) throw e;
+      console.warn(`Claude model ${model} is no longer offered; using ${next} instead.`);
+      replacements.set(asked, next);
+      model = next;
+      message = await client.messages.create({ ...body, model });
+    }
   } catch (e) {
     if (e instanceof Anthropic.APIConnectionTimeoutError) throw Object.assign(new Error("Claude took too long to answer. Try again."), { status: 504, upstreamStatus: 504, friendly: true, timedOut: true });
     if (e instanceof Anthropic.APIError && e.status) {
       const type = e.type || e.error?.error?.type || "";
-      throw claudeError(e.status, type, e.error?.error?.message || e.message, body.model);
+      throw claudeError(e.status, type, e.error?.error?.message || e.message, model);
     }
     if (e instanceof Anthropic.APIConnectionError) throw Object.assign(new Error("Couldn't reach Claude. Try again in a minute."), { status: 502, upstreamStatus: 503 });
     throw e;
   }
-  await onCost(costMicros(message.model || body.model, message.usage));
+  await onCost(costMicros(message.model || model, message.usage));
   return message;
 }
 
@@ -117,4 +154,7 @@ function claudeUsageStore(ref, FieldValue) {
   };
 }
 
-module.exports = { claudeUsageStore, CLAUDE_MODELS, CLAUDE_CAPS, DEFAULT_CAP, PRICES, claudeKeyProblem, claudeModelFor, claudeCap, costMicros, monthKey, claudeRestReason, restError, claudeError, fromClaude, callClaude };
+/** Tests: forget the replacements this server instance found. */
+const resetClaudeReplacements = () => replacements.clear();
+
+module.exports = { claudeUsageStore, CLAUDE_MODELS, replacementModel, priceFor, resetClaudeReplacements, CLAUDE_CAPS, DEFAULT_CAP, PRICES, claudeKeyProblem, claudeModelFor, claudeCap, costMicros, monthKey, claudeRestReason, restError, claudeError, fromClaude, callClaude };

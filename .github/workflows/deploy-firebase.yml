@@ -37,7 +37,7 @@ on:
 # The CLI is pinned to an exact version: this job holds the Firebase Admin key, so a new release must not run
 # with it unreviewed. Bump the version here on purpose (and read the release notes) rather than via `latest`.
 env:
-  FIREBASE_TOOLS_VERSION: 15.32.1
+  FIREBASE_TOOLS_VERSION: 15.38.1
 
 concurrency:
   group: firebase-deploy
@@ -51,7 +51,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Install function dependencies
         run: npm ci

@@ -18,7 +18,7 @@ concurrency:
 
 # Same exact version as deploy-firebase.yml and deploy-pages.yml (scripts/hostingConfig.test.ts).
 env:
-  FIREBASE_TOOLS_VERSION: 15.32.1
+  FIREBASE_TOOLS_VERSION: 15.38.1
 
 jobs:
   # Pull requests that change only the Cloud Functions, rules or docs can't change what Studio draws, so the
@@ -57,7 +57,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -102,7 +102,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - uses: actions/setup-java@v4
         with:
@@ -114,7 +114,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/rules-test"
           cd "$RUNNER_TEMP/rules-test"
           echo '{"type":"module","private":true}' > package.json
-          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.1.0 "firebase-tools@${FIREBASE_TOOLS_VERSION}"
+          npm install --no-audit --no-fund @firebase/rules-unit-testing@6.0.0 firebase@13.4.0 "firebase-tools@${FIREBASE_TOOLS_VERSION}"
           cp "$GITHUB_WORKSPACE/scripts/firestore-rules-emulator.mjs" .
 
       - name: Firestore rules behave as expected
@@ -136,7 +136,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Storefront and admin packages
         run: pnpm audit --audit-level=high
@@ -163,7 +163,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -196,7 +196,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -238,7 +238,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile

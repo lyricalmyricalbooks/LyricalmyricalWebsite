@@ -91,7 +91,7 @@ src/
     lib/                    seo, wishlist, recentlyViewed, functionsBase helpers
   lib/                      firebase.ts, legacyFirebase.ts
   styles/                   Tailwind/global CSS, fonts
-functions/                  Firebase Cloud Functions (Node 22, separate package)
+functions/                  Firebase Cloud Functions (Node 24, separate package)
   index.js                  All functions (Stripe, webhook, emails, sweeps)
   shared/                   Generated copies of src/shared rules (shipping, discounts, categories, promotions, addresses, pickup, pre-orders)
 scripts/                    generate-sitemap, check-readability, verify-admin

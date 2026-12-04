@@ -2,7 +2,7 @@ import { createRequire } from "module";
 import { describe, expect, it, vi } from "vitest";
 
 const require = createRequire(import.meta.url);
-const { claudeKeyProblem, claudeModelFor, claudeCap, costMicros, monthKey, claudeRestReason, claudeError, fromClaude } = require("./aiClaude");
+const { claudeKeyProblem, claudeModelFor, claudeCap, costMicros, monthKey, claudeRestReason, claudeError, fromClaude, callClaude, replacementModel, priceFor, resetClaudeReplacements } = require("./aiClaude");
 const { buildClaudeRequest, pickProvider, backupProvider, handleAiWrite, resetProviderRest, TASKS } = require("./aiWriter");
 
 const CLAUDE_KEY = "sk-ant-api03-" + "a".repeat(80);
@@ -176,5 +176,42 @@ describe("Claude for the AI writing assistant", () => {
     const still = await handleAiWrite({ op: "check", provider: "claude" }, deps({ claudeKey: CLAUDE_KEY }, { fetchImpl: vi.fn(async () => apiError(400, "invalid_request_error", "Your credit balance is too low.")), claude: m2 }));
     expect(still.body).toMatchObject({ ok: false, rest: "credits" });
     expect(m2.state.paused).toEqual({ reason: "credits" });
+  });
+
+  it("picks the newest model of the same family when a name is retired", () => {
+    const listed = [{ id: "claude-opus-6" }, { id: "claude-sonnet-6" }, { id: "claude-haiku-6" }, { id: "claude-haiku-5-5" }];
+    expect(replacementModel("claude-haiku-5-5", listed)).toBe("claude-haiku-6");
+    expect(replacementModel("claude-sonnet-5-5", listed)).toBe("claude-sonnet-6");
+    expect(replacementModel("claude-haiku-5-5", [{ id: "claude-haiku-5-5" }, { id: "claude-sonnet-6" }])).toBe("");
+    expect(replacementModel("mystery", listed)).toBe("");
+    // A newer model is charged at its family's known price, never at nothing.
+    expect(priceFor("claude-haiku-6")).toEqual(priceFor("claude-haiku-5-5"));
+    expect(priceFor("claude-unknown")).toEqual(priceFor("claude-sonnet-5-5"));
+  });
+
+  it("keeps writing when Anthropic retires the chosen model, and remembers the replacement", async () => {
+    resetClaudeReplacements();
+    const asked = [];
+    const fetchImpl = vi.fn(async (url, init) => {
+      if (String(url).includes("/v1/models")) return json(200, { data: [{ id: "claude-haiku-6", type: "model" }, { id: "claude-sonnet-6", type: "model" }], has_more: false, first_id: "claude-haiku-6", last_id: "claude-sonnet-6" });
+      const model = JSON.parse(init.body).model;
+      asked.push(model);
+      return model === "claude-haiku-5-5" ? apiError(404, "not_found_error", "model: claude-haiku-5-5") : message(seo, { model });
+    });
+    const body = { model: "claude-haiku-5-5", max_tokens: 100, messages: [{ role: "user", content: "hi" }] };
+    const first = await callClaude({ apiKey: CLAUDE_KEY, body, fetchImpl });
+    expect(first.model).toBe("claude-haiku-6");
+    await callClaude({ apiKey: CLAUDE_KEY, body, fetchImpl });
+    expect(asked).toEqual(["claude-haiku-5-5", "claude-haiku-6", "claude-haiku-6"]);
+    resetClaudeReplacements();
+  });
+
+  it("still explains a missing model when no replacement exists", async () => {
+    resetClaudeReplacements();
+    const fetchImpl = vi.fn(async url => (String(url).includes("/v1/models")
+      ? json(200, { data: [], has_more: false, first_id: null, last_id: null })
+      : apiError(404, "not_found_error", "model: claude-haiku-5-5")));
+    await expect(callClaude({ apiKey: CLAUDE_KEY, body: { model: "claude-haiku-5-5", max_tokens: 10, messages: [] }, fetchImpl }))
+      .rejects.toThrow(/doesn't offer claude-haiku-5-5/);
   });
 });
