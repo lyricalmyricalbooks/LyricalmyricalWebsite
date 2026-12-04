@@ -53,7 +53,7 @@ const DesignPage = lazy(() => import("./DesignPage").then(m => ({ default: m.Des
 const Messages = lazy(() => import("./Messages"));
 
 // Every shared orders load also refreshes the Orders list memory (its instant return and "Ship orders").
-setOrdersLoader(() => refreshOrdersCache({ incremental: true }));
+setOrdersLoader((scope) => refreshOrdersCache({ incremental: true, scope }));
 // Alerts and badges: checked every 5 minutes while the admin is on screen; an orders copy under 4.5 minutes old
 // (the Orders desk refreshes it every minute) is reused, an older one is read again.
 const ALERT_CHECK_MS = 5 * 60 * 1000;
@@ -575,7 +575,7 @@ export function Dashboard() {
       const { isRealPaidOrder } = await import("./overview/overviewInsights");
       const end = shopDayKey(Date.now());
       const start = `${end.slice(0, 4)}-01-01`;
-      const csv = salesReportCsv((await getOrdersCached()).filter(isRealPaidOrder), start, end);
+      const csv = salesReportCsv((await getOrdersCached({ scope: "all" })).filter(isRealPaidOrder), start, end);
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
       const a = document.createElement("a");
       a.href = url; a.download = `tax-report-${start}-to-${end}.csv`; a.click();

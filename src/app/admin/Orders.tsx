@@ -9,7 +9,9 @@ import { WORK_QUEUES, queueOf, packingKey, daysInTransit, isOverdueInTransit } f
 import { nextStepFor } from "./orderNextStep";
 import { printOrders } from "./orderPrint";
 import { mergeNewestPage, mergeOrder } from "./ordersDesk";
-import { noteLoadedOrders, patchCachedOrder } from "./ordersCache";
+import { mergeIntoHistory } from "./ordersWindow";
+import { noteLoadedOrders, patchCachedOrder, type OrdersScope } from "./ordersCache";
+import { WINDOW_DAYS } from "./ordersWindow";
 import { buildCatalogSearchIndex, type CatalogSearchIndex } from "./orderSearch";
 import { tabCountsFor, tabOrders } from "./ordersTable";
 import { batchDispatchFields, listDate, orderDate, orderMoney, orderTime, splitDeletable } from "./orderListHelpers";
@@ -45,30 +47,47 @@ const listMemory: {
   page: number;
   sort: "newest" | "oldest" | "total-desc" | "total-asc";
   orders: any[] | null;
-} = { activeTab: "Needs attention", searchQuery: "", page: 1, sort: "oldest", orders: null };
+  /** `orders` holds every order (Load older orders), not just the recent window. */
+  complete: boolean;
+} = { activeTab: "Needs attention", searchQuery: "", page: 1, sort: "oldest", orders: null, complete: false };
 
 // Orders waiting on the publisher (shown as the nav badge and on the Overview).
 export const ACTION_QUEUES = ["Needs attention", "Ready to pack", "Ready to ship", "Ready for pickup", "Ready for local delivery"];
 export const ordersNeedingWork = (orders: any[]) => orders.filter((o) => o.isTest !== true && !o.archivedAt && ACTION_QUEUES.includes(queueOf(o))).length;
 
-// Loads every order (with fulfillment records) and keeps it for the list's instant return.
-// Minute-by-minute refreshes read only the newest page of orders; every FULL_REFRESH_MS (and on first load,
-// after a failure, or when asked) the whole collection is read again to catch changes to older orders.
+// Loads the orders (with fulfillment records) and keeps them for the list's instant return.
+// The everyday read is the recent window (ordersWindow.ts: six months, plus every older order that may still need
+// you). Minute-by-minute refreshes read only the newest page; every FULL_REFRESH_MS (and on first load, after a
+// failure, or when asked) the window is read again, which also catches changes to older orders.
+// `scope: "all"` reads every order (Load older orders, or a screen that needs the whole history); from then on the
+// list holds the whole history and window reads are folded into it.
 export const FULL_REFRESH_MS = 10 * 60 * 1000;
 let lastFullLoadAt = 0;
-export async function refreshOrdersCache({ incremental = false }: { incremental?: boolean } = {}) {
+export async function refreshOrdersCache({ incremental = false, scope = "recent" }: { incremental?: boolean; scope?: OrdersScope } = {}) {
   let data: any[];
-  if (incremental && listMemory.orders && Date.now() - lastFullLoadAt < FULL_REFRESH_MS) {
-    data = mergeNewestPage(listMemory.orders, await adminApi.getRecentFulfillmentOrders());
-  } else {
+  const started = listMemory.orders;
+  if (scope === "all") {
     data = await adminApi.getFulfillmentOrders();
+    listMemory.complete = true;
     lastFullLoadAt = Date.now();
+  } else if (incremental && listMemory.orders && Date.now() - lastFullLoadAt < FULL_REFRESH_MS) {
+    const page = await adminApi.getRecentFulfillmentOrders();
+    data = mergeNewestPage(listMemory.orders, page);
+  } else {
+    data = await adminApi.getRecentWindowOrders({ previous: listMemory.orders });
+    lastFullLoadAt = Date.now();
+    // Another load (the whole history, say) landed while this one was on its way: fold the window into it, so a
+    // whole copy never shrinks back to the window while still marked complete.
+    if (listMemory.orders !== started && listMemory.orders) data = mergeIntoHistory(listMemory.orders, data);
   }
   listMemory.orders = data;
   // The Orders desk refreshes through here every minute: the shell's badge check and the other screens reuse it.
-  noteLoadedOrders(data);
+  noteLoadedOrders(data, Date.now(), listMemory.complete);
   return data;
 }
+
+/** Whether the remembered list holds every order (false: the recent window). */
+export const ordersListComplete = () => listMemory.complete;
 
 // One order just reloaded on its own page: keep the remembered list in step without a full reload.
 export function patchOrdersCache(order: any) {
@@ -203,11 +222,18 @@ export function Orders({
     });
   };
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
+    // A whole-list export covers every order: the older ones load first, so "Any date" really means any date.
+    let whole = filteredOrders;
+    if (selected.size === 0 && !listMemory.complete) {
+      const all = await loadOlder();
+      if (!all) return;
+      whole = tabOrders(all, filters, activeTab);
+    }
     const list = (
       selected.size > 0
         ? orders.filter((o) => selected.has(o.id))
-        : filteredOrders
+        : whole
     ).filter((o) => o.isTest !== true);
     if (!list.length) {
       toast.error("Nothing to export");
@@ -315,11 +341,31 @@ export function Orders({
     loadOrders();
   }, []);
 
+  // Older finished orders load on request (ordersWindow.ts); once loaded they stay for the session.
+  const [complete, setComplete] = useState(() => listMemory.complete);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const loadOlder = async () => {
+    setLoadingOlder(true);
+    try {
+      const all = await refreshOrdersCache({ scope: "all" });
+      setOrders(all);
+      setComplete(true);
+      return all;
+    } catch (err) {
+      console.error("Failed to load older orders", err);
+      toast.error("Older orders could not be loaded");
+      return null;
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
   async function loadOrders() {
     setFailed(false);
     try {
       const data = await refreshOrdersCache();
       setOrders(data);
+      setComplete(listMemory.complete);
     } catch (err) {
       console.error("Failed to load orders", err);
       setFailed(true);
@@ -814,6 +860,14 @@ export function Orders({
                 pageCount={pageCount}
                 onPage={setPage}
               />
+            )}
+            {!complete && (
+              <div className="fw-older">
+                <span className="rp-hint">Last {Math.round(WINDOW_DAYS / 30)} months, plus every order still open.</span>
+                <SecondaryButton size="sm" disabled={loadingOlder} onClick={loadOlder}>
+                  {loadingOlder ? "Loading older orders…" : "Load older orders"}
+                </SecondaryButton>
+              </div>
             )}
           </>
         )}

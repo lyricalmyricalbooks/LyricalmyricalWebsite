@@ -62,7 +62,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
 
   const load = async (force = false) => {
     setFailed(false); setLoading(true);
-    try { setOrders(await getOrdersCached({ force })); }
+    try { setOrders(await getOrdersCached({ force, scope: "all" })); }
     catch (e) { console.error(e); setFailed(true); toast.error("Customers could not be loaded"); }
     finally { setLoading(false); }
   };

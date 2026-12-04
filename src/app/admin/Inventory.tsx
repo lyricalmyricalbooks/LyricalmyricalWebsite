@@ -115,7 +115,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
     const orEmpty = (label: string) => (e: unknown) => { console.error(e); missed.push(label); return {} as any; };
     try {
       const [b, o, s, c, l] = await Promise.all([
-        adminApi.getAllBooks(), getOrdersCached(),
+        adminApi.getAllBooks(), getOrdersCached({ scope: "all" }),
         inventoryApi.lowStockSetting().catch(orEmpty("the saved low-stock line")), inventoryApi.costs().catch(orEmpty("cost prices")),
         inventoryLinkApi.links().catch(orEmpty("which books the inventory app counts")),
       ]);
