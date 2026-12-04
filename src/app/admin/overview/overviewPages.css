@@ -415,3 +415,107 @@
 /* In the three-up row the sources card is narrow: name and count on one line, the bar full width under them. */
 .ovp-row-111 .ovp-hbars li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 6px 0; }
 .ovp-row-111 .ovp-hbars .ovp-track { grid-column: 1 / -1; grid-row: 2; }
+
+/* ── Your widgets in the new look (4 December 2026) ──────────────────────────────────────────────────────────────
+ * Every widget is one flat card like the designed pages: radius 24, no border, 18/700 title, no inner card and no
+ * description line (kept for screen readers). Nothing is removed: folds, Bigger view, the ⋯ menu, edit tools and
+ * each widget's own buttons, filters and links all stay. Scoped to the Overview, so other admin cards are untouched. */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) {
+  --ovw: 24px; --ov-mono: var(--rp-font-mono);
+}
+/* The card */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-widget {
+  border: 0; border-radius: 24px; background: var(--ov-card); box-shadow: var(--ov-shadow);
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-widget[data-flash] { box-shadow: 0 0 0 2px var(--ov-red); }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-bar {
+  min-height: 0; gap: 6px; padding: 20px calc(var(--ovw) - 8px) 6px calc(var(--ovw) - 8px); border-bottom: 0;
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-widget[data-folded] .rp-wb-bar { padding-bottom: 20px; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-title {
+  padding: 2px 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; color: var(--c-text, #111); font: 700 18px/1.25 var(--rp-font-body); letter-spacing: -0.01em; text-transform: none;
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-bar > .rp-wb-title:first-child { padding-left: 8px; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-bar .rp-wb-fold { color: var(--ov-muted); }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-tools { color: var(--ov-muted); }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-tag {
+  padding: 3px 9px; border: 0; border-radius: 999px; background: var(--ov-track); color: var(--ov-muted); font: 600 12px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none;
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-body { padding: 10px var(--ovw) var(--ovw); }
+
+/* No card inside the card: the widget's own SectionCard lies flat on it */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-card {
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-card > .rp-card-head {
+  justify-content: flex-end; gap: 10px; padding: 0 0 14px; border: 0; border-radius: 0; background: transparent;
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-card > .rp-card-body { padding: 0; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-card-heading:not(:has(.rp-card-title:not([hidden]))) {
+  flex: 0 0 auto;
+}
+/* The description line: read out, not shown. A head that only held it closes up. */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-card-desc {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-card > .rp-card-head:not(:has(> :not(.rp-card-heading))) { padding: 0; }
+/* Inner tables and boxes go flat too */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-body .rp-table-wrap { border: 0; border-radius: 0; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-body .rp-table thead th {
+  background: transparent; color: var(--ov-muted); font: 400 11px/1.3 var(--ov-mono); letter-spacing: 0.12em; text-transform: uppercase;
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-body .rp-table :is(th, td) { border-color: var(--ov-hair); }
+
+/* Topics (the bands): a quiet mono label with its count, the explaining line read out only */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-band-head { align-items: center; padding: 8px 0 4px; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-band-title {
+  align-items: center; color: var(--c-text, #111); font: 500 12px/1.3 var(--rp-font-mono); letter-spacing: 0.14em; text-transform: uppercase;
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-band-count {
+  padding: 2px 8px; border-radius: 999px; background: var(--ov-track-2); color: var(--ov-muted); font: 600 12px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none;
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-band-blurb {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* What changed: rows like the designed lists, the pill first */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-ov-changes { margin: 0; padding: 0; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-ov-change {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: start; gap: 4px 14px; padding: 16px 0; border: 0; border-top: 1px solid var(--ov-hair);
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-ov-change:first-child { border-top: 0; padding-top: 4px; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-ov-change > .rp-badge { order: -1; justify-self: start; margin-top: 1px; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-ov-change > div > div:first-child { font: 600 16px/1.35 var(--rp-font-body); }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-ov-change .rp-hint { margin-top: 4px; color: var(--ov-muted); font-size: 13px; line-height: 1.45; }
+
+/* Newest orders: covers, a name, one muted line, the total and its pill on the right */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders { margin: 0; padding: 0; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders > li { border-top: 1px solid var(--ov-hair); }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders > li:first-child { border-top: 0; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders .rp-viz-rank-row { align-items: center; gap: 14px; padding: 14px 0; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders > li:first-child .rp-viz-rank-row { padding-top: 4px; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-rank-row > :first-child { border: 0; border-radius: 6px; background: var(--ov-track-2); }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders .rp-viz-rank-label { font: 600 16px/1.3 var(--rp-font-body); }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders .rp-viz-rank-sub { color: var(--ov-muted); font-size: 13px; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders .rp-viz-rank-sub a { color: inherit; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders .rp-viz-rank-main { flex: 1 1 auto; min-width: 0; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-order-end { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 10px; margin-left: auto; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-viz-orders .rp-viz-rank-value { font: 700 16px/1.2 var(--rp-font-body); }
+
+/* The older charts inside widgets take the page's palette: soft tracks, red bars, rounded ends, body-font figures */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) {
+  --rp-surface-inset: var(--ov-track); --rp-primary: var(--ov-red); --rp-divider: var(--ov-hair); --rp-text-muted: var(--ov-muted);
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-viz-track { overflow: hidden; border-radius: 999px; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-viz-bar { top: 0; bottom: 0; border-radius: 999px; }
+/* Figures in the body font with even digits, as on the designed pages; table headings keep the mono label */
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) { --rp-font-mono: var(--rp-font-body); font-variant-numeric: tabular-nums; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-viz-funnel-bar { border-radius: 10px; outline: 0; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-ov-ready-count { margin: 0 0 10px; color: var(--ov-muted); font-size: 14px; }
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) :is(.rp-wb-body, .rp-wb-full-body) .rp-ov-ready-count strong { color: var(--c-text, #111); font-weight: 700; }
+
+@media (max-width: 767px) {
+  .rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) { --ovw: 20px; }
+  .rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-widget { border-radius: 20px; }
+}
+.rp.rp-calm .rp-page:is([data-page="overview"], [data-page="analytics"]) .rp-wb-body .rp-table tbody th { color: var(--c-text, #111); font-weight: 600; }
