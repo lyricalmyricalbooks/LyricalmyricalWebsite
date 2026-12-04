@@ -129,7 +129,8 @@ async function runJsonBackup({ db, bucket, folder, idField, deadline = Infinity,
     format: BACKUP_FORMAT, createdAt: at, folder, documents, bytes,
     complete, skipped: SKIP_COLLECTIONS, collections, download,
   };
-  await bucket.file(`${folder}/manifest.json`).save(JSON.stringify(manifest, null, 2), { resumable: false, contentType: "application/json" });
+  // `complete` also goes on the file's own metadata, so pruning can tell good days from one listing (goodBackupDays).
+  await bucket.file(`${folder}/manifest.json`).save(JSON.stringify(manifest, null, 2), { resumable: false, contentType: "application/json", metadata: { metadata: { complete: String(complete) } } });
   return manifest;
 }
 

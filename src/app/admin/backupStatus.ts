@@ -8,7 +8,7 @@ type CopyPart = { ok?: boolean; error?: string; documents?: number; folder?: str
 /** The outside copy (functions/backupOutside.js): the day's document copy and the shop's files, in another project. */
 export type OutsidePart = {
   configured?: boolean; ok?: boolean; bucket?: string; folder?: string; files?: number; error?: string; permission?: boolean;
-  lastSuccessDay?: string; at?: string;
+  lastSuccessDay?: string; at?: string; pruneError?: string;
   photos?: { total?: number; copied?: number; waiting?: number; error?: string; complete?: boolean };
 };
 export type BackupRecord = {
@@ -95,7 +95,8 @@ export function describeOutside(record: BackupRecord, now = Date.now()): Outside
   const files = p.error ? `Photos not mirrored: ${p.error}`
     : p.waiting ? `${(p.total ?? 0).toLocaleString()} photos and files, ${p.waiting.toLocaleString()} still to copy`
     : p.total !== undefined ? `${p.total.toLocaleString()} photos and files mirrored` : "";
-  return { tone: p.error ? "warning" : "success", label: "Outside copy", detail: [`Sent ${o.lastSuccessDay || ""} to the inventory app's project`, files].filter(Boolean).join(" · "), needsAccess: false };
+  const pruned = o.pruneError ? `Old outside copies not cleared: ${o.pruneError}` : "";
+  return { tone: p.error || pruned ? "warning" : "success", label: "Outside copy", detail: [`Sent ${o.lastSuccessDay || ""} to the inventory app's project`, files, pruned].filter(Boolean).join(" · "), needsAccess: false };
 }
 
 /** One day in Settings › Backups & export › Daily backups (functions/backupAdmin.js listBackups). */

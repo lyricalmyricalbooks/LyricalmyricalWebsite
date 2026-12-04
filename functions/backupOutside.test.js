@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { OUTSIDE_BACKUP, isResizedCopy, planFileMirror, refusedForPermission, runOutsideCopy } from "./backupOutside.js";
-import { backupFoldersToPrune } from "./sweepLimits.js";
+import { backupFoldersToPrune, goodBackupDays } from "./sweepLimits.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -27,6 +27,20 @@ describe("backup pruning keeps a monthly backup for a year", () => {
     expect(stale).toEqual(["backups/2026-11-09/"]);
   });
 
+  it("never keeps a failed or cut-short day as the month's backup", async () => {
+    const meta = (complete) => ({ metadata: { metadata: complete === undefined ? {} : { complete: String(complete) } } });
+    const bucket = { getFiles: async () => [[
+      { name: "backups/2026-11-01/json/manifest.json", ...meta(false) },
+      { name: "backups/2026-11-03/json/manifest.json", ...meta(true) },
+      { name: "backups/2026-10-04/json/manifest.json", ...meta(undefined) },
+      { name: "backups/2026-11-02/json/orders.jsonl.gz", ...meta(undefined) },
+    ]] };
+    const isGood = await goodBackupDays(bucket, "backups/");
+    expect([isGood("2026-11-01"), isGood("2026-11-02"), isGood("2026-11-03"), isGood("2026-10-04")]).toEqual([false, false, true, true]);
+    const stale = backupFoldersToPrune(["backups/2026-11-01/", "backups/2026-11-02/", "backups/2026-11-03/", "backups/2026-12-19/"], today, 14, { keepMonths: 12, isGood });
+    expect(stale).toEqual(["backups/2026-11-02/", "backups/2026-11-01/"]);
+  });
+
   it("works under another root and never touches the file mirror or hand-made folders", () => {
     const prefixes = ["website-backups/files/", "website-backups/2026-12-19/", "website-backups/2026-11-02/", "website-backups/2026-11-03/", "website-backups/old/"];
     expect(backupFoldersToPrune(prefixes, today, 14, { keepMonths: 12, root: "website-backups/" })).toEqual(["website-backups/2026-11-03/"]);
@@ -36,7 +50,7 @@ describe("backup pruning keeps a monthly backup for a year", () => {
 
   it("the nightly job uses the monthly rule", () => {
     const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
-    expect(src).toContain("BACKUP_KEEP_DAYS, { keepMonths: BACKUP_KEEP_MONTHS })");
+    expect(src).toContain("BACKUP_KEEP_DAYS, { keepMonths: BACKUP_KEEP_MONTHS, isGood })");
     expect(src).toMatch(/const BACKUP_KEEP_MONTHS = 12;/);
   });
 });
@@ -157,11 +171,24 @@ describe("runOutsideCopy", () => {
     expect(OUTSIDE_BACKUP).toEqual({ bucket: "lyricalmyrical-37c46.firebasestorage.app", root: "website-backups/" });
   });
 
-  it("the nightly backup runs it only after a good document copy and never fails the backup for it", () => {
+  it("the nightly backup runs it only after a good document copy, after its own result is saved, with its own time limit", () => {
     const src = readFileSync(new URL("./index.js", import.meta.url), "utf8");
     const job = src.slice(src.indexOf("async function runFirestoreBackup("), src.indexOf("exports.nightlyFirestoreBackup"));
     expect(job).toContain('if (trigger === "nightly" && copyResult.ok) {');
-    expect(job.indexOf("runOutsideCopy(")).toBeLessThan(job.indexOf("const outcome = backupOutcome("));
-    expect(job).toContain("extra.outside = outside;");
+    // The shop's own good backup is recorded and pruned first, so a slow outside copy can't make it look failed.
+    expect(job.indexOf("await statusRef.set(backupStatusRecord(")).toBeLessThan(job.indexOf("runOutsideCopy("));
+    expect(job).toContain("const outsideDeadline = deadline - 45_000;");
+    expect(job).toContain('await statusRef.set({ outside }, { mergeFields: ["outside"] })');
+  });
+
+  it("copies the day's manifest last, so a copy cut short is never taken for a whole backup", async () => {
+    const order = [];
+    const file = (name) => ({ name, copy: async () => { order.push(name); } });
+    const day = [file("backups/2026-12-20/json/manifest.json"), file("backups/2026-12-20/json/orders.jsonl.gz"), file("backups/2026-12-20/json/settings.jsonl.gz")];
+    const source = { getFiles: async ({ prefix }) => [day.filter(f => f.name.startsWith(prefix))] };
+    const dest = { file: (n) => n, getFiles: async () => [[], null, { prefixes: [] }] };
+    const storage = { bucket: () => dest };
+    await runOutsideCopy({ storage, source, day: "2026-12-20", deadline: Infinity, now: () => 0, config: { bucket: "b", root: "w/" } });
+    expect(order.at(-1)).toBe("backups/2026-12-20/json/manifest.json");
   });
 });

@@ -29,3 +29,9 @@
 
 See the PR. Left for Julian: grant the shop's service account Storage Object Admin on the inventory project's bucket
 (steps shown in Backups & export). Off-site copy can't be proven from here until that grant exists; the 403 path is tested.
+
+## Fresh-context review fixes
+- [x] The month's kept backup is its first *complete* one: the manifest carries `complete` in its metadata, and `goodBackupDays` reads it in one listing (shop bucket and outside bucket). The outside copy sends the manifest last.
+- [x] The outside copy runs after the shop's own result is saved and pruned, with its own deadline (job deadline − 45 s, plus a 20 s race), and records `outside` on its own.
+- [x] An outside prune failure shows on the card. Notes say the inventory app's rules must keep `website-backups/` unreadable.
+- Owner to confirm: the privacy policy covers backups kept up to 12 months.

@@ -85,7 +85,7 @@ const digitalDelivery = require("./digitalDelivery");
 const { claimEmailSend, claimEmailSendDetailed, reminderFirstName, nextDailyCount } = require("./emailThrottle");
 const { paypalCredentials } = require("./paypalCredentials");
 const { shopOrigin, checkoutClosed, dailyDigestEnabled, backupStatusRecord } = require("./shopSettings");
-const { runInBatches, backupFoldersToPrune } = require("./sweepLimits");
+const { runInBatches, backupFoldersToPrune, goodBackupDays } = require("./sweepLimits");
 const { MAX_ATTEMPTS, LEASE_MS, LOG_RETENTION_DAYS, GAVE_UP_RETENTION_DAYS, cleanRecipients, cleanSubject, cleanFromName, nextRetryAt, isPermanentEmailError, canSendNow, publicOutboxEntry, staleOrderEmailReason, daysAgoIso, withRequiredPlaceholders, blankUnknownPlaceholders } = require("./emailOutbox");
 
 // Cost ceiling for every function (#147): an anonymous flood can scale a public endpoint or a
@@ -4706,19 +4706,7 @@ async function runFirestoreBackup({ trigger, budgetMs }) {
     }
     extra.copy = copyResult;
 
-    // The outside copy (backupOutside.js): the day's document copy and the shop's files, to another Google project.
-    // Nightly only (Back up now has 45 s); a failure never fails the backup, it is recorded and shown as a warning.
-    if (trigger === "nightly" && copyResult.ok) {
-      const { runOutsideCopy } = require("./backupOutside");
-      const outside = await runOutsideCopy({ storage: admin.storage(), source: admin.storage().bucket(bucketName), day, deadline });
-      if (outside.ok) outside.lastSuccessDay = day;
-      else if (previous?.outside?.lastSuccessDay) outside.lastSuccessDay = previous.outside.lastSuccessDay;
-      outside.at = new Date().toISOString();
-      if (outside.configured && !outside.ok) console.error("Outside backup copy failed:", outside.error);
-      extra.outside = outside;
-    } else if (previous?.outside) {
-      extra.outside = previous.outside;
-    }
+    if (previous?.outside) extra.outside = previous.outside;
 
     const outcome = backupOutcome({ exportResult, copyResult });
     await statusRef.set(backupStatusRecord({ ok: outcome.ok, day, at, operation: exportResult.operation, error: outcome.error, previous, extra }))
@@ -4731,13 +4719,32 @@ async function runFirestoreBackup({ trigger, budgetMs }) {
       try {
         const bucket = admin.storage().bucket(bucketName);
         const [, , api] = await bucket.getFiles({ prefix: "backups/", delimiter: "/", autoPaginate: false });
-        const stale = backupFoldersToPrune(api?.prefixes || [], new Date(), BACKUP_KEEP_DAYS, { keepMonths: BACKUP_KEEP_MONTHS });
+        const isGood = await goodBackupDays(bucket, "backups/");
+        const stale = backupFoldersToPrune(api?.prefixes || [], new Date(), BACKUP_KEEP_DAYS, { keepMonths: BACKUP_KEEP_MONTHS, isGood });
         for (const prefix of stale) await bucket.deleteFiles({ prefix, force: true });
         await statusRef.set({ prunedAt: new Date().toISOString(), prunedFolders: stale.length, pruneError: "" }, { merge: true });
       } catch (pruneErr) {
         console.error("Backup pruning failed:", pruneErr.message);
         await statusRef.set({ pruneError: String(pruneErr.message || pruneErr).slice(0, 300), prunedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
       }
+    }
+
+    // The outside copy (backupOutside.js): the day's document copy and the shop's files, to another Google project.
+    // Nightly only (Back up now has 45 s). It runs after the shop's own result is saved, with its own deadline well
+    // inside the job's, so a slow or refused copy can never make a good backup look failed; it is recorded on its own.
+    if (trigger === "nightly" && copyResult.ok) {
+      const { runOutsideCopy } = require("./backupOutside");
+      const outsideDeadline = deadline - 45_000;
+      const timedOut = new Promise(resolve => { const t = setTimeout(() => resolve({ configured: true, ok: false, error: "The outside copy didn't finish in time; it carries on tomorrow." }), Math.max(0, outsideDeadline - Date.now() + 20_000)); t.unref?.(); });
+      const outside = await Promise.race([
+        runOutsideCopy({ storage: admin.storage(), source: admin.storage().bucket(bucketName), day, deadline: outsideDeadline }),
+        timedOut,
+      ]).catch(err => ({ configured: true, ok: false, error: String(err?.message || err).slice(0, 300) }));
+      if (outside.ok) outside.lastSuccessDay = day;
+      else if (previous?.outside?.lastSuccessDay) outside.lastSuccessDay = previous.outside.lastSuccessDay;
+      outside.at = new Date().toISOString();
+      if (outside.configured && !outside.ok) console.error("Outside backup copy failed:", outside.error);
+      await statusRef.set({ outside }, { mergeFields: ["outside"] }).catch(err => console.error("Could not record the outside copy:", err.message));
     }
     return { ok: outcome.ok, error: outcome.error, export: exportResult, copy: copyResult };
   } catch (err) {

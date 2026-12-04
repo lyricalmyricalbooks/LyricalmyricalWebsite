@@ -24,7 +24,7 @@ async function runInBatches(items, size, worker, { deadline = Infinity, now = Da
  * and — with `keepMonths` — the first backup of each of the last `keepMonths` calendar months (this month counts as
  * one), so a mistake noticed weeks later still has a month-old copy to go back to.
  */
-function backupFoldersToPrune(prefixes, today = new Date(), keepDays = 30, { keepMonths = 0, root = "backups/" } = {}) {
+function backupFoldersToPrune(prefixes, today = new Date(), keepDays = 30, { keepMonths = 0, root = "backups/", isGood = () => true } = {}) {
   const escaped = root.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp(`^${escaped}(\\d{4}-\\d{2}-\\d{2})\\/?$`);
   const dated = [];
@@ -40,10 +40,10 @@ function backupFoldersToPrune(prefixes, today = new Date(), keepDays = 30, { kee
     const y = today.getUTCFullYear();
     const m = today.getUTCMonth();
     const oldest = new Date(Date.UTC(y, m - (keepMonths - 1), 1)).toISOString().slice(0, 7);
-    // Oldest first, so each month keeps its first backup.
+    // Oldest first, so each month keeps its first good backup (a failed or cut-short day is never the one kept).
     for (const d of [...dated].reverse()) {
       const month = d.day.slice(0, 7);
-      if (month < oldest || monthsKept.has(month)) continue;
+      if (month < oldest || monthsKept.has(month) || !isGood(d.day)) continue;
       monthsKept.add(month);
       d.monthly = true;
     }
@@ -51,4 +51,20 @@ function backupFoldersToPrune(prefixes, today = new Date(), keepDays = 30, { kee
   return dated.slice(1).filter(d => d.day < cutoff && !d.monthly).map(d => d.prefix);
 }
 
-module.exports = { runInBatches, backupFoldersToPrune };
+/**
+ * Which backup days finished whole, from one listing of their manifests (`<root><day>/json/manifest.json`, whose
+ * metadata says `complete`). A day with no manifest was cut short; a manifest from before the flag counts as good.
+ * Returns a predicate for backupFoldersToPrune's `isGood`.
+ */
+async function goodBackupDays(bucket, root = "backups/") {
+  const [files] = await bucket.getFiles({ prefix: root, matchGlob: `${root}*/json/manifest.json`, autoPaginate: true });
+  const good = new Set();
+  for (const f of files) {
+    if (!/^\d{4}-\d{2}-\d{2}\/json\/manifest\.json$/.test(String(f.name).slice(root.length))) continue;
+    const day = String(f.name).slice(root.length, root.length + 10);
+    if (String(f?.metadata?.metadata?.complete ?? "true") !== "false") good.add(day);
+  }
+  return (day) => good.has(day);
+}
+
+module.exports = { runInBatches, backupFoldersToPrune, goodBackupDays };

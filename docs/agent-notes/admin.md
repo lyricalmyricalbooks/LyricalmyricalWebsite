@@ -333,7 +333,7 @@ Keep one main button per state; put new order states into `next`, not a new card
 - **Background jobs (`functions/sweepLimits.js`):** `runInBatches` runs work a few at a time and stops at a deadline. `onBookRestocked` (300 s) marks alerts `restockPending`
   and sends in batches; `backInStockSweep` (every 15 min, new) finishes leftovers while the book is still in stock. `unpaidPaymentSweep` alerts the owner before its slow checks.
   `dailyOrderDigest` reads the last 180 days (≤1500 orders) and `order-operations` only for open orders; `abandonedCartSweep` reads only the 7-day window (≤500) and
-  `pruneOldCarts` deletes carts older than 30 days. `nightlyFirestoreBackup` deletes `backups/<day>/` folders older than 30 days (needs Storage delete on the bucket;
+  `pruneOldCarts` deletes carts older than 30 days. `nightlyFirestoreBackup` keeps `backups/<day>/` folders for 14 days plus the first complete backup of each month for 12 months (round 4, Dec 2026) (needs Storage delete on the bucket;
   a failure is recorded as `pruneError`). No new Firestore rules or indexes. Deploy Functions with the frontend.
 
 ## Overview analytics 2.0 + Google Analytics (13 October 2026)

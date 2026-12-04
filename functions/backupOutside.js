@@ -7,8 +7,9 @@
 //
 // Where: OUTSIDE_BACKUP below — the one value to change to move it (bucket "" switches it off). Owner's choice,
 // 4 Dec 2026: a separate folder in the inventory app's project (lyricalmyrical-37c46). The Functions' service
-// account needs "Storage Object Admin" on that bucket (limited to the folder with an IAM condition); until it has
-// it, every copy fails with 403, which systemStatus/backup records and Settings › Backups & export shows.
+// account needs "Storage Object Admin" on that bucket (it overwrites changed files and clears old copies); until it
+// has it, every copy fails with 403, which systemStatus/backup records and Settings › Backups & export shows. The
+// inventory app's Storage rules must keep website-backups/ unreadable to its users (orders and paid books live there).
 //
 // Layout in that bucket:
 //   <root><YYYY-MM-DD>/json/…   the day's document copy (same files as backups/<day>/json/ in the shop's bucket);
@@ -18,7 +19,7 @@
 //                               the mirror for KEEP_MISSING_DAYS (marked missingSince) before it goes too.
 "use strict";
 
-const { backupFoldersToPrune } = require("./sweepLimits");
+const { backupFoldersToPrune, goodBackupDays } = require("./sweepLimits");
 
 /** The outside copy's place. Set bucket to "" to switch the outside copy off. */
 const OUTSIDE_BACKUP = { bucket: "lyricalmyrical-37c46.firebasestorage.app", root: "website-backups/" };
@@ -72,7 +73,8 @@ async function listAll(bucket, prefix) {
 
 /** Copies every file of the day's document copy to the outside bucket. Returns { files, complete }. */
 async function copyDayFolder({ source, dest, from, to, deadline, now }) {
-  const files = await listAll(source, from);
+  // The manifest goes last, so a copy cut short has none and is never taken for a whole backup.
+  const files = (await listAll(source, from)).sort((a, b) => (a.name.endsWith("/manifest.json") ? 1 : 0) - (b.name.endsWith("/manifest.json") ? 1 : 0));
   let copied = 0;
   for (const file of files) {
     if (now() >= deadline) return { files: copied, total: files.length, complete: false };
@@ -147,7 +149,8 @@ async function runOutsideCopy({ storage, source, day, deadline, now = Date.now, 
   }
   try {
     const [, , api] = await dest.getFiles({ prefix: config.root, delimiter: "/", autoPaginate: false });
-    const stale = backupFoldersToPrune(api?.prefixes || [], new Date(now()), keepDays, { keepMonths, root: config.root });
+    const isGood = await goodBackupDays(dest, config.root);
+    const stale = backupFoldersToPrune(api?.prefixes || [], new Date(now()), keepDays, { keepMonths, root: config.root, isGood });
     for (const prefix of stale) await dest.deleteFiles({ prefix, force: true });
     out.pruned = stale.length;
   } catch (err) {
