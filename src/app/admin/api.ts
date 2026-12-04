@@ -77,6 +77,7 @@ import type { Page } from "../features/site/types";
 import { validateLocalFulfillment } from "../features/site/localFulfillment";
 import type { LocalFulfillmentConfig } from "../features/site/types";
 import { dailyTrafficBetween } from "./dailyTrafficCache";
+import { readAllPages } from "./readAllPages";
 
 /** books/{id}/private/admin: cost prices, shelf codes and other fields shoppers must not read (bookPrivate.ts). */
 const privateBookRef = (bookId: string) => doc(db, "books", bookId, "private", "admin");
@@ -100,6 +101,10 @@ const scrubPrivateKeys = (priv: Record<string, any>) => Object.fromEntries(priva
 function assertDiscountShape(result: { ok: true } | { ok: false; error: { path: string } }) {
   if (!result.ok) throw new Error(`The ${result.error.path || "discount"} field has the wrong kind of value, so nothing was saved`);
 }
+
+/** Every document of a whole collection, read in pages by id, so a list never quietly stops at a fixed count. */
+const everyDoc = (name: string) => readAllPages<any>(async (after, size) =>
+  (await getDocs(query(collection(db, name), orderBy(documentId()), ...(after ? [startAfter(after)] : []), limit(size)))).docs);
 
 export const adminApi = {
   // Authentication
@@ -1825,8 +1830,10 @@ export const adminApi = {
   /** Daily traffic docs between two UTC day keys (inclusive), oldest first — however far back the window is. */
   // Settled days are kept for the session (dailyTrafficCache.ts); only recent days are read again.
   getDailyAnalyticsBetween: (fromKey: string, toKey: string) => dailyTrafficBetween(fromKey, toKey, async (from, to) => {
-    const snap = await getDocs(query(collection(db, "analytics"), where("date", ">=", from), where("date", "<=", to), orderBy("date"), limit(1600)));
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Paged, so a window longer than one page (an "all time" view after a few years) still reaches today.
+    const docs = await readAllPages<any>(async (after, size) => (await getDocs(query(collection(db, "analytics"),
+      where("date", ">=", from), where("date", "<=", to), orderBy("date"), ...(after ? [startAfter(after)] : []), limit(size)))).docs);
+    return docs.map(d => ({ id: d.id, ...d.data() }));
   }),
 
   /** The oldest daily traffic doc's day (when the shop's own counter started, or was last reset), or null. */
@@ -1844,7 +1851,7 @@ export const adminApi = {
   getAudienceSnapshot: async () => {
     const [reviewsSnap, subsSnap, pending, approved] = await Promise.all([
       getDocs(query(collection(db, "reviews"), orderBy("createdAt", "desc"), limit(200))),
-      getDocs(query(collection(db, "newsletter"), orderBy("subscribedAt", "desc"), limit(5000))),
+      everyDoc("newsletter"),
       // Counted on the server: the newest 200 reviews can miss older pending ones.
       getCountFromServer(query(collection(db, "reviews"), where("status", "==", "pending"))).then(s => s.data().count).catch(() => null),
       // Approved count and average rating over every approved review (not just the newest 200).
@@ -1854,9 +1861,9 @@ export const adminApi = {
     return {
       reviews: reviewsSnap.docs.map(d => ({ id: d.id, ...d.data() })),
       // Signups still waiting for the confirmation email click are not subscribers yet.
-      subscribers: subsSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter((d: any) => d.status !== "pending"),
+      subscribers: subsSnap.map(d => ({ id: d.id, ...d.data() })).filter((d: any) => d.status !== "pending"),
       // …but they show on the Overview's weekly sign-ups, to spot a confirmation email that isn't arriving.
-      pendingSubscribers: subsSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter((d: any) => d.status === "pending"),
+      pendingSubscribers: subsSnap.map(d => ({ id: d.id, ...d.data() })).filter((d: any) => d.status === "pending"),
       pendingReviews: pending as number | null,
       approvedReviews: approved as { count: number; average: number | null } | null,
     };
@@ -1866,19 +1873,19 @@ export const adminApi = {
   // email; written only by Functions, admin-readable): who may be sent marketing email.
   getMarketingConsent: async () => {
     const [subs, optouts] = await Promise.all([
-      getDocs(query(collection(db, "newsletter"), limit(10000))),
-      getDocs(query(collection(db, "marketing-optout"), limit(10000))).catch(() => null),
+      everyDoc("newsletter"),
+      // Read in full: a missing opt-out would mark someone who unsubscribed as OK to email.
+      everyDoc("marketing-optout").catch(() => null),
     ]);
     return {
-      subscribed: new Set(subs.docs.filter(d => d.data().status !== "pending").map(d => String(d.data().email || d.id).trim().toLowerCase())),
-      optedOutHashes: optouts ? new Set<string>(optouts.docs.map(d => d.id)) : null,
+      subscribed: new Set(subs.filter(d => d.data().status !== "pending").map(d => String(d.data().email || d.id).trim().toLowerCase())),
+      optedOutHashes: optouts ? new Set<string>(optouts.map(d => d.id)) : null,
     };
   },
 
   // Private per-customer notes and tags (admin-only `customerNotes/{sha256(lowercased email)}`).
   listCustomerNotes: async () => {
-    const snap = await getDocs(query(collection(db, "customerNotes"), limit(10000)));
-    return snap.docs.map(d => ({ id: d.id, ...d.data() })) as Array<{ id: string; email: string; note: string; tags: string[]; updatedAt: string }>;
+    return (await everyDoc("customerNotes")).map(d => ({ id: d.id, ...d.data() })) as Array<{ id: string; email: string; note: string; tags: string[]; updatedAt: string }>;
   },
   saveCustomerNote: async (id: string, data: { email: string; note: string; tags: string[] }) => {
     await setDoc(doc(db, "customerNotes", id), { ...data, updatedAt: new Date().toISOString() });
@@ -1886,8 +1893,7 @@ export const adminApi = {
 
   // "Notify me when back in stock" sign-ups (admin-only per firestore.rules): demand the Overview shows beside reprints.
   getStockAlerts: async () => {
-    const snap = await getDocs(query(collection(db, "stockAlerts"), limit(2000)));
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return (await everyDoc("stockAlerts")).map(d => ({ id: d.id, ...d.data() }));
   },
 
   seedAnalyticsData: async () => {
