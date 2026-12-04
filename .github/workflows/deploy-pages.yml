@@ -131,7 +131,7 @@ jobs:
       built: ${{ steps.result.outputs.built }}
       site-url: ${{ steps.address.outputs.url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The shop's address: the repository variable SITE_URL (its own domain, later) or the Firebase Hosting default.
       # The canonical-host script sends every visitor there, so scripts/siteAddressCheck.mjs refuses a malformed or
@@ -154,11 +154,11 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Building for $url"
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: pnpm
@@ -175,7 +175,7 @@ jobs:
       # runs. This job holds no secret; deploy-hosting deliberately restores no cache next to its key.
       - name: Restore the browser and CLI downloads
         if: github.event_name != 'schedule' || steps.published.outputs.changed == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/ms-playwright
@@ -212,7 +212,7 @@ jobs:
         if: github.event_name != 'schedule' || steps.published.outputs.changed == 'true'
         run: npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" emulators:exec --only hosting --project demo-lyricalmyrical "node scripts/hosting-smoke.mjs"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name != 'schedule' || steps.published.outputs.changed == 'true'
         with:
           name: hosting-dist
@@ -241,13 +241,13 @@ jobs:
       url: ${{ needs.build-hosting.outputs.site-url }}
     steps:
       # Only the repository's own scripts and the pinned CLI run next to the key: no pnpm install, no Playwright.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: hosting-dist
           path: dist
@@ -342,13 +342,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: hosting-dist
           path: dist
@@ -358,9 +358,9 @@ jobs:
           SITE_URL: ${{ needs.build-hosting.outputs.site-url }}
         run: node scripts/build-pages-redirect.mjs --routes dist/prerender-routes.xml --out pages-redirect
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ./pages-redirect
 
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
