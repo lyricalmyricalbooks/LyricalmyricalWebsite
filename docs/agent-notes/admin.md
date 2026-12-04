@@ -495,3 +495,13 @@ before the emulator check and the deploy; a bad file only warns, and the browser
 first merged rule answers 301 (also upper case). `redirectsAfterMove` (shared) adds a redirect when a page or a live book changes
 address: Studio › Pages rename, and the book editor's save when the book's *served* address changes (`bookAddressMove`, via
 `resolveProductRoutes`, so title-made slugs and id fallbacks count).
+
+## Daily desk Trend card (4 December 2026)
+
+- `overview/OverviewTrend.tsx` is the Trend card at the top of the Daily desk (moved out of `OverviewPages.tsx`). It draws
+  `trendPoints` (overviewPages.ts) from the page's buckets: six figures, per day / best / before (`seriesSummary`), a
+  crosshair tooltip (pointer, tap, arrow keys) and a legend whose dashed entry toggles the comparison. Metric and
+  comparison are kept in `localStorage.ovpTrend`.
+- Visitors and conversion are gaps (not zeros) before the shop counter's first day (`PagesInput.visitsSince`).
+- Google's `byDate` lists every date for BOTH ranges, zero-filled outside each one. `googleTraffic.visitsOn` keeps the
+  larger figure per day; a plain `set` let the period before's zeros overwrite this period (flat visitors line).
