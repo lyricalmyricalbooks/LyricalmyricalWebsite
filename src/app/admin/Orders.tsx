@@ -16,6 +16,7 @@ import { buildCatalogSearchIndex, type CatalogSearchIndex } from "./orderSearch"
 import { tabCountsFor, tabOrders } from "./ordersTable";
 import { batchDispatchFields, listDate, orderDate, orderMoney, orderTime, splitDeletable } from "./orderListHelpers";
 import { orderApi } from "../lib/commerce";
+import { shopDayKey } from "../lib/shopDay";
 import {
   Checkbox,
   ConfirmDialog,
@@ -242,7 +243,7 @@ export function Orders({
     // Rows the admin ticked are exported as they are; a whole list keeps only paid/refunded orders.
     const csv = exportOrdersCsv(list, { paidOnly: selected.size === 0 });
     orderApi.downloadCsv(
-      `orders-${new Date().toISOString().split("T")[0]}.csv`,
+      `orders-${shopDayKey(Date.now())}.csv`,
       csv,
     );
     toast.success(

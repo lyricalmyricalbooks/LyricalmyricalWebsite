@@ -8,6 +8,7 @@ import { useSubTab } from "./settingsLayout";
 import { inventoryLinkApi } from "./inventoryLinkApi";
 import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { smallPhotoUrl } from "../features/site/photoSources";
+import { shopDayKey } from "../lib/shopDay";
 import {
   buildInventory, inventorySummary, inventoryToCsv, lowStockThreshold, parseCost, parseReceive, parseStock,
   waitingReaders, wakesRestockEmails, ADJUST_REASONS, STATUS_LABELS,
@@ -302,7 +303,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
     if (!rows.length) return toast("Nothing to export", { tone: "err" });
     const url = URL.createObjectURL(new Blob([inventoryToCsv(rows)], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
-    a.href = url; a.download = `inventory-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    a.href = url; a.download = `inventory-${shopDayKey(Date.now())}.csv`; a.click();
     URL.revokeObjectURL(url);
   };
 

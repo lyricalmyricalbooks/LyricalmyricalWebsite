@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
 import { getOrdersCached } from "./ordersCache";
+import { shopDayKey } from "../lib/shopDay";
 import {
   buildCustomers, consentOf, copiesOf, customerCountries, customersToCsv, parseTags, CONSENT_LABELS, SEGMENT_LABELS, SEGMENT_TILES,
   type Consent, type CustomerRow, type CustomerSegment,
@@ -125,7 +126,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     const blob = new Blob([customersToCsv(rows, consentFor, (c) => noteFor(c)?.tags || [])], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = `customers-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    a.href = url; a.download = `customers-${shopDayKey(Date.now())}.csv`; a.click();
     URL.revokeObjectURL(url);
     setExportOpen(false);
   };

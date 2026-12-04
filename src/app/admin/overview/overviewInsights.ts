@@ -254,7 +254,7 @@ export function toFulfil(orders: Order[], now = Date.now()) {
   // The wait is counted from when the order could first ship: payment, or a pre-order's release if later
   // (the same clock the daily digest and the admin alerts use).
   const start = (o: Order) => Math.max(ts(o.paidAt) || ts(o.createdAt), preorderClockStart(o, o.operations || {}));
-  return orders.filter(o => isRealPaidOrder(o) && !["In transit", "Completed", "Unpaid", "Awaiting release", "Ready for pickup"].includes(queueOf(o)))
+  return orders.filter(o => isRealPaidOrder(o) && !["In transit", "Completed", "Unpaid", "Awaiting release", "Ready for pickup"].includes(queueOf(o, now)))
     .map(o => ({ ...o, ageDays: Math.max(0, Math.floor((now - start(o)) / DAY)) }))
     .sort((a, b) => start(a) - start(b));
 }
@@ -267,7 +267,7 @@ export function orderTodos(orders: Order[], now = Date.now()) {
     requests: real.filter(o => o.customerRequest?.status === "open"),
     giftCardsMissing: real.filter(o => o.paymentStatus === "paid" && !o.giftCardsIssuedAt
       && (o.items || []).some((i: any) => i?.giftCard === true) && now - paidAt(o) >= 10 * 60 * 1000),
-    awaitingRelease: real.filter(o => isRealPaidOrder(o) && queueOf(o) === "Awaiting release"),
+    awaitingRelease: real.filter(o => isRealPaidOrder(o) && queueOf(o, now) === "Awaiting release"),
   };
 }
 

@@ -36,7 +36,7 @@ export function addressIssues(o: any): string[] {
 export const isDigitalItem = (i: any) => i?.digital === true || i?.isDigital === true || i?.giftCard === true || i?.productType === "giftCard" || /digital|e-book|ebook|epub|pdf|audiobook/.test(String(i?.format || "").toLowerCase());
 export const physicalItems = (o: any) => (o.items || []).filter((i: any) => !isDigitalItem(i));
 export const fulfillmentMethod = (o: any) => ["pickup", "local_delivery"].includes(o.fulfillmentSelection?.method) ? o.fulfillmentSelection.method : "shipping";
-export function queueOf(o: any): string {
+export function queueOf(o: any, now: number = Date.now()): string {
  // Money that arrived after the order was cancelled was not accepted: refund it.
  if (o.paymentMismatch?.paidAfterCancel && !o.paymentMismatch?.resolvedAt && o.paymentStatus !== "paid") return "Needs attention";
  if (terminal(o)) return "Completed";
@@ -58,7 +58,7 @@ export function queueOf(o: any): string {
  if (refundFailed(o)) return "Needs attention";
  // Paid pre-orders wait here until their release date (or "Ready to ship now"), then join the
  // normal queues by themselves. A hold or address problem is still dealt with on release.
- if (awaitingRelease(o) && !["ready_for_pickup", "ready_for_delivery"].includes(o.fulfillmentStatus)) return "Awaiting release";
+ if (awaitingRelease(o, now) && !["ready_for_pickup", "ready_for_delivery"].includes(o.fulfillmentStatus)) return "Awaiting release";
  if (o.fulfillmentStatus === "ready_for_pickup") return "Ready for pickup";
  if (o.fulfillmentStatus === "ready_for_delivery") return "Ready for local delivery";
  const needsAddressReview = method !== "pickup" && (addressIssues(o).length || o.operations?.addressReviewed !== addressKey(o));
@@ -67,7 +67,7 @@ export function queueOf(o: any): string {
  return method === "pickup" ? "Ready for pickup" : method === "local_delivery" ? "Ready for local delivery" : "Ready to ship";
 }
 /** Physical pre-order lines still waiting for their release date (see features/site/preorder.ts). */
-export const awaitingRelease = (o: any) => waitingPreorderLines(o, o?.operations || {}).length > 0;
+export const awaitingRelease = (o: any, now: number = Date.now()) => waitingPreorderLines(o, o?.operations || {}, new Date(now)).length > 0;
 /** The date a waiting pre-order order can ship ("" = not announced yet). */
 export const preorderShipDate = (o: any) => shipDateOf(waitingPreorderLines(o, o?.operations || {}));
 /** A card dispute the shop hasn't won or closed yet. */
