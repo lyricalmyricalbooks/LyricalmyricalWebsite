@@ -179,19 +179,33 @@ export function niceTicks(max: number, count = 4): number[] {
   return out;
 }
 
-export type TrendPoint = { label: string; prevLabel: string; cur: number | null; prev: number | null };
+export type TrendPoint = { label: string; prevLabel: string; cur: number | null; prev: number | null; days: number };
 
 /**
  * The Trend card's points: one per bucket with its value and the period before's. Visitors and conversion are left
- * empty (a gap, never a zero) on days before the shop's own counter started (`recordedFrom`, a day key).
+ * empty (a gap, never a zero) for any period that starts before the shop's own counter did (`recordedFrom`, a day
+ * key): a part-recorded week would understate visitors and overstate conversion. `rangeStart` is the chart's first
+ * day (a week or month bucket is keyed by its calendar start, which can fall before the range).
  */
-export function trendPoints(buckets: Bucket[], metric: ChartMetric, grain: "day" | "week" | "month", recordedFrom?: string | null): TrendPoint[] {
+export function trendPoints(buckets: Bucket[], metric: ChartMetric, grain: "day" | "week" | "month", recordedFrom?: string | null, rangeStart?: string): TrendPoint[] {
   const traffic = metric === "visitors" || metric === "conversion";
-  const lastDay = (start: string, days: number) => { const d = new Date(`${start}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + Math.max(0, days - 1)); return d.toISOString().slice(0, 10); };
-  const unrecorded = (start: string, days: number) => !!(traffic && recordedFrom && lastDay(start, days) < recordedFrom);
-  return buckets.map(b => ({
-    label: b.label, prevLabel: bucketLabel(b.prevDate, grain),
-    cur: unrecorded(b.date, b.days) ? null : metricValue(b, metric),
-    prev: unrecorded(b.prevDate, b.days) ? null : metricValue(b, metric, true),
-  }));
+  const unrecorded = (firstDay: string) => !!(traffic && recordedFrom && firstDay < recordedFrom);
+  return buckets.map((b, i) => {
+    const first = i === 0 && rangeStart && rangeStart > b.date ? rangeStart : b.date;
+    return {
+      label: b.label, prevLabel: grain === "month" ? `From ${bucketLabel(b.prevDate, "day")}` : bucketLabel(b.prevDate, grain), days: b.days,
+      cur: unrecorded(first) ? null : metricValue(b, metric),
+      prev: unrecorded(b.prevDate) ? null : metricValue(b, metric, true),
+    };
+  });
+}
+
+/** Per day (additive figures only) and the best period, from the points that were recorded (gaps left out). */
+export function trendStats(points: TrendPoint[], additive: boolean) {
+  const shown = points.filter(p => p.cur !== null);
+  const days = shown.reduce((s, p) => s + p.days, 0);
+  const perDay = additive && days > 0 ? shown.reduce((s, p) => s + (p.cur || 0), 0) / days : null;
+  let best: TrendPoint | null = null;
+  for (const p of shown) if ((p.cur || 0) > 0 && (!best || (p.cur || 0) > (best.cur || 0))) best = p;
+  return { perDay, best: best ? { label: best.label, value: best.cur as number } : null };
 }

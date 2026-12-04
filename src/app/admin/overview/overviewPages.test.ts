@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { axisTicks, bookStock, niceTicks, smoothPath, trendPoints, deltaWords, orderChannel, percentChange, runningOut, sourceRows, stockCounts, stockLines, titleLines } from "./overviewPages";
+import { axisTicks, bookStock, niceTicks, smoothPath, trendPoints, trendStats, deltaWords, orderChannel, percentChange, runningOut, sourceRows, stockCounts, stockLines, titleLines } from "./overviewPages";
 
 const book = (id: string, stockLevel: number, extra: Record<string, unknown> = {}) => ({ id, title: id, status: "published", trackInventory: true, stockLevel, price: 20, ...extra });
 
@@ -61,5 +61,21 @@ describe("Trend card helpers", () => {
     expect(pts[0].prevLabel).toMatch(/Oct/);
     // Sales figures are always recorded.
     expect(trendPoints([b("2026-11-01", "2026-10-02", 4, 0)], "revenue", "day", "2026-10-03")[0].prev).toBe(0);
+  });
+  it("trendPoints judges a mid-week first bucket by the range's first day, and leaves part-recorded weeks empty", () => {
+    const w = (date: string, prevDate: string, days: number) =>
+      ({ date, prevDate, label: date, days, revenue: 0, orders: 10, units: 0, visits: 20, prevRevenue: 0, prevOrders: 0, prevUnits: 0, prevVisits: 5 }) as any;
+    // Range starts Thu 6 Nov; the first week is keyed Mon 3 Nov. Counter started Fri 7 Nov: that week is part-recorded.
+    const pts = trendPoints([w("2026-11-03", "2026-08-07", 4), w("2026-11-10", "2026-08-11", 7)], "conversion", "week", "2026-11-07", "2026-11-06");
+    expect(pts.map(p => p.cur)).toEqual([null, 50]);
+    // Counter started on the range's first day: nothing is hidden.
+    expect(trendPoints([w("2026-11-03", "2026-08-07", 4)], "visitors", "week", "2026-11-06", "2026-11-06")[0].cur).toBe(20);
+    expect(trendPoints([w("2026-11-03", "2026-08-07", 4)], "visitors", "month", null, "2026-11-06")[0].prevLabel).toMatch(/^From Aug/);
+  });
+  it("trendStats leaves gaps out of per day and best", () => {
+    const p = (cur: number | null, days = 1) => ({ label: String(cur), prevLabel: "", cur, prev: null, days });
+    expect(trendStats([p(null), p(null), p(6), p(12)], true)).toEqual({ perDay: 9, best: { label: "12", value: 12 } });
+    expect(trendStats([p(2.5), p(4)], false).perDay).toBeNull();
+    expect(trendStats([p(0)], true).best).toBeNull();
   });
 });

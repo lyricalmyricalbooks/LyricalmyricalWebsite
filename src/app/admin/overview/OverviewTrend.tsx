@@ -3,8 +3,8 @@
 // total with its change, per day / best day / before, a chart you can point at (or arrow through) for each day's
 // figures, and a legend that hides or shows the comparison. Draws from the buckets the page already built.
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { CHART_METRICS, seriesSummary, type Bucket, type ChartMetric } from "./overviewSeries";
-import { chartRange, niceTicks, percentChange, smoothPath, trendPoints, type Delta, type TrendPoint } from "./overviewPages";
+import { CHART_METRICS, type Bucket, type ChartMetric } from "./overviewSeries";
+import { chartRange, niceTicks, percentChange, smoothPath, trendPoints, trendStats, type Delta, type TrendPoint } from "./overviewPages";
 import { moneyShort } from "./OverviewParts";
 import type { PagesInput } from "./OverviewPages";
 
@@ -122,13 +122,14 @@ export function TrendCard({ input, buckets }: { input: PagesInput; buckets: Buck
     aov: "average order", visitors: pair?.now === 1 ? "visitor" : "visitors", conversion: "of visitors bought",
   };
 
-  const points = useMemo(() => (buckets ? trendPoints(buckets, metric, grain, input.visitsSince) : null), [buckets, metric, grain, input.visitsSince]);
-  const summary = useMemo(() => (buckets ? seriesSummary(buckets, metric) : null), [buckets, metric]);
+  const points = useMemo(() => (buckets ? trendPoints(buckets, metric, grain, input.visitsSince, shown.startKey) : null), [buckets, metric, grain, input.visitsSince, shown.startKey]);
+  const summary = useMemo(() => (points ? trendStats(points, metric === "revenue" || metric === "orders" || metric === "units" || metric === "visitors") : null), [points, metric]);
+  const today = range.preset === "today";
   const grainWord = grain === "day" ? "day" : grain;
   const stats = summary ? [
     ...(summary.perDay !== null ? [{ k: "Per day", v: fmt(summary.perDay) }] : []),
     ...(summary.best ? [{ k: `Best ${grainWord}`, v: `${fmt(summary.best.value)}`, sub: summary.best.label }] : []),
-    ...(compare && pair ? [{ k: "Before", v: fmt(pair.before) }] : []),
+    ...(compare && pair ? [{ k: today ? "Yesterday" : "Before", v: fmt(pair.before) }] : []),
   ] : [];
 
   // Why there is no line to draw (never a flat zero for figures that were not recorded or did not arrive).
@@ -136,9 +137,10 @@ export function TrendCard({ input, buckets }: { input: PagesInput; buckets: Buck
   const blank = input.ordersFailed && !needsTraffic ? "Orders could not be loaded."
     : needsTraffic && input.trafficFailed ? "Visits could not be loaded."
     : !points || !pair ? null
-    : needsTraffic && input.trafficSource === "google" && range.preset === "today" ? "Pick 7 days or more to chart Google visitors."
+    // "Today" loads visits for today only, so the 7-day chart has none to draw for the other days.
+    : needsTraffic && today ? "Pick 7 days or more to chart visitors."
     : needsTraffic && visitors && visitors.cur === 0 && visitors.prev === 0 ? "No visitors recorded for these days."
-    : metric === "visitors" && visitors && visitors.cur > 0 && chartedSum === 0 && range.preset !== "today" ? "Daily visitor counts didn't arrive. Refresh to try again."
+    : metric === "visitors" && visitors && visitors.cur > 0 && chartedSum === 0 && !(input.visitsSince && input.visitsSince > shown.startKey) ? "Daily visitor counts didn't arrive. Refresh to try again."
     : null;
 
   const curName = cap(shown.phrase);
@@ -149,7 +151,7 @@ export function TrendCard({ input, buckets }: { input: PagesInput; buckets: Buck
       <div className="ovp-card-head ovt-head">
         <div className="ovt-title">
           <h2 className="ovp-h2">Trend</h2>
-          <span className="ovp-mono">{shown.phrase}</span>
+          <span className="ovp-mono">{range.phrase}</span>
         </div>
         <div className="ovp-tabs" role="group" aria-label="Trend figure">
           {TABS.map(t => <button key={t.id} type="button" className="ovp-tab" aria-pressed={metric === t.id} onClick={() => setMetric(t.id)}>{t.label}</button>)}
