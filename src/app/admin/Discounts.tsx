@@ -379,7 +379,7 @@ export function Discounts() {
   useEffect(() => { adminApi.getPublicSettings().then((st: any) => setShopCategories(Array.isArray(st?.design?.categories) ? st.design.categories : [])).catch(() => setShopCategories([])); }, []);
   // Performance is best-effort: a failure here must not block managing codes.
   // Every order (the admin's shared copy, read in pages), so older redemptions count too.
-  useEffect(() => { getOrdersCached().then(setOrders).catch(() => {}); }, []);
+  useEffect(() => { getOrdersCached({ scope: "all" }).then(setOrders).catch(() => {}); }, []);
   const perf = useMemo(() => discountPerformance(orders), [orders]);
 
   async function load() {

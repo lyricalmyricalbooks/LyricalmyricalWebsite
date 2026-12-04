@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OrderDetail } from "./OrderDetail";
-import { Orders, loadOrderBooks, loadOrderSearchCatalog, patchOrdersCache, refreshOrdersCache } from "./Orders";
+import { Orders, loadOrderBooks, loadOrderSearchCatalog, ordersListComplete, patchOrdersCache, refreshOrdersCache } from "./Orders";
+import { WINDOW_DAYS } from "./ordersWindow";
 import { RAILS } from "./riso/nav";
 import { EmptyState, LoadingState, MetricCard, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, Tabs, Toggle } from "./riso/components";
 import { NEEDS_ME_QUEUES, nextToOpen, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
@@ -62,7 +63,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     if (refreshing.current) return refreshing.current;
     lastRefresh.current = Date.now();
     refreshing.current = refreshOrdersCache({ incremental: true })
-      .then((data) => { setOrders(data); setFailed(false); })
+      .then((data) => { setOrders(data); setComplete(ordersListComplete()); setFailed(false); })
       .catch(() => setFailed(true))
       .finally(() => { refreshing.current = null; });
     return refreshing.current;
@@ -143,6 +144,22 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   const printPickList = () => { if (toPack.length) printOrders(toPack, true); };
 
   const testToggle = <Toggle label="Show test orders" checked={showTest} onChange={setShowTest} />;
+  // Everyday reads hold the last six months plus every older order that still needs you (ordersWindow.ts);
+  // finished older orders load on request, and stay for the session.
+  const [complete, setComplete] = useState(ordersListComplete);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const loadOlder = () => {
+    if (loadingOlder) return;
+    setLoadingOlder(true);
+    refreshOrdersCache({ scope: "all" })
+      .then((data) => { setOrders(data); setComplete(true); setFailed(false); })
+      .catch(() => setFailed(true))
+      .finally(() => setLoadingOlder(false));
+  };
+  const olderButton = complete || !orders ? null : (
+    <SecondaryButton size="sm" disabled={loadingOlder} onClick={loadOlder}>{loadingOlder ? "Loading older orders…" : "Load older orders"}</SecondaryButton>
+  );
+  const windowNote = complete ? "" : ` · last ${Math.round(WINDOW_DAYS / 30)} months`;
   const loadProblem = failed && orders ? (
     <p className="rp-hint" role="status" style={{ margin: 0, padding: "10px 14px", borderBottom: "1px solid var(--rp-border)" }}>
       Couldn't refresh orders. Showing the last loaded list.{" "}
@@ -202,6 +219,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           <EmptyState
             title={search ? "No orders match" : shipping ? "All caught up" : "Nothing here"}
             description={search ? "Try a name, email or order number." : shipping ? "Nothing to pack or ship." : "Orders show up here once customers check out."}
+            action={!shipping && ((only === "" && phoneTab !== "open") || !!search) ? olderButton : undefined}
           />
         ) : (
           <ul className="od-sheet" aria-label="Orders">
@@ -234,6 +252,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         {orders && (
           <div className="od-phone-foot">
             {!shipping && shown < total && <SecondaryButton onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, total - shown)} more</SecondaryButton>}
+            {!shipping && ((only === "" && phoneTab !== "open") || !!search) && rows.length > 0 && shown >= total && olderButton}
             {shipping && ([
               ["Awaiting release", outside.preorders, `pre-order${outside.preorders === 1 ? "" : "s"} waiting`],
               ["Unpaid", outside.waitingPayment, "waiting on payment"],
@@ -311,6 +330,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           <EmptyState
             title={gridQuery ? "No orders match" : tab === "open" ? "Nothing open" : "No orders here yet"}
             description={gridQuery ? "Try a different name, email or order number." : tab === "open" ? "Every order has been sent. New paid orders appear here and in the Ship station." : "Orders show up here as soon as customers check out."}
+            action={tab !== "open" || gridQuery ? olderButton : undefined}
           />
         ) : (
           <ul className="od-cards" aria-label="Orders">
@@ -340,8 +360,9 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         ))}
         {orders && grid.length > 0 && (
           <div className="od-grid-foot">
-            <span className="rp-hint">Showing {page.length} of {grid.length} orders · {sort === "oldest" ? "oldest" : "newest"} first</span>
+            <span className="rp-hint">Showing {page.length} of {grid.length} orders · {sort === "oldest" ? "oldest" : "newest"} first{tab === "open" && !gridQuery ? "" : windowNote}</span>
             {shown < grid.length && <SecondaryButton onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, grid.length - shown)} more</SecondaryButton>}
+            {shown >= grid.length && (tab !== "open" || gridQuery) && olderButton}
             {testToggle}
           </div>
         )}

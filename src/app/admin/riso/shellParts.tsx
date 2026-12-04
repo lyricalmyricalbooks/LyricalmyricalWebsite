@@ -59,7 +59,7 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
         setBooksState("ready");
       } catch { setBooksState("error"); }
     }
-    if (onOpenOrder || onOpenCustomer) getOrdersCached().then(setOrders).catch(() => setOrders([]));
+    if (onOpenOrder || onOpenCustomer) getOrdersCached({ scope: "all" }).then(setOrders).catch(() => setOrders([]));
   };
 
   useEffect(() => {

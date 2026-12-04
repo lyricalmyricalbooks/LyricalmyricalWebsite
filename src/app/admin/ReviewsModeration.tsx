@@ -94,7 +94,7 @@ function Queue() {
       setSlugs(Object.fromEntries(resolveProductRoutes(bs).map((b: any) => [b.id, b.slug])));
     }).catch(() => {});
     // Paid orders, to mark reviews by people who bought the book. Best-effort.
-    getOrdersCached().then(setOrders).catch(() => {});
+    getOrdersCached({ scope: "all" }).then(setOrders).catch(() => {});
   }, []);
   const purchases = useMemo(() => purchaseIndex(orders || []), [orders]);
   // The reviewer's email lives in admin-only reviewContacts, not on the review itself.

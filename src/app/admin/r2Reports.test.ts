@@ -152,7 +152,7 @@ describe("#33/#81/#85 source guards", () => {
   it("Inventory reads every order through the shared cache, not the newest 500", () => {
     const src = read("Inventory.tsx");
     expect(src).not.toContain("getOrders(500)");
-    expect(src).toContain("getOrdersCached()");
+    expect(src).toContain("getOrdersCached({ scope: \"all\" })");
   });
   it("the Orders desk polls incrementally, and opening or closing an order never forces a full re-read", () => {
     expect(read("OrdersDesk.tsx")).toContain("refreshOrdersCache({ incremental: true })");
@@ -169,11 +169,11 @@ describe("#33/#81/#85 source guards", () => {
     // The full check (orders, email log, status documents) runs once per sign-in; returning from an order only re-counts.
     expect(dash).toMatch(/\n  \}, \[user\]\);\n/);
     expect(dash).toContain("const data = peekOrders();");
-    expect(read("Orders.tsx")).toContain("noteLoadedOrders(data)");
+    expect(read("Orders.tsx")).toContain("noteLoadedOrders(data, ");
   });
   it("Discounts and Reviews read orders through the shared copy", () => {
     for (const f of ["Discounts.tsx", "ReviewsModeration.tsx"]) {
-      expect(read(f)).toContain("getOrdersCached()");
+      expect(read(f)).toContain("getOrdersCached({ scope: \"all\" })");
       expect(read(f)).not.toContain("adminApi.getAllOrders()");
     }
   });

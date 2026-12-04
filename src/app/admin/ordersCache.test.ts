@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./api", () => ({ adminApi: { getFulfillmentOrders: vi.fn(async () => [{ id: "default" }]) } }));
+vi.mock("./api", () => ({ adminApi: {
+  getFulfillmentOrders: vi.fn(async () => [{ id: "default" }]),
+  getRecentWindowOrders: vi.fn(async () => [{ id: "window" }]),
+} }));
 
-import { getOrdersCached, invalidateOrders, noteLoadedOrders, peekOrders, setOrdersLoader, ORDERS_CACHE_MS } from "./ordersCache";
+import { getOrdersCached, invalidateOrders, noteLoadedOrders, ordersComplete, peekOrders, setOrdersLoader, ORDERS_CACHE_MS } from "./ordersCache";
 
 afterEach(() => setOrdersLoader());
 
@@ -68,7 +71,34 @@ describe("ordersCache", () => {
     expect(peekOrders()).toEqual([{ id: "desk" }]);
   });
 
-  it("uses the paginated fulfillment loader by default", async () => {
-    expect(await getOrdersCached({ force: true })).toEqual([{ id: "default" }]);
+  it("reads the recent window by default and every order only when asked", async () => {
+    expect(await getOrdersCached({ force: true })).toEqual([{ id: "window" }]);
+    expect(ordersComplete()).toBe(false);
+    expect(await getOrdersCached({ scope: "all" })).toEqual([{ id: "default" }]);
+    expect(ordersComplete()).toBe(true);
+  });
+
+  it("a whole-history copy answers recent reads, and refreshes stay whole without reading everything again", async () => {
+    const load = vi.fn(async (scope: string, previous: any[] | null) => (scope === "all" ? [{ id: "old" }, { id: "new" }] : [...(previous || []), { id: "fresh" }]));
+    setOrdersLoader(load as any);
+    await getOrdersCached({ scope: "all" });
+    expect(load).toHaveBeenLastCalledWith("all", null);
+    await getOrdersCached();
+    expect(load).toHaveBeenCalledTimes(1); // the whole copy is fresh: no read
+    const later = Date.now() + ORDERS_CACHE_MS + 1;
+    const again = await getOrdersCached({ scope: "all", now: later });
+    expect(load).toHaveBeenLastCalledWith("recent", [{ id: "old" }, { id: "new" }]); // folded in, not read again in full
+    expect(again.map((o) => o.id)).toEqual(["old", "new", "fresh"]);
+    expect(ordersComplete()).toBe(true);
+    await getOrdersCached({ scope: "all", force: true }); // the Refresh button reads everything
+    expect(load).toHaveBeenLastCalledWith("all", null);
+  });
+
+  it("a recent copy never answers a whole-history request", async () => {
+    const load = vi.fn(async (scope: string) => [{ id: scope }]);
+    setOrdersLoader(load as any);
+    await getOrdersCached();
+    expect(await getOrdersCached({ scope: "all" })).toEqual([{ id: "all" }]);
+    expect(load).toHaveBeenCalledTimes(2);
   });
 });

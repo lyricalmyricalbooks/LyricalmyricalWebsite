@@ -600,3 +600,6 @@ ul.fw-problems {
   font-size: var(--rp-text-xs);
 }
 .fw-return-steps li[aria-current="step"] .fw-return-step-mark { background: var(--rp-text); color: var(--rp-surface); border-color: var(--rp-text); }
+
+/* Orders table › Load older orders (reliability round 3): the pager's rhythm, one line under it. */
+.fw-older { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: var(--rp-hair, 1px) solid var(--rp-divider); }

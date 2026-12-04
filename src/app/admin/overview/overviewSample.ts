@@ -86,6 +86,7 @@ export function installOverviewSample() {
   api.getAllBooks = async () => books;
   api.getFulfillmentOrders = async () => orders;
   api.getRecentFulfillmentOrders = async () => orders.slice(-50);
+  api.getRecentWindowOrders = async () => orders;
   api.getAllOrders = async () => orders;
   api.getDailyAnalyticsBetween = async (from: string, to: string) => daily(from, to);
   api.getFirstAnalyticsDay = async () => addDays(today, -400);

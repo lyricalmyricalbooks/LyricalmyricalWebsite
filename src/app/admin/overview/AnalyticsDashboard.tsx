@@ -124,7 +124,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
     ]).then(([settings, shippingProfiles, emailLog]) => setLaunch({ parts: { settings, shippingProfiles, emailLog }, error: false }))
       .catch(() => setLaunch({ parts: null, error: true }));
     // The whole catalogue and every order, so 1-year and year-on-year figures are never cut off.
-    getOrdersCached({ force: reloadKey > 0 }).then((o: any[]) => { seenShared.current = o; setAllOrders({ orders: o, error: false }); setLoadedAt(new Date()); })
+    getOrdersCached({ force: reloadKey > 0, scope: "all" }).then((o: any[]) => { seenShared.current = o; setAllOrders({ orders: o, error: false }); setLoadedAt(new Date()); })
       .catch(() => setAllOrders({ orders: null, error: true }));
     adminApi.getAllBooks().then((b: any[]) => setStock({ books: b, error: false }))
       .catch(() => setStock({ books: null, error: true }));

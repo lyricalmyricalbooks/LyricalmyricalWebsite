@@ -115,6 +115,20 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "fulfillmentStatus",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "paymentStatus",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "paidAt",
           "order": "DESCENDING"
         }

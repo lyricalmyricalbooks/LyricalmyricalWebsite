@@ -20,6 +20,34 @@ import { toCountryCodes } from "./shippingCountries";
 import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bookFileCleanup";
 import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
+import { ACTION_QUERIES, CHANGED_LATELY_MS, leftTheWindow, mergeIntoHistory, mergeWindowReads, windowStartIso } from "./ordersWindow";
+const rowsOf = (snap: any): any[] => snap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
+
+/** Orders by id (30 to a query, Firestore's limit for `in`): those found, and the ids that no longer exist. */
+async function ordersById(ids: string[]): Promise<{ found: any[]; missing: string[] }> {
+  const unique = [...new Set(ids)];
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += 30) chunks.push(unique.slice(i, i + 30));
+  const found = (await Promise.all(chunks.map(c => getDocs(query(collection(db, "orders"), where(documentId(), "in", c))).then(rowsOf)))).flat();
+  const seen = new Set(found.map((o: any) => o.id));
+  return { found, missing: unique.filter(id => !seen.has(id)) };
+}
+
+/** Each order with its admin-only private record (order-operations), read by id: 30 to a query, 8 queries at a time. */
+async function withOperations(orders: any[]): Promise<any[]> {
+  const ids = orders.map(o => o.id);
+  const byId = new Map<string, any>();
+  for (let i = 0; i < ids.length; i += 30 * 8) {
+    const batch: Promise<void>[] = [];
+    for (let j = i; j < Math.min(ids.length, i + 30 * 8); j += 30) {
+      batch.push(getDocs(query(collection(db, "order-operations"), where(documentId(), "in", ids.slice(j, j + 30))))
+        .then(snap => snap.docs.forEach(d => byId.set(d.id, d.data()))));
+    }
+    await Promise.all(batch);
+  }
+  return orders.map(o => ({ ...o, operations: byId.get(o.id) || {} }));
+}
+
 /** Cache-Control for uploaded shop pictures (mirrors functions/imageCopies.js IMMUTABLE). */
 export const PUBLIC_FILE_CACHE = "public, max-age=31536000, immutable";
 
@@ -966,24 +994,49 @@ export const adminApi = {
   getAuditLog: (limitCount = 100) => auditLog.list(limitCount),
 
   // ORDERS
-  // Every order, newest first, read in pages so nothing is cut off at a fixed count.
+  // Every order, newest first, in one read (it used to be one 200-order page after another, a round trip per page
+  // that grew slower with every order). Screens that need the whole history use this; the Orders desk and the shell's
+  // alert check read the recent window instead (getRecentWindowOrders).
   getAllOrders: async () => {
-    const orders: any[] = [];
-    let cursor: any = null;
-    while (true) {
-      const page = await adminApi.getOrders(200, cursor);
-      orders.push(...page);
-      if (page.length < 200) break;
-      cursor = page[page.length - 1]._lastDoc;
-    }
-    return orders;
+    const snap = await getDocs(query(collection(db, "orders"), orderBy("createdAt", "desc")));
+    return snap.docs.map(d => ({ id: d.id, ...d.data(), _lastDoc: d }));
   },
 
   getFulfillmentOrders: async () => {
-    const orders = await adminApi.getAllOrders();
-    const operations = await getDocs(collection(db, "order-operations"));
+    const [orders, operations] = await Promise.all([adminApi.getAllOrders(), getDocs(collection(db, "order-operations"))]);
     const byId = new Map(operations.docs.map(d => [d.id, d.data()]));
     return orders.map(o => ({ ...o, operations: byId.get(o.id) || {} }));
+  },
+
+  /**
+   * The Orders desk's everyday read (ordersWindow.ts): every order of the last WINDOW_DAYS days plus every older order
+   * that may still need the owner, each with its private record. `previous` (the copy on hand, which may hold the whole
+   * history) is kept, with any order that left the window since read again by id. If any of the small queries fails
+   * (for example while a new index is still building), it reads every order instead: never a shorter list.
+   */
+  getRecentWindowOrders: async ({ previous = null, now = Date.now() }: { previous?: any[] | null; now?: number } = {}) => {
+    const since = windowStartIso(now);
+    let orders: any[];
+    try {
+      const reads = await Promise.all([
+        getDocs(query(collection(db, "orders"), where("createdAt", ">=", since), orderBy("createdAt", "desc"))).then(rowsOf),
+        // Older orders that changed lately (a refund or tracking update on a long-finished order), so a copy that
+        // holds the whole history stays current without reading it all again.
+        getDocs(query(collection(db, "orders"), where("updatedAt", ">=", new Date(now - CHANGED_LATELY_MS).toISOString()))).then(rowsOf),
+        ...ACTION_QUERIES.map(async (q) => {
+          const snap = await getDocs(query(collection(db, q.on), ...q.where.map(c => where(c.field, c.op, c.value))));
+          return q.on === "orders" ? rowsOf(snap) : (await ordersById(snap.docs.map(d => d.id))).found;
+        }),
+      ]);
+      orders = mergeWindowReads(reads);
+    } catch (err) {
+      console.warn("Recent orders read failed; reading every order instead", err);
+      return adminApi.getFulfillmentOrders();
+    }
+    const again = await ordersById(leftTheWindow(previous, orders, since));
+    const withOps = await withOperations([...orders, ...again.found]);
+    const fresh = withOps.slice(0, orders.length), reread = withOps.slice(orders.length);
+    return mergeIntoHistory(previous, fresh, reread, again.missing);
   },
 
   // The newest orders only (with their private records), for the Orders desk's minute-by-minute refresh.
