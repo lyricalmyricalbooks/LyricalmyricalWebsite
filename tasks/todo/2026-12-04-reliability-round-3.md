@@ -58,3 +58,9 @@ needs the owner, older orders load on demand, and exports and all-time figures s
   that could miss the "paid, not sent" query.
 - **Deploy:** the new index must be live before the frontend; until then the window read falls back to the full read.
 - **Unrelated:** `StudioEditor.test.tsx` times out when the whole admin folder runs together; it passes alone (36/36).
+
+## Fresh-context review fixes
+- [x] A window read that crossed a whole-history read no longer shrinks the list back to the window while it is still marked complete (`refreshOrdersCache` folds it in; `ordersRefreshRace.test.ts` fails without the fix).
+- [x] Orders › Export CSV with nothing ticked loads the older orders first, so "Any date" exports every order.
+- [x] Parcels sent in the last 60 days stay in the window, so a long pre-order that just shipped still shows In transit and its overdue flag.
+- Left as is: digital-only and cancelled manual orders ride along in the small queries; they grow slowly with sales.

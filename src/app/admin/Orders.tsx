@@ -9,6 +9,7 @@ import { WORK_QUEUES, queueOf, packingKey, daysInTransit, isOverdueInTransit } f
 import { nextStepFor } from "./orderNextStep";
 import { printOrders } from "./orderPrint";
 import { mergeNewestPage, mergeOrder } from "./ordersDesk";
+import { mergeIntoHistory } from "./ordersWindow";
 import { noteLoadedOrders, patchCachedOrder, type OrdersScope } from "./ordersCache";
 import { WINDOW_DAYS } from "./ordersWindow";
 import { buildCatalogSearchIndex, type CatalogSearchIndex } from "./orderSearch";
@@ -64,15 +65,20 @@ export const FULL_REFRESH_MS = 10 * 60 * 1000;
 let lastFullLoadAt = 0;
 export async function refreshOrdersCache({ incremental = false, scope = "recent" }: { incremental?: boolean; scope?: OrdersScope } = {}) {
   let data: any[];
+  const started = listMemory.orders;
   if (scope === "all") {
     data = await adminApi.getFulfillmentOrders();
     listMemory.complete = true;
     lastFullLoadAt = Date.now();
   } else if (incremental && listMemory.orders && Date.now() - lastFullLoadAt < FULL_REFRESH_MS) {
-    data = mergeNewestPage(listMemory.orders, await adminApi.getRecentFulfillmentOrders());
+    const page = await adminApi.getRecentFulfillmentOrders();
+    data = mergeNewestPage(listMemory.orders, page);
   } else {
     data = await adminApi.getRecentWindowOrders({ previous: listMemory.orders });
     lastFullLoadAt = Date.now();
+    // Another load (the whole history, say) landed while this one was on its way: fold the window into it, so a
+    // whole copy never shrinks back to the window while still marked complete.
+    if (listMemory.orders !== started && listMemory.orders) data = mergeIntoHistory(listMemory.orders, data);
   }
   listMemory.orders = data;
   // The Orders desk refreshes through here every minute: the shell's badge check and the other screens reuse it.
@@ -216,11 +222,18 @@ export function Orders({
     });
   };
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
+    // A whole-list export covers every order: the older ones load first, so "Any date" really means any date.
+    let whole = filteredOrders;
+    if (selected.size === 0 && !listMemory.complete) {
+      const all = await loadOlder();
+      if (!all) return;
+      whole = tabOrders(all, filters, activeTab);
+    }
     const list = (
       selected.size > 0
         ? orders.filter((o) => selected.has(o.id))
-        : filteredOrders
+        : whole
     ).filter((o) => o.isTest !== true);
     if (!list.length) {
       toast.error("Nothing to export");
@@ -334,11 +347,14 @@ export function Orders({
   const loadOlder = async () => {
     setLoadingOlder(true);
     try {
-      setOrders(await refreshOrdersCache({ scope: "all" }));
+      const all = await refreshOrdersCache({ scope: "all" });
+      setOrders(all);
       setComplete(true);
+      return all;
     } catch (err) {
       console.error("Failed to load older orders", err);
       toast.error("Older orders could not be loaded");
+      return null;
     } finally {
       setLoadingOlder(false);
     }

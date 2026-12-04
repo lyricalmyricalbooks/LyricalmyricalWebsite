@@ -20,7 +20,7 @@ import { toCountryCodes } from "./shippingCountries";
 import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bookFileCleanup";
 import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
-import { ACTION_QUERIES, CHANGED_LATELY_MS, leftTheWindow, mergeIntoHistory, mergeWindowReads, windowStartIso } from "./ordersWindow";
+import { ACTION_QUERIES, CHANGED_LATELY_MS, leftTheWindow, mergeIntoHistory, mergeWindowReads, shippedSinceIso, windowStartIso } from "./ordersWindow";
 const rowsOf = (snap: any): any[] => snap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
 
 /** Orders by id (30 to a query, Firestore's limit for `in`): those found, and the ids that no longer exist. */
@@ -1023,6 +1023,8 @@ export const adminApi = {
         // Older orders that changed lately (a refund or tracking update on a long-finished order), so a copy that
         // holds the whole history stays current without reading it all again.
         getDocs(query(collection(db, "orders"), where("updatedAt", ">=", new Date(now - CHANGED_LATELY_MS).toISOString()))).then(rowsOf),
+        // Parcels sent lately, however old the order (a long pre-order that just shipped is still In transit).
+        getDocs(query(collection(db, "orders"), where("shippedAt", ">=", shippedSinceIso(since)))).then(rowsOf),
         ...ACTION_QUERIES.map(async (q) => {
           const snap = await getDocs(query(collection(db, q.on), ...q.where.map(c => where(c.field, c.op, c.value))));
           return q.on === "orders" ? rowsOf(snap) : (await ordersById(snap.docs.map(d => d.id))).found;

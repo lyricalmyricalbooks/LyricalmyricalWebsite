@@ -1,7 +1,7 @@
 // The Orders desk's everyday window (reliability round 3, 4 December 2026). Reading every order the shop has ever
 // taken, every minute or two, gets slower and costlier each month. The desk and the shell's 5-minute alert check
 // read only:
-//   • every order placed in the last WINDOW_DAYS days, and
+//   • every order placed in the last WINDOW_DAYS days, every parcel sent in the last SHIPPED_LATELY_DAYS, and
 //   • every older order that could still need the owner, found by a few small queries (ACTION_QUERIES).
 // Older, finished orders load on demand ("Load older orders"; screens that need the whole history ask for it).
 //
@@ -72,9 +72,15 @@ export function clauseHolds(doc: any, c: WindowClause): boolean {
 }
 
 /** Would the window's reads return this order? `order.operations` is its private record (or none). */
+/** Parcels sent this recently stay in the window whatever the order's age (a long pre-order that just shipped still
+ *  shows In transit and its overdue-parcel flag). Counted back from the window's end so one `since` drives both. */
+export const SHIPPED_LATELY_DAYS = 60;
+export const shippedSinceIso = (since: string) => new Date(Date.parse(since) + (WINDOW_DAYS - SHIPPED_LATELY_DAYS) * DAY).toISOString();
+
 export function inRecentWindow(order: any, since: string): boolean {
   if (!order) return false;
   if (typeof order.createdAt === "string" && order.createdAt >= since) return true;
+  if (typeof order.shippedAt === "string" && order.shippedAt >= shippedSinceIso(since)) return true;
   return ACTION_QUERIES.some((q) => q.where.every((c) => clauseHolds(q.on === "orders" ? order : order.operations || {}, c)));
 }
 

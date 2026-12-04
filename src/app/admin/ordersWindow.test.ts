@@ -111,6 +111,12 @@ describe("orders window", () => {
     expect(inRecentWindow({ createdAt: "2020-01-01T00:00:00.000Z", operations: { labelPurchasePending: true } }, since)).toBe(true);
   });
 
+  it("keeps a long pre-order that shipped lately (In transit, overdue-parcel flag), and lets an old parcel go", () => {
+    const old = { createdAt: new Date(NOW - 220 * DAY).toISOString(), paymentStatus: "paid", fulfillmentStatus: "shipped", status: "completed" };
+    expect(inRecentWindow({ ...old, shippedAt: new Date(NOW - 20 * DAY).toISOString() }, since)).toBe(true);
+    expect(inRecentWindow({ ...old, shippedAt: new Date(NOW - 90 * DAY).toISOString() }, since)).toBe(false);
+  });
+
   it("never leaves out an old order that a queue, the Open tab or an alert asks about (10,000 orders)", () => {
     const old = makeOrders(10_000, 7, (r) => WINDOW_DAYS + 1 + r() * 1500);
     const missed = old.filter((o) => !inRecentWindow(o, since)).map((o) => ({ o, why: asksTheOwner(o) })).filter((x) => x.why.length);
