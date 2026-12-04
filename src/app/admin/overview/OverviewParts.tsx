@@ -1,7 +1,7 @@
-import { Children, isValidElement, useId, useState, type ReactElement, type ReactNode } from "react";
+import { Children, isValidElement, useContext, useId, useState, type ReactElement, type ReactNode } from "react";
 import { trendWords, type TrendKind } from "./trendWords";
 import "./overviewViz.css";
-import { SecondaryButton, SectionCard, StatusBadge, GhostButton, ErrorState, type BadgeTone } from "../riso/components";
+import { CardInWidget, SecondaryButton, SectionCard, StatusBadge, GhostButton, ErrorState, type BadgeTone } from "../riso/components";
 import { change } from "./overviewInsights";
 import { SHOP_TZ } from "../../lib/shopDay";
 import { readinessProgress, readinessSummary, type ReadinessItem } from "../launchReadiness";
@@ -253,6 +253,8 @@ export function ReadinessStrip({ items, onOpen }: { items: ReadinessItem[]; onOp
   const [showAll, setShowAll] = useState(false);
   const { done, total, open: openChecks, completed } = readinessProgress(items);
   const blocking = openChecks.some(i => i.status === "block");
+  // In a widget the card's description line is not shown, so the count sits over the bar instead.
+  const inWidget = useContext(CardInWidget);
   // Blocking checks first; the rest fold behind "+N more to check" so the strip stays short.
   const sorted = [...openChecks].sort((a, b) => Number(b.status === "block") - Number(a.status === "block"));
   const first = sorted.filter(i => i.status === "block");
@@ -268,6 +270,7 @@ export function ReadinessStrip({ items, onOpen }: { items: ReadinessItem[]; onOp
           </GhostButton>
         : undefined}>
       <div style={{ padding: "0 20px 16px" }}>
+        {inWidget && <p className="rp-ov-ready-count"><strong>{done} of {total}</strong> launch checks ready{blocking ? " · something is blocking sales" : ""}</p>}
         <Meter share={total ? (done / total) * 100 : 0} color={blocking ? "var(--rp-danger)" : "var(--rp-primary)"}
           label="Launch checks ready" valueText={`${done} of ${total}`} />
       </div>
