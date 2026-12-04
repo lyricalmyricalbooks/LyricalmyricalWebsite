@@ -1,4 +1,13 @@
-# Security updates only (version update PRs stay off: open-pull-requests-limit 0).
+# Security updates as soon as they're published, plus one small batch of routine updates a month (4 Dec 2026,
+# reliability plan round 5), so nothing quietly falls years behind until an outside change breaks it.
+# - npm (shop and Functions): one grouped PR a month with every minor and patch release. A major release comes
+#   as its own PR (at most three open at a time) and needs a person to read its upgrade notes before merging; there
+#   is no blanket major ignore, because ignore rules also block security fixes that only exist as a major.
+#   Every one of these PRs is checked like any other (frozen pnpm install, tests, typecheck, Studio and shopper
+#   walk-throughs, "Cloud Functions load like the deploy") and is never merged on red. If Dependabot ever writes
+#   pnpm-lock.yaml without the root `pnpm.overrides` again (Oct 2026, #634/#647), the frozen install fails that PR
+#   and main is untouched: regenerate the lock with pnpm on the PR's branch, don't merge it as is.
+# - GitHub Actions: one grouped PR a month for the actions the workflows use (checkout, setup-node, pnpm…).
 # Ignore rules still apply to security updates: vitest 5 broke main's install twice, so its
 # major jumps wait for a deliberate upgrade. Patched 4.x releases are still offered.
 # firebase-admin majors are offered again: CI's "Cloud Functions load like the deploy" step
@@ -8,8 +17,11 @@ updates:
   - package-ecosystem: npm
     directory: "/"
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      shop-minor-and-patch:
+        update-types: ["minor", "patch"]
     ignore:
       - dependency-name: "vitest"
         update-types: ["version-update:semver-major"]
@@ -20,5 +32,16 @@ updates:
   - package-ecosystem: npm
     directory: "/functions"
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      functions-minor-and-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      github-actions:
+        patterns: ["*"]
