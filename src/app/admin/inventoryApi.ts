@@ -3,8 +3,9 @@
 // `inventoryLog` row in the same transaction, so a sale made while the page was open is never
 // undone and every adjustment has a reason.
 import {
-  collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where,
+  collection, doc, documentId, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, startAfter, where,
 } from "firebase/firestore";
+import { readAllPages } from "./readAllPages";
 import { auth, db } from "../../lib/firebase";
 import { planStockChange, type AdjustReason, type StockChange, type StockPlan } from "./inventoryInsights";
 import { isStockLinked } from "./inventoryLink";
@@ -50,8 +51,9 @@ export const inventoryApi = {
 
   /** Back-in-stock sign-ups for one book (admin-only collection). */
   stockAlerts: async (bookId: string): Promise<any[]> => {
-    const snap = await getDocs(query(collection(db, "stockAlerts"), where("bookId", "==", bookId), limit(1000)));
-    return snap.docs.map((d) => d.data());
+    const docs = await readAllPages<any>(async (after, size) => (await getDocs(query(collection(db, "stockAlerts"),
+      where("bookId", "==", bookId), orderBy(documentId()), ...(after ? [startAfter(after)] : []), limit(size)))).docs);
+    return docs.map((d) => d.data());
   },
 
   /** Cost prices live in admin-only `inventoryCosts/{bookId}` — books are public, costs are not. */
