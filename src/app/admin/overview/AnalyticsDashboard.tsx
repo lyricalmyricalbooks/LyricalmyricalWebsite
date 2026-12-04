@@ -523,7 +523,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
     paid: periods ? periods.paid : null, current: periods ? periods.current : null,
     cur: insights ? insights.cur : null, prev: insights ? insights.prev : null, ordersFailed: allOrders.error,
     visitors: trafficReady ? visits : null, trafficFailed: !!trafficFailed && ga.status !== "loading",
-    visitsOn: traffic?.visitsOn,
+    visitsOn: traffic?.visitsOn, trafficSource: traffic?.source, visitsSince: traffic?.firstKey,
     funnel: trafficReady && funnel ? funnel : null,
     sources: trafficReady ? sourceRows({ gaChannels: gaReport && traffic?.source === "google" ? gaReport.channels : null, shopSources }) : null,
     story: story ? { headline: story.headline, dek: story.dek } : null,

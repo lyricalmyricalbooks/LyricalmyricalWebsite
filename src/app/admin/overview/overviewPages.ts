@@ -3,7 +3,7 @@
 import type { Order, PeriodTotals } from "./overviewInsights";
 import { orderDay } from "./overviewInsights";
 import { bucketSeries, buildRangeSeries, metricValue, type Bucket, type ChartMetric } from "./overviewSeries";
-import { resolveRange, type Range } from "./overviewRange";
+import { bucketLabel, resolveRange, type Range } from "./overviewRange";
 import { isSoldOut, stockRowLabel, trackedStockRows, stockRowsFor, isStockListed, type StockRow } from "../stockRules";
 
 export type Tone = "up" | "down" | "flat";
@@ -66,14 +66,16 @@ export function metricLine(buckets: Bucket[], metric: ChartMetric) {
 }
 
 /** A smooth SVG path through the points (Catmull–Rom as cubic Béziers), so the trend reads like the mockup. */
-export function smoothPath(pts: Array<[number, number]>): string {
+export function smoothPath(pts: Array<[number, number]>, yBounds?: [number, number]): string {
   if (pts.length === 0) return "";
   if (pts.length === 1) return `M${pts[0][0]} ${pts[0][1]}`;
   let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    // Control points kept inside `yBounds` (when given) so the curve never dips under the axis or over the top.
+    const cy = (v: number) => (yBounds ? Math.min(yBounds[1], Math.max(yBounds[0], v)) : v);
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, cy(p1[1] + (p2[1] - p0[1]) / 6)];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, cy(p2[1] - (p3[1] - p1[1]) / 6)];
     d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
   }
   return d;
@@ -164,4 +166,32 @@ export function takings(t: PeriodTotals) {
 export function orderChannel(o: Order): string {
   const m = String(o?.paymentMethod || "").toLowerCase();
   return !m || m === "stripe" || m === "paypal" || m === "free" || m === "card" ? "Web" : "Direct";
+}
+
+/** Up to `count` evenly spaced, round axis values from 0 that reach at least `max` (1, 2, 2.5 or 5 × a power of ten). */
+export function niceTicks(max: number, count = 4): number[] {
+  if (!(max > 0)) return [0, 1];
+  const raw = max / count;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * pow).find(s => s >= raw) || 10 * pow;
+  const out: number[] = [];
+  for (let v = 0; v < max + step * 0.999; v += step) out.push(Math.round(v * 1e6) / 1e6);
+  return out;
+}
+
+export type TrendPoint = { label: string; prevLabel: string; cur: number | null; prev: number | null };
+
+/**
+ * The Trend card's points: one per bucket with its value and the period before's. Visitors and conversion are left
+ * empty (a gap, never a zero) on days before the shop's own counter started (`recordedFrom`, a day key).
+ */
+export function trendPoints(buckets: Bucket[], metric: ChartMetric, grain: "day" | "week" | "month", recordedFrom?: string | null): TrendPoint[] {
+  const traffic = metric === "visitors" || metric === "conversion";
+  const lastDay = (start: string, days: number) => { const d = new Date(`${start}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + Math.max(0, days - 1)); return d.toISOString().slice(0, 10); };
+  const unrecorded = (start: string, days: number) => !!(traffic && recordedFrom && lastDay(start, days) < recordedFrom);
+  return buckets.map(b => ({
+    label: b.label, prevLabel: bucketLabel(b.prevDate, grain),
+    cur: unrecorded(b.date, b.days) ? null : metricValue(b, metric),
+    prev: unrecorded(b.prevDate, b.days) ? null : metricValue(b, metric, true),
+  }));
 }

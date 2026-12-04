@@ -55,8 +55,14 @@ export function shopTraffic(daily: any[], range: Range, shift: number): TrafficF
 
 /** Google Analytics' figures for the same range (its days are the property's time zone — set it to Toronto). */
 export function googleTraffic(report: Ga4Report): TrafficFigures {
+  // With two date ranges Google answers every date for BOTH ranges, zero-filled outside each one: the period before's
+  // list holds this period's days at 0. Keep the larger figure per day, so those zeros never overwrite real visitors
+  // (they flattened the Trend line to 0 while the total said 220, 4 December 2026).
   const byDay = new Map<string, number>();
-  [...(report.byDate?.current || []), ...(report.byDate?.previous || [])].forEach(d => byDay.set(String(d.date), num(d.activeUsers)));
+  [...(report.byDate?.current || []), ...(report.byDate?.previous || [])].forEach(d => {
+    const k = String(d.date);
+    byDay.set(k, Math.max(byDay.get(k) || 0, num(d.activeUsers)));
+  });
   const t = report.totals || { current: {}, previous: {} };
   return {
     source: "google",

@@ -11,9 +11,9 @@ import type { Range } from "./overviewRange";
 import type { Funnel } from "./overviewSources";
 import type { LeadStory } from "./overviewStory";
 import type { BandId } from "./overviewBoard";
-import type { ChartMetric } from "./overviewSeries";
+import { TrendCard } from "./OverviewTrend";
 import {
-  axisLabel, axisTicks, chartRange, deltaWords, metricLine, orderChannel, pageSeries, percentChange, runningOut, smoothPath,
+  axisLabel, axisTicks, chartRange, deltaWords, metricLine, orderChannel, pageSeries, percentChange, runningOut,
   stockCounts, stockLines, takings, titleLines, type Delta, type StockLine, type TitleLine,
 } from "./overviewPages";
 
@@ -41,6 +41,8 @@ export type PagesInput = {
   ordersFailed: boolean;
   visitors: { cur: number; prev: number } | null; trafficFailed: boolean;
   visitsOn?: (dayKey: string) => number;
+  /** Where visitors come from, and (shop counter only) the first day it recorded anything: earlier days are gaps. */
+  trafficSource?: "google" | "shop"; visitsSince?: string | null;
   funnel: Funnel | null;
   sources: Array<{ name: string; value: number }> | null;
   story: LeadStory | null;
@@ -104,30 +106,6 @@ function HeroSpark({ values }: { values: Array<number | null> }) {
   return <svg className="ovp-hero-spark" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d={pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ")} vectorEffect="non-scaling-stroke" /></svg>;
 }
 
-function AreaChart({ cur, prev, labels, label }: { cur: Array<number | null>; prev: Array<number | null>; labels: string[]; label: string }) {
-  const W = 600, H = 200, top = 16, bottom = 196;
-  const all = [...cur, ...prev].map(v => Number(v) || 0);
-  const max = Math.max(...all, 0) || 1;
-  const x = (i: number, n: number) => (n <= 1 ? W / 2 : (i / (n - 1)) * W);
-  const y = (v: number | null) => bottom - ((Number(v) || 0) / max) * (bottom - top);
-  const line = (vs: Array<number | null>) => smoothPath(vs.map((v, i) => [x(i, vs.length), y(v)]));
-  const curPath = line(cur);
-  const ticks = axisTicks(labels.length);
-  return (
-    <figure className="ovp-area" aria-label={label}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
-        <g className="ovp-grid"><path d={`M0 20H${W}M0 70H${W}M0 120H${W}M0 170H${W}`} vectorEffect="non-scaling-stroke" /></g>
-        {cur.length > 1 && <path className="ovp-area-fill" d={`${curPath} L${W} ${H} L0 ${H}Z`} />}
-        {prev.length > 1 && <path className="ovp-area-prev" d={line(prev)} vectorEffect="non-scaling-stroke" />}
-        {cur.length > 1 && <path className="ovp-area-line" d={curPath} vectorEffect="non-scaling-stroke" />}
-      </svg>
-      <figcaption className="ovp-axis" data-spread={ticks.length === labels.length || undefined}>
-        {ticks.map(i => <span key={i}>{labels[i]}</span>)}
-      </figcaption>
-    </figure>
-  );
-}
-
 function BarChart({ values, labels, label }: { values: number[]; labels: string[]; label: string }) {
   const W = 700, H = 220, floor = 200, n = Math.max(values.length, 1);
   const max = Math.max(...values, 0) || 1;
@@ -166,10 +144,6 @@ function Bars({ rows, tone, failed, empty }: { rows: Array<{ name: string; value
 }
 
 // ── Daily desk ───────────────────────────────────────────────────────────────────────────────────────────────────
-const TREND_TABS: Array<{ id: ChartMetric; label: string }> = [
-  { id: "revenue", label: "Net revenue" }, { id: "orders", label: "Orders" }, { id: "visitors", label: "Visitors" }, { id: "conversion", label: "Conversion" },
-];
-
 function useSeries(input: PagesInput) {
   return useMemo(() => {
     if (!input.paid) return null;
@@ -181,7 +155,6 @@ function useSeries(input: PagesInput) {
 
 function Desk({ input, go }: { input: PagesInput; go: Go }) {
   const { cur, prev, visitors, money, range } = input;
-  const [metric, setMetric] = useState<ChartMetric>("visitors");
   const series = useSeries(input);
   const lines = useMemo(() => (input.books ? stockLines(input.books, input.lowAt) : null), [input.books, input.lowAt]);
   const counts = lines ? stockCounts(lines) : null;
@@ -192,13 +165,6 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
     { id: "visitors", label: "Visitors", value: visitors ? visitors.cur.toLocaleString() : trafficWait, delta: visitors ? deltaWords(visitors.cur, visitors.prev, "count") : null },
     { id: "conversion", label: "Visitors → Sale", value: conv ? `${conv.cur.toFixed(1)}%` : trafficWait, delta: conv ? deltaWords(conv.cur, conv.prev, "percent") : null },
   ];
-  // The Trend card: one metric at a time, with the period before as a dashed line.
-  const needsTraffic = metric === "visitors" || metric === "conversion";
-  const trend = series ? metricLine(series.buckets, metric) : null;
-  const big = metric === "revenue" ? (cur ? { v: money(cur.net), words: "net revenue", d: prev ? percentChange(cur.net, prev.net) : null } : null)
-    : metric === "orders" ? (cur ? { v: cur.orders.toLocaleString(), words: cur.orders === 1 ? "order" : "orders", d: prev ? percentChange(cur.orders, prev.orders) : null } : null)
-    : metric === "visitors" ? (visitors ? { v: visitors.cur.toLocaleString(), words: "visitors in total", d: percentChange(visitors.cur, visitors.prev) } : null)
-    : conv ? { v: `${conv.cur.toFixed(1)}%`, words: "of visitors bought", d: percentChange(conv.cur, conv.prev) } : null;
   const top = useMemo(() => {
     if (!input.current || !input.books) return null;
     const byId = new Map(input.books.map(b => [String(b.id), b]));
@@ -213,6 +179,7 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
   return (
     <>
       <NeedsBar input={input.needs} low={counts ? counts.low : null} go={go} />
+      <TrendCard input={input} buckets={series ? series.buckets : null} />
       <div className="ovp-kpis">
         <article className="ovp-card ovp-hero">
           <Mono>Net revenue</Mono>
@@ -232,29 +199,12 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
           </article>
         ))}
       </div>
-      <div className="ovp-row ovp-row-21">
-        <article className="ovp-card ovp-trend">
-          <div className="ovp-card-head">
-            <h2 className="ovp-h2">Trend</h2>
-            <div className="ovp-tabs" role="group" aria-label="Trend figure">
-              {TREND_TABS.map(t => <button key={t.id} type="button" className="ovp-tab" aria-pressed={metric === t.id} onClick={() => setMetric(t.id)}>{t.label}</button>)}
-            </div>
-          </div>
-          <div className="ovp-trend-big">
-            {big ? <><span className="ovp-trend-value">{big.v}</span><span className="ovp-trend-words">{big.words}</span>{big.d && <Pill d={big.d} />}</>
-              : <span className="ovp-trend-words">{needsTraffic && input.trafficFailed ? "Visits could not be loaded." : input.ordersFailed ? "Orders could not be loaded." : "Loading…"}</span>}
-          </div>
-          {series && trend && !(needsTraffic && !input.visitors)
-            ? <AreaChart cur={trend.cur} prev={trend.prev} labels={series.labels} label={`${TREND_TABS.find(t => t.id === metric)!.label}, ${range.phrase}, against ${range.before}`} />
-            : <div className="ovp-area ovp-area-empty" />}
-        </article>
+      <div className="ovp-row ovp-row-111">
         <article className="ovp-card ovp-lead">
           <Mono className="ovp-lead-kicker">■ Lead story · {range.phrase}</Mono>
           <p className="ovp-lead-head">{input.ordersFailed ? "Sales figures unavailable" : input.story ? input.story.headline : "Counting this period's sales…"}</p>
           <button type="button" className="ovp-lead-go" onClick={() => go.page("sales")}>{input.story?.dek ? "See sales & money →" : "Open sales →"}</button>
         </article>
-      </div>
-      <div className="ovp-row ovp-row-11">
         <article className="ovp-card">
           <h2 className="ovp-h2 ovp-mb">Traffic sources</h2>
           <Bars rows={input.sources} tone="ink" failed={input.trafficFailed} empty="No visits recorded in this period." />

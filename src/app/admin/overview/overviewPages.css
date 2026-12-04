@@ -344,3 +344,74 @@
 .rp-page:is([data-page="overview"], [data-page="analytics"]) .ovp-head .rp-wb-compare { width: 178px; text-overflow: ellipsis; }
 /* Pills in a grid row sit on the row's middle. */
 .ovp-tr .ovp-pill, .ovp-stock-list .ovp-pill { align-self: center; }
+
+/* ── Trend card (top of the Daily desk, 4 December 2026) ──
+ * Head: title + period, figure pills. Top: the period's figure and change, then per day / best / before.
+ * Chart: axis values on the left, a crosshair with each day's figures, the dates under it. Foot: the legend
+ * (the dashed line is a toggle). */
+.ovt-head { margin-bottom: 20px; }
+.ovt-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.ovt-title .ovp-mono { font-size: 11px; letter-spacing: 0.12em; }
+.ovt-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; margin-bottom: 20px; }
+.ovt .ovp-trend-big { margin-bottom: 0; }
+.ovt .ovp-trend-value { font-size: 44px; line-height: 1; letter-spacing: -0.03em; }
+.ovt-stats { display: flex; gap: 28px; margin: 0; }
+.ovt-stats div { display: flex; flex-direction: column; gap: 4px; }
+.ovt-stats dt { color: var(--ov-muted); font: 400 11px/1.3 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.ovt-stats dd { margin: 0; font: 700 16px/1.2 var(--rp-font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ovt-stats dd span { color: var(--ov-muted); font-weight: 400; }
+
+.ovt-chart { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; }
+.ovt-yaxis { position: relative; height: 240px; }
+.ovt-yaxis span { position: absolute; right: 0; transform: translateY(-50%); color: var(--ov-muted); font: 400 11px/1 var(--rp-font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ovt-plot { position: relative; height: 240px; outline: none; cursor: crosshair; touch-action: pan-y; }
+.ovt-plot:focus-visible { box-shadow: 0 0 0 2px var(--ov-card), 0 0 0 4px var(--ov-red); border-radius: 6px; }
+.ovt-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ovt-xaxis { grid-column: 2; margin-top: 10px; }
+.ovt-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ov-line); transform: translateX(-0.5px); pointer-events: none; }
+.ovt-dot { position: absolute; width: 10px; height: 10px; border: 2px solid var(--ov-card); border-radius: 50%; background: var(--ov-red); transform: translate(-50%, -50%); pointer-events: none; box-sizing: border-box; }
+.ovt-dot[data-prev] { background: var(--ov-grey-line); }
+.ovt-tip {
+  position: absolute; top: 8px; z-index: 2; display: grid; gap: 6px; min-width: 168px; padding: 12px 14px; border-radius: 14px;
+  background: var(--ov-ink); color: var(--ov-on-ink); font-size: 13px; pointer-events: none; transform: translateX(14px);
+}
+.ovt-tip[data-side="left"] { transform: translateX(calc(-100% - 14px)); }
+.rp-calm[data-rp-appearance="dark"] .ovt-tip { box-shadow: inset 0 0 0 1px var(--ov-line); }
+.ovt-tip-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.ovt-tip-row span { color: var(--ov-ink-muted); }
+.ovt-tip-row b { font-variant-numeric: tabular-nums; }
+.ovt-tip .ovp-pill { justify-self: start; font-size: 12px; padding: 2px 8px; }
+.ovt-tip .ovp-pill[data-tone="up"] { background: rgba(127, 214, 160, 0.16); color: var(--ov-up-on-ink); }
+.ovt-tip .ovp-pill[data-tone="down"] { background: rgba(255, 159, 140, 0.16); color: #ff9f8c; }
+.ovt-tip .ovp-pill[data-tone="flat"] { background: rgba(255, 255, 255, 0.1); color: var(--ov-on-ink); }
+
+.ovt i[data-line] { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--ov-red); border-radius: 2px; }
+.ovt i[data-line="dashed"] { height: 2px; border: 0; background: repeating-linear-gradient(90deg, var(--ov-grey-line) 0 5px, transparent 5px 9px); }
+.ovt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--ov-hair); padding-left: 56px; }
+.ovt-legend-item { display: inline-flex; align-items: center; gap: 8px; color: var(--c-text, #111); font: 600 13px/1.3 var(--rp-font-body); }
+.ovt-legend-toggle { padding: 4px 10px 4px 8px; margin: -4px 0; border: 0; border-radius: 99px; background: none; cursor: pointer; }
+.ovt-legend-toggle:hover { background: var(--ov-track); }
+.ovt-legend-toggle[aria-pressed="false"] { color: var(--ov-muted); text-decoration: line-through; text-decoration-color: var(--ov-grey-line); }
+.ovt-legend-toggle[aria-pressed="false"] i { opacity: 0.4; }
+.ovt-source { margin-left: auto; color: var(--ov-muted); font: 400 11px/1.3 var(--rp-font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.ovt-blank { display: grid; place-items: center; height: 264px; border-radius: 16px; background: var(--ov-track); color: var(--ov-muted); font-size: 14px; }
+
+/* Lead story, sources and top titles share one row under the figures. */
+.ovp-row-111 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (max-width: 720px) { .ovp-row-111 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ovp-row-111 > .ovp-lead { grid-column: 1 / -1; } }
+@media (max-width: 767px) {
+  .ovp-row-111 { grid-template-columns: minmax(0, 1fr); }
+  .ovt .ovp-trend-value { font-size: 36px; }
+  .ovt-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+  .ovt-stats dd { font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+  .ovt-stats dd > span { display: block; margin-top: 2px; font-size: 12px; }
+  .ovt-sep { display: none; }
+  .ovt-chart { grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; }
+  .ovt-yaxis, .ovt-plot { height: 190px; }
+  .ovt-blank { height: 214px; }
+  .ovt-foot { padding-left: 0; }
+  .ovt-tip { min-width: 148px; padding: 10px 12px; font-size: 12px; }
+}
+/* In the three-up row the sources card is narrow: name and count on one line, the bar full width under them. */
+.ovp-row-111 .ovp-hbars li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 6px 0; }
+.ovp-row-111 .ovp-hbars .ovp-track { grid-column: 1 / -1; grid-row: 2; }

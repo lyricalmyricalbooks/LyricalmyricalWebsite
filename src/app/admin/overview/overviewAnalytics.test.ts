@@ -240,6 +240,20 @@ describe("traffic sources", () => {
     expect(funnelSteps(t.funnel).map(s => s.ofPrevious)).toEqual([null, 20, 50, expect.closeTo(33.33, 1)]);
   });
 
+  it("Google's zero-filled days for the other range never wipe out real visitors (flat Trend line, 4 December 2026)", () => {
+    // Google answers every date for both ranges: the period before's list repeats this period's days at 0.
+    const t = googleTraffic({
+      totals: { current: { activeUsers: 58 }, previous: { activeUsers: 70 } },
+      byDate: {
+        current: [{ date: "2026-11-27", activeUsers: 0 }, { date: "2026-11-28", activeUsers: 12 }],
+        previous: [{ date: "2026-11-27", activeUsers: 5 }, { date: "2026-11-28", activeUsers: 0 }],
+      },
+      events: { current: {}, previous: {} }, channels: [], sources: [], landing: [], countries: [], devices: [], pages: [], visitorType: [], activeNow: 0,
+    } as any);
+    expect(t.visitsOn("2026-11-28")).toBe(12);
+    expect(t.visitsOn("2026-11-27")).toBe(5);
+  });
+
   describe("pickTraffic: a silent Google is never drawn as a real 0", () => {
     const ga = (cur: number, days: any[] = cur ? [{ date: "2026-10-12", activeUsers: cur }] : []) => ({
       totals: { current: { activeUsers: cur }, previous: { activeUsers: 12 } },
