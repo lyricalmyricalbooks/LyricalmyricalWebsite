@@ -96,7 +96,7 @@ jobs:
     # that refuses real shopper writes (it once refused every guest order by passing the 1,000-expression limit) fails
     # before merge. Its packages go in a throwaway folder: they never touch the shop's lockfile.
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -122,6 +122,13 @@ jobs:
         env:
           RULES_FILE: ${{ github.workspace }}/firestore.rules
         run: npx firebase emulators:exec --only firestore --project demo-rules "node firestore-rules-emulator.mjs"
+
+      # Reliability round 4: the nightly document copy must restore. Backs up a sample shop with the real backup code,
+      # empties the emulator, restores with scripts/restore-json-backup.mjs and compares every document.
+      - name: A backup restores (restore rehearsal)
+        run: |
+          (cd functions && npm ci --no-audit --no-fund)
+          "$RUNNER_TEMP/rules-test/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-rehearsal "node scripts/backup-rehearsal.mjs"
 
   dependency-audit:
     # Fails a pull request when an installed package has a known high or critical advisory (root: pnpm, Cloud Functions: npm).

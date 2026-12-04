@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
+    "backup:rehearse": "npx --yes firebase-tools@15.32.1 emulators:exec --only firestore --project demo-rehearsal \"node scripts/backup-rehearsal.mjs\"",
     "build": "vite build && node scripts/generate-sitemap.mjs && node scripts/build-storefront-data.mjs && node scripts/prerender-storefront.mjs",
     "build:shared": "node scripts/build-shared.mjs",
     "build:sitemap": "node scripts/generate-sitemap.mjs",

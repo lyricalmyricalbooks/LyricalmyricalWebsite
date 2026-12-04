@@ -5,10 +5,17 @@
 
 type ExportPart = { ok?: boolean; error?: string; permission?: boolean; operation?: string };
 type CopyPart = { ok?: boolean; error?: string; documents?: number; folder?: string; failed?: string[] };
+/** The outside copy (functions/backupOutside.js): the day's document copy and the shop's files, in another project. */
+export type OutsidePart = {
+  configured?: boolean; ok?: boolean; bucket?: string; folder?: string; files?: number; error?: string; permission?: boolean;
+  lastSuccessDay?: string; at?: string;
+  photos?: { total?: number; copied?: number; waiting?: number; error?: string; complete?: boolean };
+};
 export type BackupRecord = {
   ok?: boolean; lastAttemptAt?: string; lastSuccessAt?: string; lastSuccessDay?: string; lastDay?: string; error?: string;
   trigger?: string; serviceAccount?: string; bucket?: string; runningSince?: string;
   export?: ExportPart; copy?: CopyPart; previousExport?: { done?: boolean; error?: string }; pruneError?: string;
+  outside?: OutsidePart;
 } | null;
 export type BackupView = {
   tone: "success" | "warning" | "danger" | "neutral"; label: string; detail: string;
@@ -37,7 +44,7 @@ export function describeBackup(record: BackupRecord, now = Date.now()): BackupVi
   const needsRole = exportRefused(record.export) || (!record.export && /PERMISSION_DENIED/i.test(String(record.error || "")));
   base.exportNeedsRole = needsRole;
   if (record.previousExport?.done && record.previousExport.error) base.notes.push(`The previous full export was accepted but failed later: ${record.previousExport.error}`);
-  if (record.pruneError) base.notes.push(`Old backups (over 30 days) could not be deleted: ${record.pruneError}`);
+  if (record.pruneError) base.notes.push(`Old backups could not be deleted: ${record.pruneError}`);
   const last = when(record.lastSuccessAt);
 
   if (record.ok === false) {
@@ -64,6 +71,31 @@ export function describeBackup(record: BackupRecord, now = Date.now()): BackupVi
   }
   // Records written before the document copy existed.
   return { ...base, tone: "success", label: "Backed up", detail: `Last backup started ${last} (Firestore export to the storage bucket, folder backups/${record.lastSuccessDay || ""}).` };
+}
+
+/** The bucket the outside copy goes to (functions/backupOutside.js OUTSIDE_BACKUP) and where to grant access to it. */
+export const OUTSIDE_BUCKET = "lyricalmyrical-37c46.firebasestorage.app";
+export const OUTSIDE_ACCESS_URL = `https://console.cloud.google.com/storage/browser/${OUTSIDE_BUCKET};tab=permissions?project=lyricalmyrical-37c46`;
+
+export type OutsideView = { tone: BackupView["tone"]; label: string; detail: string; needsAccess: boolean };
+
+/** How the outside copy reads (Settings › Backups & export, and the admin alert when it fails). */
+export function describeOutside(record: BackupRecord, now = Date.now()): OutsideView {
+  const o = record?.outside;
+  if (!o || o.configured === undefined) return { tone: "neutral", label: "Outside copy: first one tonight", detail: "Each night the backup and the book photos also go to the inventory app's Google project.", needsAccess: false };
+  if (!o.configured) return { tone: "neutral", label: "Outside copy: not set up", detail: "Backups stay in the shop's own Google project only.", needsAccess: false };
+  const lastGood = o.lastSuccessDay ? `Last good copy: ${o.lastSuccessDay}.` : "No outside copy yet.";
+  if (o.ok === false) {
+    if (o.permission) return { tone: "danger", label: "Outside copy refused", detail: `The inventory app's project doesn't let the shop write there yet. ${lastGood}`, needsAccess: true };
+    return { tone: "warning", label: "Outside copy failed", detail: `${o.error || "Unknown error"}. ${lastGood}`, needsAccess: false };
+  }
+  const age = o.lastSuccessDay ? now - Date.parse(`${o.lastSuccessDay}T12:00:00Z`) : Infinity;
+  if (age > 3 * DAY) return { tone: "warning", label: "Outside copy is overdue", detail: lastGood, needsAccess: false };
+  const p = o.photos || {};
+  const files = p.error ? `Photos not mirrored: ${p.error}`
+    : p.waiting ? `${(p.total ?? 0).toLocaleString()} photos and files, ${p.waiting.toLocaleString()} still to copy`
+    : p.total !== undefined ? `${p.total.toLocaleString()} photos and files mirrored` : "";
+  return { tone: p.error ? "warning" : "success", label: "Outside copy", detail: [`Sent ${o.lastSuccessDay || ""} to the inventory app's project`, files].filter(Boolean).join(" · "), needsAccess: false };
 }
 
 /** One day in Settings › Backups & export › Daily backups (functions/backupAdmin.js listBackups). */

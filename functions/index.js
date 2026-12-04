@@ -4620,8 +4620,11 @@ exports.unpaidPaymentSweep = onSchedule(
  * The run succeeds when either works. The previous export's long-running operation is checked at the start
  * of each run, so an export that was accepted but failed later is reported too. Settings › General ›
  * Backups & export reads the result (systemStatus/backup) and has Back up now (action "backupNow").
+ * Kept 14 days plus the first backup of each month for a year. Each night the document copy and the shop's files are
+ * also copied to another Google project (backupOutside.js, recorded as `outside`).
  */
 const BACKUP_KEEP_DAYS = 14;
+const BACKUP_KEEP_MONTHS = 12;
 const BACKUP_LOCK_MS = 10 * 60 * 1000;
 const BACKUP_MANUAL_GAP_MS = 5 * 60 * 1000;
 
@@ -4703,17 +4706,32 @@ async function runFirestoreBackup({ trigger, budgetMs }) {
     }
     extra.copy = copyResult;
 
+    // The outside copy (backupOutside.js): the day's document copy and the shop's files, to another Google project.
+    // Nightly only (Back up now has 45 s); a failure never fails the backup, it is recorded and shown as a warning.
+    if (trigger === "nightly" && copyResult.ok) {
+      const { runOutsideCopy } = require("./backupOutside");
+      const outside = await runOutsideCopy({ storage: admin.storage(), source: admin.storage().bucket(bucketName), day, deadline });
+      if (outside.ok) outside.lastSuccessDay = day;
+      else if (previous?.outside?.lastSuccessDay) outside.lastSuccessDay = previous.outside.lastSuccessDay;
+      outside.at = new Date().toISOString();
+      if (outside.configured && !outside.ok) console.error("Outside backup copy failed:", outside.error);
+      extra.outside = outside;
+    } else if (previous?.outside) {
+      extra.outside = previous.outside;
+    }
+
     const outcome = backupOutcome({ exportResult, copyResult });
     await statusRef.set(backupStatusRecord({ ok: outcome.ok, day, at, operation: exportResult.operation, error: outcome.error, previous, extra }))
       .catch(err => console.error("Could not record backup status:", err.message));
 
-    // Keep 30 days: older day folders are deleted so storage cost cannot grow without limit. Only after a good
-    // run, and a prune failure never fails the backup; it is recorded for Settings › General › Backups & export.
+    // Keep 14 days plus the first backup of each month for a year (BACKUP_KEEP_MONTHS): older day folders are deleted
+    // so storage cost cannot grow without limit. Only after a good run, and a prune failure never fails the backup;
+    // it is recorded for Settings › General › Backups & export.
     if (outcome.ok) {
       try {
         const bucket = admin.storage().bucket(bucketName);
         const [, , api] = await bucket.getFiles({ prefix: "backups/", delimiter: "/", autoPaginate: false });
-        const stale = backupFoldersToPrune(api?.prefixes || [], new Date(), BACKUP_KEEP_DAYS);
+        const stale = backupFoldersToPrune(api?.prefixes || [], new Date(), BACKUP_KEEP_DAYS, { keepMonths: BACKUP_KEEP_MONTHS });
         for (const prefix of stale) await bucket.deleteFiles({ prefix, force: true });
         await statusRef.set({ prunedAt: new Date().toISOString(), prunedFolders: stale.length, pruneError: "" }, { merge: true });
       } catch (pruneErr) {
