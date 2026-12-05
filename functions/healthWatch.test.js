@@ -219,7 +219,7 @@ describe("wiring", () => {
     }
   });
   it("runs hourly and answers Check now", () => {
-    expect(index).toMatch(/exports\.healthWatch = onSchedule\(\n  \{ schedule: "every 60 minutes"/);
+    expect(index).toMatch(/exports\.healthWatch = onScheduleReal\(\n  \{ schedule: "every 60 minutes"/);
     expect(index).toContain("healthCheck: handleHealthCheck,");
   });
 });

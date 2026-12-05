@@ -10,7 +10,12 @@
  */
 
 const { onDocumentUpdated, onDocumentCreated, onDocumentWritten } = require("firebase-functions/v2/firestore");
-const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onSchedule: onScheduleReal } = require("firebase-functions/v2/scheduler");
+// One five-minute tick runs the light sweeps (functions/tick.js, 5 December 2026): each `onSchedule` below registers a
+// sweep with it instead of making its own Cloud Scheduler job, which Google bills after the free three.
+const { TICK_EVERY_MINUTES, TICK_TIMEOUT_SECONDS, createTickRegistry, runTick } = require("./tick");
+const tickRegistry = createTickRegistry();
+const onSchedule = tickRegistry.register;
 const { onRequest } = require("firebase-functions/v2/https");
 const { setGlobalOptions } = require("firebase-functions/v2/options");
 const { defineSecret } = require("firebase-functions/params");
@@ -926,7 +931,7 @@ function validateDiscountCustomer(discount, email) {
 const { FALLBACK_RATES, createRateReader, refreshStoredRates } = require("./exchangeRates");
 const getExchangeRates = createRateReader({ db });
 
-exports.refreshExchangeRates = onSchedule({ schedule: "every 12 hours", timeoutSeconds: 60 }, beat("refreshExchangeRates", async () => {
+exports.refreshExchangeRates = onSchedule({ schedule: "every 12 hours", name: "refreshExchangeRates", timeoutSeconds: 60 }, beat("refreshExchangeRates", async () => {
   const saved = await refreshStoredRates({ db });
   if (saved) console.log(`Exchange rates saved: 1 CAD = ${saved.usd} USD, ${saved.eur} EUR (feed updated ${saved.providerUpdatedAt || "unknown"}).`);
   else console.warn("Exchange-rate refresh failed: the shop keeps its last saved rates.");
@@ -3718,7 +3723,7 @@ const RESTOCK_BATCH = 5;
 const RESTOCK_BUDGET_MS = 240 * 1000;
 
 const jobs = scheduledJobs({
-  onSchedule, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
+  onSchedule, onScheduleReal, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
   buildOrderDigest, catalogUnitPrice, claimEmailSend, compileEmailTemplate, dailyDigestEnabled,
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
@@ -4292,7 +4297,7 @@ exports.stockroomClaude = onRequest({ timeoutSeconds: 60, memory: "512MiB" }, as
   }
 });
 
-exports.inventoryLinkSweep = onSchedule({ schedule: "every 15 minutes", timeoutSeconds: 300 }, beat("inventoryLinkSweep", async () => {
+exports.inventoryLinkSweep = onSchedule({ schedule: "every 15 minutes", name: "inventoryLinkSweep", timeoutSeconds: 300 }, beat("inventoryLinkSweep", async () => {
   const out = await require("./inventoryLinkJobs").runSweep(inventoryLinkDeps(), { stock: "auto" });
   if (out.error) console.error("inventoryLinkSweep:", out.error);
 }));
@@ -4508,7 +4513,7 @@ async function checkLabelRefunds(now = Date.now()) {
 }
 
 exports.unpaidPaymentSweep = onSchedule(
-  { schedule: "every 15 minutes", timeoutSeconds: 300, secrets: [STRIPE_SECRET_KEY, RESEND_API_KEY, SHIPPO_API_TOKEN] },
+  { schedule: "every 15 minutes", name: "unpaidPaymentSweep", timeoutSeconds: 300, secrets: [STRIPE_SECRET_KEY, RESEND_API_KEY, SHIPPO_API_TOKEN] },
   beat("unpaidPaymentSweep", async () => {
     const runStartedAt = Date.now();
     // Studio 3.5: scheduled theme publishes and campaigns ride on this sweep (own try/catch: never blocks payments).
@@ -4781,7 +4786,7 @@ async function runFirestoreBackup({ trigger, budgetMs }) {
   }
 }
 
-exports.nightlyFirestoreBackup = onSchedule(
+exports.nightlyFirestoreBackup = onScheduleReal(
   { schedule: "every day 03:17", timeZone: "America/Toronto", timeoutSeconds: 540, memory: "512MiB" },
   beat("nightlyFirestoreBackup", async () => {
     const result = await runFirestoreBackup({ trigger: "nightly", budgetMs: 480 * 1000 });
@@ -4856,7 +4861,7 @@ function healthWatchDeps() {
   };
 }
 
-exports.healthWatch = onSchedule(
+exports.healthWatch = onScheduleReal(
   { schedule: "every 60 minutes", timeoutSeconds: 120, secrets: [STRIPE_SECRET_KEY, RESEND_API_KEY, SHIPPO_API_TOKEN, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET] },
   async () => {
     const record = await require("./healthWatch").runHealthWatch(healthWatchDeps());
@@ -4911,3 +4916,16 @@ async function handleBackupNow(req, res) {
     res.status(500).json({ error: "The backup didn't finish. Try again in a minute." });
   }
 }
+
+// ──────────────────────────────────────────────────────────────
+// The one five-minute tick (functions/tick.js): runs every sweep registered above through `onSchedule` when it is due,
+// at the time it always had, and remembers each run in systemStatus/tick. It declares every sweep's secrets. Kept last
+// so every sweep has registered before it reads the list. The health watch still notices a sweep that stops.
+// ──────────────────────────────────────────────────────────────
+exports.tick = onScheduleReal(
+  { schedule: `every ${TICK_EVERY_MINUTES} minutes`, timeoutSeconds: TICK_TIMEOUT_SECONDS, secrets: tickRegistry.secrets() },
+  async () => {
+    const { ran } = await runTick({ jobs: tickRegistry.jobs, db });
+    if (ran.length) console.log("tick ran:", ran.join(", "));
+  }
+);

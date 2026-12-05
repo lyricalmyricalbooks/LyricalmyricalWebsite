@@ -48,6 +48,7 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 
 ### Scheduled jobs
 - Wrap every scheduled job's handler in `beat("<exportName>", async () => …)` and give it a `JOB_LIMITS` entry in `healthWatch.js` (`healthWatch.test.js` checks), so a job that stops is noticed and emailed.
+- A new scheduled job uses `onSchedule({ name: "<exportName>", schedule, … })`: in index.js that registers it with the five-minute `tick` (`functions/tick.js`, one Cloud Scheduler job instead of one per job; Google bills each). Use `onScheduleReal` only for jobs that need more memory or a long run (backup, image sweep) or must notice a stopped tick (`healthWatch`). `tick.test.js` lists the registered names.
 
 ### Deploy
 - Rules, indexes and Functions deploy with or before the frontend that needs them. Exception: private book fields need the dual-read frontend, then the migration, then rules.

@@ -4,7 +4,7 @@
 // helpers, so the vm-based handler tests' fakes still apply, and keeps each `exports.<name> =` line.
 
 function scheduledJobs({
-  onSchedule, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
+  onSchedule, onScheduleReal = onSchedule, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
   buildOrderDigest, catalogUnitPrice, claimEmailSend, compileEmailTemplate, dailyDigestEnabled,
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
@@ -20,7 +20,7 @@ function scheduledJobs({
   // 3 days, parcels in transit 14+ days and label purchases that need checking in
   // Shippo. Nothing is sent on days with nothing to report.
   const dailyOrderDigest = onSchedule(
-    { schedule: "every day 08:00", timeZone: "America/Toronto", secrets: [RESEND_API_KEY] },
+    { schedule: "every day 08:00", name: "dailyOrderDigest", timeZone: "America/Toronto", secrets: [RESEND_API_KEY] },
     beat("dailyOrderDigest", async () => {
       // Settings › Notifications › Shop alerts › Daily "orders needing you" email.
       const notificationDoc = await db.collection("settings").doc("notifications").get().catch(() => null);
@@ -65,7 +65,7 @@ function scheduledJobs({
   // The Monday summary email: last week's sales and visits against the week before (functions/weeklySummary.js).
   // Reads every paid order once a week (only the fields it needs) so "new customers" means first-ever orders.
   const weeklySummary = onSchedule(
-    { schedule: "every monday 08:00", timeZone: "America/Toronto", timeoutSeconds: 120, secrets: [RESEND_API_KEY] },
+    { schedule: "every monday 08:00", name: "weeklySummary", timeZone: "America/Toronto", timeoutSeconds: 120, secrets: [RESEND_API_KEY] },
     beat("weeklySummary", async () => {
       const notificationDoc = await db.collection("settings").doc("notifications").get().catch(() => null);
       // The first Monday of January also carries the yearly check-up (functions/weeklyProblems.js); with the
@@ -85,7 +85,7 @@ function scheduledJobs({
   const ABANDONED_CART_BATCH = 500;
 
   const abandonedCartSweep = onSchedule(
-    { schedule: "every 60 minutes", timeoutSeconds: 300, secrets: [RESEND_API_KEY] },
+    { schedule: "every 60 minutes", name: "abandonedCartSweep", timeoutSeconds: 300, secrets: [RESEND_API_KEY] },
     beat("abandonedCartSweep", async () => {
       const sweepDeadline = Date.now() + 240 * 1000;
       // Carts nobody can still be reminded about are deleted, so this collection (and every later sweep)
@@ -251,7 +251,7 @@ function scheduledJobs({
   // (srcset), and pictures/videos get a year-long Cache-Control header (functions/imageCopies.js). Additive:
   // no file is deleted or overwritten. Once everything is done a run reads the status doc and recent books only.
   // Daily: new uploads make their own copies in the browser, so this only catches older or missed photos.
-  const storageImageSweep = onSchedule(
+  const storageImageSweep = onScheduleReal(
     { schedule: "every day 04:17", timeZone: "America/Toronto", timeoutSeconds: 300, memory: "1GiB" },
     beat("storageImageSweep", async () => {
       const { runImageCopies, runCacheControl } = require("./imageCopies");
@@ -273,7 +273,7 @@ function scheduledJobs({
   );
 
   const backInStockSweep = onSchedule(
-    { schedule: "every 60 minutes", timeoutSeconds: 300, secrets: [RESEND_API_KEY] },
+    { schedule: "every 60 minutes", name: "backInStockSweep", timeoutSeconds: 300, secrets: [RESEND_API_KEY] },
     beat("backInStockSweep", async () => {
       const deadline = Date.now() + RESTOCK_BUDGET_MS;
       const snap = await db.collection("stockAlerts").where("restockPending", "==", true).limit(300).get();
