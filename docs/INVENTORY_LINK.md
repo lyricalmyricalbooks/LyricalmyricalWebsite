@@ -395,3 +395,17 @@ Request `op`:
 `meter` = `{ configured, choice, capDollars, spentMicros, requests, rest }`; `rest` is `""`, `"credits"`, `"limit"` or
 `"cap"`. A paused or capped Claude answers 402 with `{ error, rest, meter }` and nothing is sent to Anthropic; no key
 saved answers 412 with `needsKey: true`. `error` is always plain words the stockroom can show as it is.
+
+## Cloud costs (5 December 2026)
+
+The stockroom app's **Settings › Cloud costs** shows what Google charges for each of the owner's projects. Google's
+billing export (BigQuery dataset `billing_export` in `lyricalmyrical-web-v2`, standard usage cost) holds every charge;
+the website's `cloudCostsSync` job (functions/cloudCosts.js, in the tick, every day 06:10 Toronto) reads the last six
+months and writes one document, `websiteLink/cloudCosts`, into the inventory project through `writeCloudCosts`.
+
+- Shape: `{ version: 1, status: "ok" | "waiting" | "error", checkedAt, updatedAt, error, currency, exportedAt,
+  months: [{ month: "YYYY-MM", current, billed, credits, forecast, projects: [{ id, name, note, billed, credits,
+  items: [{ label, amount }] }] }] }`, months newest first, amounts in whole cents. `waiting` and `error` are merged,
+  so the last good months stay.
+- Rules: the inventory's existing `websiteLink/{docId}` rule already lets only the publisher read it, and the app writes
+  only `websiteLink/app`, so no rule change was needed.

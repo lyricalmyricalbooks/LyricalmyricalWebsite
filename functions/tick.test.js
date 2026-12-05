@@ -148,7 +148,7 @@ describe("wiring", () => {
   const jobsSrc = readFileSync(new URL("./scheduledJobs.js", import.meta.url), "utf8");
   it("runs the light sweeps from one tick and keeps the heavy or watching jobs as their own schedules", () => {
     const names = [...(index + jobsSrc).matchAll(/onSchedule\(\s*\{[^}]*?name: "(\w+)"/g)].map(m => m[1]);
-    expect(names.sort()).toEqual(["abandonedCartSweep", "backInStockSweep", "dailyOrderDigest", "inventoryLinkSweep",
+    expect(names.sort()).toEqual(["abandonedCartSweep", "backInStockSweep", "cloudCostsSync", "dailyOrderDigest", "inventoryLinkSweep",
       "refreshExchangeRates", "unpaidPaymentSweep", "weeklySummary"]);
     // The tick, the health watch (it must notice a tick that stopped), the nightly backup (512 MiB, 9 minutes) and the
     // photo sweep (1 GiB): running those two from the tick would make every five-minute wake-up as big as they are.

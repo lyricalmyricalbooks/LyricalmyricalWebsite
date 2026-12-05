@@ -4922,6 +4922,15 @@ async function handleBackupNow(req, res) {
 // at the time it always had, and remembers each run in systemStatus/tick. It declares every sweep's secrets. Kept last
 // so every sweep has registered before it reads the list. The health watch still notices a sweep that stops.
 // ──────────────────────────────────────────────────────────────
+// Settings › Cloud costs in the stockroom app (functions/cloudCosts.js, 5 December 2026): each morning, what Google
+// charged each project, from the billing export, into the stockroom's database.
+exports.cloudCostsSync = onSchedule({ schedule: "every day 06:10", name: "cloudCostsSync", timeZone: "America/Toronto", timeoutSeconds: 120 }, beat("cloudCostsSync", async () => {
+  const { syncCloudCosts } = require("./cloudCosts");
+  const { writeCloudCosts } = require("./inventoryLinkStore");
+  const out = await syncCloudCosts({ write: writeCloudCosts });
+  console.log("cloudCostsSync:", out.status);
+}));
+
 exports.tick = onScheduleReal(
   { schedule: `every ${TICK_EVERY_MINUTES} minutes`, timeoutSeconds: TICK_TIMEOUT_SECONDS, secrets: tickRegistry.secrets() },
   async () => {
