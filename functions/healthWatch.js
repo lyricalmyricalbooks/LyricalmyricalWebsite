@@ -31,12 +31,14 @@ const JOB_LIMITS = {
   dailyOrderDigest: 2 * DAY,
   nightlyFirestoreBackup: 2 * DAY,
   weeklySummary: 8 * DAY,
+  cloudCostsSync: 3 * DAY,
 };
 
 /** Plain names for the job list in emails and the admin. */
 const JOB_NAMES = {
   unpaidPaymentSweep: "payment and email check (every 15 minutes)",
   inventoryLinkSweep: "inventory app sync",
+  cloudCostsSync: "cloud costs for the stockroom app",
   backInStockSweep: "back-in-stock emails",
   abandonedCartSweep: "bag reminder emails",
   refreshExchangeRates: "exchange rate refresh",

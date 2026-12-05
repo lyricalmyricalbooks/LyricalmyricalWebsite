@@ -189,8 +189,17 @@ async function readAppHeartbeat() {
   return snap.exists ? snap.data() : null;
 }
 
+/**
+ * Settings › Cloud costs in the stockroom (functions/cloudCosts.js): the one summary document, which the app only
+ * reads (websiteLink/cloudCosts: the existing websiteLink rule lets only the publisher read it, and the app writes
+ * only websiteLink/app).
+ */
+async function writeCloudCosts(summary, { merge = true } = {}) {
+  await inventoryDb().collection("websiteLink").doc("cloudCosts").set(summary, { merge });
+}
+
 module.exports = {
   INVENTORY_PROJECT, inventoryDb, verifyStockroomToken, serviceAccountEmail, connectionProblem, checkConnection, heartbeat, markPastOrders,
   writeWebsiteOrder, waitingShipments, replyShipment, readFeeds, readCatalog, pendingSummary, readAppHeartbeat,
-  writeWebsiteSide, writeShopCatalog,
+  writeWebsiteSide, writeShopCatalog, writeCloudCosts,
 };
