@@ -85,7 +85,7 @@ describe("#20 backups", () => {
     const job = block("async function runFirestoreBackup(", "exports.nightlyFirestoreBackup");
     expect(job.indexOf("exportDocuments(")).toBeLessThan(job.indexOf("runJsonBackup("));
     expect(job).toContain("runningSince");
-    expect(block("exports.nightlyFirestoreBackup = onSchedule(", "async function handleBackupNow")).toContain('runFirestoreBackup({ trigger: "nightly"');
+    expect(block("exports.nightlyFirestoreBackup = onScheduleReal(", "async function handleBackupNow")).toContain('runFirestoreBackup({ trigger: "nightly"');
     expect(block("async function handleBackupNow(")).toContain("requireAdmin(req, res)");
     expect(source).toContain("  backupNow: handleBackupNow,");
   });
