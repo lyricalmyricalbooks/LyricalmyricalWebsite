@@ -110,6 +110,29 @@ jobs:
           npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" functions:artifacts:setpolicy \
             --project lyricalmyrical-web-v2 --location us-central1 --days 3 --force --non-interactive
 
+      - name: Start the five-minute tick and retire the schedules it replaces
+        # Since 5 December 2026 (functions/tick.js) one `tick` function runs these sweeps, so they are no longer in the
+        # source. The deploy below has no `--force` and stops when the project holds functions the source lacks, so
+        # while any of these still exist this deploys the tick on its own first (the sweeps keep running throughout),
+        # then deletes exactly these. Once they are gone it does nothing, so it is safe on every deploy.
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          RETIRED: "dailyOrderDigest weeklySummary abandonedCartSweep backInStockSweep inventoryLinkSweep unpaidPaymentSweep refreshExchangeRates"
+        run: |
+          [ -n "$FIREBASE_SERVICE_ACCOUNT" ] || exit 0
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          live=$(npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" functions:list --project lyricalmyrical-web-v2 --json \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).result||[];console.log(r.map(f=>f.id).join(" "))})')
+          gone=""
+          for name in $RETIRED; do printf ' %s ' "$live" | grep -q " $name " && gone="$gone $name"; done
+          if [ -z "$gone" ]; then echo "Nothing to retire."; exit 0; fi
+          npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" deploy --only functions:tick \
+            --project lyricalmyrical-web-v2 --non-interactive
+          echo "Retiring:$gone"
+          npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" functions:delete $gone --region us-central1 \
+            --project lyricalmyrical-web-v2 --force --non-interactive
+
       - name: Deploy to Firebase
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -127,26 +150,6 @@ jobs:
             --only firestore:rules,firestore:indexes,storage,functions \
             --project lyricalmyrical-web-v2 \
             --non-interactive
-
-      - name: Retire the schedules the five-minute tick now runs
-        # Since 5 December 2026 (functions/tick.js) one `tick` function runs these sweeps, so they are no longer deployed
-        # as their own functions. The deploy above has no `--force`, so it leaves the old ones running beside the tick;
-        # this deletes exactly these, and only while they still exist, so it is safe to run on every deploy.
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          RETIRED: "dailyOrderDigest weeklySummary abandonedCartSweep backInStockSweep inventoryLinkSweep unpaidPaymentSweep refreshExchangeRates"
-        run: |
-          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
-          live=$(npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" functions:list --project lyricalmyrical-web-v2 --json \
-            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).result||[];console.log(r.map(f=>f.id).join(" "))})')
-          if ! printf ' %s ' "$live" | grep -q ' tick '; then echo "::error::The tick isn't deployed, so the old schedules stay."; exit 1; fi
-          gone=""
-          for name in $RETIRED; do printf ' %s ' "$live" | grep -q " $name " && gone="$gone $name"; done
-          if [ -z "$gone" ]; then echo "Nothing to retire."; exit 0; fi
-          echo "Retiring:$gone"
-          npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" functions:delete $gone --region us-central1 \
-            --project lyricalmyrical-web-v2 --force --non-interactive
 
       - name: Clear old copies of secret settings (best effort)
         # Google charges for every kept copy of a secret setting (cloud cost plan, 5 December 2026). This destroys only
