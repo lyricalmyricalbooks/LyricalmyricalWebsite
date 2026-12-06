@@ -9,22 +9,54 @@ const { handleBigQueryJourneys, SCOPE: BIGQUERY_SCOPE } = require("./bigQueryJou
 const { handleTrafficReset } = require("./trafficReset");
 
 function adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit, LIMITS }) {
-  /** Settings › General › Backups & export › the daily list (op "list") and Download (op "download", body.day). */
+  /** Settings › General › Backups & export › list, download, and restore operations. */
   async function handleBackups(req, res) {
     const adminUser = await requireAdmin(req, res);
     if (!adminUser) return;
     try {
-      const { listBackups, backupDownloadUrl } = require("./backupAdmin");
+      const {
+        listBackups,
+        backupDownloadFile,
+        startBackupRestore,
+        restoreBackupBatch,
+        finishBackupRestore,
+      } = require("./backupAdmin");
       const projectId = process.env.GCLOUD_PROJECT || admin.app().options.projectId;
       const bucket = admin.storage().bucket(admin.app().options.storageBucket || `${projectId}.firebasestorage.app`);
-      if (req.body?.op === "download") {
-        const { status, body } = await backupDownloadUrl({ bucket, day: req.body.day });
+      const op = req.body?.op;
+      if (op === "download") {
+        const result = await backupDownloadFile({ bucket, day: req.body.day });
+        if (result.status !== 200) return res.status(result.status).json(result.body);
+        res.set("Content-Type", result.contentType);
+        res.set("Content-Disposition", `attachment; filename="${result.filename}"`);
+        res.set("Cache-Control", "no-store");
+        return res.status(200).send(result.buffer);
+      }
+      if (op === "restoreStart") {
+        const { status, body } = await startBackupRestore({
+          db,
+          bucket,
+          idField: admin.firestore.FieldPath.documentId(),
+        });
+        return res.status(status).json(body);
+      }
+      if (op === "restoreBatch") {
+        const types = {
+          Timestamp: admin.firestore.Timestamp,
+          GeoPoint: admin.firestore.GeoPoint,
+          ref: p => db.doc(p),
+        };
+        const { status, body } = await restoreBackupBatch({ db, rows: req.body.rows, types });
+        return res.status(status).json(body);
+      }
+      if (op === "restoreFinish") {
+        const { status, body } = await finishBackupRestore({ db, restoredOrders: req.body.restoredOrders === true });
         return res.status(status).json(body);
       }
       res.status(200).json({ backups: await listBackups({ bucket }) });
     } catch (err) {
       console.error("backups admin failed:", err);
-      res.status(500).json({ error: "Couldn't read the backups. Try again in a minute." });
+      res.status(500).json({ error: "Couldn't complete the backup request. Try again in a minute." });
     }
   }
 

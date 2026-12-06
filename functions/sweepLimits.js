@@ -26,11 +26,13 @@ async function runInBatches(items, size, worker, { deadline = Infinity, now = Da
  */
 function backupFoldersToPrune(prefixes, today = new Date(), keepDays = 30, { keepMonths = 0, root = "backups/", isGood = () => true } = {}) {
   const escaped = root.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(`^${escaped}(\\d{4}-\\d{2}-\\d{2})\\/?$`);
+  const pattern = new RegExp(`^${escaped}((\\d{4}-\\d{2}-\\d{2})(?:-pre-restore-\\d{6})?)\\/?$`);
   const dated = [];
   for (const prefix of Array.isArray(prefixes) ? prefixes : []) {
     const m = pattern.exec(String(prefix));
-    if (m && Number.isFinite(Date.parse(`${m[1]}T00:00:00Z`))) dated.push({ prefix: `${root}${m[1]}/`, day: m[1] });
+    if (m && Number.isFinite(Date.parse(`${m[2]}T00:00:00Z`))) {
+      dated.push({ prefix: `${root}${m[1]}/`, day: m[2], isPreRestore: m[1] !== m[2] });
+    }
   }
   if (!dated.length) return [];
   dated.sort((a, b) => (a.day < b.day ? 1 : -1));
@@ -43,7 +45,7 @@ function backupFoldersToPrune(prefixes, today = new Date(), keepDays = 30, { kee
     // Oldest first, so each month keeps its first good backup (a failed or cut-short day is never the one kept).
     for (const d of [...dated].reverse()) {
       const month = d.day.slice(0, 7);
-      if (month < oldest || monthsKept.has(month) || !isGood(d.day)) continue;
+      if (d.isPreRestore || month < oldest || monthsKept.has(month) || !isGood(d.day)) continue;
       monthsKept.add(month);
       d.monthly = true;
     }
