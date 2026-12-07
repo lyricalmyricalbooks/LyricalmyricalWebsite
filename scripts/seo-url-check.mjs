@@ -6,7 +6,7 @@
 //   node scripts/seo-url-check.mjs --base https://lyricalmyrical-web-v2.web.app
 //
 // Fails (exit 1) when a sitemap URL isn't a 200 with a self-referencing canonical, when robots.txt doesn't point
-// at the sitemap or blocks /cart (which answers noindex), when an old address takes more than one 301 hop or
+// at the sitemap or blocks private routes (which answer noindex), when an old address takes more than one 301 hop or
 // lands anywhere but a 200, or when an unknown old address is forwarded instead of answering 404/410.
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -85,7 +85,11 @@ const robots = await get(`${base}/robots.txt`);
 console.log(`robots.txt → ${robots.status}`);
 const robotsText = robots.status === 200 ? await (await fetch(`${base}/robots.txt`, { cache: 'no-store' })).text() : '';
 if (!robotsText.split('\n').some(line => line.trim() === `Sitemap: ${base}/sitemap.xml`)) failures.push(`robots.txt does not point to ${base}/sitemap.xml`);
-if (/^Disallow:\s*\/cart\b/m.test(robotsText)) failures.push('robots.txt still disallows /cart (Google could not see its noindex)');
+for (const route of ['admin', 'checkout', 'account', 'wishlist', 'cart', 'track']) {
+  if (new RegExp(`^Disallow:\\s*\\/${route}\\b`, 'm').test(robotsText)) {
+    failures.push(`robots.txt disallows /${route} (Google could not see its noindex)`);
+  }
+}
 console.log(robotsText.trim().split('\n').map(l => '  ' + l).join('\n'));
 
 const sitemap = await get(`${base}/sitemap.xml`);
@@ -114,7 +118,9 @@ for (const path of ['/product/bodies-ilaria-de-benedetto', '/product/as-if-nobod
   '/product/zz-seo-check-unmapped', '/category/zz-seo-check-unmapped']) {
   await checkUrl('old, gone', path, { kind: 'gone' });
 }
-await checkUrl('cart', '/cart', { kind: 'noindex' });
+for (const path of ['/cart', '/checkout', '/account', '/wishlist', '/track', '/admin']) {
+  await checkUrl('noindex', path, { kind: 'noindex' });
+}
 await checkUrl('stale link', '/cdn-cgi/l/email-protection', { kind: 'gone', reportOnly: true });
 
 console.log('');

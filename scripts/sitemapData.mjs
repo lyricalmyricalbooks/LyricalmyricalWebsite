@@ -76,10 +76,10 @@ export function sitemapArtifacts(siteUrl, books, pages, collections, settings = 
     const images = (url.images || []).map(image => `\n    <image:image>\n      <image:loc>${escapeXml(image)}</image:loc>\n    </image:image>`).join('');
     return `  <url>\n    <loc>${escapeXml(url.loc)}</loc>${lastmod}${images}\n  </url>`;
   }).join('\n') + '\n</urlset>\n';
-  const path = new URL(base).pathname.replace(/\/$/, '');
-  // /cart is left crawlable on purpose: it answers with noindex (header + meta), which Google can only see
-  // on a URL robots.txt lets it fetch.
-  const robots = 'User-agent: *\nAllow: /\n' + ['admin', 'checkout', 'account', 'wishlist', 'track'].map(route => `Disallow: ${path}/${route}\n`).join('') + `\nSitemap: ${base}/sitemap.xml\n`;
+  // Private routes (/admin, /checkout, /account, /wishlist, /cart, /track) are left crawlable on purpose:
+  // they answer with X-Robots-Tag: noindex (firebase.json) and meta noindex (seo.ts), which Google can
+  // only see on URLs robots.txt lets it fetch. Disallowing them causes "Indexed, though blocked by robots.txt".
+  const robots = `User-agent: *\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`;
   // `paths`: the site's real pages, which a URL redirect must never take over (hostingRedirects.mjs).
   return { xml, robots, count: unique.length, paths: unique.map(url => new URL(url.loc).pathname) };
 }
