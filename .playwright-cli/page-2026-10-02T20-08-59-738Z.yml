@@ -1,0 +1,46 @@
+- generic [ref=f122e1]:
+  - banner [ref=f122e2]:
+    - button "Exit" [ref=f122e3]
+    - button "Find anything (Ctrl+K)" [ref=f122e6]:
+      - text: Find
+      - generic [aria-hidden] [ref=f122e10]: Ctrl K
+    - combobox "Page to edit" [ref=f122e11]:
+      - option "Home" [selected]
+      - option "Catalog / Shop"
+      - option "Product"
+      - option "Collection"
+      - option "Cart"
+      - option "Custom Pages"
+      - option "404"
+      - option "Header / footer sections (global)"
+    - group "Preview size" [ref=f122e12]:
+      - button "desktop preview" [pressed] [ref=f122e13]
+      - button "tablet preview" [ref=f122e16]
+      - button "mobile preview" [ref=f122e19]
+    - button "Edit mode" [ref=f122e22]
+    - button "Undo (Ctrl+Z)" [disabled] [ref=f122e23]
+    - button "Redo (Ctrl+Shift+Z)" [disabled] [ref=f122e27]
+    - status [ref=f122e31]: Live
+    - button "Theme actions" [ref=f122e34] [cursor=pointer]:
+      - generic [aria-hidden] [ref=f122e35]: ⋯
+    - button "Save draft" [disabled] [ref=f122e36]
+    - button "Publish" [disabled] [ref=f122e37]
+  - tablist "Studio workspace" [ref=f122e38]:
+    - tab "outline" [ref=f122e39]
+    - tab "preview" [selected] [ref=f122e40]
+    - tab "settings" [ref=f122e41]
+  - status [ref=f122e42]:
+    - generic [ref=f122e43]: Local edits from 10/2/2026, 2:02:36 PM. The server draft has changed; recovering will load your local version as unsaved edits.
+    - button "Recover local changes" [ref=f122e44] [cursor=pointer]
+    - button "Discard local recovery" [ref=f122e45] [cursor=pointer]
+  - main [ref=f122e47]:
+    - generic [ref=f122e48]:
+      - generic [ref=f122e49]: Home · desktop · Double-click text to type · click other elements for settings
+      - status [ref=f122e50]: Loading preview…
+    - iframe [ref=f122e52]:
+      - generic "Loading Lyricalmyrical Books" [ref=f123e3]:
+        - generic [ref=f123e6]:
+          - generic [ref=f123e7]: Toronto · Est. independently
+          - paragraph [ref=f123e8]: Lyricalmyrical
+          - paragraph [ref=f123e9]: Books / printed matter
+          - generic [ref=f123e12]: Pulling the first print

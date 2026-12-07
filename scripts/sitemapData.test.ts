@@ -51,11 +51,10 @@ it('uses unique catalog routes, escapes XML, excludes private and draft pages, a
   expect(result.xml).not.toContain('/books/draft');
   expect(result.xml).not.toContain('/account');
   expect(result.xml).not.toContain('/wishlist');
-  expect(result.robots).toContain('Disallow: /shop/admin');
-  // /cart answers noindex; disallowing it would hide that from Google.
-  expect(result.robots).not.toContain('/cart');
+  expect(result.robots).toBe('User-agent: *\nAllow: /\n\nSitemap: https://example.com/shop/sitemap.xml\n');
+  // Private routes answer noindex; disallowing them in robots.txt hides noindex from Google.
+  expect(result.robots).not.toMatch(/^Disallow:\s*.*\/(?:admin|checkout|account|wishlist|cart|track)\b/m);
   expect(result.xml).not.toContain('/cart');
-  expect(result.robots).toContain('Sitemap: https://example.com/shop/sitemap.xml');
 });
 
 it('indexes only visible published Studio categories and excludes noindex books', () => {

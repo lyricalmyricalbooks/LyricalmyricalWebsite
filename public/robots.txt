@@ -1,9 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /checkout
-Disallow: /account
-Disallow: /wishlist
-Disallow: /track
 
 Sitemap: https://lyricalmyrical-web-v2.web.app/sitemap.xml

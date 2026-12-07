@@ -1,0 +1,80 @@
+- generic [ref=f6e1]:
+  - banner [ref=f6e2]:
+    - button "Exit" [ref=f6e3]
+    - button "Find anything (Ctrl+K)" [ref=f6e6]:
+      - text: Find
+      - generic [aria-hidden] [ref=f6e10]: Ctrl K
+    - combobox "Page to edit" [ref=f6e11]:
+      - option "Home"
+      - option "Catalog / Shop"
+      - option "Product"
+      - option "Collection"
+      - option "Cart"
+      - option "Custom Pages"
+      - option "404"
+      - option "Wishlist" [selected]
+      - option "Customer account"
+      - option "Order tracking"
+      - option "Header / footer sections (global)"
+    - group "Preview size" [ref=f6e12]:
+      - button "desktop preview" [pressed] [ref=f6e13]
+      - button "tablet preview" [ref=f6e16]
+      - button "mobile preview" [ref=f6e19]
+    - button "Edit mode" [ref=f6e22]
+    - button "Undo (Ctrl+Z)" [disabled] [ref=f6e23]
+    - button "Redo (Ctrl+Shift+Z)" [disabled] [ref=f6e27]
+    - status [ref=f6e31]: Live
+    - generic [ref=f6e32]:
+      - generic [ref=f6e33]: Theme actions
+      - button "Theme actions" [ref=f6e35] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f6e36]: ⋯
+    - button "Save draft" [disabled] [ref=f6e37]
+    - button "Publish" [disabled] [ref=f6e38]
+  - generic [ref=f6e216]:
+    - navigation "Editor panels" [ref=f6e217]:
+      - generic "Design tools" [ref=f6e218]:
+        - button "Page layout" [pressed] [ref=f6e219]
+        - button "Shared layout" [ref=f6e220]
+        - button "Theme settings" [ref=f6e221]
+        - button "Text & labels" [ref=f6e222]
+        - button "Navigation" [ref=f6e223]
+        - button "Pages" [ref=f6e224]
+      - generic [ref=f6e225]:
+        - strong [ref=f6e226]: Page layout
+        - generic [ref=f6e227]: Wishlist · 0 sections
+        - generic [ref=f6e228]: Select content here or click it in the preview.
+      - generic [ref=f6e229]:
+        - generic [ref=f6e230]:
+          - button "Copy" [disabled] [ref=f6e231]
+          - button "Paste" [disabled] [ref=f6e235]
+          - button "Save section" [disabled] [ref=f6e239]
+          - button "Auto-fit page for phones" [disabled] [ref=f6e240]
+        - generic [ref=f6e243]:
+          - generic [ref=f6e244]:
+            - textbox "Search sections and blocks" [ref=f6e245]:
+              - /placeholder: Find a section or block…
+            - generic [ref=f6e246]:
+              - status [ref=f6e247]: 0 of 0 sections
+              - button "Expand all" [ref=f6e248]
+              - button "Collapse all" [ref=f6e249]
+          - paragraph [ref=f6e250]: Drag a handle to reorder. Select a section or expand it to edit individual blocks.
+          - button "Add section at position 1" [ref=f6e251]: Add section here
+          - status [ref=f6e253]
+          - paragraph [ref=f6e254]: Start with a section. Your page’s built-in content remains available.
+    - main [ref=f6e255]:
+      - generic [ref=f6e256]:
+        - generic [ref=f6e257]: Wishlist · desktop · Double-click text to type · click other elements for settings
+        - status [ref=f6e258]: Preview connected
+      - iframe [active] [ref=f6e260]:
+        - generic [active] [ref=f10e1]:
+          - generic [ref=f10e3]:
+            - banner [ref=f10e4]:
+              - link "Back" [ref=f10e5] [cursor=pointer]:
+                - /url: /
+              - generic [ref=f10e8]: Wishlist
+              - generic [ref=f10e9]: 0 items
+            - generic [ref=f10e10]:
+              - paragraph [ref=f10e14]: Your wishlist is empty
+              - link "Browse the archive" [ref=f10e15] [cursor=pointer]:
+                - /url: /
+          - generic: Text · double-click to type

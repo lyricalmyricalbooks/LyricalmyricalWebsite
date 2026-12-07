@@ -136,6 +136,7 @@ describe('Firebase Hosting serves every storefront route (firebase.json)', () =>
   const privatePaths = ['/spa', '/404', '/cart', '/checkout', '/track', '/wishlist', '/account', '/account/orders', '/admin', '/admin/x'];
   it('keeps the bare app shell and private pages out of search results, and lets search engines list the shop', () => {
     for (const path of privatePaths) expect(headersFor(path).find(h => h.key === 'X-Robots-Tag')?.value, path).toBe('noindex');
+    expect(read('public/robots.txt')).not.toMatch(/^Disallow:\s*\/(?:admin|checkout|account|wishlist|cart|track)\b/m);
     for (const path of [...samples, '/accounts', '/administrator', '/page/account', '/books/checkout', '/trackers'].filter(p => !privatePaths.includes(p))) {
       expect(headersFor(path).find(h => h.key === 'X-Robots-Tag'), path).toBeUndefined();
     }

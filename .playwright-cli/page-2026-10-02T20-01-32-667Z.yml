@@ -1,0 +1,116 @@
+- generic [ref=f107e1]:
+  - banner [ref=f107e2]:
+    - button "Exit" [ref=f107e3]
+    - strong [ref=f107e6]: Design studio
+    - button "Find anything (Ctrl+K)" [ref=f107e7]:
+      - text: Find
+      - generic [aria-hidden] [ref=f107e11]: Ctrl K
+    - combobox "Page to edit" [ref=f107e12]:
+      - option "Home" [selected]
+      - option "Catalog / Shop"
+      - option "Product"
+      - option "Collection"
+      - option "Cart"
+      - option "Custom Pages"
+      - option "404"
+      - option "Header / footer sections (global)"
+    - group "Preview size" [ref=f107e13]:
+      - button "desktop preview" [pressed] [ref=f107e14]
+      - button "tablet preview" [ref=f107e17]
+      - button "mobile preview" [ref=f107e20]
+    - button "Edit mode" [ref=f107e23]
+    - button "Undo (Ctrl+Z)" [disabled] [ref=f107e24]
+    - button "Redo (Ctrl+Shift+Z)" [disabled] [ref=f107e28]
+    - status [ref=f107e32]: Live
+    - generic [ref=f107e33]:
+      - generic [ref=f107e34]: Theme actions
+      - button "Theme actions" [ref=f107e36] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f107e37]: ⋯
+    - button "Save draft" [disabled] [ref=f107e38]
+    - button "Publish" [disabled] [ref=f107e39]
+  - status [ref=f107e40]:
+    - generic [ref=f107e41]: Local edits from 10/2/2026, 2:02:36 PM. The server draft has changed; recovering will load your local version as unsaved edits.
+    - button "Recover local changes" [ref=f107e42] [cursor=pointer]
+    - button "Discard local recovery" [ref=f107e43] [cursor=pointer]
+  - generic [ref=f107e44]:
+    - navigation "Editor panels" [ref=f107e45]:
+      - generic "Design tools" [ref=f107e46]:
+        - button "Page layout" [pressed] [ref=f107e47]
+        - button "Shared layout" [ref=f107e48]
+        - button "Theme settings" [ref=f107e49]
+        - button "Text & labels" [ref=f107e50]
+        - button "Navigation" [ref=f107e51]
+        - button "Pages" [ref=f107e52]
+      - generic [ref=f107e53]:
+        - strong [ref=f107e54]: Page layout
+        - generic [ref=f107e55]: Home · 4 sections
+        - generic [ref=f107e56]: Select content here or click it in the preview.
+      - generic [ref=f107e57]:
+        - generic [ref=f107e58]:
+          - generic [ref=f107e59]:
+            - text: Show a Home page
+            - switch "Show a Home page" [checked] [ref=f107e60]
+          - paragraph [ref=f107e61]: "On: your shop opens on these sections, with the catalog one click away. Turn off to open straight on the catalog."
+        - generic [ref=f107e62]:
+          - button "Copy" [disabled] [ref=f107e63]
+          - button "Paste" [disabled] [ref=f107e67]
+          - button "Save section" [disabled] [ref=f107e71]
+          - button "Auto-fit page for phones" [ref=f107e72]
+        - generic [ref=f107e75]:
+          - generic [ref=f107e76]:
+            - textbox "Search sections and blocks" [ref=f107e77]:
+              - /placeholder: Find a section or block…
+            - generic [ref=f107e78]:
+              - status [ref=f107e79]: 4 of 4 sections
+              - button "Expand all" [ref=f107e80]
+              - button "Collapse all" [ref=f107e81]
+          - paragraph [ref=f107e82]: Drag a handle to reorder. Select a section or expand it to edit individual blocks.
+          - button "Add section at position 1" [ref=f107e83]: Add section here
+          - generic [ref=f107e85]:
+            - generic [ref=f107e87]:
+              - button "Reorder FAQ" [ref=f107e88]
+              - button "Expand FAQ" [ref=f107e96]
+              - button "1. FAQ Poetry questions" [ref=f107e99]:
+                - strong [ref=f107e100]: 1. FAQ
+                - generic [ref=f107e101]: Poetry questions
+              - button "Hide section" [ref=f107e102] [cursor=pointer]
+              - group [ref=f107e106]:
+                - generic "Actions for FAQ" [ref=f107e107] [cursor=pointer]: ···
+            - button "Add section at position 2" [ref=f107e108]: Add section here
+          - generic [ref=f107e110]:
+            - generic [ref=f107e112]:
+              - button "Reorder Flexible composition" [ref=f107e113]
+              - button "Expand Flexible composition" [ref=f107e121]
+              - button "2. Flexible composition Our shelves" [ref=f107e124]:
+                - strong [ref=f107e125]: 2. Flexible composition
+                - generic [ref=f107e126]: Our shelves
+              - button "Hide section" [ref=f107e127] [cursor=pointer]
+              - group [ref=f107e131]:
+                - generic "Actions for Flexible composition" [ref=f107e132] [cursor=pointer]: ···
+            - button "Add section at position 3" [ref=f107e133]: Add section here
+          - generic [ref=f107e135]:
+            - generic [ref=f107e137]:
+              - button "Reorder Page content" [ref=f107e138]
+              - button "3. Page content Section" [ref=f107e146]:
+                - strong [ref=f107e147]: 3. Page content
+                - generic [ref=f107e148]: Section
+              - button "Hide section" [ref=f107e149] [cursor=pointer]
+              - group [ref=f107e153]:
+                - generic "Actions for Page content" [ref=f107e154] [cursor=pointer]: ···
+            - button "Add section at position 4" [ref=f107e155]: Add section here
+          - generic [ref=f107e157]:
+            - generic [ref=f107e159]:
+              - button "Reorder Rich Text" [ref=f107e160]
+              - button "4. Rich Text Section" [ref=f107e168]:
+                - strong [ref=f107e169]: 4. Rich Text
+                - generic [ref=f107e170]: Section
+              - button "Hide section" [ref=f107e171] [cursor=pointer]
+              - group [ref=f107e175]:
+                - generic "Actions for Rich Text" [ref=f107e176] [cursor=pointer]: ···
+            - button "Add section at position 5" [ref=f107e177]: Add section here
+          - status [ref=f107e179]
+    - main [ref=f107e180]:
+      - generic [ref=f107e181]:
+        - generic [ref=f107e182]: Home · desktop · Double-click text to type · click other elements for settings
+        - status [ref=f107e183]: Loading preview…
+      - iframe [ref=f107e185]

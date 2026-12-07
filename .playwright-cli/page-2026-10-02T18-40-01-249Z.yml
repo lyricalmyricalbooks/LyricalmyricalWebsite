@@ -1,0 +1,95 @@
+- generic [ref=f45e1]:
+  - banner [ref=f45e2]:
+    - button "Exit" [ref=f45e3]
+    - strong [ref=f45e6]: Design studio
+    - button "Find anything (Ctrl+K)" [ref=f45e7]:
+      - text: Find
+      - generic [aria-hidden] [ref=f45e11]: Ctrl K
+    - combobox "Page to edit" [ref=f45e12]:
+      - option "Home" [selected]
+      - option "Catalog / Shop"
+      - option "Product"
+      - option "Collection"
+      - option "Cart"
+      - option "Custom Pages"
+      - option "404"
+      - option "Header / footer sections (global)"
+    - group "Preview size" [ref=f45e13]:
+      - button "desktop preview" [pressed] [ref=f45e14]
+      - button "tablet preview" [ref=f45e17]
+      - button "mobile preview" [ref=f45e20]
+    - button "Edit mode" [ref=f45e23]
+    - button "Undo (Ctrl+Z)" [disabled] [ref=f45e24]
+    - button "Redo (Ctrl+Shift+Z)" [disabled] [ref=f45e28]
+    - status [ref=f45e32]: Live
+    - generic [ref=f45e33]:
+      - generic [ref=f45e34]: Theme actions
+      - button "Theme actions" [ref=f45e36] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f45e37]: ⋯
+    - button "Save draft" [disabled] [ref=f45e38]
+    - button "Publish" [disabled] [ref=f45e39]
+  - status [ref=f45e40]:
+    - generic [ref=f45e41]: Local edits from 10/2/2026, 2:02:36 PM. The server draft has changed; recovering will load your local version as unsaved edits.
+    - button "Recover local changes" [ref=f45e42] [cursor=pointer]
+    - button "Discard local recovery" [ref=f45e43] [cursor=pointer]
+  - generic [ref=f45e44]:
+    - navigation "Editor panels" [ref=f45e45]:
+      - generic "Design tools" [ref=f45e46]:
+        - button "Page layout" [pressed] [ref=f45e47]
+        - button "Shared layout" [ref=f45e48]
+        - button "Theme settings" [ref=f45e49]
+        - button "Text & labels" [ref=f45e50]
+        - button "Navigation" [ref=f45e51]
+        - button "Pages" [ref=f45e52]
+      - generic [ref=f45e53]:
+        - strong [ref=f45e54]: Page layout
+        - generic [ref=f45e55]: Home · 2 sections
+        - generic [ref=f45e56]: Select content here or click it in the preview.
+      - generic [ref=f45e57]:
+        - generic [ref=f45e58]:
+          - generic [ref=f45e59]:
+            - text: Show a Home page
+            - switch "Show a Home page" [checked] [ref=f45e60]
+          - paragraph [ref=f45e61]: "On: your shop opens on these sections, with the catalog one click away. Turn off to open straight on the catalog."
+        - generic [ref=f45e62]:
+          - button "Copy" [disabled] [ref=f45e63]
+          - button "Paste" [disabled] [ref=f45e67]
+          - button "Save section" [disabled] [ref=f45e71]
+          - button "Auto-fit page for phones" [ref=f45e72]
+        - generic [ref=f45e75]:
+          - generic [ref=f45e76]:
+            - textbox "Search sections and blocks" [ref=f45e77]:
+              - /placeholder: Find a section or block…
+            - generic [ref=f45e78]:
+              - status [ref=f45e79]: 2 of 2 sections
+              - button "Expand all" [ref=f45e80]
+              - button "Collapse all" [ref=f45e81]
+          - paragraph [ref=f45e82]: Drag a handle to reorder. Select a section or expand it to edit individual blocks.
+          - button "Add section at position 1" [ref=f45e83]: Add section here
+          - generic [ref=f45e85]:
+            - generic [ref=f45e87]:
+              - button "Reorder FAQ" [ref=f45e88]
+              - button "Expand FAQ" [ref=f45e96]
+              - button "1. FAQ Poetry questions" [ref=f45e99]:
+                - strong [ref=f45e100]: 1. FAQ
+                - generic [ref=f45e101]: Poetry questions
+              - button "Hide section" [ref=f45e102] [cursor=pointer]
+              - group [ref=f45e106]:
+                - generic "Actions for FAQ" [ref=f45e107] [cursor=pointer]: ···
+            - button "Add section at position 2" [ref=f45e108]: Add section here
+          - generic [ref=f45e110]:
+            - generic [ref=f45e112]:
+              - button "Reorder Rich Text" [ref=f45e113]
+              - button "2. Rich Text Section" [ref=f45e121]:
+                - strong [ref=f45e122]: 2. Rich Text
+                - generic [ref=f45e123]: Section
+              - button "Hide section" [ref=f45e124] [cursor=pointer]
+              - group [ref=f45e128]:
+                - generic "Actions for Rich Text" [ref=f45e129] [cursor=pointer]: ···
+            - button "Add section at position 3" [ref=f45e130]: Add section here
+          - status [ref=f45e132]
+    - main [ref=f45e133]:
+      - generic [ref=f45e134]:
+        - generic [ref=f45e135]: Home · desktop · Double-click text to type · click other elements for settings
+        - status [ref=f45e136]: Loading preview…
+      - iframe [ref=f45e138]
