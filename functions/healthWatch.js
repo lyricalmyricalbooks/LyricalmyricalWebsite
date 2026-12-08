@@ -1,19 +1,18 @@
-// Health watch: notices when a connected service or a scheduled job quietly stops, and tells the owner by email.
+// Health watch: notices when a connected service or a scheduled job quietly stops, and records it for the admin.
 // Hourly (exports.healthWatch) and from Settings › General › Upkeep › Connections › Check now (action "healthCheck").
+// Nothing is emailed (owner's call, 8 December 2026): problems show as an alert above every admin page and on the
+// Overview's Needs you (src/app/admin/connections.ts).
 //
 // Two records, both admin-read, server-written (firestore.rules › systemStatus):
 //   systemStatus/jobs   { [jobName]: { lastOkAt, lastErrorAt, lastError } }, written by heartbeat() around each job.
-//   systemStatus/health { checkedAt, pingedAt, emailedAt, checks: [{ id, label, state, ok, since, lastOkAt, detail, fix, emailedAt }] }
-// state is "ok", "problem" or "off" (not set up, so not watched). `since` is when a problem was first seen; a problem
-// is emailed once it has lasted ALERT_AFTER_MS, then again at most every REMIND_EVERY_MS while it lasts.
+//   systemStatus/health { checkedAt, pingedAt, checks: [{ id, label, state, ok, since, lastOkAt, detail, fix }] }
+// state is "ok", "problem" or "off" (not set up, so not watched). `since` is when a problem was first seen.
 // Everything here is pure except runHealthWatch, whose I/O is passed in (tests use fakes).
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
-const ALERT_AFTER_MS = HOUR;
-const REMIND_EVERY_MS = DAY;
 const PING_TIMEOUT_MS = 20 * 1000;    // one slow provider must not stop the whole run
 const PING_EVERY_MS = 20 * HOUR;      // live sign-in checks (Stripe, PayPal, Shippo, Resend): about once a day…
 const RATES_STALE_MS = 3 * DAY;       // the rates refresh every 12 hours
@@ -34,7 +33,7 @@ const JOB_LIMITS = {
   cloudCostsSync: 3 * DAY,
 };
 
-/** Plain names for the job list in emails and the admin. */
+/** Plain names for the job list in the admin. */
 const JOB_NAMES = {
   unpaidPaymentSweep: "payment and email check (every 15 minutes)",
   inventoryLinkSweep: "inventory app sync",
@@ -68,6 +67,13 @@ function heartbeat(db, name, fn, now = () => new Date()) {
   };
 }
 
+/** A job's error in plain words: Firestore's "query requires an index" message carries a long console link. */
+function jobErrorWords(error) {
+  const words = short(error, 400);
+  if (/requires an index/i.test(words)) return "a database index it needs is missing";
+  return words.slice(0, 160);
+}
+
 /** Jobs that failed last time, or haven't run fine for longer than their limit. Jobs never recorded yet are skipped. */
 function jobProblems(jobs, now) {
   const out = [];
@@ -79,7 +85,7 @@ function jobProblems(jobs, now) {
     // A failure counts for a day (the job's next run usually clears it sooner), so a weekly job that failed once
     // doesn't alarm all week. The backup row already reports a failed backup.
     if (errAt > okAt && now - errAt < DAY) {
-      if (name !== "nightlyFirestoreBackup") out.push({ name, words: `${JOB_NAMES[name] || name} failed: ${short(job.lastError, 160) || "unknown error"}` });
+      if (name !== "nightlyFirestoreBackup") out.push({ name, words: `${JOB_NAMES[name] || name} failed: ${jobErrorWords(job.lastError) || "unknown error"}` });
     }
     else if (now - okAt > limit) out.push({ name, words: `${JOB_NAMES[name] || name} hasn't run since ${new Date(okAt).toISOString().slice(0, 16).replace("T", " ")} UTC` });
   }
@@ -155,7 +161,7 @@ function evaluateHealth({ now, pings = {}, previousPings = {}, stripeWebhook, pa
   return checks;
 }
 
-/** Carries `since`, `emailedAt` and `lastOkAt` over from the previous run. */
+/** Carries `since` and `lastOkAt` over from the previous run. */
 function mergeChecks(previous, checks, now) {
   const before = new Map((Array.isArray(previous) ? previous : []).map(c => [c.id, c]));
   const at = new Date(now).toISOString();
@@ -166,31 +172,9 @@ function mergeChecks(previous, checks, now) {
       ...c,
       ok: c.state !== "problem",
       since: problem ? (old.state === "problem" && old.since ? old.since : at) : "",
-      emailedAt: problem && old.state === "problem" ? old.emailedAt || "" : "",
       lastOkAt: c.state === "ok" ? (c.lastOkAt && ms(c.lastOkAt) > ms(old.lastOkAt) ? c.lastOkAt : at) : (c.lastOkAt || old.lastOkAt || ""),
     };
   });
-}
-
-/** Problems that have lasted long enough to email, and weren't emailed in the last day. */
-function dueForEmail(checks, now) {
-  return checks.filter(c => c.state === "problem" && now - ms(c.since) >= ALERT_AFTER_MS && (!c.emailedAt || now - ms(c.emailedAt) >= REMIND_EVERY_MS));
-}
-
-const esc = (s) => String(s || "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
-
-/** The alert email: every current problem (not only the due ones), so one email gives the whole picture. */
-function alertEmail(checks, adminUrl) {
-  const problems = checks.filter(c => c.state === "problem");
-  const subject = problems.length === 1 ? `[Shop alert] ${problems[0].label} stopped working` : `[Shop alert] ${problems.length} things stopped working`;
-  const rows = problems.map(c => `<li style="margin:8px 0;"><strong>${esc(c.label)}</strong> — ${esc(c.detail)}<br><span style="color:#666;font-size:13px;">Since ${esc(new Date(ms(c.since)).toUTCString())}</span></li>`).join("");
-  const html = `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:24px;">
-    <h2 style="margin-top:0;">Something in the shop needs you</h2>
-    <ul style="padding-left:18px;">${rows}</ul>
-    <p style="margin-top:24px;"><a href="${esc(adminUrl)}">Open Connections &rarr;</a></p>
-    <p style="color:#666;font-size:13px;">You'll get this again once a day while it lasts.</p>
-  </div>`;
-  return { subject, html };
 }
 
 /** Pings older than PING_EVERY_MS, or ones that failed last time (so a fix shows within the hour). */
@@ -210,10 +194,10 @@ function withDeadline(promise, limit) {
 
 /**
  * One run. deps: { db, now(), pingers: { stripe, paypal, shippo, resend } (each async () => { configured, ok, error }),
- * sendAlert({ subject, html }), adminUrl }. `email: false` skips the email (Check now); `forcePings` checks sign-ins now.
+ * }. `forcePings` checks the sign-ins now (Check now).
  */
-async function runHealthWatch(deps, { email = true, forcePings = false } = {}) {
-  const { db, pingers = {}, sendAlert, adminUrl = "" } = deps;
+async function runHealthWatch(deps, { forcePings = false } = {}) {
+  const { db, pingers = {} } = deps;
   const now = deps.now ? deps.now() : Date.now();
   const status = db.collection("systemStatus");
   const read = (ref) => ref.get().then(s => (s.exists ? s.data() : null)).catch(() => null);
@@ -249,22 +233,12 @@ async function runHealthWatch(deps, { email = true, forcePings = false } = {}) {
   const checks = mergeChecks(previous && previous.checks,
     evaluateHealth({ now, pings, previousPings, stripeWebhook, paypalWebhook, rates, backup, outboxStuck, jobs }), now);
 
-  let emailedAt = (previous && previous.emailedAt) || "";
-  const due = email ? dueForEmail(checks, now) : [];
-  if (due.length && sendAlert) {
-    try {
-      await sendAlert(alertEmail(checks, adminUrl));
-      emailedAt = new Date(now).toISOString();
-      for (const c of checks) if (c.state === "problem" && now - ms(c.since) >= ALERT_AFTER_MS) c.emailedAt = emailedAt;
-    } catch (err) { console.error("healthWatch: alert email failed:", err && err.message); }
-  }
-
-  const record = { checkedAt: new Date(now).toISOString(), pingedAt, emailedAt, pings: { ...previousPings, ...pings }, checks };
+  const record = { checkedAt: new Date(now).toISOString(), pingedAt, pings: { ...previousPings, ...pings }, checks };
   await status.doc("health").set(record);
   return record;
 }
 
 module.exports = {
-  ALERT_AFTER_MS, REMIND_EVERY_MS, PING_EVERY_MS, PING_TIMEOUT_MS, RATES_STALE_MS, JOB_LIMITS, JOB_NAMES,
-  heartbeat, jobProblems, webhookProblem, evaluateHealth, mergeChecks, dueForEmail, alertEmail, pingsDue, runHealthWatch,
+  PING_EVERY_MS, PING_TIMEOUT_MS, RATES_STALE_MS, JOB_LIMITS, JOB_NAMES,
+  heartbeat, jobProblems, jobErrorWords, webhookProblem, evaluateHealth, mergeChecks, pingsDue, runHealthWatch,
 };

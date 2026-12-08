@@ -76,7 +76,7 @@ function NeedsBar({ input, low, go }: { input: NeedsInput; low: number | null; g
   const byId = new Map(items.map(i => [i.id, i]));
   const chips: Chip[] = [];
   const add = (id: string, tone: Chip["tone"], mark?: string) => { const i = byId.get(id); if (i) chips.push({ id, text: i.text, tone, mark, to: () => go.link(i.to) }); };
-  add("requests", "red"); add("pack", "sky"); add("ship", "sky");
+  add("health", "red", "✕"); add("requests", "red"); add("pack", "sky"); add("ship", "sky");
   add("soldOut", "red", "▲");
   if (low && low > 0) chips.push({ id: "low", text: `${low} low on stock`, tone: "amber", to: () => go.page("stock") });
   add("reviews", "mint"); add("messages", "sky");
@@ -411,7 +411,7 @@ type Go = { link: (to: NeedsLink) => void; page: (p: BandId) => void };
 /** One designed page. Everything shows the Daily desk (the handoff), with the whole board below it. */
 export function OverviewPage({ page, input }: { page: DesignedPage; input: PagesInput }) {
   const go: Go = {
-    link: to => { if (to.queue) openOrdersQueue(to.queue); input.setActiveTab?.(to.tab); },
+    link: to => { if (to.hash) { window.location.hash = to.hash; return; } if (to.queue) openOrdersQueue(to.queue); input.setActiveTab?.(to.tab); },
     page: p => input.openPage(p),
   };
   return (

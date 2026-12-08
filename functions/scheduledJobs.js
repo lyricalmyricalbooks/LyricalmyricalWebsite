@@ -93,7 +93,7 @@ function scheduledJobs({
       try { await pruneOldCarts(db); } catch (err) { console.warn("abandonedCartSweep: cart cleanup failed:", err.message); }
       const cutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
       // Only the 7-day window a reminder can still be sent in, newest first, at most ABANDONED_CART_BATCH per run
-      // (the same index as before: recovered + updatedAt). Older carts are not read at all.
+      // (index recovered + updatedAt DESCENDING in firestore.indexes.json). Older carts are not read at all.
       const oldestUpdated = new Date(Date.now() - ABANDONED_CART_MAX_AGE_MS).toISOString();
       const snap = await db
         .collection("abandoned-carts")

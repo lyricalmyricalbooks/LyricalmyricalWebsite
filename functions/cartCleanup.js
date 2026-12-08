@@ -1,5 +1,5 @@
 // Abandoned-cart documents are written by anonymous browsers and nothing else deletes them, so the sweep removes
-// the ones no reminder can still be sent for. Same index as the sweep itself (recovered + updatedAt).
+// the ones no reminder can still be sent for. Index recovered + updatedAt ASCENDING (the sweep uses the DESCENDING one).
 const DAY = 24 * 60 * 60 * 1000;
 const CART_KEEP_DAYS = 30;     // a reminder is only sent within 7 days; the rest is kept as a month of history
 const CART_PRUNE_LIMIT = 300;  // per query and run

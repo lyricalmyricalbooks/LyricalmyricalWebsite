@@ -144,6 +144,16 @@ describe("firestore.rules round-2 security (#18, #111, #112)", () => {
     expect(ttl).toEqual(["abandoned-cart-throttle", "clientErrors", "contact-email-throttle", "email-claims", "payment-webhook-events", "rate-limits"]);
   });
 
+  it("has both indexes the bag reminder sweep needs: newest carts first, and the oldest for clean-up", () => {
+    // Without the DESCENDING one the hourly reminder job failed with FAILED_PRECONDITION (4 to 8 December 2026).
+    const indexes = JSON.parse(read("firestore.indexes.json"));
+    const carts = indexes.indexes.filter((i: any) => i.collectionGroup === "abandoned-carts")
+      .map((i: any) => i.fields.map((f: any) => `${f.fieldPath} ${f.order}`).join(", ")).sort();
+    expect(carts).toEqual(["recovered ASCENDING, updatedAt ASCENDING", "recovered ASCENDING, updatedAt DESCENDING"]);
+    expect(read("functions/scheduledJobs.js")).toMatch(/\.where\("recovered", "==", false\)[\s\S]{0,160}\.orderBy\("updatedAt", "desc"\)/);
+    expect(read("functions/cartCleanup.js")).toContain('.orderBy("updatedAt", "asc")');
+  });
+
   it("has the index the paged pending-reviews queue needs (#144)", () => {
     const indexes = JSON.parse(read("firestore.indexes.json"));
     expect(indexes.indexes.some((i: any) => i.collectionGroup === "reviews" && i.fields.length === 2

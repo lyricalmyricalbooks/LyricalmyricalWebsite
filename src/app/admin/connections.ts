@@ -1,6 +1,7 @@
 // Settings › General › Upkeep › Connections: how to show the hourly health watch (functions/healthWatch.js,
 // admin-read systemStatus/health). Pure, tested. The server decides what is wrong; this only words and routes it.
 import type { AdminAlert, AlertRoute } from "./adminAlerts";
+import { slugForSubTab, subTabPage } from "./adminRoute";
 
 export type HealthCheck = {
   id: string; label: string; state: "ok" | "problem" | "off"; detail?: string;
@@ -42,17 +43,49 @@ export function checkBadge(c: HealthCheck): { tone: "success" | "danger" | "neut
   return c.state === "problem" ? { tone: "danger", label: "Stopped" } : c.state === "off" ? { tone: "neutral", label: "Not set up" } : { tone: "success", label: "Working" };
 }
 
-/** The admin-wide alert for problems no other alert already shows (backup and email have their own). */
+const problemsOf = (record: HealthRecord) => (record?.checks || []).filter((c) => c.state === "problem");
+const fresh = (record: HealthRecord, now: number) => !!record?.checkedAt && now - Date.parse(record.checkedAt) <= 3 * HOUR;
+/** The admin's local day: a hidden alert stays hidden for the rest of today, then comes back while the problem lasts. */
+const dayOf = (now: number) => new Date(now).toDateString();
+
+/**
+ * The admin-wide alert, in place of the old alert email (owner's call, 8 December 2026): problems no other alert
+ * already shows (backup and email have their own), or the hourly watch itself having stopped. Hiding it lasts a day.
+ */
 export function connectionsAlert(record: HealthRecord, now = Date.now()): AdminAlert | null {
-  if (!record?.checkedAt || now - Date.parse(record.checkedAt) > 3 * HOUR) return null;
+  if (!record?.checkedAt) return null;
+  if (!fresh(record, now)) {
+    return {
+      id: "connections", tone: "warning", orderIds: [], action: "connections",
+      key: `stale:${record.checkedAt}|${dayOf(now)}`,
+      title: "The hourly shop check has stopped",
+      detail: `It last ran ${ago(record.checkedAt, now)}, so a problem may not show here. Check now to run it.`,
+    };
+  }
   const own = new Set(["backup", "email"]);
-  const problems = (record.checks || []).filter((c) => c.state === "problem" && !own.has(c.id));
+  const problems = problemsOf(record).filter((c) => !own.has(c.id));
   if (!problems.length) return null;
-  const names = problems.map((c) => c.label);
   return {
     id: "connections", tone: "danger", orderIds: [], action: "connections",
-    key: problems.map((c) => `${c.id}:${c.since || ""}`).join(","),
-    title: problems.length === 1 ? `${names[0]} stopped working` : `${problems.length} connections stopped working`,
-    detail: problems.length === 1 ? problems[0].detail || "" : names.join(", "),
+    key: `${problems.map((c) => `${c.id}:${c.since || ""}`).join(",")}|${dayOf(now)}`,
+    title: problems.length === 1 ? `${problems[0].label} stopped working` : `${problems.length} things stopped working`,
+    detail: problems.length === 1 ? problems[0].detail || "" : problems.map((c) => c.label).join(", "),
   };
 }
+
+/** The Overview's "Needs you" line for the shop's own health: every problem, backup and email included. */
+export function healthNeed(record: HealthRecord, now = Date.now()): string | null {
+  if (!fresh(record, now)) return null;
+  const problems = problemsOf(record);
+  if (!problems.length) return null;
+  return problems.length === 1 ? `${problems[0].label} stopped working` : `${problems.length} things stopped working`;
+}
+
+/** The admin address (`#settings/general/tools`) of a route; the admin's hash listener opens it. */
+export function routeHash(r: AlertRoute): string {
+  const slug = slugForSubTab(subTabPage(r), r.subTab);
+  return `#${[r.tab, r.settingsTab, slug].filter(Boolean).join("/")}`;
+}
+
+/** Settings › General › Upkeep, where the Connections card lives. */
+export const CONNECTIONS_HASH = routeHash({ tab: "settings", settingsTab: "general", subTab: "gs-tools" });

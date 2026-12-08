@@ -3,13 +3,13 @@ import toast from "react-hot-toast";
 import { auth } from "../../lib/firebase";
 import { functionFetch } from "../lib/functionsBase";
 import { adminApi } from "./api";
-import { slugForSubTab, subTabPage } from "./adminRoute";
-import { FIX_ROUTES, ago, checkBadge, healthSummary, type HealthCheck, type HealthRecord } from "./connections";
+import { FIX_ROUTES, ago, checkBadge, healthSummary, routeHash, type HealthCheck, type HealthRecord } from "./connections";
 import { friendlyError } from "./settingsLayout";
 import { DataTable, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
 
 // Settings › General › Upkeep › Connections: every service the shop relies on, from the hourly health watch
-// (functions/healthWatch.js). Check now (action "healthCheck") re-checks the sign-ins at once; nothing is emailed.
+// (functions/healthWatch.js). Check now (action "healthCheck") re-checks the sign-ins at once. Problems show as an
+// alert above every admin page and on the Overview's Needs you; nothing is emailed.
 async function checkNow(): Promise<HealthRecord> {
   const idToken = await auth.currentUser?.getIdToken();
   if (!idToken) throw new Error("You must be signed in as admin.");
@@ -26,9 +26,7 @@ async function checkNow(): Promise<HealthRecord> {
 /** The admin address of a Fix route (`#settings/payments/methods`); the hash listener opens it. */
 function fixHash(fix: string): string {
   const r = FIX_ROUTES[fix];
-  if (!r) return "";
-  const slug = slugForSubTab(subTabPage(r), r.subTab);
-  return `#${[r.tab, r.settingsTab, slug].filter(Boolean).join("/")}`;
+  return r ? routeHash(r) : "";
 }
 
 export function ConnectionsCard() {
@@ -60,7 +58,7 @@ export function ConnectionsCard() {
       actions={<SecondaryButton size="sm" disabled={busy} onClick={recheck}>{busy ? "Checking…" : "Check now"}</SecondaryButton>}>
       <p style={{ margin: "0 0 12px" }}>
         {failed ? <><StatusBadge tone="warning">Couldn't read the check</StatusBadge> <span className="rp-hint">Reload this page.</span></>
-          : summary ? <><StatusBadge tone={summary.tone}>{summary.label}</StatusBadge>{record?.checkedAt ? <span className="rp-hint"> Checked {ago(record.checkedAt)}. A problem lasting an hour is emailed to you.</span> : <span className="rp-hint"> The first check runs within the hour.</span>}</>
+          : summary ? <><StatusBadge tone={summary.tone}>{summary.label}</StatusBadge>{record?.checkedAt ? <span className="rp-hint"> Checked {ago(record.checkedAt)}. Problems show as alerts across the admin.</span> : <span className="rp-hint"> The first check runs within the hour.</span>}</>
           : <span className="rp-hint">Reading the last check…</span>}
       </p>
       {rows.length > 0 && (

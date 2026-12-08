@@ -47,7 +47,7 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 - Don't change the consent defaults in `lib/consent.ts` (owner's closed decision).
 
 ### Scheduled jobs
-- Wrap every scheduled job's handler in `beat("<exportName>", async () => …)` and give it a `JOB_LIMITS` entry in `healthWatch.js` (`healthWatch.test.js` checks), so a job that stops is noticed and emailed.
+- Wrap every scheduled job's handler in `beat("<exportName>", async () => …)` and give it a `JOB_LIMITS` entry in `healthWatch.js` (`healthWatch.test.js` checks), so a job that stops is noticed and shown in the admin (alerts and Overview › Needs you; never emailed, owner's call 8 December 2026).
 - A new scheduled job uses `onSchedule({ name: "<exportName>", schedule, … })`: in index.js that registers it with the five-minute `tick` (`functions/tick.js`, one Cloud Scheduler job instead of one per job; Google bills each). Use `onScheduleReal` only for jobs that need more memory or a long run (backup, image sweep) or must notice a stopped tick (`healthWatch`). `tick.test.js` lists the registered names.
 
 ### Deploy
