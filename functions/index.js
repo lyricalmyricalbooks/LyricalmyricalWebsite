@@ -4797,7 +4797,7 @@ exports.nightlyFirestoreBackup = onScheduleReal(
 
 // ──────────────────────────────────────────────────────────────
 // Health watch (functions/healthWatch.js): every hour, notice a connected service or a scheduled job that quietly
-// stopped, record it for Settings › General › Upkeep › Connections, and email the shop once it has lasted an hour.
+// stopped, and record it for Settings › General › Upkeep › Connections and the admin's alerts. Nothing is emailed.
 // ──────────────────────────────────────────────────────────────
 // Live sign-in checks, about once a day. Each answers { configured, ok, error }; "not configured" is never a problem.
 function healthPingers() {
@@ -4856,8 +4856,6 @@ function healthWatchDeps() {
   return {
     db,
     pingers: healthPingers(),
-    adminUrl: siteLink("/admin#settings/general/tools"),
-    sendAlert: ({ subject, html }) => sendEmail({ to: ADMIN_TO, subject, html, secret: RESEND_API_KEY.value() }),
   };
 }
 
@@ -4870,14 +4868,14 @@ exports.healthWatch = onScheduleReal(
   }
 );
 
-/** Settings › General › Upkeep › Connections › Check now (admin): the same watch with sign-in checks, no email. */
+/** Settings › General › Upkeep › Connections › Check now (admin): the same watch, with the sign-ins checked at once. */
 async function handleHealthCheck(req, res) {
   const adminUser = await requireAdmin(req, res);
   if (!adminUser) return;
   try {
     const previous = await db.collection("systemStatus").doc("health").get().then(s => (s.exists ? s.data() : null)).catch(() => null);
     if (previous?.checkedAt && Date.now() - Date.parse(previous.checkedAt) < 60 * 1000) return res.status(200).json({ ok: true, health: previous });
-    const health = await require("./healthWatch").runHealthWatch(healthWatchDeps(), { email: false, forcePings: true });
+    const health = await require("./healthWatch").runHealthWatch(healthWatchDeps(), { forcePings: true });
     res.status(200).json({ ok: true, health });
   } catch (err) {
     console.error("healthCheck failed:", err);

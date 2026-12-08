@@ -14,6 +14,11 @@ describe("Needs you strip", () => {
     expect(items.find(i => i.id === "pack")!.to).toEqual({ tab: "orders", queue: "Ready to pack" });
     expect(items.filter(i => i.warn).map(i => i.id)).toEqual(["lowest", "soldOut"]);
   });
+  it("leads with the shop's own health, linking to Connections", () => {
+    const items = needsItems({ ...none, toPack: 1, health: "PayPal stopped working" });
+    expect(items.map(i => i.id)).toEqual(["health", "pack"]);
+    expect(items[0]).toMatchObject({ text: "PayPal stopped working", warn: true, to: { tab: "settings", hash: expect.stringMatching(/^#settings\/general\//) } });
+  });
   it("shows nothing for zero or unknown counts", () => {
     expect(needsItems(none)).toEqual([]);
     expect(needsItems({ ...none, toPack: null, messages: null })).toEqual([]);

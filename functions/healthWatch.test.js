@@ -129,54 +129,43 @@ describe("evaluateHealth", () => {
   });
 });
 
-describe("mergeChecks and dueForEmail", () => {
+describe("mergeChecks", () => {
   const problem = { id: "shippo", label: "Shippo labels", state: "problem", detail: "x", fix: "shipping", lastOkAt: "" };
-  it("keeps when a problem started, and emails only after an hour, then once a day", () => {
+  it("keeps when a problem started", () => {
     const first = hw.mergeChecks([], [problem], NOW);
     expect(first[0].since).toBe(iso(NOW));
-    expect(hw.dueForEmail(first, NOW + 30 * 60e3)).toEqual([]);
     const later = hw.mergeChecks(first, [problem], NOW + HOUR);
     expect(later[0].since).toBe(iso(NOW));
-    expect(hw.dueForEmail(later, NOW + HOUR)).toHaveLength(1);
-    const emailed = later.map(c => ({ ...c, emailedAt: iso(NOW + HOUR) }));
-    const next = hw.mergeChecks(emailed, [problem], NOW + 2 * HOUR);
-    expect(hw.dueForEmail(next, NOW + 2 * HOUR)).toEqual([]);
-    expect(hw.dueForEmail(next, NOW + HOUR + DAY)).toHaveLength(1);
   });
   it("forgets a problem once it is fixed, and remembers when it last worked", () => {
-    const fixed = hw.mergeChecks([{ ...problem, since: iso(NOW - DAY), emailedAt: iso(NOW - HOUR) }], [{ ...problem, state: "ok", detail: "" }], NOW);
-    expect(fixed[0]).toMatchObject({ state: "ok", ok: true, since: "", emailedAt: "", lastOkAt: iso(NOW) });
+    const fixed = hw.mergeChecks([{ ...problem, since: iso(NOW - DAY) }], [{ ...problem, state: "ok", detail: "" }], NOW);
+    expect(fixed[0]).toMatchObject({ state: "ok", ok: true, since: "", lastOkAt: iso(NOW) });
   });
 });
 
-describe("alertEmail", () => {
-  it("lists every current problem, escaped, with a link to Connections", () => {
-    const { subject, html } = hw.alertEmail([
-      { id: "a", label: "Stripe", state: "problem", detail: "<script>", since: iso(NOW) },
-      { id: "b", label: "PayPal", state: "problem", detail: "x", since: iso(NOW) },
-      { id: "c", label: "Shippo", state: "ok", detail: "", since: "" },
-    ], "https://shop.example/admin#settings");
-    expect(subject).toBe("[Shop alert] 2 things stopped working");
-    expect(html).toContain("&lt;script&gt;");
-    expect(html).not.toContain("Shippo");
-    expect(html).toContain("https://shop.example/admin#settings");
+describe("jobErrorWords", () => {
+  it("turns Firestore's missing-index message into plain words, without the console link", () => {
+    const words = hw.jobErrorWords("9 FAILED_PRECONDITION: The query requires an index. You can create it here: https://console.firebase.google.com/v1/r/project/x/firestore/indexes?create_composite=abc");
+    expect(words).toBe("a database index it needs is missing");
+  });
+  it("keeps other errors, cut short", () => {
+    expect(hw.jobErrorWords("timeout")).toBe("timeout");
+    expect(hw.jobErrorWords("x".repeat(500))).toHaveLength(160);
   });
 });
 
 describe("runHealthWatch", () => {
   const pingers = { stripe: async () => ({ ok: true }), shippo: async () => { throw new Error("HTTP 401"); } };
 
-  it("pings, saves the checks, and emails a problem that has lasted an hour", async () => {
+  it("pings and saves the checks, and keeps when a problem started", async () => {
     const db = fakeDb({
       "systemStatus/health": { checkedAt: iso(NOW - HOUR), pingedAt: iso(NOW - HOUR), pings: { shippo: { configured: true, ok: false, error: "HTTP 401" } },
-        checks: [{ id: "shippo", label: "Shippo labels", state: "problem", since: iso(NOW - 2 * HOUR), emailedAt: "" }] },
+        checks: [{ id: "shippo", label: "Shippo labels", state: "problem", since: iso(NOW - 2 * HOUR) }] },
     });
-    const sendAlert = vi.fn(async () => {});
-    const record = await hw.runHealthWatch({ db, pingers, sendAlert, now: () => NOW, adminUrl: "u" });
-    expect(sendAlert).toHaveBeenCalledTimes(1);
-    expect(sendAlert.mock.calls[0][0].subject).toContain("Shippo labels");
+    const record = await hw.runHealthWatch({ db, pingers, now: () => NOW });
     const shippo = record.checks.find(c => c.id === "shippo");
-    expect(shippo).toMatchObject({ state: "problem", since: iso(NOW - 2 * HOUR), emailedAt: iso(NOW) });
+    expect(shippo).toMatchObject({ state: "problem", since: iso(NOW - 2 * HOUR) });
+    expect(record).not.toHaveProperty("emailedAt");
     expect(db.store["systemStatus/health"].pings.stripe.ok).toBe(true);
   });
 
@@ -192,14 +181,12 @@ describe("runHealthWatch", () => {
     } finally { vi.useRealTimers(); }
   });
 
-  it("doesn't ping again within the day while everything is fine, and Check now sends no email", async () => {
+  it("doesn't ping again within the day while everything is fine; Check now pings at once", async () => {
     const db = fakeDb({ "systemStatus/health": { pingedAt: iso(NOW - HOUR), pings: { stripe: { configured: true, ok: true } }, checks: [] } });
     const stripe = vi.fn(async () => ({ ok: true }));
-    const sendAlert = vi.fn();
-    await hw.runHealthWatch({ db, pingers: { stripe }, sendAlert, now: () => NOW });
+    await hw.runHealthWatch({ db, pingers: { stripe }, now: () => NOW });
     expect(stripe).not.toHaveBeenCalled();
-    await hw.runHealthWatch({ db, pingers: { stripe: async () => ({ ok: false, error: "no" }) }, sendAlert, now: () => NOW + 2 * HOUR }, { email: false, forcePings: true });
-    expect(sendAlert).not.toHaveBeenCalled();
+    await hw.runHealthWatch({ db, pingers: { stripe: async () => ({ ok: false, error: "no" }) }, now: () => NOW + 2 * HOUR }, { forcePings: true });
     expect(db.store["systemStatus/health"].checks.find(c => c.id === "stripe").state).toBe("problem");
   });
 
@@ -221,5 +208,10 @@ describe("wiring", () => {
   it("runs hourly and answers Check now", () => {
     expect(index).toMatch(/exports\.healthWatch = onScheduleReal\(\n  \{ schedule: "every 60 minutes"/);
     expect(index).toContain("healthCheck: handleHealthCheck,");
+  });
+  it("never emails the owner: problems show in the admin instead (owner's call, 8 December 2026)", () => {
+    const deps = index.slice(index.indexOf("function healthWatchDeps()"), index.indexOf("exports.healthWatch ="));
+    expect(deps).not.toMatch(/sendEmail|sendAlert/);
+    expect(readFileSync(new URL("./healthWatch.js", import.meta.url), "utf8")).not.toMatch(/sendAlert|alertEmail/);
   });
 });

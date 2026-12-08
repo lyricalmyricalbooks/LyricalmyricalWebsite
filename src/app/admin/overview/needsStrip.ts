@@ -3,6 +3,7 @@
 // Pure and tested; NeedsStrip.tsx draws it. Counts are live (not tied to the Overview's period).
 import { tabCountsFor } from "../ordersTable";
 import { isArchived } from "../orderListHelpers";
+import { CONNECTIONS_HASH } from "../connections";
 
 export type NeedsInput = {
   /** Orders in the "Ready to pack" queue. */ toPack: number | null;
@@ -12,6 +13,7 @@ export type NeedsInput = {
   /** Unread contact-form messages. */ messages: number | null;
   /** The title closest to selling out (first of the reprint watch). */ lowest: { title: string; stock: number } | null;
   /** Print books or editions with no copies left. */ soldOut: number | null;
+  /** The hourly health watch's problems in a few words ("PayPal stopped working"), from `healthNeed`. */ health?: string | null;
   /** A read behind these counts failed, so a missing count is unknown, not zero. */ failed?: boolean;
 };
 
@@ -32,7 +34,8 @@ export const lowestInStock = (rows: Array<{ title: string; stock: number }>) => 
   return r ? { title: r.title, stock: r.stock } : null;
 };
 
-export type NeedsLink = { tab: string; queue?: string };
+/** `hash` opens an exact admin address (a settings sub tab) instead of the tab alone. */
+export type NeedsLink = { tab: string; queue?: string; hash?: string };
 export type NeedsItem = { id: string; count: number; text: string; warn?: boolean; to: NeedsLink };
 export type NeedsAction = { label: string; to: NeedsLink };
 
@@ -43,6 +46,8 @@ export function needsItems(i: NeedsInput): NeedsItem[] {
   const add = (id: string, count: number | null, text: (n: number) => string, to: NeedsLink, warn?: boolean) => {
     if (count && count > 0) out.push({ id, count, text: text(count), to, ...(warn ? { warn } : {}) });
   };
+  // The shop's own health first: it replaced the alert email (owner's call, 8 December 2026).
+  if (i.health) out.push({ id: "health", count: 1, text: i.health, warn: true, to: { tab: "settings", hash: CONNECTIONS_HASH } });
   add("pack", i.toPack, n => plural(n, "order to pack", "orders to pack"), { tab: "orders", queue: "Ready to pack" });
   add("ship", i.toShip, n => plural(n, "order to ship", "orders to ship"), { tab: "orders", queue: "Ready to ship" });
   add("requests", i.requests, n => plural(n, "cancel or return request", "cancel or return requests"), { tab: "orders", queue: "Needs attention" }, true);

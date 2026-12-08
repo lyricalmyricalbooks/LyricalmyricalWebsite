@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, checkBadge, connectionsAlert, FIX_ROUTES, healthSummary } from "./connections";
+import { ago, checkBadge, connectionsAlert, CONNECTIONS_HASH, FIX_ROUTES, healthNeed, healthSummary } from "./connections";
 import { alertRoute } from "./adminAlerts";
 import { slugForSubTab, subTabPage } from "./adminRoute";
 
@@ -34,7 +34,35 @@ describe("connections", () => {
     expect(alert.detail).toContain("refused");
     expect(alertRoute(alert)).toEqual({ tab: "settings", settingsTab: "general", subTab: "gs-tools" });
     expect(connectionsAlert({ ...record, checks: record.checks.slice(0, 1) }, NOW)).toBeNull();
-    expect(connectionsAlert({ ...record, checkedAt: iso(NOW - 5 * HOUR) }, NOW)).toBeNull();
+  });
+
+  it("takes the old alert email's place: a hidden alert comes back the next day while the problem lasts", () => {
+    const record = { checkedAt: iso(NOW - HOUR), checks: [
+      { id: "paypal", label: "PayPal", state: "problem" as const, detail: "refused", since: iso(NOW - 2 * HOUR) },
+      { id: "jobs", label: "Scheduled jobs", state: "problem" as const, detail: "bag reminder emails failed", since: iso(NOW - 2 * HOUR) },
+    ] };
+    const today = connectionsAlert(record, NOW)!;
+    expect(today.title).toBe("2 things stopped working");
+    expect(today.detail).toBe("PayPal, Scheduled jobs");
+    expect(connectionsAlert(record, NOW + 60 * 1000)!.key).toBe(today.key);
+    expect(connectionsAlert(record, NOW + 24 * HOUR)!.key).not.toBe(today.key);
+  });
+
+  it("says when the hourly check itself has stopped, and never alerts before the first check", () => {
+    const stale = connectionsAlert({ checkedAt: iso(NOW - 5 * HOUR), checks: [] }, NOW)!;
+    expect(stale).toMatchObject({ tone: "warning", title: "The hourly shop check has stopped", action: "connections" });
+    expect(stale.detail).toContain("5 h ago");
+    expect(connectionsAlert(null, NOW)).toBeNull();
+    expect(connectionsAlert({ checks: [] }, NOW)).toBeNull();
+  });
+
+  it("gives the Overview one line for every problem, backup and email included", () => {
+    const one = { checkedAt: iso(NOW - HOUR), checks: [{ id: "backup", label: "Nightly backup", state: "problem" as const }] };
+    expect(healthNeed(one, NOW)).toBe("Nightly backup stopped working");
+    expect(healthNeed({ ...one, checks: [...one.checks, { id: "paypal", label: "PayPal", state: "problem" as const }] }, NOW)).toBe("2 things stopped working");
+    expect(healthNeed({ ...one, checks: [{ id: "paypal", label: "PayPal", state: "ok" as const }] }, NOW)).toBeNull();
+    expect(healthNeed({ ...one, checkedAt: iso(NOW - 5 * HOUR) }, NOW)).toBeNull();
+    expect(CONNECTIONS_HASH).toBe(`#settings/general/${slugForSubTab(subTabPage({ tab: "settings", settingsTab: "general" }), "gs-tools")}`);
   });
 
   it("every Fix button and the server's fix names point at a real sub tab", () => {

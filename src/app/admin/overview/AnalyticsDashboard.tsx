@@ -42,6 +42,7 @@ import { sourceRows } from "./overviewPages";
 import { lowStockThreshold } from "../inventoryInsights";
 import "./overviewPages.css";
 import { lowestInStock, orderNeeds } from "./needsStrip";
+import { CONNECTIONS_HASH, healthNeed, type HealthRecord } from "../connections";
 import { OverviewBoard, useBoardStore, type BoardHeader, type RenderWidget } from "./OverviewBoard";
 import { DEFAULT_FIGURES, FIGURES, widgetMeta, type BoardView, type FigureId } from "./overviewBoard";
 import { clearShared } from "./overviewShared";
@@ -79,6 +80,8 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
   const [allOrders, setAllOrders] = useState<{ orders: any[] | null; error: boolean }>({ orders: null, error: false });
   const [stock, setStock] = useState<{ books: any[] | null; error: boolean }>({ books: null, error: false });
   const [audience, setAudience] = useState<{ data: { reviews: any[]; subscribers: any[]; pendingSubscribers?: any[]; pendingReviews?: number | null; approvedReviews?: { count: number; average: number | null } | null } | null; error: boolean }>({ data: null, error: false });
+  // The hourly health watch (systemStatus/health): its problems lead Needs you, in place of the old alert email.
+  const [health, setHealth] = useState<HealthRecord | undefined>(undefined);
   const [counts, setCounts] = useState<{ pendingReviews?: number | null; unreadMessages: number | null; openPrivacyRequests: number | null } | null>(null);
   const [launch, setLaunch] = useState<{ parts: any | null; error: boolean }>({ parts: null, error: false });
   const [costs, setCosts] = useState<Record<string, number>>({});
@@ -131,6 +134,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
     adminApi.getAudienceSnapshot().then((d: any) => setAudience({ data: d, error: false }))
       .catch(() => setAudience({ data: null, error: true }));
     adminApi.getAdminBadgeCounts().then(setCounts).catch(() => setCounts({ unreadMessages: null, openPrivacyRequests: null }));
+    adminApi.getHealthStatus().then(setHealth).catch(() => setHealth(null));
     // Cost prices are admin-only (Inventory); without them profit says "add cost prices", never a guess.
     inventoryApi.costs().then(setCosts).catch(() => setCosts({}));
     googleAnalyticsApi.lastReset().then(setLastReset).catch(() => setLastReset(null));
@@ -163,6 +167,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
         setLoadedAt(new Date());
       }),
       adminApi.getAdminBadgeCounts().then(setCounts),
+      adminApi.getHealthStatus().then(setHealth),
       adminApi.getDailyAnalyticsBetween(utcYesterday, utcToday).then((fresh: any[]) => setDaily(d => {
         if (!d.rows) return d;
         const ids = new Set(fresh.map(r => r.id));
@@ -301,7 +306,9 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
   const refreshLabel = loadedAt ? `Updated ${loadedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · auto every 5 min` : "Loading…";
 
   const story = insights ? leadStory({ cur: insights.cur, prev: insights.prev, top: insights.top, days: range.preset === "today" ? 1 : Math.max(2, range.days), phrase: range.phrase, money, before: range.before }) : null;
-  const openTodos = insights && reviews && todos ? insights.fulfil.length + reviews.pending + insights.reprint.length + insights.shelf.soldOut
+  // Problems the hourly watch found (only while its record is fresh, like the alert bar); null while it is read.
+  const healthDown = health === undefined ? null : healthNeed(health) ? (health?.checks || []).filter(c => c.state === "problem") : [];
+  const openTodos = insights && reviews && todos ? (healthDown?.length || 0) + insights.fulfil.length + reviews.pending + insights.reprint.length + insights.shelf.soldOut
     + todos.requests.length + todos.giftCardsMissing.length + todos.awaitingRelease.length
     + (counts?.unreadMessages || 0) + (counts?.openPrivacyRequests || 0) : null;
   // The "Needs you" strip: live counts (all orders, not the period), the order ones by the Orders tabs' own rule.
@@ -309,6 +316,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
     ...orderNeeds(allOrders.orders),
     reviews: reviews ? (typeof reviews.pending === "number" ? reviews.pending : null) : counts ? counts.pendingReviews ?? null : null,
     messages: counts ? counts.unreadMessages : null,
+    health: health ? healthNeed(health) : null,
     // Stock lines stay unknown until the books are read: an empty list must never read as "nothing running low".
     lowest: insights && stock.books ? lowestInStock(insights.reprint) : null,
     soldOut: insights && stock.books ? insights.shelf.soldOut : null,
@@ -370,6 +378,10 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
         <p className="rp-ov-run-sub"><strong style={{ color: "var(--rp-primary-hover)" }}>{gaReport.activeNow}</strong> {gaReport.activeNow === 1 ? "person is" : "people are"} on the site now (Google Analytics)</p>
       )}
       <RunList>
+        {healthDown && healthDown.length > 0 && (
+          <RunRow label="parts of the shop stopped working" one="part of the shop stopped working" count={healthDown.length} loading={false}
+            detail={healthDown.map(c => c.label).join(", ")} onOpen={() => { window.location.hash = CONNECTIONS_HASH; }} openLabel="Open Connections" />
+        )}
         <RunRow label="paid orders waiting to ship" one="paid order waiting to ship" count={insights ? insights.fulfil.length : null} loading={ordersLoading}
           detail={insights && insights.fulfil[0] ? `Oldest has waited ${insights.fulfil[0].ageDays} day${insights.fulfil[0].ageDays === 1 ? "" : "s"}` : ""}
           onOpen={() => { openFirstActionQueue(); setActiveTab?.("orders"); }} openLabel="Ship orders" />

@@ -4,6 +4,7 @@ import { needsAction, needsCalm, needsItems, type NeedsInput, type NeedsLink } f
 
 export function NeedsStrip({ input, setActiveTab }: { input: NeedsInput; setActiveTab?: (tab: string) => void }) {
   const go = (to: NeedsLink) => {
+    if (to.hash) { window.location.hash = to.hash; return; }
     if (to.queue) openOrdersQueue(to.queue);
     setActiveTab?.(to.tab);
   };

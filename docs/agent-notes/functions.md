@@ -849,7 +849,12 @@ ok/problem/off, `since`, `lastOkAt`, `fix`) and reads `systemStatus/jobs`, which
 scheduled job (index.js passes `beat` into `scheduledJobs.js`). Checks: Stripe (daily `balance.retrieve`, plus a webhook
 processing failure newer than the last message), PayPal (daily token, plus `adminSecrets/paypalWebhookStatus`), Shippo
 (daily carrier list), email (queued over an hour, Resend key), backup, exchange rates over 3 days old, jobs past
-`JOB_LIMITS`. A problem is emailed to the shop once it has lasted an hour, then once a day while it lasts.
+`JOB_LIMITS`. **Nothing is emailed** (owner's call, 8 December 2026: "do not email me these, make it an alert/to do in
+the app"; the hourly "[Shop alert]" email and `emailedAt` are gone, and `healthWatch.test.js` › wiring keeps it so).
+Problems show as the admin-wide `connectionsAlert` (hiding it lasts the rest of the day; a stopped watch shows a warning)
+and lead the Overview's Needs you (`healthNeed`, every problem including backup and email) and the run sheet. A job's
+Firestore "query requires an index" error is shortened by `jobErrorWords`. The Monday summary still lists the week's
+problems.
 Only failures that can be trusted count: the PayPal webhook writes `lastProcessingFailureAt` only after the signature
 verified (a bad signature writes `lastSignatureFailureAt`, which nothing alarms on, since anyone can post there); the
 Resend ping uses `sendEmail`'s "no key" rule (placeholder or non-`re_` value = off); a job failure counts for a day and a
