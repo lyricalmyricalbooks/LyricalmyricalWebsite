@@ -6,7 +6,14 @@
  * text is never changed, only what the page shows.
  */
 const EMPTY_LINK = /<a\b(?![^>]*\baria-label=)[^>]*>((?:\s|&nbsp;|<br\s*\/?>)*)<\/a>/gi;
+const DIRECT_PROTOCOL_LINK = /<a\b([^>]*\bhref\s*=\s*(?:"(?:mailto:|tel:)[^"]*"|'(?:mailto:|tel:)[^']*')[^>]*)>/gi;
 
 export function unwrapEmptyLinks(html: string): string {
-  return /<\/a>/i.test(html) ? html.replace(EMPTY_LINK, "$1") : html;
+  let out = /<\/a>/i.test(html) ? html.replace(EMPTY_LINK, "$1") : html;
+  if (/<a\b/i.test(out)) {
+    out = out.replace(DIRECT_PROTOCOL_LINK, (_match, attrs) =>
+      `<a${attrs.replace(/\s+(?:target|rel)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")}>`,
+    );
+  }
+  return out;
 }

@@ -13,7 +13,10 @@ const LINK_RE = /\[([^\]\n]+)\]\(\s*([^)\s]+)\s*\)|(https?:\/\/[^\s<>()\[\]]+)/g
 export function safeHref(value: string): string {
   const href = value.trim();
   if (/^\/(?!\/)/.test(href)) return href;
-  if (/^mailto:[^\s@]+@[^\s@]+$/i.test(href)) return href;
+  if (/^mailto:/i.test(href)) {
+    const encoded = href.replace(/ /g, "%20");
+    return /^mailto:[^\s@]+@[^\s@]+$/i.test(encoded) ? encoded : "";
+  }
   try {
     const url = new URL(href);
     return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
