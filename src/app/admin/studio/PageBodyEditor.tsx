@@ -78,6 +78,7 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
   const [mailSubject, setMailSubject] = useState("");
   const [mailText, setMailText] = useState("");
   const [mailRange, setMailRange] = useState<{ index: number; length: number } | null>(null);
+  const lastRangeRef = useRef<{ index: number; length: number } | null>(null);
   const editor = () => quillRef.current?.getEditor?.() as any;
   useEffect(() => { onUploading?.(uploading > 0); }, [uploading, onUploading]);
   useEffect(() => () => onUploading?.(false), [onUploading]);
@@ -164,7 +165,7 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
       const line = q.getFormat(range.index, 1);
       setPicked({ index: range.index, src: op.insert.image, alt: op.attributes?.alt || "", width: op.attributes?.width || "", align: line.align || "" });
     };
-    const onSelection = (range: any) => { if (range) read(range); };
+    const onSelection = (range: any) => { if (range) { lastRangeRef.current = range; read(range); } };
     const onClick = (e: MouseEvent) => {
       const img = e.target as HTMLElement;
       if (img?.tagName !== "IMG" || !QuillClass) return;
@@ -222,14 +223,17 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
 
   const openMailto = () => {
     const q = editor();
-    const range = q?.getSelection?.() || { index: cursor(), length: 0 };
+    const range = q?.getSelection?.() || lastRangeRef.current || { index: cursor(), length: 0 };
     const selected = range.length ? String(q.getText(range.index, range.length) || "").trim() : "";
-    const existingHref = range.length ? String(q.getFormat(range.index, range.length)?.link || "") : "";
-    const existingEmail = existingHref.replace(/^mailto:/i, "").split("?")[0];
+    const fmt = range.length ? q?.getFormat?.(range.index, range.length) : q?.getFormat?.(range.index);
+    const existingHref = String(fmt?.link || "");
+    const [rawAddr, rawQuery = ""] = existingHref.replace(/^mailto:/i, "").split("?");
+    const existingEmail = /^mailto:/i.test(existingHref) ? rawAddr : "";
+    const existingSubject = /^mailto:/i.test(existingHref) && rawQuery ? (new URLSearchParams(rawQuery).get("subject") || "") : "";
     setMailRange(range);
     setMailText(selected);
     setMailTo(existingEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(selected) ? selected : ""));
-    setMailSubject("");
+    setMailSubject(existingSubject);
     setMailtoOpen((o) => !o);
   };
 
@@ -266,13 +270,16 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
             <Images size={14} aria-hidden /> Choose from library
           </button>
         )}
-        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={showHtml} aria-expanded={mailtoOpen} onClick={openMailto}>
+        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={showHtml} aria-expanded={mailtoOpen}
+          onMouseDown={(e) => e.preventDefault()} onClick={openMailto}>
           <Mail size={14} aria-hidden /> Email link
         </button>
-        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={showHtml} aria-label="Undo" title="Undo" onClick={() => editor()?.history?.undo?.()}>
+        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={showHtml} aria-label="Undo" title="Undo"
+          onMouseDown={(e) => e.preventDefault()} onClick={() => editor()?.history?.undo?.()}>
           <Undo2 size={14} aria-hidden />
         </button>
-        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={showHtml} aria-label="Redo" title="Redo" onClick={() => editor()?.history?.redo?.()}>
+        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={showHtml} aria-label="Redo" title="Redo"
+          onMouseDown={(e) => e.preventDefault()} onClick={() => editor()?.history?.redo?.()}>
           <Redo2 size={14} aria-hidden />
         </button>
         <button type="button" className={`rp-btn rp-btn-sm ml-auto ${showHtml ? "rp-btn-primary" : "rp-btn-secondary"}`}

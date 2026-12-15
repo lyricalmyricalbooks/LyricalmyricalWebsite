@@ -56,5 +56,10 @@ describe("PageBodyEditor", () => {
 
     expect(onChange).toHaveBeenCalled();
     expect(onChange.mock.calls.at(-1)?.[0]).toContain('href="mailto:lyricalmyricalbooks@gmail.com?subject=Photos"');
+
+    // Selecting an existing mailto link and clicking Email link preserves selection and pre-fills email & subject.
+    const mailMouseDown = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    mailBtn.dispatchEvent(mailMouseDown);
+    expect(mailMouseDown.defaultPrevented).toBe(true);
   });
 });

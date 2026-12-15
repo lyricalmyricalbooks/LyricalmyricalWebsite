@@ -687,8 +687,12 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-quill .ql-container.ql-snow { border: var(--rp-hair) solid var(--rp-border); border-top: 0; font-family: var(--rp-font-body); font-size: var(--rp-text-md); background: var(--rp-input-bg); color: var(--rp-text); }
 .rp-quill .ql-editor { min-height: 320px; line-height: 1.7; }
 .rp-quill .ql-tooltip { z-index: 30; }
+.rp-quill .ql-snow .ql-tooltip { left: 0 !important; right: 0 !important; max-width: 100%; box-sizing: border-box; white-space: normal; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; }
+.rp-quill .ql-snow .ql-tooltip.ql-hidden { display: none; }
+.rp-quill .ql-snow .ql-tooltip input[type="text"] { flex: 1 1 140px; min-width: 0; width: auto; }
+.rp-quill .ql-snow .ql-tooltip a.ql-preview { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-quill .ql-picker-options { z-index: 30; }
-.rp-quill .ql-snow .ql-color-picker .ql-picker-options { width: 172px; padding: 6px; }
+.rp-quill .ql-snow .ql-color-picker .ql-picker-options { left: auto; right: 0; width: 172px; padding: 6px; }
 .rp-quill .ql-editor.ql-blank::before { color: var(--rp-text-subtle); font-style: normal; }
 .rp-quill .ql-snow .ql-stroke { stroke: var(--rp-text-muted); }
 .rp-quill .ql-snow .ql-fill { fill: var(--rp-text-muted); }
