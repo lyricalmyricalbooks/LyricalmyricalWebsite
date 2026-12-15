@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "lucide-react";
 import {
-  bookOptions, categoryOptions, describeLink, describeVideo, filterPickOptions, fontOptions, linkOptions, pageOptions,
-  type PickOption,
+  bookOptions, categoryOptions, describeLink, describeVideo, filterPickOptions, fontOptions, linkOptions,
+  normalizeEmailLink, pageOptions, type PickOption,
 } from "./pickers";
 import { joinSlugList, parseSlugList } from "../../features/site/merchandising";
 
@@ -118,8 +118,10 @@ export function LinkPicker({ label, value, onChange }: { label: string; value: a
       </div>
       {open && <OptionSearch options={options} label="Find a page, category or book" placeholder="Find a page, category or book…"
         selected={href} onPick={(o) => { onChange(o.value); setOpen(false); }} onClose={() => setOpen(false)} />}
-      <input id={inputId} aria-label={`${label} (address)`} value={href} placeholder="Or type an address: /page/about or https://…"
-        onChange={(e) => onChange(e.target.value)} className="studio-field-picker-input" />
+      <input id={inputId} aria-label={`${label} (address)`} value={href} placeholder="Or type an address: /page/about, https://… or mailto:…"
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={() => { const next = normalizeEmailLink(href); if (next !== href) onChange(next); }}
+        className="studio-field-picker-input" />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  bookOptions, bookSlugs, categoryOptions, describeLink, describeVideo, filterPickOptions, FIXED_LINKS, fontOptions, linkOptions, pageOptions,
+  bookOptions, bookSlugs, categoryOptions, describeLink, describeVideo, filterPickOptions, FIXED_LINKS, fontOptions, linkOptions, normalizeEmailLink, pageOptions,
 } from "./pickers";
 import { findProduct, resolveProductRoutes } from "../../features/site/productRoutes";
 import { isLiveBook } from "../../features/site/liveBook";
@@ -83,6 +83,13 @@ describe("link picker", () => {
     expect(describeLink("/somewhere", options)?.group).toMatch(/not matched/);
     expect(describeLink("mailto:hi@example.com", options)).toEqual({ label: "hi@example.com", group: "Email link" });
     expect(describeLink("", options)).toBeNull();
+  });
+  it("normalizes bare email addresses and mailto query spaces into valid mailto links", () => {
+    expect(normalizeEmailLink("lyricalmyricalbooks@gmail.com")).toBe("mailto:lyricalmyricalbooks@gmail.com");
+    expect(normalizeEmailLink("  lyricalmyricalbooks@gmail.com?subject=My photos  ")).toBe("mailto:lyricalmyricalbooks@gmail.com?subject=My%20photos");
+    expect(normalizeEmailLink("mailto:hi@example.com?subject=Hello world")).toBe("mailto:hi@example.com?subject=Hello%20world");
+    expect(normalizeEmailLink("https://example.com")).toBe("https://example.com");
+    expect(normalizeEmailLink("/page/about")).toBe("/page/about");
   });
   it("search matches every typed word", () => {
     expect(filterPickOptions(options, "zines").map(o => o.value)).toEqual(["/collections/zines-things"]);

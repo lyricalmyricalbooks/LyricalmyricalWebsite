@@ -3,6 +3,7 @@ import {it,expect} from "vitest";
 import {sanitizeRichText,canInlineFormat} from "./richText";
 it("preserves supported rich text and removes executable markup and unsafe links",()=>{
  expect(sanitizeRichText('<p style="text-align:center"><strong>Hello</strong> <a href="https://example.com" onclick="bad()">link</a></p><script>bad()</script>')).toBe('<p style="text-align: center;"><strong>Hello</strong> <a href="https://example.com">link</a></p>');
+ expect(sanitizeRichText('<p>Email <a href="mailto:lyricalmyricalbooks@gmail.com?subject=Photos">us</a></p>')).toBe('<p>Email <a href="mailto:lyricalmyricalbooks@gmail.com?subject=Photos">us</a></p>');
  expect(sanitizeRichText('<a href="javascript:bad()">unsafe</a><img src=x onerror=bad()>')).toBe('<a>unsafe</a>');
 });
 it("routes unsupported embeds to the inspector rather than destroying content",()=>{

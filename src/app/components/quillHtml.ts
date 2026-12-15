@@ -44,3 +44,14 @@ export function editorHtml(root: HTMLElement): string {
 
   return copy.innerHTML;
 }
+
+/** Normalizes a bare email address (or mailto: with spaces in query params) into a valid mailto: href for Quill links. */
+export function normalizeQuillLink(value: string): string {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  if (/^mailto:/i.test(trimmed)) return trimmed.replace(/ /g, "%20");
+  if (/^[^\s@/:\\]+@[^\s@/:\\]+\.[^\s@/:\\]+(\?.*)?$/i.test(trimmed)) {
+    return `mailto:${trimmed.replace(/ /g, "%20")}`;
+  }
+  return trimmed;
+}
