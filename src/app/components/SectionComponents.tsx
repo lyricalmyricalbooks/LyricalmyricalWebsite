@@ -2625,6 +2625,12 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
                 [&_a]:underline [&_a]:underline-offset-4 [&_a]:text-[var(--accent)] [&_a]:hover:opacity-80
                 [&_blockquote]:border-l-4 [&_blockquote]:border-current/20 [&_blockquote]:pl-6 [&_blockquote]:italic [&_blockquote]:opacity-80 [&_blockquote]:my-8
                 [&_h4]:text-lg [&_h4]:font-bold [&_h4]:mb-3 [&_h4]:mt-6 [&_s]:line-through [&_img]:inline-block [&_img]:h-auto
+                [&_.ql-size-small]:text-[0.8em] [&_.ql-size-large]:text-[1.35em] [&_.ql-size-huge]:text-[1.85em]
+                [&_.ql-font-serif]:font-serif [&_.ql-font-monospace]:font-mono
+                [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:bg-current/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded
+                [&_pre]:font-mono [&_pre]:text-sm [&_pre]:bg-current/10 [&_pre]:p-4 [&_pre]:overflow-x-auto [&_pre]:my-6 [&_pre]:rounded
+                [&_sub]:text-[0.75em] [&_sub]:align-sub [&_sup]:text-[0.75em] [&_sup]:align-super
+                [&_ul[data-checked=true]]:list-none [&_ul[data-checked=false]]:list-none
                 [&_.ql-align-center]:text-center [&_.ql-align-right]:text-right [&_.ql-align-justify]:text-justify
                 [&_.ql-indent-1]:pl-8 [&_.ql-indent-2]:pl-16 [&_.ql-indent-3]:pl-24 [&_.ql-indent-4]:pl-32
                 [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:my-8 [&_iframe]:border-0
