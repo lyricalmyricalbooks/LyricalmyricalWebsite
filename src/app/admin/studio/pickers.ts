@@ -86,6 +86,17 @@ export function linkOptions(data: { books?: any[]; pages?: any[]; categories?: a
   ];
 }
 
+/** Normalizes a bare email address (or mailto: with spaces in query params) into a valid mailto: href. */
+export function normalizeEmailLink(value: string): string {
+  const trimmed = String(value || "").trim();
+  if (!trimmed) return "";
+  if (/^mailto:/i.test(trimmed)) return trimmed.replace(/ /g, "%20");
+  if (/^[^\s@/:\\]+@[^\s@/:\\]+\.[^\s@/:\\]+(\?.*)?$/i.test(trimmed)) {
+    return `mailto:${trimmed.replace(/ /g, "%20")}`;
+  }
+  return trimmed;
+}
+
 /** Plain-English summary of a saved link ("Custom page · About", "Web address", …). */
 export function describeLink(href: string | undefined | null, options: PickOption[]): { label: string; group: string } | null {
   const value = String(href || "").trim();

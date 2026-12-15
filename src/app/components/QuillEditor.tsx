@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import type Quill from "quill";
-import { editorHtml } from "./quillHtml";
+import { editorHtml, normalizeQuillLink } from "./quillHtml";
 
 // A small React wrapper around Quill 2 (replaces react-quill, which was stuck on Quill 1 and its
 // unpatched advisory). It saves Quill 1-shaped HTML (see quillHtml.ts), so pages and sections written
@@ -18,6 +18,25 @@ export type QuillClass = typeof Quill;
 export type QuillEditorHandle = { getEditor: () => Quill | null };
 
 let quillLoad: Promise<QuillClass> | null = null;
+let linkPatched = false;
+function patchQuillLink(QuillCtor: QuillClass) {
+  if (linkPatched) return;
+  linkPatched = true;
+  const Link = QuillCtor.import("formats/link") as any;
+  if (!Link) return;
+  const baseSanitize = Link.sanitize.bind(Link);
+  Link.sanitize = (url: string) => baseSanitize(normalizeQuillLink(url));
+  const baseCreate = Link.create.bind(Link);
+  Link.create = function (value: string) {
+    const node = baseCreate(value) as HTMLAnchorElement;
+    const href = node.getAttribute("href") || "";
+    if (/^(mailto:|tel:|\/|#|\?)/i.test(href)) {
+      node.removeAttribute("target");
+      node.removeAttribute("rel");
+    }
+    return node;
+  };
+}
 /** Quill 2 and its Snow theme's CSS, loaded once. */
 export function loadQuill(): Promise<QuillClass> {
   quillLoad ||= Promise.all([import("quill"), import("quill/dist/quill.snow.css")]).then(([m]) => m.default);
@@ -74,10 +93,13 @@ export const QuillEditor = forwardRef<QuillEditorHandle, Props>(function QuillEd
     loadQuill().then((QuillCtor) => {
       const host = hostRef.current;
       if (cancelled || !host) return;
+      patchQuillLink(QuillCtor);
       prepare?.(QuillCtor);
       const box = document.createElement("div");
       host.appendChild(box);
       const q = new QuillCtor(box, { theme, modules, formats, placeholder });
+      const linkInput = box.querySelector<HTMLInputElement>(".ql-tooltip input[data-link]");
+      if (linkInput) linkInput.dataset.link = "https://…, /page/… or mailto:…";
       const onText = () => {
         if (loadingRef.current) return;
         const html = editorHtml(q.root);

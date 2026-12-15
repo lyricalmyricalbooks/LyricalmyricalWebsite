@@ -97,3 +97,45 @@ describe("preview bridge block drag between sections", () => {
     expect(sent.find(m => m.type === "BLOCK_MOVE_TO")).toMatchObject({ fromSectionId: "s1", blockId: "k1", toSectionId: "s2", beforeId: "k2" });
   });
 });
+
+describe("preview bridge inline mailto links", () => {
+  it("pre-fills and applies mailto links for email selections in the canvas toolbar", () => {
+    document.body.insertAdjacentHTML("beforeend", `
+      <section data-fm-section="rt">
+        <div data-theme-field="html"><p>Email lyricalmyricalbooks@gmail.com today</p></div>
+      </section>`);
+    const field = document.querySelector("[data-fm-section=rt] [data-theme-field=html]") as HTMLElement;
+    const textNode = field.querySelector("p")!.firstChild as Text;
+    (document as any).execCommand = vi.fn((cmd: string, _ui?: boolean, val?: string) => {
+      if (cmd === "createLink" && val) {
+        const a = document.createElement("a");
+        a.href = val;
+        a.textContent = "lyricalmyricalbooks@gmail.com";
+        field.querySelector("p")!.appendChild(a);
+      }
+      return true;
+    });
+    fromStudio({
+      type: "SET_EDIT_MAP",
+      items: [{ sectionId: "rt", blockId: null, key: "html", label: "Content", format: "html", multiline: true, editable: true, text: field.innerHTML }],
+    });
+    field.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    const range = document.createRange();
+    range.setStart(textNode, 6);
+    range.setEnd(textNode, 35);
+    const sel = window.getSelection()!;
+    sel.removeAllRanges();
+    sel.addRange(range);
+    document.dispatchEvent(new Event("selectionchange"));
+
+    const linkBtn = document.querySelector('button[aria-label="Link"]') as HTMLButtonElement;
+    expect(linkBtn).toBeTruthy();
+    linkBtn.click();
+    const input = document.querySelector('input[aria-label="Link address"]') as HTMLInputElement;
+    expect(input.value).toBe("mailto:lyricalmyricalbooks@gmail.com");
+
+    input.value = "lyricalmyricalbooks@gmail.com?subject=My photos";
+    (document.querySelector('button[aria-label="Apply link"]') as HTMLButtonElement).click();
+    expect((document as any).execCommand).toHaveBeenCalledWith("createLink", false, "mailto:lyricalmyricalbooks@gmail.com?subject=My%20photos");
+  });
+});

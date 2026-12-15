@@ -50,4 +50,13 @@ describe("QuillEditor", () => {
     await render(changes[0]);
     expect(q.getContents()).toEqual(before);
   });
+
+  it("turns bare email addresses and mailto links into clean mailto anchors without target=_blank", async () => {
+    const { ref, changes } = await mount("<p>Email lyricalmyricalbooks@gmail.com today</p>");
+    const q = ref.current!.getEditor()!;
+    await act(async () => { q.formatText(6, 29, "link", "lyricalmyricalbooks@gmail.com", "user"); });
+    expect(changes[0]).toBe('<p>Email <a href="mailto:lyricalmyricalbooks@gmail.com">lyricalmyricalbooks@gmail.com</a> today</p>');
+    await act(async () => { q.formatText(6, 29, "link", "mailto:lyricalmyricalbooks@gmail.com?subject=My photos", "user"); });
+    expect(changes[1]).toBe('<p>Email <a href="mailto:lyricalmyricalbooks@gmail.com?subject=My%20photos">lyricalmyricalbooks@gmail.com</a> today</p>');
+  });
 });
