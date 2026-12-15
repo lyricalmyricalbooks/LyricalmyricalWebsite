@@ -686,6 +686,9 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-quill .ql-toolbar.ql-snow { border: var(--rp-hair) solid var(--rp-border); background: var(--rp-surface-sunken); font-family: var(--rp-font-body); }
 .rp-quill .ql-container.ql-snow { border: var(--rp-hair) solid var(--rp-border); border-top: 0; font-family: var(--rp-font-body); font-size: var(--rp-text-md); background: var(--rp-input-bg); color: var(--rp-text); }
 .rp-quill .ql-editor { min-height: 320px; line-height: 1.7; }
+.rp-quill .ql-tooltip { z-index: 30; }
+.rp-quill .ql-picker-options { z-index: 30; }
+.rp-quill .ql-snow .ql-color-picker .ql-picker-options { width: 172px; padding: 6px; }
 .rp-quill .ql-editor.ql-blank::before { color: var(--rp-text-subtle); font-style: normal; }
 .rp-quill .ql-snow .ql-stroke { stroke: var(--rp-text-muted); }
 .rp-quill .ql-snow .ql-fill { fill: var(--rp-text-muted); }

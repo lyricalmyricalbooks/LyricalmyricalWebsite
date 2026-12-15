@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlignCenter, AlignLeft, AlignRight, ImagePlus, Images, Trash2 } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, Code, Eye, ImagePlus, Images, Mail, Redo2, Trash2, Undo2 } from "lucide-react";
 import { QuillEditor, type QuillClass as QuillCtor, type QuillEditorHandle } from "../../components/QuillEditor";
 import { IMAGE_SIZES, pageBodyStats } from "../../features/site/pageBody";
 import { mainUrl } from "./mediaLibrary";
@@ -41,12 +41,21 @@ const PICTURE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp", "im
 
 type Picked = { index: number; src: string; alt: string; width: string; align: string };
 
+const COLOR_PALETTE = [
+  "#000000", "#374151", "#6b7280", "#9ca3af", "#d1d5db", "#ffffff", "#e8402a",
+  "#dc2626", "#ea580c", "#d97706", "#ca8a04", "#65a30d", "#16a34a", "#059669",
+  "#0d9488", "#0891b2", "#0284c7", "#2563eb", "#4f46e5", "#7c3aed", "#9333ea",
+  "#c026d3", "#db2777", "#e11d48", "#7f1d1d", "#7c2d12", "#713f12", "#14532d",
+  "#134e4a", "#1e3a8a", "#312e81", "#4c1d95", "#831843", "#fef2f2", "#fefce8",
+];
+
 const TOOLBAR = [
-  [{ header: [2, 3, 4, false] }],
-  ["bold", "italic", "underline", "strike"],
-  [{ list: "ordered" }, { list: "bullet" }, { indent: "-1" }, { indent: "+1" }],
+  [{ header: [1, 2, 3, 4, false] }, { font: [] }, { size: ["small", false, "large", "huge"] }],
+  ["bold", "italic", "underline", "strike", { script: "sub" }, { script: "super" }],
+  [{ color: COLOR_PALETTE }, { background: COLOR_PALETTE }],
+  [{ list: "ordered" }, { list: "bullet" }, { list: "check" }, { indent: "-1" }, { indent: "+1" }],
   [{ align: [] }],
-  ["link", "blockquote", "divider"],
+  ["link", "blockquote", "code", "code-block", "divider"],
   ["image", "video"],
   ["clean"],
 ];
@@ -63,6 +72,12 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
   const [error, setError] = useState("");
   const [picked, setPicked] = useState<Picked | null>(null);
   const [ready, setReady] = useState(false); // Quill has loaded and the editor exists
+  const [showHtml, setShowHtml] = useState(false);
+  const [mailtoOpen, setMailtoOpen] = useState(false);
+  const [mailTo, setMailTo] = useState("");
+  const [mailSubject, setMailSubject] = useState("");
+  const [mailText, setMailText] = useState("");
+  const [mailRange, setMailRange] = useState<{ index: number; length: number } | null>(null);
   const editor = () => quillRef.current?.getEditor?.() as any;
   useEffect(() => { onUploading?.(uploading > 0); }, [uploading, onUploading]);
   useEffect(() => () => onUploading?.(false), [onUploading]);
@@ -205,23 +220,99 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
     onPicked((q, i) => q.formatText(i, 1, "alt", alt.trim() || false, "user"));
   };
 
+  const openMailto = () => {
+    const q = editor();
+    const range = q?.getSelection?.() || { index: cursor(), length: 0 };
+    const selected = range.length ? String(q.getText(range.index, range.length) || "").trim() : "";
+    const existingHref = range.length ? String(q.getFormat(range.index, range.length)?.link || "") : "";
+    const existingEmail = existingHref.replace(/^mailto:/i, "").split("?")[0];
+    setMailRange(range);
+    setMailText(selected);
+    setMailTo(existingEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(selected) ? selected : ""));
+    setMailSubject("");
+    setMailtoOpen((o) => !o);
+  };
+
+  const applyMailto = () => {
+    const email = mailTo.trim().replace(/^mailto:/i, "");
+    if (!email) return;
+    const href = `mailto:${email}${mailSubject.trim() ? `?subject=${encodeURIComponent(mailSubject.trim())}` : ""}`;
+    const q = editor();
+    if (!q) return;
+    const range = mailRange || { index: cursor(), length: 0 };
+    const label = mailText.trim() || email;
+    q.focus();
+    if (range.length > 0) {
+      q.formatText(range.index, range.length, "link", href, "user");
+    } else {
+      q.insertText(range.index, label, "link", href, "user");
+      q.setSelection(range.index + label.length, 0, "user");
+    }
+    setMailtoOpen(false);
+  };
+
   const stats = pageBodyStats(value);
 
   return (
     <div className="studio-page-body">
       <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Upload pictures"
         onChange={(e) => { const files = Array.from(e.target.files || []); e.target.value = ""; uploadFiles(files); }} />
-      <div className="flex flex-wrap gap-2 mb-2">
-        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={uploading > 0} onClick={() => fileInput.current?.click()}>
+      <div className="flex flex-wrap items-center gap-2 mb-2">
+        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={uploading > 0 || showHtml} onClick={() => fileInput.current?.click()}>
           <ImagePlus size={14} aria-hidden /> {uploading > 0 ? `Uploading ${uploading} picture${uploading === 1 ? "" : "s"}…` : "Add pictures"}
         </button>
         {media && media.status !== "denied" && (
-          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={media.status !== "ready"} onClick={chooseFromLibrary}>
+          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={media.status !== "ready" || showHtml} onClick={chooseFromLibrary}>
             <Images size={14} aria-hidden /> Choose from library
           </button>
         )}
+        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={showHtml} aria-expanded={mailtoOpen} onClick={openMailto}>
+          <Mail size={14} aria-hidden /> Email link
+        </button>
+        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={showHtml} aria-label="Undo" title="Undo" onClick={() => editor()?.history?.undo?.()}>
+          <Undo2 size={14} aria-hidden />
+        </button>
+        <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={showHtml} aria-label="Redo" title="Redo" onClick={() => editor()?.history?.redo?.()}>
+          <Redo2 size={14} aria-hidden />
+        </button>
+        <button type="button" className={`rp-btn rp-btn-sm ml-auto ${showHtml ? "rp-btn-primary" : "rp-btn-secondary"}`}
+          aria-pressed={showHtml} onClick={() => { setMailtoOpen(false); setShowHtml((h) => !h); }}>
+          {showHtml ? <Eye size={14} aria-hidden /> : <Code size={14} aria-hidden />}
+          {showHtml ? "Visual" : "HTML"}
+        </button>
       </div>
-      <div className="rp-quill">
+      {mailtoOpen && !showHtml && (
+        <div className="mb-2 p-2.5 border border-neutral-300 bg-neutral-50 rounded-lg flex flex-wrap items-end gap-2" role="group" aria-label="Insert email link">
+          <label className="flex-1 min-w-[160px]">
+            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Email address</span>
+            <input type="email" className="w-full border border-neutral-300 bg-white rounded px-2.5 h-8 text-xs"
+              placeholder="lyricalmyricalbooks@gmail.com" value={mailTo} onChange={(e) => setMailTo(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyMailto(); } else if (e.key === "Escape") setMailtoOpen(false); }} />
+          </label>
+          {!(mailRange && mailRange.length > 0) && (
+            <label className="flex-1 min-w-[140px]">
+              <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Link text (optional)</span>
+              <input type="text" className="w-full border border-neutral-300 bg-white rounded px-2.5 h-8 text-xs"
+                placeholder="Email us" value={mailText} onChange={(e) => setMailText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyMailto(); } }} />
+            </label>
+          )}
+          <label className="flex-1 min-w-[140px]">
+            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Subject (optional)</span>
+            <input type="text" className="w-full border border-neutral-300 bg-white rounded px-2.5 h-8 text-xs"
+              placeholder="Photo submission" value={mailSubject} onChange={(e) => setMailSubject(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyMailto(); } }} />
+          </label>
+          <button type="button" className="rp-btn rp-btn-primary rp-btn-sm" disabled={!mailTo.trim()} onClick={applyMailto}>Apply email link</button>
+          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => setMailtoOpen(false)}>Cancel</button>
+        </div>
+      )}
+      {showHtml && (
+        <textarea aria-label="Page HTML" value={value || ""} onChange={(e) => onChange(e.target.value)}
+          placeholder="Write or edit HTML directly (e.g. <a href=&quot;mailto:lyricalmyricalbooks@gmail.com&quot;>Email us</a>)…"
+          className="w-full min-h-[340px] p-3 font-mono text-xs bg-neutral-900 text-emerald-400 border border-neutral-300 outline-none resize-y block leading-relaxed" />
+      )}
+      <div className="rp-quill" hidden={showHtml}>
         <QuillEditor ref={quillRef} theme="snow" value={value || ""} onChange={onChange} modules={modules}
           prepare={registerExtras} onReady={() => setReady(true)}
           placeholder="Write your page content… Paste or drag pictures straight in." />
