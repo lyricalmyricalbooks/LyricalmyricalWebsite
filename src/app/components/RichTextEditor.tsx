@@ -13,6 +13,7 @@ import {
   List,
   ListOrdered,
   Link2,
+  Mail,
   Image as ImageIcon,
   Video,
   Quote,
@@ -39,6 +40,12 @@ export default function RichTextEditor({
   const [showHtml, setShowHtml] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [mailtoOpen, setMailtoOpen] = useState(false);
+  const [mailTo, setMailTo] = useState("");
+  const [mailSubject, setMailSubject] = useState("");
+  const [mailText, setMailText] = useState("");
+  const [mailRange, setMailRange] = useState<{ index: number; length: number } | null>(null);
+  const lastRangeRef = useRef<{ index: number; length: number } | null>(null);
   const quillRef = useRef<QuillEditorHandle>(null);
   // The editor reads its modules once, so the upload handlers reach the latest uploader through a ref.
   const uploadFileRef = useRef(uploadFile);
@@ -115,9 +122,45 @@ export default function RichTextEditor({
     "code-block",
   ], []);
 
+  const openMailto = () => {
+    const q = quillRef.current?.getEditor();
+    const len = q ? Math.max(0, q.getLength() - 1) : 0;
+    const range = q?.getSelection?.() || lastRangeRef.current || { index: len, length: 0 };
+    const selected = range.length && q ? String(q.getText(range.index, range.length) || "").trim() : "";
+    const fmt = range.length ? q?.getFormat?.(range.index, range.length) : q?.getFormat?.(range.index);
+    const existingHref = String(fmt?.link || "");
+    const [rawAddr, rawQuery = ""] = existingHref.replace(/^mailto:/i, "").split("?");
+    const existingEmail = /^mailto:/i.test(existingHref) ? rawAddr : "";
+    const existingSubject = /^mailto:/i.test(existingHref) && rawQuery ? (new URLSearchParams(rawQuery).get("subject") || "") : "";
+    setMailRange(range);
+    setMailText(selected);
+    setMailTo(existingEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(selected) ? selected : ""));
+    setMailSubject(existingSubject);
+    setMailtoOpen((o) => !o);
+  };
+
+  const applyMailto = () => {
+    const email = mailTo.trim().replace(/^mailto:/i, "");
+    if (!email) return;
+    const href = `mailto:${email}${mailSubject.trim() ? `?subject=${encodeURIComponent(mailSubject.trim())}` : ""}`;
+    const q = quillRef.current?.getEditor();
+    if (!q) return;
+    const len = Math.max(0, q.getLength() - 1);
+    const range = mailRange || { index: len, length: 0 };
+    const label = mailText.trim() || email;
+    q.focus();
+    if (range.length > 0) {
+      q.formatText(range.index, range.length, "link", href, "user");
+    } else {
+      q.insertText(range.index, label, "link", href, "user");
+      q.setSelection(range.index + label.length, 0, "user");
+    }
+    setMailtoOpen(false);
+  };
+
   return (
     <div
-      className={`flex flex-col border transition-all duration-300 rounded-2xl overflow-hidden bg-white dark:bg-neutral-950 ${
+      className={`flex flex-col border transition-all duration-300 rounded-2xl bg-white dark:bg-neutral-950 ${
         isFocused
           ? "border-violet-500 ring-2 ring-violet-500/15 shadow-lg shadow-violet-500/5"
           : "border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 shadow-sm"
@@ -153,6 +196,33 @@ export default function RichTextEditor({
         #${toolbarId} .ql-picker-item {
           border-radius: 4px !important;
           margin: 2px !important;
+        }
+        #${toolbarId} + div .ql-snow .ql-tooltip {
+          left: 0 !important;
+          right: 0 !important;
+          max-width: 100%;
+          box-sizing: border-box;
+          white-space: normal;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 10px;
+          z-index: 30;
+        }
+        #${toolbarId} + div .ql-snow .ql-tooltip.ql-hidden {
+          display: none;
+        }
+        #${toolbarId} + div .ql-snow .ql-tooltip input[type="text"] {
+          flex: 1 1 120px;
+          min-width: 0;
+          width: auto;
+        }
+        #${toolbarId} + div .ql-snow .ql-tooltip a.ql-preview {
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
       `}</style>
 
@@ -227,6 +297,11 @@ export default function RichTextEditor({
           <button type="button" aria-label="Link" title="Link" className="ql-link p-1.5 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-800 rounded-lg transition-all flex items-center justify-center">
             <Link2 size={14} />
           </button>
+          <button type="button" aria-label="Email link" title="Email link (mailto:)" aria-expanded={mailtoOpen}
+            onMouseDown={(e) => e.preventDefault()} onClick={openMailto}
+            className="p-1.5 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-800 rounded-lg transition-all flex items-center justify-center">
+            <Mail size={14} />
+          </button>
           <button type="button" aria-label="Image" title="Image" className="ql-image p-1.5 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-800 rounded-lg transition-all flex items-center justify-center">
             <ImageIcon size={14} />
           </button>
@@ -249,7 +324,7 @@ export default function RichTextEditor({
         <span className="flex items-center gap-1.5 ml-auto pl-3">
           <button
             type="button"
-            onClick={() => setShowHtml((prev) => !prev)}
+            onClick={() => { setMailtoOpen(false); setShowHtml((prev) => !prev); }}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-lg border transition-all cursor-pointer ${
               showHtml
                 ? "bg-violet-600 text-white border-violet-500 shadow-md shadow-violet-600/10"
@@ -263,6 +338,32 @@ export default function RichTextEditor({
       </div>
 
       {/* Editor Content Area */}
+      {mailtoOpen && !showHtml && (
+        <div className="p-2.5 border-b border-neutral-200 bg-neutral-50 flex flex-wrap items-end gap-2" role="group" aria-label="Insert email link">
+          <label className="flex-1 min-w-[140px]">
+            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Email address</span>
+            <input type="email" className="w-full border border-neutral-300 bg-white rounded px-2.5 h-8 text-xs"
+              placeholder="lyricalmyricalbooks@gmail.com" value={mailTo} onChange={(e) => setMailTo(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyMailto(); } else if (e.key === "Escape") setMailtoOpen(false); }} />
+          </label>
+          {!(mailRange && mailRange.length > 0) && (
+            <label className="flex-1 min-w-[120px]">
+              <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Link text (optional)</span>
+              <input type="text" className="w-full border border-neutral-300 bg-white rounded px-2.5 h-8 text-xs"
+                placeholder="Email us" value={mailText} onChange={(e) => setMailText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyMailto(); } }} />
+            </label>
+          )}
+          <label className="flex-1 min-w-[120px]">
+            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Subject (optional)</span>
+            <input type="text" className="w-full border border-neutral-300 bg-white rounded px-2.5 h-8 text-xs"
+              placeholder="Inquiry" value={mailSubject} onChange={(e) => setMailSubject(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyMailto(); } }} />
+          </label>
+          <button type="button" className="px-3 h-8 text-xs font-bold bg-neutral-900 text-white rounded cursor-pointer disabled:opacity-40" disabled={!mailTo.trim()} onClick={applyMailto}>Apply email link</button>
+          <button type="button" className="px-2.5 h-8 text-xs border border-neutral-300 bg-white rounded cursor-pointer" onClick={() => setMailtoOpen(false)}>Cancel</button>
+        </div>
+      )}
       <div className="relative min-h-[180px] bg-white dark:bg-neutral-950">
         {showHtml && (
           <textarea
@@ -286,6 +387,9 @@ export default function RichTextEditor({
               formats={formats}
               onFocus={() => setIsFocused(true)}
               onBlur={() => setIsFocused(false)}
+              onReady={(q) => {
+                q.on("selection-change", (r: any) => { if (r) lastRangeRef.current = r; });
+              }}
             />
         </div>
       </div>
