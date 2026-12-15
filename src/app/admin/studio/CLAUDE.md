@@ -1,6 +1,6 @@
 # Studio (the theme editor)
 
-Studio is the only designer. Read `docs/THEME_EDITOR.md` too before changing it. The repo-wide rules are in the root `CLAUDE.md`.
+Studio is the only designer. Read `docs/THEME_EDITOR.md` too before changing it. The repo-wide rules are in the root `AGENTS.md`.
 
 ## Standing rules
 
@@ -47,6 +47,7 @@ Studio is the only designer. Read `docs/THEME_EDITOR.md` too before changing it.
 - Uploads use `uploadStudioImage`/`uploadMediaImage` into folders `storage.rules` allows (`admin/storagePaths.test.ts`); never store `data:` pictures. New `<img>`s in sections use `ResponsiveImage`.
 - Url-like section/block fields use picker kinds (`link`, `book`…), never `text` (`sectionFieldKinds.test.ts`). Catalog sections select books only through `features/site/merchandising.ts`.
 - Phone/tablet widths come only from `features/site/breakpoints.ts`. New storefront columns use `contentMaxWidth`/`catalogHeaderMaxWidth`.
+- Preserve editor selection across toolbar clicks: any custom toolbar button acting on a `contentEditable` or Quill selection must prevent focus theft (`onMouseDown={(e) => e.preventDefault()}`) and/or cache the last valid selection range on `selection-change`.
 
 ### Storefront contracts Studio relies on
 - Adding a section = registry schema + identically named renderer + storefront mapping + library entry (and a `KIND` thumbnail). A name mismatch renders nothing.
