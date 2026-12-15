@@ -22,6 +22,7 @@ describe("description links", () => {
     expect(safeHref("//evil.com")).toBe("");
     expect(safeHref("/books/abc")).toBe("/books/abc");
     expect(safeHref("mailto:a@b.co")).toBe("mailto:a@b.co");
+    expect(safeHref("mailto:a@b.co?subject=Hello world")).toBe("mailto:a@b.co?subject=Hello%20world");
   });
   it("plain text drops link markup and keeps line breaks", () => {
     expect(descriptionPlainText("One\n[Two](https://x.ca) three")).toBe("One\nTwo three");

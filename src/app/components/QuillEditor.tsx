@@ -27,14 +27,29 @@ function patchQuillLink(QuillCtor: QuillClass) {
   const baseSanitize = Link.sanitize.bind(Link);
   Link.sanitize = (url: string) => baseSanitize(normalizeQuillLink(url));
   const baseCreate = Link.create.bind(Link);
-  Link.create = function (value: string) {
-    const node = baseCreate(value) as HTMLAnchorElement;
-    const href = node.getAttribute("href") || "";
+  const stripTargetIfLocalOrProtocol = (node: HTMLElement, href: string) => {
     if (/^(mailto:|tel:|\/|#|\?)/i.test(href)) {
       node.removeAttribute("target");
       node.removeAttribute("rel");
     }
+  };
+  Link.create = function (value: string) {
+    const node = baseCreate(value) as HTMLAnchorElement;
+    stripTargetIfLocalOrProtocol(node, node.getAttribute("href") || "");
     return node;
+  };
+  const baseFormat = Link.prototype.format;
+  Link.prototype.format = function (name: string, value: string) {
+    baseFormat.call(this, name, value);
+    if (name === Link.blotName && value && this.domNode) {
+      const href = this.domNode.getAttribute("href") || "";
+      if (/^(mailto:|tel:|\/|#|\?)/i.test(href)) {
+        stripTargetIfLocalOrProtocol(this.domNode, href);
+      } else {
+        this.domNode.setAttribute("rel", "noopener noreferrer");
+        this.domNode.setAttribute("target", "_blank");
+      }
+    }
   };
 }
 /** Quill 2 and its Snow theme's CSS, loaded once. */

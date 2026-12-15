@@ -992,11 +992,18 @@ export default function BookDetail() {
         return text("label") ? <div key={block.id} {...hook}><span className="fm-pdp-tag fm-pdp-badge" data-style="outline" style={{ color: `var(--${tone}, currentColor)`, borderColor: `var(--${tone}, currentColor)` }}>{text("label")}</span></div> : null;
       }
       case "lookInside": {
-        const href = text("link");
-        if (!href || !text("label")) return null;
+        const rawHref = text("link").trim();
+        if (!rawHref || !text("label")) return null;
+        const href = /^mailto:/i.test(rawHref)
+          ? rawHref.replace(/ /g, "%20")
+          : /^[^\s@/:\\]+@[^\s@/:\\]+\.[^\s@/:\\]+(\?.*)?$/i.test(rawHref)
+            ? `mailto:${rawHref.replace(/ /g, "%20")}`
+            : rawHref;
         return /^https?:\/\//i.test(href)
           ? <a key={block.id} {...hook} href={href} target="_blank" rel="noopener noreferrer" className="fm-pdp-meta fm-pdp-look-inside underline underline-offset-4">{text("label")}</a>
-          : <Link key={block.id} {...hook} to={href} className="fm-pdp-meta fm-pdp-look-inside underline underline-offset-4">{text("label")}</Link>;
+          : /^(mailto:|tel:)/i.test(href)
+            ? <a key={block.id} {...hook} href={href} className="fm-pdp-meta fm-pdp-look-inside underline underline-offset-4">{text("label")}</a>
+            : <Link key={block.id} {...hook} to={href} className="fm-pdp-meta fm-pdp-look-inside underline underline-offset-4">{text("label")}</Link>;
       }
       case "customField": {
         const value = String(bk.custom?.[v.fieldKey] ?? "").trim();

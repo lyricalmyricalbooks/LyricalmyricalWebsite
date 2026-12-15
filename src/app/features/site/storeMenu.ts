@@ -43,6 +43,22 @@ export const MENU_LINK_TYPES: { value: MenuLinkType; label: string }[] = [
 export const slugify = (s: string): string =>
   (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
+/** Normalize a custom menu URL so bare email addresses become valid mailto: links. */
+export function normalizeMenuUrl(value: string): string {
+  const trimmed = (value || "").trim();
+  if (!trimmed) return "";
+  if (/^mailto:/i.test(trimmed)) return trimmed.replace(/ /g, "%20");
+  if (/^[^\s@/:\\]+@[^\s@/:\\]+\.[^\s@/:\\]+(\?.*)?$/i.test(trimmed)) {
+    return `mailto:${trimmed.replace(/ /g, "%20")}`;
+  }
+  return trimmed;
+}
+
+/** Direct-protocol links (mailto:, tel:) must render as native <a href>, never Router <Link> or target="_blank". */
+export function isDirectProtocol(href: string): boolean {
+  return /^(mailto:|tel:)/i.test((href || "").trim());
+}
+
 /** Resolve a menu item to an href the storefront router understands. */
 export function resolveHref(item: MenuItem): string {
   switch (item.type) {
@@ -53,7 +69,7 @@ export function resolveHref(item: MenuItem): string {
     case "collection":
       return item.value ? `/collections/${slugify(item.value)}` : "/";
     case "url":
-      return item.value || "#";
+      return normalizeMenuUrl(item.value || "") || "#";
     default:
       return "#";
   }

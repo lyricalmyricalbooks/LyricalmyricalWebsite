@@ -58,5 +58,9 @@ describe("QuillEditor", () => {
     expect(changes[0]).toBe('<p>Email <a href="mailto:lyricalmyricalbooks@gmail.com">lyricalmyricalbooks@gmail.com</a> today</p>');
     await act(async () => { q.formatText(6, 29, "link", "mailto:lyricalmyricalbooks@gmail.com?subject=My photos", "user"); });
     expect(changes[1]).toBe('<p>Email <a href="mailto:lyricalmyricalbooks@gmail.com?subject=My%20photos">lyricalmyricalbooks@gmail.com</a> today</p>');
+    await act(async () => { q.formatText(6, 29, "link", "https://example.com", "user"); });
+    expect(changes[2]).toContain('target="_blank"');
+    await act(async () => { q.formatText(6, 29, "link", "mailto:lyricalmyricalbooks@gmail.com", "user"); });
+    expect(changes[3]).toBe('<p>Email <a href="mailto:lyricalmyricalbooks@gmail.com">lyricalmyricalbooks@gmail.com</a> today</p>');
   });
 });

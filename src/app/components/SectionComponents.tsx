@@ -249,10 +249,18 @@ const MAGNETIC_SPRING = { damping: 15, stiffness: 150, mass: 0.6 };
 const MAGNETIC_PULL = 0.35; // fraction of cursor offset the button translates by
 
 /** The hero button's link as the browser follows it: outside links as typed, shop paths under the site's sub-path. */
-function heroCtaHref(url: unknown): string | undefined {
+function normalizeHref(url: unknown): string {
   const u = String(url || "").trim();
+  if (!u) return "";
+  if (/^mailto:/i.test(u)) return u.replace(/ /g, "%20");
+  if (/^[^\s@/:\\]+@[^\s@/:\\]+\.[^\s@/:\\]+(\?.*)?$/i.test(u)) return `mailto:${u.replace(/ /g, "%20")}`;
+  return u;
+}
+
+function heroCtaHref(url: unknown): string | undefined {
+  const u = normalizeHref(url);
   if (!u) return undefined;
-  if (/^https?:\/\//i.test(u)) return u;
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(u)) return u;
   const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
   return u.startsWith("/") ? base + u : u;
 }
@@ -485,10 +493,12 @@ const sampleHtml = (html: string | undefined, sample: string) => html || (inStud
  */
 function siteHref(url: string | undefined | null): string | undefined {
   // No link set: no href at all, so the button/card renders the same but isn't a dead "#" jump to the top.
-  if (!url || !String(url).trim()) return undefined;
-  if (!url.startsWith("/") || url.startsWith("//")) return url;
+  const u = normalizeHref(url);
+  if (!u) return undefined;
+  if (/^(mailto:|tel:)/i.test(u)) return u;
+  if (!u.startsWith("/") || u.startsWith("//")) return u;
   const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
-  return keepPreviewParam(base + url);
+  return keepPreviewParam(base + u);
 }
 
 function keepPreviewParam(href: string) {
@@ -502,17 +512,20 @@ function keepPreviewParam(href: string) {
 }
 
 function followBannerLink(url: string | undefined, fallback?: () => void) {
-  if (!url) return fallback?.();
-  if (/^https?:\/\//i.test(url)) return window.open(url, "_blank", "noopener");
+  const u = normalizeHref(url);
+  if (!u) return fallback?.();
+  if (/^https?:\/\//i.test(u)) return window.open(u, "_blank", "noopener");
+  if (/^(mailto:|tel:)/i.test(u)) { window.location.assign(u); return; }
   const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
-  window.location.assign(keepPreviewParam(url.startsWith("/") ? base + url : url));
+  window.location.assign(keepPreviewParam(u.startsWith("/") ? base + u : u));
 }
-/** Click handler for a banner/hero button: a Ctrl/⌘/middle click on a linked button lets the browser open the link
- *  in a new tab; a plain click goes the way it always did (`followBannerLink`). */
+/** Click handler for a banner/hero button: a Ctrl/⌘/middle click or mailto/tel link lets the browser handle it
+ *  natively; a plain click on other links goes through `followBannerLink`. */
 const bannerClick = (url: string | undefined, fallback?: () => void) => (e: any) => {
-  if (url && (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+  const u = normalizeHref(url);
+  if (u && (/^(mailto:|tel:)/i.test(u) || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
   e.preventDefault?.();
-  followBannerLink(url, fallback);
+  followBannerLink(u || url, fallback);
 };
 const newTabAttrs = (url: unknown) => (/^https?:\/\//i.test(String(url || "")) ? { target: "_blank", rel: "noopener" } : {});
 /** A banner button: a real link when it has somewhere to go (crawlers follow only <a href>), else a button. */

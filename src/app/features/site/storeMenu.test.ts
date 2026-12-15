@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { slugify } from './storeMenu';
+import { isDirectProtocol, normalizeMenuUrl, resolveHref, slugify } from './storeMenu';
 
 describe('slugify', () => {
   it('should lowercase normal string and replace spaces with hyphens', () => {
@@ -30,5 +30,20 @@ describe('slugify', () => {
 
   it('should handle strings with consecutive non-alphanumerics correctly', () => {
     expect(slugify('A!!!B...C')).toBe('a-b-c');
+  });
+});
+
+describe('menu mailto and protocol links', () => {
+  it('normalizes bare emails and mailto query spaces', () => {
+    expect(normalizeMenuUrl('  lyricalmyricalbooks@gmail.com  ')).toBe('mailto:lyricalmyricalbooks@gmail.com');
+    expect(normalizeMenuUrl('mailto:hi@example.com?subject=Open Call')).toBe('mailto:hi@example.com?subject=Open%20Call');
+    expect(resolveHref({ id: '1', label: 'Email', type: 'url', value: 'hi@example.com' })).toBe('mailto:hi@example.com');
+  });
+
+  it('identifies direct protocol links', () => {
+    expect(isDirectProtocol('mailto:hi@example.com')).toBe(true);
+    expect(isDirectProtocol('tel:+14165550199')).toBe(true);
+    expect(isDirectProtocol('https://example.com')).toBe(false);
+    expect(isDirectProtocol('/page/contact')).toBe(false);
   });
 });

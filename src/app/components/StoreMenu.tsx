@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ChevronDown } from "lucide-react";
-import { resolveHref, isExternal, type MenuItem } from "../features/site/storeMenu";
+import { resolveHref, isExternal, isDirectProtocol, normalizeMenuUrl, type MenuItem } from "../features/site/storeMenu";
 
 // Top-level links inherit the header's text color (set by the theme), so the
 // menu stays readable on both light and dark backgrounds. Dropdown/mega panels
@@ -14,6 +14,13 @@ function MenuLink({ item, className, copyKey, style }: { item: MenuItem; classNa
   if (isExternal(item)) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={className ?? linkCls} style={style}>
+        <span data-studio-copy={copyKey}>{item.label}</span>
+      </a>
+    );
+  }
+  if (isDirectProtocol(href)) {
+    return (
+      <a href={href} className={className ?? linkCls} style={style}>
         <span data-studio-copy={copyKey}>{item.label}</span>
       </a>
     );
@@ -44,10 +51,12 @@ function panelLinkStyle(design: any): CSSProperties | undefined {
 
 const PANEL_TARGET = { "data-studio-target": "menus:header|style:navlinks", "data-studio-label": "Header menu drop-down" };
 
-/** The featured card's link: Studio's link picker can save a page path or a full web address. */
+/** The featured card's link: Studio's link picker can save a page path, email link, or a full web address. */
 function FeaturedLink({ href, className, style, children }: { href: string; className: string; style?: CSSProperties; children: ReactNode }) {
-  if (/^https?:\/\//i.test(href)) return <a href={href} target="_blank" rel="noopener noreferrer" className={className} style={style}>{children}</a>;
-  return <Link to={href} className={className} style={style}>{children}</Link>;
+  const normalized = normalizeMenuUrl(href);
+  if (/^https?:\/\//i.test(normalized)) return <a href={normalized} target="_blank" rel="noopener noreferrer" className={className} style={style}>{children}</a>;
+  if (isDirectProtocol(normalized)) return <a href={normalized} className={className} style={style}>{children}</a>;
+  return <Link to={normalized || "/"} className={className} style={style}>{children}</Link>;
 }
 
 /** Mega menu panel: child items become link-group columns (their own children are
