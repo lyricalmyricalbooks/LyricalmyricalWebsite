@@ -90,3 +90,15 @@ describe("cloud costs", () => {
     expect(writes[0][1]).toEqual({ merge: true });
   });
 });
+
+it("nets fractional charges and refunds before rounding the account total", () => {
+  const { months: [m] } = summarize([
+    row("202612", "a", "A", "", 0.014, -0.009),
+    row("202612", "b", "B", "", 0.004),
+    row("202612", "c", "C", "", -0.012),
+  ]);
+  expect(m.billed).toBe(0);
+  expect(m.projects.find(p => p.id === "b").subCent).toBe(true);
+  expect(m.projects.find(p => p.id === "c").billed).toBe(-1);
+  expect(buildQuery()).toContain("cost_type != 'tax'");
+});

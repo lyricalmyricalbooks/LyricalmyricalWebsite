@@ -44,7 +44,13 @@ function chargeLabel(service = "", sku = "") {
   return OTHER;
 }
 
-const cents = (amount) => Math.round(Number(amount || 0) * 100);
+// Retain billing precision until each displayed total is complete.
+const micros = (amount) => {
+  const n = Math.round(Number(amount ?? 0) * 1e6);
+  if (!Number.isSafeInteger(n)) throw new Error("Invalid billing amount");
+  return n;
+};
+const cents = (n) => Math.sign(n) * Math.round(Math.abs(n) / 10000) || 0;
 /** "202611" → "2026-11". */
 const monthKey = (invoiceMonth) => `${String(invoiceMonth).slice(0, 4)}-${String(invoiceMonth).slice(4, 6)}`;
 
@@ -59,11 +65,11 @@ function buildQuery(now = new Date()) {
   if (!/^\d{6}$/.test(from)) throw new Error("bad month");
   return [
     "SELECT invoice.month AS month, project.id AS project_id, ANY_VALUE(project.name) AS project_name,",
-    "  service.description AS service, sku.description AS sku, SUM(cost) AS cost,",
-    "  SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)) AS credits,",
-    "  ANY_VALUE(currency) AS currency, MAX(export_time) AS exported",
+    "  service.description AS service, sku.description AS sku, SUM(CAST(cost AS NUMERIC)) AS cost,",
+    "  SUM(IFNULL((SELECT SUM(CAST(c.amount AS NUMERIC)) FROM UNNEST(credits) c), 0)) AS credits,",
+    "  ANY_VALUE(currency) AS currency, FORMAT_TIMESTAMP('%FT%TZ', MAX(export_time)) AS exported",
     `FROM \`${TABLE}\``,
-    `WHERE invoice.month >= '${from}'`,
+    `WHERE invoice.month >= '${from}' AND cost_type != 'tax'`,
     "GROUP BY month, project_id, service, sku",
   ].join("\n");
 }
@@ -94,8 +100,8 @@ function summarize(rows, { now = new Date() } = {}) {
     const id = String(row.project_id || "");
     if (!projects.has(id)) projects.set(id, { id, name: PROJECT_NAMES[id] || String(row.project_name || id || "Not tied to a project"), cost: 0, credits: 0, items: new Map() });
     const p = projects.get(id);
-    const cost = cents(row.cost);
-    const credits = cents(row.credits);
+    const cost = micros(row.cost);
+    const credits = micros(row.credits);
     p.cost += cost;
     p.credits += credits;
     const label = chargeLabel(row.service, row.sku);
@@ -106,21 +112,24 @@ function summarize(rows, { now = new Date() } = {}) {
     .sort(([a], [b]) => (a < b ? 1 : -1))
     .slice(0, MONTHS_KEPT)
     .map(([key, projects]) => {
-      const list = [...projects.values()].map((p) => {
-        const items = [...p.items.entries()].map(([label, amount]) => ({ label, amount })).filter((i) => i.amount > 0)
+      const values = [...projects.values()];
+      const billed = cents(values.reduce((sum, p) => sum + p.cost + p.credits, 0));
+      const credits = cents(values.reduce((sum, p) => sum - p.credits, 0));
+      const list = values.map((p) => {
+        const items = [...p.items.entries()].map(([label, amount]) => ({ label, amount })).filter((i) => i.amount !== 0)
           .sort((a, b) => b.amount - a.amount);
         const shown = items.filter((i) => i.label !== OTHER).slice(0, ITEMS_SHOWN);
         const rest = items.filter((i) => !shown.includes(i)).reduce((sum, i) => sum + i.amount, 0);
-        if (rest > 0) shown.push({ label: OTHER, amount: rest });
-        return { id: p.id, name: p.name, note: PROJECT_NOTES[p.id] || "", billed: Math.max(0, p.cost + p.credits), credits: Math.max(0, -p.credits), items: shown };
+        if (rest !== 0) shown.push({ label: OTHER, amount: rest });
+        return { id: p.id, name: p.name, note: PROJECT_NOTES[p.id] || "", billed: cents(p.cost + p.credits), credits: cents(-p.credits),
+          subCent: p.cost + p.credits > 0 && !cents(p.cost + p.credits),
+          items: shown.map(({ label, amount }) => ({ label, amount: cents(amount) })).filter((i) => i.amount !== 0) };
       });
       // The owner's own projects always show, at zero when Google charged nothing.
       for (const [id, name] of Object.entries(PROJECT_NAMES)) {
         if (!list.some((p) => p.id === id)) list.push({ id, name, note: PROJECT_NOTES[id] || "", billed: 0, credits: 0, items: [] });
       }
       list.sort((a, b) => b.billed - a.billed || a.name.localeCompare(b.name));
-      const billed = list.reduce((sum, p) => sum + p.billed, 0);
-      const credits = list.reduce((sum, p) => sum + p.credits, 0);
       const current = key === thisMonth;
       const progress = current ? monthProgress(key, now) : 1;
       // Too early in the month to say: a forecast from two days is mostly noise.
@@ -151,7 +160,7 @@ async function runQuery({ fetchImpl = fetch, token, now = new Date() }) {
   const res = await fetchImpl(`https://bigquery.googleapis.com/bigquery/v2/projects/${PROJECT}/queries`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({ query: buildQuery(now), useLegacySql: false, location: LOCATION, timeoutMs: 60000 }),
+    body: JSON.stringify({ query: buildQuery(now), useLegacySql: false, location: LOCATION, maximumBytesBilled: "1000000000", timeoutMs: 60000 }),
     signal: AbortSignal.timeout(90000),
   });
   const body = await res.json().catch(() => ({}));
@@ -159,6 +168,7 @@ async function runQuery({ fetchImpl = fetch, token, now = new Date() }) {
   if (res.status === 404 || /Not found: (Table|Dataset)/i.test(message)) throw new ExportNotReady(message || "no export yet");
   if (!res.ok) throw new Error(message || `BigQuery answered ${res.status}`);
   if (!body.jobComplete) throw new Error("the cost report took too long");
+  if (body.pageToken || Number(body.totalRows) > (body.rows || []).length) throw new Error("Incomplete billing report");
   return rowsOf(body);
 }
 
