@@ -70,7 +70,7 @@ describe('book search metadata', () => {
     expect(data['@type']).toBe('CollectionPage');
     expect(data.description).toBe('Photo books');
     expect(data.mainEntity.itemListElement).toHaveLength(30);
-    expect(data.mainEntity.itemListElement[0]).toMatchObject({ position: 1, name: 'Book 0', image: 'https://example.com/shop/c.jpg' });
+    expect(data.mainEntity.itemListElement[0]).toMatchObject({ position: 1, item: { '@type': 'Book', '@id': 'https://example.com/shop/books/b0#book', name: 'Book 0', image: 'https://example.com/shop/c.jpg' } });
   });
   it('links the shop and website and keeps only https profile links', () => {
     const [org, site]: any[] = siteStructuredData({ name: 'Lyricalmyrical Books', url: 'https://example.com/shop/', logo: '/shop/logo.png', sameAs: ['https://instagram.com/x', '', 'javascript:alert(1)', 42] });
@@ -343,7 +343,8 @@ describe('multi-variant offers and graph links', () => {
     });
     expect(profile.isPartOf).toEqual({ '@id': 'https://example.com/#website' });
     expect(profile.publisher).toEqual({ '@id': 'https://example.com/#organization' });
-    expect(profile.mainEntity.workExample[0]['@id']).toBe('https://example.com/books/the-hound#book');
+    expect(profile.mentions[0].creator['@id']).toBe(profile.mainEntity['@id']);
+    expect(profile.mentions[0]['@id']).toBe('https://example.com/books/the-hound#book');
 
     const col: any = collectionStructuredData({
       name: 'Books',

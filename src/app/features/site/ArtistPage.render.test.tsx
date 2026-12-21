@@ -92,7 +92,7 @@ describe("an artist page", () => {
     const [profile, crumbs] = seo.jsonLd;
     expect(profile["@type"]).toBe("ProfilePage");
     expect(profile.mainEntity).toMatchObject({ "@type": "Person", name: "Ian Willms", sameAs: ["https://www.ianwillms.com/"], url: "https://www.ianwillms.com/" });
-    expect(profile.mainEntity.workExample.map((b: any) => b.name)).toEqual(["Second Dog", "The Hound"]);
+    expect(profile.mentions.map((b: any) => b.name)).toEqual(["Second Dog", "The Hound"]);
     expect(crumbs["@type"]).toBe("BreadcrumbList");
     expect(crumbs.itemListElement.map((i: any) => i.name)).toEqual(["Shop", "Artists", "Ian Willms"]);
     expect(crumbs.itemListElement[1].item).toMatch(/\/artists$/);

@@ -111,7 +111,7 @@ export default function ArtistPage() {
     jsonLd: [
       artistStructuredData({
         name: artist.name, url: pageUrl, siteUrl: siteBase, description: leadSentences(bioText || introText, 300), links: artist.links,
-        books: artist.books.map(b => ({ name: String(b.title || ""), url: bookUrl(b), image: b.photos?.[0]?.url })),
+        books: artist.books.filter(b => b.seoNoindex !== true).map(b => ({ name: String(b.title || ""), url: bookUrl(b), image: b.photos?.[0]?.url })),
       }),
       breadcrumbData([
         { name: getCopy(design, "pdpCrumbShop"), url: siteBase },
