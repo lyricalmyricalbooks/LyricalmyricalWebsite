@@ -225,6 +225,14 @@ export function breadcrumbData(items: { name: string; url: string }[]) {
   };
 }
 
+function bookReference(book: { name: string; url: string; image?: string }) {
+  const url = canonicalUrl(book.url);
+  return {
+    '@type': 'Book', '@id': url + '#book', name: book.name, url,
+    ...(book.image ? { image: absolute(book.image, url) } : {}),
+  };
+}
+
 /** An artist page: a ProfilePage about the Person, tied to their own websites (`sameAs`) and listing their books. */
 export function artistStructuredData(options: { name: string; url: string; siteUrl?: string; description?: string; links?: { url: string }[]; books?: { name: string; url: string; image?: string }[] }) {
   const url = canonicalUrl(options.url);
@@ -238,6 +246,9 @@ export function artistStructuredData(options: { name: string; url: string; siteU
     url,
     name: options.name,
     ...(site ? { isPartOf: { '@id': site + '#website' }, publisher: { '@id': site + '#organization' } } : {}),
+    ...(books.length ? {
+      mentions: books.map(book => ({ ...bookReference(book), creator: { '@id': url + '#person' } })),
+    } : {}),
     mainEntity: {
       '@type': 'Person',
       '@id': `${url}#person`,
@@ -245,7 +256,6 @@ export function artistStructuredData(options: { name: string; url: string; siteU
       url: sameAs[0] || url,
       ...(sameAs.length ? { sameAs } : {}),
       ...(options.description ? { description: options.description } : {}),
-      ...(books.length ? { workExample: books.map(b => { const bookUrl = canonicalUrl(b.url); return { '@type': 'Book', '@id': `${bookUrl}#book`, name: b.name, url: bookUrl, ...(b.image ? { image: b.image } : {}) }; }) } : {}),
     },
   };
 }
@@ -331,8 +341,7 @@ export function collectionStructuredData(options: { name: string; description?: 
       '@type': 'ItemList',
       numberOfItems: Math.min(options.books.length, 30),
       itemListElement: options.books.slice(0, 30).map((book, index) => ({
-        '@type': 'ListItem', position: index + 1, url: canonicalUrl(book.url), name: book.name,
-        ...(book.image ? { image: absolute(book.image, url) } : {}),
+        '@type': 'ListItem', position: index + 1, item: bookReference(book),
       })),
     },
   };

@@ -63,7 +63,7 @@ export function llmsTxt(siteUrl, books, pages, settings = {}, { now = new Date()
   if (collections.length) out.push('## Collections', '', ...collections, '');
 
   // One line per photographer with an artist page: who they are and which of the press's books they made.
-  const artists = [...artistDirectory(resolveProductRoutes(live)).values()].filter(artist => safeSlug(artist.slug))
+  const artists = [...artistDirectory(listed).values()].filter(artist => safeSlug(artist.slug))
     .sort((a, b) => a.name.localeCompare(b.name));
   if (artists.length) {
     out.push('## Artists', '', `- [All artists](${base}/artists)`, '');

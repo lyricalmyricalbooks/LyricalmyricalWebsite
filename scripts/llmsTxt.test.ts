@@ -16,7 +16,7 @@ const books = [
   { id: 'a', title: 'The Hound', slug: 'the-hound', status: 'published', subtitle: 'Ian Willms', format: 'Hardcover', pageCount: 120, publishDate: '2024-05-01', language: 'English', isbn: '9780000000001', description: '<p>Photographs of a [dog].</p>', retailPrice: 60, stockLevel: 3, categories: ['Photo Books', 'Hidden shelf'] },
   { id: 'f', title: 'Cut & Paste', slug: 'cut-paste', status: 'published', categories: ['Zines'] },
   { id: 'b', title: 'Draft', slug: 'draft', status: 'draft' },
-  { id: 'c', title: 'Hidden', slug: 'hidden', status: 'published', seoNoindex: true, categories: ['Zines'] },
+  { id: 'c', title: 'Hidden', subtitle: 'Hidden Artist', slug: 'hidden', status: 'published', seoNoindex: true, categories: ['Zines'] },
   { id: 'd', title: 'Later', slug: 'later', status: 'published', scheduleDate: '2030-01-01' },
   { id: 'e', title: 'Gift card', slug: 'gift', status: 'published', productType: 'giftCard' },
 ];
@@ -32,6 +32,7 @@ describe('llms.txt', () => {
   it('opens with the shop, its summary and where it is, never the street', () => {
     expect(text.startsWith('# Lyricalmyrical Books\n\n> An independent press in Toronto.\n\nBased in Toronto, Ontario, Canada. Contact: shop@example.com.')).toBe(true);
     expect(text).not.toContain('Private Lane');
+    expect(text).not.toContain('Hidden Artist');
   });
   it('lists only live, indexable books with their artist and facts, and no price', () => {
     expect(text).toContain('- [The Hound](https://lyricalmyricalbooks.com/books/the-hound): by Ian Willms · Hardcover · 120 pages · published 2024 · in English · ISBN 9780000000001. Photographs of a [dog].');

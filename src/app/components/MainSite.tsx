@@ -627,7 +627,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       if (onCollectionRoute && routeCategory) {
         const collectionUrl = new URL(`collections/${collectionSlug === "all" ? "all" : routeCategoryName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`, siteBase).href;
         const collectionBooks = (collectionSlug === "all" ? publishedBooks : getFilteredItems(books, routeCategory, new Date().toISOString(), categories))
-          .filter((book: any) => book.seoNoindex !== true)
+          .filter((book: any) => book.seoNoindex !== true && book.productType !== "giftCard" && !book.bundleItems?.length)
           .map((book: any) => ({ name: book.title, url: new URL(`books/${encodeURIComponent(getBookSlug(book))}`, siteBase).href, image: book.photos?.[0]?.url }));
         return [
           collectionStructuredData({ name: routeCategoryName, description: collectionIntro(activeDesign, collectionSlug, routeCategory) || undefined, url: collectionUrl, siteUrl: siteBase, books: collectionBooks }),
