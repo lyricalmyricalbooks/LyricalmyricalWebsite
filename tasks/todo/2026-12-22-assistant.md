@@ -6,11 +6,15 @@
 - [x] 1. Off switch and made-up shop
 - [x] 2. Look-ups in both apps, about 60 practice questions
 - [x] 3. Website changes with yes, no and undo (server)
-- [ ] Screens, after the owner picks a design
+- [x] Screens (the owner picked "Chat first")
 - [ ] 4. Requests between the apps
-- [ ] 5. What needs you today
+- [x] 5. What needs you today (Today, on the Assistant page)
 - [ ] 6. Jobs across both apps
 
 ## Review (server part)
 
 `pnpm test`, typecheck and lint pass. Claude's real answers are not proven yet: the practice test needs the live key and runs from the admin once the screen exists. Left out on purpose: hiding or approving reviews (not in the approved list).
+
+## Review (screens)
+
+Checked in a real browser at desktop and phone width, day and night: ask, prepare, yes, undo, practice, switch on, side chat. All on made-up data. The practice test on the live key is still to run, from the admin.

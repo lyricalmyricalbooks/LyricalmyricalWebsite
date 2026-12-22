@@ -6,7 +6,7 @@
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
 
-export const ADMIN_TABS = ["overview", "analytics", "orders", "customers", "inventory", "catalog", "discounts", "giftCards", "reviews", "messages", "design", "settings"] as const;
+export const ADMIN_TABS = ["overview", "assistant", "analytics", "orders", "customers", "inventory", "catalog", "discounts", "giftCards", "reviews", "messages", "design", "settings"] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
 export const SETTINGS_TAB_ALIASES: Record<string, string> = { communications: "notifications" };
 /** The Settings page an id really opens (an alias resolves to its page). */
@@ -16,6 +16,7 @@ export const SETTINGS_TABS = ["general", "shipping", "payments", "notifications"
 
 /** Sub tabs per page (a Settings page id, or a top-level tab): address slug → the page's own tab id. The first is the default. */
 export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {
+  assistant: [["chat", "as-chat"], ["settings", "as-settings"]],
   general: [["store", "gs-store"], ["details", "gs-details"], ["visitors", "gs-visitors"], ["tools", "gs-tools"]],
   payments: [["status", "pay-status"], ["methods", "pay-methods"], ["more", "pay-more"]],
   notifications: [["templates", "email-templates"], ["setup", "email-setup"], ["deliveries", "email-deliveries"]],

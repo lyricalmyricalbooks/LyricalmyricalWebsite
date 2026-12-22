@@ -7,7 +7,8 @@ shared with any other product.
 ## Rules that hold for every step
 
 - **Off until switched on.** `adminSecrets/assistant.on`. Off = nothing asked, read, prepared or applied (Undo and No
-  still work). It can only be switched on after the practice test passed for the Claude model in use.
+  still work). It counts as on only while the practice test has passed
+  for the Claude model in use, so choosing another Claude (or starting the practice over) rests it until that one passes.
 - **Claude only prepares.** Its tools are look-ups and "prepare a change"; the change happens when the owner says yes,
   through `assistantActions.js`, which re-checks every line against the shop and skips what moved.
 - **What isn't on the list can't happen.** No refund, charge, payment, "mark paid", cancel, delete, publish, email,
@@ -22,7 +23,7 @@ shared with any other product.
 
 ## Files (functions/)
 
-- `assistantHandler.js`: the ops behind `exports.shopAssistant` (admin only): status, switch, ask, apply, undo, dismiss, selfTest.
+- `assistantHandler.js`: the ops behind `exports.shopAssistant` (admin only): status, switch, ask, apply, undo, dismiss, selfTest, selfTestReset.
 - `assistantAsk.js`: the rules Claude gets, its tools and the loop (6 rounds at most; the conversation is append-only and
   Claude's own blocks go back unchanged).
 - `assistantActions.js`: propose / apply / undo / dismiss / list, kept in `assistantChanges/{id}` (server only, no rule).
@@ -34,3 +35,18 @@ shared with any other product.
 
 The practice test needs the live key, so it has to be run from the admin; the unit tests (`assistant.test.js`) prove the
 plumbing, not Claude's answers.
+
+## Screens (src/app/admin/assistant/), "Chat first"
+
+Julian picked layout A, "Chat first", on 22 December 2026: https://claude.ai/artifact/3QXkzffTduhroqWjycqMur.
+
+- `AssistantPage.tsx`: Overview › Assistant. Chat, Needs your yes, Today, Done lately; on a phone, Chat / Your yes / Done.
+  While it is off the page is its settings: practice, switch, which Claude, spend. `AssistantPanel.tsx` is the same chat
+  beside any other page (`AppShell`'s `aside`), opened by `AssistantButton.tsx` in the top bar.
+- `assistantStore.ts` is the one memory for all of them, so the page, the side chat and the menu's count always agree.
+  The conversation is kept for the browser tab only.
+- **Today makes no reads of its own**: it lists counts the admin already loads (orders, reviews, messages) and the
+  inventory app's own to-do list from the link's state. Alerts are not repeated there.
+- Styles hang off `.as`. The chat's height is measured, so the typing box stays in view when an alert opens above it.
+- See it without signing in (dev server only): `/admin?debug=true&sample=assistant#assistant`, or `sample=assistant-setup`
+  for the first-time screen.
