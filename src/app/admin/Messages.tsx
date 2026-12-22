@@ -276,7 +276,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
                     <header className="ms-reader-head">
                       <Avatar name={m.name || m.email} size="lg" />
                       <h2 className="ms-reader-subject">{m.subject || "Message"}</h2>
-                      <p className="ms-reader-from"><strong>{m.name}</strong> · {m.email}{m.phone ? ` · ${m.phone}` : ""}{when ? ` · ${when.toLocaleString()}` : ""}</p>
+                      <p className="ms-reader-from"><strong>{m.name}</strong> · {m.email}{m.phone ? ` · ${m.phone}` : ""}{when ? ` · ${when.toLocaleString("en-CA", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}</p>
                       {m.page && <p className="rp-hint" style={{ margin: 0 }}>Sent from {m.page}</p>}
                     </header>
                     <p className="ms-reader-body">{m.message}</p>
@@ -306,7 +306,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
                       </div>
                     ))}
                     <details className="ms-compose" open={!!drafts[m.id]}>
-                      <summary>Reply from the shop’s email instead</summary>
+                      <summary className="rp-fold-summary">Reply from the shop’s email instead</summary>
                       <div ref={replyBox} className="rp-stack" style={{ marginTop: 10 }}>
                         <TextArea label={`Reply to ${m.name}`} rows={drafts[m.id] ? 8 : 4} maxLength={5000} value={drafts[m.id] || ""} disabled={sending === m.id}
                           hint="Sent to the address above and saved with the message. Ctrl/⌘ + Enter sends."

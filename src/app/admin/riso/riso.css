@@ -508,8 +508,6 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-grid-metrics { display: grid; gap: var(--rp-space-4); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 
 /* ── Login ─────────────────────────────────────────────────────────────── */
-.rp-login { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
-.rp-login-card { width: min(100%, 440px); padding: 36px 32px; }
 
 @media (prefers-reduced-motion: reduce) {
   .rp *, .rp *::before, .rp *::after {
@@ -1279,21 +1277,6 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
   .rp-alert-actions { width: 100%; padding-left: 34px; justify-content: space-between; }
 }
 @media (pointer: coarse) { .rp-alert-close { width: var(--rp-touch); height: var(--rp-touch); } }
-/* Sign-in card */
-.rp-login-brand { text-align: center; margin-bottom: 24px; }
-.rp-login-mark { margin: 0 auto 16px; width: 52px; height: 52px; }
-.rp-login-title { font-size: 2.5rem; }
-.rp-login-title span { color: var(--rp-primary-text); }
-.rp-login-lede { text-align: center; margin: 0 0 20px; font-size: var(--rp-text-base); line-height: 1.5; }
-.rp-login-note { margin: 12px 0 0; text-align: center; }
-.rp-login-error {
-  margin: 16px 0 0; padding: 10px 12px; border: var(--rp-stroke) solid var(--rp-danger); border-left-width: 6px;
-  background: var(--rp-danger-tint); color: var(--rp-text); font-size: var(--rp-text-sm); line-height: 1.5;
-}
-.rp-login-error span { color: var(--rp-danger); font-weight: 800; }
-.rp-login-foot { display: grid; gap: 10px; justify-items: center; margin-top: 24px; padding-top: 16px; border-top: var(--rp-hair) solid var(--rp-divider); text-align: center; }
-.rp-login-link { color: var(--rp-primary-text); font-size: var(--rp-text-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; padding: 6px 4px; }
-@media (max-width: 480px) { .rp-login-card { padding: 28px 20px; } .rp-login-title { font-size: 2rem; } }
 /* Help & shortcuts */
 .rp-help-head { margin: 0 0 10px; font-family: var(--rp-font-mono); font-size: var(--rp-text-xs); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rp-text-subtle); }
 .rp-help-head + * { margin-top: 0; }
@@ -1722,9 +1705,7 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
   .rp:not(.studio-editor) .rp-avatar-btn { width: var(--rp-touch); height: var(--rp-touch); background: transparent; }
   .rp:not(.studio-editor) .rp-avatar-btn .rp-avatar { width: 32px; height: 32px; }
 }
-.rp:not(.studio-editor) .rp-login-title { font-size: 2.5rem; line-height: 1; }
 @media (max-width: 767px) {
-  .rp:not(.studio-editor) .rp-login-title { font-size: 2rem; }
   .rp:not(.studio-editor) .rp-wb-meta { position: relative; }
   .rp:not(.studio-editor) .rp-wb-boardwrap { position: static; }
   .rp:not(.studio-editor) .rp-wb-boardctl { left: 0; right: 0; width: auto; }

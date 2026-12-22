@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { clarityApi, clarityUrls, cleanClarityId } from "./clarityAdmin";
 import { HowTo, friendlyError } from "./settingsLayout";
 import { PrimaryButton, SectionCard, StatusBadge, TextField } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 // Settings › General › Microsoft Clarity. The project ID turns on Clarity's heatmaps and session recordings for
 // shoppers (same rule as Google Analytics, never on checkout, account or order tracking: lib/clarity.ts).
@@ -54,7 +55,7 @@ export function ClarityCard() {
         error={problem || undefined} onChange={(e) => setProjectId(e.target.value)} />
       {readFailed && (
         <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--rp-danger)" }}>
-          ✕ Couldn't read the saved setting. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={load}>Try again</button>
+          <Glyph k="✕" /> Couldn't read the saved setting. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={load}>Try again</button>
         </p>
       )}
       <div style={{ display: "flex", gap: 12, marginTop: 12, flexWrap: "wrap", alignItems: "center" }}>

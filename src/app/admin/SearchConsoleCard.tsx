@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { googleAnalyticsApi, type SearchConsoleAnswer } from "./googleAnalytics";
 import { HowTo, friendlyError } from "./settingsLayout";
 import { PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 // Settings › General › Google Search Console. The shop's server reads Search Console with its own service account
 // (functions/searchConsole.js), like Google Analytics; this card checks the connection and picks the property.
@@ -47,8 +48,8 @@ export function SearchConsoleCard() {
       </HowTo>
       <SecondaryButton disabled={checking} onClick={verify}>{checking ? "Checking…" : "Check connection"}</SecondaryButton>
       {check && (
-        <div role="status" className="rp-hint" style={{ margin: "12px 0 0", padding: 12, border: `1px solid var(${tone(check.connected)})`, color: `var(${tone(check.connected)})`, background: `var(${tone(check.connected)}-tint)` }}>
-          {check.connected ? <>✓ Connected to <span className="rp-mono">{check.site}</span>.</> : <>✕ {check.error || "Not connected yet."}</>}
+        <div role="status" className="rp-note" data-tone={tone(check.connected).slice(5)} style={{ margin: "12px 0 0" }}>
+          {check.connected ? <><Glyph k="✓" /> Connected to <span className="rp-mono">{check.site}</span>.</> : <><Glyph k="✕" /> {check.error || "Not connected yet."}</>}
           {!check.connected && check.serviceAccount && (
             <div style={{ marginTop: 8, color: "var(--rp-text)" }}>
               Shop's service account (add as a Restricted user): <span className="rp-mono" style={{ userSelect: "all", overflowWrap: "anywhere" }}>{check.serviceAccount}</span>

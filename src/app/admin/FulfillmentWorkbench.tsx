@@ -1,3 +1,4 @@
+import { countryName } from "./shippingCountries";
 import React from "react";
 import { Check, CheckCheck, Copy, ExternalLink, FlaskConical, Hourglass, MapPin, Package, Pause, TriangleAlert, Truck } from "lucide-react";
 import toast from "react-hot-toast";
@@ -91,7 +92,7 @@ type Next = {
 const addressLines = (addr: any) => [
   [addr.street, addr.unit].filter(Boolean).join(", "),
   [addr.city, [addr.state, addr.zip].filter(Boolean).join(" ")].filter(Boolean).join(" "),
-  addr.country,
+  countryName(addr.country || ""),
 ].filter(Boolean);
 
 // The order page, concept A "Next step" (14 November 2026): a thin progress bar, one card with the step to do now
@@ -331,7 +332,7 @@ export function FulfillmentWorkbench({
           <>
             <span>
               <span className="rp-mono">{order.trackingNumber || "No tracking recorded"}</span>
-              {trackingLink && <>{" · "}<a href={trackingLink} target="_blank" rel="noopener noreferrer">Customer's tracking link <ExternalLink size={12} aria-hidden="true" /></a></>}
+              {trackingLink && <>{" · "}<a href={trackingLink} target="_blank" rel="noopener noreferrer" style={{ whiteSpace: "nowrap" }}>Customer's tracking link <ExternalLink size={12} aria-hidden="true" style={{ display: "inline" }} /></a></>}
             </span>
             {isOverdueInTransit(order) && (
               <span className="op-warn" role="alert">In transit for {daysInTransit(order)} days. Check the tracking; if it's lost, open a claim and contact the customer.</span>

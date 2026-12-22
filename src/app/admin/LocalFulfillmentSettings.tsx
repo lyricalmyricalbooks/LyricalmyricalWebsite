@@ -5,6 +5,7 @@ import { quoteLocalFulfillment, validateLocalFulfillment } from '../features/sit
 import { SecondaryButton, DestructiveButton, SectionCard, TextField, TextArea, Toggle, SelectField, SaveBar, useConfirm } from './riso/components';
 import { useSettingsDirty } from './settingsDirty';
 import { friendlyError } from './settingsLayout';
+import { Glyph } from "./riso/bento";
 
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--rp-border)' } as const;
 const GRID = { display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', alignItems: 'start' } as const;
@@ -92,7 +93,7 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
     <fieldset disabled={!loaded || busy} style={{ border: 0, padding: 0, margin: 0 }} className="rp-stack">
     <SectionCard title="Pickup & local delivery" description="Pickup and nearby delivery. Off until you switch it on.">
       <Toggle label="Free local pickup for Toronto shoppers" checked={pickupOn} onChange={on => void setQuickPickup(on)} />
-      <p className="rp-hint">{pickupOn ? 'On — shoppers with a Toronto postal code (starting with M) see a free "Local pickup" option at checkout. This switch saves straight away, on its own — other edits below still need Save.' : 'Off. Switch on to offer free pickup to Toronto shoppers — no other setup needed. You can add your address, hours and instructions below.'}</p>
+      <p className="rp-hint">{pickupOn ? 'Shoppers with a Toronto postal code (starting with M) see free local pickup at checkout. This switch saves by itself. Edits below still need Save.' : 'Off. Switch on to offer free pickup to Toronto shoppers — no other setup needed. You can add your address, hours and instructions below.'}</p>
       <Toggle label="Enable local fulfillment (pickup and delivery)" checked={config.enabled} onChange={enabled => setConfig({ ...config, enabled })} />
     </SectionCard>
 
@@ -144,10 +145,10 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
         <TextField label="Canadian postal code" placeholder="M6G 3H1" value={postal} onChange={e => setPostal(e.target.value)} />
         <TextField label="Discounted physical merchandise subtotal (CAD)" type="number" min={0} step="0.01" value={subtotal} onChange={e => setSubtotal(e.target.value)} />
       </div>
-      <p role="status" className="rp-hint" style={{ margin: '12px 0 0', padding: 12, border: '1px solid var(--rp-border)', background: 'var(--rp-surface-sunken)' }}>{quotes.length ? <><strong>Offered:</strong> {quotes.map(q => `${q.name}: CAD ${q.price.toFixed(2)}`).join(' · ')}</> : 'No pickup or delivery option for this postal code and subtotal.'}</p>
+      <p role="status" className="rp-note" data-tone={quotes.length ? "success" : "neutral"} style={{ margin: '12px 0 0' }}>{quotes.length ? <><strong>Offered:</strong> {quotes.map(q => `${q.name}: CAD ${q.price.toFixed(2)}`).join(' · ')}</> : 'No pickup or delivery option for this postal code and subtotal.'}</p>
     </SectionCard>
-    {!!errors.length && <SectionCard title="Fix before saving" collapsible={false}><ul className="rp-hint" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6, color: 'var(--rp-danger)' }}>{errors.map(error => <li key={error}>✕ {error}</li>)}</ul></SectionCard>}
-    <p role="status" className="rp-hint" style={notice ? { margin: 0, padding: 12, border: `1px solid var(${noticeOk ? '--rp-success' : '--rp-danger'})`, background: `var(${noticeOk ? '--rp-success-tint' : '--rp-danger-tint'})`, color: 'var(--rp-text)' } : { margin: 0 }}>{notice ? `${noticeOk ? '✓' : '✕'} ${notice}` : ''}</p>
+    {!!errors.length && <SectionCard title="Fix before saving" collapsible={false}><ul className="rp-hint" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6, color: 'var(--rp-danger)' }}>{errors.map(error => <li key={error}><Glyph k="✕" /> {error}</li>)}</ul></SectionCard>}
+    <p role="status" className={notice ? "rp-note" : "rp-hint"} data-tone={notice ? (noticeOk ? "success" : "danger") : undefined} style={{ margin: 0 }}>{notice ? <><Glyph k={noticeOk ? '✓' : '✕'} /> {notice}</> : ''}</p>
     </fieldset>
     <SaveBar dirty={dirty} saving={busy} message={errors.length ? `Fix before saving: ${errors[0]}` : 'You have unsaved pickup & delivery changes.'}
       onSave={() => { if (!errors.length) void save(config); else setNotice(errors.join(' ')); }} onDiscard={() => { if (saved) setConfig(saved); setAreaModes({}); setNotice(''); }} />

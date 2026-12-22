@@ -35,7 +35,7 @@ for (const theme of themes) for (const size of sizes) {
     await page.waitForSelector("main", { timeout: 90000 }).catch(() => {});
     await page.waitForTimeout(Number(args.wait || 2500));
     if (args.css) { await page.addStyleTag({ content: readFileSync(args.css, "utf8") }); await page.waitForTimeout(300); }
-    if (click) { for (const c of click.split(">>")) { await page.getByRole("button", { name: new RegExp(c, "i") }).locator("visible=true").first().click({ timeout: 5000 }).catch((e) => errs.push(e.message.split("\n")[0])); await page.waitForTimeout(700); } }
+    if (click) { for (const c of click.split(">>")) { await page.getByRole("button", { name: new RegExp(c, "i") }).or(page.getByRole("tab", { name: new RegExp(c, "i") })).or(page.getByRole("menuitem", { name: new RegExp(c, "i") })).locator("visible=true").first().click({ timeout: 5000 }).catch((e) => errs.push(e.message.split("\n")[0])); await page.waitForTimeout(700); } }
     const file = join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}-${size}${theme === "dark" ? "-dark" : ""}.png`);
     await page.screenshot({ path: file, fullPage: args.full === "true" });
     if (args.eval) console.log(name, JSON.stringify(await page.evaluate(args.eval)).slice(0, 6000));

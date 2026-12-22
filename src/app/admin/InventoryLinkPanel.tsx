@@ -14,6 +14,7 @@ import {
 } from "./inventoryLink";
 import { inventoryApi } from "./inventoryApi";
 import { waitingReaders, wakesRestockEmails } from "./inventoryInsights";
+import { Glyph } from "./riso/bento";
 
 const PROBLEM_WORDS: Record<string, string> = {
   "not-granted": "Google Cloud hasn't given the website access to the inventory app yet. Follow the steps above, then check again.",
@@ -288,7 +289,7 @@ export function InventoryLinkPanel({ books, onLinksChanged, onStockChanged, onAd
         {sharesWith(e).length > 0 && <div className="rp-hint">Same copies as {sharesWith(e).join(", ")}: a sale of either takes a copy off both.</div>}
         {choices[e.key] && appBooks && appBooks.find((b) => b.id === choices[e.key])?.onHand == null && <div className="rp-hint">{NO_COUNT_YET}</div>}
         {linkErrors.filter((x) => editionKey(x.bookId, x.variantId) === e.key).map((x) => (
-          <div key={x.reason} className="rp-hint" role="alert" style={{ color: "var(--rp-danger)" }}>✕ {x.reason}</div>
+          <div key={x.reason} className="rp-hint" role="alert" style={{ color: "var(--rp-danger)" }}><Glyph k="✕" /> {x.reason}</div>
         ))}
       </div>
     ) },

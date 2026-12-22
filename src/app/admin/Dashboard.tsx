@@ -4,7 +4,7 @@ import { markOwnerDeviceOnSignIn, SHOP_OWNER_EMAIL } from "../lib/ownerDevice";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
 import {
-  BookOpen, LogOut, History, Globe, Menu, HelpCircle, Sun, Moon, ChevronDown,
+  LogOut, History, Globe, Menu, HelpCircle, Sun, Moon, ChevronDown,
 } from "lucide-react";
 
 import { Login } from "./Login";
@@ -439,11 +439,9 @@ export function Dashboard() {
   if (loading) {
     return (
       <div className="rp rp-calm" data-rp-appearance={adminTheme === "dark" ? "dark" : "light"}>
-        <div className="rp-login" role="status" aria-live="polite">
-          <div style={{ display: "grid", justifyItems: "center", gap: 16 }}>
-            <div className="rp-brand-mark"><BookOpen size={20} aria-hidden /></div>
-            <p className="rp-wordmark-sub">Opening publishing house…</p>
-          </div>
+        <div className="rp-poster" data-loading role="status" aria-live="polite">
+          <div className="rp-poster-name" aria-hidden><span>Lyrical</span><span>Myrical</span><span>Books</span></div>
+          <p className="rp-poster-foot">Opening the admin…</p>
         </div>
       </div>
     );

@@ -313,7 +313,7 @@ function Queue() {
                   <span aria-hidden style={{ height: 10, borderRadius: 999, overflow: "hidden", background: "var(--rp-surface-inset)" }}>
                     <span style={{ display: "block", height: "100%", width: `${(count / max) * 100}%`, borderRadius: 999, background: "#f8a052" }} />
                   </span>
-                  <span className="rp-mono" style={{ textAlign: "right" }}>{count}</span>
+                  <span style={{ textAlign: "right", fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{count}</span>
                 </li>
               );
             })}

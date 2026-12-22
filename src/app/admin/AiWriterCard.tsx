@@ -5,6 +5,7 @@ import { db } from "../../lib/firebase";
 import { HowTo, friendlyError } from "./settingsLayout";
 import { CLAUDE_CAPS, DEFAULT_CLAUDE_CAP, DEFAULT_OPENROUTER_MODEL, aiKeyProblem, checkAiKey, claudeKeyProblem, claudeMeter, openRouterKeyProblem, openRouterModelProblem, usd, type AiProvider, type ClaudeChoice } from "./aiWriter";
 import { Checkbox, GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField, useConfirm } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 type Check = { ok: boolean; message: string } | null;
 const VOICE_MAX = 1000;
@@ -142,7 +143,7 @@ export function AiWriterCard() {
       <p className="rp-hint" style={{ margin: "0 0 12px" }}>Only public catalog facts go out. Never customers, orders or costs.</p>
       {readFailed && (
         <p role="alert" className="rp-hint" style={{ margin: "0 0 12px", color: "var(--rp-danger)" }}>
-          ✕ Couldn't read which keys are saved. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={load}>Try again</button>
+          <Glyph k="✕" /> Couldn't read which keys are saved. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={load}>Try again</button>
         </p>
       )}
       {savedCount > 1 && (
@@ -167,21 +168,21 @@ export function AiWriterCard() {
         onSave={(v) => saveKey("claude", v)} />
       {stored?.claude && (
         <div className="ai-claude" style={{ marginTop: 12, display: "grid", gap: 12 }}>
-          <div role="status" className="rp-hint" style={{ margin: 0, padding: 12, border: "1px solid var(--rp-line, currentColor)", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
+          <div role="status" className="rp-note" data-tone="border" style={{ margin: 0, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
             <span>
               <strong>This month:</strong> {usage === null ? "…" : `${usd(meter.spentMicros)}${claudeCap > 0 ? ` of $${claudeCap}` : ""} · ${meter.drafts} ${meter.drafts === 1 ? "draft" : "drafts"}`}
             </span>
             {meter.rest && <StatusBadge tone="danger">Paused</StatusBadge>}
           </div>
           {meter.rest && (
-            <div role="alert" className="rp-hint" style={{ margin: 0, padding: 12, border: "1px solid var(--rp-danger)", color: "var(--rp-danger)", background: "var(--rp-danger-tint)", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            <div role="alert" className="rp-note" data-tone="danger" style={{ margin: 0, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <span style={{ flex: "1 1 240px" }}>{REST_TEXT[meter.rest]}</span>
               {meter.rest !== "cap" && <SecondaryButton disabled={retrying} onClick={retryClaude}>{retrying ? "Trying…" : "Try again"}</SecondaryButton>}
             </div>
           )}
           {retryNote && (
-            <p role="status" className="rp-hint" style={{ margin: 0, padding: 12, border: `1px solid var(${tone(retryNote.ok)})`, color: `var(${tone(retryNote.ok)})`, background: `var(${tone(retryNote.ok)}-tint)` }}>
-              {retryNote.ok ? "✓ " : "✕ "}{retryNote.message}
+            <p role="status" className="rp-note" data-tone={tone(retryNote.ok).slice(5)} style={{ margin: 0 }}>
+              <Glyph k={retryNote.ok ? "✓" : "✕"} /> {retryNote.message}
             </p>
           )}
           <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
@@ -299,8 +300,8 @@ function KeySlot({ which, stored, saving, problem, placeholder, steps, onSave }:
         {stored && <GhostButton disabled={saving} onClick={remove}>Remove</GhostButton>}
       </div>
       {check && (
-        <p role="status" className="rp-hint" style={{ margin: "12px 0 0", padding: 12, border: `1px solid var(${tone(check.ok)})`, color: `var(${tone(check.ok)})`, background: `var(${tone(check.ok)}-tint)` }}>
-          {check.ok ? "✓ " : "✕ "}{check.message}
+        <p role="status" className="rp-note" data-tone={tone(check.ok).slice(5)} style={{ margin: "12px 0 0" }}>
+          <Glyph k={check.ok ? "✓" : "✕"} /> {check.message}
         </p>
       )}
       {confirmNode}

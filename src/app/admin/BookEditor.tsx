@@ -27,7 +27,7 @@ import {
   Sparkles,
   Undo2,
   Play,
-  Film, Crop, EyeOff } from "lucide-react";
+  Film, Crop, EyeOff, Image as ImageIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import { 
   DndContext, 
@@ -83,6 +83,7 @@ import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { releaseArrived } from "../features/site/liveBook";
 import { DETAILS_FIELD_TAB, detailsSubTabs, shownDetailsSubTab, type DetailsSubTab } from "./bookDetailsTabs";
 import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
+import { Glyph } from "./riso/bento";
 
 const MAX_BOOK_PHOTOS = 50;
 /** The photo shown on the website again (no `hidden` key left behind). */
@@ -120,19 +121,18 @@ function SortablePhoto({ photo, index, coverIndex, onlyShown, onRemove, onAlt, o
       {fileNameAlt && <p className="rp-hint" id={`be-alt-hint-${photo.id}`}>This is a file name, so the shop shows its own wording instead. Describe the photo, or use Describe with AI.</p>}
       <div className="be-photo-actions">
         {!isVideoItem(photo) && (
-          <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => onDescribe(photo.id)} disabled={aiLocked}
+          <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => onDescribe(photo.id)} disabled={aiLocked}
             aria-label={`Describe ${index === 0 ? "the cover" : `image ${index + 1}`} with AI`}>
-            {describing ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Sparkles size={13} aria-hidden />} {describing ? "Describing…" : "Describe with AI"}
+            {describing ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Sparkles size={13} aria-hidden />} {describing ? "Describing…" : "Describe"}
           </button>
         )}
-        {!isVideoItem(photo) && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => onCrop(photo.id)} aria-label={`Crop and edit ${index === 0 ? "the cover" : `image ${index + 1}`}`}><Crop size={13} aria-hidden /> Crop & edit</button>}
-        {index !== coverIndex && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => onMakeCover(photo.id)}>Make cover</button>}
-        <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => onToggleHidden(photo.id)} aria-pressed={hidden}
-          disabled={!hidden && onlyShown} title={!hidden && onlyShown ? "The shop needs one image" : undefined}
-          aria-label={hidden ? `Show ${label} on the website` : `Hide ${label} from the website`}>
-          {hidden ? <Eye size={13} aria-hidden /> : <EyeOff size={13} aria-hidden />} {hidden ? "Show" : "Hide"}
-        </button>
-        <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => onRemove(photo.id)}><Trash2 size={13} aria-hidden /> Remove</button>
+        <ActionMenu label={`More for ${label}`} actions={[
+          ...(!isVideoItem(photo) ? [{ label: "Crop & edit", icon: <Crop size={14} aria-hidden />, onSelect: () => onCrop(photo.id) }] : []),
+          ...(index !== coverIndex ? [{ label: "Make cover", icon: <ImageIcon size={14} aria-hidden />, onSelect: () => onMakeCover(photo.id) }] : []),
+          // The shop needs one image, so the last one shown can't be hidden.
+          ...(hidden || !onlyShown ? [{ label: hidden ? "Show on the website" : "Hide from the website", icon: hidden ? <Eye size={14} aria-hidden /> : <EyeOff size={14} aria-hidden />, onSelect: () => onToggleHidden(photo.id) }] : []),
+          { label: "Remove", tone: "danger" as const, icon: <Trash2 size={14} aria-hidden />, onSelect: () => onRemove(photo.id) },
+        ]} />
       </div>
     </div>
   );
@@ -1194,7 +1194,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               <StatusBadge tone={statusTone as any}>{STATUS_WORDS[formData.status] || formData.status}</StatusBadge>
               {isDirty
                 ? <span className="be-dirty" role="status"><span aria-hidden>●</span> Unsaved changes</span>
-                : book ? <span className="be-saved" role="status"><span aria-hidden>✓</span> All changes saved</span> : null}
+                : book ? <span className="be-saved" role="status"><Glyph k="✓" /> All changes saved</span> : null}
               {book && <span className="be-book-id">Book ID {book.id}</span>}
             </span>
           </div>
@@ -1222,14 +1222,14 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
 
       {metadataError && (
         <div role="alert" className="be-alert">
-          <strong>⚠ Couldn't load authors, shipping profiles and categories.</strong> Those lists stay empty until they load.{" "}
+          <strong><Glyph k="⚠" /> Couldn't load authors, shipping profiles and categories.</strong> Those lists stay empty until they load.{" "}
           <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void loadMetadata()}><RefreshCw size={13} aria-hidden /> Try again</button>
         </div>
       )}
       {confirmNode}
       {validationErrors.length > 0 && (
         <div role="alert" className="be-alert">
-          <strong>⚠ Fix {validationErrors.length === 1 ? "this" : `these ${validationErrors.length} things`} before saving:</strong>
+          <strong><Glyph k="⚠" /> Fix {validationErrors.length === 1 ? "this" : `these ${validationErrors.length} things`} before saving:</strong>
           <ul className="be-problems">
             {validationErrors.map((m) => (
               <li key={m.text}>
@@ -1291,6 +1291,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                     </div>
                   </div>
                   <div className="be-span-2">
+                    <span className="be-desc-label" aria-hidden="true">Description</span>
                     <div className="be-desc-toolbar" role="toolbar" aria-label="Description formatting">
                       {DESC_TOOLS.map(({ action, label, Icon }) => (
                         <button key={action} type="button" className="rp-btn rp-btn-ghost rp-btn-sm" title={label} aria-label={label}
@@ -1309,7 +1310,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                       )}
                     </div>
                     <div ref={descWrap}>
-                      <TextArea label="Description" name="description" value={formData.description} onChange={handleChange} rows={9}
+                      <TextArea hideLabel label="Description" name="description" value={formData.description} onChange={handleChange} rows={9}
                         onSelect={(e) => { const t = e.currentTarget; descSelection.current = { start: t.selectionStart, end: t.selectionEnd }; }}
                         placeholder="Why this book matters, what readers will discover, notes on the edition…"
                         hint={`${(formData.description || "").trim().split(/\s+/).filter(Boolean).length} words · Select words and use the buttons above for bold, italic, headings, lists, quotes and links. Fonts, sizes and colours: Design › Style › Product page · buy card & details › Description text.`} />
@@ -1320,6 +1321,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                         <div className="fm-pdp-desc-text" style={{ whiteSpace: "pre-line" }}>{formData.description ? <DescriptionText text={formData.description} /> : <span className="rp-hint">Nothing written yet.</span>}</div>
                       </div>
                     )}
+                    <span className="be-desc-label" aria-hidden="true">Artist bio</span>
                     <div className="be-desc-toolbar" role="toolbar" aria-label="Artist bio formatting">
                       {DESC_TOOLS.map(({ action, label, Icon }) => (
                         <button key={action} type="button" className="rp-btn rp-btn-ghost rp-btn-sm" title={label} aria-label={`${label} (Artist bio)`}
@@ -1329,7 +1331,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                       <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-pressed={bioPreview} onClick={() => setBioPreview((v) => !v)}><Eye size={14} aria-hidden /> {bioPreview ? "Hide preview" : "Preview"}</button>
                     </div>
                     <div ref={bioWrap}>
-                      <TextArea label="Artist bio" name="artistBio" value={formData.artistBio || ""} onChange={handleChange} rows={5}
+                      <TextArea hideLabel label="Artist bio" name="artistBio" value={formData.artistBio || ""} onChange={handleChange} rows={5}
                         onSelect={(e) => { const t = e.currentTarget; bioSelection.current = { start: t.selectionStart, end: t.selectionEnd }; }}
                         placeholder="Who made this book: a short bio of the artist or artists."
                         hint="Optional. Fill it in and the book page gets an Artist bio tab; leave it empty and there is no tab. Select words and use the buttons above for bold, italic, links and more." />
@@ -1537,9 +1539,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                 <div className="be-stats">
                   <div><span>Profit / copy</span><strong>${fmt(activePrice - num(formData.costPrice))}</strong></div>
                   <div><span>Margin</span><strong>{activePrice > 0 ? `${marginPct.toFixed(0)}%` : "—"}</strong></div>
-                  <div><span>Charge tax</span><Toggle label="Charge sales tax" checked={!!formData.chargeTax} onChange={(v) => set("chargeTax", v)} /></div>
+                  <div className="be-stats-tax"><Toggle label="Charge sales tax" checked={!!formData.chargeTax} onChange={(v) => set("chargeTax", v)} /></div>
                 </div>
-                {activePrice > 0 && num(formData.costPrice) > activePrice && <p className="be-warn" role="status">⚠ Cost is higher than the selling price — you'd lose money on each copy.</p>}
+                {activePrice > 0 && num(formData.costPrice) > activePrice && <p className="be-warn" role="status"><Glyph k="⚠" /> Cost is higher than the selling price — you'd lose money on each copy.</p>}
               </SectionCard>
               <SectionCard title="Sale pricing" description="Show a struck-through original price with a discounted one — now, or between the dates you choose.">
                 <Toggle label="This book is on sale" checked={!!formData.isOnSale} onChange={(v) => set("isOnSale", v)} />
@@ -1556,7 +1558,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                       ))}
                       {salePct > 0 && <StatusBadge tone="success">{salePct}% off</StatusBadge>}
                     </div>
-                    {num(formData.salePrice) >= num(formData.retailPrice) && <p className="be-warn" role="status">⚠ The sale price isn't lower than the regular price.</p>}
+                    {num(formData.salePrice) >= num(formData.retailPrice) && <p className="be-warn" role="status"><Glyph k="⚠" /> The sale price isn't lower than the regular price.</p>}
                     <SaleWindowFields form={formData} set={set} />
                   </>
                 )}
@@ -1587,7 +1589,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                   <div className="be-stock-status">{formData.trackInventory && stockBadge(num(formData.stockLevel))}</div>
                   <TextField label="Shelf location" name="shelfLocation" value={formData.shelfLocation || ""} onChange={handleChange} placeholder="e.g. B2 or Box 4" hint={hasVariants ? "Shown on the packing checklist for editions without their own shelf location." : "Shown next to this book on the packing checklist."} />
                 </div>
-                {lowStock && <p className="be-warn" role="status">⚠ Low stock. Consider reprinting or turning on backorders.</p>}
+                {lowStock && <p className="be-warn" role="status"><Glyph k="⚠" /> Low stock. Consider reprinting or turning on backorders.</p>}
               </SectionCard>
               )}
               {!giftCard && <SectionCard title="Coming soon" description="Show this book in the shop before it can be bought. Shoppers get a Coming soon button that signs them up for an email when it's out.">
@@ -1608,7 +1610,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                       {" "}When the book is ready, turn this switch off and save: it goes on sale and everyone who signed up gets an “Out now” email (for an edition that has stock, or isn't stock-counted).
                       {" "}It stays on until you turn it off — the publication date doesn't switch it off by itself. Want orders before release instead? Use Pre-order below.
                     </p>
-                    {formData.status !== "published" && <p className="be-warn" role="status">⚠ Coming soon books only show in the shop once the book's Status is Published.</p>}
+                    {formData.status !== "published" && <p className="be-warn" role="status"><Glyph k="⚠" /> Coming soon books only show in the shop once the book's Status is Published.</p>}
                   </>
                 )}
               </SectionCard>}
@@ -1633,8 +1635,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                       Shoppers see “Pre-order” on the button and the release date on the book page, bag and checkout. Paid pre-orders wait in Orders › Pre-orders until release day (or press “Ready to ship now”); e-books unlock on release day.
                       {" "}Pre-orders use the stock above: {formData.trackInventory ? (formData.allowBackorder ? "backorders are on, so pre-orders never run out." : "they stop when stock reaches 0 — enter how many copies you'll accept (e.g. your print run), or turn on backorders.") : "inventory isn't tracked, so pre-orders are unlimited."}
                     </p>
-                    {formData.status !== "published" && <p className="be-warn" role="status">⚠ Pre-orders only show in the shop once the book's Status is Published.</p>}
-                    {formData.scheduleDate && !releaseArrived(formData.scheduleDate) && <p className="be-warn" role="status">⚠ This book is scheduled to appear later, so shoppers can't pre-order it until then. Clear the schedule to open pre-orders now.</p>}
+                    {formData.status !== "published" && <p className="be-warn" role="status"><Glyph k="⚠" /> Pre-orders only show in the shop once the book's Status is Published.</p>}
+                    {formData.scheduleDate && !releaseArrived(formData.scheduleDate) && <p className="be-warn" role="status"><Glyph k="⚠" /> This book is scheduled to appear later, so shoppers can't pre-order it until then. Clear the schedule to open pre-orders now.</p>}
                   </>
                 )}
               </SectionCard>}
@@ -1757,7 +1759,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
                 {categories.map((cat) => {
                   const on = (formData.categories || []).includes(cat);
                   const parent = categoryParents[cat];
-                  return <button key={cat} type="button" aria-pressed={on} className={`be-chip ${on ? "is-on" : ""}`} onClick={() => toggleCategory(cat)}>{on ? "✓ " : ""}{parent ? `${parent} › ` : ""}{cat}</button>;
+                  return <button key={cat} type="button" aria-pressed={on} className={`be-chip ${on ? "is-on" : ""}`} onClick={() => toggleCategory(cat)}>{on ? <Glyph k="✓" /> : null}{parent ? `${parent} › ` : ""}{cat}</button>;
                 })}
               </div>
               {categories.length === 0 && <p className="be-category-empty">No assignable categories yet. Create the first one below.</p>}
@@ -1874,7 +1876,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             <ul className="be-check">
               {checklist.map((c) => (
                 <li key={c.label} className={c.ok ? "is-ok" : ""}>
-                  <button type="button" onClick={() => goTo(c.tab, "field" in c ? c.field : undefined)}><span aria-hidden>{c.ok ? "✓" : "○"}</span> {c.label}{!c.ok && <em className="rp-sr-only"> (missing)</em>}</button>
+                  <button type="button" onClick={() => goTo(c.tab, "field" in c ? c.field : undefined)}><Glyph k={c.ok ? "✓" : "○"} /> {c.label}{!c.ok && <em className="rp-sr-only"> (missing)</em>}</button>
                 </li>
               ))}
             </ul>

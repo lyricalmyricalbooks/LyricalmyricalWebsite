@@ -1,6 +1,7 @@
 // The ink "Needs you" strip under the Overview title (Pressroom refreshed). Model: needsStrip.ts.
 import { openOrdersQueue } from "../Orders";
 import { needsAction, needsCalm, needsItems, type NeedsInput, type NeedsLink } from "./needsStrip";
+import { Glyph } from "../riso/bento";
 
 export function NeedsStrip({ input, setActiveTab }: { input: NeedsInput; setActiveTab?: (tab: string) => void }) {
   const go = (to: NeedsLink) => {
@@ -18,7 +19,7 @@ export function NeedsStrip({ input, setActiveTab }: { input: NeedsInput; setActi
           {items.map(item => (
             <li key={item.id}>
               <button type="button" className="rp-needs-link" data-warn={item.warn || undefined} onClick={() => go(item.to)}>
-                {item.warn && <span aria-hidden="true">⚠ </span>}{item.text}
+                {item.warn && <Glyph k="⚠" /> }{item.text}
               </button>
             </li>
           ))}

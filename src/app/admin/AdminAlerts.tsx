@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { IconButton, PrimaryButton, SecondaryButton } from "./riso/components";
 import { alertRoute, alertSignature, type AdminAlert, type AlertRoute } from "./adminAlerts";
 import { INVENTORY_APP_URL, openInventoryApp } from "./appSwitch";
+import { Glyph } from "./riso/bento";
 
 const KEY = "admin-dismissed-alerts";
 /** Hidden alerts are remembered in this browser (not just this tab), newest last, so closing one keeps it closed. */
@@ -75,7 +76,7 @@ export function AdminAlerts({ alerts, onOpenOrder, onOpenOrders, onOpenWebhook, 
     <section aria-label={`Alerts (${visible.length})`} role="region" className="rp-alerts">
       {shown.map((a) => (
         <div key={a.id} role={a.tone === "danger" ? "alert" : "status"} className="rp-alert" data-tone={a.tone}>
-          <span className="rp-alert-glyph" aria-hidden="true">{GLYPH[a.tone] || "●"}</span>
+          <span className="rp-alert-glyph" aria-hidden="true"><Glyph k={GLYPH[a.tone] || "●"} /></span>
           <div className="rp-alert-text">
             <span className="rp-alert-kicker">{WORD[a.tone] || "Reminder"}</span>
             <strong className="rp-alert-title">{a.title}</strong>

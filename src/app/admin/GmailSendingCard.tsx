@@ -5,6 +5,7 @@ import { db } from "../../lib/firebase";
 import { emailFunction } from "./notificationApi";
 import { plainError } from "./plainError";
 import { GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 type Check = { ok: boolean; message: string } | null;
 
@@ -87,7 +88,7 @@ export function GmailSendingCard({ lastProblem = null }: { lastProblem?: { at?: 
     <SectionCard title="Gmail sending" actions={badge}
       description="Sends from your Gmail with an app password.">
       {lastProblem && stored && !check?.ok && (
-        <p role="status" className="rp-hint" style={{ margin: "0 0 12px", padding: 12, border: "1px solid var(--rp-warning)", color: "var(--rp-warning)", background: "var(--rp-warning-tint)" }}>
+        <p role="status" className="rp-note" data-tone="warning" style={{ margin: "0 0 12px" }}>
           ! Gmail refused the last email{lastProblem.at ? ` (${new Date(lastProblem.at).toLocaleString()})` : ""}. Choose Check connection, and if it fails save a new app password. {lastProblem.error}
         </p>
       )}
@@ -98,7 +99,7 @@ export function GmailSendingCard({ lastProblem = null }: { lastProblem?: { at?: 
         onChange={(e) => setDraft(e.target.value)} />
       {!stored && stored !== null && (
         <details style={{ marginTop: 8 }}>
-          <summary className="rp-label" style={{ cursor: "pointer", minHeight: 32, display: "inline-flex", alignItems: "center" }}>How to get an app password</summary>
+          <summary className="rp-fold-summary">How to get an app password</summary>
           <ol className="rp-hint" style={{ margin: "8px 0 0", paddingLeft: 20, display: "grid", gap: 4 }}>
             <li>Sign in to myaccount.google.com as lyricalmyricalbooks@gmail.com.</li>
             <li>Open Security and make sure 2-Step Verification is on.</li>
@@ -109,7 +110,7 @@ export function GmailSendingCard({ lastProblem = null }: { lastProblem?: { at?: 
       )}
       {readFailed && (
         <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--rp-danger)" }}>
-          ✕ Couldn't read the saved password status. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={loadStored}>Try again</button>
+          <Glyph k="✕" /> Couldn't read the saved password status. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={loadStored}>Try again</button>
         </p>
       )}
       <div style={{ display: "flex", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
@@ -129,8 +130,8 @@ export function GmailSendingCard({ lastProblem = null }: { lastProblem?: { at?: 
         )}
       </div>
       {check && (
-        <p role="status" className="rp-hint" style={{ margin: "12px 0 0", padding: 12, border: `1px solid var(${tone(check.ok)})`, color: `var(${tone(check.ok)})`, background: `var(${tone(check.ok)}-tint)` }}>
-          {check.ok ? "✓ " : "✕ "}{check.message}
+        <p role="status" className="rp-note" data-tone={tone(check.ok).slice(5)} style={{ margin: "12px 0 0" }}>
+          <Glyph k={check.ok ? "✓" : "✕"} /> {check.message}
         </p>
       )}
       {confirmNode}

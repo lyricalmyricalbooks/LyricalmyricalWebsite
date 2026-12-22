@@ -263,7 +263,7 @@ export function BackupsExportCard() {
       {view?.notes.map((note) => <p key={note} className="rp-hint" style={{ margin: "0 0 8px" }}>{note}</p>)}
       {view?.exportNeedsRole && (
         <details style={{ margin: "0 0 12px" }}>
-          <summary className="rp-label" style={{ cursor: "pointer" }}>How to switch on the full Firestore export</summary>
+          <summary className="rp-fold-summary">How to switch on the full Firestore export</summary>
           <ol className="rp-hint" style={{ margin: "8px 0 0", paddingLeft: 20 }}>
             <li>Open <a href={IAM_URL} target="_blank" rel="noreferrer">Google Cloud › IAM</a> for this project (sign in as the shop's Google account).</li>
             <li>Find {view.serviceAccount ? <><code>{view.serviceAccount}</code> <GhostButton size="sm" onClick={() => copyAddress(view.serviceAccount)}>Copy</GhostButton></> : <>the <strong>Default compute service account</strong> (ends in <code>-compute@developer.gserviceaccount.com</code>)</>} and press its pencil (Edit).</li>
@@ -279,7 +279,7 @@ export function BackupsExportCard() {
       )}
       {outside?.needsAccess && (
         <details style={{ margin: "0 0 12px" }} open>
-          <summary className="rp-label" style={{ cursor: "pointer" }}>How to let the shop write the outside copy</summary>
+          <summary className="rp-fold-summary">How to let the shop write the outside copy</summary>
           <ol className="rp-hint" style={{ margin: "8px 0 0", paddingLeft: 20 }}>
             <li>Open <a href={OUTSIDE_ACCESS_URL} target="_blank" rel="noreferrer">the inventory app's Storage permissions</a> (bucket <code>{OUTSIDE_BUCKET}</code>).</li>
             <li>Press <strong>Grant access</strong> and paste the shop's address: {view?.serviceAccount ? <><code>{view.serviceAccount}</code> <GhostButton size="sm" onClick={() => copyAddress(view.serviceAccount)}>Copy</GhostButton></> : <>its service account, ending in <code>-compute@developer.gserviceaccount.com</code></>}</li>
@@ -439,7 +439,7 @@ export function BackupsExportCard() {
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {restoreTarget.backup.collections.map((c) => (
-                <span key={c.name} className="rp-hint" style={{ border: "1px solid var(--rp-line)", borderRadius: 4, padding: "2px 8px" }}>
+                <span key={c.name} className="rp-chip-quiet">
                   {c.name}: {c.count.toLocaleString()}
                 </span>
               ))}

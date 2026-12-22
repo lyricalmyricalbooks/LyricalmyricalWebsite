@@ -115,8 +115,8 @@ describe("What changed list", () => {
     ]} />);
     expect(html).toContain('aria-label="What changed"');
     expect(html.match(/class="rp-ov-change"/g)).toHaveLength(2);
-    expect(html).toContain("▲ Up");
-    expect(html).toContain("▼ Down");
-    expect(html.indexOf("Revenue rose by 31%")).toBeLessThan(html.indexOf("▲ Up"));
+    expect(html).toMatch(/data-glyph="▲".*?Up/);
+    expect(html).toMatch(/data-glyph="▼".*?Down/);
+    expect(html.indexOf("Revenue rose by 31%")).toBeLessThan(html.indexOf('data-glyph="▲"'));
   });
 });

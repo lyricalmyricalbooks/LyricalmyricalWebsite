@@ -80,16 +80,16 @@ export function describeDiscount(d: any, books: any[] = [], thisYear = new Date(
   return [offer, ...extras].join(" · ");
 }
 
-/** The short value on a discount card's stub ("20%", "CA$5", "FREE SHIP"): the offer at a glance. */
+/** The short value on a discount card's stub ("20%", "CA$5", "Free shipping"): the offer at a glance. */
 export function discountStub(d: any): string {
   const n = Number(d?.value) || 0;
   switch (d?.type) {
     case "percentage": return `${Math.round(n * 100) / 100}%`;
     case "fixed": return `CA$${Number.isInteger(n) ? n : n.toFixed(2)}`;
-    case "freeship": return "FREE SHIP";
-    case "bogo": return "BUY · GET";
-    case "tiered": return "TIERS";
-    case "gift": return "GIFT";
-    default: return "OFFER";
+    case "freeship": return "Free shipping";
+    case "bogo": return "Buy & get";
+    case "tiered": return "Tiers";
+    case "gift": return "Free gift";
+    default: return "Offer";
   }
 }

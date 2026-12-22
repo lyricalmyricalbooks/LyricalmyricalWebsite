@@ -4,6 +4,7 @@ import { adminApi } from "./api";
 import { isDigitalItem } from "./fulfillment";
 import { RETURN_STEPS, chargedOf, formatMinor, parseMoneyToMinor, refundableMinor, returnStepLabel, returnStepsDone, returnedValueMinor } from "./orderLines";
 import { SectionCard, TextArea, TextField, SelectField, PrimaryButton, SecondaryButton, GhostButton, ConfirmDialog } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 type Row = { quantity: string; condition: string; restockQuantity?: string };
 // An empty box means "not entered yet", never zero.
@@ -71,7 +72,7 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
     <div className="rp-stack">
       {stepsDone >= 0 && <ol className="fw-return-steps" aria-label="Return progress">
         {RETURN_STEPS.map((name, i) => <li key={name} data-done={i < stepsDone || undefined} aria-current={i === stepsDone ? "step" : undefined}>
-          <span className="fw-return-step-mark" aria-hidden>{i < stepsDone ? "✓" : i + 1}</span>{name}
+          <span className="fw-return-step-mark" aria-hidden>{i < stepsDone ? <Glyph k="✓" /> : i + 1}</span>{name}
           <span className="rp-sr-only">{i < stepsDone ? " (done)" : i === stepsDone ? " (current step)" : ""}</span>
         </li>)}
       </ol>}

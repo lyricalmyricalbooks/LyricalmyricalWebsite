@@ -19,6 +19,7 @@ import {
   Pagination, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, TabPanel, Tabs,
   ToastProvider, useRisoToast, type BadgeTone, type Column,
 } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 const TONE: Record<StockStatus, BadgeTone> = {
   out: "danger", low: "warning", reprint: "info", ok: "success", digital: "neutral", untracked: "neutral", bundle: "primary", giftCard: "neutral",
@@ -35,7 +36,7 @@ const STATUS_CHIPS: Array<{ id: Tab; label: string }> = [
 const swatchTone = (id: string) => [...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 4;
 type Tab = "all" | "out" | "low" | "reprint" | "ok" | "digital" | "untracked" | "other";
 const inTab = (r: InventoryRow, t: Tab) => t === "all" || (t === "other" ? r.status === "bundle" || r.status === "giftCard" : r.status === t);
-const money = (n: number) => `CA$${n.toFixed(2)}`;
+const money = (n: number) => `CA$${n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Non-destructive yes/no question (the Riso ConfirmDialog is styled for deleting). */
 function useAsk() {
@@ -359,7 +360,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
         <div>
           <input className="rp-input rp-mono" style={{ width: 84 }} placeholder="+12" aria-label={`Copies received for ${rowName(r)} (+12 adds, -3 removes, =40 sets)`}
             value={receive[r.id] ?? ""} disabled={bulkSaving} onChange={(e) => setReceive((d) => ({ ...d, [r.id]: e.target.value }))} />
-          {results[r.id] && <div className="rp-hint" role="status" style={{ color: results[r.id].ok ? "var(--rp-success)" : "var(--rp-danger)" }}>{results[r.id].ok ? "✓ " : "✕ "}{results[r.id].text}</div>}
+          {results[r.id] && <div className="rp-hint" role="status" style={{ color: results[r.id].ok ? "var(--rp-success)" : "var(--rp-danger)" }}><Glyph k={results[r.id].ok ? "✓" : "✕"} /> {results[r.id].text}</div>}
         </div>) : "—" } as Column<InventoryRow>,
       { key: "cost", header: "Cost / copy (CA$)", render: (r: InventoryRow) => firstRowOfBook.has(r.id) && r.kind !== "giftCard" ? (
         <input className="rp-input rp-mono" style={{ width: 84 }} inputMode="decimal" aria-label={`Cost price per copy for ${r.title}`}
@@ -390,7 +391,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
               {onEditBook
                 ? <button type="button" className="inv-sheet-title" onClick={() => onEditBook(r.book)} aria-label={`Edit ${r.title} in Books`}>{r.title}</button>
                 : <span className="inv-sheet-title">{r.title}</span>}
-              <span className="inv-sheet-meta"><span className="inv-sheet-status" data-tone={TONE[r.status]}>{GLYPH[TONE[r.status]] ? <span aria-hidden="true">{GLYPH[TONE[r.status]]} </span> : null}{STATUS_LABELS[r.status]}</span>{meta ? <span className="rp-mono">· {meta}</span> : null}</span>
+              <span className="inv-sheet-meta"><span className="inv-sheet-status" data-tone={TONE[r.status]}>{GLYPH[TONE[r.status]] ? <><Glyph k={GLYPH[TONE[r.status]]!} /> </> : null}{STATUS_LABELS[r.status]}</span>{meta ? <span className="rp-mono">· {meta}</span> : null}</span>
               {counted && linked(r) ? <span className="inv-sheet-note">Synced from the app</span> : null}
             </span>
             <span className="inv-sheet-stock">{counted && !linked(r) ? stockCell(r) : counted ? <span className="rp-mono inv-sheet-count" aria-label={`Stock for ${rowName(r)}: ${r.stock}`}>{r.stock}</span> : null}</span>
@@ -466,14 +467,14 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
           {receiving ? <span>+12 adds, −3 removes, =40 sets. Then Save all.</span> : (
             <span className="inv-foot-stats">
               <span><b className="rp-mono">{sum.units}</b> units on hand</span>
-              <span title={sum.costedRows ? `CA$${sum.costValue.toFixed(0)} at cost (${sum.costedRows} of ${sum.countedRows} costed)` : undefined}><b className="rp-mono">CA${sum.value.toFixed(0)}</b> at retail</span>
+              <span title={sum.costedRows ? `CA$${Math.round(sum.costValue).toLocaleString("en-CA")} at cost (${sum.costedRows} of ${sum.countedRows} costed)` : undefined}><b className="rp-mono">CA${Math.round(sum.value).toLocaleString("en-CA")}</b> at retail</span>
               {sum.out > 0
                 ? <button type="button" className="inv-foot-out" aria-pressed={tab === "out"} onClick={() => setTab(tab === "out" ? "all" : "out")}><b className="rp-mono">{sum.out}</b> out of stock</button>
                 : <span><b className="rp-mono">0</b> out of stock</span>}
               {sum.low + sum.reprint > 0 && <span><b className="rp-mono">{sum.low + sum.reprint}</b> low / reprint soon</span>}
             </span>
           )}
-          <span className="inv-foot-count rp-mono">Showing {pageRows.length} of {rows.length}</span>
+          {pageRows.length < rows.length && <span className="inv-foot-count">Showing {pageRows.length} of {rows.length}</span>}
         </div>
       </section>
       </TabPanel>

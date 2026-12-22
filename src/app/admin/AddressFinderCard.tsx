@@ -5,6 +5,7 @@ import { auth, db } from "../../lib/firebase";
 import { functionFetch } from "../lib/functionsBase";
 import { HowTo, friendlyError } from "./settingsLayout";
 import { GhostButton, PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 type Check = { ok: boolean; message: string } | null;
 
@@ -108,7 +109,7 @@ export function AddressFinderCard() {
         onChange={(e) => setDraft(e.target.value)} />
       {readFailed && (
         <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--rp-danger)" }}>
-          ✕ Couldn't read the saved key status. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={loadStored}>Try again</button>
+          <Glyph k="✕" /> Couldn't read the saved key status. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={loadStored}>Try again</button>
         </p>
       )}
       <div style={{ display: "flex", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
@@ -119,8 +120,8 @@ export function AddressFinderCard() {
         {stored && <GhostButton disabled={saving} onClick={remove}>Remove</GhostButton>}
       </div>
       {check && (
-        <p role="status" className="rp-hint" style={{ margin: "12px 0 0", padding: 12, border: `1px solid var(${tone(check.ok)})`, color: `var(${tone(check.ok)})`, background: `var(${tone(check.ok)}-tint)` }}>
-          {check.ok ? "✓ " : "✕ "}{check.message}
+        <p role="status" className="rp-note" data-tone={tone(check.ok).slice(5)} style={{ margin: "12px 0 0" }}>
+          <Glyph k={check.ok ? "✓" : "✕"} /> {check.message}
         </p>
       )}
       {confirmNode}
