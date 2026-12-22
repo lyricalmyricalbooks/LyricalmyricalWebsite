@@ -18,6 +18,7 @@
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { writeFileSync } from "node:fs";
+import { listCovers } from "../.github/scripts/affected.mjs";
 import { readBaseline, writeBaseline } from "./studioControlBaseline.mjs";
 
 const baselineFile = (process.env.AUDIT_CHECK || process.env.AUDIT_UPDATE) ? { controls: readBaseline() } : null;
@@ -43,6 +44,17 @@ const inShard = (i) => i % shardCount === shardNo - 1;
 
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, reducedMotion: "reduce" });
 page.on("pageerror", e => console.warn("[studio error]", e.message));
+// The page's code still on its way. Pages load their own code after the shop's frame is up, so on a busy machine a
+// control could be tried on a page that wasn't drawn yet (checkoutBgColor, 22 December 2026).
+const loading = new Set();
+page.on("request", r => { if (r.resourceType() === "script") loading.add(r); });
+for (const done of ["requestfinished", "requestfailed"]) page.on(done, r => loading.delete(r));
+async function codeLoaded() {
+  for (let quiet = 0, waited = 0; quiet < 500 && waited < 30000; waited += 100) {
+    await page.waitForTimeout(100);
+    quiet = loading.size ? 0 : quiet + 100;
+  }
+}
 await page.goto(`${base}/studio-fixture.html?live=1`).catch(() => {});
 await page.waitForTimeout(6000); // first visit: Vite finishes bundling and may reload once
 async function openStudio() {
@@ -108,6 +120,7 @@ async function go(route, overlay, device) {
     await frame().goto(`${base}${route}${route.includes("?") ? "&" : "?"}preview=true`);
     // Wait for the shop to draw with the Studio snapshot (slower CI machines need more than a fixed pause).
     await frame().waitForFunction(() => window.__studioPreviewState && document.querySelector("[data-fm-store]"), null, { timeout: 30000 }).catch(() => {});
+    await codeLoaded();
     await page.waitForTimeout(1500);
     if (overlay) {
       // Ask until the pop-over is on screen: the request is lost if it arrives before the page listens.
@@ -317,6 +330,7 @@ writeFileSync(process.env.AUDIT_OUT || "studio-control-audit.json", JSON.stringi
 const tally = results.reduce((t, r) => ((t[r.status] = (t[r.status] || 0) + 1), t), {});
 console.log(tally);
 await browser.close();
+const covered = listCovers("studio_controls", server);
 await server?.close();
 
 const idOf = (r) => r.id || r.key;
@@ -334,6 +348,7 @@ if (process.env.AUDIT_UPDATE) {
 }
 if (process.env.AUDIT_CHECK) {
   const problems = [];
+  if (!covered) process.exitCode = 1;
   for (const r of results) {
     const want = expected(idOf(r));
     const name = `${r.groupTitle} › ${r.label} (${idOf(r)})`;
