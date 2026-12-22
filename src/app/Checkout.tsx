@@ -62,7 +62,7 @@ import { expandDiscountCategories } from "./features/site/discountCategories";
 import { clearSharedDiscount, sharedDiscount } from "./features/site/sharedDiscount";
 import { bagNote, orderNoteBoxOn, rememberBagNote } from "./features/site/bagNote";
 import { reportClientError } from "./lib/errorReport";
-import { isShopFault } from "./features/site/checkoutFault";
+import { checkoutFailureText, faultDetail, isShopFault, saveOrder } from "./features/site/checkoutFault";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
 import { previewSampleCart } from "./features/site/previewSampleCart";
@@ -1112,7 +1112,8 @@ export function Checkout() {
     if (response.status === 409 && data?.code === "previous_attempt_paid" && typeof data.previousOrderId === "string" && data.previousOrderId) {
       return Object.assign(new CopyError(checkoutDesign, "coPreviousPaid"), { previousPaidOrderId: data.previousOrderId as string });
     }
-    if (response.status !== 400 && response.status !== 409) return null;
+    // 429: too many tries in a few minutes. Its own words, not "the card payment couldn't be started".
+    if (response.status !== 400 && response.status !== 409 && response.status !== 429) return null;
     // The shown rates were profile rates (the browser's carrier request failed or timed out) or old
     // carrier rates: fetch the carrier's rates again and make the shopper pick from them.
     if (shouldRefetchRates(data)) {
@@ -1322,7 +1323,7 @@ export function Checkout() {
       // The server said gift cards (or an offer only it could see) cover everything: complete without a card.
       if (finalTotal === 0 || serverSaysFree.current) {
         serverSaysFree.current = false;
-        const freeOrderId = await adminApi.createOrder({ ...orderData, paymentMethod: "Free" });
+        const freeOrderId = await saveOrder(() => adminApi.createOrder({ ...orderData, paymentMethod: "Free" }), checkoutDesign);
         const response = await functionFetch("createStripeCheckoutSession", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1366,7 +1367,7 @@ export function Checkout() {
         orderId = result.orderId;
         if (result.trackingKey) rememberOrderAccess(orderId, result.trackingKey);
       } else {
-        orderId = reuse ? reuse.orderId : await adminApi.createOrder(orderData);
+        orderId = reuse ? reuse.orderId : await saveOrder(() => adminApi.createOrder(orderData), checkoutDesign);
       }
       // The order this attempt replaces (named once, below), then this one for the next retry.
       const supersededOrderId = previousAttempt();
@@ -1544,8 +1545,8 @@ export function Checkout() {
       }
       void funnelApi.trackCheckoutStep("failed");
       // Caught here, so the shop's error watch never sees it unless told: the owner gets an alert (admin/shopErrors.ts).
-      if (isShopFault(err)) reportClientError("script", err, "checkout");
-      setNotice({ tone: "error", text: c("coCheckoutFailed", { error: copyErrorText(err, checkoutDesign, "coStripeError") }) });
+      if (isShopFault(err)) reportClientError("script", faultDetail(err), "checkout");
+      setNotice({ tone: "error", text: checkoutFailureText(err, checkoutDesign) });
     }
   };
 

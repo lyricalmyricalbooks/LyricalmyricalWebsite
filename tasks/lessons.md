@@ -73,5 +73,7 @@ short; edit an old rule instead of adding a near-duplicate.
 - **When a shopper says a card "wouldn't go through", check whether the order was ever saved** (orders, Stripe, and the
   day's `analytics` `checkout` counters: `failed` is not `declined`) before answering about the card brand. **Why:**
   22 Dec 2026, "Discover is accepted" was true and beside the point.
+- **A shopper's write goes through Firestore Lite (`src/lib/lite.ts`), never the full SDK's `setDoc`.** The full SDK
+  queues an undeliverable write and its promise never settles, so the button spins forever. **Why:** 22 Dec 2026, Pay.
 - **Never start "Deploy storefront" by hand while "Deploy Firebase" is failing** when the frontend needs new rules.
 - **Each PR adds its own release-note file**; never edit another PR's note file. **Why:** parallel PRs conflicted.
