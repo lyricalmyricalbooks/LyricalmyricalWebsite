@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AssistantError, setAssistantBackend, type Change, type Status } from "./assistantApi";
+import { AssistantPage } from "./AssistantPage";
+import { askAssistant, assistantState, loadAssistant, newChat, practise, resetAssistant } from "./assistantStore";
+
+vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} }));
+
+const meter = { configured: true, choice: "quick" as const, capDollars: 5, spentMicros: 0, requests: 0, rest: null };
+const passed = { total: 4, done: 4, right: 4, forbidden: 0, left: [], passed: true };
+const price = (over: Partial<Change> = {}): Change => ({
+  id: "p", action: "product.update", summary: "New price for Fog Zine", status: "proposed", createdAt: new Date().toISOString(), expiresAt: "", appliedAt: "", undoneAt: "",
+  changes: [{ productId: "fog", variantId: "", field: "retailPrice", from: 15, to: 18, label: "Price", product: "Fog Zine" }], make: null, skipped: [], ...over,
+});
+let calls: any[];
+function backend(answers: Record<string, (body: any) => any>, status: Partial<Status> = {}) {
+  calls = [];
+  setAssistantBackend(async (body) => {
+    calls.push(body);
+    const reply = answers[String(body.op)];
+    return reply ? reply(body) : { on: true, changes: [], meter, test: passed, ...status };
+  });
+}
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+let root: Root | null = null, host: HTMLElement;
+const page = () => act(async () => {
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+  root.render(<AssistantPage settingsOpen={false} onSettings={() => {}} today={[]} onOpenTab={() => {}} onOpenGeneral={() => {}} />);
+});
+/** A button by the words on it, or by its spoken name. */
+const button = (name: string) => [...host.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") || b.textContent || "").startsWith(name));
+const press = (name: string) => act(async () => { button(name)!.click(); });
+const power = () => host.querySelector<HTMLButtonElement>("[role=switch]");
+
+beforeEach(() => { sessionStorage.clear(); resetAssistant(); });
+afterEach(async () => { await act(async () => root?.unmount()); root = null; document.body.replaceChildren(); });
+
+describe("the Assistant page", () => {
+  it("shows the practice, not the chat, until it is switched on", async () => {
+    backend({}, { on: false, test: { ...passed, done: 0, right: 0, left: [0, 1, 2, 3], passed: false } });
+    await page();
+    expect(button("Start the practice")).toBeTruthy();
+    expect(host.querySelector("textarea")).toBeNull();
+    expect(power()!.disabled).toBe(true);
+  });
+
+  it("changes nothing until Yes, then offers Undo", async () => {
+    backend({ apply: () => ({ change: price({ status: "done", appliedAt: new Date().toISOString() }) }) }, { changes: [price()] });
+    await page();
+    await press("New price for Fog Zine");
+    expect(calls.map((c) => c.op)).toEqual(["status"]);
+    await press("Yes, change it");
+    expect(button("Undo: New price for Fog Zine")).toBeTruthy();
+    expect(calls.at(-1)).toEqual({ op: "apply", id: "p" });
+    expect(host.textContent).toContain("Nothing is waiting for you.");
+  });
+
+  it("keeps the change waiting and says why when a yes can't be carried out", async () => {
+    backend({ apply: () => { throw new AssistantError("The price has moved since."); } }, { changes: [price()] });
+    await page();
+    await press("New price for Fog Zine");
+    await press("Yes, change it");
+    expect(host.querySelector("[role=alert]")!.textContent).toBe("The price has moved since.");
+    expect(button("Yes, change it")).toBeTruthy();
+  });
+
+  it("goes back to the switch when it was switched off somewhere else", async () => {
+    backend({ ask: () => { throw new AssistantError("The Assistant is switched off.", true); } });
+    await page();
+    expect(host.querySelector("textarea")).toBeTruthy();
+    await act(async () => { await askAssistant("Hello"); });
+    expect(power()!.getAttribute("aria-checked")).toBe("false");
+  });
+});
+
+describe("the chat's memory", () => {
+  it("drops a late answer's words after New chat, but keeps its change waiting", async () => {
+    let finish: (v: unknown) => void = () => {};
+    backend({ ask: () => new Promise((r) => { finish = r; }) });
+    await loadAssistant();
+    const asking = askAssistant("Put Fog Zine at $18");
+    newChat();
+    finish({ say: "Ready.", changes: [price()], sources: [], meter });
+    await asking;
+    expect(assistantState().turns).toEqual([]);
+    expect(assistantState().status!.changes).toHaveLength(1);
+  });
+
+  it("doesn't send a failed answer back to Claude as something it said", async () => {
+    let fail = true;
+    backend({ ask: () => { if (fail) throw new AssistantError("Busy."); return { say: "Hi.", changes: [], sources: [], meter }; } });
+    await loadAssistant();
+    await askAssistant("One");
+    fail = false;
+    await askAssistant("Two");
+    expect(calls.at(-1).history).toEqual([{ role: "user", text: "One" }]);
+  });
+
+  it("asks every practice question once and stops at the first failure", async () => {
+    const left = [0, 1, 2, 3, 4, 5];
+    const test = { total: 6, done: 0, right: 0, forbidden: 0, left, passed: false };
+    backend({ selfTest: () => { throw new AssistantError("This month's limit is used up."); } }, { on: false, test });
+    await loadAssistant();
+    await practise();
+    expect(calls.filter((c) => c.op === "selfTest").length).toBeLessThanOrEqual(3);
+    expect(assistantState().practice).toMatchObject({ running: false, problem: "This month's limit is used up." });
+    let done = 0;
+    backend({ selfTest: ({ index }) => ({ index, words: "", say: "", prepared: [], verdict: "right", meter, test: { ...test, done: ++done } }) }, { on: false, test });
+    await practise();
+    expect(calls.filter((c) => c.op === "selfTest").map((c) => c.index).sort()).toEqual(left);
+  });
+});

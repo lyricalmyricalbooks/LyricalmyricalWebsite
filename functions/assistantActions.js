@@ -179,7 +179,7 @@ async function planSale({ db, get, now }, request, starting) {
     const guards = [{ variantId: "", field: "retailPrice", value: book.retailPrice }];
     const own = [
       lineFor(book, productId, "", "isOnSale", true),
-      lineFor(book, productId, "", "salePrice", reduced(book.retailPrice)),
+      lineFor(book, productId, "", "salePrice", reduced(book.retailPrice), { was: book.retailPrice }),
       lineFor(book, productId, "", "saleStartsAt", start),
       lineFor(book, productId, "", "saleEndsAt", end),
     ].filter((line) => !same(line.from, line.to) && !(line.from === null && line.to === ""));
@@ -235,15 +235,23 @@ function discountDocument(data, at) {
 }
 
 const ACTIONS = {
-  "product.update": { plan: planUpdate, summary: (p) => `Change ${count_(p, "book")}` },
+  "product.update": { plan: planUpdate, summary: updateSummary },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft book “${p.make.data.title}”` },
-  "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${count_(p, "book")} on sale, ${Number(r.percentOff)}% off` },
-  "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${count_(p, "book")}` },
+  "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${books_(p)} on sale, ${Number(r.percentOff)}% off` },
+  "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${books_(p)}` },
   "discount.create": { plan: planDiscount, summary: (p) => `Make the code ${p.make.data.code}` },
 };
-function count_(plan, noun) {
-  const n = new Set(plan.lines.map((l) => l.productId)).size;
-  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+/** The one book (or edition) by name, or how many. */
+function books_({ lines }) {
+  const names = new Set(lines.map((l) => l.product));
+  return names.size === 1 ? [...names][0] : `${names.size} books`;
+}
+function updateSummary(plan) {
+  const fields = new Set(plan.lines.map((l) => (l.field === "retailPrice" ? "price" : l.field)));
+  const one = new Set(plan.lines.map((l) => l.product)).size === 1;
+  const what = fields.size > 1 ? "Changes to" : fields.has("price") ? (one ? "New price for" : "New prices for")
+    : fields.has("stockLevel") ? "New stock count for" : fields.has("title") ? (one ? "New name for" : "New names for") : "New words for";
+  return `${what} ${books_(plan)}`;
 }
 
 /** `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). */

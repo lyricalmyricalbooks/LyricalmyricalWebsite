@@ -111,7 +111,7 @@ describe("product words, prices and stock", () => {
 describe("sales", () => {
   it("puts a book on sale, and Undo takes it all back", async () => {
     const plan = await actions.propose({ action: "sale.start", productIds: ["candle"], percentOff: 25, endsAt: "2026-12-31" });
-    expect(plan.summary).toBe("Put 1 book on sale, 25% off");
+    expect(plan.summary).toBe("Put Cedar candle on sale, 25% off");
     await actions.apply(plan.id);
     expect(at("books/candle")).toMatchObject({ isOnSale: true, salePrice: 15, saleEndsAt: "2026-12-31" });
     expect(catalogUnitPrice(at("books/candle"), null, NOW)).toBe(15);
