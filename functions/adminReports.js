@@ -2,7 +2,9 @@
 // Search Console, BigQuery journeys and the traffic-count reset. Every one is admin-only and never touches orders,
 // payments or stock. index.js passes in its own db, admin SDK and guards, so the handler tests' fakes still apply.
 const { handleAiWrite } = require("./aiWriter");
+const { deepseekUsageStore } = require("./aiDeepseek");
 const { claudeUsageStore } = require("./aiClaude");
+const { handleStockroomClaude } = require("./stockroomClaude");
 const { handleGa4Report, metadataCredentials } = require("./googleAnalytics");
 const { handleSearchConsole, SCOPE: SEARCH_CONSOLE_SCOPE } = require("./searchConsole");
 const { handleBigQueryJourneys, SCOPE: BIGQUERY_SCOPE } = require("./bigQueryJourneys");
@@ -60,23 +62,27 @@ function adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit
     }
   }
 
-  // Claude's spend meter and pause (admin-only adminSecrets/claudeUsage; the Settings card reads it and clears a pause).
-  // Admin AI writing assistant (Books › edit, Studio › Pages): Google Gemini, OpenRouter or Claude, keys in adminSecrets/ai.
+  // The Write with AI buttons (Books › edit, Studio), on DeepSeek with the Assistant's monthly limit and meter.
   async function handleAiWriteRequest(req, res) {
     const adminUser = await requireAdmin(req, res);
     if (!adminUser) return;
     try {
+      const secrets = db.collection("adminSecrets");
+      const { FieldValue } = admin.firestore;
+      const allow = () => hitLimit(db, "ai-write", req, LIMITS.aiWrite);
+      // Settings › General › Claude for the inventory app › Check key / Try again.
+      if (req.body?.op === "checkClaude") {
+        if (!(await allow())) return res.status(429).json({ error: "That's a lot of AI requests in a short time. Wait a few minutes and try again." });
+        const checked = await handleStockroomClaude({ op: "check" }, { readSettings: () => readAdminSecret("ai"), usage: claudeUsageStore(secrets.doc("claudeUsage"), FieldValue) });
+        return res.status(checked.status).json(checked.body);
+      }
       const { status, body } = await handleAiWrite(req.body || {}, {
         readSettings: async () => {
-          const saved = await readAdminSecret("ai");
-          return {
-            apiKey: saved.geminiKey, openrouterKey: saved.openrouterKey, openrouterModel: saved.openrouterModel,
-            claudeKey: saved.claudeKey, claudeModel: saved.claudeModel, claudeCap: saved.claudeCap, claudeBackup: saved.claudeBackup,
-            provider: saved.provider, voice: saved.voice,
-          };
+          const [ai, assistant] = await Promise.all([readAdminSecret("ai"), readAdminSecret("assistant")]);
+          return { voice: ai.voice, capDollars: assistant.capDollars };
         },
-        allow: () => hitLimit(db, "ai-write", req, LIMITS.aiWrite),
-        claude: claudeUsageStore(db.collection("adminSecrets").doc("claudeUsage"), admin.firestore.FieldValue),
+        allow,
+        usage: deepseekUsageStore(secrets.doc("deepseekUsage"), FieldValue),
         bucket: admin.app().options.storageBucket || `${process.env.GCLOUD_PROJECT || admin.app().options.projectId}.firebasestorage.app`,
       });
       res.status(status).json(body);

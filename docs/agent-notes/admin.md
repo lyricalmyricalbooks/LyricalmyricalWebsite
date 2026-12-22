@@ -463,23 +463,23 @@ Keep one main button per state; put new order states into `next`, not a new card
 
 ## AI writing assistant (13 October 2026)
 
-Settings › General › **AI writing assistant** (`admin/AiWriterCard.tsx`) stores a free Google AI Studio (Gemini) key, an
-OpenRouter key + optional model, which one writes, and an optional house style in admin-only `adminSecrets/ai` (`geminiKey`,
-`openrouterKey`, `openrouterModel`, `provider`, `voice`); never in public settings. `pickProvider` (`functions/aiWriter.js`) uses
-`provider` when that key is saved, else OpenRouter, else Gemini. OpenRouter calls chat completions with the task's schema
-(`toJsonSchema`) and reads the answer through the same `parseResponse`; an owner-named model is never swapped, the default list
-(`OPENROUTER_MODELS`, first = `DEFAULT_OPENROUTER_MODEL` in `admin/aiWriter.ts`) moves on when one is retired. Key and model
-rules are mirrored client-side (`aiWriter.parity.test.ts`). **Backup AI (20 October 2026):** with both keys saved, a used-up / out-of-credits / busy answer (`worthBackup`: 429, 402, 408, 5xx; never a refusal) from the chosen AI is retried on the other (`runWithBackup`, `backupProvider`); the chosen one then rests for 60 s on that instance (`restingUntil`). Gemini 429 tries the next model first (allowances are per model). Results carry `provider` and `fellBack`. Books › edit › Images › Describe all runs `DESCRIBE_AT_ONCE` (3) photos at once through `runPool` (`admin/aiWriter.ts`) and stops starting new ones on a 429 or missing key. `LIMITS.aiWrite` is 120 per 10 min. **Write with AI** buttons:
+**DeepSeek since 22 December 2026** (owner: "all ai things switched to deepseek"; it replaced Gemini, OpenRouter and Claude here).
+Settings › General › **AI writing assistant** (`admin/AiWriterCard.tsx`) has no key: every task is asked through
+`functions/aiDeepseek.js` in the website's own Google project (`assistant.md` › DeepSeek). It shares the Assistant's month:
+limit `adminSecrets/assistant.capDollars`, meter `adminSecrets/deepseekUsage`; at the limit it answers 402 `needsSettings`. The
+house style stays in `adminSecrets/ai.voice`. No second AI steps in: a busy answer is tried again inside a 52 s deadline, and an
+unusable one is asked for once more. Books › edit › Images › Describe all runs `DESCRIBE_AT_ONCE` (3) photos at once through
+`runPool` (`admin/aiWriter.ts`) and stops starting new ones on a 429 or the limit. `LIMITS.aiWrite` is 120 per 10 min. **Write with AI** buttons:
 Books › edit › Search (SEO) (`bookSeo` → metaTitle/metaDescription), Books › edit › Details description toolbar (`bookDescription`,
 plain paragraphs, **Undo AI draft**) and Studio › Pages › Search listing (`pageSeo`; the server is told the shop-title suffix length).
 Books › edit › Images › **Describe with AI** (per photo, or every photo without a real description; task `photoAlt`: the server
 fetches the photo itself, only from the shop's own Storage bucket (`photoImageUrl`, ≤7 MB, `photoAiUrl` picks the ~960px copy) and sends
-it to Gemini as inline data; the photos are public already). Alt text that is really a file name ("01", "IMG_9564") counts as none:
+it to DeepSeek as inline data; the photos are public already). Alt text that is really a file name ("01", "IMG_9564") counts as none:
 `features/site/photoAlt.ts` `describedAlt` (BookDetail falls back to Text & labels `bookPhotoAlt`, the SEO pane's check flags it).
 All go through `admin/aiWriter.ts` `askAi` → `createStripeCheckoutSession` `action: "aiWrite"` (admin only, `LIMITS.aiWrite`) →
-`functions/aiWriter.js` (pure, tested): JSON-schema output, honesty rules (no invented facts), retired models fall through
-`MODELS` on 404, plain-English errors (`aiErrorMessage`). `bookAiInput` sends public catalog facts only — never cost, stock,
-shelf, files, customers or orders (free-tier prompts may be used by Google). Drafts land in the editor; nothing is saved by
+`functions/aiWriter.js` (tested): JSON answers whose fields are described in the words (a forced schema made it leave things
+out), honesty rules (no invented facts), plain-English errors. `bookAiInput` sends public catalog facts only — never cost, stock,
+shelf, files, customers or orders. Drafts land in the editor; nothing is saved by
 the AI path. Written fields are replaced only after a Riso confirm. Deploy Functions with the frontend; no rule or index change.
 **Studio (3.0 phase 8):** **Rewrite with AI** under section/block text fields (`ConnectableField`) and Text & labels
 (`StudioCopyField`) — `studio/StudioAiRewrite.tsx`, task `rewrite` (keeps `{placeholders}` and links or changes nothing;
@@ -489,12 +489,11 @@ sections). Both land as one undoable Studio change; nothing is saved by the AI p
 a `needs` branch in `handleAiWrite`. The fixture fakes the server with `setAiTransport` (`__studioFixture.aiAnswer`).
 Rich text with pictures/videos/dividers/alignment is rewritten words-only: `protectRichText` / `restoreRichText` hold them out as
 `[[keep-N]]` / `[[line-N]]` markers (server `TOKEN_RE` requires them back; each once, in order); links keep target/rel by address; coloured words are still refused. Studio › Pages
-bodies have the button too, with a local Undo (`localUndo`). Pictures (incl. pasted `data:` ones) never go to Google.
-**Claude (26 November 2026):** a third provider. The card's Claude slot saves `claudeKey`, `claudeModel` (`quick` = Haiku,
-`best` = Sonnet; `CLAUDE_CHOICES`), `claudeCap` (monthly dollars, `CLAUDE_CAPS`, default 5, 0 = none) and `claudeBackup`
-(false = no other AI while Claude is paused) in `adminSecrets/ai`. The meter reads admin-only `adminSecrets/claudeUsage`
-(`claudeMeter`, same rules as the server's `claudeRestReason`, parity-tested). Try again clears `paused` and runs Check key.
-Prepaid credits only: Anthropic refuses (and charges nothing) once credits run out; the server then pauses Claude.
+bodies have the button too, with a local Undo (`localUndo`). Pictures (incl. pasted `data:` ones) never go to the AI.
+**Claude, for the inventory app only (22 December 2026):** the website asks Claude for nothing. The card's folded "Claude, for the
+inventory app only" keeps `claudeKey`, `claudeModel` (`quick` = Haiku, `best` = Sonnet) and `claudeCap` in `adminSecrets/ai`, because
+the inventory app asks through `stockroomClaude`; its meter is `adminSecrets/claudeUsage`. Check key / Try again call op
+`checkClaude`. Old Gemini and OpenRouter keys are only offered for removal.
 
 ## URL redirects (11 October 2026)
 

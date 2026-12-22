@@ -56,11 +56,11 @@ describe("Rewrite with AI", () => {
   });
   it("points at the AI settings when no key is saved", async () => {
     const { AiWriteError } = await import("../aiWriter");
-    askAi.mockRejectedValue(new AiWriteError("Add your free Google AI key first", true));
+    askAi.mockRejectedValue(new AiWriteError("The AI has used this month's limit", true));
     const notify = mount({ kind: "text", label: "Title", value: "Hi", onChange: vi.fn() });
     click("Rewrite with AI"); click("Improve");
     await settle();
-    expect(notify).toHaveBeenCalledWith("err", expect.stringMatching(/key/), { needsKey: true });
+    expect(notify).toHaveBeenCalledWith("err", expect.stringMatching(/limit/), { needsSettings: true });
   });
   it("isn't offered for empty or connected fields, or outside Studio", () => {
     mount({ kind: "text", label: "Title", value: "", onChange: vi.fn() });

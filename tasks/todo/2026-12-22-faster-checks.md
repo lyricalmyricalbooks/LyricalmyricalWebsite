@@ -18,8 +18,14 @@
 
 ## Verification
 
-- [ ] Tests, typecheck and lint
-- [ ] Both Studio checks in full, with their list self-check
+- [x] Tests, typecheck and lint
+- [x] Both Studio checks, on GitHub (parts of each were also run locally)
 - [ ] Before and after times read from real runs
 
 ## Review
+
+- A pull request ran 14 machines before and 10 with every check on. One that touches no Studio or shop page runs far fewer.
+- The first full run failed one control, Checkout background: three audit parts share a machine, and the checkout page
+  wasn't drawn yet when the control was tried. The audit now waits for the page's own code. Slowing that code by
+  9 seconds made the old audit fail the same way and the new one pass.
+- Times on ordinary pull requests are still to be read once this is on main.

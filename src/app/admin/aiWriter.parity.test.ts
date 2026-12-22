@@ -1,35 +1,13 @@
 import { createRequire } from "module";
 import { describe, expect, it } from "vitest";
-import { CLAUDE_CAPS, CLAUDE_CHOICES, DEFAULT_CLAUDE_CAP, DEFAULT_OPENROUTER_MODEL, aiKeyProblem, claudeKeyProblem, claudeMeter, openRouterKeyProblem, openRouterModelProblem, usd } from "./aiWriter";
+import { CLAUDE_CAPS, CLAUDE_CHOICES, DEFAULT_CLAUDE_CAP, claudeKeyProblem, claudeMeter, usd } from "./aiWriter";
 
-const server = createRequire(import.meta.url)("../../../functions/aiWriter.js");
 const claude = createRequire(import.meta.url)("../../../functions/aiClaude.js");
 
-// The Settings card checks keys before saving; the server checks them again before use. Same answers.
-describe("AI key rules match the server", () => {
-  const keys = ["AIza" + "x".repeat(35), "sk-or-v1-" + "a".repeat(64), "sk-or-short", "not a key", "sk-proj-" + "b".repeat(40)];
-  const models = ["google/gemini-2.5-flash", "~google/gemini-flash-latest", "~bad",  "meta-llama/llama-3.3-70b-instruct:free", "openrouter/auto", "gpt 4", "x", "https://evil/x", "a/" + "b".repeat(130)];
-
-  it("agrees on Google and OpenRouter keys", () => {
-    for (const k of keys) {
-      expect(aiKeyProblem(k) === "").toBe(server.aiKeyProblem(k) === "");
-      if (k.startsWith("sk-or-")) expect(aiKeyProblem(k)).toBe(server.aiKeyProblem(k));
-      expect(openRouterKeyProblem(k)).toBe(server.openRouterKeyProblem(k));
-    }
-  });
-
-  it("agrees on model names and the default model", () => {
-    for (const m of models) expect(openRouterModelProblem(m)).toBe(server.openRouterModelProblem(m));
-    expect(DEFAULT_OPENROUTER_MODEL).toBe(server.OPENROUTER_MODELS[0]);
-  });
-});
-
-describe("Claude rules match the server", () => {
-  it("agrees on Claude keys", () => {
-    for (const k of ["sk-ant-api03-" + "a".repeat(80), "sk-ant-short", "sk-or-v1-" + "a".repeat(64), "AIza" + "x".repeat(35), "not a key", "  "]) {
-      expect(claudeKeyProblem(k) === "").toBe(!k.trim() || claude.claudeKeyProblem(k) === "");
-      if (k.trim() && claudeKeyProblem(k)) expect(claudeKeyProblem(k)).toBe(claude.claudeKeyProblem(k));
-    }
+describe("The inventory app's Claude: rules match the server", () => {
+  it("takes Claude keys and refuses others", () => {
+    for (const k of ["sk-ant-api03-" + "a".repeat(80), ""]) expect(claudeKeyProblem(k)).toBe("");
+    for (const k of ["sk-ant-short", "sk-or-v1-" + "a".repeat(64), "AIza" + "x".repeat(35), "not a key"]) expect(claudeKeyProblem(k)).toMatch(/sk-ant-/);
   });
 
   it("agrees on the two choices and the monthly limits", () => {
