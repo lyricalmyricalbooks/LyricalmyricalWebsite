@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "./memoryDb.mjs";
 import { createReads } from "./assistantReads.js";
 import { bookLists, inventoryReport, salesOf } from "./assistantInventory.js";
-import { answer, cleanHistory, READ_TOOLS, CHANGE_TOOLS } from "./assistantAsk.js";
+import { answer, cleanHistory, secondLook, READ_TOOLS, CHANGE_TOOLS } from "./assistantAsk.js";
 import { handleAssistant } from "./assistantHandler.js";
 import { TASKS, SHOP, NOW, grade, runTask, shop, testKey, testResult } from "./assistantTasks.js";
 import { DEEPSEEK_MODEL } from "./aiDeepseek.js";
@@ -64,6 +64,28 @@ describe("answering a question", () => {
     expect(callModel.asked[0].tools).toEqual(READ_TOOLS);
   });
 
+  it("sends back a change called ready that was never prepared, and never shows it to the owner", async () => {
+    const { reads, actions } = await shop();
+    const claim = words("I've prepared a new price for Fog Zine. It's ready for your yes.");
+    const fixed = model(claim, use("change_books", { items: [{ productId: "fog", set: { price: 18 } }] }), words("Ready for your yes."));
+    expect((await answer({ words: "Fog Zine to $18" }, { reads, propose: actions.propose, callModel: fixed, model: "m", now })).changes).toHaveLength(1);
+    expect(fixed.asked[1].messages.at(-1).content).toMatch(/Nothing has been prepared yet/);
+    const stubborn = model(claim);
+    const result = await answer({ words: "Fog Zine to $18" }, { reads, propose: actions.propose, callModel: stubborn, model: "m", now });
+    expect(result).toMatchObject({ changes: [], say: expect.stringMatching(/couldn't get that change ready/) });
+    expect(stubborn.asked).toHaveLength(2);
+  });
+
+  it("sends back a guessed figure or an offer once, and lets a plain answer through", () => {
+    const seen = { changes: [], looked: false, mayChange: true };
+    expect(secondLook("SPRING was used 3 times.", seen)).toMatch(/call it now/);
+    expect(secondLook("The sale is still on. Want me to end it?", { ...seen, looked: true })).toMatch(/call the change tool now/);
+    expect(secondLook("Night Walks sold 9 copies.", { ...seen, looked: true })).toBe("");
+    expect(secondLook("Which book would you like on sale? Once I know, I'll get it ready for your yes.", seen)).toBe("");
+    expect(secondLook("Refunds are done by hand, in Orders.", seen)).toBe("");
+    expect(secondLook("It's ready for your yes.", { ...seen, changes: [{}] })).toBe("");
+  });
+
   it("doesn't run a tool whose details arrived broken", async () => {
     const { reads, actions } = await shop();
     const propose = vi.fn(actions.propose);
@@ -97,7 +119,7 @@ describe("answering a question", () => {
     const { reads } = await shop();
     const callModel = model(use("waiting"));
     const result = await answer({ words: "x" }, { reads, propose: null, callModel, model: "m", now });
-    expect(callModel.asked).toHaveLength(6);
+    expect(callModel.asked).toHaveLength(7);
     expect(callModel.asked.at(-1).tool_choice).toEqual({ type: "none" });
     expect(result.say).toMatch(/too many steps/);
   });

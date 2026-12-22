@@ -731,9 +731,9 @@ without a yes.
   dropped, repeated or reordered one (line markers must start a line that still has words). The markers count as placeholders on the server too (`TOKEN_RE`). Coloured or
   highlighted words are still refused. Studio › Pages bodies (`PageBodyEditor`) have the button too; their Undo is local
   (`localUndo`: page edits aren't Studio history) and refuses once the page was closed or changed since (`richTextSignature`).
-- Sends Google only the field's words, its label and the section/group name (or the owner's brief) — never customers,
-  orders, stock or costs. Same key, house style and rate limit (`LIMITS.aiWrite`) as the book/page AI buttons. The Studio
-  fixture answers through `setAiTransport` (`admin/aiWriter.ts`), so browser checks never call Google.
+- Sends the AI (DeepSeek in the website's own Google project) only the field's words, its label and the section/group name (or the owner's brief) — never customers,
+  orders, stock or costs. Same house style, monthly limit and rate limit (`LIMITS.aiWrite`) as the book/page AI buttons. The Studio
+  fixture answers through `setAiTransport` (`admin/aiWriter.ts`), so browser checks never call it.
 
 ### Friendlier Studio (16 October 2026)
 Three audits (first-time owner, click paths, feedback) led to one round of fixes. No design key, save logic or storefront code changed.

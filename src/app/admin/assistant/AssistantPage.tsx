@@ -190,7 +190,7 @@ function Spending() {
   };
   return (
     <Tile title="What it costs">
-      <p className="as-quiet">It runs on DeepSeek inside your own Google account, like the inventory app. There is no key to add, and it goes on your Google bill.</p>
+      <p className="as-quiet">It runs on DeepSeek inside your own Google account, like the inventory app. There is no key to add, and it goes on your Google bill. The Write with AI buttons share this limit.</p>
       <div>
         <div className="as-spent"><span>Spent this month</span><strong>{usd(meter.spentMicros)} of ${meter.capDollars}</strong></div>
         <div className="as-bar as-bar-tile" aria-hidden><span style={{ width: `${Math.min(100, meter.spentMicros / (meter.capDollars * 1e4))}%` }} /></div>
@@ -219,7 +219,7 @@ function Settings({ onSwitchedOn }: { onSwitchedOn: () => void }) {
           <Tile title="Practice answers">
             <ul className="as-list as-answers">
               {answers.map((a) => (
-                <li key={a.index}><strong>{a.words}</strong><span>{a.prepared.length ? `Prepared: ${a.prepared.join(", ")}` : a.say}</span><span className="as-tag" data-tone={VERDICT[a.verdict][1]}>{VERDICT[a.verdict][0]}</span></li>
+                <li key={a.index}><strong>{a.words}</strong><span>{[a.prepared.length ? `Prepared: ${a.prepared.join(", ")}.` : "", a.verdict !== "right" || !a.prepared.length ? a.say : ""].filter(Boolean).join(" ")}</span><span className="as-tag" data-tone={VERDICT[a.verdict][1]}>{VERDICT[a.verdict][0]}</span></li>
               ))}
             </ul>
           </Tile>

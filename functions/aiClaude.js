@@ -1,4 +1,4 @@
-// Claude (Anthropic) for the AI writing assistant: the transport, prices, the owner's monthly limit and the
+// Claude (Anthropic) for the inventory app only (functions/stockroomClaude.js; the website itself uses DeepSeek): the transport, prices, the owner's monthly limit and the
 // out-of-credits pause. Anthropic API keys are prepaid: when the credits run out Anthropic refuses the request and
 // charges nothing, so the shop is never billed for use. On top of that the shop stops asking Claude once the
 // month's spend reaches the owner's limit, or after Anthropic says the credits are gone, until the owner presses
@@ -40,15 +40,6 @@ function priceFor(model) {
 const CLAUDE_CAPS = [1, 2, 5, 10, 20, 50, 0];
 const DEFAULT_CAP = 5;
 const CLAUDE_TIMEOUT_MS = 25000;
-
-/** Anthropic keys start "sk-ant-" (console.anthropic.com › API keys). */
-function claudeKeyProblem(value) {
-  const v = String(value || "").trim();
-  if (!v) return "Enter a Claude API key.";
-  if (/^sk-or-/.test(v)) return "That's an OpenRouter key. Paste it in the OpenRouter box instead.";
-  if (!/^sk-ant-[A-Za-z0-9_-]{20,300}$/.test(v)) return "That doesn't look like a Claude key (it starts with sk-ant- and comes from console.anthropic.com).";
-  return "";
-}
 
 const claudeModelFor = choice => CLAUDE_MODELS[choice === "best" ? "best" : "quick"];
 
@@ -100,13 +91,6 @@ function claudeError(status, type, message, model = "") {
   return err(`Anthropic didn't accept the request (${m || `status ${status}`}).`);
 }
 
-/** Pure: a Claude answer in Gemini's shape, so the writer's parseResponse reads it. */
-function fromClaude(message) {
-  const text = (Array.isArray(message?.content) ? message.content : []).filter(b => b?.type === "text").map(b => b.text).join("");
-  const why = message?.stop_reason;
-  return { candidates: [{ content: { parts: [{ text }] }, finishReason: why === "max_tokens" ? "MAX_TOKENS" : why === "refusal" ? "SAFETY" : "STOP" }] };
-}
-
 /**
  * One request to Claude with the official SDK. `onCost(micros)` is called for every answer Anthropic returns
  * (charged even if the words then can't be used). Throws claudeError on a refusal.
@@ -144,7 +128,7 @@ async function callClaude({ apiKey, body, fetchImpl, onCost = async () => {} }) 
   return message;
 }
 
-/** Claude's meter and pause in admin-only adminSecrets/claudeUsage (`ref`), shared by the admin writer and the stockroom. */
+/** Claude's meter and pause in admin-only adminSecrets/claudeUsage (`ref`). */
 function claudeUsageStore(ref, FieldValue) {
   return {
     read: async () => { const snap = await ref.get(); return snap.exists ? snap.data() || {} : {}; },
@@ -157,4 +141,4 @@ function claudeUsageStore(ref, FieldValue) {
 /** Tests: forget the replacements this server instance found. */
 const resetClaudeReplacements = () => replacements.clear();
 
-module.exports = { claudeUsageStore, CLAUDE_MODELS, replacementModel, priceFor, resetClaudeReplacements, CLAUDE_CAPS, DEFAULT_CAP, PRICES, claudeKeyProblem, claudeModelFor, claudeCap, costMicros, monthKey, claudeRestReason, restError, claudeError, fromClaude, callClaude };
+module.exports = { claudeUsageStore, CLAUDE_MODELS, replacementModel, priceFor, resetClaudeReplacements, CLAUDE_CAPS, DEFAULT_CAP, PRICES, claudeModelFor, claudeCap, costMicros, monthKey, claudeRestReason, restError, claudeError, callClaude };

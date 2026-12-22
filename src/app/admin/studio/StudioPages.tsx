@@ -229,7 +229,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
       set(auto);
       say("ok", "Google listing rewritten from the page. Check it, then Save page.");
     };
-    // Write with AI (Gemini, Settings › General › AI writing assistant): same rule as Auto-fill. The storefront wraps
+    // Write with AI (DeepSeek, Settings › General › AI writing assistant): same rule as Auto-fill. The storefront wraps
     // the search title in the shop's title format, so the server is told how much room that takes.
     const writeWithAi = async () => {
       if (!(editing.title || "").trim() && !pageBodyText(editing.body || "").trim()) return say("err", "Write the page title or some text first.");

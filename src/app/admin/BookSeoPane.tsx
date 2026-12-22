@@ -57,7 +57,7 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
     if (auto.metaDescription) onChange('metaDescription', auto.metaDescription);
     toast.success('Search listing rewritten from the book. Check it, then save the book.');
   };
-  // Write with AI (Gemini, Settings › General › AI writing assistant): same rule as Auto-fill — blank boxes are
+  // Write with AI (DeepSeek, Settings › General › AI writing assistant): same rule as Auto-fill — blank boxes are
   // filled straight away, written ones only after asking. The title is used exactly, so it may carry the shop name.
   const [aiBusy, setAiBusy] = useState(false);
   const [submitBusy, setSubmitBusy] = useState(false);

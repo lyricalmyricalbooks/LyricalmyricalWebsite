@@ -111,7 +111,7 @@ const CHECKUP_ITEMS = [
   { title: "Check the Google Cloud billing card", detail: "Google Cloud console › Billing › Payment method. If that card expires, Google stops the whole shop. Make sure a budget alert emails you too (Billing › Budgets & alerts)." },
   { title: "Renew the key GitHub uses to publish the shop", detail: "Make a new key for the publishing service account in Google Cloud › IAM › Service accounts, save it in GitHub › Settings › Secrets (FIREBASE_SERVICE_ACCOUNT), then delete the old key." },
   { title: "Confirm the email sending domain is still verified", detail: "Resend › Domains should show the shop's domain as Verified, so order emails don't land in spam." },
-  { title: "Confirm the AI writer still answers", detail: "Open a book in the admin and press Write with AI once. If it fails, Settings has the AI key." },
+  { title: "Confirm the AI writer still answers", detail: "Open a book in the admin and press Write with AI once. If it fails, look at its monthly limit in Settings, AI writing assistant." },
   { title: "Rehearse restoring a backup", detail: "Check Settings › General › Backups & export shows last night's backup, then ask Claude to restore the newest one into a test copy and check the books, orders and settings are all there." },
 ];
 

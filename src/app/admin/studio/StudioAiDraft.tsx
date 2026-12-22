@@ -1,4 +1,4 @@
-// Studio 3.0 phase 8 · Add section › "✦ Draft a section with AI": the owner says what a section should say, Gemini
+// Studio 3.0 phase 8 · Add section › "✦ Draft a section with AI": the owner says what a section should say, DeepSeek
 // writes its words, and the draft shows on the page (preview only) until Add to page makes it one undoable change.
 import { useContext, useEffect, useRef, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
@@ -17,7 +17,7 @@ export function StudioAiDraft({ onPreview, onAdd, startOpen = false }: { onPrevi
   const [brief, setBrief] = useState("");
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Section | null>(null);
-  const [error, setError] = useState<{ text: string; needsKey: boolean } | null>(null);
+  const [error, setError] = useState<{ text: string; needsSettings: boolean } | null>(null);
   const run = useRef(0);
   useEffect(() => () => { run.current++; onPreview(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -33,12 +33,12 @@ export function StudioAiDraft({ onPreview, onAdd, startOpen = false }: { onPrevi
       if (!section) throw new AiWriteError("The AI's draft couldn't be used. Try again.");
       show(section);
     } catch (err) {
-      if (mine === run.current) setError({ text: err instanceof Error ? err.message : "The AI couldn't draft this. Try again.", needsKey: err instanceof AiWriteError && err.needsKey });
+      if (mine === run.current) setError({ text: err instanceof Error ? err.message : "The AI couldn't draft this. Try again.", needsSettings: err instanceof AiWriteError && err.needsSettings });
     } finally {
       if (mine === run.current) setBusy(false);
     }
   };
-  const settingsHref = `${window.location.pathname}${window.location.search}#settings/general`;
+  const settingsHref = `${window.location.pathname}${window.location.search}#settings/general/tools`;
 
   return (
     <details className="studio-library-group studio-ai-draft" data-studio-ai-draft open={startOpen || undefined}>
@@ -62,7 +62,7 @@ export function StudioAiDraft({ onPreview, onAdd, startOpen = false }: { onPrevi
         </>}
       </div>
       {draft && !busy && <p className="studio-hint" role="status">Showing the draft on the page. Read it through, then Add to page.</p>}
-      {error && <p className="studio-hint" role="alert">{error.text}{error.needsKey && <> <a href={settingsHref} target="_blank" rel="noopener">Open AI settings</a></>}</p>}
+      {error && <p className="studio-hint" role="alert">{error.text}{error.needsSettings && <> <a href={settingsHref} target="_blank" rel="noopener">Open AI settings</a></>}</p>}
     </details>
   );
 }
