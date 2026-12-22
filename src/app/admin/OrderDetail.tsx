@@ -25,7 +25,7 @@ import { printOrders, type SlipShop } from "./orderPrint";
 import { getCopy } from "../features/site/storeCopy";
 import { discountLabel, giftCardConflictOpen, giftCardPaid, issuedGiftCards, chargedOf, refundedMinor, refundableMinor, formatMinor, parseMoneyToMinor, customerMailto, telHref } from "./orderLines";
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Compass, ExternalLink, Gift } from "lucide-react";
 import { adminApi } from "./api";
 import { usePhone } from "./usePhone";
 import { inventoryOrderUrl, orderInInventoryApp, useInventoryLink } from "./appSwitch";
@@ -1117,7 +1117,7 @@ export function OrderDetail({
         <div className="op-more">
           {acquisitionRows(order).length > 0 && (
             <section className="op-card op-card-sm" aria-label="How they found you">
-              <div className="op-card-head"><h3>How they found you</h3></div>
+              <div className="op-card-head"><span className="cb-mark" data-tint="lilac" aria-hidden="true"><Compass size={18} /></span><h3>How they found you</h3></div>
               <dl className="op-pairs">
                 {acquisitionRows(order).map(row => (
                   <div key={row.label}>
@@ -1130,7 +1130,7 @@ export function OrderDetail({
           )}
           {issuedGiftCards(order).length > 0 && (
             <section className="op-card op-card-sm" aria-label="Gift cards issued">
-              <div className="op-card-head"><h3>Gift cards issued</h3></div>
+              <div className="op-card-head"><span className="cb-mark" data-tint="lilac" aria-hidden="true"><Gift size={18} /></span><h3>Gift cards issued</h3></div>
               <ul className="op-gift-list">
                 {issuedGiftCards(order).map((card) => (
                   <li key={card.id}>

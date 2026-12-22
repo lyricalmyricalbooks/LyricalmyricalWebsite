@@ -12,6 +12,7 @@ import {
   Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState,
   SearchField, SecondaryButton, StatusBadge, Tabs, TextArea, ToastProvider, useRisoToast,
 } from "./riso/components";
+import { Avatar } from "./riso/bento";
 
 // Messages sent from the storefront Contact Form section (collection `contactMessages`).
 export type ContactMessage = {
@@ -250,6 +251,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
                       <input type="checkbox" aria-label={`Select message from ${m.name}`} className="ms-check"
                         checked={selected.has(m.id)} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(m.id); else n.delete(m.id); return n; })} />
                       <button type="button" className="ms-pick" aria-current={on || undefined} aria-controls="ms-reader" onClick={() => pick(m)}>
+                        <Avatar name={m.name || m.email} />
                         <span className="ms-line">
                           <span className="ms-from">{m.name || m.email}</span>
                           {when && <time className="ms-when" dateTime={when.toISOString()}>{shortWhen(when)}</time>}
@@ -272,6 +274,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
                 return (
                   <article id="ms-reader" className="ms-reader" aria-label={`Message from ${m.name}`}>
                     <header className="ms-reader-head">
+                      <Avatar name={m.name || m.email} size="lg" />
                       <h2 className="ms-reader-subject">{m.subject || "Message"}</h2>
                       <p className="ms-reader-from"><strong>{m.name}</strong> · {m.email}{m.phone ? ` · ${m.phone}` : ""}{when ? ` · ${when.toLocaleString()}` : ""}</p>
                       {m.page && <p className="rp-hint" style={{ margin: 0 }}>Sent from {m.page}</p>}

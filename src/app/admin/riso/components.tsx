@@ -11,6 +11,8 @@ import { createPortal } from "react-dom";
 import "./riso.css";
 import "./calm.css";
 import "./colophon.css";
+import "./colophon-pages.css";
+import { MarkChip, markFor, tileMark, type Mark } from "./bento";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 export { useFocusTrap };
 
@@ -186,7 +188,9 @@ export const PageAlertsSlot = createContext<ReactNode>(null);
  * A titled card. Cards with a title can be folded down to just their heading (chevron button); the choice is
  * remembered per browser by `foldKey` (default: the title). Pass `collapsible={false}` to keep a card always open.
  */
-export function SectionCard({ title, description, actions, children, bodyClassName, flush, collapsible, foldKey, ...rest }: {
+export function SectionCard({ title, description, actions, children, bodyClassName, flush, collapsible, foldKey, mark, ...rest }: {
+  /** The pastel icon beside the title. Left out, it follows the title's words; `null` = none. */
+  mark?: Mark | null;
   title?: string; description?: string; actions?: ReactNode; children: ReactNode; bodyClassName?: string; flush?: boolean;
   collapsible?: boolean; foldKey?: string;
   "data-print"?: "hide";
@@ -198,10 +202,12 @@ export function SectionCard({ title, description, actions, children, bodyClassNa
   const bodyId = useId();
   const toggle = () => setFolded(f => { writeFolded(key, !f); return !f; });
   const isFolded = canFold && folded;
+  const chip = title && !inWidget ? (mark === undefined ? markFor(title) : mark) : null;
   return (
     <section className="rp-card" data-folded={isFolded || undefined} {...rest}>
       {((title && (!inWidget || description)) || actions) && (
         <div className="rp-card-head" style={isFolded ? { borderBottom: 0 } : undefined}>
+          {chip && <MarkChip mark={chip} />}
           <div className="rp-card-heading">
             {title && !inWidget && <h2 className="rp-card-title" onClick={canFold ? toggle : undefined} style={canFold ? { cursor: "pointer" } : undefined}>{title}</h2>}
             {description && <p className="rp-card-desc">{description}</p>}
@@ -221,8 +227,10 @@ export function SectionCard({ title, description, actions, children, bodyClassNa
 }
 
 export function MetricCard({ label, value, footer, tone }: { label: string; value: ReactNode; footer?: ReactNode; tone?: "gold" | "warn" | "danger" }) {
+  const mark = tileMark(label);
   return (
-    <div className="rp-card rp-metric">
+    <div className="rp-card rp-metric" data-tint={mark.tint}>
+      <span className="cb-tile-icon" aria-hidden="true"><mark.icon size={18} /></span>
       <div className="rp-metric-label">{label}</div>
       <div className="rp-metric-value" data-tone={tone}>{value}</div>
       {footer && <div className="rp-metric-foot">{footer}</div>}
@@ -518,8 +526,10 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
     const shown = tabs.filter((t, i) => i === 0 || t.count === undefined || t.count > 0 || t.id === value || t.note);
     return (
       <div className="rp-tiles" role="tablist" aria-label={label}>
-        {shown.map((t, i) => (
-          <button key={t.id} id={`rp-tab-${idPrefix}${t.id}`} type="button" role="tab" className="rp-tile" data-tone={t.count ? t.tone : undefined}
+        {shown.map((t, i) => {
+          const mark = tileMark(t.label, i);
+          return (
+          <button key={t.id} id={`rp-tab-${idPrefix}${t.id}`} type="button" role="tab" className="rp-tile" data-tone={t.count ? t.tone : undefined} data-tint={t.count === 0 ? undefined : mark.tint}
             aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1} onClick={() => onChange(t.id)}
             onKeyDown={(e) => {
               const to = nextTabIndex(e.key, i, shown.length, false);
@@ -528,11 +538,13 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
               onChange(shown[to].id);
               requestAnimationFrame(() => document.getElementById(`rp-tab-${idPrefix}${shown[to].id}`)?.focus());
             }}>
+            <span className="cb-tile-icon" aria-hidden="true"><mark.icon size={18} /></span>
             <span className="rp-tile-label">{t.label}</span>
             <span className="rp-tile-value">{t.count ?? "–"}</span>
             {t.note && <span className="rp-tile-note">{t.note}</span>}
           </button>
-        ))}
+          );
+        })}
       </div>
     );
   }
@@ -574,9 +586,10 @@ export function TabPanel({ tabId, active, children, section }: { tabId: string; 
 
 /* ── Overlays ────────────────────────────────────────────────────────── */
 
-export function Dialog({ open, onClose, title, description, footer, footerStart, badge, children, size, variant = "dialog", appearance }: {
+export function Dialog({ open, onClose, title, description, footer, footerStart, badge, lead, children, size, variant = "dialog", appearance }: {
   open: boolean; onClose: () => void; title: string; description?: string; footer?: ReactNode;
   /** A destructive action, alone on the far left of the footer. */ footerStart?: ReactNode; badge?: string;
+  /** In place of the icon by the title, e.g. a customer's initials. */ lead?: ReactNode;
   children: ReactNode; size?: "md" | "lg"; variant?: "dialog" | "drawer"; appearance?: "light" | "dark";
 }) {
   // `appearance` set = mounted outside an AppShell (owns its tokens); unset = inherits the shell's.
@@ -584,13 +597,15 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
   const titleId = useId();
   useFocusTrap(ref, open, onClose);
   if (!open) return null;
+  const mark = lead ? null : markFor(title);
   return (
-    <div className={appearance ? "rp rp-dialog-root" : "rp-dialog-root"} data-variant={variant} data-rp-appearance={appearance} style={appearance ? { background: "transparent" } : undefined}>
+    <div className={appearance ? "rp rp-calm rp-dialog-root" : "rp-dialog-root"} data-variant={variant} data-rp-appearance={appearance} style={appearance ? { background: "transparent" } : undefined}>
       <div className="rp-dialog-scrim" onClick={onClose} aria-hidden="true" />
       <div ref={ref} className="rp-dialog" data-size={size} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="rp-dialog-head">
+          {lead}{mark && <MarkChip mark={mark} size={20} />}
           <div>
-            <h2 id={titleId} className="rp-dialog-title">{badge && <span className="rp-dialog-badge" aria-hidden="true">{badge}</span>}{title}</h2>
+            <h2 id={titleId} className="rp-dialog-title">{badge && !mark && !lead && <span className="rp-dialog-badge" aria-hidden="true">{badge}</span>}{title}</h2>
             {description && <p className="rp-card-desc">{description}</p>}
           </div>
           <IconButton label="Close dialog" onClick={onClose}><X size={18} aria-hidden /></IconButton>

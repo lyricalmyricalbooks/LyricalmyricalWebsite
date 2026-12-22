@@ -153,6 +153,13 @@ dark side menu; every colour is a token with a night value. Archivo for words an
   local and never committed.
 - **Order covers:** `packingInfo` reads `photos[0].url`; photos are objects, so order cards had no cover before.
 
+**Colophon bento, round two (22 December 2026, owner asked for more design polish):** `riso/colophon-pages.css` loads after
+`colophon.css` (one more `.rp-calm`, so no `!important` is needed) and styles each page with colour, icons and small charts.
+The parts are in `riso/bento.tsx`: `markFor(title)` gives a card or pop-up its icon from its title (add a word to `MARKS`
+rather than a page override), `tileMark(label)` a figure tile's icon and colour, plus `Avatar`, `TileSpark` and `ShareBar`.
+A `Dialog` takes `lead` for something other than an icon. Sparks skip days that were never recorded. On phones a stacked
+table row is a card of label-over-value pairs.
+
 **Calm v4 (12 November 2026, owner's mockup v4; wins over the bento notes above; the layer under Colophon):** `riso/calm.css`
 (imported after `riso.css`) restyles the shell (`AppShell className="rp-calm"`, also on the book editor root) and every page
 through `.rp.rp-calm .rp-page …`: `--c-*` tokens (ground #f7f6f2, white cards, tomato accent, pastel sky/mint/butter/blush),

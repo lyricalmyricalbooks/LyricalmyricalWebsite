@@ -55,7 +55,7 @@ export function pageEyebrow(nav: NavEntry[], id: string, child?: string): string
 }
 
 export const PAGE_COPY: Record<string, { title: string; description: string }> = {
-  overview: { title: "Overview", description: "Sales, orders, and catalog health at a glance." },
+  overview: { title: "Overview", description: "Sales, orders and stock at a glance." },
   assistant: { title: "Assistant", description: "Ask about either app, or ask for a change." },
   orders: { title: "Orders", description: "Review payments, fulfillment, and shipping for every order." },
   customers: { title: "Customers", description: "Who buys, how often, and who to win back." },

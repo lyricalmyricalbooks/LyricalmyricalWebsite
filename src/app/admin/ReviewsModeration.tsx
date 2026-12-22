@@ -11,6 +11,7 @@ import {
   ActionMenu, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, FilterBar, IconButton, LoadingState, PrimaryButton,
   SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs, TextArea, ToastProvider, useRisoToast, type BadgeTone,
 } from "./riso/components";
+import { Avatar } from "./riso/bento";
 
 type Filter = "pending" | "approved" | "rejected" | "all";
 const TONE: Record<Review["status"], BadgeTone> = { approved: "success", rejected: "danger", pending: "warning" };
@@ -220,6 +221,7 @@ function Queue() {
         </SelectField>
       </FilterBar>
 
+      <div className="rv-layout" data-side={stats.total > 0 || undefined}>
       <div className="rv-queue">
         {list.length > 0 && (
           <div className="rv-bulk">
@@ -248,9 +250,10 @@ function Queue() {
                   <div className="rv-top">
                     {!done && <Checkbox label="" aria-label={`Select review by ${r.authorName}`} checked={selected.has(r.id)}
                       onChange={(e) => setSelected((s) => { const n = new Set(s); e.target.checked ? n.add(r.id) : n.delete(r.id); return n; })} />}
+                    <Avatar name={r.authorName} />
+                    <span className="rv-who"><strong className="rv-name">{r.authorName}</strong>
+                      <span className="rv-book">on <a href={bookUrl(r.bookId)} target="_blank" rel="noreferrer">{titles[r.bookId] || r.bookId}</a></span></span>
                     <span className="rv-stars"><Stars rating={r.rating} /></span>
-                    <strong className="rv-name">{r.authorName}</strong>
-                    <span className="rv-book">on <a href={bookUrl(r.bookId)} target="_blank" rel="noreferrer">{titles[r.bookId] || r.bookId}</a></span>
                     <time className="rv-when" dateTime={r.createdAt}>{new Date(r.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>
                   </div>
                   {r.title && <h3 className="rv-title">{r.title}</h3>}
@@ -299,7 +302,8 @@ function Queue() {
 
       {stats.total > 0 && (
         <SectionCard title="Rating spread" description={capped ? "Newest 200 reviews plus the pending ones loaded" : "All reviews"}>
-          <ul aria-label="Reviews by star rating" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+          <p className="rv-average"><b>{(stats.distribution.reduce((sum, n, i) => sum + n * (i + 1), 0) / Math.max(1, stats.distribution.reduce((sum, n) => sum + n, 0))).toFixed(1)}</b><span>out of 5, from {stats.total} review{stats.total === 1 ? "" : "s"}</span></p>
+          <ul aria-label="Reviews by star rating" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
             {[5, 4, 3, 2, 1].map((n) => {
               const count = stats.distribution[n - 1] || 0;
               const max = Math.max(1, ...stats.distribution);
@@ -316,6 +320,7 @@ function Queue() {
           </ul>
         </SectionCard>
       )}
+      </div>
       <Dialog open={!!replying} onClose={() => setReplying(null)} title="Reply publicly" description="Shown under the review on the book page once the review is approved. Leave empty to remove your reply."
         footer={<>
           <SecondaryButton onClick={() => setReplying(null)}>Cancel</SecondaryButton>

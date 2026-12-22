@@ -38,7 +38,7 @@ describe("OrdersDesk", () => {
     expect(html).toContain('class="rp-tiles"');
     for (const label of ["Open", "Completed", "All orders", "Covers", "Ship station", "More order actions"]) expect(html).toContain(label);
     expect(html).not.toContain("data-order-detail");
-    expect(html).toContain('aria-selected="true" tabindex="0"><span class="rp-tile-label">Open<');
+    expect(html).toMatch(/aria-selected="true" tabindex="0"[^>]*>(?:(?!<\/button>).)*<span class="rp-tile-label">Open</s);
     expect(html).toContain('<option value="newest" selected="">Newest first');
     expect(html).toContain('aria-pressed="true" class="is-on">Covers<');
   });

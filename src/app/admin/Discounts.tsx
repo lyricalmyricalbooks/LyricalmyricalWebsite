@@ -1,6 +1,6 @@
 import { plainError } from "./plainError";
 import { useState, useEffect, useMemo } from "react";
-import { Link2, Plus, Trash2 } from "lucide-react";
+import { Gift, Link2, Percent, Plus, Tag, Trash2, Truck } from "lucide-react";
 import { adminApi } from "./api";
 import { getOrdersCached } from "./ordersCache";
 import toast from "react-hot-toast";
@@ -17,6 +17,13 @@ import {
   PrimaryButton, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField,
   Tabs, Toggle, useConfirm,
 } from "./riso/components";
+
+/** The coupon's picture: a van for free shipping, a present for a gift or buy-X-get-Y, else a percent or a tag. */
+function DiscountIcon({ discount: d }: { discount: any }) {
+  const type = String(d.type || "");
+  const Icon = /ship/i.test(type) ? Truck : /gift|bogo/i.test(type) ? Gift : type === "fixed" ? Tag : Percent;
+  return <Icon size={22} />;
+}
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -497,14 +504,15 @@ export function Discounts() {
                   const used = st.key === "scheduled" ? st.label : `${d.usageCount || 0}${d.usageLimit ? ` of ${d.usageLimit}` : ""} used`;
                   return (
                     <li key={d.id} className="dc-card" data-state={st.key}>
-                      <span className="dc-stub" aria-hidden="true">{discountStub(d)}</span>
+                      <div className="dc-stub" aria-hidden="true"><span className="dc-stub-text">{discountStub(d)}</span><span className="dc-stub-icon"><DiscountIcon discount={d} /></span></div>
                       <div className="dc-body">
                         <div className="dc-head">
                           <button type="button" onClick={() => edit(d)} aria-label={`Edit ${discountName(d)}`}
                             className={isAutomatic(d) ? "dc-code dc-code-auto" : "dc-code"}>{discountName(d)}</button>
                           {actionsOf(d)}
                         </div>
-                        <p className="dc-desc">{describeDiscount(d, books || [])}{d.expiryDate ? ` · ends ${shopDay(d.expiryDate)}` : ""}</p>
+                        <p className="dc-desc">{describeDiscount(d, books || [])}{d.expiryDate && !/^\d{4}-\d{2}-\d{2}$/.test(d.expiryDate) ? ` · ends ${shopDay(d.expiryDate)}` : ""}</p>
+                        {Number(d.usageLimit) > 0 && <span className="dc-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, ((Number(d.usageCount) || 0) / Number(d.usageLimit)) * 100)}%` }} /></span>}
                         <div className="dc-foot">
                           <span className="dc-used">{used}{p?.orders ? ` · ${fmt(p.revenue)} sales` : ""}</span>
                           <span className="dc-chips">

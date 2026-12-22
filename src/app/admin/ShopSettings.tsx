@@ -199,7 +199,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
         </SettingsAnchor>
         <SettingsAnchor id="gs-policies">
           <SectionCard title="Store policies" description="Footer links. Blank ones hide.">
-            <div className="rp-stack" style={{ gap: 20 }}>
+            <div className="cb-two-up">
               {POLICY_KEYS.map((k) => {
                 const text: string = settings.policies?.[k] || "";
                 return (
@@ -213,7 +213,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
                   </div>
                 );
               })}
-              <p className="rp-hint" style={{ margin: 0 }}>Starter text is a sketch, not legal advice.</p>
+              <p className="rp-hint cb-wide" style={{ margin: 0 }}>Starter text is a sketch, not legal advice.</p>
             </div>
           </SectionCard>
         </SettingsAnchor>

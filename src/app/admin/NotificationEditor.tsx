@@ -728,8 +728,9 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
           tabs={GROUP_IDS.map((g) => ({ id: g, label: `${GROUP_LABELS[g] || (g === "shopAlerts" ? "Shop alerts" : g)}${groupProblemCount(g) ? " ⚠" : ""}`, ...(groupProblemCount(g) ? { count: groupProblemCount(g) } : {}) }))} />
         {group !== "shopAlerts" && groupTabs.length > 1 && (
           <div style={{ marginTop: 12 }}>
-            <Tabs label="Email template" value={activeTab as string} onChange={(id) => setActiveTab(id as TemplateKey)}
-              tabs={groupTabs.map((t) => ({ id: t.id as string, label: `${t.label}${allProblems[t.id] ? " ⚠" : ""}` }))} />
+            <SelectField className="cb-pick" label="Which email" value={activeTab as string} onChange={(e) => setActiveTab(e.target.value as TemplateKey)}>
+              {groupTabs.map((t) => <option key={t.id as string} value={t.id as string}>{t.label}{allProblems[t.id] ? " (needs a fix)" : ""}</option>)}
+            </SelectField>
           </div>
         )}
       </div>
