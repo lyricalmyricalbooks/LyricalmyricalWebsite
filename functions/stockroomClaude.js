@@ -1,7 +1,7 @@
 // Claude for the stockroom (the inventory app, a separate Firebase project). The stockroom never holds the Claude key:
-// it sends its request here with the owner's stockroom sign-in, and this answers with Claude's reply. Same key, same
-// monthly limit, same meter and same out-of-credits pause as the website's AI writing assistant (functions/aiClaude.js),
-// so Claude is only ever asked while there are credits and the month's limit isn't reached.
+// it sends its request here with the owner's stockroom sign-in, and this answers with Claude's reply. The key, its
+// monthly limit, meter and out-of-credits pause are kept on the website for this app alone (functions/aiClaude.js), so
+// Claude is only ever asked while there are credits and the month's limit isn't reached.
 // docs/INVENTORY_LINK.md › Claude for the stockroom; the stockroom side is lyrical-inventory src/lib/claude-chat.js.
 const { callClaude, claudeCap, claudeModelFor, claudeRestReason, restError } = require("./aiClaude");
 
@@ -14,7 +14,7 @@ const MAX_SYSTEM = 100000;
 // Receipt photos arrive as base64; 10 MB of request is a few large photos.
 const MAX_BODY_CHARS = 10 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const NEEDS_KEY = "Claude isn't set up yet. Add a Claude key on the website: Settings › General › AI writing assistant.";
+const NEEDS_KEY = "Claude isn't set up yet. Add a Claude key on the website: Settings › General › AI writing assistant › Claude.";
 
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const fail = error => ({ ok: false, error });

@@ -10,6 +10,7 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { listCovers } from "../.github/scripts/affected.mjs";
 
 let server;
 let base = process.env.STUDIO_URL;
@@ -36,10 +37,18 @@ const results = [];
 const [shardNo, shardCount] = (process.env.STUDIO_SHARD || "1/1").split("/").map(Number);
 if (!(shardCount >= 1 && shardNo >= 1 && shardNo <= shardCount)) throw new Error(`STUDIO_SHARD must look like 2/3, not ${process.env.STUDIO_SHARD}`);
 let checkNo = 0;
+// check() only lists a check; they run at the end, STUDIO_WORKERS at once (default 4), each in its own browser window.
+// The long ones start first so no machine ends on a single slow check. A check that fails beside others gets one more
+// go on its own at the end: only a check that also fails alone is a failure.
+const queue = [];
+const LONG = /^(every part's|Check every page|every Show on page)/;
 async function check(name, viewport, run, query = "", prepare = null) {
   // STUDIO_ONLY="words" runs only the checks whose name contains those words (local iteration).
   if (process.env.STUDIO_ONLY && !name.includes(process.env.STUDIO_ONLY)) return;
   if (checkNo++ % shardCount !== shardNo - 1) return;
+  queue.push({ name, viewport, run, query, prepare });
+}
+async function runCheck({ name, viewport, run, query, prepare }) {
   const started = Date.now();
   const page = await browser.newPage({ viewport });
   const errors = [];
@@ -54,12 +63,12 @@ async function check(name, viewport, run, query = "", prepare = null) {
     await page.waitForTimeout(100);
     const dead = await page.evaluate(() => window.__studioDeadLinks || []).catch(() => []);
     if (dead.length) throw new Error(`buttons opened nothing: ${dead.join(", ")}`);
-    results.push({ name, ok: true, ms: Date.now() - started });
+    return { name, ok: true, ms: Date.now() - started };
   } catch (error) {
     // Keep Playwright's "waiting for <locator>" line so a CI failure names the element it waited for.
     const lines = String(error?.message || error).split("\n");
     const waited = lines.find(l => /waiting for/.test(l));
-    results.push({ name, ok: false, ms: Date.now() - started, error: [lines[0], waited?.trim()].filter(Boolean).join(" · ") });
+    return { name, ok: false, ms: Date.now() - started, error: [lines[0], waited?.trim()].filter(Boolean).join(" · ") };
   } finally {
     if (shots) await page.screenshot({ path: join(shots, name.replace(/\W+/g, "-") + ".png") }).catch(() => {});
     await page.close();
@@ -1846,7 +1855,8 @@ await check("View website opens the shop in a new tab with the draft and says wh
 
 // Every part listed in Page layout: its row, its Style / Words shortcuts and every link button in the inspector
 // must open a settings panel, and a Theme settings element panel must hold at least one control.
-async function checkPartButtons(page) {
+// `part` of `parts` takes every parts-th row, so the longest checks can run side by side.
+async function checkPartButtons(page, part = 0, parts = 1) {
   const dead = [];
   const openLayout = async () => {
     await page.locator('nav[aria-label="Studio workspaces"] button[aria-label="Page layout"]').click();
@@ -1868,7 +1878,7 @@ async function checkPartButtons(page) {
   };
   await openLayout();
   const rows = await page.locator(".studio-structure-row").count();
-  for (let i = 0; i < rows; i++) {
+  for (let i = part; i < rows; i += parts) {
     await openLayout();
     const row = page.locator(".studio-structure-row").nth(i);
     if (!await row.count()) break;
@@ -1893,25 +1903,29 @@ async function checkPartButtons(page) {
       await landed(`${label} › ${name}`);
     }
   }
-  if (rows < 5 || clicked < 20) throw new Error(`Page layout listed only ${rows} parts (${clicked} buttons tried)`);
-  console.log(`  checked ${clicked} buttons on ${rows} parts`);
+  if (rows < 5 || clicked < 20 / parts) throw new Error(`Page layout listed only ${rows} parts (${clicked} buttons tried)`);
+  console.log(`  checked ${clicked} buttons on ${Math.ceil((rows - part) / parts)} of ${rows} parts`);
   if (dead.length) throw new Error(`buttons that open nothing: ${dead.join(" · ")}`);
 }
 
-await check("every part's Style, Words and inspector buttons open real settings (Home)", desktop, async page => {
-  await expectText(page, "Preview connected", 30000);
-  await page.waitForTimeout(1500);
-  await checkPartButtons(page);
-}, "?live=1");
+for (let part = 0; part < 3; part++) {
+  await check(`every part's Style, Words and inspector buttons open real settings (Home, part ${part + 1} of 3)`, desktop, async page => {
+    await expectText(page, "Preview connected", 30000);
+    await page.waitForTimeout(1500);
+    await checkPartButtons(page, part, 3);
+  }, "?live=1");
+}
 
-await check("every part's Style, Words and inspector buttons open real settings (book page)", desktop, async page => {
-  await expectText(page, "Preview connected", 30000);
-  const frame = page.frames().find(f => /preview=true/.test(f.url()));
-  const slug = await frame.evaluate(() => window.__studioPreviewState?.books?.[0]?.slug);
-  await frame.goto(new URL(`/books/${slug}?preview=true`, frame.url()).href);
-  await page.waitForTimeout(3000);
-  await checkPartButtons(page);
-}, "?live=1");
+for (let part = 0; part < 4; part++) {
+  await check(`every part's Style, Words and inspector buttons open real settings (book page, part ${part + 1} of 4)`, desktop, async page => {
+    await expectText(page, "Preview connected", 30000);
+    const frame = page.frames().find(f => /preview=true/.test(f.url()));
+    const slug = await frame.evaluate(() => window.__studioPreviewState?.books?.[0]?.slug);
+    await frame.goto(new URL(`/books/${slug}?preview=true`, frame.url()).href);
+    await page.waitForTimeout(3000);
+    await checkPartButtons(page, part, 4);
+  }, "?live=1");
+}
 
 await check("a part's look can be copied onto another part, counted and reset in one step", desktop, async page => {
   const tools = () => page.locator("[data-studio-part-tools]").innerText().then(t => t.replace(/\s+/g, " ").trim());
@@ -1950,7 +1964,23 @@ await check("phone-sized editor loads without errors", { width: 390, height: 844
   if (overflow > 1) throw new Error(`editor scrolls sideways by ${overflow}px`);
 });
 
+const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
+queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
+const again = [];
+await Promise.all(Array.from({ length: workers }, async () => {
+  for (let next; (next = queue.shift());) {
+    const result = await runCheck(next);
+    if (result.ok || workers === 1) results.push(result);
+    else again.push([next, result]);
+  }
+}));
+for (const [next, first] of again) {
+  console.log(`↻ ${next.name} failed beside other checks (${first.error}); trying it alone`);
+  results.push(await runCheck(next));
+}
+
 await browser.close();
+const covered = listCovers("studio_browser", server);
 await server?.close();
 for (const r of results) console.log(`${r.ok ? "✓" : "✗"} ${r.name} (${Math.round(r.ms / 1000)}s)${r.ok ? "" : ` — ${r.error}`}`);
 const failed = results.filter(r => !r.ok).length;
@@ -1958,4 +1988,4 @@ const shardNote = shardCount > 1 ? ` (shard ${shardNo} of ${shardCount}: ${resul
 console.log(`\n${results.length - failed} passed, ${failed} failed${shardNote}`);
 // A shard that ran nothing means the split went wrong, not that everything passed.
 if (!results.length) { console.error("No Studio checks ran."); process.exit(1); }
-process.exit(failed ? 1 : 0);
+process.exit(failed || !covered ? 1 : 0);

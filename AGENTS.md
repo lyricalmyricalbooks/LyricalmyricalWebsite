@@ -143,7 +143,7 @@ Cloud Functions (`functions/`): `npm ci`, `npm run serve` (emulators), `npm run 
 ## Verification & CI gates
 
 - **Check `.github/workflows/` before pushing** (e.g., `ci.yml`, `app-release-notes.yml`, `deploy-firebase.yml`).
-- **CI (`ci.yml`)** runs `pnpm test`, `pnpm run typecheck`, `pnpm run lint`, `vite build`, `storefront-smoke`, `studio-browser` (`STUDIO_SHARD=k/3`), and `studio-controls` (`AUDIT_SHARD=k/4`). PRs touching only `functions/`, `docs/`, release notes, rules, or root `*.md` fast-pass browser shards (`changes` job).
+- **CI (`ci.yml`)**: every PR runs `test` (Functions load, `pnpm test`, typecheck, lint, `vite build`, Hosting check). `changes` then turns on only the checks the changed files can affect (`.github/scripts/affected.mjs`, which follows page imports): `studio-browser` (`STUDIO_SHARD=k/2`), `studio-controls` (`AUDIT_SHARD=k/6`), `storefront-smoke`, `firestore-rules`, `dependency-audit`. A changed workflow runs everything.
 - **Typecheck & lint ratchets:** both baselines are empty — any new TS error or oxlint issue fails CI. Functions named `use…` are treated as React hooks by oxlint.
 - **Studio fixture:** `pnpm dev` → `/studio-fixture.html` (in-memory `fakeStudioApi.ts`, writes logged to `window.__studioFixture.calls`).
 - **`/run-lyricalmyrical`:** `.claude/skills/run-lyricalmyrical/SKILL.md` (`shot <path>`, `flow`, `eval`, `--phone`, `--dark`; admin via `/admin?debug=true#<tab>`).
@@ -169,5 +169,6 @@ After completing any code enhancement, end your turn with a short **"Next moves"
 ## Pull Requests & App release notes
 
 - **New PR:** when asked, push immediately (`git push -u origin <branch>`) and open a ready-for-review PR via `gh` / GitHub MCP. After a PR merges, start the next change on a brand-new branch.
-- **Auto-merge PRs (owner's standing instruction):** wait for all checks (`test`, `studio-browser`, `studio-controls`, `storefront-smoke`, `release-note`) to turn green with no conflicts, then merge it yourself (merge commit pinned to head SHA). Never merge with red, pending, or missing checks.
+- **Auto-merge PRs (owner's standing instruction):** wait for `ready to merge` and `release-note` to turn green (`ready to merge` covers every check in `ci.yml`; a skipped check counts as passed), then, with no conflicts, merge it yourself (merge commit pinned to head SHA). Never merge while either is red, pending or missing.
+- **Merging main into your branch:** `docs/agent-notes/*.md` and `tasks/lessons.md` keep both sides by themselves (`.gitattributes`). Read the result once for doubled lines.
 - **App release notes (required on every PR):** add one new file `src/app/admin/updates/YYYY-MM-DD-NN-<id>.ts` (`export default { … } satisfies AppUpdate`, `NN` = next number for that day). Never edit another PR's note file. Keep summaries honest about what was actually verified.

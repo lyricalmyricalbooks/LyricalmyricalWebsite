@@ -23,11 +23,11 @@ fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 
 installFakeStudioApi(adminApi as any, fixture);
 (window as any).__studioFixture = fixture;
 // AI writing (3.0 phase 8): browser checks set `__studioFixture.aiAnswer(body) → { status, data }`; without it the
-// shop behaves as if no AI key was saved. Every request is recorded like a save.
+// shop behaves as if the month's AI limit was used up. Every request is recorded like a save.
 setAiTransport(async body => {
   fixture.calls.push({ method: "aiWrite", args: [body] } as any);
   const answer = (fixture as any).aiAnswer?.(body);
-  return answer || { status: 412, data: { error: "Add an AI key first: Settings › General › AI writing assistant (a free Google AI key, or an OpenRouter key).", needsKey: true } };
+  return answer || { status: 402, data: { error: "The AI has used this month's limit, so it's paused until next month. Raise the limit in Settings › General › AI writing assistant to keep going.", needsSettings: true } };
 });
 
 createRoot(document.getElementById("root")!).render(

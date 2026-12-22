@@ -6,7 +6,7 @@ const { answer } = require("./assistantAsk");
 const { createReads } = require("./assistantReads");
 const { createAssistantActions } = require("./assistantActions");
 
-const TEST_VERSION = 4;
+const TEST_VERSION = 6;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";

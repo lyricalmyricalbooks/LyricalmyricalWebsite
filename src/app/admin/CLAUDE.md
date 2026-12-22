@@ -27,7 +27,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 - Every stock edit goes through `inventoryApi.adjustStock` (a transaction over `planStockChange`, plus an `inventoryLog` row). `adminApi.updateBook` re-reads in a transaction and keeps live stock (`keepLiveStock`, `lockLinkedStock`). A book with editions stores the sum of its editions.
 - Only the book editor passes `updateBook(…, { removeMissing: true })`. Bulk edits and CSV import send partial objects and must not.
 - Discount edits never write `usageCount`/`createdAt` (server-owned). Call `invalidateOrders()` after order changes.
-- Keep in step: `dispatchProblem` ↔ server `externalDispatchProblem` (`dispatchGuard.parity.test.ts`); AI key/model rules (`aiWriter.parity.test.ts`); Studio AI kinds `DRAFT_TYPES` ↔ `functions/aiWriter.js`.
+- Keep in step: `dispatchProblem` ↔ server `externalDispatchProblem` (`dispatchGuard.parity.test.ts`); Claude's rest rules (`aiWriter.parity.test.ts`); Studio AI kinds `DRAFT_TYPES` ↔ `functions/aiWriter.js`.
 
 ### Inventory app link
 - The inventory app holds the master count for linked editions; linked stock is read-only on the website. Only `functions/inventoryLinkStore.js` touches the other project. The contract `docs/INVENTORY_LINK.md` must change together with the inventory repo's `docs/website-link.md`. `docs/link-details-fixture.json` pins the shared detail rule in both repos.
@@ -42,7 +42,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 
 ### Secrets and AI
 - Keys (Stripe, PayPal, Resend, Gmail, AI, GA property) live only in admin-only `adminSecrets/*`; `updateSettings` drops `analytics`, so only its card writes the GA ID.
-- AI: a new task needs a `TASKS` entry and a `needs` branch in `handleAiWrite`. The Assistant is separate (`docs/agent-notes/assistant.md`). Send only public catalog facts (never cost, stock, shelf, files, customers, orders). Drafts land in the editor; the AI path saves nothing. Pictures never go to Google from rich text.
+- AI is DeepSeek only (`functions/aiDeepseek.js`), one monthly limit with the Assistant. A new task needs a `TASKS` entry and a `needs` branch in `handleAiWrite`. The Assistant is separate (`docs/agent-notes/assistant.md`). Send only public catalog facts (never cost, stock, shelf, files, customers, orders). Drafts land in the editor; the AI path saves nothing. Pictures in rich text never go to the AI.
 
 ### Deploy
 - Rules (for example `adminPrefs`, `analytics` caps, `order-operations`) deploy before the frontend; Functions with it.

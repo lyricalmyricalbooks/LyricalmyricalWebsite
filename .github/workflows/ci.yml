@@ -1,10 +1,10 @@
 name: CI
 
-# Runs the full test suite, a production bundle build and the type-check ratchet on
-# every pull request and on main, so contract tests (Studio coverage, section parity,
-# copy coverage…) actually guard changes before they ship. The two Studio browser checks
-# (about 15 minutes each on one machine) run on pull requests only, split across several
-# machines; a merge to main already passed them on its pull request.
+# Every pull request runs the full test suite, a bundle build and the type and lint checks (`test`). The other checks run
+# only when a changed file can affect them: `changes` works that out from what each check's pages import
+# (.github/scripts/affected.mjs), and GitHub counts a skipped check as passed. `ready to merge` is the one to look at: it is
+# green only when `changes` and `test` passed and every other check passed or was skipped. A merge to main already passed
+# the browser checks on its pull request, so main runs the quick ones.
 on:
   pull_request:
   push:
@@ -21,30 +21,27 @@ env:
   FIREBASE_TOOLS_VERSION: 15.38.1
 
 jobs:
-  # Pull requests that change only the Cloud Functions, rules or docs can't change what Studio draws, so the
-  # Studio browser checks pass at once for them (their tests still run in the test job).
   changes:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
-      studio: ${{ steps.files.outputs.studio }}
+      run: ${{ steps.affected.outputs.run }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-      - id: files
+          # A pull request is checked out as its merge with main: the first parent is main, so the diff is the PR.
+          fetch-depth: 2
+      - id: affected
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT: ${{ github.event_name }}
         run: |
-          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
-          echo "$changed"
-          # Anything outside this list (or a diff git can't produce) runs the Studio checks.
-          if [ -n "$changed" ] && ! echo "$changed" | grep -qvE '^(functions/|docs/|src/app/admin/updates/|firestore\.rules$|firestore\.indexes\.json$|storage\.rules$|[^/]+\.md$)'; then
-            echo "studio=false" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = pull_request ] && git diff --name-status --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed"; then
+            node .github/scripts/affected.mjs < "$RUNNER_TEMP/changed" | tee "$RUNNER_TEMP/checks"
           else
-            echo "studio=true" >> "$GITHUB_OUTPUT"
+            node .github/scripts/affected.mjs --all | tee "$RUNNER_TEMP/checks"
           fi
+          # " studio_browser rules …": the checks to run, each with a space before and after.
+          echo "run= $(sed -n 's/=true$//p' "$RUNNER_TEMP/checks" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
 
   test:
     runs-on: ubuntu-latest
@@ -95,6 +92,8 @@ jobs:
     # Runs scripts/firestore-rules-emulator.mjs against the real rules engine (Firestore emulator), so a rules change
     # that refuses real shopper writes (it once refused every guest order by passing the 1,000-expression limit) fails
     # before merge. Its packages go in a throwaway folder: they never touch the shop's lockfile.
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' rules ')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -133,6 +132,10 @@ jobs:
   dependency-audit:
     # Fails a pull request when an installed package has a known high or critical advisory (root: pnpm, Cloud Functions: npm).
     # Low and moderate advisories only print, so the unpatched Quill one (guarded by quillExport.guard.test.ts) doesn't block.
+    # On a pull request it runs only when packages change; main checks them after every merge, so a new advisory about a
+    # package already in use shows there instead of stopping every open pull request.
+    needs: changes
+    if: contains(needs.changes.outputs.run, ' packages ')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -158,7 +161,7 @@ jobs:
     # Fails when a page throws, so a dependency update that crashes the shop is caught before merge. Writes nothing:
     # cookies are rejected, no email is typed and nothing is paid (scripts/storefront-smoke.mjs).
     needs: changes
-    if: needs.changes.outputs.studio == 'true'
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' storefront ')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -184,16 +187,16 @@ jobs:
 
   studio-browser-shard:
     # Drives the real Design studio in Chromium against the local fixture (studio-fixture.html):
-    # in-memory data, no sign-in, nothing written to Firestore. Each machine runs every third check.
-    name: studio-browser ${{ matrix.shard }}/3
+    # in-memory data, no sign-in, nothing written to Firestore. Each machine runs half of them, four at a time.
+    name: studio-browser ${{ matrix.shard }}/2
     needs: changes
-    if: needs.changes.outputs.studio == 'true'
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' studio_browser ')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
 
@@ -214,7 +217,7 @@ jobs:
         run: pnpm run test:studio
         env:
           STUDIO_SHOTS: studio-shots
-          STUDIO_SHARD: ${{ matrix.shard }}/3
+          STUDIO_SHARD: ${{ matrix.shard }}/2
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -226,16 +229,17 @@ jobs:
   studio-controls-shard:
     # Changes every Studio control in the fixture's preview of the live design and fails when one that used to
     # change the page no longer does, or a new control has no entry in scripts/studio-control-baseline/ (one file per control)
-    # (src/app/admin/studio/CLAUDE.md › Studio controls must reach the shop). Each machine checks every fourth control.
-    name: studio-controls ${{ matrix.shard }}/4
+    # (src/app/admin/studio/CLAUDE.md › Studio controls must reach the shop). Each machine runs three
+    # of the six parts side by side.
+    name: studio-controls ${{ matrix.shard }}/2
     needs: changes
-    if: needs.changes.outputs.studio == 'true'
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' studio_controls ')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
 
@@ -253,43 +257,38 @@ jobs:
       - uses: ./.github/actions/chromium
 
       - name: Every Studio control still reaches the preview
-        run: node scripts/studio-control-audit.mjs
+        run: |
+          first=$(( (MACHINE - 1) * 3 + 1 )); failed=0
+          for n in $(seq $first $((first + 2))); do
+            AUDIT_SHARD=$n/6 AUDIT_OUT=studio-control-audit-$n.json node scripts/studio-control-audit.mjs > "part-$n.log" 2>&1 & pids[n]=$!
+          done
+          for n in "${!pids[@]}"; do
+            if wait "${pids[n]}"; then echo "Part $n of 6 passed"; else echo "::error::Part $n of 6 failed"; failed=1; fi
+            cat "part-$n.log"
+          done
+          exit $failed
         env:
           AUDIT_CHECK: "1"
-          AUDIT_OUT: studio-control-audit-${{ matrix.shard }}.json
-          AUDIT_SHARD: ${{ matrix.shard }}/4
+          MACHINE: ${{ matrix.shard }}
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: studio-control-audit-${{ matrix.shard }}
-          path: studio-control-audit-${{ matrix.shard }}.json
+          path: studio-control-audit-*.json
           if-no-files-found: ignore
 
-  # One check per suite under its old name ("studio-browser", "studio-controls"): green only when every shard passed,
-  # or when the pull request changes nothing Studio draws.
-  studio-browser:
-    needs: [changes, studio-browser-shard]
+  # The one check to wait for before merging. A skipped check counts as passed on GitHub, so without this a `changes` job
+  # that broke would skip everything and still look ready.
+  ready:
+    name: ready to merge
     if: always() && github.event_name == 'pull_request'
+    needs: [changes, test, firestore-rules, dependency-audit, storefront-smoke, studio-browser-shard, studio-controls-shard]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Every shard passed
-        env:
-          STUDIO: ${{ needs.changes.outputs.studio }}
-          RESULT: ${{ needs.studio-browser-shard.result }}
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
         run: |
-          if [ "$STUDIO" = "false" ]; then echo "Only functions, rules or docs changed: nothing for Studio to check."; exit 0; fi
-          echo "Studio browser shards: $RESULT"; [ "$RESULT" = "success" ]
-
-  studio-controls:
-    needs: [changes, studio-controls-shard]
-    if: always() && github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Every shard passed
-        env:
-          STUDIO: ${{ needs.changes.outputs.studio }}
-          RESULT: ${{ needs.studio-controls-shard.result }}
-        run: |
-          if [ "$STUDIO" = "false" ]; then echo "Only functions, rules or docs changed: nothing for Studio to check."; exit 0; fi
-          echo "Studio control shards: $RESULT"; [ "$RESULT" = "success" ]
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.value.result)\t\(.key)"' | sort
+          echo "$RESULTS" | jq -e '.changes.result == "success" and .test.result == "success" and all(.[]; .result == "success" or .result == "skipped")' > /dev/null
