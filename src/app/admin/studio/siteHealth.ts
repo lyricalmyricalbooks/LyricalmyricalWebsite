@@ -48,8 +48,9 @@ export function healthRoutes(i: RouteInput): { routes: HealthRoute[]; skipped: n
     }
   }
 
-  // One artist page (/artists/<slug>): every artist shares the one layout, so one is enough to check it.
+  // The list of artists and one artist page: every artist shares the one layout, so one is enough to check it.
   const artist = artistDirectory(books).values().next().value;
+  if (artist) routes.push({ id: "artists", label: "All artists", group: "Books", path: "/artists" });
   if (artist) routes.push({ id: "artist", label: `Artist page · ${artist.name}`, group: "Books", path: `/artists/${enc(artist.slug)}` });
 
   const maxPages = i.maxPages ?? 30;

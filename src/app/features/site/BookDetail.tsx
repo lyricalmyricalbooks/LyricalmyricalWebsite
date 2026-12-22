@@ -1,3 +1,5 @@
+import { PageStack, storedSections } from "../../components/PageStack";
+import { composeParts } from "./pageParts";
 import { catName, categoryNames } from "./navItems";
 import { collectionPath, plainClick } from "./collectionPath";
 import { describedAlt } from "./photoAlt";
@@ -20,7 +22,7 @@ import { StoreHeader } from "./StoreHeader";
 import { StoreChrome } from "./StoreChrome";
 import { contentMaxWidth, contentSideMargin, contentWidthMode, isFullWidth } from "./headerNav";
 import { StoreFooter } from "./StoreFooter";
-import { TemplateSections, GlobalSections } from "../../components/sectionRender";
+import { GlobalSections } from "../../components/sectionRender";
 import { SectionPageContext } from "../../components/sectionCopy";
 import { useMissingRedirect } from "./useMissingRedirect";
 import { getCopy } from "./storeCopy";
@@ -1419,6 +1421,11 @@ export default function BookDetail() {
 
       {/* ── hero layout ── */}
       <main className="relative z-10">
+        <SectionPageContext.Provider value={sectionPage}>
+        <PageStack design={settings?.design} surface={productSurface} books={books}
+          items={composeParts(productSurface, storedSections(settings?.design, productSurface)).head}
+          parts={{
+            book: (<>
         <div className="mx-auto px-6 pt-2 pb-12 lg:pb-20" style={{ maxWidth: pageMaxWidth }}>
           {/* ── back link (Studio › Style › Product page · "Show Back link") ── */}
           {pdpShowBackLink && (
@@ -1808,8 +1815,8 @@ export default function BookDetail() {
           {pdpDetailsBelow && detailsBlock && <div className="mt-12 lg:mt-16">{detailsBlock}</div>}
         </div>
 
-        {/* ── Related books ── */}
-        {showRelatedProducts && otherBooks.length > 0 && (
+            </>),
+            related: showRelatedProducts && otherBooks.length > 0 && (
           <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="relative z-10 mt-16 border-t border-white/[0.06]">
             <div className="mx-auto px-6 py-20" style={{ maxWidth: pageMaxWidth }}>
               <div {...regionProps("relatedHeading")} className="flex items-center gap-6 mb-12">
@@ -1872,12 +1879,12 @@ export default function BookDetail() {
               </div>
             </div>
           </section>
-        )}
-
-        {/* ── Reviews ── */}
-        {productDetailsLayout === "sections" && book && regionVisible(tokenSource, "productReviews") && (
+        ),
+            reviews: productDetailsLayout === "sections" && book && regionVisible(tokenSource, "productReviews") && (
           <div {...regionProps("productReviews")}><ReviewsSection key={book.id} bookId={book.id} /></div>
-        )}
+        ),
+            recent: <RecentlyViewedRow excludeId={book?.id} />,
+          }} />
 
         {/* ── Sticky add-to-bag bar ── */}
         {stickyBar && book && !isOutOfStock && !isComingSoon && buyGone && (
@@ -1919,12 +1926,6 @@ export default function BookDetail() {
             </button>
           </div>
         )}
-
-        {/* ── Recently viewed ── */}
-        <RecentlyViewedRow excludeId={book?.id} />
-
-        <SectionPageContext.Provider value={sectionPage}>
-          <TemplateSections design={settings?.design} templateId={productSurface} books={books} />
 
           <GlobalSections design={settings?.design} books={books} />
         </SectionPageContext.Provider>

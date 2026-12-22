@@ -42,7 +42,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 
 ### Secrets and AI
 - Keys (Stripe, PayPal, Resend, Gmail, AI, GA property) live only in admin-only `adminSecrets/*`; `updateSettings` drops `analytics`, so only its card writes the GA ID.
-- AI: a new task needs a `TASKS` entry and a `needs` branch in `handleAiWrite`. Send only public catalog facts (never cost, stock, shelf, files, customers, orders). Drafts land in the editor; the AI path saves nothing. Pictures never go to Google from rich text.
+- AI: a new task needs a `TASKS` entry and a `needs` branch in `handleAiWrite`. The Assistant is separate (`docs/agent-notes/assistant.md`). Send only public catalog facts (never cost, stock, shelf, files, customers, orders). Drafts land in the editor; the AI path saves nothing. Pictures never go to Google from rich text.
 
 ### Deploy
 - Rules (for example `adminPrefs`, `analytics` caps, `order-operations`) deploy before the frontend; Functions with it.

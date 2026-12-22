@@ -1,3 +1,4 @@
+import { PartPage } from "../../components/PageStack";
 import { orderChargedTotal } from "./orderMoney";
 import { digitalEntries, downloadBookIds, UNREADABLE_BOOK, type DigitalEntry } from "./digitalLine";
 import { publicApi } from "../../lib/publicApi";
@@ -19,7 +20,7 @@ import { useSiteData } from "./useSiteData";
 import { StoreChrome, useInStoreChrome } from "./StoreChrome";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { getCopy, CopyError, copyErrorText } from "./storeCopy";
-import { GlobalSections, TemplateSections } from "../../components/sectionRender";
+import { GlobalSections } from "../../components/sectionRender";
 import { orderStage, orderStep, shippingDays, stepDates } from "./orderStatus";
 import { OrderRequestBox, PrivacyRequestBox } from "./OrderRequests";
 import { waitingPreorderLines, shipDateOf, formatReleaseDate, linePreorderNote } from "./preorder";
@@ -268,6 +269,7 @@ function OrderTrackingContent() {
     <div data-fm-store data-studio-target="copy:Order tracking|style:colors" data-studio-label="Order tracking page" className="fm-track min-h-screen fm-page text-white font-sans relative pb-24">
       <StorefrontThemeStyle design={settings?.design} />
       <style>{TRACKING_CSS}</style>
+      <PartPage design={settings?.design} surface="trackingPage" part="tracking" books={books}>
       {/* Riso registration strip (Studio region "trackingGlow"). */}
       <div {...regionProps("trackingGlow")} aria-hidden="true" className="fm-track-strip" />
 
@@ -507,7 +509,7 @@ function OrderTrackingContent() {
       {/* On/off is Theme settings › Customer accounts (showPrivacyRequestForm); the region is `required` so it has no second switch. */}
       {!order && settings?.design?.showPrivacyRequestForm === true && <div className="px-5 sm:px-8 relative z-10"><PrivacyRequestBox design={settings?.design} /></div>}
 
-      <TemplateSections design={settings?.design} templateId="trackingPage" books={books} />
+      </PartPage>
       <GlobalSections design={settings?.design} books={books} />
     </div>
   );

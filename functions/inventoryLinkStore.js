@@ -156,6 +156,20 @@ async function readCatalog() {
   });
 }
 
+/**
+ * One inventory book's saved records for the Assistant's look-ups (functions/assistantInventory.js reduces them to
+ * numbers). Read only: `parts` are record names ("hist", "ledger", "stores"); a record too big for one document is kept
+ * in pieces (`hist@1`…), which come back as their own rows. [{ id, fields }]
+ */
+async function readBookRecords(bookId, parts) {
+  const col = inventoryDb().collection("books").doc(bookId).collection("data");
+  const heads = await inventoryDb().getAll(...parts.map(part => col.doc(part)));
+  const rows = heads.filter(snap => snap.exists).map(snap => ({ id: snap.id, fields: snap.data() }));
+  const pieces = rows.flatMap(({ id, fields }) => Array.from({ length: Math.min(200, Math.max(0, Math.floor(Number(fields.chunks) || 0))) }, (_, i) => col.doc(`${id}@${i + 1}`)));
+  const more = pieces.length ? await inventoryDb().getAll(...pieces) : [];
+  return [...rows, ...more.filter(snap => snap.exists).map(snap => ({ id: snap.id, fields: snap.data() }))];
+}
+
 /** How many website orders (new sales, refunds, shipping updates) wait for the app, and since when. */
 async function pendingSummary() {
   const snap = await inventoryDb().collection("websiteOrders").where("pending", "==", true).select("web.paidAt", "web.test", "pendingSince").limit(500).get();
@@ -200,6 +214,6 @@ async function writeCloudCosts(summary, { merge = true } = {}) {
 
 module.exports = {
   INVENTORY_PROJECT, inventoryDb, verifyStockroomToken, serviceAccountEmail, connectionProblem, checkConnection, heartbeat, markPastOrders,
-  writeWebsiteOrder, waitingShipments, replyShipment, readFeeds, readCatalog, pendingSummary, readAppHeartbeat,
+  writeWebsiteOrder, waitingShipments, replyShipment, readFeeds, readCatalog, readBookRecords, pendingSummary, readAppHeartbeat,
   writeWebsiteSide, writeShopCatalog, writeCloudCosts,
 };

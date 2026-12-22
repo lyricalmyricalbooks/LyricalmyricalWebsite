@@ -13,8 +13,8 @@ export function resolveSurfaceDesign(design: any, pathname: string) {
     : pathname === "/wishlist" ? "wishlistPage"
     : pathname === "/account" || pathname.startsWith("/account/") ? "accountPage"
     : pathname === "/track" ? "trackingPage"
-    // Artist pages keep the shop's own colours; ArtistPage reads Style › Custom pages for its heading itself.
-    : pathname.startsWith("/artists/") ? null
+    : pathname.startsWith("/artists/") ? "artistPage"
+    : pathname === "/artists" ? "artistsPage"
     : pathname !== "/" && !pathname.startsWith("/admin") ? "page404" : null;
   if (!template) return design;
   const custom = template === "page" ? design[`page:${safeDecode(pathname.slice(6))}`] : null;

@@ -1,3 +1,4 @@
+import { PartPage } from "./components/PageStack";
 import { readCartDestination, prefillCartAddress } from "./features/site/cartDestination";
 import { orderAcquisition } from "./lib/visitSource";
 import { regionProps } from "./features/site/storefrontRegions";
@@ -26,7 +27,7 @@ import { functionFetch } from "./lib/functionsBase";
 import { useSEO } from "./lib/seo";
 import { useCurrency } from "./CurrencyContext";
 import { quoteShipping, parseWeightGrams } from "./features/site/shippingEngine";
-import { TemplateSections, GlobalSections } from "./components/sectionRender";
+import { GlobalSections } from "./components/sectionRender";
 import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { doc, getDoc, collection } from "firebase/firestore";
 import { auth, db } from "../lib/firebase";
@@ -1979,8 +1980,7 @@ export function Checkout() {
         </div>
       </header>
 
-      <TemplateSections design={checkoutDesign} templateId="cartPage" />
-
+      <PartPage design={checkoutDesign} surface="cartPage" part="checkout">
       <div className="fm-co-grid">
         <main {...regionProps("checkoutForm")} className="min-w-0">
           <LabelsAbove.Provider value={labelsAbove}>
@@ -2094,6 +2094,7 @@ export function Checkout() {
           getActiveShippingDetails={getActiveShippingDetails} needsDeliveryChoice={needsDeliveryChoice} isFreeShipping={isFreeShipping} shippingCost={shippingCost}
           finalShipping={finalShipping} taxCost={taxCost} taxKnown={taxKnown} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} finalTotal={finalTotal} />
       </div>
+      </PartPage>
 
       {payBar && (
         // Outside <main>, so it is its own named landmark (named by its Text & labels line) for screen readers.

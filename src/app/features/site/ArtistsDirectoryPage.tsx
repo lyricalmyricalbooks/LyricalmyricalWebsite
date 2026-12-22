@@ -5,6 +5,7 @@ import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { StoreHeader } from "./StoreHeader";
 import { StoreFooter } from "./StoreFooter";
 import { GlobalSections } from "../../components/sectionRender";
+import { PartPage } from "../../components/PageStack";
 import { prerenderedHtml } from "../../lib/prerenderedPage";
 import { useSEO } from "../../lib/seo";
 import { artistsDirectoryStructuredData, breadcrumbData } from "../../lib/bookSeo";
@@ -105,7 +106,9 @@ export default function ArtistsDirectoryPage() {
       <StorefrontThemeStyle design={design} />
       <StoreHeader design={design} pages={pages} books={books} />
       <main className="w-full flex-1">
-        <ArtistsDirectoryContent design={design} artists={artists} />
+        <PartPage design={design} surface="artistsPage" part="artists" books={books}>
+          <ArtistsDirectoryContent design={design} artists={artists} />
+        </PartPage>
       </main>
       <GlobalSections design={design} books={books} />
       <StoreFooter settings={settings} pages={pages} />

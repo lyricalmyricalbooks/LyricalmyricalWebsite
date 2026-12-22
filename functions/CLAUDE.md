@@ -62,6 +62,7 @@ Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-
 - Shipping engine
 - Discount codes: start date and one-use-per-customer (6 October 2026)
 - Customer bug sweep (6 October 2026)
+- The Assistant: its own file, [`docs/agent-notes/assistant.md`](../docs/agent-notes/assistant.md)
 - Bug sweep #2 (6 October 2026)
 - Paid-but-unpaid recovery + Riso order tracking (6 October 2026)
 - Stripe ↔ shop payment sync hardening (6 October 2026)
