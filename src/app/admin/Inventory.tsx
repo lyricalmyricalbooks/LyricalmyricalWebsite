@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Boxes, Download, ExternalLink, History, Layers, Minus, PackagePlus, Plus, SlidersHorizontal } from "lucide-react";
+import { Download, History, Minus, PackagePlus, Plus, SlidersHorizontal } from "lucide-react";
 import { adminApi } from "./api";
 import { getOrdersCached } from "./ordersCache";
 import { inventoryApi, type InventoryLogEntry } from "./inventoryApi";
@@ -17,7 +17,7 @@ import {
 import {
   Checkbox, DataTable, Dialog, Drawer, EmptyState, ErrorState, IconButton, InkButton, LoadingState,
   Pagination, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, TabPanel, Tabs,
-  ToastProvider, useRisoToast, type BadgeTone, type Column, type RailInfo,
+  ToastProvider, useRisoToast, type BadgeTone, type Column,
 } from "./riso/components";
 
 const TONE: Record<StockStatus, BadgeTone> = {
@@ -31,10 +31,6 @@ const STATUS_CHIPS: Array<{ id: Tab; label: string }> = [
   { id: "all", label: "All" }, { id: "out", label: "Out of stock" }, { id: "low", label: "Low stock" }, { id: "reprint", label: "Reprint soon" },
   { id: "ok", label: "In stock" }, { id: "digital", label: "Digital" }, { id: "untracked", label: "Not tracked" }, { id: "other", label: "Box sets & gift cards" },
 ];
-const INVENTORY_RAIL: RailInfo = {
-  title: "Inventory", icon: Boxes,
-  sections: { "inv-stock": { hint: "Counts and receiving", icon: Layers }, "inv-link": { hint: "Link, matches and sync", icon: ExternalLink } },
-};
 /** A cover stand-in when a book has no photo: one of four pastel blocks, the same for a book every time. */
 const swatchTone = (id: string) => [...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % 4;
 type Tab = "all" | "out" | "low" | "reprint" | "ok" | "digital" | "untracked" | "other";
@@ -411,16 +407,16 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
           <SecondaryButton size="sm" onClick={load}>Retry</SecondaryButton>
         </div>
       )}
-      <Tabs variant="switch" label="Inventory" value={view} onChange={setView} rail={INVENTORY_RAIL} tabs={[
+      <Tabs variant="switch" label="Inventory" value={view} onChange={setView} tabs={[
         { id: "inv-stock", label: "Stock" },
         { id: "inv-link", label: "Inventory app" },
       ]} />
       <TabPanel tabId="inv-stock" active={view === "inv-stock"}>
       {/* One card (calm v4): filters, search and actions in one toolbar, the table, a line of totals. */}
+      <Tabs<Tab> variant="tiles" label="Stock status" value={tab} onChange={setTab}
+        tabs={STATUS_CHIPS.map((c) => ({ ...c, count: counts[c.id], tone: ({ out: "bad", low: "attention" } as const)[c.id as "out" | "low"] }))} />
       <section className="inv-card" aria-label="Stock">
         <div className="inv-toolbar">
-          <div className="inv-status"><Tabs<Tab> label="Stock status" value={tab} onChange={setTab}
-            tabs={STATUS_CHIPS.filter((c) => c.id === "all" || c.id === tab || counts[c.id] > 0).map((c) => ({ ...c, count: counts[c.id] }))} /></div>
           {receiving && (
             <SelectField label="Reason" hideLabel className="inv-reason" value={reason} onChange={(e) => setReason(e.target.value as AdjustReason)}>
               {ADJUST_REASONS.map((r) => <option key={r} value={r}>Reason · {r}</option>)}

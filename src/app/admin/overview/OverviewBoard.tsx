@@ -15,7 +15,7 @@ import {
 import { CHART_METRICS, type ChartMetric } from "./overviewSeries";
 import { readLocalBoards, readRemoteBoards, writeLocalBoards, writeRemoteBoards } from "./overviewBoardStore";
 import { OVERVIEW_HASH_EVENT } from "../adminRoute";
-import { OVERVIEW_TAB_EVENT, RAILS } from "../riso/nav";
+import { OVERVIEW_TAB_EVENT } from "../riso/nav";
 import {
   DEFAULT_TAB, hashForTab, readSavedTab, saveTab, settleTab, tabForType, tabFromHash, topTabs,
   type OverviewTab, type TopTab,
@@ -807,7 +807,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
       {/* Sub tabs: one per topic (Everything = the whole board), and a second row inside Visitors. */}
       <div className="rp-wb-tabsrow">
         <div className="rp-wb-tabs">
-        <Tabs<TopTab> variant="page" label="Overview topics" idPrefix="overview-" rail={RAILS.overview} value={tab.band} onChange={band => openTab({ band, sub: "all" })}
+        <Tabs<TopTab> variant="page" label="Overview topics" idPrefix="overview-" value={tab.band} onChange={band => openTab({ band, sub: "all" })}
           tabs={topTabs(board, editing).map(id => ({ id, label: id === "all" ? "Everything" : tabTitle(id),
             ...(id === "stock" && header.stockAlert ? { count: header.stockAlert, alert: true } : {}) }))} />
         </div>

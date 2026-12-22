@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+// Screenshots of the real admin on made-up data (nothing reaches the live shop).
+//   node scripts/admin-shots/shoot.mjs --out=/tmp/shots/admin --pages=overview,orders,catalog --sizes=desktop,phone --themes=light
+// --full takes the whole page. --query=fail=orders shows an error screen, hold=orders a loading one, empty=orders an empty one.
+// --css=file.css lays an extra stylesheet over the admin (try a look before building it).
+import { chromium } from "playwright";
+import { createServer } from "vite";
+import { mkdirSync, readFileSync, existsSync } from "node:fs";
+import { resolve, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+const here = dirname(fileURLToPath(import.meta.url));
+const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.join("=") || "true"]; }));
+const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,discounts,giftCards,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
+const pages = (args.pages || ALL).split(","), sizes = (args.sizes || "desktop,phone").split(","), themes = (args.themes || "light").split(",");
+const out = resolve(args.out || "/tmp/shots/admin"); mkdirSync(out, { recursive: true });
+process.env.CI = "true";
+const server = await createServer({ configFile: join(here, "vite.config.mjs"), server: { port: 5188, strictPort: false }, logLevel: "error" });
+await server.listen();
+const base = server.resolvedUrls.local[0].replace(/\/$/, "");
+const exe = process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium";
+const browser = await chromium.launch({ executablePath: existsSync(exe) ? exe : undefined });
+let failed = 0;
+for (const theme of themes) for (const size of sizes) {
+  const phone = size === "phone";
+  const ctx = await browser.newContext({ ...(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }), deviceScaleFactor: Number(args.dpr || 1), locale: "en-CA", timezoneId: "America/Toronto", colorScheme: theme });
+  await ctx.addInitScript((t) => { try { localStorage.setItem("adminThemeReso", t); } catch { /* */ } }, theme);
+  const queue = [...pages];
+  const one = async (name) => {
+    const page = await ctx.newPage(); const errs = [];
+    page.on("pageerror", (e) => errs.push(e.message));
+    // Pictures and fonts may load; every call to the shop's server or Google's APIs is refused.
+    await page.route("**/*", (r) => { const u = r.request().url(); return u.startsWith(base) || /^(data|blob):/.test(u) || (r.request().method() === "GET" && /firebasestorage|fonts\.(googleapis|gstatic)/.test(u)) ? r.continue() : r.abort(); });
+    const [hash, click] = name.split("@");
+    await page.goto(`${base}/admin?${args.login ? "x=1" : "debug=true"}${args.query ? `&${args.query}` : ""}#${hash}`);
+    await page.waitForSelector("main", { timeout: 90000 }).catch(() => {});
+    await page.waitForTimeout(Number(args.wait || 2500));
+    if (args.css) { await page.addStyleTag({ content: readFileSync(args.css, "utf8") }); await page.waitForTimeout(300); }
+    if (click) { for (const c of click.split(">>")) { await page.getByRole("button", { name: new RegExp(c, "i") }).locator("visible=true").first().click({ timeout: 5000 }).catch((e) => errs.push(e.message.split("\n")[0])); await page.waitForTimeout(700); } }
+    const file = join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}-${size}${theme === "dark" ? "-dark" : ""}.png`);
+    await page.screenshot({ path: file, fullPage: args.full === "true" });
+    if (args.eval) console.log(name, JSON.stringify(await page.evaluate(args.eval)).slice(0, 6000));
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    console.log(`${file}${wide > 1 ? `  sideways +${wide}` : ""}${errs.length ? `  ERR ${errs.join(" | ").slice(0, 300)}` : ""}`); failed += errs.length;
+    await page.close();
+  };
+  await one(queue.shift()); // the first page warms Vite up, the rest go four at a time
+  await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await one(queue.shift()); }));
+  await ctx.close();
+}
+await browser.close(); await server.close(); process.exit(failed ? 1 : 0);

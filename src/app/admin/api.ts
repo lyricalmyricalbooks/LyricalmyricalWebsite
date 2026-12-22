@@ -91,6 +91,7 @@ import {
   signInWithCredential,
 } from "firebase/auth";
 import { db, auth, googleProvider } from "../../lib/firebase";
+import { lite } from "../../lib/lite";
 import { functionFetch } from "../lib/functionsBase";
 import { publicApi } from "../lib/publicApi";
 import { defaultSettings } from "./defaultSettings";
@@ -1444,7 +1445,10 @@ export const adminApi = {
     // Orders default to UNPAID; only a verified payment-provider capture
     // handled by Cloud Functions flips them to paid and records revenue.
     // Firestore rules reject non-admin attempts to create any other state.
-    await setDoc(doc(db, "orders", orderId), {
+    // Firestore Lite, not `db`: the full SDK queues a write it can't deliver and its promise never settles, so a
+    // shopper on a blocked or dropped connection watched Pay spin forever. Lite answers or fails, like any request.
+    const lt = await lite();
+    await lt.setDoc(lt.doc(lt.liteDb, "orders", orderId), {
       ...order,
       orderId, // Display ID
       trackingKey,

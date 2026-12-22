@@ -10,6 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import "./riso.css";
 import "./calm.css";
+import "./colophon.css";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 export { useFocusTrap };
 
@@ -356,11 +357,11 @@ export function StatusBadge({ tone = "neutral", glyph, children }: { tone?: Badg
 export type Column<T> = { key: string; header: string; numeric?: boolean; lead?: boolean; render: (row: T) => ReactNode };
 export type RowState = "pending" | "failed" | "conflict";
 
-export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowState, sticky, onRowClick, rowProps, stackOnPhone }: {
+export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowState, sticky, onRowClick, rowProps, stackOnPhone = true }: {
   columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string; caption: string; empty?: ReactNode;
   rowState?: (r: T) => RowState | undefined; sticky?: boolean;
   /** On phones (≤767px) draw each row as a small card, every cell under its column name, instead of a
-   *  table that scrolls sideways. Off by default: the table scrolls inside its own box. */
+   *  table that scrolls sideways. On by default; false keeps the table scrolling inside its own box. */
   stackOnPhone?: boolean;
   /** Pointer shortcut: clicking anywhere on a row (outside its own links/buttons). Keep a keyboard
    *  control for the same action inside the row, e.g. a button in the lead cell. */
@@ -442,7 +443,9 @@ export const RailHost = createContext<HTMLElement | null | undefined>(undefined)
  */
 export const FlatSubTabs = createContext(false);
 
-type TabItem<T extends string> = { id: T; label: string; count?: number; unsaved?: boolean; alert?: boolean };
+type TabItem<T extends string> = { id: T; label: string; count?: number; unsaved?: boolean; alert?: boolean;
+  /** Tiles only: the small line under the figure, and the tile's colour (work waiting, good, wrong). */
+  note?: string; tone?: "good" | "attention" | "bad" };
 
 export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix = "", variant, rail }: {
   /** `unsaved` marks a sub tab holding edits that aren't saved yet (a dot, read out as "unsaved changes").
@@ -452,7 +455,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
   idPrefix?: string;
   /** "page" draws a plain underlined row for a page's own sections; "switch" is the ink bar under a page title
    *  (Settings pages, Shipping, Email sender, Inventory); filter rows keep the boxed look. */
-  variant?: "page" | "switch";
+  variant?: "page" | "switch" | "tiles";
   /** The page's sections: drawn as the side menu beside the page when the shell has one (`RailHost`). */
   rail?: RailInfo;
 }) {
@@ -510,6 +513,29 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
     );
   }
   if (flat && variant === "switch") return null;
+  // Tiles: each status with its figure, doubling as the filter. An empty status shows only while it is picked.
+  if (variant === "tiles") {
+    const shown = tabs.filter((t, i) => i === 0 || t.count === undefined || t.count > 0 || t.id === value || t.note);
+    return (
+      <div className="rp-tiles" role="tablist" aria-label={label}>
+        {shown.map((t, i) => (
+          <button key={t.id} id={`rp-tab-${idPrefix}${t.id}`} type="button" role="tab" className="rp-tile" data-tone={t.count ? t.tone : undefined}
+            aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1} onClick={() => onChange(t.id)}
+            onKeyDown={(e) => {
+              const to = nextTabIndex(e.key, i, shown.length, false);
+              if (to === null) return;
+              e.preventDefault();
+              onChange(shown[to].id);
+              requestAnimationFrame(() => document.getElementById(`rp-tab-${idPrefix}${shown[to].id}`)?.focus());
+            }}>
+            <span className="rp-tile-label">{t.label}</span>
+            <span className="rp-tile-value">{t.count ?? "–"}</span>
+            {t.note && <span className="rp-tile-note">{t.note}</span>}
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="rp-tabs" data-variant={variant} role="tablist" aria-label={label}>
       {tabs.map((t, i) => (
@@ -638,7 +664,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="rp rp-toast-stack">
+      <div className="rp rp-calm rp-toast-stack">
         <div className="rp-toasts" aria-live="polite" role="status">
           {items.filter((t) => t.tone !== "err").map((t) => <ToastCard key={t.id} t={t} onClose={() => close(t.id)} />)}
         </div>

@@ -35,10 +35,10 @@ describe("OrdersDesk", () => {
     const html = renderToStaticMarkup(<OrdersDesk selectedId={null} onSelect={() => {}} />);
     // The page title (Orders) comes from the admin shell; the desk adds no second heading.
     expect(html).not.toContain("All orders</h2>");
-    expect(html).toContain('data-variant="page"');
-    for (const label of ["Open", "Completed", "All orders", "Export orders", "Covers", "Ship station", "Print pick list"]) expect(html).toContain(label);
+    expect(html).toContain('class="rp-tiles"');
+    for (const label of ["Open", "Completed", "All orders", "Covers", "Ship station", "More order actions"]) expect(html).toContain(label);
     expect(html).not.toContain("data-order-detail");
-    expect(html).toContain('aria-selected="true" tabindex="0">Open<');
+    expect(html).toContain('aria-selected="true" tabindex="0"><span class="rp-tile-label">Open<');
     expect(html).toContain('<option value="newest" selected="">Newest first');
     expect(html).toContain('aria-pressed="true" class="is-on">Covers<');
   });

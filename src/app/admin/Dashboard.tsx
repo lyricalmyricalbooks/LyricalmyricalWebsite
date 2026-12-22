@@ -438,7 +438,7 @@ export function Dashboard() {
 
   if (loading) {
     return (
-      <div className="rp" data-rp-appearance={adminTheme === "dark" ? "dark" : "light"}>
+      <div className="rp rp-calm" data-rp-appearance={adminTheme === "dark" ? "dark" : "light"}>
         <div className="rp-login" role="status" aria-live="polite">
           <div style={{ display: "grid", justifyItems: "center", gap: 16 }}>
             <div className="rp-brand-mark"><BookOpen size={20} aria-hidden /></div>
@@ -928,7 +928,7 @@ export function Dashboard() {
             >
               <AdminPageBoundary label="Design studio" closeLabel="Back to Design" onClose={closeStudio}
                 frame={appearance}>
-              <Suspense fallback={<div className="rp" data-rp-appearance={appearance} style={{ height: "100%", display: "grid", placeItems: "center" }}><LoadingState label="Opening Design studio…" /></div>}>
+              <Suspense fallback={<div className="rp rp-calm" data-rp-appearance={appearance} style={{ height: "100%", display: "grid", placeItems: "center" }}><LoadingState label="Opening Design studio…" /></div>}>
               <StudioEditor
                 key={studioLocation?.key}
                 initialLocation={studioLocation || undefined}

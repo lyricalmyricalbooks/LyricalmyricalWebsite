@@ -32,6 +32,11 @@ short; edit an old rule instead of adding a near-duplicate.
   Settings › General PR #735): "keep running into the ugly design features, stop doing this".
 - **Admin copy is short, sharp and stylish:** one punchy line at most (card descriptions ≤ 70 characters).
   **Why:** 22 Oct 2026, "this is not sexy wording, do better".
+- **The admin look is Colophon bento** (white tiles on warm paper, black pills, tiles that double as filters, no red). It
+  replaces Pressroom and Calm; where a rule below describes those looks, this one wins. **Why:** 22 Dec 2026, "needs a full
+  top to bottom makeover"; Julian picked "Yes, build both".
+- **A makeover covers every page, sub page, pop-up, menu and empty/loading/error state**, not a sample. List them all
+  first. **Why:** 22 Dec 2026, "all pages, all sub pages, all pop ups"; "when i say top to bottom i mean it".
 - **Every admin page uses the Masthead header:** one big title, underlined sub tabs right under it, numbers in one
   strip, small filter chips, and **no description line under the title**. A page never repeats its own title.
   **Why:** chosen 20 Oct 2026 from six concepts.
@@ -68,5 +73,7 @@ short; edit an old rule instead of adding a near-duplicate.
 - **When a shopper says a card "wouldn't go through", check whether the order was ever saved** (orders, Stripe, and the
   day's `analytics` `checkout` counters: `failed` is not `declined`) before answering about the card brand. **Why:**
   22 Dec 2026, "Discover is accepted" was true and beside the point.
+- **A shopper's write goes through Firestore Lite (`src/lib/lite.ts`), never the full SDK's `setDoc`.** The full SDK
+  queues an undeliverable write and its promise never settles, so the button spins forever. **Why:** 22 Dec 2026, Pay.
 - **Never start "Deploy storefront" by hand while "Deploy Firebase" is failing** when the frontend needs new rules.
 - **Each PR adds its own release-note file**; never edit another PR's note file. **Why:** parallel PRs conflicted.

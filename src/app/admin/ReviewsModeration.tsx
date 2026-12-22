@@ -7,7 +7,6 @@ import { resolveProductRoutes } from "../features/site/productRoutes";
 import { db } from "../../lib/firebase";
 import { reviewsApi, type Review } from "../lib/reviews";
 import { loadMorePending, loadReviewQueue, PENDING_PAGE, type QueueDoc } from "./reviewQueue";
-import { RAILS } from "./riso/nav";
 import {
   ActionMenu, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, FilterBar, IconButton, LoadingState, PrimaryButton,
   SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs, TextArea, ToastProvider, useRisoToast, type BadgeTone,
@@ -206,7 +205,7 @@ function Queue() {
 
   return (
     <div className="rp-stack">
-      <Tabs<Filter> label="Review status" rail={RAILS.reviews} value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
+      <Tabs<Filter> variant="tiles" label="Review status" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
         tabs={(["pending", "approved", "rejected", "all"] as const).map((f) => {
           const label = f[0].toUpperCase() + f.slice(1);
           // Only pending is complete once the newest-200 cap is hit; say so instead of a wrong total.
@@ -307,8 +306,8 @@ function Queue() {
               return (
                 <li key={n} style={{ display: "grid", gridTemplateColumns: "56px 1fr 40px", gap: 8, alignItems: "center" }}>
                   <span className="rp-hint">{n} star{n === 1 ? "" : "s"}</span>
-                  <span aria-hidden style={{ height: 10, border: "1px solid var(--rp-border)", background: "var(--rp-surface, transparent)" }}>
-                    <span style={{ display: "block", height: "100%", width: `${(count / max) * 100}%`, background: "var(--rp-warning)" }} />
+                  <span aria-hidden style={{ height: 10, borderRadius: 999, overflow: "hidden", background: "var(--rp-surface-inset)" }}>
+                    <span style={{ display: "block", height: "100%", width: `${(count / max) * 100}%`, borderRadius: 999, background: "#f8a052" }} />
                   </span>
                   <span className="rp-mono" style={{ textAlign: "right" }}>{count}</span>
                 </li>
