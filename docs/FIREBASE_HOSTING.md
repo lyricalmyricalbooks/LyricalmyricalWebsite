@@ -2,7 +2,7 @@
 
 GitHub stays the code home and the place builds run. Only where the built shop is served changes: from
 GitHub Pages (`https://lyricalmyricalbooks.github.io/LyricalmyricalWebsite/`) to Firebase Hosting
-(`https://lyricalmyrical-web-v2.web.app`, at the root of its own address; your own domain later). Stripe,
+(`https://lyricalmyrical-web-v2.web.app`, at the root of its own address; your own domain, `https://lyricalmyricalbooks.com`, since 18 October 2026). Stripe,
 Firestore and the Cloud Functions' payment and order logic do not change.
 
 The move happens in three steps so that each one can be checked, and undone, on its own.
@@ -85,7 +85,7 @@ cookie banner again.
   than links to your own domain, which is one more reason to add it soon.
 - **Social profiles** (Instagram etc.): update the shop link.
 
-## Your own domain (later)
+## Your own domain (done, 18 October 2026)
 
 The step-by-step guide for lyricalmyricalbooks.com is `docs/CUSTOM_DOMAIN.md`. In short:
 

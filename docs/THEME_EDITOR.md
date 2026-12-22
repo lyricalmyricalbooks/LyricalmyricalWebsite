@@ -3,15 +3,16 @@
 This is the **north star** for the theme editor. Studio (`src/app/admin/studio/`) is
 the only designer — the legacy `ThemeEditor.tsx` / `ThemeEditorPro.tsx` /
 `ThemeEditorBuilder.tsx` files are gone, so older roadmap entries below that name
-them are history. Any AI session or contributor should **read this file first**,
-then read the relevant source, before changing the editor. The goal is to reach
+them are history. Before changing the editor, read "Architecture map", "The section/block
+contract" and "Persistence model", search the rest for your feature, then read the
+relevant source. The goal is to reach
 **Shopify-level theme editing**. Work the roadmap below milestone by milestone —
 complete one end-to-end and check it off, rather than making a single timid
 increment and stopping.
 
 > Keep this file accurate. When you change the editor, update the architecture
-> notes and tick/extend the roadmap in the same PR. Also keep the short "Theme
-> Editor" sections in `CLAUDE.md` and `AGENTS.md` consistent with this doc.
+> notes and tick/extend the roadmap in the same PR. Standing rules live in
+> `src/app/admin/studio/CLAUDE.md`; keep them consistent with this doc.
 
 ## What already exists (don't rebuild it)
 

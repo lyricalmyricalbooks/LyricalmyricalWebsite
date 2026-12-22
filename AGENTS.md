@@ -2,6 +2,9 @@
 
 Canonical operating and repository guide for AI coding agents working on **Lyricalmyrical Books** (storefront + admin + Cloud Functions).
 
+> **Scope:** this guide covers this repository only. If other repositories are open in the same session, follow each one's own
+> guide for its files (design, checks, merge rules and release notes differ).
+
 > [!IMPORTANT]
 > **Read `tasks/lessons.md` at the start of every task**, before planning.
 > **Before changing any area**, read its area guide under [`Where the rest lives`](#where-the-rest-lives) (Claude Code auto-loads `**/CLAUDE.md` per folder; other agents must open them explicitly).
@@ -20,16 +23,11 @@ You are an **expert e-commerce engineer** working on the storefront and admin fo
 
 Applies to every task:
 
-1. **Plan Mode Default**
-   - Enter plan mode for ANY non-trivial task (3+ steps or architectural decisions).
-   - If something goes sideways, STOP and re-plan immediately — don't keep pushing.
-   - Use plan mode for verification steps, not just building.
-   - Write detailed specs upfront to reduce ambiguity.
-2. **Subagent Strategy**
-   - Use subagents liberally to keep the main context window clean.
-   - Offload research, exploration, and parallel analysis to subagents.
-   - For complex problems, throw more compute at it via subagents.
-   - One task per subagent for focused execution; ship what is done early rather than waiting on every helper.
+1. **Plan, then finish**
+   - For non-trivial work (3+ steps or an architectural decision), write a short plan in `tasks/todo/` first, then carry it out without stopping for approval. If something goes sideways, re-plan before pushing on.
+   - A new feature is the exception: show the owner the plan and wait for a yes. Once a plan is approved, finish every step.
+2. **Subagents only when they pay off**
+   - Do the work yourself by default. Use a subagent for broad read-only searches, a fresh-context review, or when the owner asks for one. Never fan out for a small change.
 3. **Self-Improvement Loop**
    - Review `tasks/lessons.md` at session start for relevant project rules.
    - After ANY correction from the user, update `tasks/lessons.md` (and project memory) with the pattern and a rule that prevents the same mistake.
@@ -94,7 +92,7 @@ src/
   app/
     App.tsx                 Routes + providers (Theme, Currency, Cart)
     CartContext.tsx / CurrencyContext.tsx / Checkout.tsx
-    admin/                  /admin/* (api.ts, Dashboard.tsx .admin-reso / riso/, studio/)
+    admin/                  /admin/* (api.ts, Dashboard.tsx, riso/ = shared pieces, studio/)
     components/             MainSite, CartDrawer, shared components, ui/ (shadcn)
     features/site/          BookDetail, ArtistPage, CollectionPage, Wishlist, Account,
                             OrderTracking, Search, Reviews, constants/storeCopy/types
@@ -113,8 +111,8 @@ scripts/                    sitemap, readability, typecheck/lint ratchets, studi
 This file holds repo-wide rules and index. Each area keeps its standing rules next to its code (and dated feature notes in `docs/agent-notes/`). `scripts/claudeGuides.test.ts` enforces size budgets and this index.
 
 - **`functions/CLAUDE.md`**: Cloud Functions, payments, email and server rules. Feature notes: `docs/agent-notes/functions.md`.
-- **`src/app/admin/CLAUDE.md`**: Admin dashboard (Riso Press / Pressroom, Orders, Overview, settings). Feature notes: `docs/agent-notes/admin.md`.
-- **`src/app/admin/studio/CLAUDE.md`**: Studio (the only theme editor; also read `docs/THEME_EDITOR.md`). Feature notes: `docs/agent-notes/studio.md`.
+- **`src/app/admin/CLAUDE.md`**: Admin dashboard (Colophon bento look, Orders, Overview, settings). Feature notes: `docs/agent-notes/admin.md`.
+- **`src/app/admin/studio/CLAUDE.md`**: Studio (the only theme editor; it says which parts of `docs/THEME_EDITOR.md` to read). Feature notes: `docs/agent-notes/studio.md`.
 - **`.github/CLAUDE.md`**: Deployment order and CI workflows.
 - **`src/shared/CLAUDE.md`**: Rules shared by shop and server (TS source in `src/shared/`, generated copy in `functions/shared/`).
 - **`src/app/features/site/CLAUDE.md`**: Storefront pages, checkout, SEO, photos, bundle. Feature notes: `docs/agent-notes/site.md`.

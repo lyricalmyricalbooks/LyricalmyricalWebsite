@@ -22,19 +22,16 @@ short; edit an old rule instead of adding a near-duplicate.
   panel"), ask once before building. **Why:** 1 Dec 2026, he tapped concept A (inspector on the right) but wanted
   B (one panel on the left); two steps shipped on the wrong layout before he noticed.
 
-- **Inventory's use of Riso is the reference for every admin page** (components, type, colours, spacing, tables,
-  buttons), now in the flat "Pressroom" layer: flat sheets, ledger figures, 36px flat buttons. Compose the shared
-  `.rp-*` pieces; never hand-roll a page-only restyle. **Why:** 22 Oct 2026, two coexisting looks were the main
-  inconsistency.
+- **The admin look is Colophon bento** (white tiles on warm paper, black pills, tiles that double as filters, no red). It
+  replaced Riso Press, Pressroom and Calm. Compose the shared `.rp-*` pieces (the class names stayed); never hand-roll a
+  page-only restyle. **Why:** 22 Oct 2026, two coexisting looks were the main inconsistency; 22 Dec 2026, "needs a full
+  top to bottom makeover" and Julian picked "Yes, build both".
 - **Never use the old ugly admin style:** red-square eyebrow labels, explanatory paragraphs under headings,
   multi-sentence descriptions, heavy shadowed boxes, chunky outlined/shadow or uppercase buttons, numbered step
   headings stacked on one page. **Why:** the owner was angry twice on 22 Oct 2026 (shipping profiles PR #731/#733,
   Settings › General PR #735): "keep running into the ugly design features, stop doing this".
 - **Admin copy is short, sharp and stylish:** one punchy line at most (card descriptions ≤ 70 characters).
   **Why:** 22 Oct 2026, "this is not sexy wording, do better".
-- **The admin look is Colophon bento** (white tiles on warm paper, black pills, tiles that double as filters, no red). It
-  replaces Pressroom and Calm; where a rule below describes those looks, this one wins. **Why:** 22 Dec 2026, "needs a full
-  top to bottom makeover"; Julian picked "Yes, build both".
 - **A makeover covers every page, sub page, pop-up, menu and empty/loading/error state**, not a sample. List them all
   first. **Why:** 22 Dec 2026, "all pages, all sub pages, all pop ups"; "when i say top to bottom i mean it".
 - **Every admin page uses the Masthead header:** one big title, underlined sub tabs right under it, numbers in one

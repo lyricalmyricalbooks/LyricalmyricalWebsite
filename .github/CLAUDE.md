@@ -4,7 +4,7 @@ How the storefront and Firebase deploy, their order, and the CI rules. Workflow 
 
 ## Deployment
 
-- **Frontend** → **Firebase Hosting** (`https://lyricalmyrical-web-v2.web.app`, site at the root `/`) via
+- **Frontend** → **Firebase Hosting** (`https://lyricalmyricalbooks.com`, also `lyricalmyrical-web-v2.web.app`, site at the root `/`) via
   `.github/workflows/deploy-pages.yml` (display name "Deploy storefront"; file name kept for `keep-refresh-alive.yml`) on push
   to `main` and every 15 minutes when published content changed. The cutover from GitHub Pages happened in October 2026
   (`docs/FIREBASE_HOSTING.md`). Jobs: `build-hosting` (no secrets; **Site address** step = repository variable `SITE_URL` or
@@ -49,7 +49,7 @@ How the storefront and Firebase deploy, their order, and the CI rules. Workflow 
   statuses, redirects, bodies and headers in the Hosting emulator (CI and `build-hosting`) and on the live site after each
   deploy; live runs try failing checks again for about 3 minutes (`scripts/retryChecks.mjs`, `LIVE_RETRY_WAITS_MS`) because
   the CDN can serve the previous release for a while (run 804 failed 3 s after release); the emulator run never retries. `ALLOWED_ORIGINS` includes web.app (not firebaseapp.com) and, for tabs opened before the move, github.io (remove in the
-  cleanup step); it already lists lyricalmyricalbooks.com/www for the shop's own domain later (`docs/FIREBASE_HOSTING.md`).
+  cleanup step); it lists lyricalmyricalbooks.com and www, the shop's own domain (`docs/FIREBASE_HOSTING.md`).
 - **Old Big Cartel addresses (15 October 2026):** `firebase.json` `redirects` lists each old `/product/<name>`, `/category/<name>`
   and page address as an exact 301 to an absolute `https://lyricalmyricalbooks.com/...` page (one hop). No `/product/**` or
   `/category/**` catch-all: an unknown old address answers 404 (Google reads a redirect to a listing as a soft 404; Hosting can't
@@ -58,11 +58,11 @@ How the storefront and Firebase deploy, their order, and the CI rules. Workflow 
   sitemap URLs (200 + self canonical), old addresses and /cart on the live site after each deploy (report only).
   Collection pages' single `<h1>` is the category name, with an intro from the category description or Text & labels ›
   Collection & wishlist pages › `collectionIntro*` (`features/site/collectionIntro.ts`).
-- **Own domain (`docs/CUSTOM_DOMAIN.md`, ready, not switched):** the switch is Firebase Hosting › Add custom domain
+- **Own domain (`docs/CUSTOM_DOMAIN.md`, live since 18 October 2026):** the switch was Firebase Hosting › Add custom domain
   (apex `lyricalmyricalbooks.com`, www redirecting to it) + repository variable `SITE_URL=https://lyricalmyricalbooks.com`
   + Deploy Firebase, then Deploy storefront. Both workflows lower-case `SITE_URL` first. `moveToCanonicalHost` also moves
   the www/bare twin of SITE_URL's host; `stampSiteAddress` (in the `canonicalHost` Vite plugin) rewrites index.html's
-  built-in web.app address (`DEFAULT_SITE_URL`) to SITE_URL; after the switch `hosting-smoke.mjs` checks web.app and
+  built-in web.app address (`DEFAULT_SITE_URL`) to SITE_URL; `hosting-smoke.mjs` checks web.app and
   firebaseapp.com still forward and warns when the www twin doesn't.
 
 **No cancelled runs (12 October 2026).** Merging PRs in quick succession used to cancel the earlier runs (red marks on `main`).
