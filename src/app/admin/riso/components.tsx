@@ -13,7 +13,7 @@ import "./calm.css";
 import "./colophon.css";
 import "./colophon-pages.css";
 import "./colophon-craft.css";
-import { Glyph, MarkChip, markFor, tileMark, withGlyph, type Mark } from "./bento";
+import { Glyph, MarkChip, markFor, menuIcon, tileMark, withGlyph, type Mark } from "./bento";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 export { useFocusTrap };
 
@@ -911,7 +911,7 @@ export function ActionMenu({ label, actions }: { label: string; actions: MenuAct
           {actions.map(a => (
             <button key={a.label} type="button" role="menuitem" className="rp-menu-item" data-tone={a.tone}
               onClick={() => { setOpen(false); btn.current?.focus(); a.onSelect(); }}>
-              {a.icon}{a.label}
+              {a.icon || menuIcon(a.label)}{a.label}
             </button>
           ))}
         </div>

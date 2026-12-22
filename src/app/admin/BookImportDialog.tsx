@@ -108,13 +108,13 @@ export function BookImportDialog({ books, onClose, onDone }: { books: any[]; onC
       description="Add new books or update many at once from a CSV file. You'll see every change before anything is saved.">
       <div className="rp-stack">
         {!results && <>
-          <ul className="rp-hint" style={{ margin: 0, paddingLeft: 18 }}>
+          <ol className="cb-steps">
             <li>Easiest: in Books, open <strong>⋯ More catalog actions › Export…</strong>, edit the file in Excel, Numbers or Google Sheets, save as CSV and import it here.</li>
             <li>Books are matched by <strong>ID</strong>, then <strong>ISBN</strong>, then <strong>SKU</strong>. Rows that match nothing become <strong>new draft books</strong>.</li>
             <li>A blank cell keeps what the book has now. To end a sale, type 0 in Sale price. Stock numbers are only written when you choose “Set stock to the file's numbers”. Extra image URLs are separated with “|”.</li>
             <li>Import never publishes. Publish new books from the catalog afterwards; it checks each one first.</li>
-          </ul>
-          <p className="rp-hint" style={{ margin: 0 }}>Columns it reads: {IMPORT_COLUMNS.map(c => c.label).join(", ")}. Categories are separated with “;”.</p>
+          </ol>
+          <details className="cb-more"><summary>Which columns it reads</summary><p className="rp-hint">{IMPORT_COLUMNS.map(c => c.label).join(", ")}. Categories are separated with “;”.</p></details>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <input ref={fileRef} type="file" accept=".csv,text/csv" hidden aria-label="CSV file"
               onChange={e => { choose(e.target.files?.[0]); e.target.value = ""; }} />

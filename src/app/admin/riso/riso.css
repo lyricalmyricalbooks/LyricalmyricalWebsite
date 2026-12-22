@@ -468,6 +468,7 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 220px; z-index: 90; padding: 6px; background: var(--rp-surface); border: var(--rp-stroke) solid var(--rp-border-strong); border-radius: var(--rp-radius); box-shadow: var(--rp-shadow-lg); }
 .rp-menu-label { padding: 8px 10px; font-size: var(--rp-text-xs); color: var(--rp-text-subtle); border-bottom: 1px solid var(--rp-divider); margin-bottom: 4px; }
 .rp-menu-item { width: 100%; min-height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: var(--rp-radius-sm); background: transparent; color: var(--rp-text); font: 500 var(--rp-text-sm)/1 var(--rp-font-body); cursor: pointer; text-align: left; }
+.rp-menu-auto { display: none; }
 .rp-menu-item:hover, .rp-menu-item:focus-visible { background: var(--rp-primary-tint); color: var(--rp-primary-text); }
 .rp-menu-item[data-tone="danger"]:hover { background: var(--rp-danger-tint); color: var(--rp-danger); }
 

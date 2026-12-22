@@ -26,6 +26,20 @@ function DiscountIcon({ discount: d }: { discount: any }) {
   return <Icon size={22} />;
 }
 
+/** The coupon a shopper gets, as on the Discounts page: the offer on its stub, then its code and rules. */
+function Coupon({ discount: d, name, books, children }: { discount: any; name: string; books: any[]; children?: React.ReactNode }) {
+  return (
+    <div className="dc-card dc-ticket" data-state="active">
+      <div className="dc-stub" aria-hidden="true"><span className="dc-stub-text">{discountStub(d)}</span><span className="dc-stub-icon"><DiscountIcon discount={d} /></span></div>
+      <div className="dc-body">
+        <span className="dc-code">{name}</span>
+        <p className="dc-desc">{describeDiscount(d, books)}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // ─── helpers ────────────────────────────────────────────────────────────────
 
 const fmt = (n: number | null | undefined) => (n != null && n !== ("" as any) ? `CA$${Number(n).toFixed(2)}` : "—");
@@ -141,9 +155,10 @@ function DiscountDialog({ initial, otherCodes = [], books, shopCategories, onClo
         <PrimaryButton onClick={handleSave} disabled={saving}>{saving ? "Saving…" : isEdit ? "Save changes" : automatic ? "Create offer" : batch.on ? `Create ${Number(batch.count) || 0} codes` : "Create code"}</PrimaryButton>
       </>}>
       <div className="rp-stack" style={{ gap: 20 }}>
-        <p className="rp-card" role="status" aria-live="polite" style={{ margin: 0, padding: "10px 12px", boxShadow: "none" }}>
-          <strong>Shoppers get:</strong> {describeDiscount(form, books || [])}
-        </p>
+        <div role="status" aria-live="polite" aria-label="What shoppers get">
+          <Coupon discount={form} books={books || []}
+            name={automatic ? form.title || "Applies by itself" : batch.on && !isEdit ? `${Number(batch.count) || 0} single-use codes` : form.code || "YOUR-CODE"} />
+        </div>
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="rp-label" style={{ marginBottom: 8 }}>Method</legend>
           <div role="radiogroup" aria-label="Method" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -340,7 +355,7 @@ const shareLinkFor = (code: string) => discountShareLink(code, window.location.o
 
 // The link a shopper opens to get the code filled in at checkout (sharedDiscount.ts). Checkout checks
 // it with the server like a typed code, so a paused, expired or used-up code is simply refused there.
-function ShareDiscountDialog({ code, discount, onClose }: { code: string; discount?: any; onClose: () => void }) {
+function ShareDiscountDialog({ code, discount, books, onClose }: { code: string; discount?: any; books: any[]; onClose: () => void }) {
   const link = shareLinkFor(code);
   const s = discount ? state(discount) : null;
   return (
@@ -351,6 +366,7 @@ function ShareDiscountDialog({ code, discount, onClose }: { code: string; discou
         <PrimaryButton icon={<Link2 size={16} aria-hidden />} onClick={() => { void copyText(link, "Share link"); }}>Copy link</PrimaryButton>
       </>}>
       <div className="rp-stack">
+        {discount && <Coupon discount={discount} name={code} books={books} />}
         <TextField label="Share link" value={link} readOnly onFocus={e => e.currentTarget.select()} />
         {s && s.key !== "active" && (
           <p className="rp-hint" role="status" style={{ margin: 0 }}>
@@ -533,7 +549,7 @@ export function Discounts() {
 
       {dialogOpen && <DiscountDialog initial={editing} books={books} shopCategories={shopCategories} otherCodes={discounts.filter(d => d.id !== editing?.id && !isAutomatic(d)).map(d => d.code)} onClose={() => { setDialogOpen(false); setEditing(null); }} onSave={handleSave} onSaveBatch={handleSaveBatch} />}
 
-      {sharing && <ShareDiscountDialog code={sharing} discount={discounts.find(d => !isAutomatic(d) && String(d.code || "").toUpperCase() === sharing)} onClose={() => setSharing(null)} />}
+      {sharing && <ShareDiscountDialog code={sharing} books={books || []} discount={discounts.find(d => !isAutomatic(d) && String(d.code || "").toUpperCase() === sharing)} onClose={() => setSharing(null)} />}
 
       <ConfirmDialog open={!!deleting} title={isAutomatic(deleting) ? "Delete this automatic offer?" : "Delete this discount code?"} confirmLabel={isAutomatic(deleting) ? "Delete offer" : "Delete code"}
         message={deleting ? `“${discountName(deleting)}” will stop working immediately. Pause it instead if you may reuse it.` : ""}

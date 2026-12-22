@@ -532,6 +532,8 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
   // and a band with nothing else on it disappears.
   const pageNode = !editing && header.page ? header.page(tab.band, band => openTab({ band, sub: "all" })) : null;
   const onDesk = !!pageNode;
+  // Customers and Search are their own subject: the shop-wide strip and totals stay on the desk and Everything.
+  const plainTopic = !focus && (tab.band === "customers" || tab.band === "search");
   const covers = onDesk ? PAGE_COVERS[tab.band] : undefined;
   // Under a designed page, the board's widgets fold into one "Your widgets" line (open or shut, remembered here).
   const [moreOpen, setMoreOpenState] = useState(() => { try { return localStorage.getItem(MORE_KEY) === "1"; } catch { return false; } });
@@ -654,7 +656,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
       {/* The handoff's header (3 December 2026): the page's title and one line, then the period and Add widgets. */}
       <header className="ovp-head">
         <div className="ovp-head-title">
-          <h1 className="ovp-h1">{pageHead.title}</h1>
+          <h1 className="ovp-h1" data-long={String(pageHead.title).length > 14 || undefined}>{pageHead.title}</h1>
           {pageHead.sub && <p className="ovp-sub">{pageHead.sub}</p>}
         </div>
         <div className="ovp-head-tools">
@@ -664,7 +666,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
           </PrimaryButton>
         </div>
       </header>
-      {!onDesk && header.needs}
+      {!onDesk && !plainTopic && header.needs}
       {pageAlerts}
       <p className="rp-sr-only" role="status" aria-live="polite">{announce}</p>
     </>
@@ -712,7 +714,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
   );
   const figures = (actions: ReactNode) => (
     <div className="rp-wb-figures">
-      {!onDesk && header.figures}
+      {!onDesk && !plainTopic && header.figures}
       <div className="rp-wb-meta">
         <span className="rp-wb-updated"><span className="rp-wb-dot" aria-hidden="true" />
           <span className="rp-wb-lbl" aria-live="polite">{header.updated}</span>

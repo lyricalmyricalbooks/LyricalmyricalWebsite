@@ -328,6 +328,12 @@ function Queue() {
             ? <><SecondaryButton onClick={() => saveReply(false)}>Save reply</SecondaryButton><PrimaryButton onClick={() => saveReply(true)}>Save &amp; approve</PrimaryButton></>
             : <PrimaryButton onClick={() => saveReply(false)}>Save reply</PrimaryButton>}
         </>}>
+        {replying && (
+          <blockquote className="rv-quote">
+            <div className="rv-quote-top"><Avatar name={replying.authorName} /><strong>{replying.authorName}</strong><span className="rv-stars"><Stars rating={replying.rating} /></span></div>
+            <p>{replying.body}</p>
+          </blockquote>
+        )}
         <TextArea label="Your reply" rows={4} maxLength={1000} value={replyText} onChange={(e) => setReplyText(e.target.value)} />
       </Dialog>
 

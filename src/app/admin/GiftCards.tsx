@@ -2,12 +2,12 @@
 // Cards are read straight from Firestore (admin-only); every change (issue, disable, adjust,
 // resend) goes through the server's giftCardAdmin action, which keeps balances and history right.
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Download, Plus } from "lucide-react";
+import { Copy, Download, Gift, Plus } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
 import {
-  DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, LoadingState, MetricCard, PrimaryButton, SearchField, SelectField,
+  DataTable, Dialog, Drawer, EmptyState, ErrorState, FilterBar, LoadingState, MetricCard, PrimaryButton, SearchField, SelectField,
   SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm, type Column,
 } from "./riso/components";
 import {
@@ -28,6 +28,26 @@ function Source({ card }: { card: any }) {
     return <a style={LINK} href={`#orders/${encodeURIComponent(card.orderId)}`}>Bought in the shop</a>;
   }
   return <span>Issued by you</span>;
+}
+
+/** The card itself, drawn: what it is worth, whose it is and its code. The same face when issuing, once made, and when opened. */
+function CardFace({ amount, of, name, expires, code, status, share, dim }: {
+  amount: string; of?: string; name?: string; expires?: string; code?: string; status?: React.ReactNode; share?: number; dim?: boolean;
+}) {
+  return (
+    <div className="gc-face" data-dim={dim || undefined}>
+      <div className="gc-face-top"><span className="gc-face-kind"><Gift size={18} aria-hidden /> Gift card</span>{status}</div>
+      <p className="gc-face-amount">{amount}{of && <small> of {of}</small>}</p>
+      {share !== undefined && <span className="gc-face-bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, share * 100))}%` }} /></span>}
+      <div className="gc-face-foot"><span>{name ? `For ${name}` : "Lyricalmyrical Books"}</span><span>{expires ? `Expires ${expires}` : "Never expires"}</span></div>
+      {code && (
+        <div className="gc-face-code">
+          <span className="rp-mono" role="text" aria-label={`Gift card code ${code.split("").join(" ")}`}>{code}</span>
+          <SecondaryButton size="sm" icon={<Copy size={14} aria-hidden />} onClick={() => copy(code)}>Copy code</SecondaryButton>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** A failure after which the server may still have done the work: the connection dropped, timed out, or it answered with no reason. */
@@ -70,8 +90,7 @@ function IssueDialog({ onClose, onIssued }: { onClose: () => void; onIssued: () 
         description="Copy the code now if you're passing it on yourself. You can see it again any time: open the card from the Gift cards list."
         footer={<PrimaryButton onClick={onClose}>Done</PrimaryButton>}>
         <div className="rp-stack" style={{ gap: 12 }}>
-          <p className="rp-mono" style={{ fontSize: "var(--rp-text-xl)", margin: 0, overflowWrap: "anywhere" }} aria-label={`Gift card code ${issued.code.split("").join(" ")}`}>{issued.code}</p>
-          <div><SecondaryButton size="sm" icon={<Copy size={14} aria-hidden />} onClick={() => copy(issued.code)}>Copy code</SecondaryButton></div>
+          <CardFace amount={formatMinor(dollarsToMinor(form.amount) || 0)} name={form.recipientName.trim()} expires={form.expiresOn ? day(form.expiresOn) : ""} code={issued.code} />
           {issued.emailed && !issued.emailError && <p className="rp-hint" role="status">The code was emailed to the recipient.</p>}
           {issued.emailError && <p className="rp-error-text" role="alert">The card was created, but the email couldn't be sent: {issued.emailError} Use “Resend email” on the card once the problem is fixed.</p>}
         </div>
@@ -93,7 +112,8 @@ function IssueDialog({ onClose, onIssued }: { onClose: () => void; onIssued: () 
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>
           </div>
         )}
-        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+        <CardFace amount={formatMinor(Math.max(0, dollarsToMinor(form.amount) || 0))} name={form.recipientName.trim()} expires={form.expiresOn ? day(form.expiresOn) : ""} />
+        <div className="cb-two-up">
           <TextField label="Amount (CA$)" type="number" min={1} max={10000} step="0.01" value={form.amount} onChange={(e) => set("amount", e.target.value)} data-autofocus hint="Between CA$1 and CA$10,000." />
           <TextField label="Expiry date (optional)" type="date" value={form.expiresOn} onChange={(e) => set("expiresOn", e.target.value)} hint="Leave blank so it never expires. Check your province's gift card rules first." />
           <TextField label="Recipient's name (optional)" value={form.recipientName} maxLength={100} onChange={(e) => set("recipientName", e.target.value)} />
@@ -236,12 +256,9 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
   };
 
   const facts: Array<[string, React.ReactNode]> = [
-    ["Balance", <strong key="b">{formatMinor(card.balanceMinor)} <span className="rp-hint">of {formatMinor(card.initialMinor)}</span></strong>],
-    ["Status", <StatusBadge key="s" tone={status.tone}>{status.label}</StatusBadge>],
     ["Recipient", [card.recipientName, card.recipientEmail].filter(Boolean).join(" · ") || "—"],
     ["From", card.senderName || card.purchaserEmail || "—"],
     ["Source", <Source key="src" card={card} />],
-    ["Expires", card.expiresOn ? day(card.expiresOn) : "Never"],
     ["Created", when(createdTime(card))],
     ...(card.emailedAt ? [["Last emailed", when(Date.parse(card.emailedAt))] as [string, React.ReactNode]] : []),
   ];
@@ -251,26 +268,18 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
       <Drawer open onClose={onClose} title={`Gift card ${maskedCode(card)}`} description={card.isTest ? "Test card — only works while payments are in test mode." : undefined}
         footerStart={card.enabled === false
           ? <SecondaryButton disabled={busy} onClick={() => setEnabled(true)}>Enable</SecondaryButton>
-          : <DestructiveButton disabled={busy} onClick={() => setEnabled(false)}>Disable</DestructiveButton>}
+          : <SecondaryButton className="cb-quiet-danger" disabled={busy} onClick={() => setEnabled(false)}>Disable</SecondaryButton>}
         footer={<>
           <SecondaryButton disabled={busy} onClick={() => setSub("expiry")}>Change expiry</SecondaryButton>
           <SecondaryButton disabled={busy} onClick={() => setSub("resend")}>Resend email</SecondaryButton>
           <PrimaryButton disabled={busy} onClick={() => setSub("adjust")}>Adjust balance</PrimaryButton>
         </>}>
         <div className="rp-stack" style={{ gap: 20 }}>
-          <div>
-            <span className="rp-label">Full code</span>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 4 }}>
-              <span className="rp-mono" style={{ fontSize: "var(--rp-text-lg)", overflowWrap: "anywhere" }}>{card.code || "—"}</span>
-              {card.code && <SecondaryButton size="sm" icon={<Copy size={14} aria-hidden />} onClick={() => copy(card.code)}>Copy</SecondaryButton>}
-            </div>
-          </div>
-          <dl style={{ margin: 0, display: "grid", gap: 10 }}>
-            {facts.map(([k, v]) => (
-              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                <dt className="rp-hint">{k}</dt><dd style={{ margin: 0, textAlign: "right" }}>{v}</dd>
-              </div>
-            ))}
+          <CardFace amount={formatMinor(card.balanceMinor)} of={formatMinor(card.initialMinor)} name={card.recipientName} expires={card.expiresOn ? day(card.expiresOn) : ""} code={card.code}
+            status={<StatusBadge tone={status.tone}>{status.label}</StatusBadge>} dim={status.key !== "active" && status.key !== "test"}
+            share={Number(card.initialMinor) > 0 ? (Number(card.balanceMinor) || 0) / Number(card.initialMinor) : 0} />
+          <dl className="gc-facts">
+            {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
           {card.message && <div><span className="rp-label">Message</span><blockquote style={{ margin: "4px 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>“{card.message}”</blockquote></div>}
           {card.note && <div><span className="rp-label">Internal note</span><p style={{ margin: "4px 0 0", overflowWrap: "anywhere" }}>{card.note}</p></div>}

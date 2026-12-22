@@ -41,7 +41,7 @@ export function MerchantFeedDialog({ open, onClose, books }: { open: boolean; on
       <div className="rp-stack">
         <div className="rp-stack" style={{ gap: 8 }}>
           <strong>Feed address</strong>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <div className="cb-copyline">
             <code className="rp-mono" style={{ overflowWrap: "anywhere", userSelect: "all" }}>{feedUrl()}</code>
             <SecondaryButton size="sm" icon={<Copy size={14} aria-hidden />} onClick={copy}>Copy</SecondaryButton>
           </div>
@@ -82,7 +82,7 @@ export function MerchantFeedDialog({ open, onClose, books }: { open: boolean; on
 
         <div className="rp-stack" style={{ gap: 8 }}>
           <strong>Connect it to Google (one time)</strong>
-          <ol className="rp-hint" style={{ margin: 0, paddingLeft: 18 }}>
+          <ol className="cb-steps">
             <li>Sign in to <a href="https://merchants.google.com" target="_blank" rel="noopener noreferrer">Google Merchant Center</a> and verify your website.</li>
             <li>Go to <strong>Products › Add products › Add product source › Add products from a file</strong>.</li>
             <li>Choose <strong>Enter a link to your file</strong>, paste the feed address above and pick a daily fetch.</li>
