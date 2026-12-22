@@ -44,11 +44,17 @@ describe("firestore.rules anonymous-abuse guards", () => {
 
   it("bounds browser-created orders: small customer/metadata maps; per-line quantity is the server's clamp", () => {
     const orders = block("orders/{orderId}");
-    expect(orders).toMatch(/guestCustomerOk\(request\.resource\.data\.customer\)/);
-    expect(orders).toMatch(/metadata\.size\(\) <= 4/);
-    expect(orders).toMatch(/referralSource\.size\(\) <= 200/);
-    expect(orders).toMatch(/request\.resource\.data\.acquisition is string && request\.resource\.data\.acquisition\.size\(\) <= 2000/);
-    expect(rules).toMatch(/function guestCustomerOk\(c\) \{\s*return c is map && c\.size\(\) <= 10/);
+    expect(orders).toMatch(/allow create: if isAdmin\(\) \|\| guestOrderOk\(request\.resource\.data, orderId\);/);
+    // The whole guest check works on `d`: spelling out request.resource.data for each field is what pushed orders
+    // with a note past the rules engine's 1000-expression limit (December 2026).
+    const guest = rules.slice(rules.indexOf("function guestOrderOk("), rules.indexOf("match /books/{bookId}"));
+    expect(guest).toMatch(/guestCustomerOk\(d\.customer\)\s*&& guestOrderFieldsOk\(d\)\s*&& guestMetadataOk\(d\.metadata\)/);
+    expect(guest).not.toMatch(/&& request\.resource/);
+    expect(rules).toMatch(/m is map && m\.size\(\) <= 4/);
+    expect(rules).toMatch(/textOk\(d\.referralSource, 200\)/);
+    expect(rules).toMatch(/textOk\(d\.get\('acquisition', ''\), 2000\)/);
+    expect(rules).toMatch(/textOk\(d\.get\('orderNote', ''\), 500\)/);
+    expect(rules).toMatch(/function guestCustomerOk\(c\) \{\s*return c is map && c\.keys\(\)\.hasOnly\(\['name', 'email', 'phone', 'address', 'billingAddress'\]\)/);
     // Rules can't loop over lines (an unrolled check exceeds the 1000-expression limit and
     // refuses every order), so priceOrder clamps each line to 1–99 copies.
     expect(rules).not.toMatch(/guestLineOk/);
@@ -131,9 +137,7 @@ describe("firestore.rules round-2 security (#18, #111, #112)", () => {
   });
 
   it("gives every browser-written order field a type and a size", () => {
-    expect(block("orders/{orderId}")).toMatch(/guestOrderFieldsOk\(request\.resource\.data\)/);
-    for (const field of ["subtotal", "discount", "shipping", "tax", "total"]) expect(rules).toContain(`moneyOk(d.get('${field}', 0))`);
-    expect(rules).toMatch(/d\.customer\.keys\(\)\.hasOnly\(\['name', 'email', 'phone', 'address', 'billingAddress'\]\)/);
+    for (const field of ["subtotal", "discount", "shipping", "tax", "total"]) expect(rules).toContain(`moneyOk(d.${field})`);
     // The keys Checkout sends all stay inside the allowed list.
     expect(read("src/app/Checkout.tsx")).toMatch(/customer: \{ \.\.\.customer, email:/);
   });
