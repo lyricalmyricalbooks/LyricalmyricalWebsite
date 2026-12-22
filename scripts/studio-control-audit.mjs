@@ -18,6 +18,7 @@
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { writeFileSync } from "node:fs";
+import { listCovers } from "../.github/scripts/affected.mjs";
 import { readBaseline, writeBaseline } from "./studioControlBaseline.mjs";
 
 const baselineFile = (process.env.AUDIT_CHECK || process.env.AUDIT_UPDATE) ? { controls: readBaseline() } : null;
@@ -317,6 +318,7 @@ writeFileSync(process.env.AUDIT_OUT || "studio-control-audit.json", JSON.stringi
 const tally = results.reduce((t, r) => ((t[r.status] = (t[r.status] || 0) + 1), t), {});
 console.log(tally);
 await browser.close();
+const covered = listCovers("studio_controls", server);
 await server?.close();
 
 const idOf = (r) => r.id || r.key;
@@ -334,6 +336,7 @@ if (process.env.AUDIT_UPDATE) {
 }
 if (process.env.AUDIT_CHECK) {
   const problems = [];
+  if (!covered) process.exitCode = 1;
   for (const r of results) {
     const want = expected(idOf(r));
     const name = `${r.groupTitle} › ${r.label} (${idOf(r)})`;
