@@ -24,7 +24,7 @@ function ReplyHelp({ onUsed }: { onUsed: () => void }) {
           <button type="submit" className={text ? "as-btn" : "as-btn as-btn-ink"} disabled={writing}>{writing ? "Writing…" : text ? "Write it again" : "Draft a reply"}</button>
         </div>
       </form>
-      <p className="as-small">{text ? "Check it and fill any [gaps]. It isn't sent until you press Send reply." : "The name, email and phone number stay here. Only the message's words go to Claude."}</p>
+      <p className="as-small">{text ? "Check it and fill any [gaps]. It isn't sent until you press Send reply." : "The name, email and phone number stay here. Only the message's words go to the AI."}</p>
     </section>
   );
 }

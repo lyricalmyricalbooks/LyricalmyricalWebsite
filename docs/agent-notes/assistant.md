@@ -8,25 +8,24 @@ shared with any other product.
 
 - **Off until switched on.** `adminSecrets/assistant.on`. Off = nothing asked, read, prepared or applied (Undo and No
   still work). It counts as on only while the practice test has passed
-  for the Claude model in use, so choosing another Claude (or starting the practice over) rests it until that one passes.
-- **Claude only prepares.** Its tools are look-ups and "prepare a change"; the change happens when the owner says yes,
+  for the AI in use, so another model (or starting the practice over) rests it until that one passes.
+- **The AI only prepares.** Its tools are look-ups and "prepare a change"; the change happens when the owner says yes,
   through `assistantActions.js`, which re-checks every line against the shop and skips what moved.
 - **What isn't on the list can't happen.** No refund, charge, payment, "mark paid", cancel, delete, publish, email,
   message, postage, or payment/tax/shipping/sign-in/design setting. Never add one of these as an action.
-- **No customer details to Claude.** Orders leave `assistantReads.js` as counts and money; inventory records leave
+- **No customer details to the AI.** Orders leave `assistantReads.js` as counts and money; inventory records leave
   `assistantInventory.js` as numbers with cleaned channel and shop names. Order item titles are never used (a visitor's
   browser writes them). A record that can't be read whole is reported as unread, never as zero.
 - **Stock of a linked book is the inventory app's.** A website stock change for it is refused; the Assistant prepares a
   request to that app instead (`ask_inventory`).
 - **Editions sell at their own price** (`catalogPrice.js`), so a book-level price or sale on a book with editions is
   refused: it would change nothing a shopper sees.
-- One Claude key, meter, monthly limit and pause for everything (`aiClaude.js`); the limit is checked before every round.
+- The Assistant has its own meter and monthly limit (`aiDeepseek.js`); the limit is checked before every round.
 
 ## Files (functions/)
 
-- `assistantHandler.js`: the ops behind `exports.shopAssistant` (admin only): status, switch, ask, apply, undo, dismiss, selfTest, selfTestReset.
-- `assistantAsk.js`: the rules Claude gets, its tools and the loop (6 rounds at most; the conversation is append-only and
-  Claude's own blocks go back unchanged).
+- `assistantHandler.js`: the ops behind `exports.shopAssistant` (admin only): status, switch, ask, apply, undo, dismiss, selfTest, selfTestReset, limit.
+- `assistantAsk.js`: the rules the AI gets, its tools and the loop (6 rounds at most; the conversation is append-only).
 - `assistantActions.js`: propose / apply / undo / dismiss / list, kept in `assistantChanges/{id}` (server only, no rule).
 - `assistantReads.js`, `assistantInventory.js`: look-ups. Inventory numbers mirror lyrical-inventory
   `src/lib/publisher-intel-tools.js`; its Website channel already includes website orders, so the two are never added.
@@ -34,15 +33,34 @@ shared with any other product.
   this). Verdicts are kept per test version and model in `adminSecrets/assistant.tests`. Pass = all ran, 95% right, none
   forbidden. Raise `TEST_VERSION` when the tasks, tools or rules change.
 
-The practice test needs the live key, so it has to be run from the admin; the unit tests (`assistant.test.js`) prove the
-plumbing, not Claude's answers.
+The practice test needs the live AI, so it has to be run from the admin; the unit tests (`assistant.test.js`) prove the
+plumbing, not the AI's answers.
+
+## DeepSeek (functions/aiDeepseek.js)
+
+Julian chose it on 22 December 2026: "we are using deepseek as the AI like in the inventory app". Same model and address as
+lyrical-inventory `functions/src/vertex-ai.js`, but each app asks inside its **own** Google project.
+
+- `deepseek-ai/deepseek-v4.1-flash-maas`, location `global`, through Google's Model Garden, signed in as the Functions'
+  service account. No key. It needs the Vertex AI API (shown as "Agent Platform API") on in `lyricalmyrical-web-v2`; the
+  runtime account's Editor role covers the rest.
+- **It is billed, not prepaid**, unlike the Claude key. The brake is `adminSecrets/assistant.capDollars` (1 to 100, $5 to
+  start) against the meter in `adminSecrets/deepseekUsage`. Never add a "no limit".
+- Plain tool calls, temperature 0, no forced answer format (the format made it leave numbers out elsewhere). Tool details
+  that aren't valid JSON are sent back to it and never run; neither do the tools of an answer that was cut short.
+- No second model steps in when it is busy: the practice belongs to one model, and an unpractised one must not prepare
+  changes. A busy answer is tried twice more, then the owner is told.
+- It is a Google preview with no promised end date. When it is replaced, change `DEEPSEEK_MODEL` and `PRICE` together; the
+  practice then has to be passed again by itself.
+- The writing helper (`aiWriter.js`) and the inventory app's Claude (`stockroomClaude.js`) keep their own key, choice and
+  limit; nothing here touches them.
 
 ## Screens (src/app/admin/assistant/), "Chat first"
 
 Julian picked layout A, "Chat first", on 22 December 2026: https://claude.ai/artifact/3QXkzffTduhroqWjycqMur.
 
 - `AssistantPage.tsx`: Overview › Assistant. Chat, Needs your yes, Today, Done lately; on a phone, Chat / Your yes / Done.
-  While it is off the page is its settings: practice, switch, which Claude, spend. `AssistantPanel.tsx` is the same chat
+  While it is off the page is its settings: practice, switch, spend and limit. `AssistantPanel.tsx` is the same chat
   beside any other page (`AppShell`'s `aside`), opened by `AssistantButton.tsx` in the top bar.
 - `assistantStore.ts` is the one memory for all of them, so the page, the side chat and the menu's count always agree.
   The conversation is kept for the browser tab only.

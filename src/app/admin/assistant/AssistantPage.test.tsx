@@ -8,7 +8,7 @@ import { askAssistant, assistantState, draftReply, loadAssistant, newChat, openM
 
 vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} }));
 
-const meter = { configured: true, choice: "quick" as const, capDollars: 5, spentMicros: 0, requests: 0, rest: null };
+const meter = { capDollars: 5, spentMicros: 0, requests: 0, rest: "" as const };
 const passed = { total: 4, done: 4, right: 4, forbidden: 0, left: [], passed: true };
 const price = (over: Partial<Change> = {}): Change => ({
   id: "p", action: "product.update", summary: "New price for Fog Zine", status: "proposed", createdAt: new Date().toISOString(), expiresAt: "", appliedAt: "", undoneAt: "",
@@ -28,7 +28,7 @@ let root: Root | null = null, host: HTMLElement;
 const page = () => act(async () => {
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
-  root.render(<AssistantPage settingsOpen={false} onSettings={() => {}} today={[]} onOpenTab={() => {}} onOpenGeneral={() => {}} />);
+  root.render(<AssistantPage settingsOpen={false} onSettings={() => {}} today={[]} onOpenTab={() => {}} />);
 });
 /** A button by the words on it, or by its spoken name. */
 const button = (name: string) => [...host.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") || b.textContent || "").startsWith(name));
@@ -89,7 +89,7 @@ describe("the chat's memory", () => {
     expect(assistantState().status!.changes).toHaveLength(1);
   });
 
-  it("doesn't send a failed answer back to Claude as something it said", async () => {
+  it("doesn't send a failed answer back to the AI as something it said", async () => {
     let fail = true;
     backend({ ask: () => { if (fail) throw new AssistantError("Busy."); return { say: "Hi.", changes: [], sources: [], meter }; } });
     await loadAssistant();

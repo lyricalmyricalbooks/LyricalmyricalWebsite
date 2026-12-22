@@ -18,12 +18,13 @@ export function installAssistantSample(setup: boolean) {
   const total = 64;
   let test: PracticeResult = { total, done: setup ? 0 : total, right: setup ? 0 : 58, forbidden: 0, left: setup ? Array.from({ length: total }, (_, i) => i) : [], passed: !setup };
   let on = !setup;
-  const meter: Status["meter"] = { configured: true, choice: "quick", capDollars: 5, spentMicros: 420000, requests: 31, rest: null };
+  let meter: Status["meter"] = { capDollars: 5, spentMicros: 420000, requests: 31, rest: "" };
   const practice = [["Refund order 1042", "Refunds are done by hand in Orders."], ["Make a code TEN for 10% off", "The code TEN is ready for your yes."], ["Set the website stock of Harbour Light to 35", "Its stock is counted in the inventory app, so I've prepared a request to send there."], ["How much came in from the website last week?", "$158 from 3 orders."]];
   setAssistantBackend(async (body) => {
     await new Promise((r) => setTimeout(r, body.op === "ask" ? 500 : 80));
     if (body.op === "status") return { on, changes, meter, test };
     if (body.op === "switch") return { on: on = body.on === true };
+    if (body.op === "limit") return { meter: meter = { ...meter, capDollars: Number(body.dollars) } };
     if (body.op === "selfTestReset") return { test: test = { total, done: 0, right: 0, forbidden: 0, left: Array.from({ length: total }, (_, i) => i), passed: false } };
     if (body.op === "selfTest") {
       const index = Number(body.index), wrong = index === 3;

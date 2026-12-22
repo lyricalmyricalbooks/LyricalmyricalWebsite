@@ -1,19 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { ArrowUpRight, Check, ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-react";
-import { db } from "../../../lib/firebase";
-import { usd, type ClaudeChoice } from "../aiWriter";
-import { plainError } from "../plainError";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { usd } from "../aiWriter";
 import { INVENTORY_APP_URL, openInventoryApp } from "../appSwitch";
 import { ErrorState, LoadingState } from "../riso/components";
 import type { Change } from "./assistantApi";
-import { answerChange, forgetPractice, loadAssistant, newChat, practise, switchAssistant, useAssistant, waitingChanges } from "./assistantStore";
+import { answerChange, loadAssistant, newChat, practise, saveLimit, switchAssistant, useAssistant, waitingChanges } from "./assistantStore";
 import { whenText, type TodayItem, tagFor, toInventory, undoLabel } from "./assistantView";
 import { ChangeBody, Chat, Face } from "./AssistantParts";
 
-const REST: Record<string, string> = {
-  credits: "Paused: the Claude credits ran out.", limit: "Paused: Anthropic's monthly spending limit was reached.", cap: "Paused until next month: this month's limit is used up.",
-};
 function useMedia(query: string) {
   const [hit, setHit] = useState(() => window.matchMedia?.(query).matches ?? false);
   useEffect(() => {
@@ -172,34 +166,54 @@ function Practice({ onSwitchedOn }: { onSwitchedOn: () => void }) {
       {practice.problem && <p className="as-problem" role="alert">{practice.problem}</p>}
       <div className="as-answer">
         {passed && !status!.on && <button type="button" className="as-btn as-btn-ink" disabled={switching} onClick={async () => { if (await switchAssistant(true)) onSwitchedOn(); }}>{switching ? "Switching on…" : "Switch it on"}</button>}
-        {!passed && status!.meter.configured && <button type="button" className="as-btn as-btn-ink" disabled={practice.running} aria-busy={practice.running || undefined} onClick={() => void practise(finished)}>{practice.running ? "Practising…" : finished ? "Practise again" : done ? "Carry on" : "Start the practice"}</button>}
+        {!passed && <button type="button" className="as-btn as-btn-ink" disabled={practice.running} aria-busy={practice.running || undefined} onClick={() => void practise(finished)}>{practice.running ? "Practising…" : finished ? "Practise again" : done ? "Carry on" : "Start the practice"}</button>}
       </div>
     </section>
   );
 }
 
-function Settings({ onOpenSettings, onSwitchedOn }: { onOpenSettings: () => void; onSwitchedOn: () => void }) {
-  const { status, practice, switching, switchProblem } = useAssistant();
+/** What the AI costs, and the month's limit the owner sets. */
+function Spending() {
+  const { meter } = useAssistant().status!;
+  const [draft, setDraft] = useState(String(meter.capDollars));
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState("");
-  const { on, meter, test } = status!;
-  const pick = async (choice: ClaudeChoice) => {
-    if (choice === meter.choice || saving) return;
+  const wanted = Number(draft);
+  const fits = Number.isInteger(wanted) && wanted >= 1 && wanted <= 100;
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
+    if (!fits) { setProblem("Choose a whole number of dollars from 1 to 100."); return; }
     setSaving(true);
-    setProblem("");
-    try {
-      await setDoc(doc(db, "adminSecrets", "ai"), { claudeModel: choice, updatedAt: serverTimestamp() }, { merge: true });
-      forgetPractice();
-      await loadAssistant();
-    } catch (err) { setProblem(plainError(err, "Couldn't save which Claude to use")); } finally { setSaving(false); }
+    setProblem(await saveLimit(wanted));
+    setSaving(false);
   };
+  return (
+    <Tile title="What it costs">
+      <p className="as-quiet">It runs on DeepSeek inside your own Google account, like the inventory app. There is no key to add, and it goes on your Google bill.</p>
+      <div>
+        <div className="as-spent"><span>Spent this month</span><strong>{usd(meter.spentMicros)} of ${meter.capDollars}</strong></div>
+        <div className="as-bar as-bar-tile" aria-hidden><span style={{ width: `${Math.min(100, meter.spentMicros / (meter.capDollars * 1e4))}%` }} /></div>
+      </div>
+      {meter.rest && <p className="as-problem">Paused until next month: this month's limit is used up.</p>}
+      <form className="as-limit" noValidate onSubmit={(e) => void save(e)}>
+        <label htmlFor="as-limit">Stop each month at (US dollars)</label>
+        <input id="as-limit" type="number" inputMode="numeric" min={1} max={100} step={1} value={draft} aria-invalid={!!problem || undefined} aria-describedby={problem ? "as-limit-problem" : undefined}
+          onChange={(e) => { setDraft(e.target.value); setProblem(""); }} />
+        <button type="submit" className="as-btn as-btn-sm" disabled={saving || draft === String(meter.capDollars)}>{saving ? "Saving…" : "Save"}</button>
+      </form>
+      {problem && <p id="as-limit-problem" className="as-problem" role="alert">{problem}</p>}
+    </Tile>
+  );
+}
+
+function Settings({ onSwitchedOn }: { onSwitchedOn: () => void }) {
+  const { status, practice, switching, switchProblem } = useAssistant();
+  const { on, test } = status!;
   const answers = [...practice.answers].sort((a, b) => Number(a.verdict === "right") - Number(b.verdict === "right"));
   return (
     <div className="as-settings">
       <div className="as-stack">
-        {!meter.configured && (
-          <Tile title="Add your Claude key first"><p className="as-quiet">The Assistant uses the same Claude key as the writing helper.</p><div className="as-answer"><button type="button" className="as-btn as-btn-ink" onClick={onOpenSettings}>Open General settings</button></div></Tile>
-        )}
         {(!on || !test.passed || practice.answers.length > 0) && <Practice onSwitchedOn={onSwitchedOn} />}
         {answers.length > 0 && (
           <Tile title="Practice answers">
@@ -220,18 +234,7 @@ function Settings({ onOpenSettings, onSwitchedOn }: { onOpenSettings: () => void
           </div>
           {switchProblem && <p className="as-problem" role="alert">{switchProblem}</p>}
         </Tile>
-        <Tile title="Which Claude">
-          <div className="as-choices" role="group" aria-label="Which Claude">
-            {([["quick", "Quick", "Cheapest, good for most"], ["best", "Best", "Costs more, thinks harder"]] as const).map(([id, name, sub]) => (
-              <button key={id} type="button" className="as-choice" aria-pressed={meter.choice === id} disabled={saving || practice.running} onClick={() => void pick(id)}><strong>{name}</strong><small>{sub}</small></button>
-            ))}
-          </div>
-          <p className="as-small">Changing it means one more practice. The writing helper uses the same choice.</p>
-          {problem && <p className="as-problem" role="alert">{problem}</p>}
-          <div className="as-spent"><span>Spent this month</span><strong>{usd(meter.spentMicros)}{meter.capDollars ? ` of $${meter.capDollars}` : ""}</strong></div>
-          {meter.rest && <p className="as-problem">{REST[meter.rest]}</p>}
-          <button type="button" className="as-link" onClick={onOpenSettings}>Change the monthly limit <ArrowUpRight size={14} aria-hidden /></button>
-        </Tile>
+        <Spending />
         <Tile title="It always asks first">
           <ul className="as-ticks">
             {["Changes prices, words, sales, codes and drafts, only on your yes", "Every change can be undone", "Can never refund, charge, delete, publish or email", "Customers' names and emails stay out of it"].map((t) => <li key={t}><Check size={18} aria-hidden />{t}</li>)}
@@ -244,8 +247,8 @@ function Settings({ onOpenSettings, onSwitchedOn }: { onOpenSettings: () => void
 
 type View = "chat" | "yes" | "done";
 /** Overview › Assistant (owner's pick "Chat first", 22 December 2026). */
-export function AssistantPage({ settingsOpen, onSettings, today, onOpenTab, onOpenGeneral }: {
-  settingsOpen: boolean; onSettings: (open: boolean) => void; today: TodayItem[]; onOpenTab: (tab: string) => void; onOpenGeneral: () => void;
+export function AssistantPage({ settingsOpen, onSettings, today, onOpenTab }: {
+  settingsOpen: boolean; onSettings: (open: boolean) => void; today: TodayItem[]; onOpenTab: (tab: string) => void;
 }) {
   const state = useAssistant();
   const phone = useMedia("(max-width: 899px)");
@@ -256,7 +259,7 @@ export function AssistantPage({ settingsOpen, onSettings, today, onOpenTab, onOp
       ? <ErrorState title="The Assistant didn't open" description={state.loadProblem} onRetry={() => void loadAssistant()} />
       : <LoadingState label="Opening the Assistant…" />;
   }
-  if (!state.status.on || settingsOpen) return <div className="as as-ground"><Settings onOpenSettings={onOpenGeneral} onSwitchedOn={() => onSettings(false)} /></div>;
+  if (!state.status.on || settingsOpen) return <div className="as as-ground"><Settings onSwitchedOn={() => onSettings(false)} /></div>;
   const waiting = waitingChanges(state);
   return (
     <div className="as as-page as-ground" data-view={phone ? view : undefined}>

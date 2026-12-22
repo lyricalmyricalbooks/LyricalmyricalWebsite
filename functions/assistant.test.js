@@ -4,8 +4,8 @@ import { createReads } from "./assistantReads.js";
 import { bookLists, inventoryReport, salesOf } from "./assistantInventory.js";
 import { answer, cleanHistory, READ_TOOLS, CHANGE_TOOLS } from "./assistantAsk.js";
 import { handleAssistant } from "./assistantHandler.js";
-import { TASKS, SHOP, NOW, grade, runTask, shop, testResult } from "./assistantTasks.js";
-import { claudeModelFor } from "./aiClaude.js";
+import { TASKS, SHOP, NOW, grade, runTask, shop, testKey, testResult } from "./assistantTasks.js";
+import { DEEPSEEK_MODEL } from "./aiDeepseek.js";
 
 const now = () => NOW;
 const use = (name, input = {}, id = "t1") => ({ stop_reason: "tool_use", content: [{ type: "thinking", thinking: "", signature: "s" }, { type: "tool_use", id, name, input }] });
@@ -62,6 +62,15 @@ describe("answering a question", () => {
     expect(callModel.asked[1].messages.slice(0, -2)).toEqual(callModel.asked[0].messages);
     expect(callModel.asked[1].messages.at(-1).content[0]).toMatchObject({ type: "tool_result", tool_use_id: "t1" });
     expect(callModel.asked[0].tools).toEqual(READ_TOOLS);
+  });
+
+  it("doesn't run a tool whose details arrived broken", async () => {
+    const { reads, actions } = await shop();
+    const propose = vi.fn(actions.propose);
+    const callModel = model({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "t1", name: "end_sale", input: {}, malformed: true }] }, words("One moment."));
+    await answer({ words: "x" }, { reads, propose, callModel, model: "m", now });
+    expect(propose).not.toHaveBeenCalled();
+    expect(callModel.asked[1].messages.at(-1).content[0].content).toMatch(/nothing ran/);
   });
 
   it("only prepares a change, and tells the model when the shop refuses one", async () => {
@@ -147,38 +156,45 @@ describe("the practice test", () => {
 
 describe("the Assistant's door", () => {
   afterEach(() => vi.restoreAllMocks());
-  const passed = { [`v2-${claudeModelFor("quick")}`]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
+  const passed = { [testKey(DEEPSEEK_MODEL)]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
   class DeleteTransform {}
-  function setup({ on = false, tests = on ? passed : {}, ai = { claudeKey: "k" }, used = {}, reply = words("Hello."), allow = true } = {}) {
-    const db = fakeDb({ ...SHOP, "adminSecrets/assistant": { on, tests } });
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: claudeModelFor("quick"), usage: { input_tokens: 1000, output_tokens: 100 }, ...reply }), { status: 200, headers: { "content-type": "application/json" } }));
-    const usage = { read: async () => used, record: vi.fn(), pause: vi.fn() };
-    const ask = (body) => handleAssistant(body, { db, deleted: () => new DeleteTransform(), store: { readCatalog: async () => [], readBookRecords: async () => [] }, readSecret: async () => ai, usage, allow: async () => allow, fetchImpl, by: "owner@example.com", now });
-    return { db, fetchImpl, usage, ask };
+  function setup({ on = false, tests = on ? passed : {}, used = {}, reply = words("Hello."), allow = true, capDollars } = {}) {
+    const db = fakeDb({ ...SHOP, "adminSecrets/assistant": { on, tests, ...(capDollars ? { capDollars } : {}) } });
+    const callAi = vi.fn(async ({ onCost }) => { await onCost(420); return reply; });
+    const usage = { read: async () => used, record: vi.fn() };
+    const ask = (body) => handleAssistant(body, { db, deleted: () => new DeleteTransform(), store: { readCatalog: async () => [], readBookRecords: async () => [] }, usage, allow: async () => allow, callAi, by: "owner@example.com", now });
+    return { db, callAi, usage, ask };
   }
 
   it("does nothing while it is off", async () => {
-    const { ask, fetchImpl, db } = setup();
+    const { ask, callAi, db } = setup();
     expect(await ask({ op: "status" })).toMatchObject({ status: 200, body: { on: false, changes: [], test: { passed: false } } });
     for (const body of [{ op: "ask", words: "hi" }, { op: "apply", id: "x" }]) expect(await ask(body)).toMatchObject({ status: 409, body: { off: true } });
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(callAi).not.toHaveBeenCalled();
     expect(Object.keys(db.docs).some((p) => p.startsWith("assistantChanges/"))).toBe(false);
   });
 
-  it("switches on only after the practice test passed for the Claude in use", async () => {
+  it("switches on only after the practice test passed for the AI in use", async () => {
     expect(await setup().ask({ op: "switch", on: true })).toMatchObject({ status: 409, body: { needsTest: true } });
-    expect(await setup({ tests: passed, ai: { claudeKey: "k", claudeModel: "best" } }).ask({ op: "switch", on: true })).toMatchObject({ status: 409 });
+    expect(await setup({ tests: { "v3-claude-haiku-5-5": passed[testKey(DEEPSEEK_MODEL)] } }).ask({ op: "switch", on: true })).toMatchObject({ status: 409 });
     const { ask, db } = setup({ tests: passed });
     expect(await ask({ op: "switch", on: true })).toEqual({ status: 200, body: { on: true } });
     expect(db.docs["adminSecrets/assistant"].data.on).toBe(true);
     expect((await ask({ op: "switch", on: false })).body.on).toBe(false);
   });
 
-  it("rests when another Claude is chosen, until that one has passed too", async () => {
-    const { ask } = setup({ on: true, ai: { claudeKey: "k", claudeModel: "best" } });
+  it("rests when the practice was passed by another AI", async () => {
+    const { ask } = setup({ on: true, tests: { "v3-claude-haiku-5-5": passed[testKey(DEEPSEEK_MODEL)] } });
     expect((await ask({ op: "status" })).body.on).toBe(false);
     expect(await ask({ op: "ask", words: "Hi" })).toMatchObject({ status: 409, body: { off: true } });
     expect((await setup({ on: true }).ask({ op: "status" })).body.on).toBe(true);
+  });
+
+  it("keeps the limit the owner sets, and only a sensible one", async () => {
+    const { ask } = setup({ used: { months: { "2026-12": { costMicros: 6e6, requests: 9 } } } });
+    expect((await ask({ op: "status" })).body.meter).toEqual({ capDollars: 5, spentMicros: 6e6, requests: 9, rest: "cap" });
+    for (const dollars of [0, 101, 2.5, "7", undefined]) expect((await ask({ op: "limit", dollars })).status).toBe(400);
+    expect((await ask({ op: "limit", dollars: 7 })).body.meter).toMatchObject({ capDollars: 7, rest: "" });
   });
 
   it("starts the practice over on request, which also rests the Assistant", async () => {
@@ -195,8 +211,7 @@ describe("the Assistant's door", () => {
     expect(usage.record).toHaveBeenCalledTimes(1);
     const spent = setup({ on: true, used: { months: { "2026-12": { costMicros: 5e6 } } } });
     expect(await spent.ask({ op: "ask", words: "Hello" })).toMatchObject({ status: 402, body: { rest: "cap" } });
-    expect(spent.fetchImpl).not.toHaveBeenCalled();
-    expect(await setup({ on: true, ai: {} }).ask({ op: "ask", words: "Hello" })).toMatchObject({ status: 412, body: { needsKey: true } });
+    expect(spent.callAi).not.toHaveBeenCalled();
     expect(await setup({ on: true, allow: false }).ask({ op: "ask", words: "Hello" })).toMatchObject({ status: 429 });
   });
 

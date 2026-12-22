@@ -4271,8 +4271,8 @@ exports.shopAssistant = onBrowserRequest({ timeoutSeconds: 180, memory: "512MiB"
   try {
     const { status, body } = await require("./assistantHandler").handleAssistant(req.body || {}, {
       db, deleted: () => admin.firestore.FieldValue.delete(), store: require("./inventoryLinkStore"), by: decoded.email,
-      readSecret: readAdminSecret, allow: () => hitLimit(db, "assistant", req, LIMITS.assistant),
-      usage: require("./aiClaude").claudeUsageStore(db.collection("adminSecrets").doc("claudeUsage"), admin.firestore.FieldValue),
+      allow: () => hitLimit(db, "assistant", req, LIMITS.assistant),
+      usage: require("./aiDeepseek").deepseekUsageStore(db.collection("adminSecrets").doc("deepseekUsage"), admin.firestore.FieldValue),
     });
     res.status(status).json(body);
   } catch (err) {
@@ -4310,7 +4310,7 @@ exports.stockroomClaude = onRequest({ timeoutSeconds: 60, memory: "512MiB" }, as
     const link = require("./assistantFromInventory");
     await link.rememberInventoryOwner(db, decoded.uid).catch(err => console.warn("stockroomClaude: could not note the sign-in:", err?.message || err));
     if (req.body?.op === "website") {
-      const { status, body } = await link.handleFromInventory(req.body, { db, deleted: () => admin.firestore.FieldValue.delete(), readSecret: readAdminSecret, by: decoded.email });
+      const { status, body } = await link.handleFromInventory(req.body, { db, deleted: () => admin.firestore.FieldValue.delete(), by: decoded.email });
       return res.status(status).json(body);
     }
     const { status, body } = await handleStockroomClaude(req.body || {}, {
