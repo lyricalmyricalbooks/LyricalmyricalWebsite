@@ -75,11 +75,11 @@ export function FieldError({ id, error }: { id?: string; error?: string }) {
 
 // ─── Reusable input ───────────────────────────────────────────────────────────
 export function Field({
-  label, type = "text", value, onChange, placeholder, autoComplete, inputMode, required, id, error, inputProps
+  label, type = "text", value, onChange, placeholder, autoComplete, inputMode, required, maxLength, id, error, inputProps
 }: {
   label: string; type?: string; value: string;
   onChange: (v: string) => void; placeholder?: string;
-  autoComplete?: string; inputMode?: any; required?: boolean;
+  autoComplete?: string; inputMode?: any; required?: boolean; maxLength?: number;
   id?: string; error?: string; inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }) {
   const [focused, setFocused] = useState(false);
@@ -101,6 +101,7 @@ export function Field({
           autoComplete={autoComplete}
           inputMode={inputMode}
           required={required}
+          maxLength={maxLength}
           aria-required={required ? true : undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={error && id ? `${id}-error` : undefined}
@@ -124,6 +125,7 @@ export function Field({
         autoComplete={autoComplete}
         inputMode={inputMode}
         required={required}
+        maxLength={maxLength}
         aria-required={required ? true : undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={error && id ? `${id}-error` : undefined}
@@ -143,10 +145,10 @@ export function Field({
 }
 
 // ─── Street address with suggestions while typing ────────────────────────────
-export function AddressField({ label, value, country, state, onChange, onPick, listLabel, attribution, googleAttribution, enterHint, id, error }: {
+export function AddressField({ label, value, country, state, onChange, onPick, listLabel, attribution, googleAttribution, enterHint, maxLength, id, error }: {
   label: string; value: string; country: string; state: string;
   onChange: (v: string) => void; onPick: (s: AddressSuggestion) => void;
-  listLabel: string; attribution: string; googleAttribution: string; enterHint?: string; id?: string; error?: string;
+  listLabel: string; attribution: string; googleAttribution: string; enterHint?: string; maxLength?: number; id?: string; error?: string;
 }) {
   const listId = useId();
   const [items, setItems] = useState<AddressSuggestion[]>([]);
@@ -192,7 +194,7 @@ export function AddressField({ label, value, country, state, onChange, onPick, l
       }}
       onFocus={() => { if (typed.current && items.length) setOpen(true); }}
       onBlur={() => setTimeout(() => setOpen(false), 150)}>
-      <Field label={label} value={value} onChange={v => { typed.current = true; onChange(v); }} autoComplete="address-line1" required id={id} error={error}
+      <Field label={label} value={value} onChange={v => { typed.current = true; onChange(v); }} autoComplete="address-line1" required maxLength={maxLength} id={id} error={error}
         inputProps={comboboxInputProps({ open: open && items.length > 0, listId, activeIndex: active, count: items.length })} />
       {open && (
         <ul id={listId} role="listbox" aria-label={listLabel} data-studio-target="style:checkout" data-studio-label="Address suggestions"

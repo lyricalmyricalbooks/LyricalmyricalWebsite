@@ -40,6 +40,8 @@ import { useWishlist, liveWishlistCount } from "../../lib/wishlist";
 import { isLiveBook } from "./liveBook";
 import { useSiteData } from "./useSiteData";
 import { StoreChrome, useInStoreChrome } from "./StoreChrome";
+import { lite } from "../../../lib/lite";
+import { FIELD_MAX } from "./fieldLimits";
 import { getCopy } from "./storeCopy";
 import { useCurrency } from "../../CurrencyContext";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
@@ -394,7 +396,9 @@ function AccountContent() {
           country: addressForm.country,
         }
       };
-      await setDoc(doc(db, "customers", user.uid), updatedProfile);
+      // Firestore Lite: on a dropped connection it fails (and says so) instead of leaving Save spinning.
+      const lt = await lite();
+      await lt.setDoc(lt.doc(lt.liteDb, "customers", user.uid), updatedProfile);
       setProfile(updatedProfile);
       setIsEditingAddress(false);
       toast.success(getCopy(settings?.design, "accountAddressSaved"));
@@ -668,6 +672,7 @@ function AccountContent() {
                   <label htmlFor="account-field-name" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldName")}</label>
                   <input
                     id="account-field-name"
+                    maxLength={FIELD_MAX.name}
                     autoComplete="name"
                     type="text"
                     required
@@ -680,6 +685,7 @@ function AccountContent() {
                   <label htmlFor="account-field-phone" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldPhone")}</label>
                   <input
                     id="account-field-phone"
+                    maxLength={FIELD_MAX.phone}
                     autoComplete="tel"
                     type="text"
                     value={addressForm.phone}
@@ -694,6 +700,7 @@ function AccountContent() {
                 <label htmlFor="account-field-street" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldStreet")}</label>
                 <input
                     id="account-field-street"
+                    maxLength={FIELD_MAX.street}
                     autoComplete="street-address"
                   type="text"
                   required
@@ -709,6 +716,7 @@ function AccountContent() {
                   <label htmlFor="account-field-city" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldCity")}</label>
                   <input
                     id="account-field-city"
+                    maxLength={FIELD_MAX.city}
                     autoComplete="address-level2"
                     type="text"
                     required
@@ -721,6 +729,7 @@ function AccountContent() {
                   <label htmlFor="account-field-state" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldState")}</label>
                   <input
                     id="account-field-state"
+                    maxLength={FIELD_MAX.state}
                     autoComplete="address-level1"
                     type="text"
                     required
@@ -733,6 +742,7 @@ function AccountContent() {
                   <label htmlFor="account-field-zip" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldZip")}</label>
                   <input
                     id="account-field-zip"
+                    maxLength={FIELD_MAX.zip}
                     autoComplete="postal-code"
                     type="text"
                     required
@@ -745,6 +755,7 @@ function AccountContent() {
                   <label htmlFor="account-field-country" className="text-[9px] font-black fm-muted uppercase tracking-widest ml-1">{getCopy(settings?.design, "accountFieldCountry")}</label>
                   <input
                     id="account-field-country"
+                    maxLength={FIELD_MAX.country}
                     autoComplete="country-name"
                     type="text"
                     required
