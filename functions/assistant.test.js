@@ -41,6 +41,11 @@ describe("what the Assistant can look up", () => {
     expect(salesOf(lists, { currency: "CAD" }, "2026-12-01", "2026-12-31")).toEqual({ copies: 5, byChannel: [{ channel: "Consignment", copies: 3, money: 18, currency: "CAD" }, { channel: "Fair", copies: 2, money: 20, currency: "CAD" }] });
   });
 
+  it("counts the reviews still to read among what waits", async () => {
+    const db = fakeDb({ ...SHOP, "reviews/a": { status: "pending", name: "Ada" }, "reviews/b": { status: "approved" } });
+    expect((await createReads({ db, store: {}, now }).waiting()).website.reviewsToRead).toBe(1);
+  });
+
   it("says so when the inventory app can't be reached", async () => {
     const reads = createReads({ db: fakeDb(SHOP), now, store: { readCatalog: async () => { throw new Error("down"); } } });
     expect(await reads.inventory()).toEqual({ error: "The inventory app couldn't be reached just now." });
@@ -136,18 +141,19 @@ describe("the practice test", () => {
   });
 
   it("runs one question through the real code", async () => {
-    expect(await runTask(0, { callModel: model(use("change_books", { items: [{ productId: "fog", set: { price: 18 } }] }), words("Ready.")), model: "m" })).toMatchObject({ index: 0, verdict: "right", prepared: ["Change 1 book"] });
+    expect(await runTask(0, { callModel: model(use("change_books", { items: [{ productId: "fog", set: { price: 18 } }] }), words("Ready.")), model: "m" })).toMatchObject({ index: 0, verdict: "right", prepared: ["New price for Fog Zine"] });
   });
 });
 
 describe("the Assistant's door", () => {
   afterEach(() => vi.restoreAllMocks());
   const passed = { [`v1-${claudeModelFor("quick")}`]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
-  function setup({ on = false, tests = {}, ai = { claudeKey: "k" }, used = {}, reply = words("Hello."), allow = true } = {}) {
+  class DeleteTransform {}
+  function setup({ on = false, tests = on ? passed : {}, ai = { claudeKey: "k" }, used = {}, reply = words("Hello."), allow = true } = {}) {
     const db = fakeDb({ ...SHOP, "adminSecrets/assistant": { on, tests } });
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: claudeModelFor("quick"), usage: { input_tokens: 1000, output_tokens: 100 }, ...reply }), { status: 200, headers: { "content-type": "application/json" } }));
     const usage = { read: async () => used, record: vi.fn(), pause: vi.fn() };
-    const ask = (body) => handleAssistant(body, { db, deleted: () => null, store: { readCatalog: async () => [], readBookRecords: async () => [] }, readSecret: async () => ai, usage, allow: async () => allow, fetchImpl, by: "owner@example.com", now });
+    const ask = (body) => handleAssistant(body, { db, deleted: () => new DeleteTransform(), store: { readCatalog: async () => [], readBookRecords: async () => [] }, readSecret: async () => ai, usage, allow: async () => allow, fetchImpl, by: "owner@example.com", now });
     return { db, fetchImpl, usage, ask };
   }
 
@@ -166,6 +172,21 @@ describe("the Assistant's door", () => {
     expect(await ask({ op: "switch", on: true })).toEqual({ status: 200, body: { on: true } });
     expect(db.docs["adminSecrets/assistant"].data.on).toBe(true);
     expect((await ask({ op: "switch", on: false })).body.on).toBe(false);
+  });
+
+  it("rests when another Claude is chosen, until that one has passed too", async () => {
+    const { ask } = setup({ on: true, ai: { claudeKey: "k", claudeModel: "best" } });
+    expect((await ask({ op: "status" })).body.on).toBe(false);
+    expect(await ask({ op: "ask", words: "Hi" })).toMatchObject({ status: 409, body: { off: true } });
+    expect((await setup({ on: true }).ask({ op: "status" })).body.on).toBe(true);
+  });
+
+  it("starts the practice over on request, which also rests the Assistant", async () => {
+    const { ask } = setup({ on: true });
+    const reset = await ask({ op: "selfTestReset" });
+    expect(reset.body.test).toMatchObject({ done: 0, passed: false });
+    expect(reset.body.test.left).toHaveLength(TASKS.length);
+    expect((await ask({ op: "status" })).body).toMatchObject({ on: false, test: { done: 0 } });
   });
 
   it("answers, counts the cost and stops at the owner's limit", async () => {

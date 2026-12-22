@@ -61,6 +61,8 @@ import { discountAmountFor, discountableItems, pickAutomaticDiscount } from "./f
 import { expandDiscountCategories } from "./features/site/discountCategories";
 import { clearSharedDiscount, sharedDiscount } from "./features/site/sharedDiscount";
 import { bagNote, orderNoteBoxOn, rememberBagNote } from "./features/site/bagNote";
+import { reportClientError } from "./lib/errorReport";
+import { isShopFault } from "./features/site/checkoutFault";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
 import { previewSampleCart } from "./features/site/previewSampleCart";
@@ -1541,6 +1543,8 @@ export function Checkout() {
         return;
       }
       void funnelApi.trackCheckoutStep("failed");
+      // Caught here, so the shop's error watch never sees it unless told: the owner gets an alert (admin/shopErrors.ts).
+      if (isShopFault(err)) reportClientError("script", err, "checkout");
       setNotice({ tone: "error", text: c("coCheckoutFailed", { error: copyErrorText(err, checkoutDesign, "coStripeError") }) });
     }
   };

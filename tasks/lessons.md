@@ -66,8 +66,12 @@ short; edit an old rule instead of adding a near-duplicate.
 
 - **Use `pnpm install --frozen-lockfile`**, not plain `npm install`: drifting packages cause a false typecheck error
   in `StripeCardForm.tsx`. **Why:** 18 Oct 2026.
-- **The guest order create rule in `firestore.rules` is at the rules engine's budget.** A new browser-written order
-  field must be one string with a size check, not a map checked per key, and only the emulator shows the denial.
-  **Why:** 18 Oct 2026, orders went PERMISSION_DENIED.
+- **The guest order create rule in `firestore.rules` (`guestOrderOk`) has a 1000-expression budget.** A new
+  browser-written order field must be one string with a size check, written on `d`, and added to the "fullest order" in
+  `scripts/firestore-rules-emulator.mjs`: test every optional field **together**, not one at a time. **Why:** 18 Oct
+  2026, orders went PERMISSION_DENIED; again until 22 Dec 2026 for orders with a note, which no test combined.
+- **When a shopper says a card "wouldn't go through", check whether the order was ever saved** (orders, Stripe, and the
+  day's `analytics` `checkout` counters: `failed` is not `declined`) before answering about the card brand. **Why:**
+  22 Dec 2026, "Discover is accepted" was true and beside the point.
 - **Never start "Deploy storefront" by hand while "Deploy Firebase" is failing** when the frontend needs new rules.
 - **Each PR adds its own release-note file**; never edit another PR's note file. **Why:** parallel PRs conflicted.

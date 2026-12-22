@@ -18,11 +18,12 @@ const cx = (...p: Array<string | false | null | undefined>) => p.filter(Boolean)
 
 /* ── Shell ───────────────────────────────────────────────────────────── */
 
-export function AppShell({ appearance = "light", sidebar, topbar, children, mainId = "rp-main", overlay, className }: {
+export function AppShell({ appearance = "light", sidebar, topbar, children, mainId = "rp-main", overlay, aside, className }: {
   appearance?: "light" | "dark";
   /** A look layered over the whole shell ("rp-calm": the calm v4 admin). */ className?: string;
   sidebar: ReactNode; topbar: ReactNode; children: ReactNode; mainId?: string;
   /** Fixed-position app-level UI (e.g. SyncChip) that must inherit the shell tokens. */ overlay?: ReactNode;
+  /** A column beside the page (the Assistant's side chat). */ aside?: ReactNode;
 }) {
   return (
     <div className={cx("rp", className)} data-rp-appearance={appearance}>
@@ -35,6 +36,7 @@ export function AppShell({ appearance = "light", sidebar, topbar, children, main
             <div className="rp-workspace-inner">{children}</div>
           </main>
         </div>
+        {aside}
       </div>
       {overlay}
     </div>

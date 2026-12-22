@@ -191,6 +191,33 @@ const acq = JSON.stringify({ source: "instagram", medium: "social", campaign: "f
 await check("order with acquisition ok", assertSucceeds(setDoc(doc(anon, "orders/AB-20"), { ...order({ acquisition: acq }), orderId: "AB-20" })));
 await check("long acquisition refused", assertFails(setDoc(doc(anon, "orders/AB-22"), { ...order({ acquisition: "x".repeat(2001) }), orderId: "AB-22" })));
 await check("acquisition as a map refused", assertFails(setDoc(doc(anon, "orders/AB-23"), { ...order({ acquisition: { source: "x" } }), orderId: "AB-23" })));
+await check("long order note refused", assertFails(setDoc(doc(anon, "orders/AB-24"), { ...order({ orderNote: "x".repeat(501) }), orderId: "AB-24" })));
+await check("order note as a list refused", assertFails(setDoc(doc(anon, "orders/AB-25"), { ...order({ orderNote: ["x"] }), orderId: "AB-25" })));
+await check("extra billing key refused", assertFails(setDoc(doc(anon, "orders/AB-26"), { ...order({ customer: { ...order().customer, billingAddress: { state: "", country: "Canada", junk: "x" } } }), orderId: "AB-26" })));
+await check("an order marked paid refused", assertFails(setDoc(doc(anon, "orders/AB-27"), { ...order({ paymentStatus: "paid" }), orderId: "AB-27" })));
+await check("an unknown order field refused", assertFails(setDoc(doc(anon, "orders/AB-28"), { ...order({ paidAt: "now" }), orderId: "AB-28" })));
+// Every optional field checkout can add, alone and together. Each one costs rules expressions (limit 1000): until
+// 22 Dec 2026 an order with a visit source and a note was refused, so that shopper could not pay.
+const extras = {
+  cart: { cartId: "2Qb9skW0yTt51gjqjsy2" }, source: { acquisition: acq }, note: { orderNote: "Please sign it" },
+  code: { appliedDiscount: { id: "d1", code: "FALL", type: "percentage", value: 10 }, discount: 2 }, gift: { giftCards: [{ code: "GIFT-1" }] },
+};
+const fullest = order({ shippingMethod: "Standard Shipping", fulfillmentSelection: { method: "shipping", optionId: "standard" }, ...Object.assign({}, ...Object.values(extras)) });
+for (const [name, extra] of [...Object.entries(extras), ["source and note", { ...extras.source, ...extras.note }], ["bag, source and note", { ...extras.cart, ...extras.source, ...extras.note }]]) {
+  const id = `AC-${name.replace(/\W+/g, "-")}`;
+  await check(`order with ${name} ok`, assertSucceeds(setDoc(doc(anon, "orders", id), { ...order(extra), orderId: id })));
+}
+await check("fullest order ok", assertSucceeds(setDoc(doc(anon, "orders/AC-full"), { ...fullest, orderId: "AC-full" })));
+{
+  // Keep room to spare: the same order must still pass with 30 more comparisons (over 100 expressions) in front of the rule.
+  const source = readFileSync(rulesPath, "utf8");
+  const padded = source.replace("|| guestOrderOk(request.resource.data, orderId)", "|| (padOk(1) && guestOrderOk(request.resource.data, orderId))")
+    .replace("    function isAdmin() {", `    function padOk(v) { return ${Array(30).fill("v == 1").join(" && ")}; }\n    function isAdmin() {`);
+  if (padded.split("padOk").length !== 3) throw new Error("the order rule moved: update the spare-room check");
+  const tight = await initializeTestEnvironment({ projectId: "demo-rules-room", firestore: { rules: padded, host, port: Number(port) } });
+  await check("fullest order leaves room in the rules budget", assertSucceeds(setDoc(doc(tight.unauthenticatedContext().firestore(), "orders/AC-room"), { ...fullest, orderId: "AC-room" })));
+  await tight.cleanup();
+}
 
 // books: shoppers see published books only, never the private fields (#18)
 await check("anon reads a published book", assertSucceeds(getDoc(doc(anon, "books/pub"))));

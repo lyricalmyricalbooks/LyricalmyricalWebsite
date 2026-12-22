@@ -7,6 +7,7 @@
 //   { op: "ask", words, history }          an answer, and any prepared changes
 //   { op: "apply" | "undo" | "dismiss", id }
 //   { op: "selfTest", index }              one of the made-up shop's questions (assistantTasks.js); never the real shop
+//   { op: "selfTestReset" }                forgets this model's practice answers, to start again
 const { callClaude, claudeModelFor, claudeCap, claudeRestReason, restError } = require("./aiClaude");
 const { meterFor, NEEDS_KEY } = require("./stockroomClaude");
 const { createAssistantActions, Refused } = require("./assistantActions");
@@ -23,7 +24,9 @@ async function handleAssistant(body, deps) {
   const settingsRef = db.collection("adminSecrets").doc("assistant");
   const actions = createAssistantActions({ db, deleted, now });
   const readOwn = async () => { const snap = await settingsRef.get(); return snap.exists ? snap.data() || {} : {}; };
-  const isOn = async () => (await readOwn()).on === true;
+  /** On = the owner's switch, and the practice passed for the Claude in use: a changed model has to pass its own first. */
+  const onFor = (own, settings) => own.on === true && testResult(own.tests?.[testKey(claudeModelFor(settings.claudeModel))]).passed;
+  const isOn = async () => { const [own, settings] = await Promise.all([readOwn(), readSecret("ai")]); return onFor(own, settings); };
   const meter = async (settings) => meterFor(settings, await usage.read(), now().getTime());
 
   /** A model caller that stops at the owner's limit between rounds, not only at the start. */
@@ -38,7 +41,7 @@ async function handleAssistant(body, deps) {
     if (op === "status") {
       const settings = await readSecret("ai");
       const [own, changes, spent] = await Promise.all([readOwn(), actions.list(), meter(settings)]);
-      return { status: 200, body: { on: own.on === true, changes, meter: spent, test: testResult(own.tests?.[testKey(claudeModelFor(settings.claudeModel))]) } };
+      return { status: 200, body: { on: onFor(own, settings), changes, meter: spent, test: testResult(own.tests?.[testKey(claudeModelFor(settings.claudeModel))]) } };
     }
     if (op === "switch") {
       if (typeof body.on !== "boolean") return { status: 400, body: { error: "Choose on or off." } };
@@ -49,6 +52,11 @@ async function handleAssistant(body, deps) {
       await settingsRef.set({ on: body.on, changedAt: now().toISOString(), changedBy: by }, { merge: true });
       await db.collection("audit-log").doc().set({ type: "settings", message: `Assistant switched ${body.on ? "on" : "off"}`, by, createdAt: now().toISOString() });
       return { status: 200, body: { on: body.on } };
+    }
+    if (op === "selfTestReset") {
+      const model = claudeModelFor((await readSecret("ai")).claudeModel);
+      await settingsRef.set({ tests: { [testKey(model)]: deleted() } }, { merge: true });
+      return { status: 200, body: { test: testResult() } };
     }
     if (op === "undo") return { status: 200, body: { change: await actions.undo(String(body.id || ""), by) } };
     if (op === "dismiss") return { status: 200, body: { change: await actions.dismiss(String(body.id || "")) } };

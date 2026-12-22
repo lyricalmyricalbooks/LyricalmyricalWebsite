@@ -120,10 +120,11 @@ function createReads({ db, store, now = () => new Date() }) {
 
   /** What waits for the owner in either app, as each app already lists it (no AI, no new alerts). */
   async function waiting() {
-    const [state, sales] = await Promise.all([linkState(), websiteSales()]);
+    const waitingReviews = db.collection("reviews").where("status", "==", "pending").limit(100).get().then((snap) => snap.docs.length);
+    const [state, sales, reviewsToRead] = await Promise.all([linkState(), websiteSales(), waitingReviews]);
     const app = state.app || {};
     return {
-      website: { ordersToSend: sales.waitingToSend, ordersNotInInventoryYet: Number(state.pendingImport?.count) || 0, connectionProblem: state.connection?.ok === false },
+      website: { ordersToSend: sales.waitingToSend, reviewsToRead, ordersNotInInventoryYet: Number(state.pendingImport?.count) || 0, connectionProblem: state.connection?.ok === false },
       inventoryApp: { checkedAt: app.todo?.at || null, items: (app.todo?.items || []).map((item) => ({ title: text(item.title, 200), count: item.count })) },
     };
   }

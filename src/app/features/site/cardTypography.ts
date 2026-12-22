@@ -60,6 +60,8 @@ export function cardTypographyCss(design: any): string {
   if (d.cardPriceStackPhone !== false) {
     css += `@media (max-width:${DESKTOP_MIN - 1}px){${S} .fm-card-meta{flex-direction:column;gap:6px;}${S} .fm-card-meta .fm-card-price-wrap{align-items:flex-start;}${S} .fm-card-meta .fm-card-title{overflow-wrap:anywhere;}}`;
   }
+  // Style › Product cards & grid › "Show the price on book cards" (default on). The book's own page always shows it.
+  if (d.showCardPrice === false) css += `${S} .fm-card-price-wrap:not([data-own-price]){display:none !important;}`;
   if (d.cardPriceTagBg) css += `${S} .fm-card-price-tag{background-color:${clean(d.cardPriceTagBg)} !important;}`;
   if (d.cardPriceOldColor) css += `${S} .fm-card-price-old{color:${clean(d.cardPriceOldColor)} !important;opacity:1 !important;}`;
   // The optional lines under the title (Grid & columns › author / formats / star ratings switches).

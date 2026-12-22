@@ -46,6 +46,8 @@ type Props = {
   onClose: () => void;
   /** Returns to the Page layout outline (the list of parts and sections), closing this part. */
   onBack?: () => void;
+  /** The tab to open on, when the part was opened for something in particular. */
+  initialTab?: ElementTabId;
   /** Where Back goes, shown above the name (the page being edited). */
   backLabel?: string;
 };
@@ -56,9 +58,10 @@ type Props = {
  */
 export function StudioElementInspector(p: Props) {
   const available = visibleTabs(p.tabs);
-  const [tab, setTab] = useState<ElementTabId | null>(available[0] || null);
+  const first = () => { const tabs = visibleTabs(p.tabs); return (p.initialTab && tabs.includes(p.initialTab) ? p.initialTab : tabs[0]) || null; };
+  const [tab, setTab] = useState<ElementTabId | null>(first);
   const [search, setSearch] = useState("");
-  useEffect(() => { setTab(visibleTabs(p.tabs)[0] || null); setSearch(""); }, [p.element.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setTab(first()); setSearch(""); }, [p.element.key, p.initialTab]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = tab && available.includes(tab) ? tab : available[0] || null;
   const [overlay, setOverlay] = useState(() => !!window.matchMedia?.("(max-width: 767px)").matches);
   const ref = useRef<HTMLElement>(null);

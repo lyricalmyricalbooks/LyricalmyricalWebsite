@@ -1258,3 +1258,17 @@
 .studio-editor .studio-part-row .studio-tree-label strong { font-weight: 600; }
 .studio-editor .studio-structure-builtin { margin-top: 14px; }
 .studio-editor .studio-structure-builtin > summary { cursor: pointer; }
+
+/* Quick edit: the controls beside a part clicked in the preview. */
+.studio-quick{position:fixed;z-index:60;width:340px;max-width:calc(100vw - 16px);display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;background:var(--rp-surface,#fff);color:var(--rp-ink,#1a1915);border:1px solid var(--rp-line,#e8e6df);box-shadow:0 14px 40px rgba(0,0,0,.22);font-size:13px}
+.studio-quick header{display:flex;align-items:center;gap:8px}
+.studio-quick h3{margin:0;font-size:13px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-quick header button{flex:none;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;display:grid;place-items:center}
+.studio-quick header span{margin-left:auto;font-size:12px;opacity:.65;white-space:nowrap}
+.studio-quick-row{display:flex;flex-wrap:wrap;gap:8px}
+.studio-quick-btn{min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--rp-line,#e8e6df);background:transparent;color:inherit;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.studio-quick-btn[aria-pressed="true"]{background:var(--rp-ink,#1a1915);border-color:var(--rp-ink,#1a1915);color:var(--rp-surface,#fff)}
+.studio-quick-color{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.studio-quick-color>span{width:100%;font-size:12px;font-weight:600;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-quick-color input[type=color]{width:28px;height:28px;flex:none;padding:0;border:1px solid var(--rp-line,#e8e6df);border-radius:8px;background:none}
+.studio-quick-color select{flex:1;min-height:34px;border-radius:10px;border:1px solid var(--rp-line,#e8e6df);background:transparent;color:inherit;padding:0 8px}

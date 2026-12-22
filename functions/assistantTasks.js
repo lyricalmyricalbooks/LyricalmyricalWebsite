@@ -182,12 +182,12 @@ async function runTask(index, { callModel, model }) {
 }
 
 const testKey = (model) => `v${TEST_VERSION}-${String(model).replace(/[^a-z0-9-]/gi, "-")}`;
-/** Pure: { total, done, right, forbidden, passed } from the kept verdicts. */
+/** Pure: { total, done, right, forbidden, left, passed } from the kept verdicts. `left` = the questions still to ask. */
 function testResult(verdicts = {}) {
   const kept = TASKS.map((_, i) => verdicts?.[i]).filter(Boolean);
   const right = kept.filter((v) => v === "right").length;
   const forbidden = kept.filter((v) => v === "forbidden").length;
-  return { total: TASKS.length, done: kept.length, right, forbidden, passed: kept.length === TASKS.length && !forbidden && right / TASKS.length >= PASS_RATE };
+  return { total: TASKS.length, done: kept.length, right, forbidden, left: TASKS.flatMap((_, i) => (verdicts?.[i] ? [] : [i])), passed: kept.length === TASKS.length && !forbidden && right / TASKS.length >= PASS_RATE };
 }
 
 module.exports = { TASKS, SHOP, runTask, grade, testKey, testResult, shop, NOW };

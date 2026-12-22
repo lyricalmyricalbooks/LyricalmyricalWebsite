@@ -30,6 +30,9 @@ import {
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount } from "./riso/shellParts";
 import { WhatsNew } from "./WhatsNew";
+import { AssistantButton } from "./assistant/AssistantButton";
+import { loadAssistant, useAssistant, waitingChanges } from "./assistant/assistantStore";
+import { todayList } from "./assistant/assistantView";
 import { AdminPageBoundary } from "./AdminPageBoundary";
 import { parseStudioLocation, type StudioLocation } from "../lib/studioLocation";
 import { useAdminAppManifest } from "./adminApp";
@@ -51,6 +54,9 @@ const ShopSettings = lazy(() => import("./ShopSettings").then(m => ({ default: m
 const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
 const DesignPage = lazy(() => import("./DesignPage").then(m => ({ default: m.DesignPage })));
 const Messages = lazy(() => import("./Messages"));
+const AssistantPage = lazy(() => import("./assistant/AssistantPage").then(m => ({ default: m.AssistantPage })));
+const AssistantHeaderActions = lazy(() => import("./assistant/AssistantPage").then(m => ({ default: m.AssistantHeaderActions })));
+const AssistantPanel = lazy(() => import("./assistant/AssistantPanel").then(m => ({ default: m.AssistantPanel })));
 
 // Every shared orders load also refreshes the Orders list memory (its instant return and "Ship orders").
 setOrdersLoader((scope) => refreshOrdersCache({ incremental: true, scope }));
@@ -105,6 +111,11 @@ export function Dashboard() {
   const [searchRequest, setSearchRequest] = useState<{ q: string; n: number } | null>(null);
   const [appSearch, setAppSearch] = useState<{ books: AppBookEntry[] | null; connected: boolean }>({ books: null, connected: false });
   const openBookById = useRef<(id: string) => void>(() => {});
+  // The Assistant: its side chat (any page but its own) and what the inventory app says is waiting there.
+  const assistant = useAssistant();
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [appTodo, setAppTodo] = useState<Array<{ title?: string; count?: number }>>([]);
+  useEffect(() => { if (user) void loadAssistant(); }, [user]);
   const [bookLinkProblem, setBookLinkProblem] = useState<string | null>(null);
   // Back/Forward must not close the book editor or Studio underneath unsaved work.
   const takeoverOpen = useRef(false);
@@ -229,6 +240,7 @@ export function Dashboard() {
           // The switcher's count; an unreadable link state keeps the last count rather than inventing one.
           if (linkState) {
             setInventoryLink(inventoryLinkView(linkState));
+            setAppTodo(Array.isArray(linkState.app?.todo?.items) ? linkState.app.todo.items : []);
             setAppSearch({ books: Array.isArray(linkState.appBookIndex?.items) ? linkState.appBookIndex.items : null, connected: linkState.connection?.ok === true });
           }
           showAlerts(data);
@@ -316,6 +328,14 @@ export function Dashboard() {
       };
       // &sample=overview fills the Overview with made-up figures (screenshots of its pages; nothing is written).
       if (new URLSearchParams(window.location.search).get("sample") === "overview") import("./overview/overviewSample").then(m => { m.installOverviewSample(); show(); });
+      else if (new URLSearchParams(window.location.search).get("sample")?.startsWith("assistant")) {
+        const setup = new URLSearchParams(window.location.search).get("sample") === "assistant-setup";
+        import("./assistant/assistantSample").then(m => {
+          m.installAssistantSample(setup);
+          show();
+          setOrdersBadge(3); setOtherBadges({ pendingReviews: 2, unreadMessages: 0, openPrivacyRequests: 0 }); setAppTodo([{ title: "Receipts to check", count: 4 }]);
+        });
+      }
       else show();
       return;
     }
@@ -619,15 +639,19 @@ export function Dashboard() {
     : activeTab === "design" ? <>
       <SecondaryButton onClick={openSite}>Preview site</SecondaryButton>
       <PrimaryButton onClick={() => openStudio()}>Open page editor</PrimaryButton>
-    </> : undefined;
+    </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions settingsOpen={subTab === "as-settings"} onSettings={(open) => openSubTab(open ? "as-settings" : undefined)} /></Suspense> : undefined;
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
+  const migrated = activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
   const content = (() => {
     switch (activeTab) {
       case "overview":
       case "analytics":
         return <AnalyticsDashboard setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} onEditBook={handleEditBook} />;
+      case "assistant":
+        return <AssistantPage settingsOpen={subTab === "as-settings"} onSettings={(open) => openSubTab(open ? "as-settings" : undefined)}
+          today={todayList({ orders: ordersBadge, reviews: otherBadges.pendingReviews, messages: otherBadges.unreadMessages, inventory: appTodo })}
+          onOpenTab={(tab) => { void goTo(tab); }} onOpenGeneral={() => { void openSettingsPage("general"); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} onAddBook={handleAddBookFrom} subTab={subTab} onSubTabChange={openSubTab} />;
@@ -699,6 +723,9 @@ export function Dashboard() {
       <AppShell
         className="rp-calm"
         appearance={appearance}
+        aside={assistantOpen && assistant.status?.on && activeTab !== "assistant" && !showEditor ? (
+          <Suspense fallback={null}><AssistantPanel onClose={() => setAssistantOpen(false)} onFullPage={() => { setAssistantOpen(false); void goTo("assistant"); }} /></Suspense>
+        ) : undefined}
         overlay={<SyncChip state={online ? null : "offline"} />}
         sidebar={
           <Sidebar
@@ -708,7 +735,7 @@ export function Dashboard() {
               // Orders counts open cancel/return requests too (they sit in Needs attention).
               // Privacy requests are handled in Settings › General.
               const badge = n.id === "orders" ? ordersBadge : n.id === "reviews" ? otherBadges.pendingReviews
-                : n.id === "messages" ? otherBadges.unreadMessages : n.id === "settings" ? otherBadges.openPrivacyRequests : undefined;
+                : n.id === "messages" ? otherBadges.unreadMessages : n.id === "assistant" ? waitingChanges(assistant).length : n.id === "settings" ? otherBadges.openPrivacyRequests : undefined;
               return badge === undefined ? n : { ...n, badge: badge || 0 };
             })}
             activeId={showEditor ? "catalog" : navActive}
@@ -753,6 +780,8 @@ export function Dashboard() {
               onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
               onOpenCustomer={(q) => { setSearchCustomerQuery(q); goTo("customers"); }} />
             <div className="rp-topbar-actions">
+              {activeTab !== "assistant" && <AssistantButton open={assistantOpen && assistant.status?.on === true}
+                onClick={() => { if (assistant.status?.on) setAssistantOpen((v) => !v); else void goTo("assistant"); }} />}
               <AppSwitchPill />
               <ShopStatusMenu
                 wallOn={!!settings?.design?.showUnderConstruction}
