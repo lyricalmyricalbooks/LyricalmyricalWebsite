@@ -19,7 +19,7 @@ export function StudioWorkspace(props: Omit<Props, "workspace">) {
   useEffect(() => { if (!workspace) load(); }, [load, workspace]);
 
   const shell = (child: any) => (
-    <div className="rp" data-rp-appearance={props.appearance || "light"} style={{ height: "100%", display: "grid", placeItems: "center" }}>{child}</div>
+    <div className="rp rp-calm" data-rp-appearance={props.appearance || "light"} style={{ height: "100%", display: "grid", placeItems: "center" }}>{child}</div>
   );
   if (failed) return shell(<ErrorState title="Couldn't open your design draft" description={`${failed} Nothing was changed.`} onRetry={load} />);
   if (!workspace) return shell(<LoadingState label="Opening your design draft…" />);

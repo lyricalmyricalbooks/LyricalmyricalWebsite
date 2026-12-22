@@ -33,7 +33,7 @@ export function Login({ onLogin }: LoginProps) {
   };
 
   return (
-    <div className="rp">
+    <div className="rp rp-calm">
       <main className="rp-login">
         <div className="rp-card rp-login-card">
           <div className="rp-login-brand">

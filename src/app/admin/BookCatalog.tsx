@@ -487,8 +487,9 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
                 {photo ? <img src={photo} alt="" loading="lazy" decoding="async" /> : <span className="bk-grid-title">{b.title || "Untitled"}</span>}
               </span>
               <span className="bk-grid-foot">
+                {photo && <strong className="bk-grid-name">{b.title || "Untitled"}</strong>}
+                <span className="bk-grid-meta">{st.text}{b.format ? ` · ${b.format}` : ""}</span>
                 <span className="bk-grid-row"><span className="bk-grid-price">{priceInfo(b).text}</span><StatusBadge tone={s.tone} glyph={false}>{s.text}</StatusBadge></span>
-                <span className="bk-grid-meta">{photo && <strong>{b.title || "Untitled"} · </strong>}{st.text}{b.format ? ` · ${b.format}` : ""}</span>
               </span>
             </button>
           </li>
@@ -518,8 +519,8 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
 
   return (
     <div className="rp-stack">
-      <Tabs label="Publication status" value={statusFilter} onChange={setStatusFilter}
-        tabs={STATUS_CHIPS.map((v) => ({ id: v, label: v, count: statusCounts[v] }))} />
+      <Tabs variant="tiles" label="Publication status" value={statusFilter} onChange={setStatusFilter}
+        tabs={STATUS_CHIPS.map((v) => ({ id: v, label: v, count: statusCounts[v], tone: v === "Published" ? "good" as const : undefined }))} />
       <div className="bk-filters" data-open={filtersOpen}>
       <FilterBar>
         <div className="rp-grow"><SearchField label="Search books" placeholder="Search title, author, ISBN or SKU…" value={search} onChange={e => setSearch(e.target.value)} /></div>
@@ -555,6 +556,17 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
           </SelectField>
         </div>
         {filtering && <GhostButton size="sm" icon={<X size={14} aria-hidden />} onClick={resetFilters}>Clear filters</GhostButton>}
+        <div className="od-switch od-switch-inline" role="group" aria-label="Show as">
+          <button type="button" aria-pressed={view === "grid"} className={view === "grid" ? "is-on" : ""} onClick={() => chooseView("grid")}>Grid</button>
+          <button type="button" aria-pressed={view === "list"} className={view === "list" ? "is-on" : ""} onClick={() => chooseView("list")}>List</button>
+        </div>
+        {view === "grid" && <ActionMenu label="More catalog actions" actions={[
+          { label: "Import CSV…", onSelect: () => setImportOpen(true) },
+          { label: "Export…", onSelect: () => { setExportScope("filtered"); setExportOpen(true); } },
+          { label: "SEO Audit", onSelect: () => setSeoAuditOpen(true) },
+          { label: "Google Shopping feed", onSelect: () => setFeedOpen(true) },
+          { label: "Google indexing", onSelect: () => setIndexOpen(true) },
+        ]} />}
       </FilterBar>
       </div>
 
@@ -577,19 +589,6 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         </div>
       )}
 
-      <div className="bk-view-bar">
-        <Tabs label="View" idPrefix="bk-view-" value={view} onChange={chooseView}
-          tabs={[{ id: "grid", label: "Grid" }, { id: "list", label: "List" }]} />
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-          <SecondaryButton size="sm" onClick={() => setSeoAuditOpen(true)}>SEO Audit</SecondaryButton>
-          {view === "grid" && <ActionMenu label="More catalog actions" actions={[
-            { label: "Import CSV…", onSelect: () => setImportOpen(true) },
-            { label: "Export…", onSelect: () => { setExportScope("filtered"); setExportOpen(true); } },
-            { label: "Google Shopping feed", onSelect: () => setFeedOpen(true) },
-            { label: "Google indexing", onSelect: () => setIndexOpen(true) },
-          ]} />}
-        </div>
-      </div>
       {view === "grid" ? (
         pageRows.length === 0
           ? <EmptyState title="No books match" description="Nothing fits this search and these filters. Clear them to see every book."

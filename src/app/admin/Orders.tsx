@@ -646,6 +646,7 @@ export function Orders({
 
       <div className="fw-queue-tabs">
         <Tabs
+          variant="tiles"
           label="Order status"
           value={activeTab}
           onChange={setActiveTab}

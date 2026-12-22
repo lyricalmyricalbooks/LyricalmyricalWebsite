@@ -994,7 +994,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
             </section>
             <SectionCard title="Checkout readiness">
               {shippingProblems.length === 0 ? (
-                <div role="status" style={{ padding: 16, background: "var(--rp-success-tint)", border: "1px solid var(--rp-success)", color: "var(--rp-success)" }}>
+                <div role="status" style={{ padding: "14px 18px", borderRadius: 16, background: "var(--rp-success-tint)", color: "var(--rp-text)" }}>
                   <strong>✓ Shipping configuration is ready.</strong>
                   <p className="rp-hint" style={{ margin: "4px 0 0", color: "inherit" }}>Every profile has a zone and every zone has at least one rate.</p>
                 </div>

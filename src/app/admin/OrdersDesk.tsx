@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { OrderDetail } from "./OrderDetail";
 import { Orders, loadOrderBooks, loadOrderSearchCatalog, ordersListComplete, patchOrdersCache, refreshOrdersCache } from "./Orders";
 import { WINDOW_DAYS } from "./ordersWindow";
-import { RAILS } from "./riso/nav";
-import { EmptyState, LoadingState, MetricCard, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, Tabs, Toggle } from "./riso/components";
+import { ActionMenu, EmptyState, LoadingState, MetricCard, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, Tabs, Toggle } from "./riso/components";
 import { NEEDS_ME_QUEUES, nextToOpen, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
 import { badgeText, gridCounts, gridOrders, itemCount, outsideQueue, paymentChip, stationQueue, stationStats, stationStep, type GridSort, type GridTab } from "./shipStation";
 import { listDate, orderMoney, waitedText } from "./orderListHelpers";
@@ -294,12 +293,11 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         <style>{DESK_CSS}</style>
         <div className="od-grid-bar">
           <Tabs
-            variant="page"
+            variant="tiles"
             label="Order lists"
             value={only ? "open" : tab}
             onChange={pickTab}
-            rail={RAILS.orders}
-            tabs={[{ id: "open", label: "Open", count: counts.open }, { id: "completed", label: "Completed", count: counts.completed }, { id: "all", label: "All orders", count: counts.all }]}
+            tabs={[{ id: "open", label: "Open", note: "Waiting to pack or ship", tone: "attention", count: counts.open }, { id: "completed", label: "Completed", note: "Delivered and closed", count: counts.completed }, { id: "all", label: "All orders", note: "Every order so far", count: counts.all }]}
           />
           <div className="od-grid-tools">
             <SearchField label="Find an order" placeholder="Order, name, email, book or ISBN" value={gridQuery} onChange={(e) => setGridQuery(e.target.value)} />
@@ -313,10 +311,10 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             </div>
             <div className="od-head-actions od-grid-actions">
               <PrimaryButton onClick={() => pickLayout("desk")}>Ship station · {stats.toShip} to ship →</PrimaryButton>
-              <SecondaryButton disabled={!toPack.length} onClick={printPickList} title={toPack.length ? `Every book for the ${toPack.length} order${toPack.length === 1 ? "" : "s"} still to pack` : "Nothing to pack right now"}>
-                Print pick list
-              </SecondaryButton>
-              <SecondaryButton onClick={() => pickLayout("table")}>Export orders</SecondaryButton>
+              <ActionMenu label="More order actions" actions={[
+                ...(toPack.length ? [{ label: "Print pick list", onSelect: () => printPickList() }] : []),
+                { label: "Export orders", onSelect: () => pickLayout("table") },
+              ]} />
             </div>
           </div>
         </div>
