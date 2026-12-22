@@ -269,6 +269,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "productBorderRadius", label: "Book page photo corners (the book’s own page, not the shop grid)", kind: "range", min: 0, max: 48, step: 1, suffix: "px" },
       { key: "showQtyStepper", label: "Quantity stepper on product page", kind: "toggle" },
       { key: "productDescriptionStyle", label: "Description style", kind: "select", options: [{ value: "plain", label: "Plain" }, { value: "designed", label: "Designed card" }] },
+      { key: "showCardPrice", label: "Show the price on book cards", kind: "toggle", defaultValue: true },
       { key: "showPriceOnHover", label: "Show price only on hover", kind: "toggle" },
       { key: "showQuickAdd", label: "“Add to bag” button under each book in the shop grid (books with several editions get “Choose options”)", kind: "toggle" },
       { key: "showCardWishlist", label: "Heart (save to wishlist) button on shop cards", kind: "toggle", defaultValue: true },

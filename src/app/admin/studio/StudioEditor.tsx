@@ -57,6 +57,7 @@ import { THEME_LIBRARY, PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
 import { StudioElementInspector } from "./StudioElementInspector";
+import { StudioQuickEdit, type PreviewRect, type QuickAction, type QuickColor, type QuickSize, type QuickChoice } from "./StudioQuickEdit";
 import { elementTabs, type ElementRef, type PickedField } from "./elementCatalog";
 import { buildPageStructure, primaryTarget, readStructure, structurePath, type PageStructure, type StructureItem } from "./pageStructure";
 import { StudioInspector } from "./StudioInspector";
@@ -636,6 +637,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [hoverKey, setHoverKey] = useState<string | null>(null);
   // A built-in part of the page (header, buy card, bag…) open in the inspector, instead of a section.
   const [selectedElement, setSelectedElement] = useState<ElementRef | null>(null);
+  // A click in the preview opens quick controls beside the part and keeps the page list; More opens the panel.
+  const [quickFor, setQuickFor] = useState<string | null>(null);
+  const [selectionRect, setSelectionRect] = useState<PreviewRect | null>(null);
+  const [inspectorTab, setInspectorTab] = useState<"style" | "words" | undefined>(undefined);
   // A part's settings opened from its own inspector ("Open in Theme settings"): the inspector's Back returns to it.
   const [inspectorReturn, setInspectorReturn] = useState<ElementRef | null>(null);
   /** Settings opened from the page list (Style / Words beside a part): Back returns to the list. */
@@ -1372,7 +1377,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Page structure rows: a built-in region opens its own controls, anything else its click-to-edit settings.
   // Open a built-in part in the inspector (Words · Style · Layout · Visibility); the preview outlines it.
   const openElement = (el: ElementRef, scroll = false) => {
-    setSelectedId(null); setBlockId(null); setSelectedElement(el); setMobilePanel("settings");
+    setQuickFor(null); setInspectorTab(undefined); setSelectedId(null); setBlockId(null); setSelectedElement(el); setMobilePanel("settings");
     postPreview({ type: "SELECT_NODE", key: el.key, scroll });
   };
   // ── Studio Health (3.3): audit the page the preview rendered ─────────────────────────────────
@@ -1612,7 +1617,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if ((d.type === "STUDIO_ELEMENT" || d.type === "ELEMENT_INFO") && typeof d.key === "string") {
         const el: ElementRef = { key: d.key, label: String(d.label || "").slice(0, 120), target: String(d.target || "").slice(0, 300),
           region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, text: String(d.text || "").slice(0, 2000) };
-        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); setMobilePanel("settings"); }
+        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); setLeftTab("sections"); setQuickFor(`el:${el.key}`); setMobilePanel("preview"); }
         else setSelectedElement(cur => cur?.key === el.key ? { ...cur, ...el, label: cur.label || el.label } : cur);
         return;
       }
@@ -1624,6 +1629,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setLinkHint(true);
         return;
       }
+      if (d.type === "SELECTION_RECT") { const r = d.rect; setSelectionRect(r && [r.top, r.left, r.width, r.height].every(Number.isFinite) ? r : null); return; }
       if (d.type === "NODE_HOVER") { setHoverKey(typeof d.key === "string" ? d.key : null); return; }
       if (d.type === "CANVAS_SELECT" && d.sectionId) canvasSelectionRef.current = {sectionId:d.sectionId,blockId:d.blockId || null};
       if (d.type === "SECTION_SELECT" && d.instanceId) {
@@ -1636,7 +1642,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setLeftTab("sections");
         setSelectedId(d.instanceId);
         setBlockId(typeof d.blockId === "string" ? d.blockId : null);
-        setMobilePanel("settings");
+        setQuickFor(d.click ? `s:${d.instanceId}:${typeof d.blockId === "string" ? d.blockId : ""}` : null);
+        setMobilePanel(d.click ? "preview" : "settings");
       }
       if (d.type === "SECTION_MOVE" && d.sectionId && d.beforeId) {
         change(current => applyCanvasAction(current, d, getBlocksKey));
@@ -2465,7 +2472,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const settingsView: "style" | "text" | null = selected || selectedElement ? null : leftTab === "text" ? "text" : "style";
   /** On a computer the one side panel shows what is open to edit in place of the page list. */
   // The section and block libraries live with the page list, so they show over whatever was open.
-  const leftEditing = !!(selected || selectedElement || leftTab === "style" || leftTab === "text") && adding === null && !pickerOwner;
+  const selectionKeyNow = selectedElement ? `el:${selectedElement.key}` : selected ? `s:${selected.id}:${blockId || ""}` : null;
+  const leftEditing = !!(selected || selectedElement || leftTab === "style" || leftTab === "text") && adding === null && !pickerOwner && !(selectionKeyNow && quickFor === selectionKeyNow);
+  const selectionKey = selectedElement ? `el:${selectedElement.key}` : selected ? `s:${selected.id}:${blockId || ""}` : null;
+  const quickOpen = !!selectionKey && quickFor === selectionKey && adding === null && !pickerOwner;
   /** Theme settings' own place (a category, a part's card, a search) only counts while Theme settings is open. */
   const styleOpen = leftTab === "style";
   const styleHome = settingsView === "style" && (!styleOpen || (!styleSearch.trim() && !styleCategory && !styleFocus));
@@ -3275,12 +3285,58 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       },
     };
   })();
+  // The size the part was drawn at when its quick controls opened: the "usual size" Small and Large work from.
+  const drawnSize = useRef<{ key: string; size?: number }>({ key: "" });
+  if (quickOpen && selectionRect && drawnSize.current.key !== selectionKey) drawnSize.current = { key: selectionKey!, size: selectionRect.heading || (selectedElement ? selectionRect.text : undefined) || undefined };
+  const usualSize = drawnSize.current.key === selectionKey ? drawnSize.current.size : undefined;
+  const openPanel = (tab?: "words") => { setInspectorTab(tab); setQuickFor(null); setMobilePanel("settings"); };
+  const clearSelection = () => { setQuickFor(null); setSelectedId(null); setBlockId(null); setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); };
+  const numberOr = (raw: any) => raw === "" || raw === undefined || raw === null || !Number.isFinite(Number(raw)) ? undefined : Number(raw);
+  const quickEdit = (() => {
+    if (!quickOpen) return null;
+    if (selectedElement && selectedTabs) {
+      const e = splitEssentials([...selectedTabs.style, ...selectedTabs.layout]);
+      const own = (x: PickedField) => readStyle(styleScope === "page" && PAGE_STYLE_GROUPS.has(x.group.id) ? design[template.id] : design, x.field.key);
+      const set = (x: PickedField) => (v: any) => setScopedStyle(x.group.id, x.field.key, v);
+      const short = (x: PickedField) => splitFieldLabel(partFieldLabel(x.field.label)).title;
+      const f = e.size?.field as Extract<StyleField, { kind: "range" | "number" }> | undefined;
+      const size: QuickSize | undefined = e.size && f ? { label: short(e.size), value: numberOr(own(e.size)), base: numberOr(f.defaultValue) || usualSize,
+        min: f.min, max: f.max, step: f.step, suffix: f.suffix, set: set(e.size) } : undefined;
+      const colors: QuickColor[] = e.colors.map(x => ({ key: x.field.key, label: short(x), value: styleFieldValue(x.group, x.field), set: set(x) }));
+      // On a book card the everyday choices are its photo shape and whether the price shows.
+      const isCard = /card|product grid/i.test(selectedElement.label || "");
+      const products = isCard ? STYLE_GROUPS.find(g => g.fields.some(x => x.key === "imageAspectRatio")) : undefined;
+      const cardField = (key: string): PickedField | undefined => { const field = products?.fields.find(x => x.key === key); return field && { group: products!, field }; };
+      const select = cardField("imageAspectRatio") || e.rest.find(x => x.field.kind === "select" && /(Shape|Ratio|ImageFit|Style|Layout)$/.test(x.field.key));
+      const choice: QuickChoice | undefined = select && select.field.kind === "select" ? { key: select.field.key, label: select.field.key === "imageAspectRatio" ? "Photo shape" : short(select), value: styleFieldValue(select.group, select.field), options: select.field.options, set: set(select) } : undefined;
+      const actions: QuickAction[] = [];
+      if (selectedTabs.words.length) actions.push({ label: "Edit words", run: () => openPanel("words") });
+      const price = cardField("showCardPrice");
+      if (price) { const on = styleFieldValue(price.group, price.field) !== false; actions.push({ label: on ? "Hide price" : "Show price", run: () => setScopedStyle(price.group.id, price.field.key, !on) }); }
+      const region = selectedElement.region;
+      if (region && !selectedTabs.required && selectedTabs.visibility.length) actions.push({ label: "Hide", run: () => { toggleRegion(region, false); clearSelection(); say("ok", `${selectedElement.label} is hidden on ${REGION_DEVICE_LABELS[device].toLowerCase()}.`, undoAction()); } });
+      actions.push({ label: "More…", run: () => openPanel() });
+      const note = styleScope === "page" ? `On ${template.label}` : /card/i.test(selectedElement.label) ? "Changes every card" : "Changes every page";
+      return { title: selectedElement.label || "Page part", note, size, colors, choice, actions };
+    }
+    if (!selected) return null;
+    const actions: QuickAction[] = [];
+    let size: QuickSize | undefined, colors: QuickColor[] = [];
+    if (!blockId) {
+      const s = selected.settings, phone = device === "mobile", key = phone ? "mobileHeadingSize" : "headingSize";
+      size = { label: "Heading size", value: numberOr(s[key]), base: usualSize, min: phone ? 12 : 14, max: 120, suffix: "px", set: v => patchSelected({ [key]: v }) };
+      colors = ([["bgColor", "Background"], ["headingColor", "Heading"]] as const).map(([k, label]) => ({ key: k, label, value: s[k], set: (v: string) => patchSelected({ [k]: v }) }));
+    }
+    actions.push({ label: "Edit words", run: () => openPanel() }, { label: "More…", run: () => openPanel() });
+    return { title: blockId ? "Block" : sectionTitle(selected).label, note: blockId ? "This block" : "This section", size, colors, choice: undefined, actions: blockId ? actions.slice(0, 1) : actions };
+  })();
   const elementPanel = selectedElement && selectedTabs && (
           <StudioElementInspector element={selectedElement} path={structurePath(structure, selectedElement.key)} tabs={selectedTabs} design={design} settings={settings}
             deviceLabel={REGION_DEVICE_LABELS[device]} device={device} onDevice={setDevice} scope={styleScope} pageLabel={template.label} onScope={setStyleScope}
             renderField={({ group, field }) => renderStyleField(group, field)}
             renderFields={renderPartFields}
             tools={partTools}
+            initialTab={inspectorTab}
             onCopy={(key, value) => setCopy(key, value)}
             onOpenTheme={() => openElementInTheme(selectedElement)}
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); toSettings("text", selectedElement); }}
@@ -3302,6 +3358,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
     <div className="rp rp-calm studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel}>
+          {quickEdit && !inlineEditing && <StudioQuickEdit key={selectionKey} {...quickEdit} rect={selectionRect} frame={iframeRef} swatches={shopSwatches} onClose={clearSelection} />}
       {/* top bar */}
       <header className="studio-topbar">
         <button className={btn} disabled={Boolean(inlineEditing)} onClick={exit}><ArrowLeft size={14} /> Exit</button>
@@ -3463,7 +3520,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 (a section, a part, Theme settings, Text & labels). The page list stays mounted underneath. */}
             <Panel id="studio-left" panelRef={leftPanelRef} collapsible collapsedSize="0%" defaultSize="27%" minSize="20%" maxSize="45%" style={PANEL_STYLE}
               onResize={size => setFolded(f => f.left === (size.asPercentage === 0) ? f : { ...f, left: size.asPercentage === 0 })}>
-              <div className="studio-left-stack" data-studio-left={leftEditing ? "edit" : "structure"}>
+              <div className="studio-left-stack" data-studio-left={leftEditing ? "edit" : "structure"}
+                onClickCapture={() => { if (quickOpen) clearSelection(); }}>
                 {breadcrumbNode}
                 <div className="studio-left-structure" hidden={leftEditing}>{sidebarPanel}</div>
                 {leftEditing && (selected ? inspectorPanel : elementPanel || settingsInspector)}

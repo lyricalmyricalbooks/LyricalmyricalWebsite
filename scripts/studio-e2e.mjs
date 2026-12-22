@@ -74,6 +74,8 @@ const showList = async page => {
 };
 const expectList = async (page, text, timeout = 5000) => { await showList(page); await expectText(page, text, timeout); };
 const calls = page => page.evaluate(() => window.__studioFixture.calls);
+// A click in the preview opens the quick controls; More… opens the part's settings in the left panel.
+const more = page => page.locator("[data-studio-quick]").getByRole("button", { name: "More…" }).click({ timeout: 8000 });
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const desktop = { width: 1440, height: 900 };
 
@@ -81,6 +83,32 @@ await check("preview connects with the unsaved design", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.getByText("Night Pages").first().waitFor({ timeout: 15000 });
+});
+
+await check("click in the preview: quick controls appear beside the part and the page list stays", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  const frame = page.frameLocator("iframe").first();
+  const title = frame.locator(".fm-card-title").first();
+  await title.waitFor({ timeout: 15000 });
+  const size = () => title.evaluate(n => parseFloat(getComputedStyle(n).fontSize));
+  const before = await size();
+  await title.click();
+  const quick = page.locator("[data-studio-quick]");
+  await quick.waitFor({ timeout: 5000 });
+  await page.locator('[data-studio-left="structure"]').waitFor({ timeout: 2000 });
+  await quick.getByRole("button", { name: "Large" }).click();
+  await page.waitForTimeout(600);
+  if (!(await size() > before)) throw new Error("Large did not make the card title bigger");
+  await quick.getByRole("button", { name: "Hide price" }).click();
+  await frame.locator(".fm-card-price-wrap").first().waitFor({ state: "hidden", timeout: 5000 });
+  await quick.getByRole("button", { name: "More…" }).click();
+  await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 5000 });
+  if (await quick.count()) throw new Error("quick controls stayed over the preview after More…");
+  await page.getByRole("button", { name: "Back" }).first().click();
+  await title.click();
+  await quick.waitFor({ timeout: 5000 });
+  await title.press("Escape").catch(() => page.keyboard.press("Escape"));
+  await quick.waitFor({ state: "detached", timeout: 5000 });
 });
 
 await check("add section, undo, redo, save draft", desktop, async page => {
@@ -221,6 +249,7 @@ await check("clicking a section in the preview opens its settings", desktop, asy
   await page.waitForTimeout(1500);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("[data-fm-section]").first().click({ position: { x: 8, y: 8 }, timeout: 15000 });
+  await more(page);
   await page.getByRole("button", { name: "Close settings" }).waitFor({ timeout: 8000 });
 });
 
@@ -291,6 +320,7 @@ await check("Back closes a page part opened by clicking the preview", desktop, a
   const crumbs = () => page.locator("[data-studio-breadcrumb] .studio-crumbs").innerText().then(t => t.replace(/\s+/g, " ").trim());
   await page.waitForTimeout(1000);
   await frame.locator("header [data-studio-copy='navSearch']").first().click({ timeout: 15000 });
+  await more(page);
   await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 8000 });
   if (!/^Page layout › Home › \S/.test(await crumbs())) throw new Error(`the path does not name the clicked part: ${await crumbs()}`);
   await page.waitForTimeout(900);
@@ -1430,6 +1460,7 @@ await check("a single click on header words opens that header part, not the sear
   await expectText(page, "Preview connected", 30000);
   const frame = page.frameLocator("iframe").first();
   await frame.locator("header [data-studio-copy='navSearch']").first().click({ timeout: 15000 });
+  await more(page);
   await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 8000 });
   if (await frame.locator("[role=dialog]").count()) throw new Error("the click opened the search instead of selecting the header");
 });
