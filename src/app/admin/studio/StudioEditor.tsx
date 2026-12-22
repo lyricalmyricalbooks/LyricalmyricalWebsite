@@ -57,7 +57,7 @@ import { THEME_LIBRARY, PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
 import { StudioElementInspector } from "./StudioElementInspector";
-import { StudioQuickEdit, type PreviewRect, type QuickAction, type QuickColor, type QuickSize, type QuickChoice } from "./StudioQuickEdit";
+import { StudioQuickEdit, isShopCard, type PreviewRect, type QuickAction, type QuickColor, type QuickSize, type QuickChoice } from "./StudioQuickEdit";
 import { elementTabs, type ElementRef, type PickedField } from "./elementCatalog";
 import { buildPageStructure, primaryTarget, readStructure, structurePath, type PageStructure, type StructureItem } from "./pageStructure";
 import { StudioInspector } from "./StudioInspector";
@@ -1342,7 +1342,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
    * opened from, for the inspector's Back.
    */
   const toSettings = (tab: "style" | "text", from: ElementRef | null = null) => {
-    setLeftTab(tab); setSelectedId(null); setBlockId(null); setMobilePanel("settings");
+    setQuickFor(null); setLeftTab(tab); setSelectedId(null); setBlockId(null); setMobilePanel("settings");
     setSelectedElement(current => { if (current) postPreview({ type: "SELECT_NODE", key: null }); return null; });
     setInspectorReturn(from); setListReturn(false);
   };
@@ -1402,6 +1402,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openSectionAnywhere = (sectionId: string) => {
     const owner = findSectionOwner(designRef.current, sectionId);
     if (!owner || isPart(owner.section)) return false;
+    setQuickFor(null);
     if (isGroupSurface(owner.surface)) { setShowGlobal(true); setGlobalGroup(owner.surface); }
     else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); setTemplateId(owner.surface); }
     else return false;
@@ -1708,6 +1709,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         }, { label: "Change section colour scheme" });
       }
       if (d.type === "QUICK_IMAGE" && typeof d.sectionId === "string") {
+        setQuickFor(null);
         setLeftTab("sections");
         setSelectedId(d.sectionId);
         setBlockId(null);
@@ -1760,6 +1762,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         else change(current => applyInlineText(current, d, schema));
       }
       if (d.type === "INLINE_TEXT_UNAVAILABLE") {
+        setQuickFor(null);
         if (d.sectionId) {
           const owner = findSectionOwner(designRef.current, d.sectionId);
           if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else setTemplateId(owner.surface); }
@@ -2476,6 +2479,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const leftEditing = !!(selected || selectedElement || leftTab === "style" || leftTab === "text") && adding === null && !pickerOwner && !(selectionKeyNow && quickFor === selectionKeyNow);
   const selectionKey = selectedElement ? `el:${selectedElement.key}` : selected ? `s:${selected.id}:${blockId || ""}` : null;
   const quickOpen = !!selectionKey && quickFor === selectionKey && adding === null && !pickerOwner;
+  // Moving to anything else (Escape, Find, Back, another page) ends the quick controls for good.
+  useEffect(() => { setQuickFor(was => was === selectionKey ? was : null); }, [selectionKey]);
   /** Theme settings' own place (a category, a part's card, a search) only counts while Theme settings is open. */
   const styleOpen = leftTab === "style";
   const styleHome = settingsView === "style" && (!styleOpen || (!styleSearch.trim() && !styleCategory && !styleFocus));
@@ -3285,10 +3290,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       },
     };
   })();
-  // The size the part was drawn at when its quick controls opened: the "usual size" Small and Large work from.
-  const drawnSize = useRef<{ key: string; size?: number }>({ key: "" });
-  if (quickOpen && selectionRect && drawnSize.current.key !== selectionKey) drawnSize.current = { key: selectionKey!, size: selectionRect.heading || (selectedElement ? selectionRect.text : undefined) || undefined };
-  const usualSize = drawnSize.current.key === selectionKey ? drawnSize.current.size : undefined;
+  // The usual size of each part, noted from how it was drawn while it had no size of its own.
+  const usualSizes = useRef(new Map<string, number>());
+  /** `own` is the saved size (undefined or 0 is automatic); the drawn size only counts as usual while it is. */
+  const usualSize = (field: string, own: number | undefined, drawn: number | undefined) => {
+    const key = `${selectionKey}|${device}|${field}`;
+    if (!own && drawn && !usualSizes.current.has(key)) usualSizes.current.set(key, drawn);
+    return usualSizes.current.get(key);
+  };
   const openPanel = (tab?: "words") => { setInspectorTab(tab); setQuickFor(null); setMobilePanel("settings"); };
   const clearSelection = () => { setQuickFor(null); setSelectedId(null); setBlockId(null); setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); };
   const numberOr = (raw: any) => raw === "" || raw === undefined || raw === null || !Number.isFinite(Number(raw)) ? undefined : Number(raw);
@@ -3299,12 +3308,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const own = (x: PickedField) => readStyle(styleScope === "page" && PAGE_STYLE_GROUPS.has(x.group.id) ? design[template.id] : design, x.field.key);
       const set = (x: PickedField) => (v: any) => setScopedStyle(x.group.id, x.field.key, v);
       const short = (x: PickedField) => splitFieldLabel(partFieldLabel(x.field.label)).title;
-      const f = e.size?.field as Extract<StyleField, { kind: "range" | "number" }> | undefined;
-      const size: QuickSize | undefined = e.size && f ? { label: short(e.size), value: numberOr(own(e.size)), base: numberOr(f.defaultValue) || usualSize,
-        min: f.min, max: f.max, step: f.step, suffix: f.suffix, set: set(e.size) } : undefined;
+      // Book cards keep a phone size of their own, so a phone preview changes that one.
+      const phoneField = e.size && device === "mobile" ? e.size.group.fields.find(x => x.key === `${e.size!.field.key}Mobile`) : undefined;
+      const sized = e.size && phoneField ? { group: e.size.group, field: phoneField } : e.size;
+      const f = sized?.field as Extract<StyleField, { kind: "range" | "number" }> | undefined;
+      let size: QuickSize | undefined;
+      if (sized && f) {
+        const mine = numberOr(own(sized)) || undefined;
+        const drawn = (/(title|heading)/i.test(f.key) ? selectionRect?.heading || selectionRect?.text : selectionRect?.text) || undefined;
+        size = { label: short(sized), value: mine, base: numberOr(f.defaultValue) || usualSize(f.key, mine, drawn),
+          min: f.min || 8, max: f.max, step: f.step, suffix: f.suffix, set: set(sized) };
+      }
       const colors: QuickColor[] = e.colors.map(x => ({ key: x.field.key, label: short(x), value: styleFieldValue(x.group, x.field), set: set(x) }));
       // On a book card the everyday choices are its photo shape and whether the price shows.
-      const isCard = /card|product grid/i.test(selectedElement.label || "");
+      const isCard = isShopCard(selectedElement.label || "");
       const products = isCard ? STYLE_GROUPS.find(g => g.fields.some(x => x.key === "imageAspectRatio")) : undefined;
       const cardField = (key: string): PickedField | undefined => { const field = products?.fields.find(x => x.key === key); return field && { group: products!, field }; };
       const select = cardField("imageAspectRatio") || e.rest.find(x => x.field.kind === "select" && /(Shape|Ratio|ImageFit|Style|Layout)$/.test(x.field.key));
@@ -3316,7 +3333,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const region = selectedElement.region;
       if (region && !selectedTabs.required && selectedTabs.visibility.length) actions.push({ label: "Hide", run: () => { toggleRegion(region, false); clearSelection(); say("ok", `${selectedElement.label} is hidden on ${REGION_DEVICE_LABELS[device].toLowerCase()}.`, undoAction()); } });
       actions.push({ label: "More…", run: () => openPanel() });
-      const note = styleScope === "page" ? `On ${template.label}` : /card/i.test(selectedElement.label) ? "Changes every card" : "Changes every page";
+      // "On Home" only when everything offered here really stays on that page (Hide is always shop-wide).
+      const written = [...e.colors, ...(sized ? [sized] : []), ...(select ? [select] : []), ...(price ? [price] : [])];
+      const pageOnly = styleScope === "page" && !actions.some(a => a.label === "Hide") && written.every(x => PAGE_STYLE_GROUPS.has(x.group.id));
+      const note = pageOnly ? `On ${template.label}` : isCard ? "Changes every card" : "Changes every page";
       return { title: selectedElement.label || "Page part", note, size, colors, choice, actions };
     }
     if (!selected) return null;
@@ -3324,7 +3344,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     let size: QuickSize | undefined, colors: QuickColor[] = [];
     if (!blockId) {
       const s = selected.settings, phone = device === "mobile", key = phone ? "mobileHeadingSize" : "headingSize";
-      size = { label: "Heading size", value: numberOr(s[key]), base: usualSize, min: phone ? 12 : 14, max: 120, suffix: "px", set: v => patchSelected({ [key]: v }) };
+      size = { label: "Heading size", value: numberOr(s[key]) || undefined, base: usualSize(key, numberOr(s[key]), selectionRect?.heading), min: phone ? 12 : 14, max: 120, suffix: "px", set: v => patchSelected({ [key]: v }) };
       colors = ([["bgColor", "Background"], ["headingColor", "Heading"]] as const).map(([k, label]) => ({ key: k, label, value: s[k], set: (v: string) => patchSelected({ [k]: v }) }));
     }
     actions.push({ label: "Edit words", run: () => openPanel() }, { label: "More…", run: () => openPanel() });
@@ -3521,7 +3541,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             <Panel id="studio-left" panelRef={leftPanelRef} collapsible collapsedSize="0%" defaultSize="27%" minSize="20%" maxSize="45%" style={PANEL_STYLE}
               onResize={size => setFolded(f => f.left === (size.asPercentage === 0) ? f : { ...f, left: size.asPercentage === 0 })}>
               <div className="studio-left-stack" data-studio-left={leftEditing ? "edit" : "structure"}
-                onClickCapture={() => { if (quickOpen) clearSelection(); }}>
+                onClick={e => { if (quickOpen && !(e.target as Element).closest("summary")) setQuickFor(null); }}>
                 {breadcrumbNode}
                 <div className="studio-left-structure" hidden={leftEditing}>{sidebarPanel}</div>
                 {leftEditing && (selected ? inspectorPanel : elementPanel || settingsInspector)}

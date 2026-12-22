@@ -109,6 +109,17 @@ await check("click in the preview: quick controls appear beside the part and the
   await quick.waitFor({ timeout: 5000 });
   await title.press("Escape").catch(() => page.keyboard.press("Escape"));
   await quick.waitFor({ state: "detached", timeout: 5000 });
+  // On the phone preview the size buttons change the phone size, never the computer one.
+  await page.getByRole("button", { name: "Phone preview" }).click();
+  await page.waitForTimeout(1500);
+  const phone = await size();
+  await title.click();
+  await quick.waitFor({ timeout: 5000 });
+  if (await quick.getByRole("button", { name: "Large" }).count()) {
+    await quick.getByRole("button", { name: "Large" }).click();
+    await page.waitForTimeout(600);
+    if (!(await size() > phone)) throw new Error(`Large did not change the phone title size (${phone}px)`);
+  } else throw new Error("the phone preview offered no size buttons for the card title");
 });
 
 await check("add section, undo, redo, save draft", desktop, async page => {

@@ -11,11 +11,18 @@ export type QuickColor = { key: string; label: string; value: unknown; set: (col
 export type QuickChoice = { key: string; label: string; value: unknown; options: { value: string; label: string }[]; set: (v: string) => void };
 export type QuickAction = { label: string; run: () => void };
 
-/** Small / Medium / Large around the usual size; Medium goes back to it. */
-export function sizePresets(s: Pick<QuickSize, "base" | "min" | "max">) {
+/** The shop's own book cards. Other parts with "card" in their name (Buy card, Gift card box) are not. */
+export const isShopCard = (label: string) => label === "Card title & price" || label === "Product grid";
+
+/**
+ * Small / Medium / Large around the usual size; Medium goes back to it. Null (a slider instead) when the usual size
+ * is unknown or the part has a size of its own that none of the three would give, so a tap never loses it unseen.
+ */
+export function sizePresets(s: Pick<QuickSize, "value" | "base" | "min" | "max">) {
   if (!s.base) return null;
   const at = (factor: number) => Math.min(s.max, Math.max(s.min, Math.round(s.base! * factor)));
-  return [{ label: "Small", value: at(0.85) }, { label: "Medium", value: undefined }, { label: "Large", value: at(1.2) }];
+  const presets = [{ label: "Small", value: at(0.85) }, { label: "Medium", value: undefined }, { label: "Large", value: at(1.2) }];
+  return s.value === undefined || s.value === s.base || presets.some(p => p.value === s.value) ? presets : null;
 }
 
 /**
@@ -35,6 +42,8 @@ export function StudioQuickEdit({ title, note, rect, frame, swatches, size, colo
       const el = frame.current, self = box.current;
       if (!el || !self) return;
       const view = (el.closest(".studio-preview-viewport") || el).getBoundingClientRect();
+      // A phone showing its list or settings tab has no preview to sit beside.
+      if (!view.width) { setAt(null); return; }
       const page = el.getBoundingClientRect();
       const scale = el.clientWidth ? page.width / el.clientWidth : 1;
       const w = self.offsetWidth, h = self.offsetHeight, gap = 10;
@@ -45,7 +54,7 @@ export function StudioQuickEdit({ title, note, rect, frame, swatches, size, colo
         const under = page.top + (rect.top + rect.height) * scale + gap, over = page.top + rect.top * scale - h - gap;
         if (under + h <= bottom) top = under; else if (over >= view.top + 8) top = over;
       }
-      const next = { left: Math.round(Math.max(8, Math.min(left, window.innerWidth - w - 8))), top: Math.round(Math.max(8, top)) };
+      const next = { left: Math.round(Math.max(8, Math.min(left, window.innerWidth - w - 8))), top: Math.round(Math.max(8, view.top + 8, Math.min(top, bottom - h))) };
       setAt(was => was && was.left === next.left && was.top === next.top ? was : next);
     };
     place();

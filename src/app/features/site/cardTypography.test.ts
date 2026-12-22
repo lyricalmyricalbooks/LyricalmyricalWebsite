@@ -104,7 +104,7 @@ describe("smallPrintCss", () => {
 
 describe("card price switch", () => {
   it("hides card prices only when switched off", () => {
-    expect(cardTypographyCss({ showCardPrice: false })).toContain(".fm-card-price-wrap{display:none");
+    expect(cardTypographyCss({ showCardPrice: false })).toContain(".fm-card-price-wrap:not([data-own-price]){display:none");
     expect(cardTypographyCss({ showCardPrice: true })).not.toContain("display:none");
     expect(cardTypographyCss({})).not.toContain("display:none");
   });
