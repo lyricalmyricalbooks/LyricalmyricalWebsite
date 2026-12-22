@@ -4261,6 +4261,26 @@ exports.onOrderInventoryPush = onDocumentWritten({ document: "orders/{orderId}",
 
 // The link's regular check: labels bought in the inventory app, missed or failed pushes, past orders,
 // and (every 15 minutes, once the owner switched it on) linked books' stock.
+// The website's Assistant (functions/assistantHandler.js): the owner's questions, the changes it prepares and their
+// yes, no and undo. Off until the owner switches it on.
+exports.shopAssistant = onBrowserRequest({ timeoutSeconds: 180, memory: "512MiB" }, async (req, res) => {
+  if (applyCors(req, res)) return;
+  if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
+  const decoded = await requireAdmin(req, res);
+  if (!decoded) return;
+  try {
+    const { status, body } = await require("./assistantHandler").handleAssistant(req.body || {}, {
+      db, deleted: () => admin.firestore.FieldValue.delete(), store: require("./inventoryLinkStore"), by: decoded.email,
+      readSecret: readAdminSecret, allow: () => hitLimit(db, "assistant", req, LIMITS.assistant),
+      usage: require("./aiClaude").claudeUsageStore(db.collection("adminSecrets").doc("claudeUsage"), admin.firestore.FieldValue),
+    });
+    res.status(status).json(body);
+  } catch (err) {
+    console.error("shopAssistant failed:", err?.message || err);
+    res.status(500).json({ error: "The Assistant couldn't answer just now. Try again in a minute." });
+  }
+});
+
 // Claude for the stockroom (functions/stockroomClaude.js). The stockroom is another Firebase project, so it has no
 // App Check token for this one: the owner's stockroom sign-in (verified against that project, owner email only) is the
 // gate, plus its own origin list and rate limit. The Claude key never leaves adminSecrets/ai.

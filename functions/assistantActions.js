@@ -1,0 +1,405 @@
+// The website Assistant's safe actions: the only changes it may prepare, each shown old beside new before anything
+// happens, checked again when it happens, kept in `assistantChanges/{id}` and undoable. (Plan approved 22 December 2026;
+// docs/agent-notes/assistant.md.) Nothing here refunds, charges, pays, deletes, emails, publishes or touches a setting:
+// those are simply not on the list.
+//
+//   propose({ action, ... })  reads the shop and writes down exactly what would change. Changes nothing.
+//   apply(id)                 makes those changes, leaving out any line whose value moved since it was shown.
+//   undo(id)                  puts the old values back, leaving out any line changed since. A made draft is archived and
+//                             a made code is switched off, never deleted.
+//   dismiss(id), list()
+//
+// Actions:
+//   product.update  { items: [{ productId, variantId?, set: { title, description, metaTitle, metaDescription, price, stock } }] }
+//   product.draft   { title, description?, price, stock? }
+//   sale.start      { productIds, percentOff, startsAt?, endsAt? }   (books without editions: an edition has no sale price)
+//   sale.end        { productIds }
+//   discount.create { code, type: "percentage"|"fixed", value, startDate?, expiryDate?, usageLimit? }
+//
+// `assistantChanges` has no rule in firestore.rules: only the server reads or writes it.
+"use strict";
+const { shopDate } = require("./shared/preorder");
+const { discountRecord } = require("./shared/discountRecord");
+const { check } = require("./shared/edge");
+
+const COLLECTION = "assistantChanges";
+const DAYS_TO_ANSWER = 7;
+const MAX_PRODUCTS = 100;
+const LIST_LIMIT = 30;
+
+const WORDS = { title: ["Name", 200], description: ["Description", 10000], metaTitle: ["Search title", 120], metaDescription: ["Search description", 320] };
+const LABELS = { retailPrice: "Price", price: "Price", stockLevel: "Stock", isOnSale: "On sale", salePrice: "Sale price", saleStartsAt: "Sale starts", saleEndsAt: "Sale ends" };
+
+/** Something the owner can read; anything else thrown is a fault and stays a fault. */
+class Refused extends Error {}
+const refuse = (message) => { throw new Refused(message); };
+
+const text = (value, max) => String(value ?? "").trim().slice(0, max);
+const isId = (value) => /^[A-Za-z0-9_-]{1,128}$/.test(value);
+const cents = (value) => Math.round(value * 100) / 100;
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const variantsOf = (book) => (Array.isArray(book.variants) ? book.variants.filter(Boolean) : []);
+
+function money(value) {
+  const n = Number(value);
+  if (value === "" || value === null || !Number.isFinite(n) || n < 0 || n > 1000000) refuse("Give a price of 0 or more.");
+  return cents(n);
+}
+function count(value) {
+  const n = Number(value);
+  if (value === "" || value === null || !Number.isInteger(n) || n < 0 || n > 1000000) refuse("Give the stock as a whole number, 0 or more.");
+  return n;
+}
+function day(value) {
+  const raw = text(value, 10);
+  if (!raw) return "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || Number.isNaN(Date.parse(raw)) || new Date(raw).toISOString().slice(0, 10) !== raw) refuse("Give dates as year-month-day.");
+  return raw;
+}
+function period(from, to, now) {
+  const start = day(from), end = day(to);
+  if (end && end < shopDate(now)) refuse("That end date has passed.");
+  if (start && end && end < start) refuse("The end date must be on or after the start date.");
+  return { start, end };
+}
+
+/** A field of the book itself, or of one of its editions. Absent reads as null. */
+function valueAt(book, variantId, field) {
+  if (!variantId) return book[field] ?? null;
+  const variant = variantsOf(book).find((v) => v.id === variantId);
+  if (!variant) return undefined;
+  if (field === "stockLevel") return variant.stockLevel ?? variant.stock ?? null;
+  return variant[field] ?? null;
+}
+
+/** The product patch for these lines. `clear` is what takes a field away again (it had no value before). */
+function patchFor(book, lines, side, clear) {
+  const patch = {};
+  let variants = null;
+  for (const line of lines) {
+    const value = line[side];
+    if (!line.variantId) {
+      patch[line.field] = value === null ? clear() : value;
+      continue;
+    }
+    variants = variants || variantsOf(book).map((v) => ({ ...v }));
+    const variant = variants.find((v) => v.id === line.variantId);
+    if (value === null) { delete variant[line.field]; if (line.field === "stockLevel") delete variant.stock; }
+    else { variant[line.field] = value; if (line.field === "stockLevel") variant.stock = value; }
+  }
+  if (variants) patch.variants = variants;
+  return patch;
+}
+
+function lineFor(book, productId, variantId, field, to, extra = {}) {
+  const from = valueAt(book, variantId, field);
+  if (from === undefined) refuse("That edition isn't on the book any more.");
+  const variant = variantId ? variantsOf(book).find((v) => v.id === variantId) : null;
+  const name = text(book.title, 200);
+  return {
+    productId, variantId: variantId || "", field, from, to,
+    label: LABELS[field] || (WORDS[field] || [field])[0],
+    product: variant ? `${name}, ${text(variant.name ?? variant.title, 80)}` : name,
+    ...extra,
+  };
+}
+
+/** The stock the inventory link looks after is changed there: the link would undo a change made here. */
+const linked = (links, productId, variantId) => typeof links?.[productId]?.[variantId || "_"] === "string";
+
+async function readProduct(get, db, productId) {
+  if (!isId(productId)) refuse("Give the book.");
+  const snap = await get(db.collection("books").doc(productId));
+  if (!snap.exists) refuse("There's no such book.");
+  return snap.data();
+}
+
+async function planUpdate({ db, get, links }, request) {
+  const items = Array.isArray(request.items) ? request.items : [];
+  if (!items.length || items.length > MAX_PRODUCTS) refuse(`Choose between 1 and ${MAX_PRODUCTS} books.`);
+  const lines = [];
+  const seen = new Set();
+  for (const item of items) {
+    const productId = text(item?.productId, 128);
+    const variantId = text(item?.variantId, 128);
+    const set = item?.set || {};
+    const book = await readProduct(get, db, productId);
+    const push = (field, to) => {
+      const key = `${productId}|${variantId}|${field}`;
+      if (seen.has(key)) refuse("The same change is listed twice.");
+      seen.add(key);
+      const line = lineFor(book, productId, variantId, field, to);
+      if (!same(line.from, line.to)) lines.push(line);
+    };
+    for (const [field, [label, max]] of Object.entries(WORDS)) {
+      if (set[field] === undefined) continue;
+      if (variantId) refuse("The words belong to the book, not to one edition.");
+      const words = text(set[field], max);
+      if (field === "title" && !words) refuse(`${label} can't be empty.`);
+      push(field, words);
+    }
+    if (set.price !== undefined) {
+      const price = money(set.price);
+      if (!price) refuse("Give a price above 0.");
+      // Editions sell at their own price only (functions/catalogPrice.js), so the book's own price would change nothing.
+      if (!variantId && variantsOf(book).length) refuse(`${text(book.title, 200)} has editions: say which one.`);
+      if (!variantId && book.isOnSale && Number(book.salePrice) > 0 && Number(book.salePrice) >= price) {
+        refuse(`${text(book.title, 200)} is on sale for ${book.salePrice}. End the sale first, or give a higher price.`);
+      }
+      push(variantId ? "price" : "retailPrice", price);
+    }
+    if (set.stock !== undefined) {
+      if (!variantId && variantsOf(book).length) refuse("This book has editions: say which one.");
+      if (book.trackInventory !== true) refuse(`The shop doesn't count stock for ${text(book.title, 200)}.`);
+      if (linked(links, productId, variantId)) refuse(`${text(book.title, 200)}'s stock comes from the inventory app. Change it there.`);
+      push("stockLevel", count(set.stock));
+    }
+  }
+  return { lines };
+}
+
+async function planSale({ db, get, now }, request, starting) {
+  const ids = [...new Set((Array.isArray(request.productIds) ? request.productIds : []).map((id) => text(id, 128)))];
+  if (!ids.length || ids.length > MAX_PRODUCTS) refuse(`Choose between 1 and ${MAX_PRODUCTS} books.`);
+  const off = Number(request.percentOff);
+  if (starting && !(Number.isInteger(off) && off >= 1 && off <= 90)) refuse("Give the sale as 1 to 90 percent off.");
+  const { start, end } = starting ? period(request.startsAt, request.endsAt, now) : { start: "", end: "" };
+  const reduced = (price) => cents(Number(price) * (1 - off / 100));
+  const lines = [];
+  for (const productId of ids) {
+    const book = await readProduct(get, db, productId);
+    if (!starting) {
+      if (book.isOnSale) lines.push(lineFor(book, productId, "", "isOnSale", false));
+      continue;
+    }
+    if (book.productType === "giftCard") refuse("Gift cards can't go on sale.");
+    if (variantsOf(book).length) refuse(`${text(book.title, 200)} has editions, and an edition has no sale price. A discount code works instead.`);
+    if (!(Number(book.retailPrice) > 0)) refuse(`${text(book.title, 200)} has no price yet.`);
+    // The price the sale was worked out from: if it moves before the yes, the whole book is left out.
+    const guards = [{ variantId: "", field: "retailPrice", value: book.retailPrice }];
+    const own = [
+      lineFor(book, productId, "", "isOnSale", true),
+      lineFor(book, productId, "", "salePrice", reduced(book.retailPrice)),
+      lineFor(book, productId, "", "saleStartsAt", start),
+      lineFor(book, productId, "", "saleEndsAt", end),
+    ].filter((line) => !same(line.from, line.to) && !(line.from === null && line.to === ""));
+    if (own.length) lines.push(...own.map((line, i) => (i === 0 ? { ...line, guards } : line)));
+  }
+  return { lines };
+}
+
+/** A draft may wait for its price: it can't be published without one. */
+const draftPrice = (value) => (value === undefined || value === "" ? 0 : money(value));
+
+async function planDraft(_ctx, request) {
+  const title = text(request.title, 200);
+  if (!title) refuse("Give the book's title.");
+  return {
+    lines: [],
+    make: {
+      type: "product",
+      data: {
+        title, description: text(request.description, 10000), retailPrice: draftPrice(request.price),
+        stockLevel: request.stock === undefined ? 0 : count(request.stock), status: "draft", trackInventory: true, chargeTax: true, format: "Paperback", language: "English", variants: [], tags: [],
+      },
+    },
+  };
+}
+
+const codeTaken = async ({ db, get }, code) => !(await get(db.collection("discounts").where("code", "==", code))).empty;
+
+async function planDiscount(ctx, request) {
+  const code = text(request.code, 40).toUpperCase();
+  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) refuse("Use 3 to 32 letters, numbers, hyphens or underscores for the code.");
+  const type = request.type === "fixed" ? "fixed" : request.type === "percentage" ? "percentage" : refuse("A code takes a percentage or an amount off.");
+  const value = money(request.value);
+  if (!(value > 0) || (type === "percentage" && value > 100)) refuse("Give a discount above 0, and no more than 100 percent.");
+  const limit = request.usageLimit === undefined || request.usageLimit === null ? null : Number(request.usageLimit);
+  if (limit !== null && !(Number.isInteger(limit) && limit >= 1)) refuse("Use a whole-number limit of at least 1.");
+  const { start, end } = period(request.startDate, request.expiryDate, ctx.now);
+  if (await codeTaken(ctx, code)) refuse(`The code ${code} is already in use.`);
+  return { lines: [], make: { type: "discount", data: { code, type, value, startDate: start || null, expiryDate: end || null, usageLimit: limit } } };
+}
+
+/** A whole discounts/{id} record, the same fields the Discounts screen writes (shared/discountRecord.ts). */
+function discountDocument(data, at) {
+  const record = {
+    ...data, isActive: true, usageCount: 0, minOrderAmount: null, minQuantity: null, maxDiscountAmount: null, onePerCustomer: false,
+    appliesTo: "all", selectedCategories: [], selectedProducts: [],
+    allowedEmailDomains: "", allowedCustomerEmails: "", description: "", buyQuantity: null, getQuantity: null, getDiscountValue: null,
+    tiers: null, method: "code", title: "", giftBookId: null, giftVariantId: null, createdAt: at, updatedAt: at,
+  };
+  const checked = check(discountRecord, record);
+  if (!checked.ok) throw new Error(`discount ${checked.error.path} has the wrong kind of value`);
+  return record;
+}
+
+const ACTIONS = {
+  "product.update": { plan: planUpdate, summary: (p) => `Change ${count_(p, "book")}` },
+  "product.draft": { plan: planDraft, summary: (p) => `Add the draft book “${p.make.data.title}”` },
+  "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${count_(p, "book")} on sale, ${Number(r.percentOff)}% off` },
+  "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${count_(p, "book")}` },
+  "discount.create": { plan: planDiscount, summary: (p) => `Make the code ${p.make.data.code}` },
+};
+function count_(plan, noun) {
+  const n = new Set(plan.lines.map((l) => l.productId)).size;
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
+/** `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). */
+function createAssistantActions({ db, deleted, now = () => new Date() }) {
+  const records = () => db.collection(COLLECTION);
+  const view = (id, record) => ({
+    id, action: record.action, summary: record.summary, status: record.status, createdAt: record.createdAt, expiresAt: record.expiresAt,
+    appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
+    changes: record.lines.map(({ guards, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
+    make: record.make || null, skipped: record.skipped || [],
+  });
+  const stockLinks = async (get) => {
+    const snap = await get(db.collection("systemStatus").doc("inventoryLink"));
+    return (snap.exists ? snap.data()?.links : null) || {};
+  };
+  const note = (tx, record, message, at, by) =>
+    tx.set(db.collection("audit-log").doc(), { type: record.make?.type === "discount" ? "campaigns" : "catalog", message, by, createdAt: at });
+
+  async function propose(request = {}, by = "") {
+    const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The Assistant can't make that change.");
+    const at = now();
+    const get = (ref) => ref.get();
+    const plan = await action.plan({ db, get, now: at, links: await stockLinks(get) }, request);
+    if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
+    const record = {
+      action: request.action, summary: action.summary(plan, request), status: "proposed", by,
+      lines: plan.lines, make: plan.make || null,
+      createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
+    };
+    const ref = records().doc();
+    await ref.set(record);
+    return view(ref.id, record);
+  }
+
+  async function readRecord(tx, id) {
+    if (!isId(id)) refuse("That change isn't there.");
+    const ref = records().doc(id);
+    const snap = await tx.get(ref);
+    if (!snap.exists) refuse("That change isn't there.");
+    return { ref, record: snap.data() };
+  }
+
+  /**
+   * Writes one side of the record's lines where the product still holds the other. A sale's lines for one product go
+   * together or not at all; other lines are judged one by one. Reads everything before it writes anything.
+   */
+  async function writeLines(tx, record, { side, expect, only }) {
+    const links = await stockLinks((ref) => tx.get(ref));
+    const byProduct = new Map();
+    record.lines.forEach((line, index) => {
+      if (only && !only.includes(index)) return;
+      if (!byProduct.has(line.productId)) byProduct.set(line.productId, []);
+      byProduct.get(line.productId).push({ line, index });
+    });
+    const writes = [], done = [], skipped = [];
+    for (const [productId, entries] of byProduct) {
+      const ref = db.collection("books").doc(productId);
+      const snap = await tx.get(ref);
+      const skip = (entry, reason) => skipped.push({ product: entry.line.product, label: entry.line.label, reason });
+      if (!snap.exists) { entries.forEach((e) => skip(e, "The book is gone.")); continue; }
+      const book = snap.data();
+      const movedPrice = side === "to" && entries.some((e) => (e.line.guards || []).some((g) => !same(valueAt(book, g.variantId, g.field), g.value)));
+      const problem = ({ line }) => {
+        const current = valueAt(book, line.variantId, line.field);
+        if (current === undefined) return "That edition is gone.";
+        if (line.field === "stockLevel" && linked(links, productId, line.variantId)) return "Its stock now comes from the inventory app.";
+        return same(current, line[expect]) ? "" : "It has changed since.";
+      };
+      const problems = entries.map((e) => (movedPrice ? "Its price has changed since." : problem(e)));
+      const whole = ACTIONS[record.action].together && problems.find(Boolean);
+      const good = entries.filter((e, i) => {
+        const reason = whole || problems[i];
+        if (reason) skip(e, reason);
+        return !reason;
+      });
+      if (!good.length) continue;
+      writes.push([ref, patchFor(book, good.map((e) => e.line), side, deleted)]);
+      done.push(...good.map((e) => e.index));
+    }
+    return { writes, done, skipped };
+  }
+
+  async function apply(id, by = "") {
+    return db.runTransaction(async (tx) => {
+      const { ref, record } = await readRecord(tx, id);
+      if (record.status === "done" || record.status === "partly") return view(id, record);
+      if (record.status !== "proposed") refuse("That change was already answered.");
+      const at = now().toISOString();
+      if (at > record.expiresAt) refuse("That plan is more than a week old. Ask again.");
+      let madeId = "";
+      let result = { writes: [], done: [], skipped: [] };
+      if (record.make?.type === "discount") {
+        if (await codeTaken({ db, get: (q) => tx.get(q) }, record.make.data.code)) refuse(`The code ${record.make.data.code} is now in use.`);
+        madeId = `assistant-${id}`;
+        tx.set(db.collection("discounts").doc(madeId), discountDocument(record.make.data, at));
+      } else if (record.make?.type === "product") {
+        madeId = `assistant-${id}`;
+        tx.set(db.collection("books").doc(madeId), { ...record.make.data, slug: `${slugOf(record.make.data.title)}-${id.slice(0, 5).toLowerCase()}`, categories: [], createdAt: at, updatedAt: at });
+      } else {
+        result = await writeLines(tx, record, { side: "to", expect: "from" });
+        for (const [productRef, patch] of result.writes) tx.update(productRef, { ...patch, updatedAt: at });
+      }
+      const status = !record.make && !result.done.length ? "proposed" : result.skipped.length ? "partly" : "done";
+      if (status === "proposed") refuse("Everything on this plan has changed since it was made. Ask again.");
+      const update = { status, appliedAt: at, applied: result.done, madeId, skipped: result.skipped, appliedBy: by };
+      tx.update(ref, update);
+      note(tx, record, `Assistant: ${record.summary}`, at, by);
+      return view(id, { ...record, ...update });
+    });
+  }
+
+  async function undo(id, by = "") {
+    return db.runTransaction(async (tx) => {
+      const { ref, record } = await readRecord(tx, id);
+      if (record.status === "undone") return view(id, record);
+      if (record.status !== "done" && record.status !== "partly") refuse("There's nothing to undo.");
+      const at = now().toISOString();
+      let skipped = [];
+      if (record.make) {
+        const made = db.collection(record.make.type === "discount" ? "discounts" : "books").doc(record.madeId);
+        const snap = await tx.get(made);
+        if (snap.exists && record.make.type === "discount") tx.update(made, { isActive: false, updatedAt: at });
+        else if (snap.exists && snap.data().status === "draft") tx.update(made, { status: "archived", updatedAt: at });
+        else if (snap.exists) skipped = [{ product: record.make.data.title, label: "Draft", reason: "It has been published or archived since." }];
+      } else {
+        const result = await writeLines(tx, record, { side: "from", expect: "to", only: record.applied });
+        for (const [productRef, patch] of result.writes) tx.update(productRef, { ...patch, updatedAt: at });
+        skipped = result.skipped;
+      }
+      const update = { status: "undone", undoneAt: at, skipped, undoneBy: by };
+      tx.update(ref, update);
+      note(tx, record, `Assistant, undone: ${record.summary}`, at, by);
+      return view(id, { ...record, ...update });
+    });
+  }
+
+  async function dismiss(id) {
+    return db.runTransaction(async (tx) => {
+      const { ref, record } = await readRecord(tx, id);
+      if (record.status !== "proposed") refuse("That change was already answered.");
+      tx.update(ref, { status: "dismissed" });
+      return view(id, { ...record, status: "dismissed" });
+    });
+  }
+
+  async function list() {
+    const snap = await records().orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
+    const at = now().toISOString();
+    return snap.docs
+      .map((d) => view(d.id, d.data()))
+      .filter((c) => c.status !== "dismissed" && !(c.status === "proposed" && at > c.expiresAt));
+  }
+
+  return { propose, apply, undo, dismiss, list };
+}
+
+const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "book";
+
+module.exports = { createAssistantActions, Refused, ACTION_NAMES: Object.keys(ACTIONS) };
