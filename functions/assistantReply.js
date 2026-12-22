@@ -56,7 +56,7 @@ async function draftReply({ id, note }, { db, callModel, model }) {
   const wanted = text(note, MAX_NOTE);
   const subject = text(message.subject, 200);
   const asked = `<customer_message>\n${withoutDetails(subject ? `Subject: ${subject}\n\n${words}` : words, message.name)}\n</customer_message>\n\n${wanted ? `The owner's note on what to answer:\n${wanted}` : "The owner left no note."}`;
-  const answer = await callModel({ model, max_tokens: 2048, system: RULES, messages: [{ role: "user", content: asked }], output_config: { effort: "low" } });
+  const answer = await callModel({ model, max_tokens: 2048, system: RULES, messages: [{ role: "user", content: asked }] });
   const said = (Array.isArray(answer?.content) ? answer.content : []).filter((block) => block.type === "text").map((block) => block.text).join("").trim();
   if (!said || answer.stop_reason !== "end_turn") throw new Refused("I couldn't write a draft for that one. Try again, or add a note on what to say.");
   return { draft: withName(withoutStrangeLinks(said, wanted), message.name).slice(0, MAX_DRAFT) };

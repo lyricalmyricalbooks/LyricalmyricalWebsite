@@ -651,7 +651,7 @@ export function Dashboard() {
       case "assistant":
         return <AssistantPage settingsOpen={subTab === "as-settings"} onSettings={(open) => openSubTab(open ? "as-settings" : undefined)}
           today={todayList({ orders: ordersBadge, reviews: otherBadges.pendingReviews, messages: otherBadges.unreadMessages, inventory: appTodo })}
-          onOpenTab={(tab) => { void goTo(tab); }} onOpenGeneral={() => { void openSettingsPage("general"); }} />;
+          onOpenTab={(tab) => { void goTo(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} onAddBook={handleAddBookFrom} subTab={subTab} onSubTabChange={openSubTab} />;

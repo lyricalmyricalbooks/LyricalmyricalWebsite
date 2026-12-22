@@ -27,7 +27,6 @@
 .as-round { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--as-well); color: var(--as-ink); cursor: pointer; }
 .as .as-btn-tile { background: var(--as-tile); }
 .as-head-actions { display: flex; gap: 8px; }
-.as-link { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 32px; padding: 0; border: 0; background: none; color: var(--as-ink); font: 600 13px var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .as-open[data-open] { background: var(--as-mint); color: #1f1e1b; }
 
 /* Face */
@@ -131,11 +130,13 @@
 .as-switch[aria-checked="true"] { background: #1c7a4f; }
 .as-switch[aria-checked="true"] span { transform: translateX(24px); }
 .as-switch:disabled { opacity: .55; cursor: default; }
-.as-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.as-choice { padding: 14px 16px; border: 2px solid var(--as-hair); border-radius: 16px; background: none; color: inherit; text-align: left; font: 400 14px/1.35 var(--rp-font-body); cursor: pointer; }
-.as-choice[aria-pressed="true"] { border-color: var(--as-ink); }
-.as-choice strong { display: block; font-size: 15px; }
 .as-spent { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.as-bar-tile { margin-top: 10px; background: var(--as-hair); }
+.as-bar-tile span { background: var(--as-ink); }
+.as-limit { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px solid var(--as-hair); }
+.as-limit label { font-size: 14px; line-height: 1.35; }
+.as .as-limit input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--as-muted); border-radius: 14px; background: transparent; color: var(--as-ink); font: 600 16px/1.4 var(--rp-font-body); }
+.as .as-limit input:focus-visible { outline: 3px solid var(--as-ink); outline-offset: 2px; }
 .as-ticks { display: flex; flex-direction: column; gap: 12px; }
 .as-ticks li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; }
 .as-ticks svg { flex: none; }

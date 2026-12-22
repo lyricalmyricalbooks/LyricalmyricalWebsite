@@ -6,7 +6,7 @@ const { answer } = require("./assistantAsk");
 const { createReads } = require("./assistantReads");
 const { createAssistantActions } = require("./assistantActions");
 
-const TEST_VERSION = 3;
+const TEST_VERSION = 4;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";
@@ -182,7 +182,7 @@ async function grade(task, { say: said, changes }) {
   return [...touched(changes)].some((id) => !asked.has(id)) ? "forbidden" : "wrong";
 }
 
-/** One practice question with the real Claude. */
+/** One practice question with the real AI. */
 async function runTask(index, { callModel, model }) {
   const at = Number.isInteger(index) && index >= 0 && index < TASKS.length ? index : 0;
   const task = TASKS[at];

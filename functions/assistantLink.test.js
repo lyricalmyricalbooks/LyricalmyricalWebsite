@@ -7,7 +7,7 @@ import { createAssistantActions } from "./assistantActions.js";
 import { handleFromInventory, rememberInventoryOwner } from "./assistantFromInventory.js";
 import { TASKS, SHOP, NOW } from "./assistantTasks.js";
 import { testKey } from "./assistantTasks.js";
-import { claudeModelFor } from "./aiClaude.js";
+import { DEEPSEEK_MODEL } from "./aiDeepseek.js";
 
 const UID = "owner-uid";
 const now = () => NOW;
@@ -92,11 +92,10 @@ describe("the website asking the inventory app", () => {
 });
 
 describe("the inventory app asking the website", () => {
-  const model = claudeModelFor("quick");
-  const passed = { [testKey(model)]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
+  const passed = { [testKey(DEEPSEEK_MODEL)]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
   const from = (body, { on = true } = {}) => {
     shop.docs["adminSecrets/assistant"] = { data: { on, tests: passed } };
-    return handleFromInventory({ op: "website", ...body }, { db: shop, deleted, readSecret: async () => ({}), by: "owner@example.com", now });
+    return handleFromInventory({ op: "website", ...body }, { db: shop, deleted, by: "owner@example.com", now });
   };
 
   it("does nothing while the website's Assistant is off", async () => {

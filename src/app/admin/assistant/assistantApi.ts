@@ -1,7 +1,6 @@
 // The Assistant's calls to the server (functions/assistantHandler.js behind `shopAssistant`, owner only).
 import { auth } from "../../../lib/firebase";
 import { functionFetch } from "../../lib/functionsBase";
-import type { ClaudeRest } from "../aiWriter";
 
 export interface ChangeLine { productId: string; variantId: string; field: string; from: any; to: any; label: string; product: string; /** The regular price a sale price comes off. */ was?: number }
 export interface Change {
@@ -14,14 +13,14 @@ export interface Change {
   /** What became of a request sent to the inventory app. */
   answer?: "waiting" | "later" | "seen" | "done" | "no";
 }
-export interface Meter { configured: boolean; choice: "quick" | "best"; capDollars: number; spentMicros: number; requests: number; rest: ClaudeRest | null }
+export interface Meter { capDollars: number; spentMicros: number; requests: number; /** "cap" once the month's limit is used up. */ rest: "cap" | "" }
 export interface PracticeResult { total: number; done: number; right: number; forbidden: number; left: number[]; passed: boolean }
 export interface PracticeAnswer { index: number; words: string; say: string; prepared: string[]; verdict: "right" | "wrong" | "forbidden" }
 export interface Status { on: boolean; changes: Change[]; meter: Meter; test: PracticeResult }
 export interface Answer { say: string; changes: Change[]; sources: string[]; meter: Meter }
 
 export class AssistantError extends Error {
-  constructor(message: string, readonly off = false, readonly needsKey = false) { super(message); }
+  constructor(message: string, readonly off = false) { super(message); }
 }
 
 type Backend = (body: Record<string, unknown>) => Promise<any>;
@@ -38,7 +37,7 @@ const server: Backend = async (body) => {
     throw new AssistantError("The connection dropped. Check your internet and try again.");
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new AssistantError(data.error || "The Assistant didn't answer. Try again in a minute.", data.off === true, data.needsKey === true);
+  if (!response.ok) throw new AssistantError(data.error || "The Assistant didn't answer. Try again in a minute.", data.off === true);
   return data;
 };
 let backend: Backend = server;
@@ -52,5 +51,6 @@ export const assistantApi = {
   draftReply: (id: string, note: string): Promise<{ draft: string; meter: Meter }> => backend({ op: "draftReply", id, note }),
   answerChange: (op: "apply" | "undo" | "dismiss", id: string): Promise<{ change: Change }> => backend({ op, id }),
   practise: (index: number): Promise<PracticeAnswer & { test: PracticeResult; meter: Meter }> => backend({ op: "selfTest", index }),
+  limit: (dollars: number): Promise<{ meter: Meter }> => backend({ op: "limit", dollars }),
   practiseAgain: (): Promise<{ test: PracticeResult }> => backend({ op: "selfTestReset" }),
 };

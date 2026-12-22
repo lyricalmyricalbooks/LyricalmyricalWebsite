@@ -4,7 +4,7 @@
 //   { op: "website" }                         { on }
 //   { op: "website", look: <tool>, input }    { answer }
 //   { op: "website", change: <tool>, input }  { ready, lines }
-// Nothing here asks Claude, so it costs nothing beyond the inventory app's own question.
+// Nothing here asks an AI, so it costs nothing beyond the inventory app's own question.
 const { createReads } = require("./assistantReads");
 const { createAssistantActions, Refused } = require("./assistantActions");
 const { lookUpsOf, ACTION_OF } = require("./assistantAsk");
@@ -14,8 +14,8 @@ const OFF = "The website's Assistant is switched off, so the link between the tw
 const MAX_WAITING = 20;
 const LOOKS = ["website_books", "website_sales", "book_words", "discount_codes"];
 
-async function handleFromInventory(body, { db, deleted, readSecret, by = "", now = () => new Date() }) {
-  const on = await assistantOn(db, readSecret);
+async function handleFromInventory(body, { db, deleted, by = "", now = () => new Date() }) {
+  const on = await assistantOn(db);
   const look = String(body?.look || ""), change = String(body?.change || "");
   if (!look && !change) return { status: 200, body: { on } };
   if (!on) return { status: 409, body: { error: OFF, off: true } };

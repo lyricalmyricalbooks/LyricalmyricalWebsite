@@ -1,6 +1,6 @@
 // The website's Assistant: the owner's words become look-ups in both apps, then a short answer and, when a change was
-// asked for, a prepared change the owner can say yes to (assistantActions.js). Claude can only call the tools below; none
-// of them changes the shop. docs/agent-notes/assistant.md.
+// asked for, a prepared change the owner can say yes to (assistantActions.js). The AI can only call the tools below;
+// none of them changes the shop. docs/agent-notes/assistant.md.
 const { shopDate } = require("./shared/preorder");
 const { Refused } = require("./assistantActions");
 
@@ -94,7 +94,7 @@ const lookUpsOf = (reads) => ({
 
 /**
  * One question, answered. deps: { reads (assistantReads.createReads), propose (assistantActions propose, or null when
- * changes are off), callModel(request) → Claude's message, model, now }.
+ * changes are off), callModel(request) → its message (aiDeepseek.js), model, now }.
  * Returns { say, changes: [prepared changes], sources: [plain names] }.
  */
 async function answer({ words, history }, { reads, propose, callModel, model, now = () => new Date() }) {
@@ -126,8 +126,8 @@ async function answer({ words, history }, { reads, propose, callModel, model, no
   for (let round = 1; round <= MAX_ROUNDS; round += 1) {
     const last = round === MAX_ROUNDS;
     const message = await callModel({
-      model, max_tokens: 4096, system: [{ type: "text", text: RULES, cache_control: { type: "ephemeral" } }], tools, messages,
-      ...(last ? { tool_choice: { type: "none" } } : {}), output_config: { effort: "low" },
+      model, max_tokens: 4096, system: RULES, tools, messages,
+      ...(last ? { tool_choice: { type: "none" } } : {}),
     });
     const content = Array.isArray(message?.content) ? message.content : [];
     const calls = message?.stop_reason === "tool_use" ? content.filter((block) => block.type === "tool_use") : [];
@@ -138,7 +138,7 @@ async function answer({ words, history }, { reads, propose, callModel, model, no
     messages.push({ role: "assistant", content });
     const results = [];
     for (const call of calls) {
-      const result = JSON.stringify(await run(call.name, call.input));
+      const result = JSON.stringify(call.malformed ? { refused: "The details weren't valid JSON, so nothing ran. Send them again." } : await run(call.name, call.input));
       results.push({ type: "tool_result", tool_use_id: call.id, content: result.length > MAX_RESULT_CHARS ? `${result.slice(0, MAX_RESULT_CHARS)}… (cut short)` : result });
     }
     messages.push({ role: "user", content: results });

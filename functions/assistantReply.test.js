@@ -36,7 +36,7 @@ describe("a drafted reply", () => {
 
   it("writes nothing while the Assistant is off, and changes nothing when it is asked", async () => {
     const db = fakeDb({ "contactMessages/m1": MESSAGE });
-    const result = await handleAssistant({ op: "draftReply", id: "m1" }, { db, readSecret: async () => ({ claudeKey: "k" }), usage: { read: async () => ({}) }, allow: async () => true, store: {} });
+    const result = await handleAssistant({ op: "draftReply", id: "m1" }, { db, usage: { read: async () => ({}) }, allow: async () => true, store: {} });
     expect(result).toMatchObject({ status: 409, body: { off: true } });
     expect((await db.collection("contactMessages").doc("m1").get()).data()).toEqual(MESSAGE);
   });

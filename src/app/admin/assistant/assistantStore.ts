@@ -158,8 +158,10 @@ export async function draftReply(note: string) {
   if (state.message?.id === id) set({ reply: next });
 }
 
-/** After "Which Claude" is saved: the practice result belongs to the model, so ask the server again. */
-export function forgetPractice() { set({ practice: { running: false, problem: "", answers: [] } }); }
+/** Saves the month's limit. Returns what went wrong, or "". */
+export async function saveLimit(dollars: number): Promise<string> {
+  try { patchStatus(await assistantApi.limit(dollars)); return ""; } catch (err) { return said(err); }
+}
 
 export const assistantState = () => state;
 export function resetAssistant() { state = fresh(); }
