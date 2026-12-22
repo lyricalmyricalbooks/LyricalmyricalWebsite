@@ -1,5 +1,8 @@
 # Switching the shop to lyricalmyricalbooks.com
 
+> **Done: the shop has lived at https://lyricalmyricalbooks.com since 18 October 2026.** The steps below are kept as a
+> record, and for undoing the switch in an emergency.
+
 Right now the shop's address is `https://lyricalmyrical-web-v2.web.app`. The code is ready for the move to
 **`https://lyricalmyricalbooks.com`**. Nothing changes until you do the steps below. The main step is setting one
 GitHub setting, `SITE_URL`.
