@@ -11,9 +11,9 @@ Assistant passes its practice on it.
 - [x] 3. Claude kept only for the inventory app's `stockroomClaude`
 - [x] 4. Assistant: think first, look up instead of guessing, never claim a change that isn't there
 - [x] 5. Guides and notes
-- [ ] 6. After deploy: practise again and try the writing helper on real books (needs the live AI)
+- [x] 6. After deploy: practised live (61 of 64, passed); two of the misses were the new check itself, fixed in a follow-up
 
 ## Review
 
 First DeepSeek practice: 45 of 64, none forbidden. The misses were guesses, offers and claims without a tool call. Step 6 can
-only be proven live; the Assistant stays off until the practice passes.
+only be proven live. The second practice passed with 61 of 64; the owner decides when to switch the Assistant on.

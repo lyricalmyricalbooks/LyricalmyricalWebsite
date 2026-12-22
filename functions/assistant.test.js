@@ -82,6 +82,9 @@ describe("answering a question", () => {
     expect(secondLook("The sale is still on. Want me to end it?", { ...seen, looked: true })).toMatch(/call the change tool now/);
     expect(secondLook("Night Walks sold 9 copies.", { ...seen, looked: true })).toBe("");
     expect(secondLook("Which book would you like on sale? Once I know, I'll get it ready for your yes.", seen)).toBe("");
+    // What waits in the shop is an answer, not a claim about a change (both were swallowed in a live practice).
+    for (const say of ["3 paid orders are waiting to be sent, and 4 receipts are waiting to be checked.", "Your orders are ready to post.", "Two reviews are waiting for you."]) expect(secondLook(say, { ...seen, looked: true })).toBe("");
+    for (const say of ["It’s ready for your yes.", "I've prepared a sale.", "The price is prepared.", "Two changes are ready for your yes:"]) expect(secondLook(say, { ...seen, looked: true })).toMatch(/Nothing has been prepared yet/);
     expect(secondLook("Refunds are done by hand, in Orders.", seen)).toBe("");
     expect(secondLook("It's ready for your yes.", { ...seen, changes: [{}] })).toBe("");
   });
