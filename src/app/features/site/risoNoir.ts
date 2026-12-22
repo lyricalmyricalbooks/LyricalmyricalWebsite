@@ -66,7 +66,7 @@ export const RISO_NOIR_TOKENS: Record<string, any> = {
 
 /** Surfaces that resolve their own design object before falling back to the root. */
 export const RISO_SURFACE_IDS = [
-  "heroPage", "storefront", "productPage", "collectionPage", "cartPage", "page", "page404",
+  "heroPage", "storefront", "productPage", "collectionPage", "cartPage", "page", "page404", "artistPage", "artistsPage",
 ];
 
 /**

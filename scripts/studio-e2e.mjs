@@ -1696,6 +1696,14 @@ await check("the checkout preview shows a sample book so its look can be edited,
   if (bag.length) throw new Error(`the preview put the sample book in the bag: ${JSON.stringify(bag)}`);
 }, "#designer?t=cartPage");
 
+await check("a built-in part of the page moves in the list and on the page", desktop, async page => {
+  await expectText(page, "Preview connected", 30000);
+  await showList(page);
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Move Newsletter box up" }).click();
+  const frame = page.frames().find(f => /preview=true/.test(f.url()));
+  await frame.waitForFunction(() => [...document.querySelectorAll("[data-fm-part]")][0]?.getAttribute("data-fm-part") === "newsletter", undefined, { timeout: 10000 });
+}, "#designer?t=storefront");
+
 await check("Escape cancels a spacing drag even when Studio had the keyboard focus", desktop, async page => {
   await showList(page); await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("button", { name: /^Newsletter/ }).first().click();
@@ -1801,7 +1809,7 @@ async function checkPartButtons(page) {
   const openLayout = async () => {
     await page.locator('nav[aria-label="Studio workspaces"] button[aria-label="Page layout"]').click();
     await page.locator(".studio-structure").waitFor({ timeout: 8000 });
-    for (const d of await page.locator(".studio-structure details.studio-structure-group").all()) await d.evaluate(el => { el.open = true; });
+    for (const d of await page.locator(".studio-structure details.studio-structure-group, .studio-structure details.studio-structure-builtin").all()) await d.evaluate(el => { el.open = true; });
   };
   let clicked = 0;
   const landed = async (what) => {
@@ -1868,7 +1876,7 @@ await check("a part's look can be copied onto another part, counted and reset in
   const part = async name => {
     await page.locator('nav[aria-label="Studio workspaces"] button[aria-label="Page layout"]').click();
     await page.locator(".studio-structure").waitFor({ timeout: 8000 });
-    for (const d of await page.locator(".studio-structure details.studio-structure-group").all()) await d.evaluate(el => { el.open = true; });
+    for (const d of await page.locator(".studio-structure details.studio-structure-group, .studio-structure details.studio-structure-builtin").all()) await d.evaluate(el => { el.open = true; });
     await page.locator(".studio-tree-label", { hasText: new RegExp(`^${name}`) }).first().click();
   };
   await expectText(page, "Preview connected", 30000);

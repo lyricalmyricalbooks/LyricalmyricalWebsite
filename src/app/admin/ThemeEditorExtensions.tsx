@@ -2479,6 +2479,8 @@ export const PAGE_TEMPLATES: PageTemplateMeta[] = [
   { id: "wishlistPage", label: "Wishlist", description: "Saved books and wishlist sections.", previewMode: "wishlist" },
   { id: "accountPage", label: "Customer account", description: "Sign-in, profile and order-history sections.", previewMode: "account" },
   { id: "trackingPage", label: "Order tracking", description: "Order lookup and tracking sections.", previewMode: "tracking" },
+  { id: "artistPage", label: "Artist page", description: "One artist with their books.", previewMode: "page" },
+  { id: "artistsPage", label: "All artists", description: "The list of every artist.", previewMode: "page" },
 ];
 
 /**

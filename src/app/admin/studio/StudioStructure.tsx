@@ -95,13 +95,12 @@ export function StudioStructure(p: Props) {
         ? <button className="studio-structure-switch" onClick={p.onPage}>← Back to {p.pageLabel}</button>
         : <>
           {s?.page.map(i => row(i))}
-          {s && s.main.length > 0 && <div className="studio-structure-builtin">
-            <p className="studio-structure-sub">Built into this page</p>
-            {s.main.map(i => row(i))}
-          </div>}
-          <p className="studio-structure-sub">Sections</p>
         </>}
       {p.children}
+      {!p.showGlobal && s && s.main.length > 0 && <details className="studio-structure-builtin">
+        <summary className="studio-structure-sub">Style the details</summary>
+        {s.main.map(i => row(i))}
+      </details>}
     </details>
 
     <details className="studio-structure-group">

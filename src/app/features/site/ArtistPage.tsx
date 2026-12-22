@@ -8,6 +8,7 @@ import { StoreFooter } from "./StoreFooter";
 import { StoreChrome } from "./StoreChrome";
 import { NotFoundContent } from "./NotFoundPage";
 import { GlobalSections } from "../../components/sectionRender";
+import { PartPage } from "../../components/PageStack";
 import { useMissingRedirect } from "./useMissingRedirect";
 import { ga4PageNotFound } from "../../lib/ga4";
 import { prerenderedHtml } from "../../lib/prerenderedPage";
@@ -160,7 +161,9 @@ export default function ArtistPage() {
       <StorefrontThemeStyle design={design} />
       <StoreHeader design={design} pages={pages} books={books} />
       <main className="w-full flex-1">
-        <ArtistContent design={design} artist={artist} bookPath={(b) => `/books/${b.slug || b.id}`} />
+        <PartPage design={design} surface="artistPage" part="artist" books={books}>
+          <ArtistContent design={design} artist={artist} bookPath={(b) => `/books/${b.slug || b.id}`} />
+        </PartPage>
       </main>
       <GlobalSections design={design} books={books} />
       <StoreFooter settings={settings} pages={pages} />

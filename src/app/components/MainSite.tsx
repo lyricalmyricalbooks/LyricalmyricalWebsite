@@ -30,7 +30,7 @@ import { useCart } from "../CartContext";
 import { quickAddChoice } from "../features/site/buyable";
 import { QuickView } from "../features/site/extras/card-quick-view/QuickView";
 import { isEmailAddress, subscribeNewsletter } from "../features/site/newsletterSignup";
-import { SectionList, GlobalSections, TemplateSections } from "./sectionRender";
+import { SectionList, GlobalSections } from "./sectionRender";
 import { SectionPageContext } from "./sectionCopy";
 import { useWishlist } from "../lib/wishlist";
 import { displayPrice as cardDisplayPrice, showsSale, salePercentOff } from "../features/site/displayPrice";
@@ -48,6 +48,8 @@ import { designNumber } from "../features/site/designNumber";
 import { catalogAutoLoadOn, catalogPageSize, nextShown, shouldAutoLoad, visibleCount } from "../features/site/catalogPaging";
 import { resolveMainDesign } from "../features/site/surfaceDesign";
 import { categoryTemplateSurface, previewTemplate } from "../features/site/templateAlternates";
+import { composeParts } from "../features/site/pageParts";
+import { PageStack, storedSections } from "./PageStack";
 import { regionProps } from "../features/site/storefrontRegions";
 import { collectionIntro, collectionSearchListing } from "../features/site/collectionIntro";
 import { SoldOutBadge, soldOutPhotoStyle } from "../features/site/SoldOutBadge";
@@ -764,6 +766,13 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     ? Boolean(storefrontDesign?.catalogHeading)
     : Boolean(activeCategory && activeCategory !== "ALL" && (activeCategory.description || activeCategory.imageUrl));
   const cardTitleLevel = gridHasHeading ? undefined : 2;
+  // The shop page as one stack: sections and the built-in parts, in the owner's order (Studio › Page layout).
+  const shopSurface = onCollectionRoute ? categoryTemplateSurface(activeDesign, categories.find((c: any) => c?.id && c.id === activeCategory?.id) || activeCategory, previewTemplate()) : "storefront";
+  const shopStack = composeParts(shopSurface, storedSections(activeDesign, shopSurface));
+  const sharedParts = {
+    recent: !activeDesign?.hideRecentlyViewed && <RecentlyViewedRow />,
+    newsletter: !activeDesign?.hideNewsletter && <Newsletter design={settings?.design} />,
+  };
   {
     return (
       <div
@@ -820,11 +829,9 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
         ) : (
         <main className="w-full flex-1">
           {siteNameHeading}
-          {/* Theme-editor sections authored for the storefront page template (full-bleed above the catalog container) */}
+          {/* Theme-editor sections and the built-in parts (the sections are full-bleed, outside the catalog container). */}
           <SectionPageContext.Provider value={categoryContext}>
-            <TemplateSections design={activeDesign} templateId={onCollectionRoute ? categoryTemplateSurface(activeDesign, categories.find((c: any) => c?.id && c.id === activeCategory?.id) || activeCategory, previewTemplate()) : "storefront"} books={books} />
-          </SectionPageContext.Provider>
-
+          <PageStack design={activeDesign} surface={shopSurface} books={books} items={shopStack.head} parts={{ ...sharedParts, catalog: (
           <div data-catalog-container className="mx-auto w-full px-6 py-12 md:py-20" style={{ maxWidth: isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
           {/* Catalog heading + title count, with the shop filter bar beside them (Style › Catalog page header & filters) */}
           {(storefrontDesign?.catalogHeading || storefrontDesign?.showCatalogCount || filterBarOn) && (
@@ -1237,6 +1244,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           )}
           {quickViewBook && <QuickView book={quickViewBook} design={activeDesign} look={storefrontDesign} onClose={() => setQuickViewBook(null)} />}
           </div>
+          ) }} />
+          </SectionPageContext.Provider>
         </main>
         )}
 
@@ -1248,8 +1257,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             navigate(`/books/${(book as any).slug || book.title?.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`)
           }
         />
-        {!onHome && !activeDesign?.hideRecentlyViewed && <RecentlyViewedRow />}
-        {!onHome && !activeDesign?.hideNewsletter && <Newsletter design={settings?.design} />}
+        {!onHome && <PageStack design={activeDesign} surface={shopSurface} items={shopStack.tail} parts={sharedParts} />}
         <StoreFooter settings={{ ...settings, design: storefrontDesign }} pages={pages} />
         {(storefrontDesign?.showPoweredBy ?? false) && (
           <p data-studio-target="copy:Header|style:footer" data-studio-label="Powered-by line" className="text-center pb-8 text-[9px] tracking-[0.3em] uppercase opacity-50">{getCopy(activeDesign, "poweredBy")}</p>

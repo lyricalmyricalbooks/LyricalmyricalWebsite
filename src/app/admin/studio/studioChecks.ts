@@ -1,3 +1,4 @@
+import { isPart } from "../../features/site/pageParts";
 import { SECTION_GROUP_KEYS } from "../../features/site/sectionGroups";
 import { hasTokens, isDynamic } from "../../features/site/dynamicSources";
 type Field = { key: string; kind: string };
@@ -17,7 +18,7 @@ export function designChecks(
   const sections = [
     ...SECTION_GROUP_KEYS.flatMap(key => Array.isArray(design?.[key]) ? design[key] : []),
     ...Object.values(design || {}).flatMap((value: any) => Array.isArray(value?.sections) ? value.sections : []),
-  ];
+  ].filter(section => !isPart(section));
   const images: { url: string; alt: string }[] = [];
   const collectImages = (content: any, fields: Field[]) => {
     for (const field of fields.filter(field => field.kind === "image")) {
