@@ -351,7 +351,7 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
         onClick={() => setSelectedId(card.id)} aria-label={`Open gift card ending ${card.last4}`}>{maskedCode(card)}</button>
     ) },
     { key: "status", header: "Status", render: ({ status }) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={status.tone}>{status.label}</StatusBadge></span> },
-    { key: "balance", header: "Balance / initial", numeric: true, render: ({ card }) => <span style={{ whiteSpace: "nowrap" }}>{formatMinor(card.balanceMinor)} <span className="rp-hint">/ {formatMinor(card.initialMinor)}</span></span> },
+    { key: "balance", header: "Balance / initial", numeric: true, render: ({ card }) => <span style={{ whiteSpace: "nowrap" }}>{formatMinor(card.balanceMinor)} <span className="rp-hint">/ {formatMinor(card.initialMinor)}</span><span className="cb-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, ((Number(card.balanceMinor) || 0) / Math.max(1, Number(card.initialMinor) || 0)) * 100)}%` }} /></span></span> },
     { key: "recipient", header: "Recipient", render: ({ card }) => <span style={{ overflowWrap: "anywhere", display: "inline-block", minWidth: 140 }}>{card.recipientName || card.recipientEmail ? [card.recipientName, card.recipientEmail].filter(Boolean).join(" · ") : "—"}</span> },
     { key: "source", header: "Source", render: ({ card }) => <Source card={card} /> },
     { key: "created", header: "Created", render: ({ card }) => <span style={{ whiteSpace: "nowrap" }}>{when(createdTime(card))}</span> },

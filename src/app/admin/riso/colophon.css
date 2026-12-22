@@ -72,6 +72,7 @@
   .rp-topbar .rp-search-toggle { color: var(--c-muted); font-weight: 400; }
   .rp-search-kbd { border: 0; background: none; color: var(--c-muted); font: 400 11px/1 var(--rp-font-mono); }
   .rp-topbar .rp-view-storefront:hover, .rp-topbar .rp-status-pill:hover:not(:disabled) { background: var(--c-hover); box-shadow: none; }
+  .rp-topbar .as-open.as-open:not([data-open]) { background: var(--c-card); color: var(--c-text); }
   .rp-status-glyph { color: var(--cl-dot-good); }
   .rp-status-pill[data-tone="warning"] .rp-status-glyph { color: var(--cl-dot-warn); }
   .rp-search-results, .rp-menu, .inv-options { padding: 8px; border: 0; border-radius: 18px; background: var(--c-card); box-shadow: var(--cl-menu-shadow); }

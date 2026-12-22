@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Screenshots of the real admin on made-up data (nothing reaches the live shop).
 //   node scripts/admin-shots/shoot.mjs --out=/tmp/shots/admin --pages=overview,orders,catalog --sizes=desktop,phone --themes=light
-// --full takes the whole page. --query=fail=orders shows an error screen, hold=orders a loading one, empty=orders an empty one.
+// --full takes the whole page (the admin scrolls inside the window, so use --tall=3000 for a long page). --query=fail=orders shows an error screen, hold=orders a loading one, empty=orders an empty one.
 // --css=file.css lays an extra stylesheet over the admin (try a look before building it).
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -22,7 +22,7 @@ const browser = await chromium.launch({ executablePath: existsSync(exe) ? exe : 
 let failed = 0;
 for (const theme of themes) for (const size of sizes) {
   const phone = size === "phone";
-  const ctx = await browser.newContext({ ...(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }), deviceScaleFactor: Number(args.dpr || 1), locale: "en-CA", timezoneId: "America/Toronto", colorScheme: theme });
+  const ctx = await browser.newContext({ ...(phone ? { viewport: { width: 390, height: Number(args.tall || 844) }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: Number(args.tall || 900) } }), deviceScaleFactor: Number(args.dpr || 1), locale: "en-CA", timezoneId: "America/Toronto", colorScheme: theme });
   await ctx.addInitScript((t) => { try { localStorage.setItem("adminThemeReso", t); } catch { /* */ } }, theme);
   const queue = [...pages];
   const one = async (name) => {

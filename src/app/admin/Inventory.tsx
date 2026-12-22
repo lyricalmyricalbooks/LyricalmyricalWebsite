@@ -307,6 +307,8 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
   const seen = new Set<string>();
   rows.forEach((r) => { if (!seen.has(r.bookId)) { seen.add(r.bookId); firstRowOfBook.add(r.id); } });
 
+  // The little bar under a count: full at four times the low-stock line (at least 20 copies), as on Overview › Stock.
+  const fullShelf = Math.max((Number(thresholdDraft) || 0) * 4, 20);
   const stockCell = (r: InventoryRow) => {
     if (r.kind === "bundle") return <span className="rp-hint">Box set: {r.bundleSets === null ? "unlimited" : r.bundleSets} available from parts</span>;
     if (r.kind === "giftCard") return <span className="rp-hint">Gift card — no stock</span>;
@@ -348,7 +350,9 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
       </div>
       </div>
     ) },
-    { key: "stock", header: "On hand", render: stockCell },
+    { key: "stock", header: "On hand", render: (r) => r.kind !== "stock" ? stockCell(r) : (
+      <div className="inv-level">{stockCell(r)}<span className="cb-meter" data-tone={TONE[r.status]} aria-hidden="true"><span style={{ width: `${Math.min(100, (Math.max(0, Number(r.stock) || 0) / fullShelf) * 100)}%` }} /></span></div>
+    ) },
     { key: "status", header: "Status", render: (r) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={TONE[r.status]}>{STATUS_LABELS[r.status]}</StatusBadge></span> },
     ...(receiving ? [
       { key: "receive", header: "Receive", render: (r: InventoryRow) => linked(r) ? <span className="rp-hint">Receive it in the inventory app</span> : r.editable ? (

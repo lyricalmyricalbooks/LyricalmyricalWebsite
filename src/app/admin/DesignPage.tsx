@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "./api";
 import type { StudioLocation } from "../lib/studioLocation";
+import { FileText, Palette, Type } from "lucide-react";
+import { MarkChip } from "./riso/bento";
 import { ErrorState, LoadingState, SecondaryButton, StatusBadge } from "./riso/components";
 
 /** Colour swatches shown on the Design page: the theme's own colours, by the names the owner knows them by. */
@@ -49,7 +51,7 @@ export function DesignPage({ settings, onOpenStudio }: { settings: any; onOpenSt
   return (
     <div className="rp-design-page">
       <section className="rp-card rp-design-pages" aria-labelledby="design-pages">
-        <div className="rp-card-head"><h2 id="design-pages" className="rp-card-title">Pages</h2></div>
+        <div className="rp-card-head"><MarkChip mark={{ icon: FileText, tint: "sky" }} /><h2 id="design-pages" className="rp-card-title">Pages</h2></div>
         {failed ? <ErrorState title="Pages didn't load" onRetry={load} />
           : !pages ? <LoadingState label="Loading pages…" />
           : (
@@ -70,7 +72,7 @@ export function DesignPage({ settings, onOpenStudio }: { settings: any; onOpenSt
       <div className="rp-design-side">
         <section className="rp-card" aria-labelledby="design-colours">
           <div className="rp-card-head">
-            <h2 id="design-colours" className="rp-card-title">Colours</h2>
+            <MarkChip mark={{ icon: Palette, tint: "lilac" }} /><h2 id="design-colours" className="rp-card-title">Colours</h2>
             <SecondaryButton onClick={() => onOpenStudio({ leftTab: "style" })}>Edit</SecondaryButton>
           </div>
           <ul className="rp-swatches">
@@ -89,7 +91,7 @@ export function DesignPage({ settings, onOpenStudio }: { settings: any; onOpenSt
 
         <section className="rp-card" aria-labelledby="design-type">
           <div className="rp-card-head">
-            <h2 id="design-type" className="rp-card-title">Type</h2>
+            <MarkChip mark={{ icon: Type, tint: "apricot" }} /><h2 id="design-type" className="rp-card-title">Type</h2>
             <SecondaryButton onClick={() => onOpenStudio({ leftTab: "style" })}>Edit</SecondaryButton>
           </div>
           <div className="rp-type-specimen">

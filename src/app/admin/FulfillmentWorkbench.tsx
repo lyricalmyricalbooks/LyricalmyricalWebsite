@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, CheckCheck, Copy, ExternalLink, FlaskConical, Hourglass, MapPin, Package, Pause, TriangleAlert, Truck } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   addressIssues,
@@ -26,6 +26,14 @@ import {
   SecondaryButton,
   StatusBadge,
 } from "./riso/components";
+
+/** The picture on the next-step tile, from the word above its title. */
+function nextIcon(say: string, title: string) {
+  const Icon = say === "Done" || say === "Closed" ? CheckCheck : say === "Needs you" ? TriangleAlert : say === "On hold" ? Pause
+    : say === "Test order" ? FlaskConical : say === "Waiting" || say === "Pre-order" ? Hourglass
+    : /on the way|out for delivery/i.test(say) || /label|send|ship|deliver/i.test(title) ? Truck : /address/i.test(title) ? MapPin : Package;
+  return <Icon size={24} />;
+}
 import "./fulfillment.css";
 import "./orderPage.css";
 
@@ -420,8 +428,9 @@ export function FulfillmentWorkbench({
         </div>
       )}
 
-      {next && <section className="op-next" data-tone={next.tone} aria-label="Next step">
+      {next && <section className="op-next" data-tone={next.tone} data-say={next.say} aria-label="Next step">
         <div className="op-next-head">
+          <span className="op-next-icon" aria-hidden="true">{nextIcon(next.say, next.title)}</span>
           <div className="op-next-text">
             <p className="op-next-say">{next.say}</p>
             <h2 className="op-next-title">{next.title}</h2>
@@ -440,6 +449,7 @@ export function FulfillmentWorkbench({
       <div className="op-grid">
         <section className="op-card" aria-label={shipToTitle}>
           <div className="op-card-head">
+            <span className="cb-mark" data-tint="sky" aria-hidden="true"><MapPin size={18} /></span>
             <h3>{shipToTitle}</h3>
             <div className="op-card-tools">
               {canEditAddress && <SecondaryButton size="sm" disabled={busy} onClick={onCorrect}>Edit</SecondaryButton>}
@@ -468,6 +478,7 @@ export function FulfillmentWorkbench({
 
         <section className="op-card" aria-label={shipping ? "In the parcel" : "Items"}>
           <div className="op-card-head">
+            <span className="cb-mark" data-tint="apricot" aria-hidden="true"><Package size={18} /></span>
             <h3>{shipping ? "In the parcel" : "Items"}</h3>
             {shipping && packed && <StatusBadge tone="success">Packed</StatusBadge>}
           </div>

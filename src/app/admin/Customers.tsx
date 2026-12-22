@@ -13,6 +13,7 @@ import {
   DataTable, Dialog, EmptyState, ErrorState, FilterBar, GhostButton, LoadingState, Pagination, PrimaryButton, SearchField,
   SecondaryButton, SectionCard, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, useConfirm, type BadgeTone, type Column,
 } from "./riso/components";
+import { Avatar, tileMark } from "./riso/bento";
 
 const money = (n: number) => `CA$${n.toFixed(2)}`;
 const TONE: Record<CustomerSegment, BadgeTone> = { vip: "primary", "vip-lapsed": "danger", returning: "success", new: "info", "at-risk": "warning" };
@@ -22,6 +23,7 @@ type Note = { note: string; tags: string[] };
 type Draft = { note: string; tags: string; loaded: boolean };
 /** Sub tabs of one customer's window. Ids are prefixed: `Tabs` renders `id="rp-tab-<id>"` and the segment tabs use plain ids. */
 export type CustomerTab = "cust-summary" | "cust-orders" | "cust-notes";
+const TileIcon = ({ label }: { label: string }) => { const Icon = tileMark(label).icon; return <Icon size={18} />; };
 const shortDate = (at: number) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
 /** sha256 hex of the lowercased email: the id of `customerNotes` and `marketing-optout` docs. */
@@ -169,11 +171,11 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
 
   const columns: Column<CustomerRow>[] = [
     { key: "customer", header: "Customer", lead: true, render: (c) => (
-      <div style={{ overflowWrap: "anywhere", minWidth: 170 }}>
+      <div className="cb-person"><Avatar name={c.name || c.email} /><div style={{ overflowWrap: "anywhere", minWidth: 0 }}>
         <button type="button" className="rp-row-link" onClick={() => openCustomer(c)} aria-label={`View ${c.name || c.email}`}>{c.name || c.email || "—"}</button>
         <div className="rp-hint">{c.email}</div>
         {(noteFor(c)?.tags || []).length > 0 && <div className="rp-hint rp-mono">{noteFor(c)!.tags.join(" · ")}</div>}
-      </div>
+      </div></div>
     ) },
     { key: "orders", header: "Orders", numeric: true, render: (c) => c.orderCount },
     { key: "spent", header: "Lifetime value", numeric: true, render: (c) => money(c.totalSpent) },
@@ -191,8 +193,9 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
         {SEGMENT_TILES.map((t) => {
           const n = t.segments.reduce((sum, id) => sum + (counts[id] || 0), 0);
           return (
-            <button key={t.id} type="button" className="cu-tile" data-tile={t.id} aria-pressed={seg === t.id}
+            <button key={t.id} type="button" className="cu-tile" data-tile={t.id} data-tint={n > 0 ? tileMark(t.label).tint : undefined} aria-pressed={seg === t.id}
               onClick={() => setSeg(seg === t.id ? "all" : t.id)}>
+              <span className="cb-tile-icon" aria-hidden="true"><TileIcon label={t.label} /></span>
               <span className="cu-tile-label">{t.label}</span>
               <span className="cu-tile-value">{n}</span>
               <span className="cu-tile-note">{t.note}</span>
@@ -246,7 +249,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       </Dialog>
 
       {open && (
-        <Dialog open size="lg" title={open.name || open.email} description={`${open.email} · ${SEGMENT_LABELS[open.segment]} · Marketing: ${CONSENT_LABELS[consentFor(open)]}`} onClose={() => { void closeCustomer(); }}>
+        <Dialog open size="lg" lead={<Avatar name={open.name || open.email} size="lg" />} title={open.name || open.email} description={`${open.email} · ${SEGMENT_LABELS[open.segment]} · Marketing: ${CONSENT_LABELS[consentFor(open)]}`} onClose={() => { void closeCustomer(); }}>
           <CustomerDetail customer={open} tab={detailTab} onTab={setDetailTab} draft={draft} onDraft={setDraft}
             notesState={notesState} onRetryNotes={loadNotes} savingNote={savingNote} onSaveNote={saveNote} knownTags={allTags} onOpenOrder={() => setOpen(null)} />
         </Dialog>
@@ -275,12 +278,14 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
         ]} />
       <TabPanel tabId="cust-summary" active={tab === "cust-summary"}>
         <div className="rp-stack">
-          <p className="rp-hint" style={{ margin: 0 }}>
-            {c.orderCount} paid order{c.orderCount === 1 ? "" : "s"} · {money(c.totalSpent)} lifetime after refunds{c.firstOrderAt ? ` · first order ${new Date(c.firstOrderAt).toLocaleDateString()}` : ""}
-          </p>
-          <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "6px 16px", margin: 0 }}>
+          <dl className="cb-facts">
+            <div data-tint="mint"><dt>Spent, after refunds</dt><dd>{money(c.totalSpent)}</dd></div>
+            <div data-tint="sky"><dt>Paid orders</dt><dd>{c.orderCount}</dd></div>
+            <div data-tint="lilac"><dt>Average order</dt><dd>{money(c.avgOrder)}</dd></div>
+          </dl>
+          <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "10px 20px", margin: 0 }}>
             {row("Location", [c.city, c.country].filter(Boolean).join(", ") || "—")}
-            {row("Avg order", money(c.avgOrder))}
+            {c.firstOrderAt ? row("First order", shortDate(c.firstOrderAt)) : null}
             {row("Last order", c.lastOrderAt ? `${shortDate(c.lastOrderAt)} (${c.daysSinceLast}d ago)` : "—")}
           </dl>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
