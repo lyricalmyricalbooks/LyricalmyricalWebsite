@@ -2816,7 +2816,7 @@ export function BookSpotlightSection({ settings, books, onProductClick, enableAn
               {settings.showDescription !== false && target.description && (
                 <p className="text-sm leading-relaxed line-clamp-4 fm-muted" style={bStyle(settings)}>{String(target.description).replace(/<[^>]+>/g, " ")}</p>
               )}
-              {settings.showPrice !== false && <p className="fm-card-price-wrap text-2xl font-bold" style={bStyle(settings)}><span className="fm-card-price">{formatBookPrice(target)}</span></p>}
+              {settings.showPrice !== false && <p data-own-price className="fm-card-price-wrap text-2xl font-bold" style={bStyle(settings)}><span className="fm-card-price">{formatBookPrice(target)}</span></p>}
               {cta && (
                 <MagneticButton
                   magnetic={!!settings.btnMagnetic}
