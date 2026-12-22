@@ -5,6 +5,7 @@
 //   { op: "status" }                       the switch, this month's Claude meter and the changes list
 //   { op: "switch", on }                   on or off. On needs a passed self test for the Claude model in use
 //   { op: "ask", words, history }          an answer, and any prepared changes
+//   { op: "draftReply", id, note }        a draft answer to one customer message (assistantReply.js); never sent from here
 //   { op: "apply" | "undo" | "dismiss", id }
 //   { op: "selfTest", index }              one of the made-up shop's questions (assistantTasks.js); never the real shop
 //   { op: "selfTestReset" }                forgets this model's practice answers, to start again
@@ -14,6 +15,7 @@ const { createAssistantActions, Refused } = require("./assistantActions");
 const { createRequests } = require("./assistantRequests");
 const { createReads } = require("./assistantReads");
 const { answer } = require("./assistantAsk");
+const { draftReply } = require("./assistantReply");
 const { runTask, testKey, testResult } = require("./assistantTasks");
 
 const OFF = "The Assistant is switched off.";
@@ -71,13 +73,17 @@ async function handleAssistant(body, deps) {
       if (!(await isOn())) return { status: 409, body: { error: OFF, off: true } };
       return { status: 200, body: { change: await actions.apply(String(body.id || ""), by) } };
     }
-    if (op === "ask" || op === "selfTest") {
-      if (op === "ask" && !(await isOn())) return { status: 409, body: { error: OFF, off: true } };
+    if (op === "ask" || op === "draftReply" || op === "selfTest") {
+      if (op !== "selfTest" && !(await isOn())) return { status: 409, body: { error: OFF, off: true } };
       const settings = await readSecret("ai");
       if (!settings.claudeKey) return { status: 412, body: { error: NEEDS_KEY, needsKey: true } };
       if (!(await allow())) return { status: 429, body: { error: "That's a lot of questions at once. Wait a few minutes and try again." } };
       const callModel = caller(settings);
       const model = claudeModelFor(settings.claudeModel);
+      if (op === "draftReply") {
+        const { draft } = await draftReply({ id: body.id, note: body.note }, { db, callModel, model });
+        return { status: 200, body: { draft, meter: await meter(settings) } };
+      }
       if (op === "selfTest") {
         const result = await runTask(Number(body.index), { callModel, model });
         await settingsRef.set({ tests: { [testKey(model)]: { [result.index]: result.verdict } } }, { merge: true });

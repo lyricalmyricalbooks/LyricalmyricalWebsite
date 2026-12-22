@@ -32,6 +32,7 @@ export function installAssistantSample(setup: boolean) {
       const [words, say] = practice[index % practice.length];
       return { index, words, say, prepared: [], verdict: wrong ? "wrong" : "right", test, meter };
     }
+    if (body.op === "draftReply") return { draft: `Hello Mara,\n\nThank you for writing, and I'm glad you enjoyed the first edition. ${body.note ? "Yes, we can hold a signed copy for you until Friday." : "[Whether signed copies are left, and until when you can hold one.]"}\n\nJust reply here with what suits you.`, meter };
     if (body.op === "ask") {
       const words = String(body.words).toLowerCase();
       if (words.includes("$3")) { const made = prices(); changes = [made, ...changes]; return { say: "Here is what would change. Nothing moves until you say yes.", changes: [made], sources: [], meter }; }

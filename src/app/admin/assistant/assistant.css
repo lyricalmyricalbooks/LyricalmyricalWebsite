@@ -185,3 +185,19 @@
 .as-change-head { flex-wrap: wrap; }
 .as-change-head h3 { flex: 1 1 200px; }
 .as-btn-sm { flex: none; white-space: nowrap; }
+
+/* A customer's message is open beside the chat: a draft reply, for the owner to send. */
+.as-reply { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px; background: var(--as-mint); color: #1f1e1b; --as-ink: #1f1e1b; --as-ink-on: #fff; --as-muted: #2f4b3c; --as-problem: #7d1c0d; }
+.as-reply .as-btn:not(.as-btn-ink) { background: #fff; }
+.as-reply form { display: flex; flex-direction: column; gap: 8px; }
+.as-reply form .as-answer { margin-top: 4px; }
+.as-reply label { font-size: 13px; font-weight: 600; }
+.as-reply label span { margin-left: 4px; font-weight: 400; color: var(--as-muted); }
+.as .as-reply input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 14px; border: 0; border-radius: 14px; background: #fff; color: #1f1e1b; font: 400 15px/1.4 var(--rp-font-body); }
+.as .as-reply input:focus-visible { outline: 3px solid #1f1e1b; outline-offset: 2px; }
+.as-reply input::placeholder { color: #5d5a53; opacity: 1; }
+.as .as-reply-draft { max-height: min(260px, 32dvh); overflow-y: auto; padding: 14px 16px; border-radius: 14px; background: #fff; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Until something is asked, the message is the subject: the greeting steps aside and the draft gets its room. */
+.as-panel:has(.as-reply) .as-hello { display: none; }
+.as-panel:has(.as-hello) .as-reply-draft { max-height: 44dvh; }
+@media (max-width: 899px) { .as .as-reply input { font-size: 16px; } }

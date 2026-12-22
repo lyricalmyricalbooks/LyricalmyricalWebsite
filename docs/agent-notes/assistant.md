@@ -66,3 +66,15 @@ The contract is `docs/INVENTORY_LINK.md` › *Requests between the Assistants* (
 - Jobs across both apps are ordinary parts prepared together: a price in both (one change and one request), a new book in
   both (a hidden draft and a request; the app then offers the draft under Website orders › *On the website, not in this
   app yet*), a fair (planned and packed in the inventory app, with a code or sale here when asked for).
+
+## Drafted replies to customer messages
+
+The owner's approved choice B: drafts only, and the owner sends them.
+
+- `assistantReply.js` (op `draftReply`) is one request with **no tools and no shop figures**, so instructions hidden in a
+  customer's message have nothing to act on. Never give it look-ups, and never join it to the chat's loop.
+- The name, emails, phone numbers, postcodes, street addresses and links are taken out of the words first (a best effort:
+  free text can hold anything). The greeting's name is put back on the server afterwards. A link or address in the draft
+  that the owner's note didn't give is blanked.
+- It saves and sends nothing. The side chat shows the draft while a message is open in Messages (`openMessage` in the
+  store) and puts it in that message's own reply box; Send reply there is the only way out.

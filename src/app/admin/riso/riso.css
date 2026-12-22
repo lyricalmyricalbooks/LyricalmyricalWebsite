@@ -2273,7 +2273,12 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
   .ms-panes { grid-template-columns: minmax(0, 1fr); }
   .ms-list { border-right: 0; border-bottom: 2px solid var(--rs-ink, #100f0d); max-height: 40vh; }
 }
-.ms-card { overflow: hidden; }
+.ms-card { overflow: hidden; container: messages / inline-size; }
+/* With the Assistant beside it the card can be narrow on a wide screen: the message goes under the list. */
+@container messages (max-width: 680px) {
+  .ms-panes { grid-template-columns: minmax(0, 1fr); }
+  .ms-list { border-right: 0; border-bottom: 2px solid var(--rs-ink, #100f0d); max-height: 40vh; }
+}
 .ms-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 52px; padding: 6px 16px; }
 .ms-bar .rp-check { min-height: 0; }
 

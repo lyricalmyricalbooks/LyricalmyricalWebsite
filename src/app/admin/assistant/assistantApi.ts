@@ -49,6 +49,7 @@ export const assistantApi = {
   status: (): Promise<Status> => backend({ op: "status" }),
   switch: (on: boolean): Promise<{ on: boolean }> => backend({ op: "switch", on }),
   ask: (words: string, history: Array<{ role: string; text: string }>): Promise<Answer> => backend({ op: "ask", words, history }),
+  draftReply: (id: string, note: string): Promise<{ draft: string; meter: Meter }> => backend({ op: "draftReply", id, note }),
   answerChange: (op: "apply" | "undo" | "dismiss", id: string): Promise<{ change: Change }> => backend({ op, id }),
   practise: (index: number): Promise<PracticeAnswer & { test: PracticeResult; meter: Meter }> => backend({ op: "selfTest", index }),
   practiseAgain: (): Promise<{ test: PracticeResult }> => backend({ op: "selfTestReset" }),

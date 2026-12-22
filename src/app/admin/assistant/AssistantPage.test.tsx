@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AssistantError, setAssistantBackend, type Change, type Status } from "./assistantApi";
 import { AssistantPage } from "./AssistantPage";
-import { askAssistant, assistantState, loadAssistant, newChat, practise, resetAssistant } from "./assistantStore";
+import { askAssistant, assistantState, draftReply, loadAssistant, newChat, openMessage, practise, resetAssistant } from "./assistantStore";
 
 vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} }));
 
@@ -111,5 +111,22 @@ describe("the chat's memory", () => {
     backend({ selfTest: ({ index }) => ({ index, words: "", say: "", prepared: [], verdict: "right", meter, test: { ...test, done: ++done } }) }, { on: false, test });
     await practise();
     expect(calls.filter((c) => c.op === "selfTest").map((c) => c.index).sort()).toEqual(left);
+  });
+});
+
+describe("a drafted reply", () => {
+  it("belongs to the message it was written for, and is only handed over", async () => {
+    let finish = (_: any) => {};
+    backend({ draftReply: () => new Promise((r) => { finish = r; }) });
+    await loadAssistant();
+    const use = vi.fn();
+    openMessage({ id: "a", name: "Ada", use });
+    const slow = draftReply(" Yes, Friday ");
+    openMessage({ id: "b", name: "Theo", use });
+    finish({ draft: "Hello Ada,", meter });
+    await slow;
+    expect(calls.at(-1)).toEqual({ op: "draftReply", id: "a", note: "Yes, Friday" });
+    expect(assistantState().reply).toEqual({ text: "", writing: false, problem: "" });
+    expect(use).not.toHaveBeenCalled();
   });
 });
