@@ -42,6 +42,6 @@ export class AdminPageBoundary extends Component<Props, { error: Error | null }>
       />
     );
     if (!this.props.frame) return state;
-    return <div className="rp" data-rp-appearance={this.props.frame} style={{ height: "100%", display: "grid", placeItems: "center" }}>{state}</div>;
+    return <div className="rp rp-calm" data-rp-appearance={this.props.frame} style={{ height: "100%", display: "grid", placeItems: "center" }}>{state}</div>;
   }
 }

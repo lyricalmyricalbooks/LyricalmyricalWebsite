@@ -475,9 +475,9 @@ export function Discounts() {
         </SectionCard>
       ) : (
         <>
-          <Tabs label="Discount status" value={filter} onChange={setFilter} tabs={[
+          <Tabs variant="tiles" label="Discount status" value={filter} onChange={setFilter} tabs={[
             { id: "all", label: "All", count: discounts.length },
-            { id: "active", label: "Active", count: statusCounts.active },
+            { id: "active", label: "Active", tone: "good", count: statusCounts.active },
             { id: "scheduled", label: "Scheduled", count: statusCounts.scheduled },
             { id: "paused", label: "Paused", count: statusCounts.paused },
             { id: "expired", label: "Expired", count: statusCounts.expired },

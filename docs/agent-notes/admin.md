@@ -142,7 +142,18 @@ cream tiles with a 2px ink outline, 18px corners and a 4px shadow (cards, figure
 coupons, reviews, customer tiles), 12px buttons/inputs, pill tabs/filters/badges. Cards in a stack or grid get no extra
 card-after-card margin. Restyle new pages through these classes rather than page-specific overrides.
 
-**Calm v4 (12 November 2026, owner's mockup v4; current standard, wins over the bento notes above):** `riso/calm.css`
+**Colophon bento (22 December 2026, owner's yes; current standard, wins over Calm v4 below):** `riso/colophon.css` is the
+last admin layer, nested under `.rp.rp-calm.rp-calm.rp-calm.rp-calm` so it outranks calm.css without touching it. Warm
+paper ground, white 22px tiles with no lines or shadows, mint / apricot / sky / lilac / alert accents, black pill buttons,
+dark side menu; every colour is a token with a night value. Archivo for words and figures, DM Mono for ids and table heads.
+- **Tiles as filters:** `Tabs variant="tiles"` (`TabItem.note`, `tone`) replaces the second side menu on Orders, Books,
+  Inventory, Discounts, Reviews and Messages. The Overview uses pills; only Settings keeps a `RAILS` menu.
+- **Screenshots:** `node scripts/admin-shots/shoot.mjs --out=/tmp/shots --pages=orders,catalog@Edit --themes=light,dark`
+  runs the real admin on made-up data with Firestore swapped out; it never reaches the live shop. `live.json` is optional,
+  local and never committed.
+- **Order covers:** `packingInfo` reads `photos[0].url`; photos are objects, so order cards had no cover before.
+
+**Calm v4 (12 November 2026, owner's mockup v4; wins over the bento notes above; the layer under Colophon):** `riso/calm.css`
 (imported after `riso.css`) restyles the shell (`AppShell className="rp-calm"`, also on the book editor root) and every page
 through `.rp.rp-calm .rp-page …`: `--c-*` tokens (ground #f7f6f2, white cards, tomato accent, pastel sky/mint/butter/blush),
 older `--rp-*`/`--bp-*`/`--rs-*` shadows and borders neutralised, 252px sidebar, 60px top bar, one-row page header

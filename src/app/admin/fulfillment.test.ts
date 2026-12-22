@@ -79,6 +79,11 @@ describe("packingInfo", () => {
     expect(packingInfo({ id: "b" }, book)).toEqual({ photo: "cover.jpg", shelf: "B2" });
     expect(packingInfo({ id: "b", photoUrl: "line.jpg" }, null)).toEqual({ photo: "line.jpg", shelf: "" });
   });
+
+  it("reads the cover from the photo library, where each photo is an object with a url", () => {
+    expect(packingInfo({ id: "b" }, { photos: [{ url: "first.jpg", alt: "Cover" }, { url: "second.jpg" }] }).photo).toBe("first.jpg");
+    expect(packingInfo({ id: "b" }, { photos: ["plain.jpg"] }).photo).toBe("plain.jpg");
+  });
 });
 
 it("blocks dispatch while a customer return is open", () => { expect(dispatchProblem({ ...packed(), customerRequest: { type: "return", status: "open" } })).toContain("return"); });

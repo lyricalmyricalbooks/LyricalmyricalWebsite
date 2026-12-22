@@ -197,7 +197,7 @@ export function packingInfo(item: any, book: any): { photo: string; shelf: strin
   const b = book || {};
   const variant = (b.variants || []).find((v: any) => v && (
     (item?.variantId && v.id === item.variantId) || (item?.variantName && v.name === item.variantName)));
-  const photo = [variant?.image, variant?.photoUrl, b.coverImage, b.photos?.[0], b.image, item?.photoUrl]
+  const photo = [variant?.image, variant?.photoUrl, b.coverImage, b.photos?.[0]?.url, b.photos?.[0], b.image, item?.photoUrl]
     .find((x) => typeof x === "string" && x.trim()) || "";
   const shelf = String(variant?.shelfLocation || b.shelfLocation || "").trim();
   return { photo, shelf };

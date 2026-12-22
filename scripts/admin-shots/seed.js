@@ -1,0 +1,57 @@
+// Made-up orders, readers and messages for the admin screenshots. The books and shop settings come from `live.json` when
+// it is there (a local copy of the public catalogue, never committed), else from the few sample books below.
+const live = Object.values(import.meta.glob("./live.json", { eager: true, import: "default" }))[0];
+const day = (n, h = 10, m = 15) => { const d = new Date(Date.now() - n * 86400000); d.setHours(h, m, 0, 0); return d.toISOString(); };
+const rand = (s) => { const x = Math.sin(s * 9301 + 49297) * 233280; return x - Math.floor(x); };
+const SAMPLE = [["salt-road", "The Salt Road", "M. Okafor", 64, 24], ["winter-ledger", "Winter Ledger", "H. Lindqvist", 4, 31.5], ["night-ferry", "Night Ferry", "A. Duarte", 38, 26], ["glass-orchard", "Glass Orchard", "L. Byrne", 0, 28], ["low-tide", "Low Tide", "P. Moreau", 17, 23], ["blue-hour", "Blue Hour", "N. Haddad", 44, 27]]
+  .map(([id, title, subtitle, stockLevel, retailPrice], i) => ({ id, slug: id, title, subtitle, stockLevel, retailPrice, status: "published", trackInventory: true, photos: [], categories: ["Books"], variants: [], tags: [], sortOrder: i, createdAt: day(90 - i) }));
+const books = (live?.books || SAMPLE).map((b, i) => ({ ...b, stockLevel: [44, 105, 0, 48, 0, 4, 69, 0, 21][i % 9], status: i === 7 ? "draft" : b.status }));
+
+const PEOPLE = [["Mara Ellison", "Toronto", "ON", "CA", "M6G 3H1"], ["Jon Takeda", "Vancouver", "BC", "CA", "V5K 0A1"], ["Priya Nair", "Montréal", "QC", "CA", "H2X 1Y4"], ["Leo Brandt", "Berlin", "", "DE", "10999"], ["Ada Kim", "Brooklyn", "NY", "US", "11211"], ["Sofia Conti", "Milano", "", "IT", "20121"], ["Theo Marsh", "Halifax", "NS", "CA", "B3H 1A1"], ["Noor Aziz", "London", "", "GB", "E8 1HP"]];
+const orders = [], operations = [];
+let n = 1180;
+for (let d = 89; d >= 0; d--) for (let k = 0; k < Math.floor(rand(d) * (d < 8 ? 4.6 : 3.2)); k++) {
+  const s = d * 10 + k; n += 1;
+  const who = PEOPLE[Math.floor(rand(s + 1) * PEOPLE.length)], b = books[Math.floor(rand(s + 3) * books.length)], b2 = rand(s + 4) > 0.72 ? books[Math.floor(rand(s + 6) * books.length)] : null;
+  const items = [b, b2].filter(Boolean).map((x, i) => ({ id: x.id, bookId: x.id, title: x.title, quantity: i ? 1 : 1 + Math.floor(rand(s + 5) * 1.4), price: x.retailPrice, image: x.photos?.[0]?.url }));
+  const subtotal = items.reduce((t, i) => t + i.price * i.quantity, 0), shipping = who[3] === "CA" ? 14 : 32, tax = who[3] === "CA" ? Math.round(subtotal * 5) / 100 : 0;
+  const state = d === 0 && k === 0 ? "unpaid" : d < 3 ? "new" : d < 7 ? "shipped" : "delivered";
+  const id = `o${n}`;
+  orders.push({ id, orderId: `LMB-${n}`, orderNumber: `LMB-${n}`, createdAt: day(d, 9 + k * 2), updatedAt: day(Math.max(0, d - 1)), paymentStatus: state === "unpaid" ? "unpaid" : s === 45 ? "refunded" : "paid", paymentMethod: rand(s + 7) > 0.86 ? "PayPal" : "Stripe", currency: "CAD",
+    status: state === "unpaid" ? "pending" : state === "new" ? "processing" : state === "shipped" ? "shipped" : "completed", fulfillmentStatus: state === "delivered" ? "delivered" : state === "shipped" ? "shipped" : "unfulfilled",
+    ...(state === "shipped" || state === "delivered" ? { shippedAt: day(Math.max(0, d - 2)), trackingNumber: `7023210${n}4451`, carrier: "Canada Post" } : {}),
+    subtotal, shipping, tax, discount: 0, total: subtotal + shipping + tax, items, shippingMethod: "Expedited Parcel",
+    customer: { name: who[0], email: `${who[0].split(" ")[0].toLowerCase()}@example.com`, phone: "416 555 0142", address: { line1: `${12 + s} Example Street`, address: `${12 + s} Example Street`, street: `${12 + s} Example Street`, city: who[1], province: who[2], state: who[2], country: who[3], postalCode: who[4], zip: who[4] } }, referralSource: ["google", "direct", "instagram", "newsletter"][s % 4] });
+  operations.push({ id, status: state === "new" ? "new" : "dispatched", notes: [], events: [{ at: day(d), message: "Order placed" }] });
+}
+const asOrder = (o) => o.reverse();
+const ids = books.map((b) => b.id);
+const analytics = Array.from({ length: 100 }, (_, i) => { const v = Math.round(60 + 40 * Math.sin(i / 5) + rand(i) * 50); return { id: day(i).slice(0, 10), date: day(i).slice(0, 10), visits: v, visitors: Math.round(v * 0.7), pageViews: v * 3, views: v * 3, sources: { google: Math.round(v * 0.4), direct: Math.round(v * 0.3), instagram: Math.round(v * 0.2), newsletter: Math.round(v * 0.1) } }; });
+
+export const seed = {
+  books, orders: asOrder(orders), "order-operations": operations, analytics,
+  settings: [{ id: "website", ...(live?.settings || { info: { storeName: "Lyricalmyrical Books", email: "hello@example.com" }, inventory: { lowStockThreshold: 5 } }) }, { id: "notifications" }, { id: "parcelPresets", presets: [] }],
+  "shipping-profiles": live?.shipping || [], pages: live?.pages || [{ id: "p1", title: "About", slug: "about", status: "published" }], authors: [],
+  discounts: [
+    { id: "d1", code: "WINTER15", type: "percentage", value: 15, appliesTo: "all", isActive: true, usageCount: 23, usageLimit: 100, method: "code", expiryDate: day(-20).slice(0, 10), createdAt: day(30) },
+    { id: "d2", code: "FAIR10", type: "fixed", value: 10, appliesTo: "all", minOrderAmount: 60, isActive: true, usageCount: 8, method: "code", createdAt: day(44) },
+    { id: "d3", title: "Free shipping over $120", code: "", type: "free_shipping", value: 0, method: "automatic", minOrderAmount: 120, isActive: true, usageCount: 31, createdAt: day(60) },
+    { id: "d4", code: "LAUNCH20", type: "percentage", value: 20, appliesTo: "all", isActive: false, usageCount: 40, usageLimit: 40, method: "code", createdAt: day(80) },
+  ],
+  giftCards: [["4F2A", 50, 50, "Cleo Hart"], ["9KQ7", 32.5, 100, "Ben Osei"], ["T3MX", 0, 25, "Iris Lund"], ["7WPD", 75, 75, "Sam Reyes"]].map(([last4, bal, init, who], i) => ({ id: `g${i}`, code: `LMB-XXXX-XXXX-${last4}`, last4, balanceMinor: bal * 100, initialMinor: init * 100, currency: "CAD", source: "order", orderId: orders[i + 3]?.id, recipientName: who, recipientEmail: `${who.split(" ")[0].toLowerCase()}@example.com`, senderName: "Mara Ellison", purchaserEmail: "mara@example.com", enabled: true, emailedAt: day(i * 6), createdAt: day(i * 6 + 1), history: [{ at: day(i * 6 + 1), type: "issued", amountMinor: init * 100 }] })),
+  reviews: [
+    { id: "r1", bookId: ids[1], authorName: "Mara Ellison", rating: 5, title: "Beautifully made", body: "The paper and the binding are lovely. I read it in one sitting, then went straight back to the start.", status: "pending", createdAt: day(0) },
+    { id: "r2", bookId: ids[0], authorName: "Leo Brandt", rating: 4, body: "Arrived in Berlin quickly and very well packed.", status: "pending", createdAt: day(1) },
+    { id: "r3", bookId: ids[3], authorName: "Ada Kim", rating: 5, title: "A gift that landed", body: "Bought two, one for a friend who has not stopped talking about it.", status: "approved", createdAt: day(3), verified: true },
+    { id: "r4", bookId: ids[6], authorName: "Theo Marsh", rating: 4, body: "Generous printing, great sequence.", status: "approved", createdAt: day(6), featured: true },
+  ],
+  contactMessages: [
+    { id: "m1", name: "Noor Aziz", email: "noor@example.com", subject: "Stockist enquiry", message: "Hello, I run a small shop in Hackney and would love to carry three of your titles. Do you offer consignment, and what are your terms for the UK?\n\nBest,\nNoor", status: "new", createdAt: day(0, 8) },
+    { id: "m2", name: "Jon Takeda", email: "jon@example.com", subject: "Where is my parcel?", message: "Tracking has not moved since Friday. Could you take a look?", status: "new", createdAt: day(1) },
+    { id: "m3", name: "Sofia Conti", email: "sofia@example.com", subject: "Press copy", message: "I am writing about Italian photobooks this spring and would like to include you.", status: "read", createdAt: day(3) },
+    { id: "m4", name: "Priya Nair", email: "priya@example.com", subject: "Thank you", message: "The signed copy arrived today. It is perfect.", status: "replied", replies: [{ body: "So glad!", at: day(4) }], createdAt: day(5) },
+  ],
+  systemStatus: [{ id: "backup", lastSuccessAt: day(0, 3), finishedAt: day(0, 3), ok: true, status: "ok", files: 412 }, { id: "health", checkedAt: new Date().toISOString(), pingedAt: new Date().toISOString(), checks: ["Stripe", "PayPal", "Shippo labels", "Email sending", "Nightly backup"].map((label) => ({ id: label, label, state: "ok", lastOkAt: day(0, 6) })) }],
+  adminSecrets: [{ id: "stripeWebhookStatus", ok: true, lastEventAt: day(0, 7), livemode: true }],
+  newsletter: PEOPLE.map((p, i) => ({ id: `n${i}`, email: `${p[0].split(" ")[0].toLowerCase()}@example.com`, status: "subscribed", createdAt: day(i * 7) })),
+};

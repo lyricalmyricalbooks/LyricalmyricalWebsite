@@ -7,8 +7,8 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
 import {
-  DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, LoadingState, MetricCard, PrimaryButton, SearchField,
-  SecondaryButton, SectionCard, StatusBadge, Tabs, TextArea, TextField, Toggle, useConfirm, type Column,
+  DataTable, DestructiveButton, Dialog, Drawer, EmptyState, ErrorState, FilterBar, LoadingState, MetricCard, PrimaryButton, SearchField, SelectField,
+  SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm, type Column,
 } from "./riso/components";
 import {
   createdTime, dollarsToMinor, formatMinor, giftCardStatus, giftCardsCsv, historyAmount, historyLabel, historyTime, issuePayload, maskedCode, matchesGiftCard,
@@ -387,16 +387,16 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
         </SectionCard>
       ) : (
         <>
-          <Tabs label="Gift card status" value={filter} onChange={(id) => setFilter(id as Filter)} tabs={[
-            { id: "all", label: "All", count: cards.length },
-            { id: "active", label: "Active", count: counts.active },
-            { id: "used", label: "Used up", count: counts.used },
-            { id: "disabled", label: "Disabled", count: counts.disabled },
-            { id: "expired", label: "Expired", count: counts.expired },
-            { id: "test", label: "Test", count: counts.test },
-          ]} />
           <FilterBar>
             <div className="rp-grow"><SearchField label="Search gift cards" placeholder="Search by code, last 4 characters or email…" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+            <SelectField label="Gift card status" hideLabel value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
+              <option value="all">All cards ({cards.length})</option>
+              <option value="active">Active ({counts.active})</option>
+              <option value="used">Used up ({counts.used})</option>
+              <option value="disabled">Disabled ({counts.disabled})</option>
+              <option value="expired">Expired ({counts.expired})</option>
+              <option value="test">Test ({counts.test})</option>
+            </SelectField>
             <SecondaryButton icon={<Download size={16} aria-hidden />} onClick={() => setExporting(true)}>Export CSV</SecondaryButton>
             {issueButton}
           </FilterBar>
