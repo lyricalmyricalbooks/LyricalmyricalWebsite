@@ -668,7 +668,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
       </SectionCard>
 
       <SectionCard title="Email branding" description="One look for every email.">
-        <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+        <div className="cb-two-up">
           <TextField label="Brand logo URL" value={data.brand?.logoUrl || ""} placeholder="https://domain.com/logo.png"
             error={data.brand?.logoUrl && !safeLogoUrl(data.brand.logoUrl) ? "Use an https:// image address. Other addresses are left out of emails." : undefined}
             onChange={(e) => handleBrandChange("logoUrl", e.target.value)} />

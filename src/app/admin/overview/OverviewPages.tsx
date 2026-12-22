@@ -271,8 +271,8 @@ function Sales({ input }: { input: PagesInput }) {
               <div data-tint="mint"><dt>Books</dt><dd>{money(t.books)}</dd></div>
               <div data-tint="sky"><dt>Shipping</dt><dd>{money(t.shipping)}</dd></div>
               <div data-tint="lilac"><dt>Tax</dt><dd>{money(t.tax)}</dd></div>
-              <div><dt>Codes</dt><dd>−{money(t.codes)}</dd></div>
-              <div><dt>Refunds</dt><dd>−{money(t.refunds)}</dd></div>
+              <div><dt>Codes</dt><dd>{t.codes ? `−${money(t.codes)}` : "None"}</dd></div>
+              <div><dt>Refunds</dt><dd>{t.refunds ? `−${money(t.refunds)}` : "None"}</dd></div>
             </dl>
           )}
         </article>

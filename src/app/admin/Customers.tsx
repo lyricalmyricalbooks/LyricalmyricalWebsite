@@ -180,7 +180,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     ) },
     { key: "orders", header: "Orders", numeric: true, render: (c) => c.orderCount },
     { key: "spent", header: "Lifetime value", numeric: true, render: (c) => money(c.totalSpent) },
-    { key: "last", header: "Last order", render: (c) => !c.lastOrderAt ? "—" : <span style={{ whiteSpace: "nowrap" }}>{`${new Date(c.lastOrderAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} (${daysAgo(c.daysSinceLast)})`}</span> },
+    { key: "last", header: "Last order", render: (c) => !c.lastOrderAt ? "—" : <span style={{ whiteSpace: "nowrap" }}>{`${new Date(c.lastOrderAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`}<span className="cu-ago"> ({daysAgo(c.daysSinceLast)})</span></span> },
     { key: "segment", header: "Segment", render: (c) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={TONE[c.segment]}>{SEGMENT_LABELS[c.segment]}</StatusBadge></span> },
     { key: "consent", header: "Marketing", render: (c) => consent ? <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={CONSENT_TONE[consentFor(c)]}>{CONSENT_LABELS[consentFor(c)]}</StatusBadge></span> : "—" },
   ];
@@ -290,7 +290,7 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
             {row("Last order", c.lastOrderAt ? `${shortDate(c.lastOrderAt)} (${daysAgo(c.daysSinceLast)})` : "—")}
           </dl>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <a className="rp-btn rp-btn-secondary" href={`mailto:${encodeURIComponent(c.email).replace(/%40/g, "@")}`}>Email customer</a>
+            <a className="rp-btn rp-btn-primary" href={`mailto:${encodeURIComponent(c.email).replace(/%40/g, "@")}`}>Email customer</a>
             <SecondaryButton onClick={() => { void copyText(c.email, "Email address"); }}>Copy email</SecondaryButton>
           </div>
         </div>

@@ -433,8 +433,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       <div style={{ display: "flex", gap: 12, alignItems: "center", minWidth: 220 }}>{coverOf(b)}{titleOf(b)}</div>
     ) },
     { key: "status", header: "Status", render: badgesOf },
-    { key: "format", header: "Format", render: b => b.format || "—" },
-    { key: "isbn", header: "ISBN / SKU", render: b => <span className="rp-mono">{b.isbn || b.sku || "—"}</span> },
+    { key: "format", header: "Format and ISBN", render: b => <span className="bk-format">{b.format || "—"}{(b.isbn || b.sku) && <span className="rp-mono">{b.isbn || b.sku}</span>}</span> },
     { key: "stock", header: "Inventory", render: stockCell },
     { key: "price", header: "Price", numeric: true, render: priceCell },
     { key: "actions", header: "Actions", render: actionsOf },

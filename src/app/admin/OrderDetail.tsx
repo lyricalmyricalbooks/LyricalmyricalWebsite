@@ -1550,13 +1550,13 @@ export function OrderDetail({
         }
       >
         {editAddress && (
-          <div className="rp-stack">
-            <p className="rp-hint" style={{ margin: 0 }}>{lockedAddressFields(order).reason}</p>
+          <div className="cb-address">
+            {lockedAddressFields(order).reason && <p className="cb-note">{lockedAddressFields(order).reason}</p>}
             {["street", "unit", "city", "state", "zip", "country"].map((k) => (
               <TextField
                 key={k}
                 readOnly={lockedAddressFields(order).fields.includes(k)}
-                hint={lockedAddressFields(order).fields.includes(k) ? "Can't change on a paid order" : undefined}
+                hint={lockedAddressFields(order).fields.includes(k) ? "Can't change once paid" : undefined}
                 label={
                   k === "unit" ? "Apartment / unit (optional)" : k === "state"
                     ? "Province / state"

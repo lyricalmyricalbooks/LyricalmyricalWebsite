@@ -2,7 +2,7 @@ import { useContext, useState, useEffect, useMemo, useRef } from "react";
 import { adminApi } from "./api";
 import toast from "react-hot-toast";
 import { POLICY_KEYS, POLICY_TITLES, policySlug, type PolicyKey } from "../features/site/policyPages";
-import { ActionMenu, Checkbox, FlatSubTabs, ConfirmDialog, LoadingState, MetricCard, DestructiveButton, Dialog, EmptyState, ErrorState, PrimaryButton, SaveBar, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm } from "./riso/components";
+import { ActionMenu, Checkbox, FlatSubTabs, ConfirmDialog, LoadingState, MetricCard, DestructiveButton, Dialog, EmptyState, ErrorState, GhostButton, PrimaryButton, SaveBar, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm } from "./riso/components";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
 import { NotificationEditor } from "./NotificationEditor";
@@ -182,8 +182,8 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
         </SettingsAnchor>
         <SettingsAnchor id="gs-location">
           <SectionCard title="Location" description="Where parcels ship from.">
-            <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-              <div style={{ gridColumn: "1 / -1" }}>
+            <div className="cb-place">
+              <div>
                 <TextField label="Street address" value={settings.location?.street || ""} placeholder="456 Montrose Avenue" onChange={(e) => set("location", { street: e.target.value })} />
               </div>
               <TextField label="City" value={settings.location?.city || ""} placeholder="Toronto" onChange={(e) => set("location", { city: e.target.value })} />
@@ -863,7 +863,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
             {!activeZone.restOfWorld && (<>
             <div>
               <div className="rp-sect">Regional presets</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <div className="cb-picks">
                 {CONTINENTS.map((continent) => (
                   <SecondaryButton key={continent} size="sm"
                     onClick={() => setActiveZone((prev: any) => ({
@@ -876,15 +876,17 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
                     + {continent}
                   </SecondaryButton>
                 ))}
-                <PrimaryButton size="sm" disabled={remainingCountries.length === 0}
+                <SecondaryButton size="sm" disabled={remainingCountries.length === 0}
                   onClick={() => setActiveZone((prev: any) => ({ ...prev, countries: remainingCountries }))}>
-                  Select all remaining worldwide ({remainingCountries.length})
-                </PrimaryButton>
-                <DestructiveButton size="sm" onClick={() => setActiveZone((prev: any) => ({ ...prev, countries: [] }))}>Clear selection</DestructiveButton>
+                  + Everywhere left ({remainingCountries.length})
+                </SecondaryButton>
               </div>
             </div>
             <SearchField label="Search countries" placeholder="Search countries…" value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} />
-            <p className="rp-hint" role="status" style={{ margin: 0 }}>{activeZone.countries.length} countr{activeZone.countries.length === 1 ? "y" : "ies"} selected</p>
+            <div className="cb-between">
+              <strong role="status">{activeZone.countries.length} countr{activeZone.countries.length === 1 ? "y" : "ies"} selected</strong>
+              {activeZone.countries.length > 0 && <GhostButton size="sm" onClick={() => setActiveZone((prev: any) => ({ ...prev, countries: [] }))}>Clear selection</GhostButton>}
+            </div>
             <div className="rp-inset-list" style={{ maxHeight: 360, overflowY: "auto" }}>
               {countryGroups.map(({ continent, countries }) => (
                 <section key={continent} aria-labelledby={`shipping-continent-${continent.replace(/\s/g, "-")}`} style={{ padding: "10px 0" }}>
@@ -942,11 +944,12 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
               </div>
             )}
             <div style={grid}>
-              <TextField label={t === "pickup" ? "Ready in (days)" : "Carrier transit after dispatch (days)"} value={activeRate.deliveryDays || ""} placeholder="Only enter a carrier-backed estimate" onChange={(e) => set("deliveryDays", e.target.value)} />
+              <TextField label={t === "pickup" ? "Ready in (days)" : "Carrier transit after dispatch (days)"} value={activeRate.deliveryDays || ""} placeholder="e.g. 3-7" hint={t === "pickup" ? undefined : "Only if the carrier gives one."} onChange={(e) => set("deliveryDays", e.target.value)} />
               {priced && <TextField label="Free when order reaches ($)" type="number" min={0} step="0.01" value={activeRate.freeOver ?? ""} placeholder="e.g. 75.00" hint="This rate becomes free at or above this total." onChange={(e) => set("freeOver", e.target.value)} />}
             </div>
-            <fieldset style={{ border: "var(--rp-hair) solid var(--rp-divider)", padding: 12, margin: 0 }}>
-              <legend className="rp-label" style={{ padding: "0 6px" }}>Only offer this rate when… (leave blank for always)</legend>
+            <fieldset className="cb-panel">
+              <legend>Only offer this rate when</legend>
+              <p className="rp-hint">Leave everything blank to always offer it.</p>
               <div style={grid}>
                 <TextField label="Order total at least ($)" type="number" min={0} value={activeRate.minPrice ?? ""} onChange={(e) => set("minPrice", e.target.value)} />
                 <TextField label="Order total at most ($)" type="number" min={0} value={activeRate.maxPrice ?? ""} onChange={(e) => set("maxPrice", e.target.value)} />

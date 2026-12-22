@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import {
   AlertTriangle, Archive, ArrowDown, ArrowRight, ArrowUp, BarChart3, BellRing, Bike, BookOpen, Boxes, CalendarClock, Check, CheckCheck, CircleSlash, CircleX, Clock3, Coins,
   Copy, CreditCard, Crown, DatabaseBackup, Download, FileText, Gift, Globe, Hourglass, ImageIcon, Inbox, KeyRound, Layers,
-  LayoutGrid, Link2, Mail, MailOpen, MapPin, MessageSquare, Package, Palette, Pause, Pencil, Percent, Receipt, Reply, RotateCcw,
-  Search, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star, Store, Tag, Trash2, Truck, Undo2, UserPlus, UserRound,
+  LayoutGrid, Link2, Mail, MailOpen, MapPin, MessageSquare, Package, Palette, Pause, Pencil, Percent, Plus, Receipt, Reply, RotateCcw,
+  Eye, EyeOff, Maximize2, Printer, Search, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star, StarOff, Store, Tag, Trash2, Truck, Undo2, Upload, UserPlus, UserRound,
   Users, X, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -20,13 +20,19 @@ const MARKS: Array<[RegExp, LucideIcon, Tint]> = [
   [/what's new/i, Sparkles, "lilac"],
   [/refund|return\b|void/i, Undo2, "apricot"],
   [/fix before|shop errors|what's blocking/i, AlertTriangle, "alert"],
+  [/google shopping/i, ShoppingBag, "mint"],
   [/share|add link|artist links|redirect|web address/i, Link2, "sky"],
   [/gift card/i, Gift, "lilac"],
   [/shipping profile|carrier|shippo|label|parcel|dispatch|tracking|^shipping$|shipping zone|\bdelivery zone/i, Truck, "sky"],
   [/pickup|local delivery/i, Bike, "mint"],
   [/customs|international|countr|where (readers|visitors)|domain|google (analytics|search)|found on google|pages google/i, Globe, "sky"],
   [/address|location|postal/i, MapPin, "apricot"],
+  [/^add a tax rate/i, Plus, "mint"],
+  [/^tax rates/i, Receipt, "sky"],
   [/tax|rates?$/i, Percent, "apricot"],
+  [/^gmail sending/i, Mail, "mint"],
+  [/^email sender/i, UserRound, "sky"],
+  [/^email branding/i, Palette, "lilac"],
   [/newsletter|email|gmail|sender|reminder|deliveries|resend/i, Mail, "lilac"],
   [/maintenance|store status|privacy|visibility/i, ShieldCheck, "mint"],
   [/stock hold|expiry|schedule|coming soon|pre-order|hold\b|busiest/i, CalendarClock, "apricot"],
@@ -67,6 +73,20 @@ export function markFor(title?: string | null): Mark | null {
   return hit ? { icon: hit[1], tint: hit[2] } : null;
 }
 
+const MENU: Array<[RegExp, LucideIcon]> = [
+  [/^(delete|remove|discard)/i, Trash2], [/^cancel/i, CircleX], [/^(import)/i, Upload], [/^(export|download)/i, Download], [/seo|index/i, Search],
+  [/google shopping/i, ShoppingBag], [/^stop featuring|^unpin/i, StarOff], [/^feature|^pin/i, Star], [/^(duplicate|copy (rate|zone|this board|code|email))/i, Copy],
+  [/link/i, Link2], [/^pause/i, Pause], [/^activate/i, Check], [/^print/i, Printer], [/^(edit|rename)/i, Pencil], [/^new/i, Plus], [/^reset/i, RotateCcw],
+  [/up$/i, ArrowUp], [/down$/i, ArrowDown], [/^hide/i, EyeOff], [/^show|^view|^preview|^see it/i, Eye], [/paid|payment/i, CreditCard], [/refund|return/i, Undo2],
+  [/settings/i, Settings2], [/fold/i, Layers], [/view/i, Maximize2], [/schedule/i, CalendarClock],
+];
+
+/** A menu line's icon, read from its words. Shown in the admin only (colophon-craft.css); the Studio's menus stay plain. */
+export function menuIcon(label: string): ReactNode {
+  const Icon = MENU.find(([re]) => re.test(label.trim()))?.[1];
+  return <span className="rp-menu-auto" aria-hidden="true">{Icon && <Icon size={16} />}</span>;
+}
+
 /** The pastel square with its icon. Decoration: the title beside it says the same in words. */
 export function MarkChip({ mark, size = 18 }: { mark: Mark; size?: number }) {
   return <span className="cb-mark" data-tint={mark.tint} aria-hidden="true"><mark.icon size={size} strokeWidth={2} /></span>;
@@ -84,6 +104,7 @@ const TILES: Record<string, Mark> = {
   inbox: { icon: Inbox, tint: "sky" }, unread: { icon: MailOpen, tint: "apricot" }, replied: { icon: Reply, tint: "mint" },
   champions: { icon: Crown, tint: "mint" }, repeat: { icon: RotateCcw, tint: "sky" }, new: { icon: UserPlus, tint: "lilac" }, "win back": { icon: UserRound, tint: "apricot" },
   "active cards": { icon: Gift, tint: "lilac" }, "balance outstanding": { icon: Coins, tint: "apricot" }, "sold in the shop": { icon: ShoppingBag, tint: "mint" },
+  zones: { icon: MapPin, tint: "sky" }, rates: { icon: Tag, tint: "apricot" }, books: { icon: BookOpen, tint: "mint" }, "needs attention": { icon: BellRing, tint: "apricot" }, "in transit": { icon: Truck, tint: "sky" }, unpaid: { icon: CreditCard, tint: "lilac" },
   profiles: { icon: Truck, tint: "sky" }, countries: { icon: Globe, tint: "lilac" }, checkout: { icon: ShoppingBag, tint: "mint" },
 };
 const TURNS: Tint[] = ["sky", "lilac", "mint", "apricot"];

@@ -893,7 +893,7 @@ export function Dashboard() {
               role="dialog" aria-modal="true" aria-label={editingBook ? "Edit book" : "New book"}
             >
               <AdminPageBoundary label="The book editor" onClose={() => setShowEditor(false)}>
-              <Suspense fallback={<LoadingState label="Opening book editor…" />}>
+              <Suspense fallback={<div className="cb-opening"><LoadingState label="Opening book editor…" /></div>}>
               <BookEditor
                 book={editingBook}
                 prefill={editingBook ? null : newBookStart?.prefill}
