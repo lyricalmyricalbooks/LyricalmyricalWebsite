@@ -8,7 +8,7 @@ import { INVENTORY_APP_URL, openInventoryApp } from "../appSwitch";
 import { ErrorState, LoadingState } from "../riso/components";
 import type { Change } from "./assistantApi";
 import { answerChange, forgetPractice, loadAssistant, newChat, practise, switchAssistant, useAssistant, waitingChanges } from "./assistantStore";
-import { whenText, type TodayItem } from "./assistantView";
+import { whenText, type TodayItem, tagFor, toInventory, undoLabel } from "./assistantView";
 import { ChangeBody, Chat, Face } from "./AssistantParts";
 
 const REST: Record<string, string> = {
@@ -75,7 +75,7 @@ function Waiting({ changes, phone }: { changes: Change[]; phone: boolean }) {
   const [open, setOpen] = useState("");
   if (!changes.length) return <Tile title="Needs your yes" area="yes"><p className="as-quiet">Nothing is waiting for you.</p></Tile>;
   if (phone) {
-    return <div className="as-stack" data-area="yes">{changes.map((c) => <Tile key={c.id} title={c.summary} sub={`Asked ${asked(c)}`}><ChangeBody change={c} /></Tile>)}</div>;
+    return <div className="as-stack" data-area="yes">{changes.map((c) => <Tile key={c.id} title={c.summary} sub={asked(c)}><ChangeBody change={c} /></Tile>)}</div>;
   }
   return (
     <Tile title="Needs your yes" sub={`${changes.length} waiting`} tone="wait" area="yes">
@@ -85,7 +85,7 @@ function Waiting({ changes, phone }: { changes: Change[]; phone: boolean }) {
           return (
             <li key={c.id}>
               <button type="button" className="as-need" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? "" : c.id)}>
-                <span><strong>{c.summary}</strong><small>Asked {asked(c)}</small></span>
+                <span><strong>{c.summary}</strong><small>{asked(c)}</small></span>
                 {isOpen ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
               </button>
               {isOpen && <div className="as-need-body"><ChangeBody change={c} /></div>}
@@ -96,7 +96,15 @@ function Waiting({ changes, phone }: { changes: Change[]; phone: boolean }) {
     </Tile>
   );
 }
-const asked = (c: Change) => { const t = whenText(c.createdAt); return t === "Just now" ? "just now" : /^(Yesterday)/.test(t) ? t.replace("Yesterday", "yesterday") : /^\d+:/.test(t) ? `at ${t}` : t; };
+const asked = (c: Change) => {
+  const t = whenText(c.createdAt);
+  return `Asked ${c.askedBy === "inventory" ? "from the inventory app " : ""}${t === "Just now" ? "just now" : /^Yesterday/.test(t) ? t.replace("Yesterday", "yesterday") : /^\d+:/.test(t) ? `at ${t}` : t}`;
+};
+const doneNote = (c: Change) => {
+  if (c.status === "undone") return `${toInventory(c) ? "Taken back" : "Undone"}. ${whenText(c.undoneAt)}`;
+  if (toInventory(c)) return `${tagFor(c)[0]}. ${whenText(c.appliedAt)}`;
+  return `${whenText(c.appliedAt)}${c.status === "partly" ? `. ${c.skipped.length} left alone` : ""}`;
+};
 
 function Today({ items, onOpen }: { items: TodayItem[]; onOpen: (tab: string) => void }) {
   return (
@@ -127,10 +135,10 @@ function Lately({ changes }: { changes: Change[] }) {
             <li key={c.id} className="as-done">
               <div>
                 <span>{c.summary}</span>
-                <small>{c.status === "undone" ? `Undone. ${whenText(c.undoneAt)}` : `${whenText(c.appliedAt)}${c.status === "partly" ? `. ${c.skipped.length} left alone` : ""}`}</small>
+                <small>{doneNote(c)}</small>
                 {problems[c.id] && <small role="alert" className="as-problem">{problems[c.id]}</small>}
               </div>
-              {c.status !== "undone" && <button type="button" className="as-btn as-btn-sm" disabled={!!working[c.id]} aria-label={`Undo: ${c.summary}`} onClick={() => void answerChange("undo", c.id)}>{working[c.id] ? "Undoing…" : "Undo"}</button>}
+              {undoLabel(c) && <button type="button" className="as-btn as-btn-sm" disabled={!!working[c.id]} aria-label={`${undoLabel(c)}: ${c.summary}`} onClick={() => void answerChange("undo", c.id)}>{working[c.id] ? "One moment…" : undoLabel(c)}</button>}
             </li>
           ))}
         </ul>

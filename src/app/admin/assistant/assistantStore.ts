@@ -10,7 +10,10 @@ export interface AssistantState {
   /** Changes being answered right now, and what went wrong with one. */ working: Record<string, true>; problems: Record<string, string>;
   practice: { running: boolean; problem: string; answers: PracticeAnswer[] };
   switching: boolean; switchProblem: string;
+  /** The customer message open on the Messages page, and the draft reply being written for it. */
+  message: OpenMessage | null; reply: { text: string; writing: boolean; problem: string };
 }
+export type OpenMessage = { id: string; name: string; /** Puts a draft in the message's own reply box; the owner sends it from there. */ use: (text: string) => void };
 
 const CHAT_KEY = "lm:assistant-chat";
 const MAX_TURNS = 60;
@@ -18,9 +21,11 @@ const AT_ONCE = 3;
 function readTurns(): Turn[] {
   try { const saved = JSON.parse(sessionStorage.getItem(CHAT_KEY) || "[]"); return Array.isArray(saved) ? saved.filter((t) => t && typeof t.text === "string") : []; } catch { return []; }
 }
+const NO_REPLY = { text: "", writing: false, problem: "" };
 const fresh = (): AssistantState => ({
   status: null, loadProblem: "", loading: false, turns: readTurns(), asking: false, working: {}, problems: {},
   practice: { running: false, problem: "", answers: [] }, switching: false, switchProblem: "",
+  message: null, reply: NO_REPLY,
 });
 
 let state = fresh();
@@ -133,6 +138,24 @@ export async function practise(again = false) {
     patchStatus({ test, meter });
     set({ practice: { ...state.practice, running: false } });
   } catch (err) { set({ practice: { ...state.practice, running: false, problem: said(err) } }); }
+}
+
+/** Messages says which message is open. Another message starts with no draft. */
+export function openMessage(message: OpenMessage | null) {
+  set({ message, ...(message?.id === state.message?.id ? {} : { reply: NO_REPLY }) });
+}
+export async function draftReply(note: string) {
+  const id = state.message?.id;
+  if (!id || state.reply.writing) return;
+  set({ reply: { ...state.reply, writing: true, problem: "" } });
+  let next = NO_REPLY;
+  try {
+    const { draft, meter } = await assistantApi.draftReply(id, note.trim());
+    patchStatus({ meter });
+    next = { ...NO_REPLY, text: draft };
+  } catch (err) { noticeOff(err); next = { ...NO_REPLY, text: state.reply.text, problem: said(err) }; }
+  // Another message may have been opened meanwhile: this draft isn't for that one.
+  if (state.message?.id === id) set({ reply: next });
 }
 
 /** After "Which Claude" is saved: the practice result belongs to the model, so ask the server again. */

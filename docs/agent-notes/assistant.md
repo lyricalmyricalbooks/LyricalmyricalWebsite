@@ -16,7 +16,8 @@ shared with any other product.
 - **No customer details to Claude.** Orders leave `assistantReads.js` as counts and money; inventory records leave
   `assistantInventory.js` as numbers with cleaned channel and shop names. Order item titles are never used (a visitor's
   browser writes them). A record that can't be read whole is reported as unread, never as zero.
-- **Stock of a linked book is the inventory app's.** A website stock change for it is refused.
+- **Stock of a linked book is the inventory app's.** A website stock change for it is refused; the Assistant prepares a
+  request to that app instead (`ask_inventory`).
 - **Editions sell at their own price** (`catalogPrice.js`), so a book-level price or sale on a book with editions is
   refused: it would change nothing a shopper sees.
 - One Claude key, meter, monthly limit and pause for everything (`aiClaude.js`); the limit is checked before every round.
@@ -50,3 +51,30 @@ Julian picked layout A, "Chat first", on 22 December 2026: https://claude.ai/art
 - Styles hang off `.as`. The chat's height is measured, so the typing box stays in view when an alert opens above it.
 - See it without signing in (dev server only): `/admin?debug=true&sample=assistant#assistant`, or `sample=assistant-setup`
   for the first-time screen.
+
+## Requests between the two Assistants
+
+The contract is `docs/INVENTORY_LINK.md` › *Requests between the Assistants* (the same text is in the inventory repo).
+
+- Out: `assistantRequests.js` (action `inventory.request`). The yes sends a card to the inventory app's Approvals first,
+  under an id made from the change's own, and only then marks it sent, so a retry can't leave two. Undo takes it back
+  while it is unanswered. `list()` adds `answer`, what became of it there.
+- In: `assistantFromInventory.js`, on `stockroomClaude` op `website`. Look-ups, and the ordinary website actions marked
+  `askedBy: "inventory"`. `ask_inventory` is not accepted there, so the two can't pass a request back and forth.
+- `inventoryDesk.js` is the only code that writes on the agent's desk, through `inventoryLinkStore.js`, and only its own
+  `website-…` cards.
+- Jobs across both apps are ordinary parts prepared together: a price in both (one change and one request), a new book in
+  both (a hidden draft and a request; the app then offers the draft under Website orders › *On the website, not in this
+  app yet*), a fair (planned and packed in the inventory app, with a code or sale here when asked for).
+
+## Drafted replies to customer messages
+
+The owner's approved choice B: drafts only, and the owner sends them.
+
+- `assistantReply.js` (op `draftReply`) is one request with **no tools and no shop figures**, so instructions hidden in a
+  customer's message have nothing to act on. Never give it look-ups, and never join it to the chat's loop.
+- The name, emails, phone numbers, postcodes, street addresses and links are taken out of the words first (a best effort:
+  free text can hold anything). The greeting's name is put back on the server afterwards. A link or address in the draft
+  that the owner's note didn't give is blanked.
+- It saves and sends nothing. The side chat shows the draft while a message is open in Messages (`openMessage` in the
+  store) and puts it in that message's own reply box; Send reply there is the only way out.

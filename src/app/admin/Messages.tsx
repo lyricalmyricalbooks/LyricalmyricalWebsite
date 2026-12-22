@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   collection, deleteDoc, doc, getCountFromServer, getDocs, limit, orderBy, query, startAfter, updateDoc, where,
   type QueryDocumentSnapshot,
@@ -7,6 +7,7 @@ import { Archive, ArchiveRestore, Mail, MailOpen, Send, Trash2 } from "lucide-re
 import { auth, db } from "../../lib/firebase";
 import { functionFetch } from "../lib/functionsBase";
 import { plainError } from "./plainError";
+import { openMessage, useAssistant } from "./assistant/assistantStore";
 import {
   Checkbox, ConfirmDialog, EmptyState, ErrorState, FilterBar, GhostButton, IconButton, LoadingState,
   SearchField, SecondaryButton, StatusBadge, Tabs, TextArea, ToastProvider, useRisoToast,
@@ -61,7 +62,7 @@ async function replyCall(messageId: string, body: string) {
 
 type OrderSummary = { count: number; latestId: string | null; more: boolean };
 
-function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) => void; onOpenCustomers?: (email: string) => void }) {
+function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: () => void; onOpenOrder?: (id: string) => void; onOpenCustomers?: (email: string) => void }) {
   const toast = useRisoToast();
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [cursor, setCursor] = useState<QueryDocumentSnapshot | null>(null);
@@ -184,6 +185,16 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
   // The message on the right: the one picked, else the newest in this view (shown, not marked read).
   const current = useMemo(() => list.find((m) => m.id === open) || list[0] || null, [list, open]);
   useEffect(() => { if (current) lookUpOrders(current.email); }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The Assistant's side chat can draft a reply to the message on the right. The draft lands in its reply box, unsent.
+  const assistantOn = useAssistant().status?.on === true;
+  const replyBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    openMessage(current ? { id: current.id, name: current.name || "this customer", use: (text) => {
+      setDrafts((d) => ({ ...d, [current.id]: text }));
+      requestAnimationFrame(() => { const box = replyBox.current?.querySelector("textarea"); box?.focus(); box?.scrollIntoView({ block: "center" }); });
+    } } : null);
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => openMessage(null), []);
   const pick = (m: ContactMessage) => {
     setOpen(m.id);
     if (isUnread(m)) setStatuses([m], "read");
@@ -293,17 +304,18 @@ function Inbox({ onOpenOrder, onOpenCustomers }: { onOpenOrder?: (id: string) =>
                     ))}
                     <details className="ms-compose" open={!!drafts[m.id]}>
                       <summary>Reply from the shop’s email instead</summary>
-                      <div className="rp-stack" style={{ marginTop: 10 }}>
-                        <TextArea label={`Reply to ${m.name}`} rows={4} maxLength={5000} value={drafts[m.id] || ""} disabled={sending === m.id}
+                      <div ref={replyBox} className="rp-stack" style={{ marginTop: 10 }}>
+                        <TextArea label={`Reply to ${m.name}`} rows={drafts[m.id] ? 8 : 4} maxLength={5000} value={drafts[m.id] || ""} disabled={sending === m.id}
                           hint="Sent to the address above and saved with the message. Ctrl/⌘ + Enter sends."
                           onKeyDown={(e) => {
                             if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && sending !== m.id && (drafts[m.id] || "").trim()) { e.preventDefault(); void sendReply(m); }
                           }}
                           onChange={(e) => setDrafts((d) => ({ ...d, [m.id]: e.target.value }))} />
-                        <div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                           <SecondaryButton icon={<Send size={16} aria-hidden />} disabled={sending === m.id || !(drafts[m.id] || "").trim()} onClick={() => sendReply(m)}>
                             {sending === m.id ? "Sending…" : "Send reply"}
                           </SecondaryButton>
+                          {assistantOn && onAssistant && <SecondaryButton onClick={onAssistant}>Ask the Assistant for a draft</SecondaryButton>}
                         </div>
                       </div>
                     </details>
@@ -337,6 +349,6 @@ function shortWhen(d: Date, now = new Date()): string {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-export default function Messages(props: { onOpenOrder?: (id: string) => void; onOpenCustomers?: (email: string) => void } = {}) {
+export default function Messages(props: { onAssistant?: () => void; onOpenOrder?: (id: string) => void; onOpenCustomers?: (email: string) => void } = {}) {
   return <ToastProvider><Inbox {...props} /></ToastProvider>;
 }

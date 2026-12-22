@@ -5,28 +5,37 @@
 //   { op: "status" }                       the switch, this month's Claude meter and the changes list
 //   { op: "switch", on }                   on or off. On needs a passed self test for the Claude model in use
 //   { op: "ask", words, history }          an answer, and any prepared changes
+//   { op: "draftReply", id, note }        a draft answer to one customer message (assistantReply.js); never sent from here
 //   { op: "apply" | "undo" | "dismiss", id }
 //   { op: "selfTest", index }              one of the made-up shop's questions (assistantTasks.js); never the real shop
 //   { op: "selfTestReset" }                forgets this model's practice answers, to start again
 const { callClaude, claudeModelFor, claudeCap, claudeRestReason, restError } = require("./aiClaude");
 const { meterFor, NEEDS_KEY } = require("./stockroomClaude");
 const { createAssistantActions, Refused } = require("./assistantActions");
+const { createRequests } = require("./assistantRequests");
 const { createReads } = require("./assistantReads");
 const { answer } = require("./assistantAsk");
+const { draftReply } = require("./assistantReply");
 const { runTask, testKey, testResult } = require("./assistantTasks");
 
 const OFF = "The Assistant is switched off.";
+
+/** On = the owner's switch, and the practice passed for the Claude in use: a changed model has to pass its own first. */
+const onFor = (own, settings) => own.on === true && testResult(own.tests?.[testKey(claudeModelFor(settings.claudeModel))]).passed;
+const readOwnFrom = async (db) => { const snap = await db.collection("adminSecrets").doc("assistant").get(); return snap.exists ? snap.data() || {} : {}; };
+async function assistantOn(db, readSecret) {
+  const [own, settings] = await Promise.all([readOwnFrom(db), readSecret("ai")]);
+  return onFor(own, settings);
+}
 
 /** deps: { db, deleted, store, readSecret, usage, allow, fetchImpl, now, by } */
 async function handleAssistant(body, deps) {
   const { db, deleted, store, readSecret, usage, allow, fetchImpl, by = "", now = () => new Date() } = deps;
   const op = String(body?.op || "");
   const settingsRef = db.collection("adminSecrets").doc("assistant");
-  const actions = createAssistantActions({ db, deleted, now });
-  const readOwn = async () => { const snap = await settingsRef.get(); return snap.exists ? snap.data() || {} : {}; };
-  /** On = the owner's switch, and the practice passed for the Claude in use: a changed model has to pass its own first. */
-  const onFor = (own, settings) => own.on === true && testResult(own.tests?.[testKey(claudeModelFor(settings.claudeModel))]).passed;
-  const isOn = async () => { const [own, settings] = await Promise.all([readOwn(), readSecret("ai")]); return onFor(own, settings); };
+  const readOwn = () => readOwnFrom(db);
+  const isOn = () => assistantOn(db, readSecret);
+  const actions = createAssistantActions({ db, deleted, now, requests: createRequests({ store, uid: async () => (await readOwn()).inventoryUid || "" }) });
   const meter = async (settings) => meterFor(settings, await usage.read(), now().getTime());
 
   /** A model caller that stops at the owner's limit between rounds, not only at the start. */
@@ -64,13 +73,17 @@ async function handleAssistant(body, deps) {
       if (!(await isOn())) return { status: 409, body: { error: OFF, off: true } };
       return { status: 200, body: { change: await actions.apply(String(body.id || ""), by) } };
     }
-    if (op === "ask" || op === "selfTest") {
-      if (op === "ask" && !(await isOn())) return { status: 409, body: { error: OFF, off: true } };
+    if (op === "ask" || op === "draftReply" || op === "selfTest") {
+      if (op !== "selfTest" && !(await isOn())) return { status: 409, body: { error: OFF, off: true } };
       const settings = await readSecret("ai");
       if (!settings.claudeKey) return { status: 412, body: { error: NEEDS_KEY, needsKey: true } };
       if (!(await allow())) return { status: 429, body: { error: "That's a lot of questions at once. Wait a few minutes and try again." } };
       const callModel = caller(settings);
       const model = claudeModelFor(settings.claudeModel);
+      if (op === "draftReply") {
+        const { draft } = await draftReply({ id: body.id, note: body.note }, { db, callModel, model });
+        return { status: 200, body: { draft, meter: await meter(settings) } };
+      }
       if (op === "selfTest") {
         const result = await runTask(Number(body.index), { callModel, model });
         await settingsRef.set({ tests: { [testKey(model)]: { [result.index]: result.verdict } } }, { merge: true });
@@ -88,4 +101,4 @@ async function handleAssistant(body, deps) {
   }
 }
 
-module.exports = { handleAssistant };
+module.exports = { handleAssistant, assistantOn };

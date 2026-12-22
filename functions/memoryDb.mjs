@@ -45,6 +45,7 @@ export function fakeDb(seed = {}) {
       get: async () => snapOf(path),
       set: async (data, opts) => ops.set(path, data, opts),
       update: async data => ops.update(path, data),
+      collection: sub => colRef(`${path}/${sub}`),
     };
   };
   const query = (col, filters = [], order = [], max = Infinity, after = null) => ({
@@ -55,7 +56,7 @@ export function fakeDb(seed = {}) {
     startAfter: (...vals) => query(col, filters, order, max, vals),
     count: () => ({ get: async () => { const snap = await query(col, filters, order, max, after).get(); return { data: () => ({ count: snap.size }) }; } }),
     get: async () => {
-      let rows = Object.keys(docs).filter(p => p.startsWith(`${col}/`) && p.split("/").length === 2).map(snapOf);
+      let rows = Object.keys(docs).filter(p => p.startsWith(`${col}/`) && !p.slice(col.length + 1).includes("/")).map(snapOf);
       for (const [f, op, v] of filters) {
         rows = rows.filter(s => {
           const x = getPath(s.data(), f);
@@ -72,9 +73,10 @@ export function fakeDb(seed = {}) {
       return { docs: rows, size: rows.length, empty: !rows.length };
     },
   });
+  const colRef = col => ({ doc: id => docRef(col, id ?? `auto${++autoId}`), ...query(col) });
   return {
     docs,
-    collection: col => ({ doc: id => docRef(col, id ?? `auto${++autoId}`), ...query(col) }),
+    collection: colRef,
     getAll: async (...refs) => refs.map(r => snapOf(r.path)),
     runTransaction: async fn => {
       const queued = [];

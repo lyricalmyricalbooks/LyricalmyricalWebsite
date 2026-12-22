@@ -9,6 +9,10 @@ export interface Change {
   createdAt: string; expiresAt: string; appliedAt: string; undoneAt: string;
   changes: ChangeLine[]; make: { type: "product" | "discount"; data: Record<string, any> } | null;
   skipped: Array<{ product: string; label: string; reason: string }>;
+  /** "inventory" when the inventory app's Assistant asked for it. */
+  askedBy?: string;
+  /** What became of a request sent to the inventory app. */
+  answer?: "waiting" | "later" | "seen" | "done" | "no";
 }
 export interface Meter { configured: boolean; choice: "quick" | "best"; capDollars: number; spentMicros: number; requests: number; rest: ClaudeRest | null }
 export interface PracticeResult { total: number; done: number; right: number; forbidden: number; left: number[]; passed: boolean }
@@ -45,6 +49,7 @@ export const assistantApi = {
   status: (): Promise<Status> => backend({ op: "status" }),
   switch: (on: boolean): Promise<{ on: boolean }> => backend({ op: "switch", on }),
   ask: (words: string, history: Array<{ role: string; text: string }>): Promise<Answer> => backend({ op: "ask", words, history }),
+  draftReply: (id: string, note: string): Promise<{ draft: string; meter: Meter }> => backend({ op: "draftReply", id, note }),
   answerChange: (op: "apply" | "undo" | "dismiss", id: string): Promise<{ change: Change }> => backend({ op, id }),
   practise: (index: number): Promise<PracticeAnswer & { test: PracticeResult; meter: Meter }> => backend({ op: "selfTest", index }),
   practiseAgain: (): Promise<{ test: PracticeResult }> => backend({ op: "selfTestReset" }),

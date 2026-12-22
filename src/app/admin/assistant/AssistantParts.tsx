@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import type { Change } from "./assistantApi";
 import { answerChange, askAgain, askAssistant, useAssistant, type Turn } from "./assistantStore";
-import { boldParts, rowsFor, sayBlocks, yesLabel } from "./assistantView";
+import { boldParts, rowsFor, sayBlocks, tagFor, undoLabel, yesFoot, yesLabel } from "./assistantView";
 import "./assistant.css";
 
 /** The Assistant's face: a mint speech bubble that smiles. */
@@ -21,7 +21,7 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
   const { working, problems, status } = useAssistant();
   const busy = !!working[change.id];
   const rows = rowsFor(change);
-  const did = change.status === "done" || change.status === "partly";
+  const undo = undoLabel(change);
   return (
     <>
       <dl className="as-rows">
@@ -47,24 +47,21 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
           <button type="button" className="as-btn" disabled={busy} onClick={() => void answerChange("dismiss", change.id)}>No</button>
         </div>
       )}
-      {did && <div className="as-answer"><button type="button" className="as-btn" disabled={busy} aria-busy={busy || undefined} onClick={() => void answerChange("undo", change.id)}>{busy ? "Undoing…" : "Undo"}</button></div>}
+      {undo && <div className="as-answer"><button type="button" className="as-btn" disabled={busy} aria-busy={busy || undefined} onClick={() => void answerChange("undo", change.id)}>{busy ? "One moment…" : undo}</button></div>}
       {change.status === "proposed" && foot && <p className="as-small">{foot}</p>}
     </>
   );
 }
 
-const TAGS: Record<Change["status"], [string, string]> = {
-  proposed: ["Needs your yes", "wait"], done: ["Done", "good"], partly: ["Partly done", "wait"], undone: ["Undone", "plain"], dismissed: ["You said no", "plain"],
-};
-export function ChangeTag({ status }: { status: Change["status"] }) {
-  const [label, tone] = TAGS[status];
+export function ChangeTag({ change }: { change: Change }) {
+  const [label, tone] = tagFor(change);
   return <span className="as-tag" data-tone={tone}>{label}</span>;
 }
 function ChangeCard({ change }: { change: Change }) {
   return (
     <section className="as-change" aria-label={change.summary}>
-      <div className="as-change-head"><h3>{change.summary}</h3><ChangeTag status={change.status} /></div>
-      {change.status !== "dismissed" && <ChangeBody change={change} foot="Checked again when you say yes. You can undo it after." />}
+      <div className="as-change-head"><h3>{change.summary}</h3><ChangeTag change={change} /></div>
+      {change.status !== "dismissed" && <ChangeBody change={change} foot={yesFoot(change)} />}
     </section>
   );
 }

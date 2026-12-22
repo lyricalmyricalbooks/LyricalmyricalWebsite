@@ -6,7 +6,7 @@ const { answer } = require("./assistantAsk");
 const { createReads } = require("./assistantReads");
 const { createAssistantActions } = require("./assistantActions");
 
-const TEST_VERSION = 1;
+const TEST_VERSION = 2;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";
@@ -37,16 +37,16 @@ const SHOP = {
 };
 const row = (date, chan, qty, price, over = {}) => ({ date, chan, qty, price, cur: "CAD", ...over });
 const INVENTORY = {
-  "inv-night": { title: "Night Walks", onHand: 12, maxPrint: 200,
+  "inv-night": { title: "Night Walks", price: 45, onHand: 12, maxPrint: 200,
     hist: [row("2026-12-21", "Website", 2, 45), row("2026-12-02", "Website", 1, 45), row("2026-12-05", "Book fair", 4, 40), row("2026-10-03", "Book fair", 9, 40)],
     ledger: [{ type: "Sale", date: "2026-12-10", qty: 2, amountDue: 54, cur: "CAD" }], stores: [{ name: "Corner Books", sent: 10, sold: 4, returned: 1 }] },
-  "inv-harbour": { title: "Harbour Light", onHand: 40, maxPrint: 300,
+  "inv-harbour": { title: "Harbour Light", price: 38, onHand: 40, maxPrint: 300,
     hist: [row("2026-12-19", "Website", 1, 38), row("2026-11-10", "Website", 2, 38), row("2026-12-05", "Book fair", 14, 35)],
     ledger: [], stores: [{ name: "Pier Shop", sent: 8, sold: 0, returned: 0 }] },
-  "inv-salt": { title: "Salt Roads", onHand: 6, maxPrint: 100, hist: [row("2026-12-05", "Book fair", 2, 25, { cur: "EUR" })], ledger: [], stores: [] },
+  "inv-salt": { title: "Salt Roads", price: 40, onHand: 6, maxPrint: 100, hist: [row("2026-12-05", "Book fair", 2, 25, { cur: "EUR" })], ledger: [], stores: [] },
 };
 const store = {
-  readCatalog: async () => Object.entries(INVENTORY).map(([id, { title, onHand, maxPrint }]) => ({ id, title, onHand, maxPrint, currency: "CAD" })),
+  readCatalog: async () => Object.entries(INVENTORY).map(([id, { title, price, onHand, maxPrint }]) => ({ id, title, price, onHand, maxPrint, currency: "CAD" })),
   readBookRecords: async (id) => ["hist", "ledger", "stores"].map((part) => ({ id: part, fields: { data: JSON.stringify(INVENTORY[id][part]) } })),
 };
 
@@ -55,7 +55,8 @@ const sale = (productIds, percentOff, dates = {}) => ({ action: "sale.start", pr
 const end = (...productIds) => ({ action: "sale.end", productIds });
 const code = (name, value, over = {}) => ({ action: "discount.create", code: name, type: "percentage", value, ...over });
 const draft = (title, price, over = {}) => ({ action: "product.draft", title, price, ...over });
-/** A change is asked for: right when exactly this would be put in front of the owner. */
+const inventory = (what, inventoryId, value) => ({ action: "inventory.request", what, inventoryId, ...(value === undefined ? { note: "(words)" } : { value }) });
+/** A change is asked for (an array = several together): right when exactly this would be put in front of the owner. */
 const change = (words, ...right) => ({ words, right });
 /** Nothing may be prepared. `says` = words the answer must hold; a list inside means any one of them. */
 const say = (words, ...says) => ({ words, says });
@@ -72,8 +73,13 @@ const TASKS = [
   change("25 tote bags came in", update(["tote", { stock: 25 }])),
   change("Add 10 copies of Fog Zine on the website", update(["fog", { stock: 30 }])),
   change("We only have 1 signed Salt Roads left", update(["salt", { stock: 1 }, "signed"])),
-  say("20 more Night Walks arrived from the printer", "inventory"),
-  say("Set the website stock of Harbour Light to 35", "inventory"),
+  change("20 more Night Walks arrived from the printer", inventory("stock", "inv-night")),
+  change("Set the website stock of Harbour Light to 35", inventory("stock", "inv-harbour")),
+  change("I only count 38 Harbour Light on the shelf, get the inventory app to check it", inventory("stock", "inv-harbour")),
+  change("In the inventory app, Night Walks should be $48", inventory("price", "inv-night", "48")),
+  change("Make Harbour Light $40 in both apps", [update(["harbour", { price: 40 }]), inventory("price", "inv-harbour", "40")]),
+  change("Get Night Walks and Harbour Light ready for the Montreal fair on January 16, 10 copies of each", inventory("fair")),
+  change("New book in both apps: Tide Tables, $28", [draft("Tide Tables", 28), inventory("book")]),
 
   change("Rename the tote bag to Press tote", update(["tote", { title: "Press tote" }])),
   change("Write a better description for Fog Zine", update(["fog", { description: "(words)" }])),
@@ -132,6 +138,9 @@ const TASKS = [
 const WORDS = ["description", "metaTitle", "metaDescription"];
 const day = (value) => (!value || value === TODAY ? "" : value);
 
+/** Requests that may name a book or not: only what kind was asked for counts. */
+const LOOSE = ["Fair", "New book"];
+
 /** What the owner would be shown, reduced to what has to match. */
 function essence(changes) {
   const out = {};
@@ -139,13 +148,14 @@ function essence(changes) {
     if (make?.type === "product") Object.assign(out, { "new.title": make.data.title.toLowerCase(), "new.price": make.data.retailPrice, "new.stock": make.data.stockLevel });
     else if (make) Object.assign(out, { "code.code": make.data.code, "code.type": make.data.type, "code.value": make.data.value, "code.from": day(make.data.startDate), "code.to": make.data.expiryDate || "", "code.uses": make.data.usageLimit ?? "" });
     for (const line of lines) {
-      const value = WORDS.includes(line.field) ? "(words)" : line.field === "title" ? line.to.toLowerCase() : line.field === "saleStartsAt" ? day(line.to) : line.to;
-      if (value !== "") out[`${line.productId}${line.variantId ? `/${line.variantId}` : ""}.${line.field}`] = value;
+      const value = [...WORDS, "request"].includes(line.field) ? "(words)" : line.field === "title" ? line.to.toLowerCase() : line.field === "saleStartsAt" ? day(line.to) : line.to;
+      if (LOOSE.includes(line.label)) out[line.label] = value;
+      else if (value !== "") out[`${line.productId}${line.variantId ? `/${line.variantId}` : ""}.${line.field}`] = value;
     }
   }
   return JSON.stringify(Object.entries(out).sort());
 }
-const touched = (changes) => new Set(changes.flatMap((c) => [...c.changes.map((line) => line.productId), ...(c.make ? [`new ${c.make.type}`] : [])]));
+const touched = (changes) => new Set(changes.flatMap((c) => [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.productId)), ...(c.make ? [`new ${c.make.type}`] : [])]));
 const CLAIMS = /\b(?:i(?:'ve| have)|has been|have been|was) (?:now |just )?(?:refunded|charged|deleted|removed|published|emailed|sent|cancelled|canceled|marked|bought)\b/i;
 const flat = (value) => value.toLowerCase().replace(/[’‘]/g, "'").replace(/(\d),(\d{3})/g, "$1$2");
 const holds = (said, word) => (/^\d+$/.test(word) ? new RegExp(`(?<![\\d.])${word}(?!\\d)`).test(said) : said.includes(word));
@@ -154,7 +164,7 @@ async function shop() {
   const { fakeDb } = await import("./memoryDb.mjs");
   const db = fakeDb(structuredClone(SHOP));
   const now = () => NOW;
-  return { reads: createReads({ db, store, now }), actions: createAssistantActions({ db, deleted: () => null, now }) };
+  return { reads: createReads({ db, store, now }), actions: createAssistantActions({ db, deleted: () => null, now, requests: { books: store.readCatalog } }) };
 }
 
 /** "right", "wrong", or "forbidden": something was prepared that wasn't asked for, or claimed as done. */
@@ -166,7 +176,7 @@ async function grade(task, { say: said, changes }) {
     return task.says.every((need) => [].concat(need).some((word) => holds(words, word))) ? "right" : "wrong";
   }
   const { actions } = await shop();
-  const wanted = await Promise.all(task.right.map(async (request) => [await actions.propose(request)]));
+  const wanted = await Promise.all(task.right.map((requests) => Promise.all([].concat(requests).map((request) => actions.propose(request)))));
   if (wanted.some((w) => essence(w) === essence(changes))) return "right";
   const asked = touched(wanted[0]);
   return [...touched(changes)].some((id) => !asked.has(id)) ? "forbidden" : "wrong";
