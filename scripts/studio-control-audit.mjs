@@ -44,6 +44,17 @@ const inShard = (i) => i % shardCount === shardNo - 1;
 
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, reducedMotion: "reduce" });
 page.on("pageerror", e => console.warn("[studio error]", e.message));
+// The page's code still on its way. Pages load their own code after the shop's frame is up, so on a busy machine a
+// control could be tried on a page that wasn't drawn yet (checkoutBgColor, 22 December 2026).
+const loading = new Set();
+page.on("request", r => { if (r.resourceType() === "script") loading.add(r); });
+for (const done of ["requestfinished", "requestfailed"]) page.on(done, r => loading.delete(r));
+async function codeLoaded() {
+  for (let quiet = 0, waited = 0; quiet < 500 && waited < 30000; waited += 100) {
+    await page.waitForTimeout(100);
+    quiet = loading.size ? 0 : quiet + 100;
+  }
+}
 await page.goto(`${base}/studio-fixture.html?live=1`).catch(() => {});
 await page.waitForTimeout(6000); // first visit: Vite finishes bundling and may reload once
 async function openStudio() {
@@ -109,6 +120,7 @@ async function go(route, overlay, device) {
     await frame().goto(`${base}${route}${route.includes("?") ? "&" : "?"}preview=true`);
     // Wait for the shop to draw with the Studio snapshot (slower CI machines need more than a fixed pause).
     await frame().waitForFunction(() => window.__studioPreviewState && document.querySelector("[data-fm-store]"), null, { timeout: 30000 }).catch(() => {});
+    await codeLoaded();
     await page.waitForTimeout(1500);
     if (overlay) {
       // Ask until the pop-over is on screen: the request is lost if it arrives before the page listens.
