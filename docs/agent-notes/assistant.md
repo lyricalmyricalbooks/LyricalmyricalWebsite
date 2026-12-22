@@ -7,8 +7,7 @@ shared with any other product.
 ## Rules that hold for every step
 
 - **Off until switched on.** `adminSecrets/assistant.on`. Off = nothing asked, read, prepared or applied (Undo and No
-  still work). It counts as on only while the practice test has passed
-  for the AI in use, so another model (or starting the practice over) rests it until that one passes.
+  still work). It counts as on only while the practice test has passed for the AI in use, so another model (or starting the practice over) rests it until that one passes.
 - **The AI only prepares.** Its tools are look-ups and "prepare a change"; the change happens when the owner says yes,
   through `assistantActions.js`, which re-checks every line against the shop and skips what moved.
 - **What isn't on the list can't happen.** No refund, charge, payment, "mark paid", cancel, delete, publish, email,
@@ -20,12 +19,12 @@ shared with any other product.
   request to that app instead (`ask_inventory`).
 - **Editions sell at their own price** (`catalogPrice.js`), so a book-level price or sale on a book with editions is
   refused: it would change nothing a shopper sees.
-- The Assistant has its own meter and monthly limit (`aiDeepseek.js`); the limit is checked before every round.
+- One meter and monthly limit for all of the website's AI (`aiDeepseek.js`), shared with Write with AI; the limit is checked before every round.
 
 ## Files (functions/)
 
 - `assistantHandler.js`: the ops behind `exports.shopAssistant` (admin only): status, switch, ask, apply, undo, dismiss, selfTest, selfTestReset, limit.
-- `assistantAsk.js`: the rules the AI gets, its tools and the loop (6 rounds at most; the conversation is append-only).
+- `assistantAsk.js`: the rules the AI gets, its tools and the loop (7 rounds at most; the conversation is append-only).
 - `assistantActions.js`: propose / apply / undo / dismiss / list, kept in `assistantChanges/{id}` (server only, no rule).
 - `assistantReads.js`, `assistantInventory.js`: look-ups. Inventory numbers mirror lyrical-inventory
   `src/lib/publisher-intel-tools.js`; its Website channel already includes website orders, so the two are never added.
@@ -44,16 +43,21 @@ lyrical-inventory `functions/src/vertex-ai.js`, but each app asks inside its **o
 - `deepseek-ai/deepseek-v4.1-flash-maas`, location `global`, through Google's Model Garden, signed in as the Functions'
   service account. No key. It needs the Vertex AI API (shown as "Agent Platform API") on in `lyricalmyrical-web-v2`; the
   runtime account's Editor role covers the rest.
-- **It is billed, not prepaid**, unlike the Claude key. The brake is `adminSecrets/assistant.capDollars` (1 to 100, $5 to
+- **It is billed, not prepaid.** The brake is `adminSecrets/assistant.capDollars` (1 to 100, $5 to
   start) against the meter in `adminSecrets/deepseekUsage`. Never add a "no limit".
-- Plain tool calls, temperature 0, no forced answer format (the format made it leave numbers out elsewhere). Tool details
+- **The Assistant thinks first** (`think`, `chat_template_kwargs`). Without it the first practice got 45 of 64: it guessed figures
+  and said changes were ready without calling a tool. Google doesn't document that switch for this model, so a 400 asks again
+  without it. Its thinking goes back with its tool calls, never to the owner.
+- **`secondLook`** (`assistantAsk.js`) sends an answer back once when it claims a change no tool prepared, gives a figure without a
+  look-up, or offers instead of doing. A claim that still has no card behind it is never shown.
+- Plain tool calls, no forced answer format (the format made it leave numbers out elsewhere). Tool details
   that aren't valid JSON are sent back to it and never run; neither do the tools of an answer that was cut short.
 - No second model steps in when it is busy: the practice belongs to one model, and an unpractised one must not prepare
   changes. A busy answer is tried twice more, then the owner is told.
 - It is a Google preview with no promised end date. When it is replaced, change `DEEPSEEK_MODEL` and `PRICE` together; the
   practice then has to be passed again by itself.
-- The writing helper (`aiWriter.js`) and the inventory app's Claude (`stockroomClaude.js`) keep their own key, choice and
-  limit; nothing here touches them.
+- The writing helper (`aiWriter.js`) uses the same model, month's limit and meter, without thinking. Only the inventory app still
+  uses Claude, through `stockroomClaude.js`, with its own key and limit.
 
 ## Screens (src/app/admin/assistant/), "Chat first"
 

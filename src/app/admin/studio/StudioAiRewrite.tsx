@@ -1,5 +1,5 @@
 // Studio 3.0 phase 8 · "✦ Rewrite" under a text field: improve, shorten, lengthen, warm up, formalise or fix the
-// owner's own words with the shop's free Gemini key (Settings › General › AI writing assistant). The answer replaces
+// owner's own words with DeepSeek (Settings › General › AI writing assistant). The answer replaces
 // the field through its normal onChange, so it is one undoable Studio change; nothing is saved or published.
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
@@ -11,7 +11,7 @@ import { sanitizeRichText } from "./richText";
 export type StudioAiValue = {
   /** Called after a rewrite replaced a field (Studio adds the toast with Undo) or when one failed. `undo: true` = the
    *  Studio history step; a function = the field's own undo (Studio › Pages bodies aren't in Studio's history). */
-  notify: (kind: "ok" | "err", text: string, opts?: { undo?: boolean | (() => void); needsKey?: boolean }) => void;
+  notify: (kind: "ok" | "err", text: string, opts?: { undo?: boolean | (() => void); needsSettings?: boolean }) => void;
   siteName?: string;
 };
 export const StudioAiContext = createContext<StudioAiValue | null>(null);
@@ -73,7 +73,7 @@ export function StudioAiRewrite({ kind, label, where, value, onChange, localUndo
       ai.notify("ok", `Rewrote “${label}” with AI. Check it reads right; Undo puts the old words back.`, { undo });
       setCustom("");
     } catch (err) {
-      ai.notify("err", err instanceof Error ? err.message : "The AI couldn't rewrite this. Try again.", { needsKey: err instanceof AiWriteError && err.needsKey });
+      ai.notify("err", err instanceof Error ? err.message : "The AI couldn't rewrite this. Try again.", { needsSettings: err instanceof AiWriteError && err.needsSettings });
     } finally {
       if (live.current) setBusy(false);
     }

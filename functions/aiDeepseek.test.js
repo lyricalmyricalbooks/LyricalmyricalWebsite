@@ -25,6 +25,12 @@ describe("asking DeepSeek", () => {
     expect(toChat(BODY).tools).toBeUndefined();
   });
 
+  it("sends a photo with its words, and asks for JSON only when told to", () => {
+    const chat = toChat({ ...BODY, json: true, temperature: 0.7, messages: [{ role: "user", content: [{ type: "image", mimeType: "image/webp", data: "AAAA" }, { type: "text", text: "Describe it." }] }] });
+    expect(chat).toMatchObject({ temperature: 0.7, response_format: { type: "json_object" } });
+    expect(chat.messages[1].content).toEqual([{ type: "image_url", image_url: { url: "data:image/webp;base64,AAAA" } }, { type: "text", text: "Describe it." }]);
+  });
+
   it("reads words and tool calls, and never runs broken or cut-off ones", () => {
     expect(fromChat(reply({ content: " Hello. " }))).toEqual({ stop_reason: "end_turn", content: [{ type: "text", text: "Hello." }] });
     expect(fromChat(reply({ content: null, tool_calls: [call('{"from":"2026-12-01"}')] }))).toEqual({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "c1", name: "waiting", input: { from: "2026-12-01" } }] });
@@ -48,6 +54,25 @@ describe("asking DeepSeek", () => {
     expect(fetchImpl.mock.calls[2][1].headers.authorization).toBe("Bearer t");
     expect(onCost.mock.calls).toEqual([[540]]);
     expect(wait).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets it think, hands its thinking back with its tool calls, and asks without when Google refuses the switch", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const answer = fromChat(reply({ content: null, reasoning_content: "Look it up.", tool_calls: [call("{}")] }));
+    expect(answer.reasoning).toBe("Look it up.");
+    const chat = toChat({ ...BODY, think: true, messages: [...BODY.messages, { role: "assistant", content: answer.content, reasoning: answer.reasoning }] });
+    expect(chat.chat_template_kwargs).toMatchObject({ thinking: true });
+    expect(chat.messages.at(-1)).toMatchObject({ reasoning_content: "Look it up.", tool_calls: [{ id: "c1" }] });
+    const fetchImpl = vi.fn().mockResolvedValueOnce(json({ error: { message: "unknown field" } }, 400)).mockResolvedValueOnce(json(reply({ content: "Hi." })));
+    expect((await callDeepseek({ body: { ...BODY, think: true }, fetchImpl, token: async () => "t" })).content[0].text).toBe("Hi.");
+    expect(JSON.parse(fetchImpl.mock.calls[1][1].body).chat_template_kwargs).toBeUndefined();
+  });
+
+  it("doesn't try again when the caller has no time left for it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchImpl = vi.fn(async () => json({ error: { message: "busy" } }, 429));
+    await expect(callDeepseek({ body: BODY, token: async () => "t", wait: async () => {}, fetchImpl, deadline: 6000, now: () => 0 })).rejects.toThrow(/busy/);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("says what went wrong in plain words, without Google's own", async () => {

@@ -959,7 +959,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     selectionOf(field).current = { start: next.start, end: next.end };
     requestAnimationFrame(() => { if (area) { area.focus(); area.setSelectionRange(next.start, next.end); } });
   };
-  // Write with AI (Gemini, Settings › General › AI writing assistant): drafts or improves the description in
+  // Write with AI (DeepSeek, Settings › General › AI writing assistant): drafts or improves the description in
   // the box; the text before it stays one click away (Undo AI draft).
   const [descAiBusy, setDescAiBusy] = useState(false);
   const [descBeforeAi, setDescBeforeAi] = useState<string | null>(null);
@@ -995,9 +995,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   const describePhoto = async (photo: any, index: number) => {
     const out = await askAi("photoAlt", { ...bookAiInput(formData), imageUrl: photoAiUrl(photo), photoNumber: index + 1 });
     setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => (p.id === photo.id ? { ...p, altText: out.alt } : p)) }));
-    return out;
   };
-  const backupNote = "Google's free AI allowance had run out, so OpenRouter wrote";
   const describeOne = async (id: string) => {
     if (!String(formData.title || "").trim()) { toast.error("Give the book a title first."); return; }
     const index = formData.photos.findIndex((p: any) => p.id === id);
@@ -1006,8 +1004,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     if (current && !(await askConfirm({ title: "Replace this description?", message: `The AI writes a new description for this photo in place of “${current}”. Nothing is saved until you save the book.`, confirmLabel: "Replace it" }))) return;
     markDescribing(id, true);
     try {
-      const out = await describePhoto(formData.photos[index], index);
-      toast.success(out.fellBack ? `Photo described. ${backupNote} it. Check it, then save the book.` : "Photo described. Check it, then save the book.");
+      await describePhoto(formData.photos[index], index);
+      toast.success("Photo described. Check it, then save the book.");
     } catch (err: any) {
       toast.error(err?.message || "The AI assistant couldn't answer.");
     } finally {
@@ -1021,26 +1019,23 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     if (!todo.length) return;
     setDescribeAll({ done: 0, total: todo.length });
     let finished = 0;
-    let byBackup = 0;
-    // A 429 means the AI ran out even after the backup was tried (or no key is saved): more would fail the same way.
+    // A busy AI, or a month's limit that is used up: more would fail the same way.
     const { done, failed, firstError } = await runPool(todo, DESCRIBE_AT_ONCE, async ({ photo, index }) => {
       markDescribing(photo.id, true);
       try {
-        const out = await describePhoto(photo, index);
-        if (out.fellBack) byBackup += 1;
+        await describePhoto(photo, index);
       } finally {
         markDescribing(photo.id, false);
         finished += 1;
         setDescribeAll({ done: finished, total: todo.length });
       }
-    }, (err: any) => err?.status === 429 || err?.needsKey === true);
+    }, (err: any) => err?.status === 429 || err?.needsSettings === true);
     setDescribeAll(null);
-    const backup = byBackup ? ` ${backupNote} ${byBackup === done ? "them" : `${byBackup} of them`}.` : "";
     if (!failed) {
-      toast.success(`${done} ${done === 1 ? "photo" : "photos"} described.${backup} Check them, then save the book.`);
+      toast.success(`${done} ${done === 1 ? "photo" : "photos"} described. Check them, then save the book.`);
     } else {
       const reason = (firstError as any)?.message || "The AI assistant couldn't answer.";
-      toast.error(`${done} of ${todo.length} described.${backup} The rest didn't work: ${reason}`);
+      toast.error(`${done} of ${todo.length} described. The rest didn't work: ${reason}`);
     }
   };
   const insertDescLink = (label: string, href: string) => {
