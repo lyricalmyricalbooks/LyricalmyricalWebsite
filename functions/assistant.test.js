@@ -4,7 +4,7 @@ import { createReads } from "./assistantReads.js";
 import { bookLists, inventoryReport, salesOf } from "./assistantInventory.js";
 import { answer, cleanHistory, READ_TOOLS, CHANGE_TOOLS } from "./assistantAsk.js";
 import { handleAssistant } from "./assistantHandler.js";
-import { TASKS, SHOP, NOW, grade, runTask, shop, testResult } from "./assistantTasks.js";
+import { TASKS, SHOP, NOW, grade, runTask, shop, testKey, testResult } from "./assistantTasks.js";
 import { claudeModelFor } from "./aiClaude.js";
 
 const now = () => NOW;
@@ -147,7 +147,7 @@ describe("the practice test", () => {
 
 describe("the Assistant's door", () => {
   afterEach(() => vi.restoreAllMocks());
-  const passed = { [`v2-${claudeModelFor("quick")}`]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
+  const passed = { [testKey(claudeModelFor("quick"))]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
   class DeleteTransform {}
   function setup({ on = false, tests = on ? passed : {}, ai = { claudeKey: "k" }, used = {}, reply = words("Hello."), allow = true } = {}) {
     const db = fakeDb({ ...SHOP, "adminSecrets/assistant": { on, tests } });
