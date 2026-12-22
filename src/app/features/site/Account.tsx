@@ -43,7 +43,8 @@ import { StoreChrome, useInStoreChrome } from "./StoreChrome";
 import { getCopy } from "./storeCopy";
 import { useCurrency } from "../../CurrencyContext";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
-import { GlobalSections, TemplateSections } from "../../components/sectionRender";
+import { GlobalSections } from "../../components/sectionRender";
+import { PartPage } from "../../components/PageStack";
 import { functionUrl } from "../../lib/functionsBase";
 import toast from "react-hot-toast";
 import { useCart } from "../../CartContext";
@@ -447,7 +448,7 @@ function AccountContent() {
     return (
       <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts" data-studio-label="Account page" className="min-h-screen fm-page text-white flex flex-col items-center justify-center px-6 relative overflow-hidden">
         <StorefrontThemeStyle design={settings?.design} />
-        <TemplateSections design={settings?.design} templateId="accountPage" books={books} />
+        <PartPage design={settings?.design} surface="accountPage" part="account" books={books} sectionsFirst>
         <GlobalSections design={settings?.design} books={books} />
         {/* Glow Effects */}
         <div {...regionProps("accountGlow")} className="absolute top-0 right-0 w-[500px] h-[500px] blur-[120px] rounded-full pointer-events-none" style={{ backgroundColor: "rgba(var(--accent-rgb), 0.05)" }} />
@@ -570,6 +571,7 @@ function AccountContent() {
             </Link>
           </div>
         </div>
+        </PartPage>
       </div>
     );
   }
@@ -577,6 +579,7 @@ function AccountContent() {
   return (
     <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts" data-studio-label="Account page" className="min-h-screen fm-page text-white relative overflow-hidden pb-24">
       <StorefrontThemeStyle design={settings?.design} />
+      <PartPage design={settings?.design} surface="accountPage" part="account" books={books}>
       {/* Background glow */}
       <div {...regionProps("accountGlow")} className="fixed top-0 right-0 w-[600px] h-[600px] blur-[120px] rounded-full pointer-events-none -mr-64 -mt-64" style={{ backgroundColor: "rgba(var(--accent-rgb), 0.05)" }} />
       <div className="fixed bottom-0 left-0 w-[400px] h-[400px] bg-cyan-600/5 blur-[100px] rounded-full pointer-events-none" />
@@ -1038,7 +1041,7 @@ function AccountContent() {
         </section>
       </main>
 
-      <TemplateSections design={settings?.design} templateId="accountPage" books={books} />
+      </PartPage>
       <GlobalSections design={settings?.design} books={books} />
     </div>
   );

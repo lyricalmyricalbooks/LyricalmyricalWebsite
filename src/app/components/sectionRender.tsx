@@ -269,6 +269,8 @@ export type SectionListProps = {
   sharedBlocks?: any[];
   /** The page design, so renderers can read shopper-facing helper words via getCopy. */
   design?: any;
+  /** Sections already drawn above this stack (a page split around its built-in parts). */
+  indexOffset?: number;
 };
 
 /** Sections from this position on are drawn when shoppers scroll near them (the first screens render at once). */
@@ -292,6 +294,7 @@ export function SectionList({
   dataSection = "homepage",
   sharedBlocks = [],
   design,
+  indexOffset = 0,
 }: SectionListProps) {
   const list = (sections || []).filter((section: any) => section.visible !== false && sectionInWindow(section));
   const pageContext = useSectionPage();
@@ -334,7 +337,7 @@ export function SectionList({
             .join(" ") || undefined;
 
         const hasGlowHover = s.hoverEffect === "glow";
-        const drawLater = lazy && index >= LAZY_FROM_INDEX && !LAZY_EXCLUDED_TYPES.has(section.type);
+        const drawLater = lazy && index + indexOffset >= LAZY_FROM_INDEX && !LAZY_EXCLUDED_TYPES.has(section.type);
 
         return (
           <div
@@ -372,7 +375,7 @@ export function SectionList({
             <ShapeDivider style={s.shapeDividerTop} position="top" color={s.shapeDividerTopColor} />
             <SectionReveal animation={s.animation} enableAnimations={enableAnimations} timing={entranceTiming(s)}>
               <SectionBoundary sectionId={section.id} type={section.type}>
-                <SectionPriorityContext.Provider value={sectionHasPriority(dataSection, index)}>
+                <SectionPriorityContext.Provider value={sectionHasPriority(dataSection, index + indexOffset)}>
                   <SectionComponent
                     settings={s}
                     books={books}
@@ -414,16 +417,21 @@ export function TemplateSections({
   templateId,
   books = [],
   enableAnimations,
+  sections: given,
+  indexOffset,
 }: {
   design: any;
   templateId: string;
   books?: any[];
   enableAnimations?: boolean;
+  /** A stretch of the template's sections (PageStack); all of them when omitted. */
+  sections?: any[];
+  indexOffset?: number;
 }) {
   const handlers = useDefaultSectionHandlers();
   // An alternate template (Studio 2.8) without its own section list shows the default template's sections.
   const surface = (design && design[sectionsSurface(design, templateId)]) || {};
-  const sections: any[] = surface.sections || [];
+  const sections: any[] = given || surface.sections || [];
   if (sections.length === 0) return null;
   const colorSchemes =
     surface.colorSchemes && surface.colorSchemes.length > 0 ? surface.colorSchemes : design?.colorSchemes;
@@ -436,6 +444,7 @@ export function TemplateSections({
       onProductClick={handlers.onProductClick}
       enableAnimations={enableAnimations ?? (design?.enableAnimations ?? true)}
       dataSection={templateId}
+      indexOffset={indexOffset}
       sharedBlocks={design?.sharedBlocks || []}
       design={design}
     />

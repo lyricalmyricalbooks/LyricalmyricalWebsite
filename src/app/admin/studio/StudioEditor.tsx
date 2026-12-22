@@ -1,3 +1,5 @@
+import { artistDirectory } from "../../features/site/artistPages.mjs";
+import { PART_TYPE, insertPoint, isPart, withParts, withoutDefaultParts, type PagePart } from "../../features/site/pageParts";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
 import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
 import { exportCopyCsv, exportCopyJson, filterCopyGroupsForPage, parseCopyImport } from "./copyFilter";
@@ -202,6 +204,7 @@ function selectedBlockCrumb(section: Section, blockId: string) {
 }
 
 function sectionTitle(s: Section) {
+  if (isPart(s)) return { label: "Built-in part", snippet: "" };
   const meta = getSectionMeta(s.type);
   const st = s.settings || {};
   const snippet = [st.title, st.heading, st.headline, st.text].find((v) => typeof v === "string" && v.trim());
@@ -682,7 +685,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     say("ok", "Back to All pages: changes now apply to every page.");
   }, [template.id, showGlobal]);
   const target: SectionTarget = showGlobal ? { kind: "global", group: globalGroup } : { kind: "template", id: template.id };
-  const sections = getSections(design, target);
+  // A page's list holds its sections and its built-in parts (the book grid, the buy box…), in drawing order.
+  const partSurface = showGlobal ? "" : template.id;
+  const sections = withParts(partSurface, getSections(design, target)) as Section[];
+  const sectionCount = sections.filter(s => !isPart(s)).length;
+  const endAt = insertPoint(partSurface, sections);
   const selected = sections.find((s) => s.id === selectedId) || null;
   useEffect(() => {
     if (!selected) { setBlockId(null); return; }
@@ -779,7 +786,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const fetchStoredDesigns = useCallback(() => adminApi.listStoredDesigns(), []);
   // Version history (3.1) and the Publish / Discard dialogs describe differences in Studio's own words.
   const diffContext = useMemo((): DiffContext => ({
-    templates, sectionName: (type: string) => getSectionMeta(type)?.label, sectionFields: (type: string) => getSectionFields(type),
+    templates, sectionName: (type: string) => type === PART_TYPE ? "Built-in part" : getSectionMeta(type)?.label, sectionFields: (type: string) => getSectionFields(type),
   }), [templates]);
   const normalizeForDiff = useCallback((d: any) => normalizeDesign(d, defaults), [defaults]);
   /** The Publish / Discard lists: how many changes there are, and one line each (the first few). */
@@ -795,7 +802,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Every edit is one undo step with a name ("Undo: Move Newsletter up"); typing in one field merges.
   const change = useCallback((fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) =>
     setHist((h) => { const next = normalizeDesign(fn(h.present), defaults); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [defaults]);
-  const setList = (fn: (l: Section[]) => Section[], meta?: { label?: string; coalesce?: string }) => change((d) => setSections(d, target, fn(getSections(d, target))), meta);
+  const setList = (fn: (l: Section[]) => Section[], meta?: { label?: string; coalesce?: string }) => change((d) => setSections(d, target,
+    withoutDefaultParts(partSurface, fn(withParts(partSurface, getSections(d, target)) as Section[]))), meta);
   // Adding to a custom page makes its fixed title/text a movable Page content section first (see withPageText).
   const keepPageText = (l: Section[]) => target.kind === "template" ? withPageText(l, target.id, getSectionMeta("PageContentSection")?.defaults || {}) : l;
   // A named one-off action (a block move) gets its own undo step; typing merges into one.
@@ -1147,6 +1155,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // so selecting a shared section on "About" keeps the canvas on About.
   const [sharedPageSlug, setSharedPageSlug] = useState<string | null>(null);
   useEffect(() => { if (template.pageSlug) setSharedPageSlug(template.pageSlug); }, [template.pageSlug]);
+  // The artist shown while designing the artist page: the first one with a published book.
+  const artistSlug = useMemo(() => [...artistDirectory(books).values()][0]?.slug || "", [books]);
   const previewUrl = useMemo(() => {
     const base = window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
     const withQ = (p: string) => `${base}${p}${p.includes("?") ? "&" : "?"}preview=true`;
@@ -1160,6 +1170,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "wishlistPage": return withQ("/wishlist");
       case "accountPage": return withQ("/account");
       case "trackingPage": return withQ("/track");
+      case "artistsPage": return withQ("/artists");
+      case "artistPage": return withQ(`/artists/${artistSlug}`);
       case "page": return withQ(`/page/${(sharedPageSlug && pages.some((p) => p.slug === sharedPageSlug) ? sharedPageSlug : pages.find((p) => p.status === "published")?.slug) || ""}`);
       default: {
         const alt = parseAltSurface(template.id);
@@ -1168,7 +1180,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         return withQ(template.pageSlug ? `/page/${template.pageSlug}` : "/");
       }
     }
-  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug]);
+  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, artistSlug]);
   const previewUrlRef = useRef(previewUrl); previewUrlRef.current = previewUrl;
 
   // Full-screen "Preview in new tab" windows listen on this channel (features/site/previewTab.ts).
@@ -1181,7 +1193,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const current = designRef.current;
     const candidateOwner = blockCandidate && blockPicker ? findSectionOwner(current, blockPicker) : null;
     const previewDesign = compareLive ? published : (historyPreview?.design || themePreview?.design || ((candidate || draftCandidate) && adding !== null
-      ? withCandidate(current, showGlobal ? globalGroup : template.id, getSections(current, target), adding, candidate ? makeSection(candidate, getSectionMeta(candidate)?.defaults || {}) : draftCandidate!)
+      ? withCandidate(current, showGlobal ? globalGroup : template.id, withParts(partSurface, getSections(current, target)) as Section[], adding, candidate ? makeSection(candidate, getSectionMeta(candidate)?.defaults || {}) : draftCandidate!)
       : candidateOwner ? withBlockCandidate(current, blockPicker!, getBlocksKey(candidateOwner.section.type), blockCandidate)
       : brandChoice ? brandKitDesign(current, brandChoice, getSectionMeta)
       : current));
@@ -1221,11 +1233,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const path = id === "productPage" && productSlug ? `/books/${productSlug}`
       : id === "collectionPage" && collectionSlug ? `/collections/${collectionSlug}`
       : id === "storefront" ? "/?catalog=true"
-      : ["wishlistPage", "accountPage", "trackingPage"].includes(id) ? ({ wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track" } as Record<string, string>)[id]
+      : id === "artistPage" && artistSlug ? `/artists/${artistSlug}`
+      : ["wishlistPage", "accountPage", "trackingPage", "artistsPage"].includes(id) ? ({ wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track", artistsPage: "/artists" } as Record<string, string>)[id]
       : id === "page" || template.pageSlug ? (new URL(previewUrl).pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ""), "") || "/")
       : "/";
     return `${base}${path}${path.includes("?") ? "&" : "?"}preview=true`;
-  }, [template.id, template.pageSlug, productSlug, collectionSlug, previewUrl]);
+  }, [template.id, template.pageSlug, productSlug, collectionSlug, previewUrl, artistSlug]);
   const openPreviewTab = () => { window.open(viewWebsiteUrl, "_blank"); };
   // Saving or publishing changes what the View website tab's banner says, even when the design itself didn't change.
   useEffect(() => { if (tabSeenRef.current) sendPreviewRef.current(); }, [dirtyDraft, unpublished]);
@@ -1383,7 +1396,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** Opens a section wherever it lives (a page or a shared group), as clicking it in the preview does. */
   const openSectionAnywhere = (sectionId: string) => {
     const owner = findSectionOwner(designRef.current, sectionId);
-    if (!owner) return false;
+    if (!owner || isPart(owner.section)) return false;
     if (isGroupSurface(owner.surface)) { setShowGlobal(true); setGlobalGroup(owner.surface); }
     else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); setTemplateId(owner.surface); }
     else return false;
@@ -1879,11 +1892,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         else if (workbench.open) setWorkbench(w => ({ ...w, open: false }));
         else openWorkbench(workbench.tab);
         break;
-      case "addSection": selectRail("sections"); setAdding(sections.length); break;
+      case "addSection": selectRail("sections"); setAdding(endAt); break;
       case "prevSection": case "nextSection": {
-        if (!sections.length) break;
-        const to = index < 0 ? (action === "nextSection" ? 0 : sections.length - 1) : Math.min(sections.length - 1, Math.max(0, index + (action === "nextSection" ? 1 : -1)));
-        if (to !== index) openSectionAnywhere(sections[to].id);
+        const step = action === "nextSection" ? 1 : -1;
+        let to = index < 0 ? (step > 0 ? 0 : sections.length - 1) : index + step;
+        while (sections[to] && isPart(sections[to])) to += step;
+        if (sections[to]) openSectionAnywhere(sections[to].id);
         break;
       }
       case "deselect": if (selectedId) { setSelectedId(null); setBlockId(null); } else if (selectedElement) closeElement(); break;
@@ -1924,7 +1938,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const addSection = (type: string) => {
     const meta = getSectionMeta(type);
     const s = makeSection(type, meta?.defaults || {});
-    const at = adding ?? sections.length;
+    const at = adding ?? endAt;
     setList((l) => keepPageText(insertSection(l, s, at)), { label: `Add ${meta?.label || "section"}` });
     setSelectedId(s.id);
     setAdding(null);
@@ -1947,7 +1961,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** Add section › Draft with AI › Add to page: the drafted section, as one undoable change. */
   const addDraftedSection = (drafted: Section) => {
     const s = { ...drafted, id: newId() };
-    const at = adding ?? sections.length;
+    const at = adding ?? endAt;
     setList((l) => insertSection(l, s, at), { label: `Add ${getSectionMeta(s.type)?.label || "section"} drafted with AI` });
     say("ok", "Added the section the AI drafted. Check its words before publishing.", undoAction());
     setSelectedId(s.id); setAdding(null); setBlockId(null); setMobilePanel("settings");
@@ -2023,7 +2037,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const pasteSection = () => {
     if (!copiedSection) return;
     const clone = duplicateSection([copiedSection], copiedSection.id).list[1];
-    setList(l => keepPageText(insertSection(l, clone, l.length)), { label: "Paste section" }); setSelectedId(clone.id); say("ok", "Section pasted onto this page.");
+    setList(l => keepPageText(insertSection(l, clone, insertPoint(partSurface, l))), { label: "Paste section" }); setSelectedId(clone.id); say("ok", "Section pasted onto this page.");
   };
   const saveSection = async (section: Section) => {
     const name = await askText({ title: "Save section for reuse", label: "Name", defaultValue: sectionTitle(section).label, confirmLabel: "Save section" });
@@ -2157,7 +2171,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const source = preset.section;
     const clone = duplicateSection([source], source.id).list[1];
     const at = adding;
-    setList(l => keepPageText(insertSection(l, clone, at ?? l.length)), { label: `Add ${preset.name || "saved section"}` }); setSelectedId(clone.id); setAdding(null); setBlockId(null);
+    setList(l => keepPageText(insertSection(l, clone, at ?? insertPoint(partSurface, l))), { label: `Add ${preset.name || "saved section"}` }); setSelectedId(clone.id); setAdding(null); setBlockId(null);
   };
 
   // ── Find anything (Ctrl/Cmd+K): one search over every control, word, page, section and action ──
@@ -2276,8 +2290,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "device-mobile": setDevice("mobile"); setMobilePanel("preview"); break;
       case "mode-toggle": setMode(m => m === "edit" ? "browse" : "edit"); break;
       case "autofit-page": setLeftTab("sections"); autoFitPage(false); break;
-      case "add-section": setLeftTab("sections"); setAdding(sections.length); break;
-      case "ai-draft": setLeftTab("sections"); setAiDraftOpen(n => n + 1); setAdding(sections.length); break;
+      case "add-section": setLeftTab("sections"); setAdding(endAt); break;
+      case "ai-draft": setLeftTab("sections"); setAiDraftOpen(n => n + 1); setAdding(endAt); break;
       case "fill-page-seo": setLeftTab("pages"); setFillSeoRequest(Date.now()); break;
     }
   };
@@ -2429,6 +2443,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (t.type === "page") { setLeftTab("pages"); setOpenPage({ slug: t.slug, nonce: Date.now() }); }
   };
 
+  // Built-in parts in the page list: open their settings and show them in the preview; the eye uses the same
+  // setting Theme settings has for them.
+  const openPart = (part: PagePart) => {
+    postPreview({ type: "HIGHLIGHT_PART", part: part.id });
+    openTarget(part.target, part.label);
+    if (!narrow) setListReturn(true);
+  };
+  const partHidden = (part: PagePart) => !!part.hide && (readStyle(design[partSurface], part.hide.key) ?? readStyle(design, part.hide.key)) === part.hide.value;
+  const togglePart = (part: PagePart) => {
+    if (!part.hide) return;
+    setStyle(part.hide.key, partHidden(part) ? !part.hide.value : part.hide.value);
+  };
+
   const sidebarTabs: [LeftTab, string][] = [["sections", "Page layout"], ["style", "Theme settings"], ["text", "Text & labels"], ["menus", "Navigation"], ["pages", "Pages"], ["media", "Media"], ["themes", "Themes"]];
   const q = copyFilter.trim().toLowerCase();
   const visibleStyleGroups = filterSettingGroups(STYLE_GROUPS, styleSearch, styleCategory);
@@ -2555,7 +2582,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         <div className="studio-sidebar" aria-label="Editor panel" role="region">
           <div className="studio-panel-context">
             <strong>{panelTitle}</strong>
-            <span>{structureTab ? (showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sections.length} ${sections.length === 1 ? "section" : "sections"}` : `Previewing: ${showGlobal ? groupLabel(globalGroup) : template.label}`}</span>
+            <span>{structureTab ? (showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sectionCount} ${sectionCount === 1 ? "section" : "sections"}` : `Previewing: ${showGlobal ? groupLabel(globalGroup) : template.label}`}</span>
           </div>
           <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[navTab] = e.currentTarget.scrollTop; }}>
             {brandKit && <StudioBrandKit design={design} onPreview={setBrandChoice} onApply={applyBrandKit} onClose={() => setBrandKit(false)} />}
@@ -2619,12 +2646,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 <p className="text-neutral-500">This page's title and text (written in Pages) always sit below every section here, so nothing can go under them. Make them a <b>Page content</b> section, then move it up or down like any other section. The page looks the same until you move it.</p>
                 <button className={btn} onClick={() => {
                   const s = makeSection("PageContentSection", getSectionMeta("PageContentSection")?.defaults || {});
-                  setList((l) => insertSection(l, s, l.length), { label: "Make page text movable" }); setSelectedId(s.id); setBlockId(null);
+                  setList((l) => insertSection(l, s, insertPoint(partSurface, l)), { label: "Make page text movable" }); setSelectedId(s.id); setBlockId(null);
                 }}>Make page text movable</button>
               </div>
             )}
             {structureTab && adding === null && !blockPicker && <div className="studio-section-tools">
-              <button className={`${btn} studio-add-cta`} onClick={() => setAdding(sections.length)}><Plus size={14} /> Add section</button>
+              <button className={`${btn} studio-add-cta`} onClick={() => setAdding(endAt)}><Plus size={14} /> Add section</button>
               <div className="studio-tools-menu"><ActionMenu label="Section tools" actions={[
                 { label: "Auto-fit page for phones", icon: <Smartphone size={14} />,
                   onSelect: () => autoFitPage(false) },
@@ -2654,7 +2681,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               onSelect={(id, block) => { setSelectedId(id); setBlockId(block || null); setMobilePanel("settings"); highlight(id, true, block || null); }}
               onReorder={list => setList(() => list)} onPatch={(id, patch) => setList(list => patchSectionSettings(list, id, patch))}
               onAdd={setAdding} onQuickAdd={addSection} onApplyRecipe={applyRecipe} onAddBlock={openBlockPicker} onDuplicate={dupSection} onDelete={delSection}
-              onToggle={id => setList(list => toggleSection(list, id))} />
+              onToggle={id => setList(list => toggleSection(list, id))}
+              parts={{ surface: partSurface, onOpen: openPart, hidden: partHidden, onToggle: togglePart }} />
             </StudioStructure>}
             <div hidden={leftTab !== "pages"}>
               <StudioPages pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}

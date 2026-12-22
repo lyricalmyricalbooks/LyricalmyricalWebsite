@@ -1,3 +1,4 @@
+import { PartPage } from "../../components/PageStack";
 import { isLiveBook } from "./liveBook";
 import { displayPrice } from "./displayPrice";
 import { regionProps } from "./storefrontRegions";
@@ -14,7 +15,7 @@ import { useSEO } from "../../lib/seo";
 import { useCurrency } from "../../CurrencyContext";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { getCopy } from "./storeCopy";
-import { GlobalSections, TemplateSections } from "../../components/sectionRender";
+import { GlobalSections } from "../../components/sectionRender";
 import { SoldOutBadge, SoldOutVeil } from "./SoldOutBadge";
 import { StoreChrome, useInStoreChrome } from "./StoreChrome";
 import { gridPhotoSizes, photoSrcSet } from "./photoSources";
@@ -102,6 +103,7 @@ function WishlistContent() {
   return (
     <div data-fm-store data-studio-target="copy:Collection & wishlist pages" data-studio-label="Wishlist page" className="min-h-screen fm-page text-white">
       <StorefrontThemeStyle design={settings?.design} />
+      <PartPage design={settings?.design} surface="wishlistPage" part="wishlist" books={books}>
       <TitleBar {...regionProps("wishlistHeader")} className="border-b border-white/10 px-6 py-5 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2 text-[10px] tracking-[0.3em] text-white/50 hover:text-white uppercase">
           <ArrowLeft size={14} /> {getCopy(settings?.design, "backToCatalog")}
@@ -218,7 +220,7 @@ function WishlistContent() {
         </div>
       )}
 
-      <TemplateSections design={settings?.design} templateId="wishlistPage" books={books} />
+      </PartPage>
       <GlobalSections design={settings?.design} books={books} />
     </div>
   );

@@ -23,6 +23,9 @@ regions `after`) names a key or id another folder adds applies after that folder
 - Add any new shopper-editable order field to `cardAttemptKey`. `createCheckoutSubmission().reset()` runs only from `onPageRestored`. Missing/invalid Stripe keys block payment; never route to hosted Checkout.
 - No third-party IP lookup in the browser. Client and server exchange-rate freshness windows and sane bounds stay equal.
 
+### Built-in page parts (22 December 2026)
+- A shop page's fixed blocks (book grid, buy box, newsletter, checkout form…) are listed in `features/site/pageParts.ts` and drawn through `components/PageStack.tsx`, so the owner can move them. A new block goes there, not straight into the page. A design stores no part until one is moved.
+
 ### Bundle and data
 - The shopper entry stays free of Auth, the full Firestore SDK and `admin/api.ts`: get Lite through `lib/lite.ts` (`await lite()`), never a static Firebase import (`lib/shopperBundle.test.ts`). Never mix Lite and full-SDK refs.
 - Animate with `m.*` under `LazyMotion`, never `motion.*`; no CSS `transition-all/transform` on a motion-animated element. New third-party tags load through `lib/afterPageLoad.ts`.
