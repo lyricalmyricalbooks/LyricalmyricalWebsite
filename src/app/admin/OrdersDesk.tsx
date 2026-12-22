@@ -312,7 +312,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
             <div className="od-head-actions od-grid-actions">
               <PrimaryButton onClick={() => pickLayout("desk")}>Ship station · {stats.toShip} to ship →</PrimaryButton>
               <ActionMenu label="More order actions" actions={[
-                { label: "Print pick list", onSelect: () => { if (toPack.length) printPickList(); } },
+                ...(toPack.length ? [{ label: "Print pick list", onSelect: () => printPickList() }] : []),
                 { label: "Export orders", onSelect: () => pickLayout("table") },
               ]} />
             </div>
