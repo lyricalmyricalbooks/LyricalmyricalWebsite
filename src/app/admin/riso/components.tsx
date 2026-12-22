@@ -12,7 +12,8 @@ import "./riso.css";
 import "./calm.css";
 import "./colophon.css";
 import "./colophon-pages.css";
-import { MarkChip, markFor, tileMark, type Mark } from "./bento";
+import "./colophon-craft.css";
+import { Glyph, MarkChip, markFor, tileMark, withGlyph, type Mark } from "./bento";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 export { useFocusTrap };
 
@@ -281,7 +282,7 @@ function Field({ id, label, hint, error, hideLabel, children }: FieldWrap & { id
     <div className="rp-field">
       <label htmlFor={id} className={hideLabel ? "rp-sr-only" : "rp-label"}>{label}</label>
       {children}
-      {hint && !error && <span id={`${id}-hint`} className="rp-hint">{hint}</span>}
+      {hint && !error && <span id={`${id}-hint`} className="rp-hint">{withGlyph(hint)}</span>}
       {error && <span id={`${id}-err`} role="alert" className="rp-error-text">{error}</span>}
     </div>
   );
@@ -357,7 +358,7 @@ const BADGE_GLYPH: Record<BadgeTone, string> = { neutral: "○", primary: "●",
  */
 export function StatusBadge({ tone = "neutral", glyph, children }: { tone?: BadgeTone; glyph?: string | false; children: ReactNode }) {
   const mark = glyph === false ? null : glyph ?? BADGE_GLYPH[tone];
-  return <span className="rp-badge" data-tone={tone}>{mark ? <span aria-hidden="true">{mark}</span> : null}{children}</span>;
+  return <span className="rp-badge" data-tone={tone}>{mark ? <Glyph k={mark} /> : null}{children}</span>;
 }
 
 /* ── Data ────────────────────────────────────────────────────────────── */

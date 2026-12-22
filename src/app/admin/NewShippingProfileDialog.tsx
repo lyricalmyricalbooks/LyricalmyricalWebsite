@@ -73,7 +73,7 @@ export function NewShippingProfileDialog({ open, onClose, profiles, onCreate }: 
         {prices.length > 0 && (
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             <legend className="rp-label" style={{ marginBottom: 8 }}>Prices</legend>
-            <ul className="rp-list" style={{ margin: 0, border: "1px solid var(--rp-border)" }} aria-label="Prices by zone">
+            <ul className="rp-list rp-inset-list" style={{ margin: 0 }} aria-label="Prices by zone">
               {prices.map((p) => (
                 <li key={p.key} style={{ padding: "10px 12px" }}>
                   <strong style={{ display: "block", marginBottom: 6 }}>{p.zone}</strong>

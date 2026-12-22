@@ -1,3 +1,4 @@
+import { Glyph } from "../riso/bento";
 import { Fragment, useId, useState, type ReactNode } from "react";
 import "./overviewViz.css";
 
@@ -64,9 +65,9 @@ export function VizTable({ caption, head, rows, summary = "View as a table" }: {
 /** ▲ 3 / ▼ 1 / NEW: how far a row moved in a ranking against the period before. */
 export function Move({ move }: { move: number | "new" | null }) {
   if (move === null) return <span className="rp-viz-move" data-dir="same" aria-label="Same place as before">–</span>;
-  if (move === "new") return <span className="rp-viz-move" data-dir="new">NEW</span>;
+  if (move === "new") return <span className="rp-viz-move" data-dir="new">New</span>;
   if (move === 0) return <span className="rp-viz-move" data-dir="same" aria-label="Same place as before">–</span>;
-  return <span className="rp-viz-move" data-dir={move > 0 ? "up" : "down"} aria-label={`${move > 0 ? "Up" : "Down"} ${Math.abs(move)} place${Math.abs(move) === 1 ? "" : "s"}`}>{move > 0 ? "▲" : "▼"} {Math.abs(move)}</span>;
+  return <span className="rp-viz-move" data-dir={move > 0 ? "up" : "down"} aria-label={`${move > 0 ? "Up" : "Down"} ${Math.abs(move)} place${Math.abs(move) === 1 ? "" : "s"}`}><Glyph k={move > 0 ? "▲" : "▼"} /> {Math.abs(move)}</span>;
 }
 
 export interface RankRow {
@@ -262,7 +263,7 @@ export function Funnel({ steps, label, scale = "sqrt" }: { steps: FunnelStep[]; 
         const stop = prev && prev > 0 ? Math.max(0, Math.round((1 - s.count / prev) * 100)) : null;
         return (
           <Fragment key={s.key}>
-            {stop !== null && <li className="rp-viz-funnel-gap" data-worst={i === biggestAt && biggest > 0 ? "" : undefined} aria-hidden="true">▼ {stop}% stop here{i === biggestAt && biggest > 0 ? " · biggest drop" : ""}</li>}
+            {stop !== null && <li className="rp-viz-funnel-gap" data-worst={i === biggestAt && biggest > 0 ? "" : undefined} aria-hidden="true"><Glyph k="▼" /> {stop}% stop here{i === biggestAt && biggest > 0 ? " · biggest drop" : ""}</li>}
             <FunnelLine step={s} width={width(s.count)} last={i === steps.length - 1}
               said={`${s.label}: ${s.count.toLocaleString()}${stop !== null ? `, ${stop}% stopped before this step` : ""}`} />
           </Fragment>

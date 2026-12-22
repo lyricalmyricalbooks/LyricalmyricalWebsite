@@ -270,15 +270,6 @@
   .rp-page-main ul[style*="solid"], .rp-page-main .rp-list { overflow: hidden; border: 0 !important; border-radius: 22px; background: var(--c-card); }
   .od-sheet { overflow: hidden; border: 0; border-radius: 22px; } .od-sheet-row { padding: 14px 16px; } .od-sheet-cover { border: 0; border-radius: 8px; } .od-sheet-amount { font: 600 15px/1.2 var(--rp-font-body); } .od-sheet-meta { font-family: var(--rp-font-body); font-size: 13px; }
   .od-phone-bar { left: 12px; right: 12px; bottom: 12px; padding: 8px; border: 0; border-radius: 999px; background: var(--c-card); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18); }
-  .rp-login { background: var(--c-ground); }
-  .rp-login-card { width: min(440px, 100%); padding: 40px; text-align: left; }
-  .rp-login-brand { display: grid; justify-items: start; gap: 6px; margin: 0; padding: 0; border: 0; text-align: left; }
-  .rp-login-mark.rp-login-mark { justify-self: start; margin-left: 0; display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 14px; border: 0; border-radius: 14px; background: var(--cl-mint); color: var(--cl-on-tile); box-shadow: none; transform: none; }
-  .rp-login-title.rp-login-title { font: 600 30px/1.1 var(--rp-font-body); letter-spacing: -0.03em; text-transform: none; } .rp-login-title span { color: inherit; font: inherit; }
-  .rp-login .rp-wordmark-sub { font: 400 14px/1.4 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--c-muted); }
-  .rp-login-lede { margin: 18px 0 22px; font-size: 15px; line-height: 1.5; color: var(--c-second); text-align: left; } .rp-login .rp-btn-lg { min-height: 48px; }
-  .rp-login-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 24px; padding: 18px 0 0; border: 0; border-top: 1px solid var(--c-hair); font-size: 13px; text-align: left; }
-  .rp-login-error { padding: 12px 16px; border: 0; border-radius: 14px; background: var(--cl-alert); color: var(--cl-on-tile); font-size: 14px; }
 
   /* Choices: two or more options in a pop-up or a form */
   .rp-label, legend.rp-label { font: 600 13px/1.3 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: var(--c-text); }
@@ -377,7 +368,7 @@
     .ovp-head .rp-wb-period.rp-wb-period { flex-wrap: nowrap; width: 100%; } .ovp-head-tools { width: 100%; } .ovp-head .rp-wb-seg.rp-wb-seg { flex: 1; } .ovp-head .rp-wb-seg.rp-wb-seg { overflow: hidden; } .ovp-head .rp-wb-seg.rp-wb-seg button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0 2px; } .ovp-head .rp-wb-more.rp-wb-more { flex: 0 0 104px; width: 104px; padding: 0 8px 0 12px; border: 0; border-radius: 999px; background-color: var(--c-card); font: 600 13px/1 var(--rp-font-body); }
     .rp-topbar-actions { margin: 0; } .rp-topbar .rp-search-toggle { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; } .rp-topbar-search { flex: none; margin: 0; } .rp-topbar-wordmark.rp-topbar-wordmark { flex: 1 1 auto; order: 1; }
     .rp-filter-bar:has(.bk-filter-toggle) { display: flex; flex-wrap: wrap; } .rp-filter-bar:has(.bk-filter-toggle) > .rp-grow { flex: 1 1 100%; } .rp-filter-bar:has(.bk-filter-toggle) > .od-switch { flex: 1; } .rp-filter-bar:has(.bk-filter-toggle) > .rp-btn-primary { flex: 1 1 100%; }
-    .rp-page[data-page="orders"] :is(.rp-search, .od-phone-tools) .rp-input { border-radius: 999px; background-color: var(--c-card); } .rp-login-card { padding: 28px 22px; }
+    .rp-page[data-page="orders"] :is(.rp-search, .od-phone-tools) .rp-input { border-radius: 999px; background-color: var(--c-card); }
     .rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .rp-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
     .rp-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; } .rp-tabs .rp-tab.rp-tab { flex: none; min-height: 44px; }
     .rp-page[data-page="settings"] .rp-subrail-list { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; }

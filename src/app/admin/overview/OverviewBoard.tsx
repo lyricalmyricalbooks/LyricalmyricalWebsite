@@ -20,6 +20,7 @@ import {
   DEFAULT_TAB, hashForTab, readSavedTab, saveTab, settleTab, tabForType, tabFromHash, topTabs,
   type OverviewTab, type TopTab,
 } from "./overviewTabs";
+import { Glyph, withGlyph } from "../riso/bento";
 
 export type SaveState = "loading" | "saving" | "saved" | "local" | "error";
 export type RenderWidget = (w: BoardWidget, opts: { full: boolean; setConfig: (patch: WidgetConfig) => void }) => ReactNode;
@@ -215,7 +216,7 @@ class WidgetBoundary extends Component<{ name: string; children: ReactNode }, { 
     if (!this.state.failed) return this.props.children;
     return (
       <div className="rp-wb-failed" role="alert">
-        <span><span aria-hidden="true">✕ </span>Couldn't show “{this.props.name}”.</span>
+        <span><Glyph k="✕" /> Couldn't show “{this.props.name}”.</span>
         <button type="button" className="rp-wb-a" onClick={() => this.setState({ failed: false })}>Try again</button>
       </div>
     );
@@ -704,7 +705,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
         )}
         <button type="button" className="rp-wb-a" onClick={header.onExport} disabled={!header.exportReady}>Download these figures (CSV)</button>
         {viewSaved
-          ? <span className="rp-wb-saved">✓ Opens on these dates · <button type="button" className="rp-wb-a" onClick={forgetView}>Forget</button></span>
+          ? <span className="rp-wb-saved"><Glyph k="✓" /> Opens on these dates · <button type="button" className="rp-wb-a" onClick={forgetView}>Forget</button></span>
           : <button type="button" className="rp-wb-a" onClick={saveView} title={`Open “${board.name}” on ${header.viewName} from now on`}>Always open this board on these dates</button>}
       </div>
     </div>
@@ -828,7 +829,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
             </span>
           )}
           <span className="rp-wb-save" role="status" aria-live="polite" data-state={saveState} data-quiet={saveState === "saved" || undefined} title={saveState === "error" ? saveError : saveState === "local" ? "Your account copy couldn't be reached; this browser keeps your board." : undefined}>
-            {SAVE_WORDS[saveState]}
+            {withGlyph(SAVE_WORDS[saveState])}
             {saveState === "error" && <button type="button" className="rp-wb-link" onClick={onRetrySave}>Try again</button>}
           </span>
           {boardMenu}
@@ -990,7 +991,7 @@ function AddWidgetTray({ open, band, board, onBand, onClose, onAdd, onShow, onPr
         <div role="status" aria-live="polite">
           {added && (
             <p className="rp-wb-added">
-              <span><span aria-hidden="true">✓ </span>Added “{widgetMeta(added.type).title}” to {bandMeta(widgetMeta(added.type).band).title}.</span>
+              <span><Glyph k="✓" /> Added “{widgetMeta(added.type).title}” to {bandMeta(widgetMeta(added.type).band).title}.</span>
               <button type="button" className="rp-wb-a" onClick={() => onShow(added.id)}>Show it</button>
             </p>
           )}

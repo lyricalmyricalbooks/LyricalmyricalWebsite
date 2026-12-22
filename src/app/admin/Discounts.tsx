@@ -17,6 +17,7 @@ import {
   PrimaryButton, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField,
   Tabs, Toggle, useConfirm,
 } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 /** The coupon's picture: a van for free shipping, a present for a gift or buy-X-get-Y, else a percent or a tag. */
 function DiscountIcon({ discount: d }: { discount: any }) {
@@ -256,7 +257,7 @@ function DiscountDialog({ initial, otherCodes = [], books, shopCategories, onClo
               </div>
             )}
             {errors.gift && form.giftBookId && !(giftBook && (giftBook.variants || []).length) && <p role="alert" className="rp-error-text">{errors.gift}</p>}
-            {giftBook && giftBook.status !== "published" && <p className="rp-hint" role="status">⚠ This book isn't published, so shoppers won't get it until it is.</p>}
+            {giftBook && giftBook.status !== "published" && <p className="rp-hint" role="status"><Glyph k="⚠" /> This book isn't published, so shoppers won't get it until it is.</p>}
           </div>
         )}
 
@@ -289,7 +290,7 @@ function DiscountDialog({ initial, otherCodes = [], books, shopCategories, onClo
                   <div className="rp-grow"><SearchField label="Find books" placeholder="Search by title or ISBN…" value={bookSearch} onChange={e => setBookSearch(e.target.value)} /></div>
                   <span className="rp-hint" role="status">{chosen.length} selected</span>
                 </div>
-                <div style={{ maxHeight: 220, overflowY: "auto", marginTop: 8, border: "1px solid var(--rp-border)", padding: "4px 12px" }}>
+                <div className="rp-inset-list" style={{ maxHeight: 220, overflowY: "auto", marginTop: 8 }}>
                   {books === null ? <p className="rp-hint">Loading catalog…</p>
                     : books.length === 0 ? <p className="rp-hint">No books in the catalog yet.</p>
                     : shown.length === 0 ? <p className="rp-hint">No books match “{bookSearch}”.</p>

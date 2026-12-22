@@ -4,6 +4,7 @@ import { cleanMeasurementId, cleanPropertyId, googleAnalyticsApi, type Ga4Answer
 import { bigQueryDatasetProblem, cleanBigQueryDataset, type JourneyAnswer } from "./bigQueryJourneys";
 import { HowTo, friendlyError } from "./settingsLayout";
 import { PrimaryButton, SecondaryButton, SectionCard, StatusBadge, TextField } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 // Settings › General › Google Analytics. The measurement ID turns on Google's tag for shoppers (consent-aware,
 // lib/ga4.ts); the property ID lets the Overview read Google's reports through the shop's own server. The optional
@@ -90,7 +91,7 @@ export function GoogleAnalyticsCard() {
       </div>
       {readFailed && (
         <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--rp-danger)" }}>
-          ✕ Couldn't read the saved settings. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={load}>Try again</button>
+          <Glyph k="✕" /> Couldn't read the saved settings. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={load}>Try again</button>
         </p>
       )}
       <div style={{ display: "flex", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
@@ -98,12 +99,12 @@ export function GoogleAnalyticsCard() {
         {loaded?.propertyId && <SecondaryButton disabled={checking || saving} onClick={verify}>{checking ? "Checking…" : "Check connection"}</SecondaryButton>}
       </div>
       {check && (
-        <div role="status" className="rp-hint" style={{ margin: "12px 0 0", padding: 12, border: `1px solid var(${checkTone})`, color: `var(${checkTone})`, background: `var(${checkTone}-tint)` }}>
+        <div role="status" className="rp-note" data-tone={checkTone.slice(5)} style={{ margin: "12px 0 0" }}>
           {check.connected && wrongProperty
             ? <>! Connected, but this property doesn't hold your tag {loaded?.measurementId}. Its tags: {check.streamIds!.join(", ") || "none"}. Use the property ID of the one that holds it.</>
             : check.connected
-            ? <>✓ Connected. {check.activeNow ?? 0} on the site right now.</>
-            : <>✕ {check.error || "Not connected yet."}</>}
+            ? <><Glyph k="✓" /> Connected. {check.activeNow ?? 0} on the site right now.</>
+            : <><Glyph k="✕" /> {check.error || "Not connected yet."}</>}
           {!check.connected && check.serviceAccount && (
             <div style={{ marginTop: 8, color: "var(--rp-text)" }}>
               Shop's service account (add as Viewer): <span className="rp-mono" style={{ userSelect: "all", overflowWrap: "anywhere" }}>{check.serviceAccount}</span>
@@ -137,10 +138,10 @@ export function GoogleAnalyticsCard() {
           </div>
         )}
         {bqCheck && (
-          <div role="status" className="rp-hint" style={{ margin: "12px 0 0", padding: 12, border: `1px solid var(${tone(bqCheck.connected)})`, color: `var(${tone(bqCheck.connected)})`, background: `var(${tone(bqCheck.connected)}-tint)` }}>
+          <div role="status" className="rp-note" data-tone={tone(bqCheck.connected).slice(5)} style={{ margin: "12px 0 0" }}>
             {bqCheck.connected
-              ? <>✓ Connected to <span className="rp-mono">{bqCheck.dataset}</span>.</>
-              : <>✕ {bqCheck.error || "Not connected yet."}</>}
+              ? <><Glyph k="✓" /> Connected to <span className="rp-mono">{bqCheck.dataset}</span>.</>
+              : <><Glyph k="✕" /> {bqCheck.error || "Not connected yet."}</>}
             {!bqCheck.connected && bqCheck.serviceAccount && (
               <div style={{ marginTop: 8, color: "var(--rp-text)" }}>
                 Shop's service account (BigQuery Data Viewer + BigQuery Job User): <span className="rp-mono" style={{ userSelect: "all", overflowWrap: "anywhere" }}>{bqCheck.serviceAccount}</span>

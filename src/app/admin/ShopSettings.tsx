@@ -36,6 +36,7 @@ import { ConnectionsCard } from "./ConnectionsCard";
 import { SettingsAnchor, SettingsGroup, SettingsTabs, friendlyError, useSubTab, type SettingsTab } from "./settingsLayout";
 import { testSaleSteps } from "./testSaleWalkthrough";
 import { studioHash } from "../lib/studioLocation";
+import { Glyph } from "./riso/bento";
 
 export function ShopSettings({ 
   activeTab, 
@@ -336,8 +337,8 @@ function RateTester({ profile }: { profile: any }) {
         <TextField label="Total weight (g)" type="number" min={0} placeholder="auto" value={grams} onChange={(e) => setGrams(e.target.value)} />
       </div>
       {quotes.length === 0 ? (
-        <p role="status" className="rp-hint" style={{ margin: 0, padding: 12, background: "var(--rp-warning-tint)", border: "1px solid var(--rp-warning)" }}>
-          ⚠ Nothing would be offered — this customer could not check out.
+        <p role="status" className="rp-note" data-tone="warning" style={{ margin: 0 }}>
+          <Glyph k="⚠" /> Nothing would be offered — this customer could not check out.
         </p>
       ) : (
         <ul className="rp-list" aria-label="Quotes a customer would see" style={{ margin: 0 }}>
@@ -831,7 +832,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
           <PrimaryButton onClick={handleSaveProducts} disabled={savingProducts}>{savingProducts ? "Saving…" : `Save assignments (${selectedProductIds.length})`}</PrimaryButton>
         </>}>
         <SearchField label="Search catalog" placeholder="Search catalog by title…" value={productSearch} onChange={(e) => setProductSearch(e.target.value)} data-autofocus />
-        <ul className="rp-list" style={{ marginTop: 12, maxHeight: 360, overflowY: "auto", border: "1px solid var(--rp-border)" }} aria-label="Books">
+        <ul className="rp-list rp-inset-list" style={{ marginTop: 12, maxHeight: 360, overflowY: "auto" }} aria-label="Books">
           {books.filter((b) => String(b.title || "").toLowerCase().includes(productSearch.toLowerCase())).map((b) => {
             const isChecked = selectedProductIds.includes(b.id);
             const other = b.shippingProfileId && b.shippingProfileId !== editingProfile.id
@@ -840,7 +841,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
               <li key={b.id} style={{ padding: "6px 12px" }}>
                 <Checkbox label={b.title} checked={isChecked}
                   onChange={() => setSelectedProductIds((prev) => (isChecked ? prev.filter((id) => id !== b.id) : [...prev, b.id]))} />
-                {other && <p className="rp-hint" style={{ margin: "0 0 4px 28px", color: "var(--rp-warning)" }}>⚠ Currently assigned to {other}; saving moves it here.</p>}
+                {other && <p className="rp-hint" style={{ margin: "0 0 4px 28px", color: "var(--rp-warning)" }}><Glyph k="⚠" /> Currently assigned to {other}; saving moves it here.</p>}
               </li>
             );
           })}
@@ -884,7 +885,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
             </div>
             <SearchField label="Search countries" placeholder="Search countries…" value={countrySearch} onChange={(e) => setCountrySearch(e.target.value)} />
             <p className="rp-hint" role="status" style={{ margin: 0 }}>{activeZone.countries.length} countr{activeZone.countries.length === 1 ? "y" : "ies"} selected</p>
-            <div style={{ maxHeight: 360, overflowY: "auto", border: "1px solid var(--rp-border)", padding: "4px 12px" }}>
+            <div className="rp-inset-list" style={{ maxHeight: 360, overflowY: "auto" }}>
               {countryGroups.map(({ continent, countries }) => (
                 <section key={continent} aria-labelledby={`shipping-continent-${continent.replace(/\s/g, "-")}`} style={{ padding: "10px 0" }}>
                   <div className="rp-sect" id={`shipping-continent-${continent.replace(/\s/g, "-")}`} style={{ marginBottom: 6 }}>{continent}</div>
@@ -994,8 +995,8 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
             </section>
             <SectionCard title="Checkout readiness">
               {shippingProblems.length === 0 ? (
-                <div role="status" style={{ padding: "14px 18px", borderRadius: 16, background: "var(--rp-success-tint)", color: "var(--rp-text)" }}>
-                  <strong>✓ Shipping configuration is ready.</strong>
+                <div role="status" className="rp-note" data-tone="success">
+                  <strong><Glyph k="✓" /> Shipping configuration is ready.</strong>
                   <p className="rp-hint" style={{ margin: "4px 0 0", color: "inherit" }}>Every profile has a zone and every zone has at least one rate.</p>
                 </div>
               ) : renderShippingProblems(shippingProblems, { showTab: true })}
@@ -1012,24 +1013,22 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
         {shows("profiles") && (
         <>
         {renderTabProblems(profileProblems)}
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <PrimaryButton size="sm" onClick={() => setIsCreatingProfile(true)}>+ Create profile</PrimaryButton>
-        </div>
-
         <NewShippingProfileDialog open={isCreatingProfile} onClose={() => setIsCreatingProfile(false)} profiles={profiles} onCreate={handleCreateProfile} />
 
         {profiles.length === 0 && profilesError ? null : profiles.length === 0 ? (
           <EmptyState icon="🚚" title="No shipping profiles" description="Customers can't check out until a profile has a zone and a rate."
             action={<PrimaryButton onClick={() => setIsCreatingProfile(true)}>+ Create profile</PrimaryButton>} />
         ) : (
-          <ul className="rp-list" style={{ margin: 0, border: "var(--rp-stroke) solid var(--rp-border-strong)", background: "var(--rp-surface)" }} aria-label="Shipping profiles">
+          <SectionCard title="Shipping profiles"
+            actions={<PrimaryButton size="sm" onClick={() => setIsCreatingProfile(true)}>+ Create profile</PrimaryButton>}>
+          <ul className="rp-list rp-inset-list rp-profile-list" aria-label="Shipping profiles">
             {profiles.map((p: any) => {
               const assigned = getAssignedProducts(p.id);
               const noRates = !(p.zones || []).some((z: any) => z.rates?.length);
               return (
-                <li key={p.id} style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", alignItems: "center", justifyContent: "space-between", padding: "12px 16px" }}>
-                  <div style={{ minWidth: 0, flex: "1 1 260px" }}>
-                    <button type="button" className="rp-wb-a" style={{ fontSize: "var(--rp-text-md, 16px)", overflowWrap: "anywhere", textAlign: "left" }} onClick={() => handleSelectProfile(p)}>{p.name || "Untitled profile"}</button>{" "}
+                <li key={p.id}>
+                  <div>
+                    <button type="button" className="rp-profile-name" onClick={() => handleSelectProfile(p)}>{p.name || "Untitled profile"}</button>{" "}
                     {p.id === "general-profile" && <StatusBadge tone="primary">Default</StatusBadge>}{" "}
                     {noRates && <StatusBadge tone="warning">No rates yet</StatusBadge>}
                     <div className="rp-hint" style={{ marginTop: 4, overflowWrap: "anywhere" }}>
@@ -1037,7 +1036,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
                     </div>
                   </div>
                   <span style={{ display: "inline-flex", gap: 12, alignItems: "center" }}>
-                    <button type="button" className="rp-wb-a" onClick={() => handleSelectProfile(p)} aria-label={`Edit ${p.name || "profile"}`}>Edit</button>
+                    <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => handleSelectProfile(p)} aria-label={`Edit ${p.name || "profile"}`}>Edit</button>
                     <ActionMenu label={`More for ${p.name || "profile"}`} actions={[
                       { label: duplicatingId === p.id ? "Duplicating…" : "Duplicate", onSelect: () => { if (!duplicatingId) handleDuplicateProfile(p); } },
                       ...(p.id !== "general-profile" ? [{ label: "Delete", tone: "danger" as const, onSelect: () => handleDeleteProfile(p.id) }] : []),
@@ -1047,6 +1046,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
               );
             })}
           </ul>
+          </SectionCard>
         )}
         </>
         )}
@@ -1056,13 +1056,13 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
         <SectionCard title="Shippo connection" description="Address checks, live rates, labels."
           actions={!shippoLoading && <StatusBadge tone={!shippoConnected ? "warning" : shippoConfig?.mode === "test" ? "warning" : "success"}>{!shippoConnected ? "Not connected" : shippoConfig?.mode === "test" ? "Connected · TEST key" : shippoConfig?.mode === "live" ? "Connected · LIVE" : "Connected"}</StatusBadge>}>
           {!shippoLoading && !shippoConnected && (
-            <p role="alert" style={{ margin: "0 0 16px", padding: 12, background: "var(--rp-warning-tint)", border: "1px solid var(--rp-warning)", color: "var(--rp-warning)" }}>
-              ⚠ Shippo isn't connected, so customer addresses aren't verified and live carrier rates are unavailable. Flat profile rates still apply.
+            <p role="alert" className="rp-note" data-tone="warning" style={{ margin: "0 0 16px" }}>
+              <Glyph k="⚠" /> Shippo isn't connected, so customer addresses aren't verified and live carrier rates are unavailable. Flat profile rates still apply.
             </p>
           )}
           {shippoConnected && shippoConfig?.mode === "test" && (
-            <p role="alert" style={{ margin: "0 0 16px", padding: 12, background: "var(--rp-warning-tint)", border: "1px solid var(--rp-warning)", color: "var(--rp-warning)" }}>
-              ⚠ This is a Shippo TEST key. Sandbox labels have no real postage and their tracking numbers never track, so labels bought now are marked TEST and can't be used on a real parcel. Save your live key (it starts with shippo_live_) before shipping real orders.
+            <p role="alert" className="rp-note" data-tone="warning" style={{ margin: "0 0 16px" }}>
+              <Glyph k="⚠" /> This is a Shippo TEST key. Sandbox labels have no real postage and their tracking numbers never track, so labels bought now are marked TEST and can't be used on a real parcel. Save your live key (it starts with shippo_live_) before shipping real orders.
             </p>
           )}
           {shippoConnected && (
@@ -1079,7 +1079,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
                   }
                 }} />
               {shippoConfig?.dynamicRatesEnabled && (
-                <div className="rp-stack" style={{ gap: 10, padding: 16, border: "1px solid var(--rp-border)", background: "var(--rp-canvas)" }}>
+                <div className="rp-stack rp-keybox">
                   <div>
                     <strong>Countries using live rates</strong>
                     <p className="rp-hint" style={{ margin: "4px 0 0" }}>Ticked countries get live rates. The rest use your profiles.</p>
@@ -1122,7 +1122,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
               )}
             </div>
           )}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-end" }}>
+          <div className="rp-field-row">
             <div style={{ flex: "1 1 280px" }}>
               <TextField label="Shippo API key" type={showShippoApiKey ? "text" : "password"} value={shippoApiKey} autoComplete="new-password" spellCheck={false}
                 placeholder={shippoConnected ? "Paste a new key to replace the current one" : "Paste your Shippo API key"}
@@ -1135,7 +1135,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
           </div>
           {shippoMessage && (
             <p role="status" style={{ margin: "12px 0 0", color: shippoMessage.type === "success" ? "var(--rp-success)" : "var(--rp-danger)", fontWeight: 600 }}>
-              {shippoMessage.type === "success" ? "✓ " : "✕ "}{shippoMessage.text}
+              <Glyph k={shippoMessage.type === "success" ? "✓" : "✕"} /> {shippoMessage.text}
             </p>
           )}
         </SectionCard>
@@ -1209,7 +1209,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
                 {z.restOfWorld ? <StatusBadge>Everywhere else</StatusBadge> : z.countries.map((c: string) => <StatusBadge key={c}>{countryName(c)}</StatusBadge>)}
               </div>
               {(!z.rates || z.rates.length === 0) ? (
-                <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-warning)" }}>⚠ No rates, so customers here can't check out.</p>
+                <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-warning)" }}><Glyph k="⚠" /> No rates, so customers here can't check out.</p>
               ) : (
                 <div className="rp-table-wrap" role="region" aria-label={`Rates for ${z.name}`} tabIndex={0} style={{ boxShadow: "none" }}>
                   <table className="rp-table">
@@ -1323,8 +1323,8 @@ function TestSaleWalkthrough({ payments, onOpenOrders, onOpenNotifications, onOp
       <ol style={{ margin: 0, paddingLeft: 0, listStyle: "none" }} aria-label="Test sale steps">
         {steps.map((st, i) => (
           <li key={st.id} style={{ display: "flex", flexWrap: "wrap", gap: "8px 12px", alignItems: "flex-start", padding: "10px 0", borderTop: i ? "1px solid var(--rp-divider)" : undefined }}>
-            <span className="rp-todo-mark" data-done={st.done || undefined} aria-label={st.done ? "Done" : "To do"} role="img">{st.done ? "✓" : ""}</span>
-            <span style={{ flex: "1 1 220px", minWidth: 0 }}><strong style={st.done ? { color: "var(--rp-text-muted)" } : undefined}>{st.label}</strong><span className="rp-hint" style={{ display: "block" }}>{st.howTo}</span></span>
+            <span className="rp-todo-mark" data-done={st.done || undefined} aria-label={st.done ? "Done" : "To do"} role="img">{st.done ? <Glyph k="✓" /> : ""}</span>
+            <span style={{ flex: "1 1 150px", minWidth: 0 }}><strong style={st.done ? { color: "var(--rp-text-muted)" } : undefined}>{st.label}</strong><span className="rp-hint" style={{ display: "block" }}>{st.howTo}</span></span>
             {!st.done && <button type="button" className="rp-wb-a" onClick={() => go(st.link, st.id)}>{st.link === "orders" ? "Open Orders" : st.link === "notifications" ? "Open Email sender" : st.link === "storefront" ? "Open shop ↗" : "Show me"}</button>}
           </li>
         ))}
@@ -1541,9 +1541,9 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
               <StatusBadge tone={enabledManual.length ? "info" : "neutral"}>{enabledManual.length} manual method{enabledManual.length === 1 ? "" : "s"}</StatusBadge>
             </div>
             {paymentIssues.length === 0 ? (
-              <p role="status" style={{ padding: 12, background: "var(--rp-success-tint)", color: "var(--rp-success)", border: "1px solid var(--rp-success)" }}><strong>✓ Payment configuration is launch-ready.</strong></p>
+              <p role="status" className="rp-note" data-tone="success"><strong><Glyph k="✓" /> Payment configuration is launch-ready.</strong></p>
             ) : (
-              <ul className="rp-list" aria-label="Payment readiness issues" style={{ marginTop: 16, border: "1px solid var(--rp-border)" }}>
+              <ul className="rp-list rp-inset-list" aria-label="Payment readiness issues" style={{ marginTop: 16 }}>
                 {paymentIssues.map((issue) => <li key={issue.id} style={{ padding: 12 }}><StatusBadge tone={issue.severity === "blocking" ? "danger" : "warning"}>{issue.severity === "blocking" ? "Must fix" : "Worth checking"}</StatusBadge> <strong style={{ marginLeft: 8 }}>{issue.label}</strong><span className="rp-hint" style={{ display: "block", marginTop: 4 }}>{issue.detail}</span></li>)}
               </ul>
             )}
@@ -1567,15 +1567,15 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
               {stripe.connected && (
                 <>
                   {secretStored && (
-                    <div style={{ padding: 16, background: "var(--rp-warning-tint)" }}>
-                      <strong>🔒 Secret key stored privately.</strong>{" "}
+                    <div className="rp-note" data-tone="success">
+                      <strong>Secret key stored privately.</strong>{" "}
                       Secret keys are kept in an admin-only store the storefront cannot read.
                       {stripe.keysWerePublic && " A key was once saved where the storefront could read it and has since been moved — rotate it in the Stripe Dashboard to be safe."}
                     </div>
                   )}
                   <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
-                    <div className="rp-card" style={{ padding: 16, boxShadow: "none", opacity: testMode ? 0.75 : 1 }}>
-                      <div className="rp-sect">Live keys {!testMode && "· in use"}</div>
+                    <div className="rp-keybox" data-live={!testMode || undefined}>
+                      <div className="rp-sect">Live keys {!testMode && <StatusBadge tone="success">In use</StatusBadge>}</div>
                       <div className="rp-stack" style={{ gap: 12 }}>
                         <TextField label="Publishable key" placeholder="pk_live_…" spellCheck={false} value={stripe.publicKey || ""} onChange={(e) => updateStripe({ publicKey: e.target.value })} />
                         <SecretField key={`live-${secretFieldsKey}`} label="Secret key" placeholder="sk_live_…" stored={!!stripe.secretKeyStored}
@@ -1583,8 +1583,8 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
                           onRemove={stripe.secretKeyStored ? () => removeStoredKey("live") : undefined} removing={removingKey === "live"} />
                       </div>
                     </div>
-                    <div className="rp-card" style={{ padding: 16, boxShadow: "none", opacity: testMode ? 1 : 0.75 }}>
-                      <div className="rp-sect">Test keys {testMode && "· in use"}</div>
+                    <div className="rp-keybox" data-live={testMode || undefined}>
+                      <div className="rp-sect">Test keys {testMode && <StatusBadge tone="success">In use</StatusBadge>}</div>
                       <div className="rp-stack" style={{ gap: 12 }}>
                         <TextField label="Test publishable key" placeholder="pk_test_…" spellCheck={false} value={stripe.testPublicKey || ""} onChange={(e) => updateStripe({ testPublicKey: e.target.value })} />
                         <SecretField key={`test-${secretFieldsKey}`} label="Test secret key" placeholder="sk_test_…" stored={!!stripe.testSecretKeyStored}
@@ -1597,7 +1597,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
                     <Toggle label="Apple Pay" checked={!!stripe.applePay} onChange={(v) => updateStripe({ applePay: v })} />
                     <Toggle label="Google Pay" checked={!!stripe.googlePay} onChange={(v) => updateStripe({ googlePay: v })} />
                   </div>
-                  <div className="rp-card" style={{ padding: 16, boxShadow: "none", background: "var(--rp-surface-sunken)" }}>
+                  <div className="rp-keybox">
                     <div className="rp-sect">Apple Pay &amp; Google Pay</div>
                     <p className="rp-hint" style={{ marginTop: 0 }}>
                       Wallet buttons only show in the card form once this site's address is registered with Stripe. Save your Stripe keys first.
@@ -1627,8 +1627,8 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
               <Toggle label="PayPal checkout" checked={!!paypal.connected} onChange={(v) => updatePaypal({ connected: v })} />
               {paypal.connected && (
                 <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
-                  <div className="rp-card" style={{ padding: 16, boxShadow: "none", opacity: testMode ? 0.75 : 1 }}>
-                    <div className="rp-sect">Live credentials {!testMode && "· in use"}</div>
+                  <div className="rp-keybox" data-live={!testMode || undefined}>
+                    <div className="rp-sect">Live credentials {!testMode && <StatusBadge tone="success">In use</StatusBadge>}</div>
                     <div className="rp-stack" style={{ gap: 12 }}>
                       <TextField label="Live client ID" placeholder="Client ID…" spellCheck={false} value={paypal.clientId || ""} onChange={(e) => updatePaypal({ clientId: e.target.value })} />
                       <SecretField key={`pp-live-${secretFieldsKey}`} label="Live client secret" placeholder="Client secret…" stored={!!paypal.clientSecretStored}
@@ -1637,8 +1637,8 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
                       <p className="rp-hint" style={{ margin: 0 }}>Blank falls back to the server's credentials.</p>
                     </div>
                   </div>
-                  <div className="rp-card" style={{ padding: 16, boxShadow: "none", opacity: testMode ? 1 : 0.75 }}>
-                    <div className="rp-sect">Test (sandbox) credentials {testMode && "· in use"}</div>
+                  <div className="rp-keybox" data-live={testMode || undefined}>
+                    <div className="rp-sect">Test credentials {testMode && <StatusBadge tone="success">In use</StatusBadge>}</div>
                     <div className="rp-stack" style={{ gap: 12 }}>
                       <TextField label="Test client ID" placeholder="Sandbox client ID…" spellCheck={false} value={paypal.testClientId || ""} onChange={(e) => updatePaypal({ testClientId: e.target.value })} />
                       <SecretField key={`pp-test-${secretFieldsKey}`} label="Test client secret" placeholder="Sandbox client secret…" stored={!!paypal.testClientSecretStored}

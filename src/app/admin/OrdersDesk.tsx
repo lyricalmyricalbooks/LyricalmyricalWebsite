@@ -166,7 +166,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     </p>
   ) : null;
   const notLoaded = failed && !orders ? (
-    <div style={{ padding: 20 }}><EmptyState title="Orders didn't load" description="Check the connection and try again." action={<SecondaryButton size="sm" onClick={refresh}>Try again</SecondaryButton>} /></div>
+    <EmptyState title="Orders didn't load" description="Check the connection and try again." action={<SecondaryButton size="sm" onClick={refresh}>Try again</SecondaryButton>} />
   ) : !orders ? <LoadingState label="Loading orders…" /> : null;
 
   const header = (
@@ -358,7 +358,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         ))}
         {orders && grid.length > 0 && (
           <div className="od-grid-foot">
-            <span className="rp-hint">Showing {page.length} of {grid.length} orders · {sort === "oldest" ? "oldest" : "newest"} first{tab === "open" && !gridQuery ? "" : windowNote}</span>
+            <span className="rp-hint">{page.length < grid.length ? `Showing ${page.length} of ${grid.length} orders` : `${grid.length} order${grid.length === 1 ? "" : "s"}`} · {sort === "oldest" ? "oldest" : "newest"} first{tab === "open" && !gridQuery ? "" : windowNote}</span>
             {shown < grid.length && <SecondaryButton onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, grid.length - shown)} more</SecondaryButton>}
             {shown >= grid.length && (tab !== "open" || gridQuery) && olderButton}
             {testToggle}

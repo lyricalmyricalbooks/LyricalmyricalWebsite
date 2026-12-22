@@ -4,6 +4,7 @@ import { adminApi } from "./api";
 import { PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "./riso/components";
 import { friendlyError } from "./settingsLayout";
 import { describeKeyReport, webhookState, type Check } from "./stripeChecks";
+import { Glyph } from "./riso/bento";
 
 type Report = Awaited<ReturnType<typeof adminApi.stripeWebhookHealth>>;
 
@@ -64,9 +65,9 @@ export function StripeWebhookHealth({ unsaved = false }: { unsaved?: boolean }) 
   const fixable = !!report && (!report.found || !report.enabled || !!report.wrongUrl || report.missingEvents.length > 0);
 
   return (
-    <div className="rp-card" style={{ padding: 16, boxShadow: "none", background: "var(--rp-surface-sunken)" }}>
+    <div className="rp-keybox">
       {confirmNode}
-      <div className="rp-sect">Connection &amp; webhook health</div>
+      <div className="rp-sect">Connection to Stripe</div>
       <p className="rp-hint" style={{ marginTop: 0 }}>
         Checks the <strong>saved</strong> settings{unsaved ? " — save your changes first so the check uses them" : ""}.
         Stripe tells the shop about payments, refunds and disputes through the webhook; as a safety net the shop also asks Stripe directly
@@ -74,9 +75,9 @@ export function StripeWebhookHealth({ unsaved = false }: { unsaved?: boolean }) 
       </p>
 
       {keys && (
-        <ul className="rp-list" aria-label="Stripe key checks" style={{ margin: "0 0 12px", border: "1px solid var(--rp-border)" }}>
+        <ul className="rp-list rp-inset-list" aria-label="Stripe key checks" style={{ margin: "0 0 12px" }}>
           {keys.map((c, i) => (
-            <li key={i} style={{ padding: 10 }}>
+            <li key={i}>
               <StatusBadge tone={c.tone}>{c.tone === "success" ? "OK" : c.tone === "danger" ? "Problem" : c.tone === "warning" ? "Check" : "Info"}</StatusBadge> {c.text}
             </li>
           ))}
@@ -84,36 +85,36 @@ export function StripeWebhookHealth({ unsaved = false }: { unsaved?: boolean }) 
       )}
 
       {report && state && (
-        <ul className="rp-list" aria-label="Webhook checks" style={{ margin: "0 0 12px", border: "1px solid var(--rp-border)" }}>
-          <li style={{ padding: 10 }}>
+        <ul className="rp-list rp-inset-list" aria-label="Webhook checks" style={{ margin: "0 0 12px" }}>
+          <li>
             <StatusBadge tone={report.found && report.enabled && !report.wrongUrl ? "success" : "danger"}>{report.found ? (report.enabled ? (report.wrongUrl ? "Wrong address" : "On") : "Disabled") : "Missing"}</StatusBadge>{" "}
             Endpoint in Stripe ({report.mode === "test" ? "test/sandbox" : "live"} account)
             <span className="rp-hint" style={{ display: "block", marginTop: 4 }}>Where Stripe reports payments.</span>
           </li>
-          <li style={{ padding: 10 }}>
+          <li>
             <StatusBadge tone={report.missingEvents.length ? "danger" : "success"}>{report.missingEvents.length ? `${report.missingEvents.length} missing` : "All sent"}</StatusBadge>{" "}
             Events{report.missingEvents.length ? `: ${report.missingEvents.join(", ")}` : ""}
           </li>
-          <li style={{ padding: 10 }}>
+          <li>
             <StatusBadge tone={state.noSecret ? "danger" : "success"}>{state.noSecret ? "Missing" : "Set"}</StatusBadge>{" "}
             Signing secret
             <span className="rp-hint" style={{ display: "block", marginTop: 4 }}>Proves each message is really Stripe.</span>
             {state.noSecret ? " — the shop can't verify Stripe's messages. Use Reset webhook signing." : report.savedSecret ? " (saved by the shop)" : " (from Firebase Functions)"}
           </li>
-          <li style={{ padding: 10 }}>
+          <li>
             <StatusBadge tone={state.signatureFailing ? "danger" : report.lastReceivedAt ? "success" : "neutral"}>{state.signatureFailing ? "Failing" : report.lastReceivedAt ? "Working" : "Waiting for first event"}</StatusBadge>{" "}
             Last event from this account: {when(report.lastReceivedAt)}{report.lastEventType ? ` (${report.lastEventType})` : ""}
             {state.signatureFailing && <span className="rp-hint" style={{ display: "block", marginTop: 4 }}>{report.lastFailure} — {when(report.lastFailureAt)}</span>}
             {!report.lastReceivedAt && !state.signatureFailing && <span className="rp-hint" style={{ display: "block", marginTop: 4 }}>Ready. Place a test order to confirm.</span>}
           </li>
           {state.processingFailing && (
-            <li style={{ padding: 10 }}>
+            <li>
               <StatusBadge tone="danger">Error</StatusBadge> The last delivery reached the shop but failed while updating the order — Stripe will retry. {report.lastProcessingFailure} ({when(report.lastProcessingFailureAt)})
             </li>
           )}
         </ul>
       )}
-      {state?.state === "healthy" && !state.processingFailing && <p role="status" className="rp-hint" style={{ marginTop: 0 }}>✓ The webhook is set up and delivering.</p>}
+      {state?.state === "healthy" && !state.processingFailing && <p role="status" className="rp-hint" style={{ marginTop: 0 }}><Glyph k="✓" /> The webhook is set up and delivering.</p>}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <SecondaryButton size="sm" disabled={!!busy} onClick={testKeys}>{busy === "keys" ? "Testing…" : "Test connection"}</SecondaryButton>

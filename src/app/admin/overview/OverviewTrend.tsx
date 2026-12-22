@@ -7,6 +7,7 @@ import { CHART_METRICS, type Bucket, type ChartMetric } from "./overviewSeries";
 import { chartRange, niceTicks, percentChange, smoothPath, trendPoints, trendStats, type Delta, type TrendPoint } from "./overviewPages";
 import { moneyShort } from "./OverviewParts";
 import type { PagesInput } from "./OverviewPages";
+import { withGlyph } from "../riso/bento";
 
 const TABS: Array<{ id: ChartMetric; label: string }> = [
   { id: "revenue", label: "Net revenue" }, { id: "orders", label: "Orders" }, { id: "units", label: "Books sold" },
@@ -18,7 +19,7 @@ const saved = (): { metric?: ChartMetric; compare?: boolean } => {
 };
 const save = (v: { metric: ChartMetric; compare: boolean }) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } };
 
-const Pill = ({ d }: { d: Delta }) => <span className="ovp-pill" data-tone={d.tone}>{d.text}</span>;
+const Pill = ({ d }: { d: Delta }) => <span className="ovp-pill" data-tone={d.tone}>{withGlyph(d.text)}</span>;
 const cap = (s: string) => s.replace(/^\w/, c => c.toUpperCase());
 
 /** Gaps (null) split a line into pieces; each piece is drawn smooth on its own. */

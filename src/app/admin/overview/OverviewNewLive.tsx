@@ -15,6 +15,7 @@ import {
   cityMap, cleanLeadDays, dailyRevenue, giftOwed, liveNow, newNoteId, noteEffect, preorderRows, readLeadDays, reprintState, shortDay, soldOutCountdown,
   DEFAULT_LEAD_DAYS, MAX_NOTE_TEXT, REPRINT_WORDS, type SalesNote,
 } from "./overviewNewLive";
+import { Glyph } from "../riso/bento";
 
 export type NewLiveWidget = "live" | "notes" | "preorders" | "map" | "giftOwed" | "soldOut";
 export type NewLiveConfig = { leadDays?: number };
@@ -236,7 +237,7 @@ function SalesNotes({ paid, range }: { paid: Order[]; range: Range }) {
                     <div className="rp-nl-notebody">
                       <div className="rp-nl-notetext">{n.text} <span className="rp-nl-day">· {shortDay(n.day)}</span></div>
                       <div className="rp-nl-effect" data-tone={tone}>
-                        {tone === "up" ? "▲ " : tone === "down" ? "▼ " : ""}{fx.complete ? "next 3 days" : "so far"} {money(fx.next3)} · usual {money(Math.round(fx.usual))}
+                        {tone === "up" ? <><Glyph k="▲" /> </> : tone === "down" ? <><Glyph k="▼" /> </> : null}{fx.complete ? "next 3 days" : "so far"} {money(fx.next3)} · usual {money(Math.round(fx.usual))}
                         {tone === "up" ? " (more than usual)" : tone === "down" ? " (less than usual)" : tone === "wait" ? " (3 days not over yet)" : ""}
                       </div>
                     </div>
@@ -314,7 +315,7 @@ function Preorders({ paid, books, setActiveTab }: { paid: Order[]; books: Book[]
                   <div className="rp-nl-meter-ticks" aria-hidden="true"><span>0</span><span>{Math.round(share)}% promised</span><span>{r.run}</span></div>
                 </>
               : <p className="rp-nl-note">Stock isn't counted for this book, so any number of pre-orders can come in.</p>}
-            {r.full && <p className="rp-nl-warn"><span aria-hidden="true">! </span>{r.left === 0 ? "Every copy is promised" : `Only ${r.left} cop${r.left === 1 ? "y" : "ies"} left`} before release.</p>}
+            {r.full && <p className="rp-nl-warn"><Glyph k="!" /> {r.left === 0 ? "Every copy is promised" : `Only ${r.left} cop${r.left === 1 ? "y" : "ies"} left`} before release.</p>}
           </li>
         );
       })}
@@ -472,7 +473,7 @@ function SoldOut({ paid, books, leadDays, onLead, full }: { paid: Order[]; books
         <div className="rp-nl-bar">
           <span className="rp-nl-lead-read">A reprint takes <strong>{leadDays} days</strong></span>
           <GhostButton size="sm" onClick={() => setEditing(true)} aria-label={`Change how long a reprint takes (now ${leadDays} days)`}>Change</GhostButton>
-          {saved && <span className="rp-nl-saved" role="status"><span aria-hidden="true">✓ </span>Saved · Running low uses it too</span>}
+          {saved && <span className="rp-nl-saved" role="status"><Glyph k="✓" /> Saved · Running low uses it too</span>}
         </div>
       )}
       {rows.length === 0 ? <EmptyState inline title="Nothing on course to sell out"

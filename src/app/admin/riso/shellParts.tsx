@@ -8,6 +8,7 @@ import {
   Dialog, EmptyState, ErrorState, IconButton, LoadingState, SearchField, SecondaryButton, StatusBadge, Tabs,
   type BadgeTone,
 } from "./components";
+import { Glyph } from "./bento";
 
 /* ── Global search ───────────────────────────────────────────────────── */
 
@@ -298,7 +299,7 @@ export function ShopStatusMenu({ wallOn, checkoutPaused, busy, disabled, onSetWa
       <button ref={btn} type="button" className="rp-status-pill rp-status-btn" data-tone={state === "open" ? undefined : "warning"}
         aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined} disabled={disabled}
         aria-label={`${word}. Change shop status`} onClick={() => setOpen((v) => !v)}>
-        <span aria-hidden="true" className="rp-status-glyph">{glyph}</span>
+        <span aria-hidden="true" className="rp-status-glyph"><Glyph k={glyph} /></span>
         <span className="rp-status-word">{busy ? "Saving…" : word}</span>
         <span className="rp-status-short" aria-hidden="true">{busy ? "Saving…" : { closed: "Closed", paused: "Paused", open: "Open" }[state]}</span>
         <ChevronDown size={14} aria-hidden />

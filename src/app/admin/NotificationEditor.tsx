@@ -17,6 +17,7 @@ import { useSubTab } from "./settingsLayout";
 import {
   DataTable, ErrorState, GhostButton, PrimaryButton, LoadingState, SaveBar, SectionCard, SecondaryButton, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 type EmailView = "email-templates" | "email-setup" | "email-deliveries";
 
@@ -675,7 +676,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             <label className="rp-label" htmlFor="brand-color">Brand accent color</label>
             <div style={{ display: "flex", gap: 8 }}>
               <input id="brand-color" type="color" aria-label="Pick brand accent color" value={data.brand?.brandColor || "#e8402a"} onChange={(e) => handleBrandChange("brandColor", e.target.value)}
-                style={{ width: 48, height: 44, padding: 2, border: "1px solid var(--rp-border)", background: "var(--rp-input-bg)" }} />
+                className="rp-colour-well" />
               <input className="rp-input rp-mono" aria-label="Brand accent color hex" value={data.brand?.brandColor || ""} placeholder="#e8402a"
                 aria-invalid={badColor || undefined} onChange={(e) => handleBrandChange("brandColor", e.target.value)} />
             </div>
@@ -693,7 +694,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
           </SelectField>
         </div>
         <details style={{ marginTop: 16 }}>
-          <summary className="rp-label" style={{ cursor: "pointer" }}>Advanced: backup sender (Resend){resendStored ? " · key stored" : ""}</summary>
+          <summary className="rp-fold-summary">Advanced: backup sender (Resend){resendStored ? " · key stored" : ""}</summary>
           <p className="rp-hint">Backup if Gmail fails. Reaches only you without a verified domain.</p>
           <TextField label="Resend API key" type="password" value={resendDraft} autoComplete="new-password" spellCheck={false}
             placeholder={resendStored ? "Stored — enter a new key to replace it" : "re_…"}
@@ -712,7 +713,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
           )}
           {resendStored && resendWasPublic && (
             <p className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-warning)" }}>
-              ⚠ This key was once saved where the storefront could read it and has been moved to the admin-only store. Rotate it in Resend to be safe.
+              <Glyph k="⚠" /> This key was once saved where the storefront could read it and has been moved to the admin-only store. Rotate it in Resend to be safe.
             </p>
           )}
         </details>
@@ -727,7 +728,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         <Tabs label="Event group" value={group} onChange={pickGroup}
           tabs={GROUP_IDS.map((g) => ({ id: g, label: `${GROUP_LABELS[g] || (g === "shopAlerts" ? "Shop alerts" : g)}${groupProblemCount(g) ? " ⚠" : ""}`, ...(groupProblemCount(g) ? { count: groupProblemCount(g) } : {}) }))} />
         {group !== "shopAlerts" && groupTabs.length > 1 && (
-          <div style={{ marginTop: 12 }}>
+          <div className="cb-pick-tile">
             <SelectField className="cb-pick" label="Which email" value={activeTab as string} onChange={(e) => setActiveTab(e.target.value as TemplateKey)}>
               {groupTabs.map((t) => <option key={t.id as string} value={t.id as string}>{t.label}{allProblems[t.id] ? " (needs a fix)" : ""}</option>)}
             </SelectField>
@@ -792,8 +793,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             {problems.length > 0 && (
               <div role="status" className="rp-stack" style={{ gap: 8 }}>
                 {problems.map((p) => (
-                  <p key={p.text} className="rp-hint" style={{ margin: 0, padding: 12, border: `1px solid var(--rp-${p.tone})`, color: `var(--rp-${p.tone})`, background: `var(--rp-${p.tone}-tint)` }}>
-                    {p.tone === "danger" ? "✕ " : "! "}{p.text}
+                  <p key={p.text} className="rp-note" data-tone={p.tone} style={{ margin: 0 }}>
+                    <Glyph k={p.tone === "danger" ? "✕" : "!"} /> {p.text}
                   </p>
                 ))}
               </div>
@@ -819,8 +820,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                 <SecondaryButton onClick={handleSendTestEmail} disabled={sendingTest}>{sendingTest ? "Sending…" : "Send test"}</SecondaryButton>
               </div>
               {testResult && (
-                <p role="status" className="rp-hint" style={{ margin: "12px 0 0", padding: 12, border: `1px solid var(${testResult.ok ? "--rp-success" : "--rp-danger"})`, color: `var(${testResult.ok ? "--rp-success" : "--rp-danger"})`, background: `var(${testResult.ok ? "--rp-success-tint" : "--rp-danger-tint"})` }}>
-                  {testResult.ok ? "✓ " : "✕ "}{testResult.message}
+                <p role="status" className="rp-note" data-tone={testResult.ok ? "success" : "danger"} style={{ margin: "12px 0 0" }}>
+                  <Glyph k={testResult.ok ? "✓" : "✕"} /> {testResult.message}
                 </p>
               )}
               <p className="rp-hint" style={{ margin: "8px 0 0" }}>Sends this draft with sample details.</p>
@@ -837,7 +838,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             </SelectField>
           </div>
           <iframe srcDoc={compilePreviewHtml(activeTab, data, previewOrder)} sandbox="" title={`Preview of the ${TABS.find((t) => t.id === activeTab)?.label} email`}
-            style={{ width: "100%", height: 560, border: "1px solid var(--rp-border)", background: "var(--rp-surface)" }} />
+            className="rp-email-frame" />
         </SectionCard>
       </div>
       )}

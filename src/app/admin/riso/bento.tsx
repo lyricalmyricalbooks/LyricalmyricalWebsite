@@ -3,11 +3,11 @@
 // nothing here reads data. Styles: riso/colophon-pages.css.
 import type { ReactNode } from "react";
 import {
-  AlertTriangle, Archive, BarChart3, BellRing, Bike, BookOpen, Boxes, CalendarClock, Check, CheckCheck, CircleSlash, CircleX, Clock3, Coins,
+  AlertTriangle, Archive, ArrowDown, ArrowRight, ArrowUp, BarChart3, BellRing, Bike, BookOpen, Boxes, CalendarClock, Check, CheckCheck, CircleSlash, CircleX, Clock3, Coins,
   Copy, CreditCard, Crown, DatabaseBackup, Download, FileText, Gift, Globe, Hourglass, ImageIcon, Inbox, KeyRound, Layers,
   LayoutGrid, Link2, Mail, MailOpen, MapPin, MessageSquare, Package, Palette, Pause, Pencil, Percent, Receipt, Reply, RotateCcw,
   Search, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star, Store, Tag, Trash2, Truck, Undo2, UserPlus, UserRound,
-  Users, Zap, type LucideIcon,
+  Users, X, Zap, type LucideIcon,
 } from "lucide-react";
 
 export type Tint = "mint" | "apricot" | "sky" | "lilac" | "alert";
@@ -125,3 +125,21 @@ export function ShareBar({ parts }: { parts: Array<{ label: string; value: numbe
   return <span className="cb-share" aria-hidden="true">{shown.map((p) => <span key={p.label} data-tint={p.tint} style={{ flexGrow: p.value / total }} />)}</span>;
 }
 
+
+const GLYPHS: Record<string, LucideIcon> = {
+  "✓": Check, "⚠": AlertTriangle, "!": AlertTriangle, "✕": X, "▲": ArrowUp, "▼": ArrowDown, "→": ArrowRight, "↺": RotateCcw, "◷": Clock3, "★": Star,
+};
+
+/** A small drawn mark in place of a typed one (✓ ⚠ ✕ ● ○), which every phone draws differently. The words beside it say the same. */
+export function Glyph({ k }: { k: string }) {
+  const Icon = GLYPHS[k];
+  if (Icon) return <span className="rp-glyph" data-glyph={k} aria-hidden="true"><Icon size="1em" strokeWidth={2.6} /></span>;
+  if (k === "●" || k === "○") return <span className="rp-glyph" data-glyph={k} aria-hidden="true"><i /></span>;
+  return <span className="rp-glyph" data-glyph={k} aria-hidden="true">{k}</span>;
+}
+
+/** Words that start with a typed mark ("✓ A key is stored."), with the mark drawn. Anything else comes back unchanged. */
+export function withGlyph(words: ReactNode): ReactNode {
+  const hit = typeof words === "string" ? /^([✓⚠✕▲▼●○!]) (.*)$/s.exec(words) : null;
+  return hit ? <><Glyph k={hit[1]} /> {hit[2]}</> : words;
+}

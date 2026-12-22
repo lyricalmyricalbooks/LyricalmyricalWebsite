@@ -6,6 +6,7 @@ import { HowTo, friendlyError } from "./settingsLayout";
 import { CLAUDE_CAPS, DEFAULT_CLAUDE_CAP, checkClaude, claudeKeyProblem, claudeMeter, usd, type ClaudeChoice } from "./aiWriter";
 import { loadAssistant, saveLimit, useAssistant } from "./assistant/assistantStore";
 import { GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField, useConfirm } from "./riso/components";
+import { Glyph } from "./riso/bento";
 
 type Check = { ok: boolean; message: string } | null;
 type Saver = (fields: Record<string, unknown>, done: string) => Promise<boolean>;
@@ -217,7 +218,11 @@ function InventoryClaude({ saved, saving, save, keep }: { saved: Record<string, 
         {stored && <SecondaryButton disabled={checking || saving} onClick={verify}>{checking ? "Checking…" : "Check key"}</SecondaryButton>}
         {stored && <GhostButton disabled={saving} onClick={remove}>Remove</GhostButton>}
       </div>
-      {check && <p role="status" className="rp-hint" style={{ margin: 0, color: `var(${check.ok ? "--rp-success" : "--rp-danger"})` }}>{check.message}</p>}
+      {check && (
+        <p role="status" className="rp-note" data-tone={check.ok ? "success" : "danger"} style={{ margin: 0 }}>
+          <Glyph k={check.ok ? "✓" : "✕"} /> {check.message}
+        </p>
+      )}
       {confirmNode}
     </div>
   );

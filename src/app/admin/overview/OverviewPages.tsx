@@ -1,7 +1,7 @@
 // The Overview's designed pages (owner's handoff "UI Overview page redesign", 3 December 2026). Each page is one fixed
 // layout drawn from the figures the board already loads; nothing here reads Firestore. Model: overviewPages.ts.
 import { BookOpen, Boxes, CircleX, Percent, ShoppingBag, ShoppingCart, TriangleAlert, Users, type LucideIcon } from "lucide-react";
-import { ShareBar, TileSpark, type Tint } from "../riso/bento";
+import { ShareBar, TileSpark, type Tint, Glyph, withGlyph } from "../riso/bento";
 import { useMemo, useState, type ReactNode } from "react";
 import { openOrdersQueue } from "../Orders";
 import { smallPhotoUrl } from "../../features/site/photoSources";
@@ -58,7 +58,7 @@ export type PagesInput = {
 };
 
 const Mono = ({ children, className = "" }: { children: ReactNode; className?: string }) => <div className={`ovp-mono ${className}`}>{children}</div>;
-const Pill = ({ d, className = "" }: { d: Delta; className?: string }) => <span className={`ovp-pill ${className}`} data-tone={d.tone}>{d.text}</span>;
+const Pill = ({ d, className = "" }: { d: Delta; className?: string }) => <span className={`ovp-pill ${className}`} data-tone={d.tone}>{withGlyph(d.text)}</span>;
 const Wait = ({ children = "Loading…" }: { children?: ReactNode }) => <p className="ovp-wait" role="status">{children}</p>;
 const Failed = ({ what, onRetry }: { what: string; onRetry?: () => void }) => (
   <p className="ovp-wait">{what} could not be loaded.{onRetry && <> <button type="button" className="ovp-link" onClick={onRetry}>Try again</button></>}</p>
@@ -79,7 +79,7 @@ function NeedsBar({ input, low, go }: { input: NeedsInput; low: number | null; g
   const chips: Chip[] = [];
   const add = (id: string, tone: Chip["tone"], mark?: string) => { const i = byId.get(id); if (i) chips.push({ id, text: i.text, tone, mark, to: () => go.link(i.to) }); };
   add("health", "red", "✕"); add("requests", "red"); add("pack", "sky"); add("ship", "sky");
-  add("soldOut", "red", "▲");
+  add("soldOut", "red", "⚠");
   if (low && low > 0) chips.push({ id: "low", text: `${low} low on stock`, tone: "amber", to: () => go.page("stock") });
   add("reviews", "mint"); add("messages", "sky");
   const action = needsAction(input);
@@ -89,7 +89,7 @@ function NeedsBar({ input, low, go }: { input: NeedsInput; low: number | null; g
       <h2 className="ovp-needs-label">Needs you</h2>
       <div className="ovp-needs-chips">
         {chips.length > 0 ? chips.map(c => (
-          <button key={c.id} type="button" className="ovp-chip" data-tone={c.tone} onClick={c.to}>{c.mark && <span aria-hidden="true">{c.mark} </span>}{c.text}</button>
+          <button key={c.id} type="button" className="ovp-chip" data-tone={c.tone} onClick={c.to}>{c.mark && <Glyph k={c.mark} />}{c.text}</button>
         )) : <span className="ovp-needs-calm" role="status">{needsCalm(input)}</span>}
       </div>
       {action ? <button type="button" className="ovp-needs-go" onClick={() => go.link(action.to)}>{action.label} →</button>
@@ -207,7 +207,7 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
           <div>
             <div className="ovp-hero-value">{input.ordersFailed ? "—" : cur ? money(cur.net) : "…"}</div>
             <div className="ovp-hero-delta" data-tone={cur && prev ? (cur.net > prev.net ? "up" : cur.net < prev.net ? "down" : "flat") : "flat"}>
-              {input.ordersFailed ? <Failed what="Orders" onRetry={input.onRetry} /> : cur && prev ? (cur.net === prev.net ? `Same as ${range.before}` : `${deltaWords(cur.net, prev.net, "money", money).text.replace(/ (more|less)$/, "")} vs ${range.before}`) : "Counting this period's sales…"}
+              {input.ordersFailed ? <Failed what="Orders" onRetry={input.onRetry} /> : cur && prev ? (cur.net === prev.net ? `Same as ${range.before}` : withGlyph(`${deltaWords(cur.net, prev.net, "money", money).text.replace(/ (more|less)$/, "")} vs ${range.before}`)) : "Counting this period's sales…"}
             </div>
           </div>
           <HeroSpark values={series ? metricLine(series.buckets, "revenue").cur : []} />
@@ -216,7 +216,7 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
       </div>
       <div className="ovp-row ovp-row-111">
         <article className="ovp-card ovp-lead">
-          <Mono className="ovp-lead-kicker">■ Lead story · {range.phrase}</Mono>
+          <Mono className="ovp-lead-kicker">Lead story · {range.phrase}</Mono>
           <p className="ovp-lead-head">{input.ordersFailed ? "Sales figures unavailable" : input.story ? input.story.headline : "Counting this period's sales…"}</p>
           <button type="button" className="ovp-lead-go" onClick={() => go.page("sales")}>{input.story?.dek ? "See sales & money →" : "Open sales →"}</button>
         </article>

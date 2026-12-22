@@ -6,6 +6,7 @@ import { SectionCard, SelectField, StatusBadge, TextField, Toggle } from "./riso
 import {
   ADD_ON_PRESETS, MAX_ADD_ONS, MAX_BUNDLE_PARTS, bundleAvailable, bundlePartProblem, newAddOn, saleStatus, saleWindowProblem,
 } from "./productExtras";
+import { Glyph } from "./riso/bento";
 
 type Setter = (name: string, value: any) => void;
 
@@ -141,7 +142,7 @@ export function BoxSetEditor({ form, set, bookId, catalog, catalogError, on, onT
               );
             })}
           </ol>
-          {parts.length === 0 && <p className="be-warn" role="status">⚠ Add at least one book below, or turn this off. A box set with no books is saved as an ordinary product.</p>}
+          {parts.length === 0 && <p className="be-warn" role="status"><Glyph k="⚠" /> Add at least one book below, or turn this off. A box set with no books is saved as an ordinary product.</p>}
           {parts.length > 0 && (
             <p className="be-note" aria-live="polite"><strong>Sets available from current stock: {Number.isFinite(sets) ? sets : "unlimited (no book inside tracks stock)"}</strong></p>
           )}
@@ -175,7 +176,7 @@ export function ProductTypeCard({ form, onChange }: { form: any; onChange: (type
       <div role="radiogroup" aria-label="Product type" className="be-chips">
         {[{ id: "book", label: "Book" }, { id: "giftCard", label: "Gift card" }].map((t) => {
           const on = (t.id === "giftCard") === giftCard;
-          return <button key={t.id} type="button" role="radio" aria-checked={on} className={`be-chip ${on ? "is-on" : ""}`} onClick={() => onChange(t.id as any)}>{on ? "✓ " : ""}{t.label}</button>;
+          return <button key={t.id} type="button" role="radio" aria-checked={on} className={`be-chip ${on ? "is-on" : ""}`} onClick={() => onChange(t.id as any)}>{on ? <Glyph k="✓" /> : null}{t.label}</button>;
         })}
       </div>
       {giftCard && (

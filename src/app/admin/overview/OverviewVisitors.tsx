@@ -183,7 +183,7 @@ function Actions({ res, visitors, foot, full }: { res: NonNullable<ReturnType<ty
     if (prev === null) return null;
     if (prev === 0) return cur > 0 ? "new this period" : null;
     const pct = Math.round(((cur - prev) / prev) * 100);
-    return pct === 0 ? "same as before" : `${pct > 0 ? "▲" : "▼"} ${Math.abs(pct)}% vs before`;
+    return pct === 0 ? "same as before" : `${pct > 0 ? "up" : "down"} ${Math.abs(pct)}% vs before`;
   };
   const unit = res.source === "google" ? (n: number) => plural(n, "person", "people") : (n: number) => plural(n, "visit");
   return (

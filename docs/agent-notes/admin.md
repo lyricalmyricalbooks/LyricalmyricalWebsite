@@ -160,6 +160,14 @@ rather than a page override), `tileMark(label)` a figure tile's icon and colour,
 A `Dialog` takes `lead` for something other than an icon. Sparks skip days that were never recorded. On phones a stacked
 table row is a card of label-over-value pairs.
 
+**Colophon bento, round three (22 December 2026, owner: "no stone unturned"):** `riso/colophon-craft.css` loads last. It rebuilds
+the sections that were once hand-made for one page (book editor, shipping, taxes, email, order steps) and holds one shape each
+for a message (`.rp-note`), a group of fields (`.rp-keybox`), a list inside a card (`.rp-inset-list`) and a how-to fold.
+Typed marks (▲ ✓ ⚠ ↗) are drawn by `Glyph` in `riso/bento.tsx`. Tiles are always 16px apart: never give a card its own margin.
+- **Sign-in and "Opening the admin" are the owner's black poster** (`.rp-poster`: stacked name with Books outlined, marker tape,
+  stripes, star), the same as the inventory app's. It was a plain card for a day and the owner asked for the old one back.
+  Never restyle it. The marker font file holds only the letters of "website admin"; other words need a new file.
+
 **Calm v4 (12 November 2026, owner's mockup v4; wins over the bento notes above; the layer under Colophon):** `riso/calm.css`
 (imported after `riso.css`) restyles the shell (`AppShell className="rp-calm"`, also on the book editor root) and every page
 through `.rp.rp-calm .rp-page …`: `--c-*` tokens (ground #f7f6f2, white cards, tomato accent, pastel sky/mint/butter/blush),

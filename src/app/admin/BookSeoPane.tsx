@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { SectionCard, StatusBadge, TextField, TextArea, useConfirm } from './riso/components';
@@ -10,6 +11,7 @@ import type { Book } from '../features/site/types';
 import { askAi, bookAiInput } from './aiWriter';
 import { googleAnalyticsApi } from './googleAnalytics';
 import { searchConsoleInspectUrl, summarizeSubmitAnswer } from './googleIndex';
+import { Glyph } from "./riso/bento";
 
 // Settings + whole catalog, shared by every opening of this pane for a minute (it used to reload both each time).
 let seoCache: { at: number; promise: Promise<[any, Book[]]> } | null = null;
@@ -102,8 +104,8 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
       <div><button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={autoFill}
         title="Write the search title and description from this book's title, author and description">Auto-fill from book</button>
         {' '}<button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" onClick={() => void writeWithAi()} disabled={aiBusy}
-          title="Draft the search title and description with AI (Settings › General › AI writing assistant)">{aiBusy ? 'Writing…' : '✦ Write with AI'}</button></div>
-      <label className="rp-hint"><input type="checkbox" checked={book.seoNoindex === true} onChange={event => onChange('seoNoindex', event.target.checked)} /> Exclude this listing from search engines</label>
+          title="Draft the search title and description with AI (Settings › General › AI writing assistant)">{aiBusy ? 'Writing…' : <><Sparkles size={14} aria-hidden /> Write with AI</>}</button></div>
+      <label className="rp-check be-noindex"><input type="checkbox" checked={book.seoNoindex === true} onChange={event => onChange('seoNoindex', event.target.checked)} /> Exclude this listing from search engines</label>
       <p className="rp-hint">Useful for test and duplicate listings. The book stays available in the shop; Google receives noindex and the sitemap omits it.</p>
       <div className="be-grid">
         <div className="be-span-2"><TextField label="Search title" value={book.metaTitle || ''} onChange={e => onChange('metaTitle', e.target.value)} placeholder={getCopy(design, 'siteTitleFormat', { title: book.title || '' })} hint={`${title.length} characters in the effective title. A custom title is used exactly as written.`} /></div>
@@ -122,7 +124,7 @@ export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange:
     </SectionCard>
     <ArtistLinks book={book} onChange={onChange} />
     <SectionCard title={`SEO checks · ${checks.filter(c => c.ok).length}/${checks.length}`} description="Content checks are guidance, not a Google ranking score. Changes save with the book.">
-      <ul className="be-check">{checks.map(c => <li key={c.id} className={c.ok ? 'is-ok' : ''}><span aria-hidden>{c.ok ? '✓' : '○'}</span> {c.label}<span className="rp-sr-only">{c.ok ? ' Complete.' : ' Needs attention.'}</span></li>)}</ul>
+      <ul className="be-check">{checks.map(c => <li key={c.id} className={c.ok ? 'is-ok' : ''}><Glyph k={c.ok ? "✓" : "○"} /> {c.label}<span className="rp-sr-only">{c.ok ? ' Complete.' : ' Needs attention.'}</span></li>)}</ul>
       <p className="rp-hint">Canonical URLs and product details are generated automatically. The public price, currency and availability feed structured data. Re-submit the sitemap and request indexing in Google after saving changes.</p>
       {url && (
         <div className="rp-stack" style={{ gap: 8 }}>

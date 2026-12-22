@@ -12,6 +12,7 @@ import { BarRow, DrillList, SPLIT, StatRow, Trend, money, percent } from "./Over
 import { Funnel, RankBars, Stack } from "./OverviewViz";
 import { CampaignsCard, CheckoutJourneyCard, FoundOnGoogleCard, LandingSalesCard, PageSpeedCard, SetUpLine, useFirstOfKind } from "./OverviewMarketingExtras";
 import type { Ga4Range } from "../googleAnalytics";
+import { Glyph } from "../riso/bento";
 
 const since = (key: string | null) => (key ? new Date(`${key}T12:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null);
 const NOT_YET = (what: string) => <EmptyState icon="⏳" title="Not recorded yet" description={`${what} start counting once shoppers visit the updated storefront. Until then there is nothing to show — not even zero.`} />;
@@ -149,7 +150,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
       )}
       {gaAsked && ga.status === "error" && (
         <SectionCard title={ga.answer?.code ? "Google Analytics isn't connected yet" : "Google Analytics couldn't be read just now"} actions={<SecondaryButton size="sm" onClick={() => setActiveTab?.("general")}>Open Google Analytics settings</SecondaryButton>}>
-          <p className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}>✕ {ga.message || "Google Analytics couldn't be read."}</p>
+          <p className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}><Glyph k="✕" /> {ga.message || "Google Analytics couldn't be read."}</p>
           <p className="rp-hint" style={{ margin: "8px 0 0" }}>The figures below come from the shop's own counter meanwhile.</p>
         </SectionCard>
       )}

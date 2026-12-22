@@ -89,7 +89,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
 
       <SettingsAnchor id="tax-add">
       <SectionCard title="Add a tax rate">
-        <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", alignItems: "end" }}>
+        <div className="rp-field-row">
           <SelectField label="Country" value={country} onChange={(e) => { setCountry(e.target.value); setRegion(""); }}>
             {COUNTRIES.map((c) => <option key={c.code} value={c.name}>{c.name}</option>)}
           </SelectField>
@@ -103,7 +103,7 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
           )}
           <TextField label="Rate (%)" inputMode="decimal" data-tax-rate value={rate} placeholder="13" error={tried && problem ? problem : undefined}
             onChange={(e) => setRate(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} />
-          <div><PrimaryButton onClick={add}>Add rate</PrimaryButton></div>
+          <PrimaryButton onClick={add}>Add rate</PrimaryButton>
         </div>
         <p className="rp-hint" style={{ margin: "12px 0 0" }}>Applies on save. Not tax advice.</p>
       </SectionCard>

@@ -13,7 +13,7 @@ export function WeightField({ label, value, onChange, hint }: { label: string; v
   const [unit, setUnit] = useState<WeightUnit>(parsed.unit);
   const shownUnit = parsed.amount ? parsed.unit : unit;
   return (
-    <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+    <div className="be-weight">
       <TextField label={label} type="number" min={0} step="any" value={parsed.amount} placeholder="0"
         onChange={(e) => onChange(joinWeight(e.target.value, shownUnit))}
         hint={parsed.unreadable ? `Saved as “${parsed.unreadable}”, which shipping can't read — enter a number.` : hint} />

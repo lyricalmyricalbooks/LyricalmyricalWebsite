@@ -1,3 +1,4 @@
+import { Glyph, withGlyph } from "../riso/bento";
 import { Children, isValidElement, useContext, useId, useState, type ReactElement, type ReactNode } from "react";
 import { trendWords, type TrendKind } from "./trendWords";
 import "./overviewViz.css";
@@ -57,7 +58,7 @@ export function TrendWords({ now, before, kind, than, goodWhen = "up" }: {
   const t = trendWords(now, before, { kind, before: than, money, goodWhen });
   return (
     <span className="rp-trend-words" data-tone={t.tone}>
-      <span aria-hidden="true">{t.dir === "up" ? "▲" : t.dir === "down" ? "▼" : "="} </span>{t.text}
+      {t.dir === "up" || t.dir === "down" ? <><Glyph k={t.dir === "up" ? "▲" : "▼"} /> </> : <span aria-hidden="true">= </span>}{t.text}
     </span>
   );
 }
@@ -186,7 +187,7 @@ export function ChangeList({ changes }: { changes: Change[] }) {
             <div style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{c.title}</div>
             <div className="rp-hint">{c.detail}</div>
           </div>
-          <StatusBadge tone={CHANGE_BADGE[c.tone].tone} glyph={false}>{CHANGE_BADGE[c.tone].text}</StatusBadge>
+          <StatusBadge tone={CHANGE_BADGE[c.tone].tone} glyph={false}>{withGlyph(CHANGE_BADGE[c.tone].text)}</StatusBadge>
         </li>
       ))}
     </ul>

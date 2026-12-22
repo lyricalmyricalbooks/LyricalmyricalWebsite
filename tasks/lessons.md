@@ -74,3 +74,7 @@ short; edit an old rule instead of adding a near-duplicate.
   queues an undeliverable write and its promise never settles, so the button spins forever. **Why:** 22 Dec 2026, Pay.
 - **Never start "Deploy storefront" by hand while "Deploy Firebase" is failing** when the frontend needs new rules.
 - **Each PR adds its own release-note file**; never edit another PR's note file. **Why:** parallel PRs conflicted.
+- **A restyle rebuilds hand-made parts; it never flattens them.** Before changing a page with its own character (the poster
+  sign-in, a statement, a drawn section), list what makes it special and keep it, or ask. Look at every state with real-size
+  data and measure gaps and text sizes. **Why:** 22 Dec 2026, "the front page used to look much cooler" and "hand designed
+  treatments i did" after sections were only recoloured.

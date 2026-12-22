@@ -35,7 +35,7 @@ export const seed = {
   discounts: [
     { id: "d1", code: "WINTER15", type: "percentage", value: 15, appliesTo: "all", isActive: true, usageCount: 23, usageLimit: 100, method: "code", expiryDate: day(-20).slice(0, 10), createdAt: day(30) },
     { id: "d2", code: "FAIR10", type: "fixed", value: 10, appliesTo: "all", minOrderAmount: 60, isActive: true, usageCount: 8, method: "code", createdAt: day(44) },
-    { id: "d3", title: "Free shipping over $120", code: "", type: "free_shipping", value: 0, method: "automatic", minOrderAmount: 120, isActive: true, usageCount: 31, createdAt: day(60) },
+    { id: "d3", title: "Free shipping over $120", code: "", type: "freeship", value: 0, method: "automatic", minOrderAmount: 120, isActive: true, usageCount: 31, createdAt: day(60) },
     { id: "d4", code: "LAUNCH20", type: "percentage", value: 20, appliesTo: "all", isActive: false, usageCount: 40, usageLimit: 40, method: "code", createdAt: day(80) },
   ],
   giftCards: [["4F2A", 50, 50, "Cleo Hart"], ["9KQ7", 32.5, 100, "Ben Osei"], ["T3MX", 0, 25, "Iris Lund"], ["7WPD", 75, 75, "Sam Reyes"]].map(([last4, bal, init, who], i) => ({ id: `g${i}`, code: `LMB-XXXX-XXXX-${last4}`, last4, balanceMinor: bal * 100, initialMinor: init * 100, currency: "CAD", source: "order", orderId: orders[i + 3]?.id, recipientName: who, recipientEmail: `${who.split(" ")[0].toLowerCase()}@example.com`, senderName: "Mara Ellison", purchaserEmail: "mara@example.com", enabled: true, emailedAt: day(i * 6), createdAt: day(i * 6 + 1), history: [{ at: day(i * 6 + 1), type: "issued", amountMinor: init * 100 }] })),
