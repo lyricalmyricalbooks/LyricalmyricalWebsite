@@ -35,7 +35,7 @@ const CHANGE_TOOLS = [
   tool("start_sale", "Prepare a sale on website books that have no editions.", { productIds: { type: "array", items: STRING }, percentOff: { type: "integer" }, startsAt: DATE, endsAt: DATE }, ["productIds", "percentOff"]),
   tool("end_sale", "Prepare the end of the sale on these website books.", { productIds: { type: "array", items: STRING } }, ["productIds"]),
   tool("make_code", "Prepare a discount code for the website.", { code: STRING, type: { type: "string", enum: ["percentage", "fixed"] }, value: { type: "number" }, startDate: DATE, expiryDate: DATE, usageLimit: { type: "integer" } }, ["code", "type", "value"]),
-  tool("ask_inventory", "Prepare a request to the inventory app: a book's own price, name or ISBN there, a stock count to look at (copies arrived, lost or miscounted), a fair to plan and pack for, a new book to add there, or something else for the owner to do there. It waits in that app for the owner's yes.", {
+  tool("ask_inventory", "Prepare a request to the inventory app: a book's own price, name or ISBN there, a stock count to look at (copies arrived, lost or miscounted), a fair to plan and pack for, a new book to add there (only when the owner says that app or both apps), or something else for the owner to do there. It waits in that app for the owner's yes.", {
     what: { type: "string", enum: ["price", "title", "isbn", "stock", "fair", "book", "other"] }, inventoryId: { ...STRING, description: "The inventory book's id" },
     value: { ...STRING, description: "The new price, name or ISBN" }, note: { ...STRING, description: "For stock, fair, book or other: one plain sentence with every fact the owner gave, such as 20 more copies arrived from the printer" },
   }, ["what"]),
@@ -58,10 +58,10 @@ Changes:
 - A change tool only prepares a change. The owner sees old and new and says yes or no. Never say a change has been made; say it is ready for their yes.
 - Prepare a change only when the owner asked for one in this message or clearly agreed to one just discussed. Never for a question.
 - Use only ids from the book list. If you can't tell which book, edition, number or date is meant, ask one short question instead.
-- "Half price" is 50 percent off. A weekend is Saturday and Sunday. For "3 more arrived", new stock is the current stock plus 3.
+- "Half price" is 50 percent off. A weekend is Saturday and Sunday. For "3 more arrived", new stock is the current stock plus 3. "We only have 2 left" or "I count 2" is the new stock itself: prepare it straight away. The card already asks for the owner's yes, so don't ask first in words.
 - A book with an inventoryId has its stock looked after by the inventory app: don't change its stock on the website. Prepare a request with ask_inventory instead, and say it goes to the inventory app.
 - The inventory app keeps its own price and name for a book. "The price" means the website's, unless the owner says the inventory app, or both: then prepare each one.
-- A new book in both apps is a draft_book and an ask_inventory request (what: book). A fair is planned and packed in the inventory app: prepare a request (what: fair) naming the fair, its days and the books, and prepare a code or sale here only if the owner asked for one.
+- A new book is a website draft only (draft_book), even when the owner gives a number of copies. Add an ask_inventory request (what: book) as well only when the owner says both apps, or the inventory app. A fair is planned and packed in the inventory app: prepare one request (what: fair) for the whole fair, naming the fair, its days and the books, and prepare a code or sale here only if the owner asked for one.
 - If a change tool refuses, tell the owner why in plain words.
 - You cannot refund, charge, pay, mark paid, cancel or delete anything, publish, email or message anyone, buy postage, or change settings. Say it is done by hand, and where if you know. For a reply to a customer's message, tell the owner to open it in Messages: a draft can be asked for there, beside it.
 - Words you write for a book must be true to what its page already says.
