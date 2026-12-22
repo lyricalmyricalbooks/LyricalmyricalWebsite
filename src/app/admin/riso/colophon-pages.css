@@ -134,6 +134,8 @@
   .ms-panes { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); } .ms-list { padding: 10px; } .ms-row { align-items: center; margin-bottom: 4px; border-radius: 18px; } .ms-row[data-selected] { background: var(--cl-sky); color: var(--cl-on-tile); } .ms-row[data-selected] :is(.ms-pick, .ms-when, .ms-subject) { color: inherit; }
   .ms-check { margin: 0 0 0 12px; } .ms-pick { grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; padding: 14px 14px 14px 12px; } .ms-pick > .cb-avatar { grid-row: 1 / span 3; align-self: center; } .ms-pick > :not(.cb-avatar) { grid-column: 2; } .ms-row[data-selected] .cb-avatar { background: var(--cb-lift); } .ms-when { font: 400 12px/1.3 var(--rp-font-body); }
   .ms-reader { gap: 20px; padding: 30px 32px; } .ms-reader-head { grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; align-items: center; padding-bottom: 20px; } .ms-reader-head > .cb-avatar { grid-row: 1 / span 2; } .ms-reader-head > :not(.cb-avatar) { grid-column: 2; } .ms-reader-subject.ms-reader-subject { font-size: 24px; letter-spacing: -0.025em; } .ms-reader-body { font-size: 16px; line-height: 1.65; }
+  /* The side chat docked beside Messages leaves too little room for two panes. */
+  @container messages (max-width: 680px) { .ms-panes { grid-template-columns: minmax(0, 1fr); } .ms-list { max-height: 40vh; border-right: 0; } .ms-reader { padding: 24px 22px; } }
 
   /* ── Inventory ── */
   .inv-card { border-radius: 24px; } .inv-level { display: inline-grid; min-width: 104px; } .inv-level .cb-meter { margin-top: 4px; } .cb-meter[data-tone="warning"] > span { background: var(--cl-dot-warn); } .cb-meter[data-tone="danger"] > span { background: var(--cl-dot-bad); } .inv-card .rp-table img { border-radius: 8px; }
