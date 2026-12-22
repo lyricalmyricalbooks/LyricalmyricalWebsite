@@ -88,6 +88,8 @@ const LIMITS = {
   // and OpenRouter's own limits still apply, and a used-up Google key hands over to OpenRouter).
   aiWrite: { max: 120, windowMs: 10 * 60 * 1000 },
   // Claude for the stockroom (functions/stockroomClaude.js): owner only; "Ask about sales" uses a few turns per question.
+  // The website's own Assistant (functions/assistantHandler.js), its practice test of about 60 questions included.
+  assistant: { max: 150, windowMs: 10 * 60 * 1000 },
   stockroomAi: { max: 150, windowMs: 10 * 60 * 1000 },
   // Shopper-side crash reports (functions/clientErrors.js): enough for a page that fails a few times in a row.
   clientError: { max: 20, windowMs: 10 * 60 * 1000 },
