@@ -63,7 +63,7 @@ describe("one shape everywhere", () => {
     expect(server.ACQUISITION_MAX).toBe(ACQUISITION_MAX);
     expect(server.ACQUISITION_JSON_MAX).toBe(ACQUISITION_JSON_MAX);
     const rules = readFileSync(join(__dirname, "..", "..", "..", "firestore.rules"), "utf8");
-    expect(rules).toContain(`request.resource.data.acquisition.size() <= ${ACQUISITION_JSON_MAX}`);
+    expect(rules).toContain(`textOk(d.get('acquisition', ''), ${ACQUISITION_JSON_MAX})`);
   });
 
   it("encodes to a JSON string that always fits, the same way on both sides", () => {

@@ -10,7 +10,7 @@ service cloud.firestore {
 
     // Short optional text: missing/null, or a string no longer than n.
     function shortText(v, n) {
-      return v == null || (v is string && v.size() <= n);
+      return (v is string && v.size() <= n) || v == null;
     }
     // A checkout / profile address map (Checkout.tsx customer.address, Account.tsx defaultAddress).
     function addressOk(a) {
@@ -25,12 +25,14 @@ service cloud.firestore {
     }
     // The guest's customer block on a browser-created order: bounded so a forged order can't bloat.
     function guestCustomerOk(c) {
-      return c is map && c.size() <= 10
-        && shortText(c.get('name', ''), 200)
-        && c.email.size() <= 254
-        && shortText(c.get('phone', ''), 60)
-        && (!('address' in c) || addressOk(c.address))
-        && (!('billingAddress' in c) || addressOk(c.billingAddress));
+      return c is map && c.keys().hasOnly(['name', 'email', 'phone', 'address', 'billingAddress'])
+        && textOk(c.name, 200)
+        && textOk(c.email, 254)
+        && textOk(c.phone, 60)
+        && addressOk(c.address)
+        // Checkout keeps only the tax region of the billing address (CheckoutCustomer in CheckoutAddressStep.tsx).
+        && c.billingAddress.keys().hasOnly(['state', 'country'])
+        && textOk(c.billingAddress.state, 120) && textOk(c.billingAddress.country, 80);
     }
 
     // Browser-written order fields other than the line items: right type and a sane size, so a forged order
@@ -40,19 +42,69 @@ service cloud.firestore {
       return v is number && v >= 0 && v <= 1000000;
     }
     function guestOrderFieldsOk(d) {
-      return moneyOk(d.get('subtotal', 0)) && moneyOk(d.get('discount', 0)) && moneyOk(d.get('shipping', 0))
-        && moneyOk(d.get('tax', 0)) && moneyOk(d.get('total', 0))
-        && shortText(d.get('shippingMethod', null), 200)
-        && (d.get('fulfillmentSelection', null) == null || (d.fulfillmentSelection is map && d.fulfillmentSelection.size() <= 12))
-        && (d.get('appliedDiscount', null) == null || (d.appliedDiscount is map && d.appliedDiscount.size() <= 10))
-        && (d.get('activity', []) is list && d.get('activity', []).size() <= 5)
-        && shortText(d.get('customerId', null), 128)
-        && (d.get('cartId', '') is string && d.get('cartId', '').size() <= 64)
-        && (d.get('addressVerified', null) == null || d.get('addressVerified', null) is bool)
-        && (d.get('testMode', false) is bool)
-        && (d.get('createdAt', '') is string && d.get('createdAt', '').size() <= 40)
-        && (d.get('updatedAt', '') is string && d.get('updatedAt', '').size() <= 40)
-        && d.customer.keys().hasOnly(['name', 'email', 'phone', 'address', 'billingAddress']);
+      return moneyOk(d.subtotal) && moneyOk(d.discount) && moneyOk(d.shipping)
+        && moneyOk(d.tax) && moneyOk(d.total)
+        && shortText(d.shippingMethod, 200)
+        && smallMapOrNull(d.get('fulfillmentSelection', null), 12)
+        && smallMapOrNull(d.appliedDiscount, 10)
+        && smallList(d.activity, 5)
+        // Gift card codes the shopper typed; the server prices and holds them (functions/giftCards.js).
+        && smallList(d.get('giftCards', []), 5)
+        && shortText(d.customerId, 128)
+        && textOk(d.get('cartId', ''), 64)
+        && d.addressVerified is bool
+        && d.testMode is bool
+        && textOk(d.createdAt, 40)
+        && textOk(d.updatedAt, 40)
+        && textOk(d.referralSource, 200)
+        // How the shopper found the shop (src/app/lib/visitSource.ts), as one JSON string: checking a map key by key
+        // costs too much of the budget described at guestOrderOk.
+        && textOk(d.get('acquisition', ''), 2000)
+        && textOk(d.addressError, 2000)
+        && textOk(d.get('orderNote', ''), 500);
+    }
+    // Required-type text, unlike shortText (which also allows null).
+    function textOk(v, n) {
+      return v is string && v.size() <= n;
+    }
+    function smallList(v, n) {
+      return v is list && v.size() <= n;
+    }
+    function smallMapOrNull(v, n) {
+      return v == null || (v is map && v.size() <= n);
+    }
+    function guestMetadataOk(m) {
+      return m is map && m.size() <= 4 && textOk(m.get('userAgent', ''), 1000) && textOk(m.get('platform', ''), 40);
+    }
+
+    // The order a guest's browser may create. Guests only start card/PayPal orders here: manual-payment orders are
+    // priced and created by Functions (createManualLocalOrder), never by the browser.
+    //
+    // BUDGET: the rules engine refuses a write after 1000 evaluated expressions, and every field an order carries
+    // costs some. Until 22 Dec 2026 an order with a visit source, a saved bag and an order note went over, so those
+    // shoppers could not pay. Work on `d` (each `request.resource.data` is several expressions) and keep the
+    // "fullest order" checks in scripts/firestore-rules-emulator.mjs passing when adding a field.
+    function guestOrderOk(d, orderId) {
+      return d.paymentStatus == "unpaid"
+        && d.status == "pending_payment"
+        && d.orderId == orderId
+        && d.trackingKey.matches('^[a-f0-9]{64}$')
+        // Only checkout's own fields: no isTest, inventory/discount/refund markers or payment ids.
+        && d.keys().hasOnly(['customer', 'cartId', 'customerId', 'referralSource', 'acquisition', 'orderNote',
+          'addressVerified', 'addressError', 'items', 'subtotal', 'discount', 'shipping', 'shippingMethod',
+          'fulfillmentSelection', 'tax', 'total', 'status', 'paymentStatus', 'paymentMethod', 'paymentInstructions',
+          'testMode', 'appliedDiscount', 'metadata', 'trackingKey', 'orderId', 'createdAt', 'updatedAt', 'activity', 'giftCards'])
+        && d.paymentMethod in ["Stripe", "PayPal", "Free"]
+        && d.paymentInstructions == ""
+        && guestCustomerOk(d.customer)
+        && guestOrderFieldsOk(d)
+        && guestMetadataOk(d.metadata)
+        // Per-line quantities can't be checked here (rules can't loop over a list, and an
+        // unrolled 50-line check exceeds the 1000-expression limit): priceOrder clamps every
+        // line to 1–99 copies and rebuilds the lines from the catalogue before any charge.
+        // The guest submits only a method/option ID. Functions build the
+        // priced fulfillment snapshot from current server configuration.
+        && d.items is list && d.items.size() > 0 && d.items.size() <= 50;
     }
 
     match /books/{bookId} {
@@ -143,44 +195,7 @@ service cloud.firestore {
       // Orders are always created unpaid; only verified payment handlers using
       // the Admin SDK flip them to paid. Admins may create orders in any state
       // (for example, manual/sample orders).
-      allow create: if isAdmin()
-        // Guests only start card/PayPal orders here. Manual-payment orders are priced and
-        // created by Functions (createManualLocalOrder), never by the browser.
-        || (request.resource.data.paymentStatus == "unpaid"
-        && request.resource.data.status == "pending_payment"
-        && request.resource.data.orderId == orderId
-        && request.resource.data.trackingKey is string
-        && request.resource.data.trackingKey.matches('^[a-f0-9]{64}$')
-        // Only checkout's own fields: no isTest, inventory/discount/refund markers or payment ids.
-        && request.resource.data.keys().hasOnly(['customer', 'cartId', 'customerId', 'referralSource', 'acquisition', 'orderNote',
-          'addressVerified', 'addressError', 'items', 'subtotal', 'discount', 'shipping', 'shippingMethod',
-          'fulfillmentSelection', 'tax', 'total', 'status', 'paymentStatus', 'paymentMethod', 'paymentInstructions',
-          'testMode', 'appliedDiscount', 'metadata', 'trackingKey', 'orderId', 'createdAt', 'updatedAt', 'activity', 'giftCards'])
-        // Gift card codes the shopper typed; the server prices and holds them (functions/giftCards.js).
-        && (!('giftCards' in request.resource.data) || (request.resource.data.giftCards is list && request.resource.data.giftCards.size() <= 5))
-        && (request.resource.data.paymentMethod == "Stripe" || request.resource.data.paymentMethod == "PayPal" || request.resource.data.paymentMethod == "Free")
-        && (!('paymentInstructions' in request.resource.data) || request.resource.data.paymentInstructions == "")
-        && request.resource.data.customer.email is string
-        && guestCustomerOk(request.resource.data.customer)
-        && guestOrderFieldsOk(request.resource.data)
-        && (!('metadata' in request.resource.data) || (request.resource.data.metadata is map
-          && request.resource.data.metadata.size() <= 4
-          && request.resource.data.metadata.get('userAgent', '') is string && request.resource.data.metadata.get('userAgent', '').size() <= 1000
-          && request.resource.data.metadata.get('platform', '') is string && request.resource.data.metadata.get('platform', '').size() <= 40))
-        && (!('referralSource' in request.resource.data) || (request.resource.data.referralSource is string && request.resource.data.referralSource.size() <= 200))
-        // How the shopper found the shop (src/app/lib/visitSource.ts), as one JSON string: a per-key check of a map
-        // pushed this rule past the rules engine's expression budget and refused every order that carried it.
-        && (!('acquisition' in request.resource.data) || (request.resource.data.acquisition is string && request.resource.data.acquisition.size() <= 2000))
-        && (!('addressError' in request.resource.data) || (request.resource.data.addressError is string && request.resource.data.addressError.size() <= 2000))
-        && request.resource.data.items is list
-        && request.resource.data.items.size() > 0
-        && request.resource.data.items.size() <= 50
-        // Per-line quantities can't be checked here (rules can't loop over a list, and an
-        // unrolled 50-line check exceeds the 1000-expression limit): priceOrder clamps every
-        // line to 1–99 copies and rebuilds the lines from the catalogue before any charge.
-        // The guest submits only a method/option ID. Functions build the
-        // priced fulfillment snapshot from current server configuration.
-        && (!('orderNote' in request.resource.data) || (request.resource.data.orderNote is string && request.resource.data.orderNote.size() <= 500)));
+      allow create: if isAdmin() || guestOrderOk(request.resource.data, orderId);
       allow update: if isAdmin();
       // Paid, refunded or shipped orders (or ones with money waiting on them) are kept
       // for the shop's records; only unpaid/cancelled/test orders may be deleted
