@@ -12,11 +12,11 @@ const clip = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000
 const oneLine = v => String(v || "").replace(/\s+/g, " ").trim();
 
 /** Strips HTML and the description's light markup so the model sees plain words. */
-function plainText(value, max = 6000) {
+function plainText(value, max = 6000, keepLinks = false) {
   return clip(String(value || "")
     .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]*>/g, " ")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, keepLinks ? "$&" : "$1")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, "\"").replace(/&#39;|&apos;/gi, "'")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n"), max);
@@ -30,6 +30,20 @@ function fitWords(text, max) {
   const space = cut.lastIndexOf(" ");
   return (space > max * 0.6 ? cut.slice(0, space) : clean.slice(0, max)).replace(/[\s,;:–—-]+$/, "");
 }
+
+/** Like fitWords, but ends where a sentence or phrase ends when there is such a place, so nothing reads as cut off. */
+function fitPhrase(text, max) {
+  const clean = oneLine(text);
+  if (clean.length <= max) return clean;
+  const ends = [...clean.slice(0, max + 1).matchAll(/[.!?](?=\s)|[,;:](?=\s)|\s[–—]/g)].filter(m => m.index >= max * 0.5);
+  const sentence = ends.filter(m => /[.!?]/.test(m[0])).at(-1);
+  if (sentence) return clean.slice(0, sentence.index + 1);
+  return ends.length ? clean.slice(0, ends.at(-1).index).trim() : fitWords(clean, max);
+}
+
+const LINK_RE = /\[([^\]\n]+)\]\(([^()\s]+)\)/g;
+/** The addresses a description links to ([words](address)); a rewrite has to keep them. */
+const linksOf = text => [...new Set([...String(text || "").matchAll(LINK_RE)].map(m => m[2]))];
 
 /** The book facts the model may use — nothing else, so it has nothing private to repeat. */
 function bookFacts(input) {
@@ -71,7 +85,7 @@ function factLines(f) {
   ].filter(Boolean).join("\n");
 }
 
-const HONESTY = "Use only the facts given. Never invent awards, reviews, quotes, prices, page counts, dates, editions or claims about the author. If a fact is missing, leave it out. Write in the same language as the book's title and description. No emoji, no hashtags, no markdown, no quotation marks around the whole answer.";
+const HONESTY = "Use only the facts given. Never invent awards, reviews, quotes, prices, page counts, dates, editions or claims about the author. If a fact is missing, leave it out. Write in the language of the current description, even when the title is in another language; when there is no description, write in English. No emoji, no hashtags, no markdown, no quotation marks around the whole answer.";
 
 // ── Studio (3.0 phase 8): rewrite one field, draft one section ────────────────────────────────────────
 const STUDIO_HONESTY = "Use only what the owner wrote or asked for. Never invent prices, dates, awards, reviews, quotes, testimonials, statistics, stock levels or claims about authors. Write in the same language as the original text (or the request). No emoji, no hashtags, no markdown.";
@@ -156,18 +170,21 @@ const TASKS = {
 
 ${factLines(bookFacts(f))}`,
     schema: { type: "object", properties: { metaTitle: { type: "string" }, metaDescription: { type: "string" } }, required: ["metaTitle", "metaDescription"] },
-    clean: out => ({ metaTitle: fitWords(out.metaTitle, 70), metaDescription: fitWords(out.metaDescription, 160) }),
+    clean: out => ({ metaTitle: fitWords(out.metaTitle, 70), metaDescription: fitPhrase(out.metaDescription, 160) }),
     ok: out => Boolean(out.metaTitle && out.metaDescription),
   },
   // Books › edit › Details › Description: plain paragraphs (the editor's own light markup is added by hand).
   bookDescription: {
     needs: f => Boolean(f.title),
-    prompt: (f) => `${f.description ? "Improve this book's product description for the shop page: keep every fact and the author's intent, make it clearer and more inviting, fix grammar." : "Write a product description for this book's shop page from the facts below."}
+    prompt: (f) => {
+      const links = linksOf(f.description);
+      return `${f.description ? "Improve this book's product description for the shop page: keep every fact and the author's intent, make it clearer and more inviting, fix grammar." : "Write a product description for this book's shop page from the facts below."}
 - 2 to 4 short paragraphs, 90 to 220 words in total, separated by a blank line.
-- Plain text only: no headings, bullet points, bold, links or markdown.
+- Plain text only: no headings, bullet points, bold or markdown.${links.length ? " The one exception is links: keep each of these, written as [words](address) with the address unchanged: " + links.join(" ") : " No links."}
 - Warm, specific and literary, suited to an independent art and poetry publisher. No hype words like "must-read" or "unputdownable".
 
-${factLines(bookFacts(f))}`,
+${factLines({ ...bookFacts(f), ...(links.length ? { description: plainText(f.description, 6000, true) } : {}) })}`;
+    },
     schema: { type: "object", properties: { description: { type: "string" } }, required: ["description"] },
     clean: out => ({
       description: clip(String(out.description || "")
@@ -177,7 +194,12 @@ ${factLines(bookFacts(f))}`,
         .filter(Boolean)
         .join("\n\n"), 4000),
     }),
-    ok: out => Boolean(out.description),
+    ok: (out, ctx) => {
+      if (!out.description) return false;
+      const kept = linksOf(out.description);
+      if (!linksOf(ctx.input?.description).every(l => kept.includes(l))) throw unusable("The AI dropped a link from the description, so nothing was changed. Try again.");
+      return true;
+    },
   },
   // Books › edit › Images › Describe with AI: one photo's alt text (what Google Images and screen readers read).
   // The server fetches the picture itself (photoImageUrl allows only the shop's own Storage bucket).
@@ -190,7 +212,7 @@ ${factLines(bookFacts(f))}`,
 
 ${factLines(bookFacts(f))}`,
     schema: { type: "object", properties: { alt: { type: "string" } }, required: ["alt"] },
-    clean: out => ({ alt: fitWords(String(out.alt || "").replace(/\*\*|__|`/g, "").replace(/^["“]|["”]$/g, ""), 140) }),
+    clean: out => ({ alt: fitPhrase(String(out.alt || "").replace(/\*\*|__|`/g, "").replace(/^["“]|["”]$/g, ""), 160) }),
     ok: out => Boolean(out.alt),
   },
   // Studio › Pages: the storefront adds the shop name around a page's search title, so the title leaves it out.
@@ -204,7 +226,7 @@ Page title: ${clip(f.title, 200) || "(none)"}
 Page text:
 ${plainText(f.text, 6000) || "(empty)"}`,
     schema: { type: "object", properties: { seoTitle: { type: "string" }, metaDescription: { type: "string" } }, required: ["seoTitle", "metaDescription"] },
-    clean: (out, ctx) => ({ seoTitle: fitWords(out.seoTitle, Math.max(20, 70 - (ctx.titleSuffix || 0))), metaDescription: fitWords(out.metaDescription, 160) }),
+    clean: (out, ctx) => ({ seoTitle: fitWords(out.seoTitle, Math.max(20, 70 - (ctx.titleSuffix || 0))), metaDescription: fitPhrase(out.metaDescription, 160) }),
     ok: out => Boolean(out.seoTitle && out.metaDescription),
   },
   // Studio › any text field or Text & labels entry: one rewrite of the owner's own words.
@@ -418,4 +440,4 @@ async function handleAiWrite(body, { readSettings, allow, usage, callAi = callDe
   }
 }
 
-module.exports = { TASKS, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, bookFacts, buildRequest, parseResponse, handleAiWrite, fitWords, plainText };
+module.exports = { TASKS, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, bookFacts, buildRequest, parseResponse, handleAiWrite, fitWords, fitPhrase, plainText };

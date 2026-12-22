@@ -58,6 +58,8 @@ lyrical-inventory `functions/src/vertex-ai.js`, but each app asks inside its **o
   practice then has to be passed again by itself.
 - The writing helper (`aiWriter.js`) uses the same model, month's limit and meter, without thinking. Only the inventory app still
   uses Claude, through `stockroomClaude.js`, with its own key and limit.
+- A rewritten description keeps every `[words](address)` link or is refused (asked once more first), is written in the description's own
+  language (not the title's), and a line cut to length ends at a sentence or phrase (`fitPhrase`). Found trying it live, 22 December.
 
 ## Screens (src/app/admin/assistant/), "Chat first"
 

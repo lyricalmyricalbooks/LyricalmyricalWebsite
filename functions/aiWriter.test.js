@@ -1,7 +1,7 @@
 import { createRequire } from "module";
 import { describe, expect, it, vi } from "vitest";
 
-const { photoImageUrl, buildRequest, parseResponse, handleAiWrite, fitWords, plainText, bookFacts } = createRequire(import.meta.url)("./aiWriter");
+const { photoImageUrl, buildRequest, parseResponse, handleAiWrite, fitWords, fitPhrase, plainText, bookFacts } = createRequire(import.meta.url)("./aiWriter");
 const { DEEPSEEK_MODEL, toChat } = createRequire(import.meta.url)("./aiDeepseek");
 
 const words = text => ({ stop_reason: "end_turn", content: [{ type: "text", text }] });
@@ -40,6 +40,26 @@ describe("AI writing assistant", () => {
     expect(fitWords("one two three", 8)).toBe("one two");
     expect(parseResponse("bookDescription", said({ description: "## Heading\n**Bold** start\nline two\n\n- a point" })).description).toBe("Heading Bold start line two\n\na point");
     expect(parseResponse("bookSeo", words("Here you go:\n```json\n" + JSON.stringify(seo) + "\n```"))).toEqual(seo);
+  });
+
+  it("keeps the links of a description it improves, or changes nothing", async () => {
+    const input = { title: "Altrove", description: "Press: [Rolling Stone](https://rs.it/a_b/1)\n\nA diary." };
+    const prompt = buildRequest("bookDescription", input).messages[0].content;
+    expect(prompt).toContain("[Rolling Stone](https://rs.it/a_b/1)");
+    const good = "A diary.\n\nPress: [Rolling Stone](https://rs.it/a_b/1)";
+    const callAi = vi.fn().mockResolvedValueOnce(said({ description: "A diary. Press: Rolling Stone." })).mockResolvedValueOnce(said({ description: good }));
+    expect((await handleAiWrite({ task: "bookDescription", input }, deps({ callAi }))).body.result.description).toBe(good);
+    const never = vi.fn().mockResolvedValue(said({ description: "A diary." }));
+    expect((await handleAiWrite({ task: "bookDescription", input }, deps({ callAi: never }))).body.error).toMatch(/dropped a link/);
+    expect(buildRequest("bookDescription", { title: "Salt" }).messages[0].content).toContain("No links.");
+  });
+
+  it("writes in the description's language, and never ends a cut mid-phrase", () => {
+    expect(buildRequest("bookSeo", { title: "Un Fantastico Altrove", description: "A diary." }).system).toMatch(/language of the current description/);
+    const alt = "Un Fantastico Altrove opened to a spread: a page of Italian text beside the section Presenze/Presences, showing a black cat with three white kittens on a blanket";
+    expect(fitPhrase(alt, 140)).toBe("Un Fantastico Altrove opened to a spread: a page of Italian text beside the section Presenze/Presences");
+    expect(fitPhrase("One full sentence here. And then more", 30)).toBe("One full sentence here.");
+    expect(fitPhrase("no stops at all here", 12)).toBe("no stops at");
   });
 
   it("explains an answer it can't use", () => {
