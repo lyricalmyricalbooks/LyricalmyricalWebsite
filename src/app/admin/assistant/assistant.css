@@ -180,3 +180,8 @@
 }
 /* The docked chat narrows the top bar: the search button keeps its words and drops the key hint, which would sit on them. */
 .rp.rp-calm:not(.studio-editor):has(.as-panel) .rp-topbar .rp-search-toggle .rp-search-kbd { display: none; }
+
+/* A long tag or button never squeezes the words beside it into a narrow column. */
+.as-change-head { flex-wrap: wrap; }
+.as-change-head h3 { flex: 1 1 200px; }
+.as-btn-sm { flex: none; white-space: nowrap; }

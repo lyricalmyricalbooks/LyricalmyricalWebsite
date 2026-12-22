@@ -5,10 +5,11 @@
 // call fails with PERMISSION_DENIED, which the admin panel reports as "not connected yet".
 // The Admin SDK bypasses the inventory app's rules, so this file is the only code that may touch that
 // database, and it touches only the link's own documents (plus a read of the book list, reduced to
-// safe fields by projectInventoryCatalog).
+// safe fields by projectInventoryCatalog, and the website's own cards on the agent's desk: inventoryDesk.js).
 const admin = require("./adminSdk")(require("firebase-admin"));
 const { getFirestore } = require("firebase-admin/firestore");
 const { projectInventoryCatalog } = require("./inventoryLink");
+const { createDesk } = require("./inventoryDesk");
 
 const INVENTORY_PROJECT = "lyricalmyrical-37c46";
 const APP_NAME = "inventory";
@@ -214,6 +215,6 @@ async function writeCloudCosts(summary, { merge = true } = {}) {
 
 module.exports = {
   INVENTORY_PROJECT, inventoryDb, verifyStockroomToken, serviceAccountEmail, connectionProblem, checkConnection, heartbeat, markPastOrders,
-  writeWebsiteOrder, waitingShipments, replyShipment, readFeeds, readCatalog, readBookRecords, pendingSummary, readAppHeartbeat,
+  writeWebsiteOrder, waitingShipments, replyShipment, readFeeds, readCatalog, readBookRecords, ...createDesk(inventoryDb), pendingSummary, readAppHeartbeat,
   writeWebsiteSide, writeShopCatalog, writeCloudCosts,
 };

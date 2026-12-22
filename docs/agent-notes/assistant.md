@@ -16,7 +16,8 @@ shared with any other product.
 - **No customer details to Claude.** Orders leave `assistantReads.js` as counts and money; inventory records leave
   `assistantInventory.js` as numbers with cleaned channel and shop names. Order item titles are never used (a visitor's
   browser writes them). A record that can't be read whole is reported as unread, never as zero.
-- **Stock of a linked book is the inventory app's.** A website stock change for it is refused.
+- **Stock of a linked book is the inventory app's.** A website stock change for it is refused; the Assistant prepares a
+  request to that app instead (`ask_inventory`).
 - **Editions sell at their own price** (`catalogPrice.js`), so a book-level price or sale on a book with editions is
   refused: it would change nothing a shopper sees.
 - One Claude key, meter, monthly limit and pause for everything (`aiClaude.js`); the limit is checked before every round.
@@ -50,3 +51,18 @@ Julian picked layout A, "Chat first", on 22 December 2026: https://claude.ai/art
 - Styles hang off `.as`. The chat's height is measured, so the typing box stays in view when an alert opens above it.
 - See it without signing in (dev server only): `/admin?debug=true&sample=assistant#assistant`, or `sample=assistant-setup`
   for the first-time screen.
+
+## Requests between the two Assistants
+
+The contract is `docs/INVENTORY_LINK.md` › *Requests between the Assistants* (the same text is in the inventory repo).
+
+- Out: `assistantRequests.js` (action `inventory.request`). The yes sends a card to the inventory app's Approvals first,
+  under an id made from the change's own, and only then marks it sent, so a retry can't leave two. Undo takes it back
+  while it is unanswered. `list()` adds `answer`, what became of it there.
+- In: `assistantFromInventory.js`, on `stockroomClaude` op `website`. Look-ups, and the ordinary website actions marked
+  `askedBy: "inventory"`. `ask_inventory` is not accepted there, so the two can't pass a request back and forth.
+- `inventoryDesk.js` is the only code that writes on the agent's desk, through `inventoryLinkStore.js`, and only its own
+  `website-…` cards.
+- Jobs across both apps are ordinary parts prepared together: a price in both (one change and one request), a new book in
+  both (a hidden draft and a request; the app then offers the draft under Website orders › *On the website, not in this
+  app yet*), a fair (planned and packed in the inventory app, with a code or sale here when asked for).

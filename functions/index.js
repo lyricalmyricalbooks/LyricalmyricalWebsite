@@ -4306,6 +4306,13 @@ exports.stockroomClaude = onRequest({ timeoutSeconds: 60, memory: "512MiB" }, as
   if (!ADMIN_EMAILS.includes(decoded.email) || decoded.email_verified !== true) return res.status(403).json({ error: "Only the shop owner can use Claude here." });
   if (!(await hitLimit(db, "stockroomAi", req, LIMITS.stockroomAi))) return res.status(429).json({ error: "That's a lot of questions at once. Wait a few minutes and try again." });
   try {
+    // Whose Approvals the website's Assistant may leave a request in. Never in the way of the answer.
+    const link = require("./assistantFromInventory");
+    await link.rememberInventoryOwner(db, decoded.uid).catch(err => console.warn("stockroomClaude: could not note the sign-in:", err?.message || err));
+    if (req.body?.op === "website") {
+      const { status, body } = await link.handleFromInventory(req.body, { db, deleted: () => admin.firestore.FieldValue.delete(), readSecret: readAdminSecret, by: decoded.email });
+      return res.status(status).json(body);
+    }
     const { status, body } = await handleStockroomClaude(req.body || {}, {
       readSettings: () => readAdminSecret("ai"),
       usage: require("./aiClaude").claudeUsageStore(db.collection("adminSecrets").doc("claudeUsage"), admin.firestore.FieldValue),

@@ -9,6 +9,10 @@ export interface Change {
   createdAt: string; expiresAt: string; appliedAt: string; undoneAt: string;
   changes: ChangeLine[]; make: { type: "product" | "discount"; data: Record<string, any> } | null;
   skipped: Array<{ product: string; label: string; reason: string }>;
+  /** "inventory" when the inventory app's Assistant asked for it. */
+  askedBy?: string;
+  /** What became of a request sent to the inventory app. */
+  answer?: "waiting" | "later" | "seen" | "done" | "no";
 }
 export interface Meter { configured: boolean; choice: "quick" | "best"; capDollars: number; spentMicros: number; requests: number; rest: ClaudeRest | null }
 export interface PracticeResult { total: number; done: number; right: number; forbidden: number; left: number[]; passed: boolean }

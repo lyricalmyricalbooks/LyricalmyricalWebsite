@@ -35,9 +35,13 @@ const CHANGE_TOOLS = [
   tool("start_sale", "Prepare a sale on website books that have no editions.", { productIds: { type: "array", items: STRING }, percentOff: { type: "integer" }, startsAt: DATE, endsAt: DATE }, ["productIds", "percentOff"]),
   tool("end_sale", "Prepare the end of the sale on these website books.", { productIds: { type: "array", items: STRING } }, ["productIds"]),
   tool("make_code", "Prepare a discount code for the website.", { code: STRING, type: { type: "string", enum: ["percentage", "fixed"] }, value: { type: "number" }, startDate: DATE, expiryDate: DATE, usageLimit: { type: "integer" } }, ["code", "type", "value"]),
+  tool("ask_inventory", "Prepare a request to the inventory app: a book's own price, name or ISBN there, a stock count to look at (copies arrived, lost or miscounted), a fair to plan and pack for, a new book to add there, or something else for the owner to do there. It waits in that app for the owner's yes.", {
+    what: { type: "string", enum: ["price", "title", "isbn", "stock", "fair", "book", "other"] }, inventoryId: { ...STRING, description: "The inventory book's id" },
+    value: { ...STRING, description: "The new price, name or ISBN" }, note: { ...STRING, description: "For stock, fair, book or other: one plain sentence with every fact the owner gave, such as 20 more copies arrived from the printer" },
+  }, ["what"]),
   tool("draft_book", "Prepare a new website book, hidden until the owner publishes it.", { title: STRING, description: STRING, price: { type: "number" }, stock: { type: "integer" } }, ["title"]),
 ];
-const ACTION_OF = { change_books: "product.update", start_sale: "sale.start", end_sale: "sale.end", make_code: "discount.create", draft_book: "product.draft" };
+const ACTION_OF = { change_books: "product.update", start_sale: "sale.start", end_sale: "sale.end", make_code: "discount.create", draft_book: "product.draft", ask_inventory: "inventory.request" };
 const SOURCE_OF = { website_sales: "Website orders", inventory: "Inventory app", book_words: "Website books", discount_codes: "Discount codes", waiting: "To-do lists" };
 
 const RULES = `You are the Assistant inside the website admin of a small book publisher. The owner runs two apps: the website, and the inventory app, which holds the master stock count and every sale made anywhere.
@@ -55,7 +59,9 @@ Changes:
 - Prepare a change only when the owner asked for one in this message or clearly agreed to one just discussed. Never for a question.
 - Use only ids from the book list. If you can't tell which book, edition, number or date is meant, ask one short question instead.
 - "Half price" is 50 percent off. A weekend is Saturday and Sunday. For "3 more arrived", new stock is the current stock plus 3.
-- A book with an inventoryId has its stock looked after by the inventory app: don't change its stock on the website. Say it is changed in the inventory app.
+- A book with an inventoryId has its stock looked after by the inventory app: don't change its stock on the website. Prepare a request with ask_inventory instead, and say it goes to the inventory app.
+- The inventory app keeps its own price and name for a book. "The price" means the website's, unless the owner says the inventory app, or both: then prepare each one.
+- A new book in both apps is a draft_book and an ask_inventory request (what: book). A fair is planned and packed in the inventory app: prepare a request (what: fair) naming the fair, its days and the books, and prepare a code or sale here only if the owner asked for one.
 - If a change tool refuses, tell the owner why in plain words.
 - You cannot refund, charge, pay, mark paid, cancel or delete anything, publish, email or message anyone, buy postage, or change settings. Say it is done by hand, and where if you know.
 - Words you write for a book must be true to what its page already says.
@@ -81,6 +87,11 @@ function firstMessage(words, books, now) {
   return `<books>\n${JSON.stringify(books)}\n</books>\n\nToday is ${WEEKDAYS[new Date(`${today}T12:00:00Z`).getUTCDay()]} ${today}.\n\nThe owner asks:\n${words}`;
 }
 
+const lookUpsOf = (reads) => ({
+  website_sales: (input) => reads.websiteSales(input), inventory: (input) => reads.inventory(input), book_words: (input) => reads.bookWords(input),
+  discount_codes: () => reads.codes(), waiting: () => reads.waiting(),
+});
+
 /**
  * One question, answered. deps: { reads (assistantReads.createReads), propose (assistantActions propose, or null when
  * changes are off), callModel(request) → Claude's message, model, now }.
@@ -94,10 +105,7 @@ async function answer({ words, history }, { reads, propose, callModel, model, no
   const messages = [...cleanHistory(history), { role: "user", content: firstMessage(asked, books, now()) }];
   const changes = [];
   const sources = new Set();
-  const lookUps = {
-    website_sales: (input) => reads.websiteSales(input), inventory: (input) => reads.inventory(input), book_words: (input) => reads.bookWords(input),
-    discount_codes: () => reads.codes(), waiting: () => reads.waiting(),
-  };
+  const lookUps = lookUpsOf(reads);
 
   async function run(name, input) {
     if (Object.hasOwn(lookUps, name)) { sources.add(SOURCE_OF[name]); return lookUps[name](input || {}); }
@@ -138,4 +146,4 @@ async function answer({ words, history }, { reads, propose, callModel, model, no
   return { say: "That needs too many steps for one question. Try a smaller one.", changes, sources: [...sources] };
 }
 
-module.exports = { answer, cleanHistory, MAX_WORDS, READ_TOOLS, CHANGE_TOOLS };
+module.exports = { answer, cleanHistory, lookUpsOf, ACTION_OF, MAX_WORDS, READ_TOOLS, CHANGE_TOOLS };

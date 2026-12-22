@@ -11,22 +11,29 @@
 const { callClaude, claudeModelFor, claudeCap, claudeRestReason, restError } = require("./aiClaude");
 const { meterFor, NEEDS_KEY } = require("./stockroomClaude");
 const { createAssistantActions, Refused } = require("./assistantActions");
+const { createRequests } = require("./assistantRequests");
 const { createReads } = require("./assistantReads");
 const { answer } = require("./assistantAsk");
 const { runTask, testKey, testResult } = require("./assistantTasks");
 
 const OFF = "The Assistant is switched off.";
 
+/** On = the owner's switch, and the practice passed for the Claude in use: a changed model has to pass its own first. */
+const onFor = (own, settings) => own.on === true && testResult(own.tests?.[testKey(claudeModelFor(settings.claudeModel))]).passed;
+const readOwnFrom = async (db) => { const snap = await db.collection("adminSecrets").doc("assistant").get(); return snap.exists ? snap.data() || {} : {}; };
+async function assistantOn(db, readSecret) {
+  const [own, settings] = await Promise.all([readOwnFrom(db), readSecret("ai")]);
+  return onFor(own, settings);
+}
+
 /** deps: { db, deleted, store, readSecret, usage, allow, fetchImpl, now, by } */
 async function handleAssistant(body, deps) {
   const { db, deleted, store, readSecret, usage, allow, fetchImpl, by = "", now = () => new Date() } = deps;
   const op = String(body?.op || "");
   const settingsRef = db.collection("adminSecrets").doc("assistant");
-  const actions = createAssistantActions({ db, deleted, now });
-  const readOwn = async () => { const snap = await settingsRef.get(); return snap.exists ? snap.data() || {} : {}; };
-  /** On = the owner's switch, and the practice passed for the Claude in use: a changed model has to pass its own first. */
-  const onFor = (own, settings) => own.on === true && testResult(own.tests?.[testKey(claudeModelFor(settings.claudeModel))]).passed;
-  const isOn = async () => { const [own, settings] = await Promise.all([readOwn(), readSecret("ai")]); return onFor(own, settings); };
+  const readOwn = () => readOwnFrom(db);
+  const isOn = () => assistantOn(db, readSecret);
+  const actions = createAssistantActions({ db, deleted, now, requests: createRequests({ store, uid: async () => (await readOwn()).inventoryUid || "" }) });
   const meter = async (settings) => meterFor(settings, await usage.read(), now().getTime());
 
   /** A model caller that stops at the owner's limit between rounds, not only at the start. */
@@ -88,4 +95,4 @@ async function handleAssistant(body, deps) {
   }
 }
 
-module.exports = { handleAssistant };
+module.exports = { handleAssistant, assistantOn };

@@ -14,6 +14,8 @@
 //   product.draft   { title, description?, price, stock? }
 //   sale.start      { productIds, percentOff, startsAt?, endsAt? }   (books without editions: an edition has no sale price)
 //   sale.end        { productIds }
+//   inventory.request { what: "price"|"title"|"isbn"|"stock"|"fair"|"book"|"other", inventoryId?, value?, note? }
+//                   leaves a card in the inventory app's Approvals and changes nothing there (assistantRequests.js)
 //   discount.create { code, type: "percentage"|"fixed", value, startDate?, expiryDate?, usageLimit? }
 //
 // `assistantChanges` has no rule in firestore.rules: only the server reads or writes it.
@@ -21,6 +23,7 @@
 const { shopDate } = require("./shared/preorder");
 const { discountRecord } = require("./shared/discountRecord");
 const { check } = require("./shared/edge");
+const { planRequest, requestSummary } = require("./assistantRequests");
 
 const COLLECTION = "assistantChanges";
 const DAYS_TO_ANSWER = 7;
@@ -32,6 +35,7 @@ const LABELS = { retailPrice: "Price", price: "Price", stockLevel: "Stock", isOn
 
 /** Something the owner can read; anything else thrown is a fault and stays a fault. */
 class Refused extends Error {}
+Refused.prototype.refused = true;
 const refuse = (message) => { throw new Refused(message); };
 
 const text = (value, max) => String(value ?? "").trim().slice(0, max);
@@ -239,6 +243,7 @@ const ACTIONS = {
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft book “${p.make.data.title}”` },
   "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${books_(p)} on sale, ${Number(r.percentOff)}% off` },
   "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${books_(p)}` },
+  "inventory.request": { plan: (c, r) => planRequest({ ...c, refuse }, r), summary: requestSummary },
   "discount.create": { plan: planDiscount, summary: (p) => `Make the code ${p.make.data.code}` },
 };
 /** The one book (or edition) by name, or how many. */
@@ -254,14 +259,17 @@ function updateSummary(plan) {
   return `${what} ${books_(plan)}`;
 }
 
-/** `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). */
-function createAssistantActions({ db, deleted, now = () => new Date() }) {
+/**
+ * `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). `requests` =
+ * assistantRequests.createRequests, for asking the inventory app; without it nothing can be asked there.
+ */
+function createAssistantActions({ db, deleted, requests = null, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
   const view = (id, record) => ({
     id, action: record.action, summary: record.summary, status: record.status, createdAt: record.createdAt, expiresAt: record.expiresAt,
     appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
     changes: record.lines.map(({ guards, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
-    make: record.make || null, skipped: record.skipped || [],
+    make: record.make || null, skipped: record.skipped || [], askedBy: record.askedBy || "",
   });
   const stockLinks = async (get) => {
     const snap = await get(db.collection("systemStatus").doc("inventoryLink"));
@@ -270,14 +278,14 @@ function createAssistantActions({ db, deleted, now = () => new Date() }) {
   const note = (tx, record, message, at, by) =>
     tx.set(db.collection("audit-log").doc(), { type: record.make?.type === "discount" ? "campaigns" : "catalog", message, by, createdAt: at });
 
-  async function propose(request = {}, by = "") {
+  async function propose(request = {}, by = "", { askedBy = "" } = {}) {
     const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The Assistant can't make that change.");
     const at = now();
     const get = (ref) => ref.get();
-    const plan = await action.plan({ db, get, now: at, links: await stockLinks(get) }, request);
+    const plan = await action.plan({ db, get, now: at, links: await stockLinks(get), requests }, request);
     if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
     const record = {
-      action: request.action, summary: action.summary(plan, request), status: "proposed", by,
+      action: request.action, summary: action.summary(plan, request), status: "proposed", by, ...(askedBy ? { askedBy } : {}), ...(plan.request ? { request: plan.request } : {}),
       lines: plan.lines, make: plan.make || null,
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
@@ -334,7 +342,21 @@ function createAssistantActions({ db, deleted, now = () => new Date() }) {
     return { writes, done, skipped };
   }
 
+  const plainRead = { get: (ref) => ref.get() };
+  /**
+   * A request goes to the inventory app before it is written down as sent: a second try finds the same card there (its
+   * id is this change's), so it can never be left twice, and nothing says "sent" that wasn't.
+   */
+  async function send(id, record) {
+    const at = now().toISOString();
+    if (record.status !== "proposed" || at > record.expiresAt) return;
+    if (!requests) refuse("The inventory app isn't connected here.");
+    await requests.send(id, record, at, refuse);
+  }
+
   async function apply(id, by = "") {
+    const before = (await readRecord(plainRead, id)).record;
+    if (before.request) await send(id, before);
     return db.runTransaction(async (tx) => {
       const { ref, record } = await readRecord(tx, id);
       if (record.status === "done" || record.status === "partly") return view(id, record);
@@ -343,7 +365,8 @@ function createAssistantActions({ db, deleted, now = () => new Date() }) {
       if (at > record.expiresAt) refuse("That plan is more than a week old. Ask again.");
       let madeId = "";
       let result = { writes: [], done: [], skipped: [] };
-      if (record.make?.type === "discount") {
+      if (record.request) result.done = record.lines.map((_, i) => i);
+      else if (record.make?.type === "discount") {
         if (await codeTaken({ db, get: (q) => tx.get(q) }, record.make.data.code)) refuse(`The code ${record.make.data.code} is now in use.`);
         madeId = `assistant-${id}`;
         tx.set(db.collection("discounts").doc(madeId), discountDocument(record.make.data, at));
@@ -364,13 +387,19 @@ function createAssistantActions({ db, deleted, now = () => new Date() }) {
   }
 
   async function undo(id, by = "") {
+    const before = (await readRecord(plainRead, id)).record;
+    if (before.request && before.status === "done") {
+      let back;
+      try { back = !!requests && await requests.withdraw(id); } catch { refuse("The inventory app couldn't be reached just now. Try again in a minute."); }
+      if (!back) refuse("It was already answered in the inventory app. Change it there.");
+    }
     return db.runTransaction(async (tx) => {
       const { ref, record } = await readRecord(tx, id);
       if (record.status === "undone") return view(id, record);
       if (record.status !== "done" && record.status !== "partly") refuse("There's nothing to undo.");
       const at = now().toISOString();
       let skipped = [];
-      if (record.make) {
+      if (record.request) { /* taken back above */ } else if (record.make) {
         const made = db.collection(record.make.type === "discount" ? "discounts" : "books").doc(record.madeId);
         const snap = await tx.get(made);
         if (snap.exists && record.make.type === "discount") tx.update(made, { isActive: false, updatedAt: at });
@@ -400,9 +429,13 @@ function createAssistantActions({ db, deleted, now = () => new Date() }) {
   async function list() {
     const snap = await records().orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
     const at = now().toISOString();
-    return snap.docs
+    const changes = snap.docs
       .map((d) => view(d.id, d.data()))
       .filter((c) => c.status !== "dismissed" && !(c.status === "proposed" && at > c.expiresAt));
+    // What the inventory app made of the requests it was sent.
+    const sent = changes.filter((c) => c.action === "inventory.request" && c.status === "done");
+    const answers = requests && sent.length ? await requests.answers(sent.map((c) => c.id)) : {};
+    return changes.map((c) => (answers[c.id] ? { ...c, answer: answers[c.id] } : c));
   }
 
   return { propose, apply, undo, dismiss, list };

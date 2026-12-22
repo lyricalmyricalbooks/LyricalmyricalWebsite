@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Change, ChangeLine } from "./assistantApi";
-import { boldParts, dayText, money, rowsFor, sayBlocks, todayList, whenText, yesLabel } from "./assistantView";
+import { boldParts, dayText, money, rowsFor, sayBlocks, tagFor, todayList, undoLabel, whenText, yesLabel } from "./assistantView";
 
 const NOW = new Date(2026, 11, 22, 12, 0);
 const line = (field: string, from: unknown, to: unknown, over: Partial<ChangeLine> = {}): ChangeLine =>
@@ -31,6 +31,24 @@ describe("what a change shows before a yes", () => {
   it("names what the yes does", () => {
     expect(yesLabel(change({ changes: [line("retailPrice", 1, 2)] }))).toBe("Yes, change it");
     expect(yesLabel(change({ action: "sale.end" }))).toBe("Yes, end the sale");
+  });
+});
+
+describe("a request to the inventory app", () => {
+  const ask = (over: Partial<Change> = {}) => change({ action: "inventory.request", changes: [line("retailPrice", 45, 48)], ...over });
+  it("shows the price there, in its own currency, or the words that would be sent", () => {
+    expect(rowsFor(ask(), NOW)).toEqual([{ label: "Night Walks", from: "$45", to: "$48" }]);
+    expect(rowsFor(ask({ changes: [line("retailPrice", "45 USD", "48 USD")] }), NOW)[0]).toMatchObject({ from: "45 USD", to: "48 USD" });
+    expect(rowsFor(ask({ changes: [line("request", null, "20 more arrived.")] }), NOW)).toEqual([{ label: "Night Walks", from: "", to: "20 more arrived.", long: true }]);
+    expect(yesLabel(ask())).toBe("Send to inventory");
+  });
+  it("never calls a sent request done, and can be taken back only until it is answered there", () => {
+    expect(tagFor(ask({ status: "done" }))[0]).toBe("Waiting in the inventory app");
+    expect(tagFor(ask({ status: "done", answer: "no" }))[0]).toBe("You said no there");
+    expect(undoLabel(ask({ status: "done", answer: "later" }))).toBe("Take it back");
+    expect(undoLabel(ask({ status: "done", answer: "done" }))).toBe("");
+    expect(undoLabel(change({ status: "done" }))).toBe("Undo");
+    expect(undoLabel(change({}))).toBe("");
   });
 });
 

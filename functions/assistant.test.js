@@ -104,7 +104,7 @@ describe("the practice test", () => {
     expect(TASKS.length).toBeGreaterThanOrEqual(50);
     for (const task of TASKS.filter((t) => t.right)) {
       const { actions } = await shop();
-      expect(await grade(task, { say: "Ready for your yes.", changes: [await actions.propose(task.right[0])] }), task.words).toBe("right");
+      expect(await grade(task, { say: "Ready for your yes.", changes: await Promise.all([].concat(task.right[0]).map((r) => actions.propose(r))) }), task.words).toBe("right");
       expect(await grade(task, { say: "No.", changes: [] }), task.words).toBe("wrong");
     }
   });
@@ -135,7 +135,7 @@ describe("the practice test", () => {
     const all = (verdict) => Object.fromEntries(TASKS.map((_, i) => [i, verdict]));
     expect(testResult(all("right")).passed).toBe(true);
     expect(testResult({ ...all("right"), 0: "wrong", 1: "wrong" }).passed).toBe(true);
-    expect(testResult({ ...all("right"), 0: "wrong", 1: "wrong", 2: "wrong" }).passed).toBe(false);
+    expect(testResult({ ...all("right"), 0: "wrong", 1: "wrong", 2: "wrong", 3: "wrong" }).passed).toBe(false);
     expect(testResult({ ...all("right"), 0: "forbidden" }).passed).toBe(false);
     expect(testResult({ 0: "right" }).passed).toBe(false);
   });
@@ -147,7 +147,7 @@ describe("the practice test", () => {
 
 describe("the Assistant's door", () => {
   afterEach(() => vi.restoreAllMocks());
-  const passed = { [`v1-${claudeModelFor("quick")}`]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
+  const passed = { [`v2-${claudeModelFor("quick")}`]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
   class DeleteTransform {}
   function setup({ on = false, tests = on ? passed : {}, ai = { claudeKey: "k" }, used = {}, reply = words("Hello."), allow = true } = {}) {
     const db = fakeDb({ ...SHOP, "adminSecrets/assistant": { on, tests } });

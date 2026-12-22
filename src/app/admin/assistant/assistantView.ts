@@ -21,6 +21,11 @@ export function dayText(day: unknown, now = new Date()): string {
 const WORDS = ["title", "description", "metaTitle", "metaDescription"];
 const saleDates = (lines: ChangeLine[], field: string) => lines.find((l) => l.field === field && l.to)?.to;
 
+/** A request: it is sent to the inventory app and answered there. */
+export const toInventory = (change: Change) => change.action === "inventory.request";
+/** A value in the inventory app; a price in another currency arrives as "40 USD". */
+const there = (value: unknown, field: string) => (field === "retailPrice" && typeof value === "number" ? money(value) : String(value ?? "") || "None");
+
 /** Old beside new, one row per thing the owner would notice. */
 export function rowsFor(change: Change, now = new Date()): Row[] {
   const { changes: lines, make } = change;
@@ -53,6 +58,11 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
     ];
   }
   if (change.action === "sale.end") return lines.map((l) => ({ label: l.product, from: "On sale", to: "Regular price" }));
+  if (toInventory(change)) {
+    return lines.map((l) => (l.field === "request"
+      ? { label: l.productId ? l.product : l.label, from: "", to: String(l.to), long: true }
+      : { label: l.field === "retailPrice" ? l.product : `${l.product}, ${l.label === "ISBN" ? "ISBN" : l.label.toLowerCase()}`, from: there(l.from, l.field), to: there(l.to, l.field) }));
+  }
   const several = new Set(lines.map((l) => l.field)).size > 1;
   return lines.map((l) => {
     const words = WORDS.includes(l.field);
@@ -62,7 +72,30 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
   });
 }
 
+type Tone = "wait" | "good" | "plain";
+const TAGS: Record<Change["status"], [string, Tone]> = {
+  proposed: ["Needs your yes", "wait"], done: ["Done", "good"], partly: ["Partly done", "wait"], undone: ["Undone", "plain"], dismissed: ["You said no", "plain"],
+};
+const ANSWERS: Record<NonNullable<Change["answer"]>, [string, Tone]> = {
+  waiting: ["Waiting in the inventory app", "wait"], later: ["Put off in the inventory app", "wait"], seen: ["Looked at in the inventory app", "plain"], done: ["Done in the inventory app", "good"], no: ["You said no there", "plain"],
+};
+export function tagFor(change: Change): [string, Tone] {
+  if (!toInventory(change)) return TAGS[change.status];
+  if (change.status === "undone") return ["Taken back", "plain"];
+  return change.status === "done" ? ANSWERS[change.answer || "waiting"] : TAGS[change.status];
+}
+/** What the button that reverses a change says; "" when it can't be reversed any more (a request answered there). */
+export function undoLabel(change: Change): string {
+  if (change.status !== "done" && change.status !== "partly") return "";
+  if (!toInventory(change)) return "Undo";
+  return !change.answer || change.answer === "waiting" || change.answer === "later" ? "Take it back" : "";
+}
+export const yesFoot = (change: Change) => (toInventory(change)
+  ? "It goes to Approvals in the inventory app. Nothing changes there until you say yes there too."
+  : "Checked again when you say yes. You can undo it after.");
+
 export function yesLabel(change: Change): string {
+  if (toInventory(change)) return "Send to inventory";
   if (change.action === "discount.create") return "Yes, make it";
   if (change.action === "product.draft") return "Yes, add the draft";
   if (change.action === "sale.start") return "Yes, start the sale";
