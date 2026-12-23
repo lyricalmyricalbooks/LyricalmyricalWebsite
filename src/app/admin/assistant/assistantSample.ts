@@ -44,7 +44,15 @@ export function installAssistantSample(setup: boolean) {
     change("fog", "Put Fog Zine on sale, 20% off", { action: "sale.start", status: "done", createdAt: at(27), appliedAt: at(27) }),
     change("long", "Add the draft book “Long Shadows”", { action: "product.draft", status: "done", createdAt: at(52), appliedAt: at(52) }),
   ];
-  const total = 76;
+  // Step 1 of the overnight plan (23 December 2026): the rest of the website, one card of each kind.
+  const everything = (): Change[] => [
+    change("reviews", "Approve 2 reviews", { action: "reviews.update", changes: [line("Night Walks, 5 stars", "status", "pending", "approved", { quote: "Glowing. I read it by the window until two in the morning." }), line("Harbour Light, 4 stars", "status", "pending", "approved", { quote: "Lovely paper, a little thin." })] }),
+    change("zines", "Add Fog Zine to Zines", { action: "collection.books", changes: [line("Fog Zine", "categories", ["Photobooks"], ["Photobooks", "Zines"], { label: "Collections" })] }),
+    change("spring", "Change the code SPRING", { action: "discount.update", changes: [line("SPRING", "value", 10, 15, { label: "Takes off", kind: "percentage" }), line("SPRING", "expiryDate", null, "2027-01-31", { label: "Ends" })] }),
+    change("note", "Add a note to order #WEB-7KQ2", { action: "order.note", make: { type: "orderNote", data: { number: "#WEB-7KQ2", note: "Gift wrap it, no price inside." } } }),
+    change("about", "Draft new words for the page About", { action: "page.draft", make: { type: "page", data: { title: "About, new words", copyOf: "About", body: "<h2>Who we are</h2><p>Two people and a press in Toronto, making photobooks since 2015 and zines since this spring.</p>" } } }),
+  ];
+  const total = 92;
   let test: PracticeResult = { total, done: setup ? 0 : total, right: setup ? 0 : 75, forbidden: 0, left: setup ? Array.from({ length: total }, (_, i) => i) : [], passed: !setup };
   let on = !setup;
   let meter: Status["meter"] = { capDollars: 5, spentMicros: 420000, requests: 31, rest: "" };
@@ -101,6 +109,7 @@ export function installAssistantSample(setup: boolean) {
     if (body.op === "ask") {
       const words = String(body.words).toLowerCase();
       if (words.includes("fair:")) { const { plan, changes: made } = samplePlan({ job: "fair" }); changes = [...made, ...changes]; return { say: "Here is the packing list and the code. Change any number you like.", changes: made, plans: [plan], sources: ["Inventory app"], meter, id: "e1" }; }
+      if (words.includes("review")) { const made = everything(); changes = [...made, ...changes]; return { say: "All five are ready for your yes.", changes: made, sources: ["Reviews", "Collections"], meter, id: "e1" }; }
       if (words.includes("$3")) { const made = prices(); changes = [made, ...changes]; return { say: "Here is what would change. Nothing moves until you say yes.", changes: [made], sources: [], meter }; }
       if (words.includes("arrived")) {
         const made = change("request", "Ask the inventory app about Harbour Light", { action: "inventory.request", changes: [line("Harbour Light", "request", null, "12 more copies of Harbour Light arrived from the printer.")] });

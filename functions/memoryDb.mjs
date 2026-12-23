@@ -32,7 +32,7 @@ export function fakeDb(seed = {}) {
   };
   const write = (path, fn) => { const t = tick(); docs[path] = { data: fn(docs[path]?.data), updateTime: t }; return { writeTime: t }; };
   const ops = {
-    set: (path, data, opts) => write(path, cur => (opts?.merge ? mergeDeep(cur, data) : Object.fromEntries(Object.entries(data).filter(([, v]) => !isDelete(v))))),
+    set: (path, data, opts) => write(path, cur => (opts?.mergeFields ? opts.mergeFields.reduce((next, f) => { setPath(next, f, getPath(data, f)); return next; }, structuredClone(cur || {})) : opts?.merge ? mergeDeep(cur, data) : Object.fromEntries(Object.entries(data).filter(([, v]) => !isDelete(v))))),
     update: (path, data) => {
       if (!docs[path]) throw new Error(`No document to update: ${path}`);
       return write(path, cur => { const next = structuredClone(cur); for (const [k, v] of Object.entries(data)) setPath(next, k, v); return next; });
@@ -62,6 +62,7 @@ export function fakeDb(seed = {}) {
         rows = rows.filter(s => {
           const x = getPath(s.data(), f);
           if (op === "==") return x === v;
+          if (op === "array-contains") return Array.isArray(x) && x.includes(v);
           if (op === ">=") return x != null && x >= v;
           if (op === ">") return x != null && x > v;
           if (op === "<") return x != null && x < v;
@@ -86,6 +87,7 @@ export function fakeDb(seed = {}) {
         get: async r => (r.path ? snapOf(r.path) : r.get()),
         set: (r, data, opts) => queued.push(() => ops.set(r.path, data, opts)),
         update: (r, data) => queued.push(() => ops.update(r.path, data)),
+        delete: r => queued.push(() => { delete docs[r.path]; }),
       });
       queued.forEach(q => q());
       return result;

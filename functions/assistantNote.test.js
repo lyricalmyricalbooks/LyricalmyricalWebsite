@@ -31,6 +31,7 @@ describe("the morning note", () => {
       ["low", "2 books are running low", "Harbour Light has 3 left, Night Walks has 5 left"],
       ["owed-0", "corner shelf owes $26.40".replace("corner shelf", "Corner Shelf"), "Owed for 81 days"],
       ["messages", "1 message is waiting", "It came on Sunday"],
+      ["reviews", "2 reviews to read", "Shown on the book's page once you say so"],
       ["inventory", "Receipts to check", "In the inventory app"],
     ]);
     expect(note.items.every((i) => i.action.label && i.action.short && (i.action.tab || i.action.ask || i.action.app))).toBe(true);

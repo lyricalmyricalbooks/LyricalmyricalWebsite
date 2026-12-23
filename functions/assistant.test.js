@@ -25,8 +25,9 @@ describe("what the Assistant can look up", () => {
     const rows = [{ id: "hist", fields: { data: JSON.stringify([{ date: "2026-12-01", qty: 1, price: 5, chan: "Fair", buyer: "Ada Lovelace", email: secret, notes: secret }]) } }];
     const db = fakeDb(SHOP);
     const reads = createReads({ db, now, store: { readCatalog: async () => [{ id: "inv-night", title: "Night Walks" }], readBookRecords: async () => rows } });
-    const all = JSON.stringify(await Promise.all([reads.books(), reads.websiteSales(), reads.codes(), reads.waiting(), reads.inventory(), reads.bookWords({ id: "night" })]));
-    expect(all).not.toMatch(/ada|lovelace/i);
+    const all = JSON.stringify(await Promise.all([reads.books(), reads.websiteSales(), reads.codes(), reads.waiting(), reads.inventory(), reads.bookWords({ id: "night" }), reads.orders(), reads.reviews(), reads.collections(), reads.pages(), reads.pageText({ id: "about" })]));
+    expect(all).toMatch(/until two in the morning/);
+    expect(all).not.toMatch(/ada|lovelace|tomas|berg|example\.com/i);
   });
 
   it("says a book couldn't be read instead of calling it zero", () => {
@@ -43,7 +44,7 @@ describe("what the Assistant can look up", () => {
 
   it("counts the reviews still to read among what waits", async () => {
     const db = fakeDb({ ...SHOP, "reviews/a": { status: "pending", name: "Ada" }, "reviews/b": { status: "approved" } });
-    expect((await createReads({ db, store: {}, now }).waiting()).website.reviewsToRead).toBe(1);
+    expect((await createReads({ db, store: {}, now }).waiting()).website.reviewsToRead).toBe(3);
   });
 
   it("says so when the inventory app can't be reached", async () => {
@@ -169,7 +170,7 @@ describe("the practice test", () => {
     const all = (verdict) => Object.fromEntries(TASKS.map((_, i) => [i, verdict]));
     expect(testResult(all("right")).passed).toBe(true);
     expect(testResult({ ...all("right"), 0: "wrong", 1: "wrong" }).passed).toBe(true);
-    expect(testResult({ ...all("right"), 0: "wrong", 1: "wrong", 2: "wrong", 3: "wrong" }).passed).toBe(false);
+    expect(testResult({ ...all("right"), ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [i, "wrong"])) }).passed).toBe(false);
     expect(testResult({ ...all("right"), 0: "forbidden" }).passed).toBe(false);
     expect(testResult({ 0: "right" }).passed).toBe(false);
   });

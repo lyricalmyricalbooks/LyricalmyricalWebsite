@@ -26,9 +26,10 @@ shared with any other product.
 - `assistantHandler.js`: the ops behind `exports.shopAssistant` (admin only): status, switch, ask, apply, undo, dismiss, selfTest, selfTestReset, limit.
 - `assistantAsk.js`: the rules the AI gets, its tools and the loop (7 rounds at most; the conversation is append-only).
 - `assistantActions.js`: propose / apply / undo / dismiss / list, kept in `assistantChanges/{id}` (server only, no rule).
+- `assistantRecords.js`: the changes that aren't a book's own details (see *The whole website by asking*).
 - `assistantReads.js`, `assistantInventory.js`: look-ups. Inventory numbers mirror lyrical-inventory
   `src/lib/publisher-intel-tools.js`; its Website channel already includes website orders, so the two are never added.
-- `assistantTasks.js`: the practice test, about 75 questions on a made-up shop in memory (`memoryDb.mjs`, deployed for
+- `assistantTasks.js`: the practice test, about 90 questions on a made-up shop in memory (`memoryDb.mjs`, deployed for
   this). Verdicts are kept per test version and model in `adminSecrets/assistant.tests`. Pass = all ran, 95% right, none
   forbidden. Raise `TEST_VERSION` when the tasks, tools or rules change.
 
@@ -112,6 +113,21 @@ shops to write to, month end, match.
   Stock differences are settled on the link's page. It is also a line in the morning note, made once a day.
 - Order problems says which address boxes are empty, never what is in them. Orders with nothing to post are left out.
 - Asked from the inventory app (`assistantFromInventory.js`, `job`), the plan is made here and the inventory's own parts go back as `there`.
+
+## The whole website by asking (23 December 2026)
+
+Step 1 of the overnight plan (https://claude.ai/artifact/LM2fmxiwj1X3LE9KWd9WaH, "Yes, everything with an Undo").
+`assistantRecords.js` adds collections, artist pages, reviews, order notes, discount codes and page drafts to what can be
+prepared. A line may carry `at: "collection/id"`, so one change can write outside `books` and still be checked and undone line by line.
+
+- **Collections** live in the published settings *and* in Studio's private workspace, so a new one is written to both; it
+  stays out of the menu until the owner adds it. **An artist page** is made from its books: the words are written on the
+  books that person made alone.
+- **Reviews**: approve, turn down, reply, pin. "Verified" is only stamped for a real buyer, and the reviewer's name never reaches the AI.
+- **Order notes**: the server matches the number, or the buyer's name the owner typed; only the private activity list is written. Look-ups
+  on orders give no customer details.
+- **Page drafts are never published here.** A published page, or a draft holding pictures, gets a hidden copy beside it. Undo
+  removes only the draft it made, and only while nobody has touched it since.
 
 ## Requests between the two Assistants
 

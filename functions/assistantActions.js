@@ -18,6 +18,7 @@
 //   inventory.request { what: "price"|"title"|"isbn"|"stock"|"fair"|"book"|"other", inventoryId?, value?, note? }
 //                   leaves a card in the inventory app's Approvals and changes nothing there (assistantRequests.js)
 //                   what "reprint" (with `draft`), "month", and a fair's `pack` come only from a bigger job (assistantJobs.js)
+//   the rest of the website (collections, artist pages, reviews, order notes, existing codes, page drafts): assistantRecords.js
 //   discount.create { code, type: "percentage"|"fixed", value, startDate?, expiryDate?, usageLimit? }
 //
 // `assistantChanges` has no rule in firestore.rules: only the server reads or writes it.
@@ -26,6 +27,7 @@ const { shopDate } = require("./shared/preorder");
 const { discountRecord } = require("./shared/discountRecord");
 const { check } = require("./shared/edge");
 const { planRequest, requestSummary } = require("./assistantRequests");
+const { recordActions } = require("./assistantRecords");
 
 const COLLECTION = "assistantChanges";
 const DAYS_TO_ANSWER = 7;
@@ -33,6 +35,8 @@ const MAX_PRODUCTS = 100;
 const LIST_LIMIT = 30;
 
 const WORDS = { title: ["Name", 200], description: ["Description", 10000], metaTitle: ["Search title", 120], metaDescription: ["Search description", 320], subtitle: ["Author", 200] };
+/** Changed only by the actions of assistantRecords.js, never through product.update. */
+const ELSEWHERE = { categories: "Collections", genres: "Collections", artistBio: "About the artist" };
 const LABELS = { isbn: "ISBN", retailPrice: "Price", price: "Price", stockLevel: "Stock", isOnSale: "On sale", salePrice: "Sale price", saleStartsAt: "Sale starts", saleEndsAt: "Sale ends" };
 
 /** Something the owner can read; anything else thrown is a fault and stays a fault. */
@@ -71,6 +75,7 @@ function period(from, to, now) {
 
 /** A field of the book itself, or of one of its editions. Absent reads as null. */
 function valueAt(book, variantId, field) {
+  if (field === "isActive") return (book.isActive ?? book.active) !== false; // older discount codes say `active`
   if (!variantId) return book[field] ?? null;
   const variant = variantsOf(book).find((v) => v.id === variantId);
   if (!variant) return undefined;
@@ -104,7 +109,7 @@ function lineFor(book, productId, variantId, field, to, extra = {}) {
   const name = text(book.title, 200);
   return {
     productId, variantId: variantId || "", field, from, to,
-    label: LABELS[field] || (WORDS[field] || [field])[0],
+    label: LABELS[field] || ELSEWHERE[field] || (WORDS[field] || [field])[0],
     product: variant ? `${name}, ${text(variant.name ?? variant.title, 80)}` : name,
     ...extra,
   };
@@ -250,14 +255,17 @@ async function planRule({ db, get, now }, request) {
   return { lines: [], make: { type: "rule", data: { text: ruleWords(request.rule) } } };
 }
 
+const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "book";
+const others = recordActions({ refuse, text, isId, same, lineFor, readProduct, period, money, slugOf });
 const ACTIONS = {
-  "rule.add": { plan: planRule, summary: () => "Follow a new rule" },
+  ...others.actions,
+  "rule.add": { plan: planRule, log: "settings", summary: () => "Follow a new rule" },
   "product.update": { plan: planUpdate, summary: updateSummary },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft book “${p.make.data.title}”` },
   "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${books_(p)} on sale, ${Number(r.percentOff)}% off` },
   "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${books_(p)}` },
   "inventory.request": { plan: (c, r) => planRequest({ ...c, refuse }, r), summary: requestSummary },
-  "discount.create": { plan: planDiscount, summary: (p) => `Make the code ${p.make.data.code}` },
+  "discount.create": { plan: planDiscount, log: "campaigns", summary: (p) => `Make the code ${p.make.data.code}` },
 };
 /** The one book (or edition) by name, or how many. */
 function books_({ lines }) {
@@ -289,7 +297,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     return (snap.exists ? snap.data()?.links : null) || {};
   };
   const note = (tx, record, message, at, by) =>
-    tx.set(db.collection("audit-log").doc(), { type: record.make?.type === "discount" ? "campaigns" : record.make?.type === "rule" ? "settings" : "catalog", message, by, createdAt: at });
+    tx.set(db.collection("audit-log").doc(), { type: ACTIONS[record.action]?.log || "catalog", message, by, createdAt: at });
 
   async function planned(request = {}, by = "", { askedBy = "", job = null } = {}) {
     const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The Assistant can't make that change.");
@@ -331,21 +339,23 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     const byProduct = new Map();
     record.lines.forEach((line, index) => {
       if (only && !only.includes(index)) return;
-      if (!byProduct.has(line.productId)) byProduct.set(line.productId, []);
-      byProduct.get(line.productId).push({ line, index });
+      const at = line.at || `books/${line.productId}`;
+      if (!byProduct.has(at)) byProduct.set(at, []);
+      byProduct.get(at).push({ line, index });
     });
     const writes = [], done = [], skipped = [];
-    for (const [productId, entries] of byProduct) {
-      const ref = db.collection("books").doc(productId);
+    for (const [at, entries] of byProduct) {
+      const [collection, productId] = at.split("/");
+      const ref = db.collection(collection).doc(productId);
       const snap = await tx.get(ref);
       const skip = (entry, reason) => skipped.push({ product: entry.line.product, label: entry.line.label, reason });
-      if (!snap.exists) { entries.forEach((e) => skip(e, "The book is gone.")); continue; }
+      if (!snap.exists) { entries.forEach((e) => skip(e, collection === "books" ? "The book is gone." : "It isn't there any more.")); continue; }
       const book = snap.data();
       const movedPrice = side === "to" && entries.some((e) => (e.line.guards || []).some((g) => !same(valueAt(book, g.variantId, g.field), g.value)));
       const problem = ({ line }) => {
         const current = valueAt(book, line.variantId, line.field);
         if (current === undefined) return "That edition is gone.";
-        if (line.field === "stockLevel" && linked(links, productId, line.variantId)) return "Its stock now comes from the inventory app.";
+        if (collection === "books" && line.field === "stockLevel" && linked(links, productId, line.variantId)) return "Its stock now comes from the inventory app.";
         return same(current, line[expect]) ? "" : "It has changed since.";
       };
       const problems = entries.map((e) => (movedPrice ? "Its price has changed since." : problem(e)));
@@ -356,7 +366,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
         return !reason;
       });
       if (!good.length) continue;
-      writes.push([ref, patchFor(book, good.map((e) => e.line), side, deleted)]);
+      writes.push([ref, { ...patchFor(book, good.map((e) => e.line), side, deleted), ...(collection === "reviews" ? {} : { updatedAt: now().toISOString() }) }]);
       done.push(...good.map((e) => e.index));
     }
     return { writes, done, skipped };
@@ -386,6 +396,10 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
       let madeId = "";
       let result = { writes: [], done: [], skipped: [] };
       if (record.request) result.done = record.lines.map((_, i) => i);
+      else if (others.makers[record.make?.type]) {
+        madeId = `assistant-${id}`;
+        await others.makers[record.make.type].apply({ db, tx, data: record.make.data, madeId, at });
+      }
       else if (record.make?.type === "discount") {
         if (await codeTaken({ db, get: (q) => tx.get(q) }, record.make.data.code)) refuse(`The code ${record.make.data.code} is now in use.`);
         madeId = `assistant-${id}`;
@@ -400,7 +414,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
         tx.set(db.collection("books").doc(madeId), { ...record.make.data, slug: `${slugOf(record.make.data.title)}-${id.slice(0, 5).toLowerCase()}`, categories: [], createdAt: at, updatedAt: at });
       } else {
         result = await writeLines(tx, record, { side: "to", expect: "from" });
-        for (const [productRef, patch] of result.writes) tx.update(productRef, { ...patch, updatedAt: at });
+        for (const [ref, patch] of result.writes) tx.update(ref, patch);
       }
       const status = !record.make && !result.done.length ? "proposed" : result.skipped.length ? "partly" : "done";
       if (status === "proposed") refuse("Everything on this plan has changed since it was made. Ask again.");
@@ -424,7 +438,9 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
       if (record.status !== "done" && record.status !== "partly") refuse("There's nothing to undo.");
       const at = now().toISOString();
       let skipped = [];
-      if (record.request) { /* taken back above */ } else if (record.make?.type === "rule") {
+      if (record.request) { /* taken back above */ } else if (others.makers[record.make?.type]) {
+        skipped = await others.makers[record.make.type].undo({ db, tx, data: record.make.data, madeId: record.madeId, at });
+      } else if (record.make?.type === "rule") {
         const { rulesOf } = require("./assistantRules");
         const settingsRef = db.collection("adminSecrets").doc("assistant");
         const own = await tx.get(settingsRef);
@@ -437,7 +453,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
         else if (snap.exists) skipped = [{ product: record.make.data.title, label: "Draft", reason: "It has been published or archived since." }];
       } else {
         const result = await writeLines(tx, record, { side: "from", expect: "to", only: record.applied });
-        for (const [productRef, patch] of result.writes) tx.update(productRef, { ...patch, updatedAt: at });
+        for (const [ref, patch] of result.writes) tx.update(ref, patch);
         skipped = result.skipped;
       }
       const update = { status: "undone", undoneAt: at, skipped, undoneBy: by };
@@ -486,7 +502,5 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
 
   return { propose, outline, rehearse, apply, undo, dismiss, replaceJob, list, many };
 }
-
-const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "book";
 
 module.exports = { createAssistantActions, Refused, ACTION_NAMES: Object.keys(ACTIONS) };

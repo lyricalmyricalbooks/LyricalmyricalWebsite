@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Change, ChangeLine, Entry } from "./assistantApi";
-import { boldParts, costWords, dayGroup, dayText, didOf, entryTag, entryTitle, greeting, money, noteLine, rowsFor, ruleLine, sayBlocks, tagFor, undoLabel, waitingGroups, whenText, yesLabel } from "./assistantView";
+import { boldParts, costWords, dayGroup, dayText, didOf, entryTag, entryTitle, finishLink, greeting, money, noteLine, plainPage, rowsFor, ruleLine, sayBlocks, tagFor, undoLabel, waitingGroups, whenText, yesLabel } from "./assistantView";
 
 const NOW = new Date(2026, 11, 22, 12, 0);
 const line = (field: string, from: unknown, to: unknown, over: Partial<ChangeLine> = {}): ChangeLine =>
@@ -32,6 +32,27 @@ describe("what a change shows before a yes", () => {
   });
   it("stacks long words so both versions can be read", () => {
     expect(rowsFor(change({ changes: [line("description", "Old words about the book", "New words about the same book")] }), NOW)[0]).toMatchObject({ label: "Night Walks, description", long: true });
+  });
+  it("shows a review by the reader's own words, and hides the buyer's stamp", () => {
+    const review = (to: unknown, field = "status", over = {}) => line(field, null, to, { label: "Approve", product: "Night Walks, 5 stars", quote: "Glowing.", ...over });
+    const approve = change({ action: "reviews.update", changes: [review("approved"), review(true, "verified")] });
+    expect(rowsFor(approve, NOW)).toEqual([{ label: "Night Walks, 5 stars", from: "", to: "Glowing.", long: true }]);
+    expect(yesLabel(approve)).toBe("Yes, approve");
+    const reply = change({ action: "reviews.update", changes: [review({ body: "Thank you!" }, "reply")] });
+    expect(rowsFor(reply, NOW)[0]).toMatchObject({ from: "Glowing.", to: "Thank you!" });
+    expect(yesLabel(reply)).toBe("Yes, post the reply");
+  });
+  it("shows a code's change in words", () => {
+    const code = change({ action: "discount.update", changes: [line("value", 10, 15, { label: "Takes off", kind: "percentage" }), line("expiryDate", null, "2027-01-31", { label: "Ends" }), line("isActive", true, false, { label: "Working" })] });
+    expect(rowsFor(code, NOW).map((r) => [r.from, r.to])).toEqual([["10%", "15%"], ["No end date", "31 Jan 2027"], ["Yes", "No"]]);
+    expect(yesLabel(code)).toBe("Yes, end it");
+  });
+  it("shows a page as plain words, and where to publish it once it is kept", () => {
+    expect(plainPage("<h2>Who</h2><p>A &amp; B</p><ul><li>One</li></ul>")).toBe("Who\nA & B\n• One");
+    const page = change({ action: "page.draft", make: { type: "page", data: { title: "Visit", body: "<p>Ring</p>" } } });
+    expect(rowsFor(page, NOW).at(-1)?.to).toBe("Not until you publish it");
+    expect(finishLink(page)).toBeNull();
+    expect(finishLink({ ...page, status: "done" })?.href).toBe("#designer?tab=pages");
   });
   it("names what the yes does", () => {
     expect(yesLabel(change({ changes: [line("retailPrice", 1, 2)] }))).toBe("Yes, change it");
