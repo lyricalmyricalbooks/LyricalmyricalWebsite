@@ -18,6 +18,7 @@ import {
   DataTable, ErrorState, GhostButton, PrimaryButton, LoadingState, SaveBar, SectionCard, SecondaryButton, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import { Glyph } from "./riso/bento";
+import { Envelope } from "./riso/drawn";
 
 type EmailView = "email-templates" | "email-setup" | "email-deliveries";
 
@@ -651,6 +652,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
 
       <div id="email-sender" style={{ scrollMarginTop: 16 }} />
       <SectionCard title="Email sender" description="Who it's from. Where replies go.">
+        <Envelope from={sender.fromName.trim() || "Lyricalmyrical Books"} replyTo={sender.replyTo.trim() || "the sending address"} />
         <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
           <TextField label="Sender name" value={sender.fromName} placeholder="Lyricalmyrical Books" error={senderIssues.fromName}
             onChange={(e) => setSender(prev => ({ ...prev, fromName: e.target.value }))} />

@@ -537,3 +537,10 @@ address: Studio › Pages rename, and the book editor's save when the book's *se
   (Search & site health), sharing `OverviewPageParts.tsx`. Widgets a page already covers are listed in `PAGE_COVERS`
   (`OverviewBoard.tsx`); the rest stay under "Your widgets".
 - `Tabs` scrolls its row sideways to the picked tab, never the page. `scripts/admin-shots` seeds a full shop: judge pages on it.
+
+## Restyle round six: drawings made from the owner's settings (23 December 2026)
+
+`riso/drawn.tsx` holds the small pictures drawn from what the owner has typed (parcel label, search listing, envelope, page
+sketch) and `StateTile` for anything that is on, off or in trouble. Styles: `riso/colophon-rooms.css`, the last sheet. The
+drawings are hidden from screen readers and never read or save data. Use `StateTile` in a `.dr-tiles` list for a row of
+service or method states instead of a line of pills or a table.
