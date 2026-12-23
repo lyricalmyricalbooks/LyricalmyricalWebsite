@@ -674,3 +674,7 @@ setting, `pageLayout`, on the **Page content** section; unset or unknown = Class
 - `riso/colophon-studio.css` is the last sheet and holds Studio's look; the coloured marks for sections, settings and searches are in
   `studio/studioMarks.tsx`. It only styles Studio's own panels: the canvas, the preview and the shop never read it.
 - The old rules for buttons inside side panels in `styles/adminCompat.css` are gone. Don't bring them back: they overrode this look.
+## Bookshops page in Studio (23 December 2026)
+
+Page to edit › Bookshops page (`/trade`, surface `tradePage`, part `trade`, regions `tradeSignIn` … `tradeDone`). The dashed buttons at the top
+of the preview switch between its steps and exist only in the preview. Footer › Show the Bookshops link is `showFooterBookshops`.

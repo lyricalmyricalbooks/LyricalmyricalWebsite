@@ -88,7 +88,7 @@ export function pageLabel(path: string, books: Book[] | null | undefined): strin
   if (m) { try { return titleCase(decodeURIComponent(m[1])); } catch { return titleCase(m[1]); } }
   m = p.match(/\/(?:collections|artists)\/([^/]+)$/);
   if (m) { try { return titleCase(decodeURIComponent(m[1])); } catch { return titleCase(m[1]); } }
-  const named: Record<string, string> = { "/checkout": "Checkout", "/cart": "Bag", "/wishlist": "Wishlist", "/track": "Order tracking", "/account": "Account", "/artists": "Artists" };
+  const named: Record<string, string> = { "/checkout": "Checkout", "/cart": "Bag", "/wishlist": "Wishlist", "/track": "Order tracking", "/trade": "Bookshops", "/account": "Account", "/artists": "Artists" };
   for (const [route, label] of Object.entries(named)) if (p === route || p.endsWith(route)) return label;
   if (p.startsWith("/account")) return "Account";
   return p;

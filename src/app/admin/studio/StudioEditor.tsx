@@ -1185,6 +1185,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "wishlistPage": return withQ("/wishlist");
       case "accountPage": return withQ("/account");
       case "trackingPage": return withQ("/track");
+      case "tradePage": return withQ("/trade");
       case "artistsPage": return withQ("/artists");
       case "artistPage": return withQ(`/artists/${artistSlug}`);
       case "page": return withQ(`/page/${(sharedPageSlug && pages.some((p) => p.slug === sharedPageSlug) ? sharedPageSlug : pages.find((p) => p.status === "published")?.slug) || ""}`);
@@ -1249,7 +1250,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       : id === "collectionPage" && collectionSlug ? `/collections/${collectionSlug}`
       : id === "storefront" ? "/?catalog=true"
       : id === "artistPage" && artistSlug ? `/artists/${artistSlug}`
-      : ["wishlistPage", "accountPage", "trackingPage", "artistsPage"].includes(id) ? ({ wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track", artistsPage: "/artists" } as Record<string, string>)[id]
+      : ["wishlistPage", "accountPage", "trackingPage", "tradePage", "artistsPage"].includes(id) ? ({ wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track", tradePage: "/trade", artistsPage: "/artists" } as Record<string, string>)[id]
       : id === "page" || template.pageSlug ? (new URL(previewUrl).pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ""), "") || "/")
       : "/";
     return `${base}${path}${path.includes("?") ? "&" : "?"}preview=true`;

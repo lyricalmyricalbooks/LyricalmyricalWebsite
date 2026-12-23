@@ -83,6 +83,7 @@ const SLIP_STATUS = {
   shipping_confirmation: { status: ["Shipped · On its way", ""], prices: false, tracking: true },
   delivery_update: { status: ["Out for delivery", ""], prices: false },
   order_cancelled: { status: ["Cancelled · Not charged", ""], prices: false, shipTo: false },
+  trade_order: { status: ["Received · Packing next", "On invoice"] },
   order_refunded: { status: ["Refunded", ""], prices: false, shipTo: false, refunded: true },
 };
 

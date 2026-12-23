@@ -131,6 +131,7 @@ for (const [name, path, selector] of [
   ["collection page", "/collections/publications", ".fm-card-title"],
   ["wishlist", "/wishlist", "header"],
   ["order tracking", "/track", "form input"],
+  ["bookshops", "/trade", ".tr-box input"],
   ["account", "/account", "header"],
   ["admin sign-in", "/admin", "button"],
   ["missing page", "/this-page-does-not-exist", "header"],

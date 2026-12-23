@@ -54,6 +54,8 @@ async function findByEmail(db, collection, field, email, { contains = false } = 
 function neverPaid(order) {
   const payment = String(order?.paymentStatus || "").toLowerCase();
   if (["paid", "refunded", "partiallyrefunded", "partially_refunded", "refund_pending"].includes(payment)) return false;
+  // A bookshop's invoice still owed is a sale on the books, not an abandoned attempt.
+  if (order?.tradeInvoice && order.status !== "cancelled") return false;
   if (order?.paidAt || order?.refundedAmountMinor) return false;
   return true;
 }

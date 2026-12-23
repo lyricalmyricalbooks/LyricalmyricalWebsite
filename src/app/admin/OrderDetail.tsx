@@ -30,7 +30,7 @@ import { adminApi } from "./api";
 import { usePhone } from "./usePhone";
 import { inventoryOrderUrl, orderInInventoryApp, useInventoryLink } from "./appSwitch";
 import { InventoryOrderLink } from "./AppSwitcher";
-import { orderPill } from "./orderPage";
+import { orderPill, paymentWords } from "./orderPage";
 import toast from "react-hot-toast";
 import {
   ActionMenu,
@@ -951,7 +951,7 @@ export function OrderDetail({
           <p className="op-meta">
             <span className="rp-mono">{order.orderId}</span>
             {placed && <span>{placed}</span>}
-            <span>{money(order.total)} {paid ? "paid" : String(order.paymentStatus || "unpaid").replace(/_/g, " ")}</span>
+            <span>{money(order.total)} {paymentWords(order)}</span>
           </p>
         </div>
         <div className="op-head-actions" data-print="hide">
@@ -1023,7 +1023,7 @@ export function OrderDetail({
                         order.status !== "cancelled"
                       ? [
                           {
-                            label: "Cancel unpaid order",
+                            label: order.tradeInvoice ? "Cancel order" : "Cancel unpaid order",
                             tone: "danger" as const,
                             onSelect: () => setConfirming("cancel"),
                           },
@@ -1592,7 +1592,7 @@ export function OrderDetail({
         title="Payment received?"
         confirmLabel="Mark paid"
         safe
-        message={`Only continue once ${money(order.total)} has arrived by ${order.paymentMethod || "the manual method"}. The order becomes paid, its books come off stock and the customer gets their order confirmation email.`}
+        message={order.tradeInvoice ? `Only continue once ${money(order.total)} from ${order.trade?.shop || "the bookshop"} has arrived. Their books already came off stock when they ordered. No email is sent.` : `Only continue once ${money(order.total)} has arrived by ${order.paymentMethod || "the manual method"}. The order becomes paid, its books come off stock and the customer gets their order confirmation email.`}
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
       />
@@ -1708,9 +1708,9 @@ export function OrderDetail({
       />
       <ConfirmDialog
         open={confirming === "cancel"}
-        title="Cancel this unpaid order?"
+        title={order.tradeInvoice ? "Cancel this bookshop's order?" : "Cancel this unpaid order?"}
         confirmLabel="Cancel order"
-        message="No Stripe refund will be created."
+        message={order.tradeInvoice ? "Its books go back on your stock, and they no longer owe you for it." : "No Stripe refund will be created."}
         onConfirm={handleCancelUnpaid}
         onCancel={() => setConfirming(null)}
       />

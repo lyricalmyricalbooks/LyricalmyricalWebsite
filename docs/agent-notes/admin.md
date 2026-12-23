@@ -583,3 +583,9 @@ Widget styles are in `riso/colophon-widgets.css`, loaded only by `overview/Overv
 - `ReturnWorkbench` takes `books` for its covers. `ConfirmDialog` has `safe`: a black button for a question that loses nothing; leave
   it off for anything that deletes, refunds or sends money.
 - `ActionMenu` opens rightwards when it would leave the left edge of the screen.
+## Bookshops page (23 December 2026)
+
+`#bookshops` (`Bookshops.tsx`, sums in `tradeShops.ts`): requests first, then every shop with its terms and what it owes, from
+`tradeAccounts` and the orders already loaded. Every change is one `tradeAdmin` server step (`api.ts`). An open trade invoice counts as ready
+to ship but not as revenue; Orders shows it as owed or late. Its buttons are in `scripts/everyButton.map.mjs` › `NOT_YET.Bookshops` until the
+Assistant's side is added.

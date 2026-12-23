@@ -116,7 +116,7 @@ function privacyActions({
 
   // Everything the shop holds about one email address (any capitalisation: see privacyData.js).
   async function personalDataFor(email) {
-    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards] = await Promise.all([
+    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards, bookshop] = await Promise.all([
       findByEmailData(db, "orders", "customer.email", email), findByEmailData(db, "stockAlerts", "email", email),
       findByEmailData(db, "abandoned-carts", "email", email), findByEmailData(db, "reviewContacts", "email", email),
       findByEmailData(db, "contactMessages", "email", email), db.collection("newsletter").doc(email).get(),
@@ -125,6 +125,7 @@ function privacyActions({
       db.collection("emailOutbox").where("toLower", "array-contains", email).get().then(s => s.docs),
       findByEmailData(db, "emailLog", "to", email, { contains: true }),
       giftCardsFor(db, email),
+      db.collection("tradeAccounts").doc(email).get(),
     ]);
     // Private fulfilment notes kept about the person's orders (admin-only order-operations).
     const operations = orders.length ? (await db.getAll(...orders.map(o => db.collection("order-operations").doc(o.id)))).filter(d => d.exists) : [];
@@ -135,7 +136,7 @@ function privacyActions({
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
       : [];
     const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows]].filter(([, d]) => d.truncated).map(([n]) => n);
-    return { orders, alerts, carts, contacts, messages, newsletter, user, profile, reviews, queuedEmails, emailRows, giftCards, operations, incompleteScan };
+    return { orders, alerts, carts, contacts, messages, newsletter, user, profile, reviews, queuedEmails, emailRows, giftCards, bookshop, operations, incompleteScan };
   }
 
   async function handlePrivacyAdmin(req, res) {
@@ -158,6 +159,7 @@ function privacyActions({
           account: data.user ? { uid: data.user.uid, createdAt: data.user.metadata?.creationTime || null } : null,
           profile: data.profile?.exists ? data.profile.data() : null,
           newsletter: data.newsletter.exists ? data.newsletter.data() : null,
+          bookshopAccount: data.bookshop.exists ? data.bookshop.data() : null,
           orders: rows(data.orders).map(strip),
           orderNotesAndHistory: rows(data.operations),
           backInStockAlerts: rows(data.alerts),
@@ -180,6 +182,7 @@ function privacyActions({
       const now = new Date().toISOString();
       const ops = [];
       for (const d of [...data.alerts, ...data.carts, ...data.contacts, ...data.messages, ...data.queuedEmails, ...data.emailRows]) ops.push(b => b.delete(d.ref));
+      if (data.bookshop.exists) ops.push(b => b.delete(data.bookshop.ref));
       if (data.newsletter.exists) ops.push(b => b.delete(data.newsletter.ref));
       if (data.profile?.exists) ops.push(b => b.delete(data.profile.ref));
       for (const r of data.reviews) ops.push(b => b.update(r.ref, reviewErasure(reviewMode)));

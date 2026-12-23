@@ -1,6 +1,7 @@
 // Ship station (Orders, design A): the numbered queue of orders to ship, the counts in its header,
 // and the Open / Completed / All orders tabs of the covers page. Pure; the queues come from fulfillment.queueOf.
 import { queueOf, terminal } from "./fulfillment";
+import { openTradeInvoice } from "../../shared/tradeOrder";
 import { deskOrders, deskQueue, rowStatus } from "./ordersDesk";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { isArchived, orderTime } from "./orderListHelpers";
@@ -103,6 +104,7 @@ export function paymentChip(o: any): { tone: Tone; text: string } {
   if (o?.paymentStatus === "refunded") return { tone: "danger", text: "Refunded" };
   if (o?.paymentStatus === "refund_pending") return { tone: "warning", text: "Refunding" };
   if (o?.paymentStatus === "paid") return o?.partiallyRefunded ? { tone: "warning", text: "Paid · part refunded" } : { tone: "success", text: "Paid" };
+  if (openTradeInvoice(o)) return { tone: "neutral", text: "On invoice" };
   if (o?.paymentStatus === "pending") return { tone: "neutral", text: "Payment due" };
   return { tone: "neutral", text: "Not paid" };
 }

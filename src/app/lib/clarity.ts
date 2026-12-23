@@ -37,7 +37,7 @@ export const clarityUrls = (id: string) => {
 };
 
 /** Pages Clarity never records: they show addresses, order details or the admin. `path` may include the site base. */
-const BLOCKED = /^\/(admin|studio-fixture|checkout|account|track)(\/|\.|$)/;
+const BLOCKED = /^\/(admin|studio-fixture|checkout|account|track|trade)(\/|\.|$)/;
 export function clarityAllowedPath(path: string, base = BASE): boolean {
   let p = String(path || "/");
   if (base && (p === base || p.startsWith(`${base}/`))) p = p.slice(base.length) || "/";

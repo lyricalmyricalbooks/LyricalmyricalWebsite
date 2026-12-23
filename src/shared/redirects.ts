@@ -14,7 +14,7 @@ export const MAX_REDIRECTS = 500;
 export const MAX_REDIRECT_HOPS = 5;
 
 /** Paths the redirect list must never claim: the app's own routes. */
-const RESERVED = /^\/(admin|checkout|track|account|wishlist)(\/|$)/;
+const RESERVED = /^\/(admin|checkout|track|trade|account|wishlist)(\/|$)/;
 
 /** "/Books/Old-Title/?x=1#y" → "/books/old-title"; "" if it is not an on-site path. */
 export function normalizePath(input: string): string {

@@ -217,6 +217,28 @@
     .fw-return-steps.fw-return-steps { border-radius: 22px; } .fw-return-steps.fw-return-steps li { flex-direction: column; gap: 5px; padding: 8px 2px; border-radius: 16px; font-size: 12px; text-align: center; }
     .rt-actions { display: grid; } .rt-actions > .rp-btn-ghost { margin: 0; }
   }
+
+  /* ── Bookshops (Bookshops.tsx) ── */
+  .bs-asks, .bs-orders { margin: 0; padding: 0; list-style: none; } .bs-asks { margin-top: 12px; }
+  .bs-asks li { display: flex; align-items: center; gap: 14px; padding: 16px 24px; border-top: 1px solid var(--c-track); }
+  .bs-ask-who { flex: 1; min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; } .bs-ask-who b { font-weight: 600; font-size: 15px; }
+  .bs-ask-do { display: flex; gap: 8px; } .bs-now { display: flex; flex-wrap: wrap; gap: 6px; } .bs-now > * { white-space: nowrap; }
+  .bs-form { gap: 20px; }
+  .bs-seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--c-panel); }
+  .bs-seg button { flex: 1 1 auto; min-height: 42px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--c-text); font: 500 14px/1.2 var(--rp-font-body); cursor: pointer; }
+  .bs-seg button:hover { background: var(--c-track); } .bs-seg button[aria-checked="true"] { background: var(--c-text); color: var(--c-card); }
+  .bs-seg button:focus-visible { outline: 2px solid var(--c-text); outline-offset: 2px; } .bs-seg + .rp-field { margin-top: 10px; }
+  .bs-details { display: grid; gap: 4px; padding: 16px 18px; border-radius: 16px; background: var(--c-panel); font: 400 14px/1.5 var(--rp-font-body); overflow-wrap: anywhere; } .bs-details b { font-weight: 600; font-size: 15px; }
+  .bs-details a { justify-self: start; color: inherit; text-decoration: underline; text-underline-offset: 3px; } .bs-dots > * + *::before { content: " · "; }
+  .bs-orders li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; } .bs-orders li + li { border-top: 1px solid var(--c-track); }
+  .bs-orders a { display: grid; gap: 2px; min-width: 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; } .bs-orders a:hover b { text-decoration: underline; text-underline-offset: 3px; } .bs-orders b { font-size: 13px; }
+  .bs-order-end { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 14px; font-variant-numeric: tabular-nums; }
+  .bs-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; } .bs-wide { grid-column: 1 / -1; }
+  @media (max-width: 700px) {
+    .rp-table-wrap[data-stack="phone"] .rp-table.rp-table tr:has(> td[data-label="Pays by"]) > td.rp-lead { grid-column: 1 / -1; }
+    .bs-asks li { flex-wrap: wrap; padding: 16px 18px; } .bs-ask-who { flex-basis: calc(100% - 70px); } .bs-ask-do { width: 100%; } .bs-ask-do > * { flex: 1; }
+    .bs-seg button { padding: 0 6px; font-size: 13px; } .bs-two { grid-template-columns: minmax(0, 1fr); }
+  }
 }
 
 /* Keyframes cannot sit inside a nested rule. */

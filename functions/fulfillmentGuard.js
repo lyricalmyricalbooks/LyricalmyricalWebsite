@@ -1,10 +1,11 @@
 const { isPhysicalItem } = require("./shared/localFulfillment");
 const { waitingPreorderLines, shipDateOf } = require("./shared/preorder");
+const { clearedToShip } = require("./shared/tradeOrder");
 const { addressKey, packingKey, terminal } = require("./shared/orderQueue");
 // Kept in parity with admin/fulfillment.ts; money-spending label operations recheck fresh records.
 function labelProblem(order, operations = {}) {
  if (['pickup', 'local_delivery'].includes(order.fulfillment?.method)) return 'This local fulfillment order does not use a carrier label.';
- if (order.isTest || order.paymentStatus !== "paid" || ["cancelled", "completed"].includes(order.status) || ["shipped", "out_for_delivery", "delivered", "cancelled", "refunded"].includes(order.fulfillmentStatus)) return "Only active paid, undispatched production orders can buy labels.";
+ if (order.isTest || !clearedToShip(order) || ["cancelled", "completed"].includes(order.status) || ["shipped", "out_for_delivery", "delivered", "cancelled", "refunded"].includes(order.fulfillmentStatus)) return "Only active paid, undispatched production orders can buy labels.";
  if (!(order.items || []).some(isPhysicalItem)) return "This order has no physical books to ship.";
  if (order.labelUrl) return "A label already exists. Reprint the existing label.";
  if (order.trackingSource === "inventory-app" && order.trackingNumber) return `A label was already bought in the inventory app (tracking ${order.trackingNumber}). Use that one, or press "Remove the inventory app label" on this order before buying another.`;
@@ -28,7 +29,7 @@ const alreadyDispatched = order => ["shipped", "out_for_delivery", "delivered", 
 function externalDispatchProblem(order, operations = {}) {
  if (!order) return "This order no longer exists on the website.";
  if (order.isTest) return "Test orders cannot be fulfilled.";
- if (terminal(order) || order.paymentStatus !== "paid") return "Only active paid orders can be dispatched.";
+ if (terminal(order) || !clearedToShip(order)) return "Only active paid orders can be dispatched.";
  if (!(order.items || []).some(item => item && item.giftCard !== true && isPhysicalItem(item))) return "This order has no physical books to ship.";
  if (shippingMethod(order) !== "shipping") return "Local pickup and delivery orders cannot use carrier dispatch.";
  if (alreadyDispatched(order)) return "This order has already been dispatched.";

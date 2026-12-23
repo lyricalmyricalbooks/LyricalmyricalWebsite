@@ -14,7 +14,7 @@ export const MAX_HOSTING_REDIRECTS = 900;
 
 // Shop routes, plus /collections/: a collection also answers to its category's hidden or earlier names, which the
 // sitemap doesn't list, and the browser never follows a redirect there either.
-const RESERVED = /^\/(admin|checkout|track|account|wishlist|cart|assets|spa|404|collections)(\/|$|\.)/;
+const RESERVED = /^\/(admin|checkout|track|trade|account|wishlist|cart|assets|spa|404|collections)(\/|$|\.)/;
 // On-site paths Hosting may answer: plain URL characters only. Accented letters, spaces and anything a browser
 // percent-encodes stay with the browser fallback, so the server rule, its any-case match and the smoke check agree.
 const SAFE_PATH = /^\/[A-Za-z0-9\-._~!$&'()*+,;=@/]*$/;

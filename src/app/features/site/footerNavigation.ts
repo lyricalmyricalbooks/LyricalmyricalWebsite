@@ -20,6 +20,7 @@ export function automaticFooterItems(settings: any, pages: any[]): MenuItem[] {
     { id: "footer-shop", label: getCopy(d, "footerLinkShop"), type: "home", footerGroup: "explore" },
     ...(d.showFooterArtists !== false ? [{ id: "footer-artists", label: getCopy(d, "footerLinkArtists"), type: "url" as const, value: "/artists", footerGroup: "explore" as const }] : []),
     { id: "footer-track", label: getCopy(d, "footerLinkTrack"), type: "url", value: "/track", footerGroup: "connect" },
+    ...(d.showFooterBookshops !== false ? [{ id: "footer-trade", label: getCopy(d, "footerLinkTrade"), type: "url" as const, value: "/trade", footerGroup: "connect" as const }] : []),
     ...visible.map(p => ({ id: `footer-page-${p.id}`, label: p.title, type: "page" as const, value: p.slug })),
   ];
   const instagram = (d.social ?? DEFAULT_SOCIAL).instagram;
@@ -27,6 +28,15 @@ export function automaticFooterItems(settings: any, pages: any[]): MenuItem[] {
   // A contact page already supplies the contact destination; do not repeat it.
   if (!visible.some(p => /^(contact|contact-us)$/i.test(p.slug))) items.push({ id: "footer-contact", label: getCopy(d, "footerLinkContact"), type: "url", value: `mailto:${settings?.info?.email || "lyricalmyricalbooks@gmail.com"}`, footerGroup: "connect" });
   return items;
+}
+
+/** The footer links shoppers see. A menu of the owner's own also gets the Bookshops page link, unless it already links
+ *  there or the link is switched off (Style › Footer), because that page is reached from nowhere else. */
+export function footerItems(settings: any, pages: any[]): MenuItem[] {
+  const own: MenuItem[] = settings?.design?.menus?.footer || [], auto = automaticFooterItems(settings, pages);
+  if (!own.length) return auto;
+  const linked = own.some(i => [i, ...(i.children || [])].some(l => /^\/trade\/?$/.test(String(l.value || ""))));
+  return linked ? own : [...own, ...auto.filter(i => i.id === "footer-trade")];
 }
 
 export function groupedFooterItems(items: MenuItem[]) {
