@@ -39,6 +39,7 @@ function Queue() {
   const [q, setQ] = useState("");
   const [rating, setRating] = useState("all");
   const [titles, setTitles] = useState<Record<string, string>>({});
+  const [covers, setCovers] = useState<Record<string, string>>({});
   const [slugs, setSlugs] = useState<Record<string, string>>({});
   const [orders, setOrders] = useState<any[] | null>(null);
   const [replying, setReplying] = useState<Review | null>(null);
@@ -90,6 +91,7 @@ function Queue() {
   useEffect(() => {
     adminApi.getAllBooks().then((bs: any[]) => {
       setTitles(Object.fromEntries(bs.map((b) => [b.id, b.title || b.id])));
+      setCovers(Object.fromEntries(bs.map((b) => [b.id, b.photoUrl || b.photos?.[0]?.url || ""])));
       // The same collision-safe public URL the storefront uses.
       setSlugs(Object.fromEntries(resolveProductRoutes(bs).map((b: any) => [b.id, b.slug])));
     }).catch(() => {});
@@ -246,7 +248,8 @@ function Queue() {
               {list.map((r) => {
                 const done = handled.get(r.id);
                 return (
-                <li key={r.id} className="rv-card" data-handled={done ? done.verdict : undefined}>
+                <li key={r.id} className="rv-card" data-handled={done ? done.verdict : undefined} data-cover={covers[r.bookId] ? "" : undefined}>
+                  {covers[r.bookId] && <img className="rv-cover" src={covers[r.bookId]} alt="" width={92} height={116} loading="lazy" decoding="async" />}
                   <div className="rv-top">
                     {!done && <Checkbox label="" aria-label={`Select review by ${r.authorName}`} checked={selected.has(r.id)}
                       onChange={(e) => setSelected((s) => { const n = new Set(s); e.target.checked ? n.add(r.id) : n.delete(r.id); return n; })} />}

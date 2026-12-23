@@ -13,6 +13,9 @@ import { LocalFulfillmentSettings, useLocalFulfillmentDraft } from "./LocalFulfi
 import { paymentHealth } from "./paymentHealth";
 import { stripeSecretKeyProblem } from "./privateKeys";
 import { StripeWebhookHealth } from "./StripeWebhookHealth";
+import { Banknote, CreditCard, FlaskConical, Store, Wallet } from "lucide-react";
+import { PAYMENT_ICONS } from "../features/site/paymentIcons";
+import { ParcelLabel, SearchCard, StateTile } from "./riso/drawn";
 import { PrivacyRequestsCard } from "./PrivacyRequestsCard";
 import { RedirectsCard } from "./RedirectsCard";
 import { AddressFinderCard } from "./AddressFinderCard";
@@ -171,17 +174,21 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
       <SettingsGroup id="gs-details" active={view === "gs-details"}>
         <SettingsAnchor id="gs-identity">
           <SectionCard title="Store identity" description="Name, blurb, contact.">
+            <div className="dr-beside">
             <div className="rp-stack" style={{ gap: 20 }}>
-              <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
+              <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
                 <TextField label="Publisher name" value={name} maxLength={100} hint={`${name.length} / 100 characters`} onChange={(e) => set("info", { name: e.target.value })} />
                 <TextField label="Contact email" type="email" value={settings.info?.email || ""} placeholder="hello@lyricalmyricalbooks.com" onChange={(e) => set("info", { email: e.target.value })} />
               </div>
               <TextArea label="Publisher description" rows={4} value={desc} maxLength={150} hint={`${desc.length} / 150 · search and social previews`} onChange={(e) => set("info", { description: e.target.value })} />
             </div>
+            <SearchCard name={name} address={settings.domain?.custom || window.location.host} blurb={desc} />
+            </div>
           </SectionCard>
         </SettingsAnchor>
         <SettingsAnchor id="gs-location">
-          <SectionCard title="Location" description="Where parcels ship from.">
+          <SectionCard title="Location" description="The “from” address on labels and live rates.">
+            <div className="dr-beside">
             <div className="cb-place">
               <div>
                 <TextField label="Street address" value={settings.location?.street || ""} placeholder="456 Montrose Avenue" onChange={(e) => set("location", { street: e.target.value })} />
@@ -195,7 +202,9 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
               <TextField label="Phone" type="tel" value={settings.location?.phone || ""} placeholder="647 409 6863" autoComplete="tel"
                 hint="On labels, for the carrier." onChange={(e) => set("location", { phone: e.target.value })} />
             </div>
-            <p className="rp-hint" style={{ margin: "12px 0 0" }}>The “from” address on labels and live rates.</p>
+            <ParcelLabel name={name} phone={settings.location?.phone}
+              lines={[settings.location?.street || "", [settings.location?.city, settings.location?.state, settings.location?.zip].filter(Boolean).join(" "), settings.location?.country || "Canada"]} />
+            </div>
           </SectionCard>
         </SettingsAnchor>
         <SettingsAnchor id="gs-policies">
@@ -1323,11 +1332,12 @@ function TestSaleWalkthrough({ payments, onOpenOrders, onOpenNotifications, onOp
     <SectionCard title="Test sale walkthrough" description={`One full rehearsal before real money · ${data ? `${doneCount} of ${steps.length} done` : "checking…"}`}
       actions={<SecondaryButton size="sm" onClick={load}>Check again</SecondaryButton>}>
       {failed.length > 0 && <p role="alert" className="rp-hint" style={{ marginTop: 0, color: "var(--rp-danger)" }}>Couldn't read the {failed.join(", ")}. Check again.</p>}
-      <ol style={{ margin: 0, paddingLeft: 0, listStyle: "none" }} aria-label="Test sale steps">
+      <span className="dr-track" aria-hidden="true">{steps.map((st) => <i key={st.id} data-on={st.done || undefined} />)}</span>
+      <ol className="dr-steps" aria-label="Test sale steps">
         {steps.map((st, i) => (
-          <li key={st.id} style={{ display: "flex", flexWrap: "wrap", gap: "8px 12px", alignItems: "flex-start", padding: "10px 0", borderTop: i ? "1px solid var(--rp-divider)" : undefined }}>
-            <span className="rp-todo-mark" data-done={st.done || undefined} aria-label={st.done ? "Done" : "To do"} role="img">{st.done ? <Glyph k="✓" /> : ""}</span>
-            <span style={{ flex: "1 1 150px", minWidth: 0 }}><strong style={st.done ? { color: "var(--rp-text-muted)" } : undefined}>{st.label}</strong><span className="rp-hint" style={{ display: "block" }}>{st.howTo}</span></span>
+          <li key={st.id} data-done={st.done || undefined} data-wide={(i === steps.length - 1 && i % 2 === 0) || undefined}>
+            <span className="dr-step-no" aria-label={st.done ? "Done" : `Step ${i + 1}, to do`} role="img">{st.done ? <Glyph k="✓" /> : i + 1}</span>
+            <span><strong style={st.done ? { color: "var(--rp-text-muted)" } : undefined}>{st.label}</strong><span className="rp-hint" style={{ display: "block" }}>{st.howTo}</span></span>
             {!st.done && <button type="button" className="rp-wb-a" onClick={() => go(st.link, st.id)}>{st.link === "orders" ? "Open Orders" : st.link === "notifications" ? "Open Email sender" : st.link === "storefront" ? "Open shop ↗" : "Show me"}</button>}
           </li>
         ))}
@@ -1537,11 +1547,11 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
       <SettingsGroup id="pay-status" active={view === "pay-status"}>
         <SettingsAnchor id="pay-overview">
           <SectionCard title="Payment overview" description="What works right now.">
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-              <StatusBadge tone={testMode ? "warning" : "success"}>{testMode ? "Test mode — no real charges" : "Live mode"}</StatusBadge>
-              <StatusBadge tone={stripeLive ? "success" : "neutral"}>Stripe {stripeLive ? "on" : "off"}</StatusBadge>
-              <StatusBadge tone={paypalLive ? "success" : "neutral"}>PayPal {paypalLive ? "on" : "off"}</StatusBadge>
-              <StatusBadge tone={enabledManual.length ? "info" : "neutral"}>{enabledManual.length} manual method{enabledManual.length === 1 ? "" : "s"}</StatusBadge>
+            <div className="dr-tiles" data-wide>
+              <StateTile mark={{ icon: testMode ? FlaskConical : Store, tint: testMode ? "apricot" : "mint" }} tint={testMode ? "apricot" : "mint"} name={testMode ? "Test mode" : "Live"} words={testMode ? "No real charges" : "Real charges"} />
+              <StateTile mark={{ icon: CreditCard, tint: "sky" }} tint={stripeLive ? "sky" : undefined} name="Stripe" words={stripeLive ? "On at checkout" : "Off"} />
+              <StateTile mark={{ icon: Wallet, tint: "lilac" }} tint={paypalLive ? "lilac" : undefined} name="PayPal" words={paypalLive ? "On at checkout" : "Off"} />
+              <StateTile mark={{ icon: Banknote, tint: "apricot" }} tint={enabledManual.length ? "apricot" : undefined} name="By hand" words={enabledManual.length ? `${enabledManual.length} method${enabledManual.length === 1 ? "" : "s"} on` : "None set up"} />
             </div>
             {paymentIssues.length === 0 ? (
               <p role="status" className="rp-note" data-tone="success"><strong><Glyph k="✓" /> Payment configuration is launch-ready.</strong></p>
@@ -1596,7 +1606,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
                       </div>
                     </div>
                   </div>
-                  <div style={{ display: "grid", gap: 4 }}>
+                  <div className="dr-switches">
                     <Toggle label="Apple Pay" checked={!!stripe.applePay} onChange={(v) => updateStripe({ applePay: v })} />
                     <Toggle label="Google Pay" checked={!!stripe.googlePay} onChange={(v) => updateStripe({ googlePay: v })} />
                   </div>
@@ -1691,18 +1701,21 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
         <SettingsAnchor id="pay-icons">
           <SectionCard title="Footer payment icons" description="Studio's Payment icons win once set."
             actions={<SecondaryButton size="sm" onClick={() => { window.location.hash = studioHash({ leftTab: "style" }); }}>Open Studio</SecondaryButton>}>
-            <div style={{ display: "grid", gap: 4, gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))" }}>
+            <div className="dr-pays">
               {[
                 { id: "visa", label: "Visa" }, { id: "mastercard", label: "Mastercard" }, { id: "amex", label: "American Express" },
                 { id: "paypal", label: "PayPal" }, { id: "applepay", label: "Apple Pay" }, { id: "googlepay", label: "Google Pay" },
                 // Afterpay / Klarna aren't offered at checkout; shown only if an older save picked them.
                 ...[{ id: "afterpay", label: "Afterpay" }, { id: "klarna", label: "Klarna" }].filter((b) => footerBadges.includes(b.id)),
               ].map((badge) => (
-                <Checkbox key={badge.id} label={badge.label} checked={footerBadges.includes(badge.id)}
+                <div key={badge.id} className="dr-pay" data-on={footerBadges.includes(badge.id) || undefined}>
+                  <span className="dr-pay-mark" aria-hidden="true">{badge.id === "visa" ? <b>VISA</b> : PAYMENT_ICONS[badge.id]}</span>
+                <Checkbox label={badge.label} checked={footerBadges.includes(badge.id)}
                   onChange={() => {
                     const next = footerBadges.includes(badge.id) ? footerBadges.filter((b: string) => b !== badge.id) : [...footerBadges, badge.id];
                     setSettings({ ...settings, payments: { ...settings.payments, footerBadges: next } });
                   }} />
+                </div>
               ))}
             </div>
           </SectionCard>

@@ -3,11 +3,11 @@
 // nothing here reads data. Styles: riso/colophon-pages.css.
 import type { ReactNode } from "react";
 import {
-  AlertTriangle, Archive, ArrowDown, ArrowRight, ArrowUp, BarChart3, BellRing, Bike, BookOpen, Boxes, CalendarClock, Check, CheckCheck, CircleSlash, CircleX, Clock3, Coins,
+  AlertTriangle, Archive, ArrowDown, ArrowRight, ArrowUp, Banknote, BarChart3, BellRing, Bike, BookOpen, Boxes, CalendarClock, Check, CheckCheck, CircleSlash, CircleX, Clock3, Coins,
   Copy, CreditCard, Crown, DatabaseBackup, Download, FileText, Gift, Globe, Hourglass, ImageIcon, Inbox, KeyRound, Layers,
   LayoutGrid, Link2, Mail, MailOpen, MapPin, MessageSquare, Package, Palette, Pause, Pencil, Percent, Plus, Receipt, Reply, RotateCcw,
   Eye, EyeOff, Maximize2, Printer, Search, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star, StarOff, Store, Tag, Trash2, Truck, Undo2, Upload, UserPlus, UserRound,
-  Users, X, Zap, type LucideIcon,
+  Users, Wallet, X, Zap, type LucideIcon,
 } from "lucide-react";
 
 export type Tint = "mint" | "apricot" | "sky" | "lilac" | "alert";
@@ -39,6 +39,9 @@ const MARKS: Array<[RegExp, LucideIcon, Tint]> = [
   [/store polic|book details|publishing|more details|details tab|rows on|request/i, FileText, "sky"],
   [/store identity|ready to sell|^general/i, Store, "mint"],
   [/test sale|checkout|readiness|walkthrough|abandoned/i, ShoppingBag, "apricot"],
+  [/^paypal$/i, Wallet, "lilac"],
+  [/^manual payment/i, Banknote, "apricot"],
+  [/^footer payment/i, CreditCard, "sky"],
   [/stripe|paypal|payment|money goes|balance/i, CreditCard, "mint"],
   [/connect|shop's own counter|clarity|send sales/i, Zap, "lilac"],
   [/backup|export|download/i, DatabaseBackup, "sky"],

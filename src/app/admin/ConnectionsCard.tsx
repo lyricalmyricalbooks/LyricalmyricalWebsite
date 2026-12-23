@@ -3,9 +3,15 @@ import toast from "react-hot-toast";
 import { auth } from "../../lib/firebase";
 import { functionFetch } from "../lib/functionsBase";
 import { adminApi } from "./api";
-import { FIX_ROUTES, ago, checkBadge, healthSummary, routeHash, type HealthCheck, type HealthRecord } from "./connections";
+import { FIX_ROUTES, ago, checkBadge, healthSummary, routeHash, type HealthRecord } from "./connections";
 import { friendlyError } from "./settingsLayout";
-import { DataTable, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { DatabaseBackup, Mail, Wallet, Zap } from "lucide-react";
+import { markFor, type Mark } from "./riso/bento";
+import { StateTile } from "./riso/drawn";
+
+/** Icons for the services whose names don't say what they do. */
+const SERVICE_MARKS: Record<string, Mark> = { paypal: { icon: Wallet, tint: "sky" }, email: { icon: Mail, tint: "lilac" }, backup: { icon: DatabaseBackup, tint: "apricot" } };
 
 // Settings › General › Upkeep › Connections: every service the shop relies on, from the hourly health watch
 // (functions/healthWatch.js). Check now (action "healthCheck") re-checks the sign-ins at once. Problems show as an
@@ -62,21 +68,22 @@ export function ConnectionsCard() {
           : <span className="rp-hint">Reading the last check…</span>}
       </p>
       {rows.length > 0 && (
-        <DataTable<HealthCheck>
-          caption="Connections"
-          stackOnPhone
-          rows={rows}
-          rowKey={(c) => c.id}
-          rowState={(c) => (c.state === "problem" ? "failed" : undefined)}
-          columns={[
-            { key: "service", header: "Service", lead: true, render: (c) => <span style={{ whiteSpace: "nowrap" }}>{c.label}</span> },
-            { key: "status", header: "Status", render: (c) => { const b = checkBadge(c); return <><StatusBadge tone={b.tone}>{b.label}</StatusBadge>{c.state === "problem" && c.detail ? <span className="rp-hint"> {c.detail}</span> : null}</>; } },
-            { key: "ok", header: "Last worked", render: (c) => <span className="rp-hint" style={{ whiteSpace: "nowrap" }}>{c.state === "off" ? "—" : ago(c.lastOkAt)}</span> },
-            { key: "fix", header: "", render: (c) => c.state === "problem" && FIX_ROUTES[c.fix || ""]
-              ? <SecondaryButton size="sm" onClick={() => { window.location.hash = fixHash(c.fix!); }}>{FIX_ROUTES[c.fix!].label}</SecondaryButton>
-              : null },
-          ]}
-        />
+        <ul className="dr-tiles" aria-label="Connections">
+          {rows.map((c) => {
+            const b = checkBadge(c);
+            const bad = c.state === "problem";
+            return (
+              <li key={c.id}>
+                <StateTile mark={SERVICE_MARKS[c.id] || markFor(c.label) || { icon: Zap, tint: "lilac" }} name={c.label} tint={bad ? "alert" : undefined}
+                  words={bad ? <>{b.label}. {c.detail || ""} Last worked {ago(c.lastOkAt)}.</> : c.state === "off" ? b.label : <>{b.label} · {ago(c.lastOkAt)}</>}>
+                  {bad && FIX_ROUTES[c.fix || ""]
+                    ? <SecondaryButton size="sm" onClick={() => { window.location.hash = fixHash(c.fix!); }}>{FIX_ROUTES[c.fix!].label}</SecondaryButton>
+                    : <span className="dr-light" data-on={c.state === "ok" || undefined} aria-hidden="true" />}
+                </StateTile>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </SectionCard>
   );
