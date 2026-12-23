@@ -185,6 +185,15 @@ export function installAssistantSample(setup: boolean) {
     }
     if (body.op === "ask") {
       const words = String(body.words).toLowerCase();
+      if (words.includes("bookshop")) {
+        const button = (id: string, summary: string, says: Array<[string, string]>, name: string, warn: string) => change(id, summary, { action: "trade.step", says: says.map(([label, text]) => ({ label, text })), press: { button: name }, warn });
+        const made = [
+          button("t-yes", "Approve the bookshop Owl & Page, 40% off", [["Shop", "Owl & Page"], ["Contact", "Remy Clarke, hello@owlandpage.example"], ["Address", "9 Rue des Lilas, Montréal, QC, H2X 1Y4, Canada"], ["Discount", "40% off the full price"], ["Pays", "By card when they order"]], "Approve Owl & Page and email them", "They can order right away, and get an email that says so."),
+          button("t-terms", "Change the terms of Dockside Books: 45% off, invoice, 30 days", [["Shop", "Dockside Books"], ["Discount", "40% now, then 45%"], ["Pays", "On invoice, 30 days to pay"]], "Change the terms of Dockside Books", "It counts from their next order. Orders already placed stay as they are, and no email goes out."),
+        ];
+        changes = [...made, ...changes];
+        return { say: "Owl & Page is waiting for your answer, and Dockside Books can have its new discount. Each has its own button.", changes: made, sources: ["Bookshops"], meter, id: "e1" };
+      }
       if (words.includes("refund") || words.includes("photo") || words.includes("back up")) {
         const button = (id: string, summary: string, says: Array<[string, string]>, press: NonNullable<Change["press"]>, over: Partial<Change> = {}) =>
           change(id, summary, { action: "order.refund", says: says.map(([label, text]) => ({ label, text })), press, ...over });

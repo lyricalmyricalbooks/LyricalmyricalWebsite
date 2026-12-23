@@ -27,7 +27,9 @@ describe("the morning note", () => {
     const db = fakeDb({ ...SHOP, "contactMessages/a": { status: "new", createdAt: "2026-12-20T15:00:00Z", name: "Ada" }, "contactMessages/b": { status: "handled", createdAt: "2026-12-01T15:00:00Z" } });
     const note = await morningNote({ db, store: inventoryApp(), now }, {});
     expect(note.items.map((i) => [i.id, i.title, i.sub])).toEqual([
-      ["orders", "3 paid orders to send", "The oldest is from Thursday"],
+      ["orders", "3 orders to send", "The oldest is from Thursday"],
+      ["bookshops", "Owl & Page asks to order as a bookshop", "They can order once you approve them"],
+      ["bookshop-invoices", "Dockside Books is late with an invoice", "$120, due 12 December"],
       ["goal-g1", "Count what came back", "Toronto zine fair, 15 days late"],
       ["goal-g2", "Choose the photos", "Spring catalogue, step 1 of 3"],
       ["low", "2 books are running low", "Harbour Light has 3 left, Night Walks has 5 left"],

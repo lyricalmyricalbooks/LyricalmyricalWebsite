@@ -11,6 +11,7 @@
 const { shopDate } = require("./shared/preorder");
 const { addressMissing } = require("./shared/addressRules");
 const { isPhysicalItem } = require("./shared/localFulfillment");
+const { clearedToShip } = require("./shared/tradeOrder");
 const { websiteOrderNumber } = require("./inventoryLink");
 const { readFacts, label } = require("./assistantInventory");
 const { rulesOf, numbersFrom } = require("./assistantRules");
@@ -36,7 +37,7 @@ const MAX_DRAFTS = 8;
 const WAITED_LONG = 5; // days
 const SIGNED = "Lyricalmyrical Books";
 const DONE = ["shipped", "out_for_delivery", "delivered", "collected"];
-const ORDER_FIELDS = ["paymentStatus", "isTest", "status", "fulfillmentStatus", "createdAt", "items", "customer.address", "fulfillmentSelection.method", "fulfillment.method"];
+const ORDER_FIELDS = ["paymentStatus", "tradeInvoice", "isTest", "status", "fulfillmentStatus", "createdAt", "items", "customer.address", "fulfillmentSelection.method", "fulfillment.method"];
 const BOXES = { street: "the street address", city: "the city", country: "the country", state: "the province or state", zip: "the postal code" };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SIGN = { CAD: "$", USD: "US$", EUR: "€", GBP: "£" };
@@ -139,7 +140,7 @@ function createJobs({ db, store, now = () => new Date(), own = {}, ask = null })
     const rows = [], texts = [];
     for (const doc of [...snap.docs].sort((a, b) => String(a.data().createdAt || "").localeCompare(String(b.data().createdAt || "")))) {
       const order = doc.data();
-      if (order.paymentStatus !== "paid" || order.isTest === true || DONE.includes(order.fulfillmentStatus) || ["completed", "cancelled"].includes(order.status)) continue;
+      if (!clearedToShip(order) || order.isTest === true || DONE.includes(order.fulfillmentStatus) || ["completed", "cancelled"].includes(order.status)) continue;
       const at = Date.parse(order.createdAt || ""), number = websiteOrderNumber(doc.id);
       const waited = Number.isFinite(at) ? dayNo(today()) - dayNo(shopDate(new Date(at))) : 0;
       const items = (Array.isArray(order.items) ? order.items : []).filter(Boolean);
@@ -152,7 +153,7 @@ function createJobs({ db, store, now = () => new Date(), own = {}, ask = null })
         rows.push({ id: doc.id, title: number, sub: `Its address is missing ${listOf(boxes)}` });
         texts.push({ title: `Ask about the address on ${number}`, text: letter(`Thank you for your order ${number}. Before we can send it we need ${listOf(boxes)}. Could you reply with your full address?`, "Thank you,") });
       } else if (waited >= WAITED_LONG && !preorder) {
-        rows.push({ id: doc.id, title: number, sub: `Paid ${plural(waited, "day")} ago and not sent yet` });
+        rows.push({ id: doc.id, title: number, sub: `${order.paymentStatus === "paid" ? "Paid" : "Ordered on invoice"} ${plural(waited, "day")} ago and not sent yet` });
         texts.push({ title: `Say sorry for the wait on ${number}`, text: letter(`Your order ${number} is taking a little longer than we planned. We're sorry for the wait. We'll write again as soon as it is on its way.`, "Thank you for your patience,") });
       }
     }
@@ -311,9 +312,9 @@ function createJobs({ db, store, now = () => new Date(), own = {}, ask = null })
     const which = input.month || last.toISOString().slice(0, 7);
     if (which > day.slice(0, 7)) refuse("That month hasn't started yet.");
     const [snap, state, { books, unread }] = await Promise.all([
-      db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).select(...ORDER_FIELDS.slice(0, 5)).get(), linkState(), facts(),
+      db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).select(...ORDER_FIELDS.slice(0, 6)).get(), linkState(), facts(),
     ]);
-    const unsent = snap.docs.map((d) => d.data()).filter((o) => o.paymentStatus === "paid" && o.isTest !== true && !DONE.includes(o.fulfillmentStatus) && !["completed", "cancelled"].includes(o.status)
+    const unsent = snap.docs.map((d) => d.data()).filter((o) => clearedToShip(o) && o.isTest !== true && !DONE.includes(o.fulfillmentStatus) && !["completed", "cancelled"].includes(o.status)
       && Number.isFinite(Date.parse(o.createdAt || "")) && shopDate(new Date(Date.parse(o.createdAt))).slice(0, 7) <= which).length;
     const pending = Number(state.pendingImport?.count) || 0;
     const owing = shopRows(books, { today: day, remind: numbers.remind }).filter((r) => r.late);

@@ -285,6 +285,13 @@ paid and erasing a person's data are prepared like any change, but each has one 
 - `scripts/everyButton.map.mjs` `NOT_YET` is empty. A new button goes under `BY` with its ability, or in `NOT_YET` with a reason until it is taught.
 - See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "photo".
 
+## Bookshops (23 December 2026)
+
+`functions/assistantTrade.js`: the look-up `bookshops` (names, terms, open invoices; never a contact, email or address) and `trade.step`,
+one named button for each step of `trade.js` › `tradeAdminSteps`. The refusals are that file's own (`REFUSALS`), and the press is the
+page's own call. An open trade invoice counts as an order to send everywhere (`clearedToShip`), never as money (`salesFrom`), and is
+not archived before it is paid. "They paid their invoice" is `order.step` `paid`. The morning note says who asks and which invoices are late.
+
 ## Close, but not what was said (23 December 2026)
 
 `functions/assistantHints.js` (`wrongTool`) refuses a tool when the owner's own words settle that it is another one, and names the

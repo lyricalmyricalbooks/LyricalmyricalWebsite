@@ -19,6 +19,10 @@ export const PRESSES: Record<string, PressLine> = {
   ...UPKEEP,
   refund: async ({ orderId, ...options }) => { await (await api()).refundOrder(orderId, options); },
   markPaid: async ({ orderId }) => { await (await api()).markOrderPaid(orderId); },
+  trade: async ({ step, body }) => {
+    const { emailed } = await (await api()).tradeAdmin(step, body);
+    if (emailed === false) return { text: "It is done, but the email to them didn't go out. Write to them yourself.", link: { label: "Open Bookshops", href: "#bookshops" } };
+  },
   cancelOrder: async ({ orderId }) => { await (await api()).cancelUnpaidOrder(orderId); },
   orderStep: async ({ orderId, step, details }) => { await (await api()).fulfillmentAction(orderId, step, details); },
   returnStep: async ({ orderId, step, details, words }) => { await (await api()).manageReturn(orderId, step, { ...details, ...(words ? { instructions: words } : {}) }); },

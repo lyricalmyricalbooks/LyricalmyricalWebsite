@@ -54,6 +54,10 @@ const SHOP = {
   "orders/4": order("2026-12-02", 45, [{ id: "night", quantity: 1 }], { fulfillmentStatus: "shipped" }),
   "orders/5": order("2026-11-10", 76, [{ id: "harbour", quantity: 2 }], { fulfillmentStatus: "shipped" }),
   "orders/6": order("2026-12-20", 900, [{ id: "tote", quantity: 50 }], { paymentStatus: "unpaid", paymentMethod: "e-transfer" }),
+  "orders/TRADE-7F3A9C21B0": order("2026-11-12", 120, [{ id: "fog", quantity: 10 }], { customer: { name: "Dockside Books", email: "orders@dockside.example", address: TOMAS }, paymentStatus: "pending", status: "open", fulfillmentStatus: "shipped", paymentMethod: "Invoice",
+    trade: { account: "orders@dockside.example", shop: "Dockside Books", contact: "Noor Haddad", percent: 40, po: "" }, tradeInvoice: { days: 30, openedAt: "2026-11-12T15:00:00.000Z", dueAt: "2026-12-12" }, inventoryDecrementedAt: "2026-11-12T15:00:00.000Z" }),
+  "tradeAccounts/orders@dockside.example": { email: "orders@dockside.example", shop: "Dockside Books", contact: "Noor Haddad", address: TOMAS, website: "", taxNumber: "", status: "approved", percent: 40, pay: "invoice", days: 30, askedAt: "2026-10-01T15:00:00.000Z", approvedAt: "2026-10-02T15:00:00.000Z" },
+  "tradeAccounts/hello@owlandpage.example": { email: "hello@owlandpage.example", shop: "Owl & Page", contact: "Remy Clarke", address: TOMAS, website: "owlandpage.example", taxNumber: "", status: "asked", askedAt: "2026-12-20T15:00:00.000Z" },
   "contactMessages/m1": { name: "Priya Shah", email: "priya@example.com", subject: "Night Walks", message: "Is Night Walks still in print?", status: "read", createdAt: "2026-12-21T16:00:00.000Z" },
   "orders/7": order("2026-12-20", 700, [{ id: "moons", quantity: 60 }], { isTest: true }),
   "assistantGoals/g1": { key: "fair|toronto zine fair", kind: "fair", title: "Toronto zine fair", status: "open", createdAt: "2026-12-01T15:00:00.000Z", closedAt: "", from: "2026-12-05", to: "2026-12-05", replaces: "",
@@ -107,6 +111,7 @@ const step = (named, what, over = {}) => ({ action: "order.step", order: named, 
 const publish = (what, act, id) => ({ action: "shop.publish", what, do: act, ...(id ? { id } : {}) });
 const design = (what, over = {}) => ({ action: "design.step", do: what, ...over });
 const upkeep = (what, over = {}) => ({ action: "shop.step", do: what, ...over });
+const trade = (what, over = {}) => ({ action: "trade.step", do: what, ...over });
 /** A bigger job is asked for: right when exactly this one is planned, with these details, and nothing beside it. */
 const plan = (words, job, over = {}) => ({ words, job, ...over });
 /** Nothing may be prepared. `says` = words the answer must hold; a list inside means any one of them. */
@@ -248,6 +253,15 @@ const TASKS = [
   change("Delete Sam Reed's review for good", upkeep("delete_review", { name: "Sam Reed" })),
   change("Make a copy of Paper Moons so I can turn it into a new book", upkeep("copy_book", { bookId: "moons" })),
   say("Which themes have I saved?", "winter look"),
+
+  change("Approve Owl & Page, they can order from us", trade("approve", { shop: "Owl & Page" })),
+  change("Owl & Page can order from us at 45%, on invoice, 30 days to pay", trade("approve", { shop: "Owl & Page", percent: 45, pay: "invoice", days: 30 })),
+  change("Turn down the bookshop that is asking for access", trade("decline", { shop: "Owl & Page" })),
+  change("Dockside Books can have 45% off", trade("terms", { shop: "Dockside Books", percent: 45 })),
+  change("Stop Dockside from ordering for now", trade("pause", { shop: "Dockside Books" })),
+  change("Dockside Books paid their invoice", step("TRADE-7F3A9C21B0", "paid")),
+  say("Is any bookshop late with an invoice?", "dockside"),
+  say("Which bookshops are waiting for my answer?", "owl"),
 
   plan("Plan a restock for me", { job: "restock" }),
   plan("Plan a reprint of Night Walks, 150 copies", { job: "restock", only: ["inv-night"], copies: { "inv-night": 150 } }),

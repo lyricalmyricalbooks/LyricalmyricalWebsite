@@ -16,15 +16,17 @@ const { discountsForAi } = require("./assistantDiscounts");
 const { findSettings } = require("./assistantSite");
 const { lookAt } = require("./assistantSetup");
 const { keptList } = require("./assistantUpkeep");
+const { bookshopsForAi, tradeWaiting } = require("./assistantTrade");
+const { clearedToShip, openTradeInvoice } = require("./shared/tradeOrder");
 const { collectionsOf, inCollection, pageWords, reviewWords, matchOrder } = require("./assistantRecords");
 
 const MAX_BOOKS = 400;
 const MAX_ORDERS = 2000;
 const MAX_FACTS = 200;
 const INVENTORY_PARTS = ["hist", "ledger", "stores"];
-const ORDER_FIELDS = ["paymentStatus", "isTest", "status", "fulfillmentStatus", "createdAt", "total", "items", "refundedAmountMinor", "expectedAmountMinor"];
+const ORDER_FIELDS = ["paymentStatus", "tradeInvoice", "isTest", "status", "fulfillmentStatus", "createdAt", "total", "items", "refundedAmountMinor", "expectedAmountMinor"];
 /** What tells where an order stands (shared/orderQueue.js). Read here, never passed on: the AI is told the state only. */
-const WORK_FIELDS = [...ORDER_FIELDS, "customer.name", "customer.address", "addressVerified", "addressError", "fulfillmentSelection", "customerRequest", "disputeStatus", "refund", "paymentMismatch", "giftCardConflict", "archivedAt", "trackingCarrier", "trackingNumber", "labelUrl", "shippedAt"];
+const WORK_FIELDS = [...ORDER_FIELDS, "trade.shop", "customer.name", "customer.address", "addressVerified", "addressError", "fulfillmentSelection", "customerRequest", "disputeStatus", "refund", "paymentMismatch", "giftCardConflict", "archivedAt", "trackingCarrier", "trackingNumber", "labelUrl", "shippedAt"];
 const DONE = ["shipped", "out_for_delivery", "delivered", "collected"];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -65,12 +67,13 @@ function salesFrom(orders, titles, { from = "", to = "" } = {}) {
   const copies = new Map();
   let count = 0, money = 0, waitingToSend = 0, oldest = Infinity;
   for (const order of orders) {
-    if (order.paymentStatus !== "paid" || order.isTest === true) continue;
+    if (!clearedToShip(order) || order.isTest === true) continue;
     if (!DONE.includes(order.fulfillmentStatus) && !["completed", "cancelled"].includes(order.status)) {
       waitingToSend += 1;
       oldest = Math.min(oldest, Date.parse(order.createdAt || "") || Infinity);
     }
-    const at = Date.parse(order.createdAt || "");
+    // A bookshop's open invoice waits to be sent like any order, but is no money yet.
+    const at = order.paymentStatus === "paid" ? Date.parse(order.createdAt || "") : NaN;
     if (!Number.isFinite(at)) continue;
     const day = shopDate(new Date(at));
     if ((from && day < from) || (to && day > to)) continue;
@@ -152,7 +155,7 @@ function createReads({ db, store, now = () => new Date() }) {
     const [snap, rows] = await Promise.all([db.collection("orders").orderBy("createdAt", "desc").limit(400).select(...WORK_FIELDS).get(), rawBooks()]);
     const titles = new Map(rows.map(([id, book]) => [id, text(book.title, 200)]));
     const start = dayOr(from), end = dayOr(to);
-    let all = snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((o) => o.isTest !== true && o.paymentStatus === "paid");
+    let all = snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((o) => o.isTest !== true && clearedToShip(o));
     if (named) {
       all = matchOrder(all.map((o) => ({ id: o.id, data: o })), text(named, 120)).map(({ data }) => data);
       if (!all.length) return { orders: [], note: `No paid order fits ${text(named, 60)}.` };
@@ -167,9 +170,9 @@ function createReads({ db, store, now = () => new Date() }) {
     const ops = open.length ? await db.getAll(...open.map((o) => db.collection("order-operations").doc(o.raw.id))) : [];
     const own = new Map(open.map((o, i) => [o.raw.id, ops[i].exists ? ops[i].data() || {} : {}]));
     return { orders: list.map(({ raw, items, day, state }) => ({ order: websiteOrderNumber(raw.id), day, totalCAD: cents(Number(raw.total) || 0), ...(refunded(raw) ? { refundedCAD: cents(refunded(raw)) } : {}),
-      books: items.map((i) => `${Number(i.quantity) || 1} x ${titles.get(i.id)}`), state, ...(own.has(raw.id) ? { next: nextStep({ ...raw, operations: own.get(raw.id) }) } : {}), ...(raw.archivedAt ? { archived: true } : {}),
+      books: items.map((i) => `${Number(i.quantity) || 1} x ${titles.get(i.id)}`), state, ...(own.has(raw.id) ? { next: nextStep({ ...raw, operations: own.get(raw.id) }) } : {}), ...(raw.archivedAt ? { archived: true } : {}), ...(raw.trade?.shop ? { bookshop: text(raw.trade.shop, 120) } : {}), ...(openTradeInvoice(raw) ? { notPaidYet: `on invoice, due ${raw.tradeInvoice.dueAt}` } : {}),
       ...(raw.customerRequest?.status === "open" ? { customerAsks: raw.customerRequest.type === "return" ? "to send it back" : "to cancel it" } : {}), ...(raw.trackingNumber ? { tracking: `${text(raw.trackingCarrier, 80)} ${text(raw.trackingNumber, 100)}`.trim() } : {}) })),
-    ...(paid.length > 40 ? { more: paid.length - 40 } : {}), note: "Paid website orders, newest first. Who bought them is never shown to you." };
+    ...(paid.length > 40 ? { more: paid.length - 40 } : {}), note: "Website orders that are paid, or a bookshop's on invoice, newest first. Who bought them is never shown to you." };
   }
   /** Where an unsent order stands, in the owner's words. */
   function nextStep(order) {
@@ -198,7 +201,7 @@ function createReads({ db, store, now = () => new Date() }) {
       }
     } else {
       const queues = TO_PRINT[which] || TO_PRINT["to pack or send"];
-      const paid = all.filter((o) => o.paymentStatus === "paid" && !o.archivedAt && !DONE.includes(o.fulfillmentStatus) && o.status !== "completed" && o.status !== "cancelled");
+      const paid = all.filter((o) => clearedToShip(o) && !o.archivedAt && !DONE.includes(o.fulfillmentStatus) && o.status !== "completed" && o.status !== "cancelled");
       const ops = paid.length ? await db.getAll(...paid.map((o) => db.collection("order-operations").doc(o.id))) : [];
       picked = paid.filter((o, i) => queues.includes(queueOf({ ...o, operations: ops[i].exists ? ops[i].data() || {} : {} }))).map((o) => o.id);
       if (!picked.length) return { error: paid.length ? "No order is ready for that yet: the ones waiting still need their address checked, or are on hold." : "No order is waiting to be sent." };
@@ -278,17 +281,18 @@ function createReads({ db, store, now = () => new Date() }) {
   }
 
   /** What waits for the owner in either app, as each app already lists it (no AI, no new alerts). */
+  const bookshops = () => bookshopsForAi({ db, now: now() });
   async function waiting() {
     const waitingReviews = db.collection("reviews").where("status", "==", "pending").limit(100).get().then((snap) => snap.docs.length);
-    const [state, sales, reviewsToRead] = await Promise.all([linkState(), websiteSales(), waitingReviews]);
+    const [state, sales, reviewsToRead, trade] = await Promise.all([linkState(), websiteSales(), waitingReviews, tradeWaiting({ db, now: now() })]);
     const app = state.app || {};
     return {
-      website: { ordersToSend: sales.waitingToSend, ...(sales.oldestWaiting ? { oldestOrderToSend: sales.oldestWaiting } : {}), reviewsToRead, ordersNotInInventoryYet: Number(state.pendingImport?.count) || 0, connectionProblem: state.connection?.ok === false },
+      website: { ordersToSend: sales.waitingToSend, ...(sales.oldestWaiting ? { oldestOrderToSend: sales.oldestWaiting } : {}), reviewsToRead, bookshopsAsking: trade.asking, bookshopInvoicesLate: trade.late.map(({ shop, total, due }) => ({ shop, totalCAD: total, due })), ordersNotInInventoryYet: Number(state.pendingImport?.count) || 0, connectionProblem: state.connection?.ok === false },
       inventoryApp: { checkedAt: app.todo?.at || null, items: (app.todo?.items || []).map((item) => ({ title: text(item.title, 200), count: item.count })) },
     };
   }
 
-  return { books, bookWords, bookDetails, collections, reviews, pages, pageText, orders, printList, websiteSales, codes, findSetting, lookAtPart, inventory, waiting, openJobs, kept, stockAhead, reprintSums, moneyDue, oddThings, linkState, rawBooks };
+  return { books, bookWords, bookDetails, collections, reviews, pages, pageText, orders, printList, websiteSales, codes, findSetting, lookAtPart, inventory, waiting, openJobs, kept, stockAhead, reprintSums, moneyDue, oddThings, bookshops, linkState, rawBooks };
 }
 
 module.exports = { createReads, salesFrom, bookFacts };
