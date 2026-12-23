@@ -64,7 +64,7 @@ export function ConnectionsCard() {
       actions={<SecondaryButton size="sm" disabled={busy} onClick={recheck}>{busy ? "Checking…" : "Check now"}</SecondaryButton>}>
       <p style={{ margin: "0 0 12px" }}>
         {failed ? <><StatusBadge tone="warning">Couldn't read the check</StatusBadge> <span className="rp-hint">Reload this page.</span></>
-          : summary ? <><StatusBadge tone={summary.tone}>{summary.label}</StatusBadge>{record?.checkedAt ? <span className="rp-hint"> Checked {ago(record.checkedAt)}. Problems show as alerts across the admin.</span> : <span className="rp-hint"> The first check runs within the hour.</span>}</>
+          : summary ? <><StatusBadge tone={summary.tone}>{summary.label}</StatusBadge>{record?.checkedAt ? <span className="rp-hint"> Checked {ago(record.checkedAt)}</span> : <span className="rp-hint"> The first check runs within the hour.</span>}</>
           : <span className="rp-hint">Reading the last check…</span>}
       </p>
       {rows.length > 0 && (

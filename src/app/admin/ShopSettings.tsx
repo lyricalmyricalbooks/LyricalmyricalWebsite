@@ -176,7 +176,7 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
           <SectionCard title="Store identity" description="Name, blurb, contact.">
             <div className="dr-beside">
             <div className="rp-stack" style={{ gap: 20 }}>
-              <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+              <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" }}>
                 <TextField label="Publisher name" value={name} maxLength={100} hint={`${name.length} / 100 characters`} onChange={(e) => set("info", { name: e.target.value })} />
                 <TextField label="Contact email" type="email" value={settings.info?.email || ""} placeholder="hello@lyricalmyricalbooks.com" onChange={(e) => set("info", { email: e.target.value })} />
               </div>
@@ -284,13 +284,13 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
         </SettingsAnchor>
         <SettingsAnchor id="gs-holds">
           <SectionCard title="Checkout stock holds" description="Held 30 minutes at checkout. E-books never count.">
-            <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+            <div className="dr-dials">
               {([
                 { key: "perBook", label: "Most copies of one book", hint: "Per shopper. Default 10.", max: 99, placeholder: "10" },
                 { key: "units", label: "Most copies in total", hint: "Default 50.", max: 2000, placeholder: "50" },
                 { key: "orders", label: "Most open checkouts", hint: "Default 3.", max: 50, placeholder: "3" },
               ] as const).map((f) => (
-                <TextField key={f.key} label={f.label} type="number" min={1} max={f.max} hint={f.hint} placeholder={`${f.placeholder} (default)`}
+                <TextField key={f.key} label={f.label} type="number" min={1} max={f.max} hint={f.hint} placeholder={f.placeholder}
                   value={String(settings.stockHolds?.[f.key] ?? "")}
                   onChange={(e) => set("stockHolds", { [f.key]: e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value))) })} />
               ))}
@@ -1666,18 +1666,11 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
           </SectionCard>
         </SettingsAnchor>
         <SettingsAnchor id="pay-manual">
-          <SectionCard title="Manual payment methods" description="e-Transfer, cash, your own terms."
-            actions={
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <SecondaryButton size="sm" onClick={() => openAddMethod("bank")}>+ e-Transfer</SecondaryButton>
-                <SecondaryButton size="sm" onClick={() => openAddMethod("cod")}>+ Cash on delivery</SecondaryButton>
-                <SecondaryButton size="sm" onClick={() => openAddMethod("custom")}>+ Custom</SecondaryButton>
-              </div>
-            }>
+          <SectionCard title="Manual payment methods" description="e-Transfer, cash, your own terms.">
             {manualMethods.length === 0 ? (
               <EmptyState icon="💳" title="No manual methods" description="For shoppers who skip the card." />
             ) : (
-              <ul className="rp-list" style={{ margin: -20 }} aria-label="Manual payment methods">
+              <ul className="rp-list" style={{ margin: "0 -20px" }} aria-label="Manual payment methods">
                 {manualMethods.map((method: any) => (
                   <li key={method.id} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
                     <div style={{ minWidth: 0, flex: "1 1 260px" }}>
@@ -1693,6 +1686,11 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
                 ))}
               </ul>
             )}
+            <div className="dr-add" role="group" aria-label="Add a manual payment method">
+              <SecondaryButton size="sm" onClick={() => openAddMethod("bank")}>+ e-Transfer</SecondaryButton>
+              <SecondaryButton size="sm" onClick={() => openAddMethod("cod")}>+ Cash on delivery</SecondaryButton>
+              <SecondaryButton size="sm" onClick={() => openAddMethod("custom")}>+ Custom</SecondaryButton>
+            </div>
           </SectionCard>
         </SettingsAnchor>
       </SettingsGroup>

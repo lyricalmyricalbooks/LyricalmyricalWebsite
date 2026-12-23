@@ -62,7 +62,16 @@ export const seed = {
     { id: "m4", name: "Priya Nair", email: "priya@example.com", subject: "Thank you", message: "The signed copy arrived today. It is perfect.", status: "replied", replies: [{ body: "So glad!", at: day(4) }], createdAt: day(5) },
     ...more(300).map((i) => ({ id: `mb${i}`, name: `Reader ${i}`, email: `reader${i}@example.com`, subject: "A question about my order", message: "Hello, could you tell me when this ships?", status: i % 15 ? "read" : "new", createdAt: day(6 + i) })),
   ],
-  systemStatus: [{ id: "backup", lastSuccessAt: day(0, 3), finishedAt: day(0, 3), ok: true, status: "ok", files: 412 }, { id: "health", checkedAt: new Date().toISOString(), pingedAt: new Date().toISOString(), checks: ["Stripe", "PayPal", "Shippo labels", "Email sending", "Nightly backup"].map((label) => ({ id: label, label, state: "ok", lastOkAt: day(0, 6) })) }],
+  clientErrors: [
+    { id: "e1", kind: "script", message: "Cannot read properties of undefined (reading 'price')", section: "Book page", count: 12, lastPath: "/books/the-hound", paths: ["/books/the-hound", "/books/salt-roads"], lastSeenAt: day(1, 9), firstSeenAt: day(6), stack: "TypeError: Cannot read properties of undefined\n    at PriceLine (BookDetail)" },
+    { id: "e2", kind: "script", message: "Loading a page part failed after an update", section: "Checkout", count: 3, lastPath: "/checkout", paths: ["/checkout"], lastSeenAt: day(2, 14), firstSeenAt: day(3), stack: "" },
+  ],
+  privacyRequests: [
+    { id: "p1", email: "noor@example.com", type: "delete", status: "open", message: "Please remove my account.", createdAt: day(1, 10) },
+    { id: "p2", email: "jon@example.com", type: "export", status: "open", createdAt: day(3, 16) },
+    { id: "p3", email: "sofia@example.com", type: "export", status: "exported", createdAt: day(20) },
+  ],
+  systemStatus: [{ id: "backup", lastAttemptAt: day(0, 3), lastSuccessAt: day(0, 3), finishedAt: day(0, 3), ok: true, status: "ok", files: 412, copy: { ok: true, documents: 1284 }, export: { ok: true }, outside: { configured: true, ok: true, lastSuccessDay: day(0, 3).slice(0, 10), photos: { total: 412 } } }, { id: "health", checkedAt: new Date().toISOString(), pingedAt: new Date().toISOString(), checks: ["Stripe", "PayPal", "Shippo labels", "Email sending", "Nightly backup"].map((label) => ({ id: label, label, state: "ok", lastOkAt: day(0, 6) })) }],
   adminSecrets: [{ id: "stripeWebhookStatus", ok: true, lastEventAt: day(0, 7), livemode: true }],
   newsletter: [...PEOPLE, ...[0, 1, 3, 6, 9, 10, 15, 16, 17, 22, 24, 31, 38, 39, 45].map((d) => [`Reader${d} X`, d])].map((p, i) => ({ id: `n${i}`, email: `${p[0].split(" ")[0].toLowerCase()}@example.com`, status: "subscribed", createdAt: day(i < PEOPLE.length ? i * 7 : p[1]), subscribedAt: day(i < PEOPLE.length ? i * 7 : p[1]), confirmedAt: day(i < PEOPLE.length ? i * 7 : p[1]) })).concat([2, 5].map((d) => ({ id: `np${d}`, email: `waiting${d}@example.com`, status: "pending", requestedAt: day(d), createdAt: day(d) }))).concat(more(1200).map((i) => ({ id: `nb${i}`, email: `reader${i}@example.com`, status: "subscribed", createdAt: day(i % DAYS), subscribedAt: day(i % DAYS), confirmedAt: day(i % DAYS) }))),
 };

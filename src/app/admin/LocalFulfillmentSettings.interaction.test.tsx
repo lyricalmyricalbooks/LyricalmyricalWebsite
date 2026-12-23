@@ -86,6 +86,6 @@ it('the quick pickup switch saves only itself, not other unsaved edits', async (
   expect(savedConfig.deliveryZones).toEqual([]);
   expect(savedConfig.pickupLocations[0].enabled).toBe(true);
   // The unsaved delivery zone is still on screen, waiting for Save.
-  expect(container.textContent).toContain('Minimum physical merchandise subtotal');
+  expect(container.textContent).toContain('Smallest order (CAD)');
   await act(async () => root.unmount());
 });
