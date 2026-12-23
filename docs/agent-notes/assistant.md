@@ -10,8 +10,8 @@ shared with any other product.
   still work). It counts as on only while the practice test has passed for the AI in use, so another model (or starting the practice over) rests it until that one passes.
 - **The AI only prepares.** Its tools are look-ups and "prepare a change"; the change happens when the owner says yes,
   through `assistantActions.js`, which re-checks every line against the shop and skips what moved.
-- **What isn't on the list can't happen.** No refund, charge, payment, "mark paid", cancel, delete, publish, email,
-  message, postage, or payment/tax/shipping/sign-in/design setting. Never add one of these as an action.
+- **What isn't on the list can't happen.** Never charge, mark a card or PayPal order paid, touch keys, sign-ins or connected accounts.
+  What can't be undone never happens on an ordinary yes, only on its own button (*Named buttons* below).
 - **No customer details to the AI.** Orders leave `assistantReads.js` as counts and money; inventory records leave
   `assistantInventory.js` as numbers with cleaned channel and shop names. Order item titles are never used (a visitor's
   browser writes them). A record that can't be read whole is reported as unread, never as zero.
