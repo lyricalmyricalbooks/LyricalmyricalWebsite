@@ -6,6 +6,7 @@
 //   { op: "website", change: <tool>, input }  { ready, lines }
 //   { op: "website", job: { job, … } }        { plan, changes, there }: a bigger job (assistantJobs.js). The website's parts wait
 //                                             here; `there` = the parts for the inventory app's own Approvals
+//   { op: "website", parts: [ids] }           { changes }: what became of a job's parts here
 //   { op: "website", note: true }             { note, rules }: the same morning note (assistantNote.js)
 //   { op: "website", addRule: "…" } / { dropRule: id }  { rules }: one list of rules for both apps
 //   { op: "website", keep: { key, … } }       { id }: what was asked there, for the one record of both (assistantRecord.js)
@@ -23,11 +24,16 @@ const { createJobs, planJob } = require("./assistantJobs");
 
 const OFF = "The website's Assistant is switched off, so the link between the two is off too. Switch it on in the website: Overview, then Assistant.";
 const MAX_WAITING = 20;
-const DESK = ["note", "addRule", "dropRule", "keep", "record"];
+const MAX_PARTS = 40;
+const DESK = ["parts", "note", "addRule", "dropRule", "keep", "record"];
 const LOOKS = ["website_books", "website_sales", "book_words", "discount_codes"];
 
 /** The pages both apps share: the owner's own clicks in the inventory app, never its AI (which only has look and change). */
 async function shared(op, body, { db, deleted, store, now }) {
+  if (op === "parts") {
+    const ids = (Array.isArray(body.parts) ? body.parts : []).slice(0, MAX_PARTS).map(String);
+    return { changes: await createAssistantActions({ db, deleted, now }).many(ids) };
+  }
   if (op === "addRule") return { rules: await addRule({ db, now }, body.addRule) };
   if (op === "dropRule") return { rules: await dropRule({ db }, String(body.dropRule || "")) };
   const record = createRecord({ db, now });
