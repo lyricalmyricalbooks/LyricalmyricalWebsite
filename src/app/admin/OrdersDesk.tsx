@@ -200,7 +200,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
           value={only ? "open" : phoneTab}
           onChange={pickPhoneTab}
           tabs={[
-            { id: "ship", label: "To ship", count: orders ? stats.toShip : undefined },
+            { id: "ship", label: "To ship" },
             { id: "open", label: "Open" },
             { id: "completed", label: "Done" },
             { id: "all", label: "All" },

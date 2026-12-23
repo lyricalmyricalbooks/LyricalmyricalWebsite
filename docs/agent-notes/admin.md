@@ -557,3 +557,9 @@ service or method states instead of a line of pills or a table.
 
 A `Tabs` tile whose `count` is undefined shows "–". Pass undefined while the list is loading or failed, never 0: 0 reads as
 "no orders". `LoadingState` carries hidden ghost rows (`.rp-ghost`) that only the Colophon sheets show; Studio keeps the spinner.
+
+## Restyle round eight: phone rows of a table (23 December 2026)
+
+`DataTable` rows stack on a phone. The Customers table places its cells by `data-label` in the "On a phone" block of
+`riso/colophon-rooms.css`, so renaming a column header there means renaming it in that block too. `.cu-word` holds the
+word after a number ("10 orders") that only a phone shows.

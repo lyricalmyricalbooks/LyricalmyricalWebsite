@@ -90,6 +90,19 @@
   .dr-cover { display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; padding: 22px 20px 20px 30px; background: linear-gradient(90deg, color-mix(in srgb, var(--cl-on-tile) 14%, transparent) 0 10px, transparent 10px) var(--cl-mint); color: var(--cl-on-tile); text-align: left; } .dr-cover strong { font: 700 25px/1.08 var(--rp-font-body); letter-spacing: -0.035em; overflow-wrap: anywhere; } .dr-cover small { font: 500 13px/1.35 var(--rp-font-body); }
 
   @media (max-width: 900px) { .dr-tiles[data-wide] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cu-word { display: none; }
+  /* ── On a phone (round eight) ── */
+  @media (max-width: 767px) {
+    .cu-word { display: inline; }
+    .rp-table-wrap[data-stack="phone"] .rp-table.rp-table tr > td[data-label="Customer"] { grid-column: 1 / 3; grid-row: 1 / span 2; align-self: center; } .rp-table-wrap[data-stack="phone"] .rp-table.rp-table tr > td[data-label="Lifetime value"] { grid-column: 3; grid-row: 1; font-weight: 600; } .rp-table-wrap[data-stack="phone"] .rp-table.rp-table tr > td[data-label="Orders"] { grid-column: 3; grid-row: 2; margin-top: -8px; color: var(--c-muted); font-size: 13px; }
+    .rp-table-wrap[data-stack="phone"] .rp-table.rp-table tr > td:is([data-label="Lifetime value"], [data-label="Orders"]) { text-align: right !important; } .rp-table-wrap[data-stack="phone"] .rp-table.rp-table tr > td:is([data-label="Last order"], [data-label="Segment"], [data-label="Marketing"]) { grid-row: 3; align-self: center; } .rp-table-wrap[data-stack="phone"] .rp-table.rp-table tr > td[data-label="Marketing"] { grid-column: 2; } .rp-table-wrap[data-stack="phone"] .rp-table.rp-table tr > td[data-label="Last order"] { grid-column: 3; color: var(--c-muted); font-size: 13px; text-align: right !important; }
+    .rp-table-wrap[data-stack="phone"] .rp-table.rp-table.rp-table tr > td:is([data-label="Lifetime value"], [data-label="Orders"], [data-label="Last order"])::before { display: none; }
+    .inv-dot { display: none; } .inv-sheet-meta { flex-direction: column; align-items: flex-start; gap: 2px; } .inv-toolbar .inv-search.inv-search.inv-search { flex: 1 0 100%; } .inv-toolbar > .rp-btn { order: 1; flex: 1 1 auto; } .inv-toolbar > :is(.inv-tools, .rp-icon-btn) { order: 2; }
+    .rp-design-row { position: relative; grid-template-columns: minmax(0, 1fr); } .rp-design-row .rp-badge { position: absolute; grid-column: 1; grid-row: 1; align-self: start; top: 8px; right: 8px; min-height: 22px; padding: 2px 9px; font-size: 12px; } .rp-design-row-name { white-space: normal; }
+    .rp-profile-list > li { flex-direction: column; align-items: stretch; gap: 12px; } .rp-profile-list > li > span:last-child .rp-btn { flex: 1; }
+    .ms-panes > .ms-reader { grid-template-columns: minmax(0, 1fr); margin: 6px 10px 10px; border-radius: 22px; background: var(--c-panel); } .ms-panes > .ms-reader :is(.rp-btn-secondary, .ms-compose > summary) { background: var(--c-card); } .ms-panes > .ms-reader > .ms-reader-actions { gap: 6px; } .ms-reader-actions > .rp-btn { padding-inline: 8px; font-size: 14px; } .ms-reader-actions > .rp-icon-btn { flex: none; } .ms-list.ms-list { max-height: none; }
+  }
+
   @media (max-width: 700px) {
     .dr-tiles { grid-template-columns: minmax(0, 1fr); } .dr-tiles[data-wide] .dr-tile { align-content: start; padding: 14px; } .dr-steps .rp-wb-a { white-space: nowrap; } .dr-pays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .gc-wall { grid-template-columns: minmax(0, 1fr); padding: 4px 16px 18px; gap: 20px; } .rp-design-list { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px 16px 18px; }

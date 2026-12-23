@@ -1014,7 +1014,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
               ) : renderShippingProblems(shippingProblems, { showTab: true })}
               <div className="rp-card-actions">
                 <SecondaryButton onClick={() => setShippingView("carrier")}>{shippoConnected ? "Manage Shippo" : "Connect Shippo"}</SecondaryButton>
-                <PrimaryButton onClick={() => setShippingView("profiles")}>Manage profiles</PrimaryButton>
+                <SecondaryButton onClick={() => setShippingView("profiles")}>Manage profiles</SecondaryButton>
               </div>
             </SectionCard>
           </>
@@ -1032,7 +1032,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
             action={<PrimaryButton onClick={() => setIsCreatingProfile(true)}>+ Create profile</PrimaryButton>} />
         ) : (
           <SectionCard title="Shipping profiles"
-            actions={<PrimaryButton size="sm" onClick={() => setIsCreatingProfile(true)}>+ Create profile</PrimaryButton>}>
+            actions={<SecondaryButton size="sm" onClick={() => setIsCreatingProfile(true)}>+ Create profile</SecondaryButton>}>
           <ul className="rp-list rp-inset-list rp-profile-list" aria-label="Shipping profiles">
             {profiles.map((p: any) => {
               const assigned = getAssignedProducts(p.id);

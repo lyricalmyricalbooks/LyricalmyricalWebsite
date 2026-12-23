@@ -180,7 +180,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
         {(noteFor(c)?.tags || []).length > 0 && <div className="rp-hint rp-mono">{noteFor(c)!.tags.join(" · ")}</div>}
       </div></div>
     ) },
-    { key: "orders", header: "Orders", numeric: true, render: (c) => c.orderCount },
+    { key: "orders", header: "Orders", numeric: true, render: (c) => <>{c.orderCount}<span className="cu-word"> order{c.orderCount === 1 ? "" : "s"}</span></> },
     { key: "spent", header: "Lifetime value", numeric: true, render: (c) => money(c.totalSpent) },
     { key: "last", header: "Last order", render: (c) => !c.lastOrderAt ? "—" : <span style={{ whiteSpace: "nowrap" }}>{`${new Date(c.lastOrderAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`}<span className="cu-ago"> ({daysAgo(c.daysSinceLast)})</span></span> },
     { key: "segment", header: "Segment", render: (c) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={TONE[c.segment]}>{SEGMENT_LABELS[c.segment]}</StatusBadge></span> },
@@ -209,7 +209,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       <FilterBar>
         <div className="rp-grow"><SearchField label="Search customers" placeholder="Search name, email or city…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <SelectField label="Marketing consent" hideLabel value={consentFilter} onChange={(e) => setConsentFilter(e.target.value as any)}>
-          <option value="all">Any marketing consent</option>
+          <option value="all">Any marketing</option>
           <option value="subscribed">Subscribed to the newsletter</option>
           <option value="none">Not subscribed</option>
           <option value="opted-out">Opted out</option>

@@ -391,7 +391,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
               {onEditBook
                 ? <button type="button" className="inv-sheet-title" onClick={() => onEditBook(r.book)} aria-label={`Edit ${r.title} in Books`}>{r.title}</button>
                 : <span className="inv-sheet-title">{r.title}</span>}
-              <span className="inv-sheet-meta"><span className="inv-sheet-status" data-tone={TONE[r.status]}>{GLYPH[TONE[r.status]] ? <><Glyph k={GLYPH[TONE[r.status]]!} /> </> : null}{STATUS_LABELS[r.status]}</span>{meta ? <span className="rp-mono">· {meta}</span> : null}</span>
+              <span className="inv-sheet-meta"><span className="inv-sheet-status" data-tone={TONE[r.status]}>{GLYPH[TONE[r.status]] ? <><Glyph k={GLYPH[TONE[r.status]]!} /> </> : null}{STATUS_LABELS[r.status]}</span>{meta ? <span className="rp-mono"><span className="inv-dot">· </span>{meta}</span> : null}</span>
               {counted && linked(r) ? <span className="inv-sheet-note">Synced from the app</span> : null}
             </span>
             <span className="inv-sheet-stock">{counted && !linked(r) ? stockCell(r) : counted ? <span className="rp-mono inv-sheet-count" aria-label={`Stock for ${rowName(r)}: ${r.stock}`}>{r.stock}</span> : null}</span>
