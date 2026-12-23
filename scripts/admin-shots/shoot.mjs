@@ -2,6 +2,7 @@
 // Screenshots of the real admin on made-up data (nothing reaches the live shop).
 //   node scripts/admin-shots/shoot.mjs --out=/tmp/shots/admin --pages=overview,orders,catalog --sizes=desktop,phone --themes=light
 // --full takes the whole page (the admin scrolls inside the window, so use --tall=3000 for a long page). --query=fail=orders shows an error screen, hold=orders a loading one, empty=orders an empty one.
+// A size can be a window width (--sizes=1280,1600,1920). --squeeze resizes one open page through --sizes and lists boxes that overlap, spill or get too narrow (squeeze.js).
 // --css=file.css lays an extra stylesheet over the admin (try a look before building it).
 import { chromium } from "playwright";
 import { createServer } from "vite";
@@ -20,9 +21,10 @@ const base = server.resolvedUrls.local[0].replace(/\/$/, "");
 const exe = process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium";
 const browser = await chromium.launch({ executablePath: existsSync(exe) ? exe : undefined });
 let failed = 0;
-for (const theme of themes) for (const size of sizes) {
+const squeeze = args.squeeze ? readFileSync(join(here, "squeeze.js"), "utf8") : "";
+for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : sizes) {
   const phone = size === "phone";
-  const ctx = await browser.newContext({ ...(phone ? { viewport: { width: 390, height: Number(args.tall || 844) }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: Number(args.tall || 900) } }), deviceScaleFactor: Number(args.dpr || 1), locale: "en-CA", timezoneId: "America/Toronto", colorScheme: theme });
+  const ctx = await browser.newContext({ ...(phone ? { viewport: { width: 390, height: Number(args.tall || 844) }, isMobile: true, hasTouch: true } : { viewport: { width: Number(size) || 1440, height: Number(args.tall || 900) } }), deviceScaleFactor: Number(args.dpr || 1), locale: "en-CA", timezoneId: "America/Toronto", colorScheme: theme });
   await ctx.addInitScript((t) => { try { localStorage.setItem("adminThemeReso", t); } catch { /* */ } }, theme);
   const queue = [...pages];
   const one = async (name) => {
@@ -45,6 +47,15 @@ for (const theme of themes) for (const size of sizes) {
     await page.waitForTimeout(Number(args.wait || 2500));
     if (args.css) { await page.addStyleTag({ content: readFileSync(args.css, "utf8") }); await page.waitForTimeout(300); }
     if (click) { for (const c of click.split(">>")) { await page.getByRole("button", { name: new RegExp(c, "i") }).or(page.getByRole("tab", { name: new RegExp(c, "i") })).or(page.getByRole("menuitem", { name: new RegExp(c, "i") })).locator("visible=true").first().click({ timeout: 5000 }).catch((e) => errs.push(e.message.split("\n")[0])); await page.waitForTimeout(700); } }
+    if (squeeze) {
+      for (const w of sizes) {
+        await page.setViewportSize({ width: Number(w), height: Number(args.tall || 1500) }); await page.waitForTimeout(600);
+        for (const line of await page.evaluate(squeeze)) console.log(`${name} @${w}: ${line}`);
+        if (args.keep) await page.screenshot({ path: join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}-${w}.png`) });
+      }
+      if (errs.length) console.log(`${name} ERR ${errs.join(" | ").slice(0, 300)}`);
+      return page.close();
+    }
     const file = join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}-${size}${theme === "dark" ? "-dark" : ""}.png`);
     await page.screenshot({ path: file, fullPage: args.full === "true" });
     if (args.eval) console.log(name, JSON.stringify(await page.evaluate(args.eval)).slice(0, 6000));

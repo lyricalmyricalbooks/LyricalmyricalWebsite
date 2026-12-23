@@ -3,8 +3,8 @@
  * state tiles), gift cards as a wall of cards, covers on reviews, numbered steps. Tokens only, so night follows. */
 .rp.rp-calm.rp-calm.rp-calm.rp-calm.rp-calm.rp-calm {
   /* ── Fields with their drawing beside them ── */
-  .dr-beside { display: grid; gap: 20px 24px; align-items: stretch; }
-  @media (min-width: 1180px) { .dr-beside { grid-template-columns: minmax(0, 1fr) 280px; } }
+  /* The picture sits beside the form only when the card itself has room for both: a wide window splits Settings in two columns. */
+  .dr-beside { display: flex; flex-wrap: wrap; gap: 20px 24px; align-items: stretch; } .dr-beside > :first-child { flex: 999 1 min(100%, 420px); min-width: 0; } .dr-beside > :last-child { flex: 1 1 280px; min-width: 0; }
 
   .dr-label { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 190px; padding: 20px 22px; border-radius: 20px; background: var(--cl-apricot); color: var(--cl-on-tile); overflow: hidden; }
   .dr-label-from { width: fit-content; padding: 6px 11px; border-radius: 8px; background: var(--cl-on-tile); color: var(--cl-apricot); font: 600 12px/1 var(--rp-font-body); }
@@ -23,7 +23,7 @@
 
   /* ── On, off or in trouble ── */
   .dr-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; } .dr-tiles > li { display: grid; min-width: 0; }
-  .dr-tiles[data-wide] { grid-template-columns: repeat(4, minmax(0, 1fr)); } .dr-tiles + :is(.rp-note, ul) { margin-top: 12px; }
+  .dr-tiles[data-wide] { grid-template-columns: repeat(auto-fit, minmax(max(22%, min(45%, (640px - 100%) * 999)), 1fr)); } .dr-tiles + :is(.rp-note, ul) { margin-top: 12px; }
   .dr-tile { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 76px; padding: 14px 16px; border-radius: 18px; background: var(--c-hover); min-width: 0; }
   .dr-tile[data-tint="mint"] { background: var(--cl-mint); } .dr-tile[data-tint="sky"] { background: var(--cl-sky); } .dr-tile[data-tint="lilac"] { background: var(--cl-lilac); } .dr-tile[data-tint="apricot"] { background: var(--cl-apricot); } .dr-tile[data-tint="alert"] { background: var(--cl-alert); }
   .dr-tile[data-tint] { color: var(--cl-on-tile); } .dr-tile[data-tint] > .cb-mark { background: var(--cb-lift); color: var(--cl-on-tile); }
@@ -38,7 +38,7 @@
 
   /* ── Switches side by side, and the ways to pay ── */
   .dr-switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; } .dr-switches > * { min-height: 60px; padding: 0 18px; border-radius: 18px; background: var(--c-hover); }
-  .dr-pays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .dr-pays { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 10px; }
   .dr-pay { position: relative; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 12px 16px; border-radius: 18px; background: var(--c-hover); } 
   .dr-pay-mark { display: grid; flex: none; place-items: center; width: 56px; height: 38px; border-radius: 10px; background: var(--c-card); color: var(--c-text); } .dr-pay[data-on] .dr-pay-mark { background: var(--cl-sky); color: var(--cl-on-tile); } .dr-pay-mark > b { font: 800 italic 14px/1 var(--rp-font-body); letter-spacing: -0.02em; } .dr-pay-mark svg { width: auto; height: 17px; }
   .dr-pay .rp-check::after { content: ""; position: absolute; inset: 0; border-radius: inherit; cursor: pointer; } .dr-pay .rp-check { position: static; font-weight: 600; }
@@ -89,8 +89,19 @@
   /* ── A book without a photo ── */
   .dr-cover { display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; padding: 22px 20px 20px 30px; background: linear-gradient(90deg, color-mix(in srgb, var(--cl-on-tile) 14%, transparent) 0 10px, transparent 10px) var(--cl-mint); color: var(--cl-on-tile); text-align: left; } .dr-cover strong { font: 700 25px/1.08 var(--rp-font-body); letter-spacing: -0.035em; overflow-wrap: anywhere; } .dr-cover small { font: 500 13px/1.35 var(--rp-font-body); }
 
-  @media (max-width: 900px) { .dr-tiles[data-wide] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .cu-word { display: none; }
+
+  /* ── Any window width (round nine): what a page does between a small laptop and a very wide screen ── */
+  .rp-settings-grid.rp-settings-grid { display: block; columns: 440px 2; column-gap: 16px; } .rp-settings-grid.rp-settings-grid > * { break-inside: avoid; margin: 0 0 16px !important; } .rp-settings-grid > :only-child { column-span: all; } .rp-settings-grid > :empty { margin: 0 !important; }
+  .rp-settings fieldset { min-width: 0; } .dr-add { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+  .tx-rates { grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr)); } .tx-rates li > b { font-size: 31px; }
+  .gc-mini, .gc-mini-face { min-width: 0; } .gc-wall { grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); }
+  .rp-search-toggle > .rp-search-toggle-text { margin-right: 46px; }
+  @media (min-width: 768px) { .rp-tiles:has(> :nth-child(4):last-child), .cu-tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 768px) and (max-width: 1339px) { .rp-filter-bar, .od-grid-tools { flex-wrap: wrap; } .rp-filter-bar > .rp-grow, .od-grid-tools > :first-child { flex: 1 1 100%; } .od-grid-actions { margin-left: auto; } }
+  @media (min-width: 1180px) { #pay-overview, #pay-test { column-span: all; } } .ovp-money-value { font-size: clamp(28px, 2.6vw, 44px); }
+  .rp-table td[data-label="Customer"] { min-width: 170px; }
+  @media (min-width: 768px) and (max-width: 1179px) { .rp-card-head > .rp-card-heading { min-width: 190px; } .ovp-podium { grid-template-columns: minmax(0, 1fr); gap: 10px; } .ovp-podium > .ovp-best { padding: 14px 18px; } .rp-settings .rp-kpi-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
   /* ── On a phone (round eight) ── */
   @media (max-width: 767px) {
     .cu-word { display: inline; }
