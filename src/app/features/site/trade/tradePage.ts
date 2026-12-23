@@ -1,6 +1,7 @@
 // The bookshops' trade page (/trade): its data shapes and the sums and rules behind the screen. Display only — the
 // server (functions/trade.js) prices, checks stock and decides who may order.
 import { tradeInvoiceOverdue } from "../../../../shared/tradeOrder";
+import type { TradeDelivery } from "../../../../shared/localFulfillment";
 import { statusCopyKey } from "../orderStatus";
 import { countryCodeOf, postalCodeOptional } from "../checkoutDetails";
 import { regionsFor } from "../postalRegion";
@@ -21,7 +22,7 @@ export type TradeAccount = {
 export type TradeQuote = { subtotal: number; shipping: number; shippingMethod?: string; tax: number; total: number; dueAt: string };
 export type TradePlaced = { orderId: string; key: string; total: number; pay: "card" | "invoice"; dueAt: string; paid: boolean };
 /** What the "Order placed" page shows; kept across a bank's own page (sessionStorage). */
-export type TradeReceipt = TradePlaced & { copies: number };
+export type TradeReceipt = TradePlaced & { copies: number; delivery?: TradeDelivery["method"] };
 /** Copies per edition, keyed by `bookKey`. */
 export type TradeBag = Record<string, number>;
 
@@ -84,6 +85,12 @@ export function addressProblems(a: TradeAddress): AddressField[] {
 export const addressLines = (a: TradeAddress): string[] =>
   [[a.street, a.unit].filter(Boolean).join(", "), [[a.city, a.state].filter(Boolean).join(", "), a.zip].filter(Boolean).join(" "), a.country].filter(Boolean);
 
+/** The small line under a pickup place: what it costs, where it is and when it's ready. */
+export const placeLine = (d: TradeDelivery, free: string): string => {
+  const a = d.location?.address;
+  return [free, d.name, [a?.street, a?.unit].filter(Boolean).join(", "), d.location?.hours, d.estimate].filter(Boolean).join(" · ");
+};
+
 /** The words beside a past order: where it is, and its invoice while that is unpaid. */
 export function orderWords(o: TradeOrderRow, today: string): { status: string; money: "tradePaid" | "tradeInvoiceDue" | "tradeInvoiceLate" | null } {
   const order = { ...o, tradeInvoice: o.invoice ? { dueAt: o.dueAt } : undefined };
@@ -95,7 +102,7 @@ export function orderWords(o: TradeOrderRow, today: string): { status: string; m
 }
 
 /** Everything a repeated click must match to be the same order. */
-export const attemptKey = (parts: { items: unknown; address: unknown; po: string; pay: string; total: number }) => JSON.stringify(parts);
+export const attemptKey = (parts: { items: unknown; address: unknown; delivery: string; po: string; pay: string; total: number }) => JSON.stringify(parts);
 
-const ERRORS = ["sign_in", "shop", "contact", "address", "trade_closed", "stock", "total_changed", "too_many", "slow_down", "test_mode"];
+const ERRORS = ["sign_in", "shop", "contact", "address", "trade_closed", "stock", "total_changed", "too_many", "slow_down", "test_mode", "delivery"];
 export const errorKey = (code: unknown) => `tradeError_${ERRORS.includes(String(code)) ? code : "default"}`;

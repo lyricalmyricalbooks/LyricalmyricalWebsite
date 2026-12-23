@@ -25,8 +25,8 @@ type Lines = { id: string; variantId: string | null; quantity: number }[];
 export const tradeApi = {
   me: () => call<TradeAccount>("me"),
   apply: (details: { shop: string; contact: string; address: TradeAddress; website: string; taxNumber: string }) => call<TradeAccount>("apply", { details }),
-  quote: (items: Lines, address: TradeAddress | undefined, signal: AbortSignal) => call<TradeQuote>("quote", { items, address }, signal),
-  order: (body: { items: Lines; address?: TradeAddress; po: string; pay: "card" | "invoice"; requestId: string; total: number }) => call<TradePlaced>("order", body),
+  quote: (items: Lines, address: TradeAddress | undefined, delivery: string, signal: AbortSignal) => call<TradeQuote>("quote", { items, address, delivery }, signal),
+  order: (body: { items: Lines; address?: TradeAddress; delivery: string; po: string; pay: "card" | "invoice"; requestId: string; total: number }) => call<TradePlaced>("order", body),
 
   /** A payment for an order just placed by card (the server prices it again; the webhook marks it paid). */
   async payment(orderId: string, key: string, returnUrl: string, previousOrderId?: string): Promise<{ clientSecret: string; amount: number; currency: string; stripeMode?: string }> {

@@ -190,12 +190,21 @@ function tradeActions({
     return { state: saved.state, email, shop: details.shop };
   }
 
+  // Shipped (no selection), or the pickup place or drop-off it chose. priceOrder checks the choice against the settings.
+  const deliveryOf = body => {
+    const id = clean(body.delivery, 200);
+    return !id || id === "ship" ? null : { method: id.startsWith("pickup:") ? "pickup" : "local_delivery", optionId: id };
+  };
+
   function draftFor(account, body) {
-    const address = body.address ? cleanAddress(body.address) : cleanAddress(account.address);
+    const selection = deliveryOf(body);
+    // A pickup order goes nowhere: it keeps the shop's own address, for the invoice.
+    const address = cleanAddress(body.address && selection?.method !== "pickup" ? body.address : account.address);
     if (!addressReady(address)) throw new TradeError("Enter the full address the books should go to.", "address");
     return {
       customer: { name: account.shop, email: account.email, phone: "", address },
       items: cleanLines(body.items),
+      ...(selection ? { fulfillmentSelection: selection } : {}),
       trade: { account: account.email, shop: account.shop, contact: account.contact || "", percent: account.percent, po: clean(body.po, 60) },
       referralSource: "Bookshops", appliedDiscount: null,
     };

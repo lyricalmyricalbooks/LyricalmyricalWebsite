@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { Loader2 } from "lucide-react";
 import { auth } from "../../../../lib/firebase";
+import { tradeDeliveries, type TradeDelivery } from "../../../../shared/localFulfillment";
 import { inEditorPreview } from "../../../lib/trackingGuard";
 import { useSEO } from "../../../lib/seo";
 import { PartPage } from "../../../components/PageStack";
@@ -21,7 +22,7 @@ import { TradeSignIn } from "./TradeSignIn";
 import { tradeApi, TradeApiError } from "./tradeApi";
 import { bagItems, bagLines, EMPTY_ADDRESS, errorKey, fitBag, type TradeAccount, type TradeBag, type TradeQuote, type TradeReceipt } from "./tradePage";
 import { TRADE_CSS } from "./tradeStyle";
-import { PREVIEW_STEPS, sampleAccount, sampleQuote, SAMPLE_BAG_SIZE, type PreviewStep } from "./tradePreview";
+import { PREVIEW_STEPS, sampleAccount, sampleDeliveries, sampleQuote, SAMPLE_BAG_SIZE, type PreviewStep } from "./tradePreview";
 
 type View = "list" | "check" | "done" | "orders";
 const RECEIPT = "fm_trade_receipt";
@@ -48,7 +49,7 @@ function TradeContent() {
       <StorefrontThemeStyle design={design} />
       <style>{TRADE_CSS}</style>
       <PartPage design={design} surface="tradePage" part="trade" books={books}>
-        {preview ? <TradePreview c={c} design={design} books={books} /> : <TradeLive c={c} settings={settings} />}
+        {preview ? <TradePreview c={c} design={design} books={books} local={settings?.localFulfillment} /> : <TradeLive c={c} settings={settings} />}
       </PartPage>
       <GlobalSections design={design} books={books} />
     </div>
@@ -64,6 +65,7 @@ function TradeLive({ c, settings }: { c: Copy; settings: any }) {
   const [view, setView] = useState<View>("list");
   const [bag, setBag] = useState<TradeBag>({});
   const [address, setAddress] = useState(EMPTY_ADDRESS);
+  const [way, setWay] = useState("ship");
   const [receipt, setReceipt] = useState<{ order: TradeReceipt; settled: boolean } | null>(null);
   const [backProblem, setBackProblem] = useState("");
   const current = useRef("");
@@ -84,7 +86,7 @@ function TradeLive({ c, settings }: { c: Copy; settings: any }) {
     }
   }, []);
   useEffect(() => onAuthStateChanged(auth, next => {
-    if (current.current !== (next?.uid || "")) { current.current = next?.uid || ""; setAccount(null); setFailed(""); setBag({}); setAddress(EMPTY_ADDRESS); setView("list"); setReceipt(null); }
+    if (current.current !== (next?.uid || "")) { current.current = next?.uid || ""; setAccount(null); setFailed(""); setBag({}); setAddress(EMPTY_ADDRESS); setWay("ship"); setView("list"); setReceipt(null); }
     setUser(next);
     if (next) void load(next.uid, true);
   }), [load]);
@@ -115,7 +117,10 @@ function TradeLive({ c, settings }: { c: Copy; settings: any }) {
     if (user) void load(user.uid, false);
   };
 
-  const { quote, working, problem } = useQuote(c, account, bag, address);
+  // A choice that no longer fits (a new address too far for a drop-off) falls back to shipping.
+  const deliveries = useMemo(() => tradeDeliveries(settings?.localFulfillment, address), [settings?.localFulfillment, address]);
+  const delivery = deliveries.find(d => d.id === way) || null;
+  const { quote, working, problem } = useQuote(c, account, bag, address, delivery);
   const leave = () => void signOut(auth);
 
   if (user === undefined || (user && !account && !failed)) return <Waiting c={c} />;
@@ -130,24 +135,24 @@ function TradeLive({ c, settings }: { c: Copy; settings: any }) {
       {account.state === "none" ? <TradeAsk c={c} design={settings?.design} email={account.email} name={user.displayName || ""} preview={false} onSent={setAccount} onSignOut={leave} />
         : account.state !== "approved" ? <TradeWait c={c} account={account} shopEmail={settings?.info?.email || ""} onSignOut={leave} />
         : view === "check" && bagLines(bag, account.books || []).length ? (
-          <TradeCheck {...props} design={settings?.design} payments={settings?.payments} address={address} onAddress={setAddress} quote={quote} working={working} quoteProblem={problem || backProblem}
+          <TradeCheck {...props} design={settings?.design} payments={settings?.payments} address={address} onAddress={setAddress} deliveries={deliveries} delivery={delivery} onDelivery={setWay} quote={quote} working={working} quoteProblem={problem || backProblem}
             preview={false} onBack={() => show("list")} onPlaced={placed} onLeaving={order => store.write(session, RECEIPT, order)} onStale={() => void load(user.uid, false)} />
         ) : view === "done" || view === "orders" ? <TradeDone c={c} account={account} receipt={view === "done" ? receipt?.order || null : null} settled={!!receipt?.settled} onOrderBooks={() => show("list")} />
-        : <TradeList {...props} onBag={changeBag} quote={quote} working={working} problem={problem} onContinue={() => show("check")} onOrders={() => show("orders")} onSignOut={leave} />}
+        : <TradeList {...props} city={address.city} delivery={delivery?.method} onBag={changeBag} quote={quote} working={working} problem={problem} onContinue={() => show("check")} onOrders={() => show("orders")} onSignOut={leave} />}
     </div>
   );
 }
 
 /** Shipping, tax and the total for the bag, from the server, a moment after the last change. */
-function useQuote(c: Copy, account: TradeAccount | null, bag: TradeBag, address: typeof EMPTY_ADDRESS) {
+function useQuote(c: Copy, account: TradeAccount | null, bag: TradeBag, address: typeof EMPTY_ADDRESS, delivery: TradeDelivery | null) {
   const items = useMemo(() => bagItems(bag, account?.books || []), [bag, account?.books]);
-  const key = account?.state === "approved" && items.length ? JSON.stringify([items, address, account.percent]) : "";
+  const key = account?.state === "approved" && items.length ? JSON.stringify([items, address, delivery?.id, account.percent]) : "";
   const [result, setResult] = useState<{ key: string; quote: TradeQuote | null; problem: string }>({ key: "", quote: null, problem: "" });
   useEffect(() => {
     if (!key) return;
     const stop = new AbortController();
     const timer = setTimeout(() => {
-      tradeApi.quote(items, address.street ? address : undefined, stop.signal)
+      tradeApi.quote(items, address.street ? address : undefined, delivery?.id || "ship", stop.signal)
         .then(quote => { if (!stop.signal.aborted) setResult({ key, quote, problem: "" }); })
         .catch(err => { if (!stop.signal.aborted) { console.warn("Trade quote failed:", err); setResult({ key, quote: null, problem: c(errorKey(err instanceof TradeApiError ? err.code : "")) }); } });
     }, 600);
@@ -159,13 +164,15 @@ function useQuote(c: Copy, account: TradeAccount | null, bag: TradeBag, address:
 }
 
 /** Studio's preview: every step with sample details and the shop's real books. Nothing is sent. */
-function TradePreview({ c, design, books }: { c: Copy; design: any; books: any[] }) {
+function TradePreview({ c, design, books, local }: { c: Copy; design: any; books: any[]; local: any }) {
   const [step, setStep] = useState<PreviewStep>(() => (new URLSearchParams(window.location.search).get("show") as PreviewStep) || "list");
   const account = useMemo(() => sampleAccount(books), [books]);
   const [bag, setBag] = useState<TradeBag | null>(null);
   const shown = bag || fitBag(Object.fromEntries((account.books || []).slice(0, SAMPLE_BAG_SIZE).map((b, i) => [`${b.id}|${b.variantId || ""}`, i + 2])), account.books || []);
-  const quote = sampleQuote(shown, account);
-  const receipt: TradeReceipt = { orderId: "TRADE-1184", key: "", total: quote.total, pay: "invoice", dueAt: account.dueAt || "", paid: false, copies: Object.values(shown).reduce((a, b) => a + b, 0) };
+  const [way, setWay] = useState("ship");
+  const deliveries = sampleDeliveries(local), delivery = deliveries.find(d => d.id === way) || null;
+  const quote = sampleQuote(shown, account, !delivery);
+  const receipt: TradeReceipt = { orderId: "TRADE-1184", key: "", total: quote.total, pay: "invoice", dueAt: account.dueAt || "", paid: false, copies: Object.values(shown).reduce((a, b) => a + b, 0), delivery: delivery?.method };
   const nothing = () => {};
   return (
     <div className="fm-trade">
@@ -173,10 +180,10 @@ function TradePreview({ c, design, books }: { c: Copy; design: any; books: any[]
       {step === "signin" || step === "inbox" ? <TradeSignIn key={step} c={c} preview={step} />
         : step === "ask" ? <TradeAsk c={c} design={design} email={account.email} name="" preview onSent={nothing} onSignOut={nothing} />
         : step === "wait" || step === "closed" ? <TradeWait c={c} account={{ ...account, state: step === "wait" ? "asked" : "paused" }} shopEmail="" onSignOut={nothing} />
-        : step === "check" ? <TradeCheck c={c} design={design} payments={null} account={account} bag={shown} address={account.address || EMPTY_ADDRESS} onAddress={nothing} quote={quote} working={false} quoteProblem="" preview
+        : step === "check" ? <TradeCheck c={c} design={design} payments={null} account={account} bag={shown} address={account.address || EMPTY_ADDRESS} onAddress={nothing} deliveries={deliveries} delivery={delivery} onDelivery={setWay} quote={quote} working={false} quoteProblem="" preview
             onBack={() => setStep("list")} onPlaced={nothing} onLeaving={nothing} onStale={nothing} />
         : step === "done" ? <TradeDone c={c} account={account} receipt={receipt} settled onOrderBooks={() => setStep("list")} />
-        : <TradeList c={c} account={account} bag={shown} onBag={next => setBag(next(shown))} quote={quote} working={false} problem="" onContinue={() => setStep("check")} onOrders={() => setStep("done")} onSignOut={nothing} />}
+        : <TradeList c={c} account={account} bag={shown} city={account.address?.city || ""} delivery={delivery?.method} onBag={next => setBag(next(shown))} quote={quote} working={false} problem="" onContinue={() => setStep("check")} onOrders={() => setStep("done")} onSignOut={nothing} />}
     </div>
   );
 }

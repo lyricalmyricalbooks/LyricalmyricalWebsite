@@ -1,5 +1,6 @@
 // The order list: every book for sale with the shop's own price, and how many copies it wants.
 import { useMemo, useState } from "react";
+import type { TradeDelivery } from "../../../../shared/localFulfillment";
 import { smallPhotoUrl } from "../photoSources";
 import { regionProps } from "../storefrontRegions";
 import { bagLines, bookKey, cad, matchBooks, mostCopies, setCopies, type TradeAccount, type TradeBag, type TradeBook, type TradeQuote } from "./tradePage";
@@ -20,8 +21,8 @@ function Copies({ c, book, copies, onChange }: { c: Copy; book: TradeBook; copie
   );
 }
 
-export function TradeList({ c, account, bag, onBag, quote, working, problem, onContinue, onOrders, onSignOut }: {
-  c: Copy; account: TradeAccount; bag: TradeBag; onBag: (next: (bag: TradeBag) => TradeBag) => void; quote: TradeQuote | null; working: boolean; problem: string;
+export function TradeList({ c, account, bag, city, delivery, onBag, quote, working, problem, onContinue, onOrders, onSignOut }: {
+  c: Copy; account: TradeAccount; bag: TradeBag; city: string; delivery?: TradeDelivery["method"]; onBag: (next: (bag: TradeBag) => TradeBag) => void; quote: TradeQuote | null; working: boolean; problem: string;
   onContinue: () => void; onOrders: () => void; onSignOut: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -72,7 +73,7 @@ export function TradeList({ c, account, bag, onBag, quote, working, problem, onC
         </div>
         {!!books.length && <aside {...regionProps("tradeSummary")} className="tr-box tr-side">
           <h2 className="tr-h2">{c("tradeYourOrder")}</h2>
-          {copies ? <OrderTotals c={c} copies={copies} subtotal={subtotal} quote={quote} working={working} city={account.address?.city || ""} />
+          {copies ? <OrderTotals c={c} copies={copies} subtotal={subtotal} quote={quote} working={working} city={city} delivery={delivery} />
             : <p className="tr-muted" style={{ margin: "12px 0 0" }}>{c("tradeEmptyOrder")}</p>}
           <ActionButton disabled={!copies} onClick={onContinue}>{c("tradeContinue")}</ActionButton>
         </aside>}

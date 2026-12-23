@@ -113,3 +113,34 @@ export function resolveLocalSelection(config: any, selection: any, destination: 
   const fulfillment = { method: quote.method, optionId: quote.id, ...(quote.locationId ? { locationId: quote.locationId } : {}), ...(quote.zoneId ? { zoneId: quote.zoneId } : {}), name: quote.name, price: freeShipping ? 0 : quote.price, ...(quote.address ? { address: quote.address } : {}), ...(destination && quote.method === 'local_delivery' ? { destination: { street: destination.street, ...(destination.unit ? { unit: destination.unit } : {}), city: destination.city, state: destination.state, zip: normalizePostalCode(destination.zip), country: 'CA' } } : {}), instructions: quote.instructions, ...(quote.hours !== undefined ? { hours: quote.hours } : {}), estimate: quote.estimate };
   return { cost: fulfillment.price, method: quote.method, fulfillment };
 }
+
+/**
+ * How a bookshop (the /trade page) can get its books without shipping: collect them at any open pickup place, wherever
+ * the shop is, or have them dropped off when it is nearby (in a pickup place's area or city, or in a delivery zone).
+ * Both are free. The page lists these; the server checks the choice against the same list.
+ */
+export type TradeDelivery = { id: string; method: 'pickup' | 'local_delivery'; name: string; estimate: string; location?: PickupLocation };
+export function tradeDeliveries(config: LocalFulfillmentConfig | undefined, address: any): TradeDelivery[] {
+  if (!config?.enabled || validateLocalFulfillment(config).length) return [];
+  const places = config.pickupLocations.filter(location => location.enabled);
+  const postal = normalizePostalCode(address?.zip);
+  const city = (value: any) => String(value || '').trim().toLowerCase();
+  const near = canadian(address?.country) && (
+    places.some(place => pickupAreas(place).length ? pickupAreas(place).some(area => postal.startsWith(area)) : !!city(place.address.city) && city(place.address.city) === city(address?.city))
+    || config.deliveryZones.some(zone => zone.enabled && [...zone.postalPrefixes, ...zone.postalCodes].some(area => postal.startsWith(normalizePostalCode(area)))));
+  return [
+    ...places.map(place => ({ id: `pickup:${place.id}`, method: 'pickup' as const, name: place.name, estimate: place.estimate ?? '', location: place })),
+    ...(near ? [{ id: 'dropoff', method: 'local_delivery' as const, name: 'Drop-off', estimate: '' }] : []),
+  ];
+}
+/** The server's check of a bookshop's pickup or drop-off choice. */
+export function resolveTradeDelivery(config: any, selection: any, address: any) {
+  const choice = tradeDeliveries(config, address).find(option => option.id === selection?.optionId && option.method === selection?.method);
+  if (!choice) throw Object.assign(new Error('That way to get your books is no longer available. Please choose again.'), { code: 'delivery' });
+  const { location } = choice;
+  return { cost: 0, method: location ? 'Pickup' : 'Drop-off', fulfillment: {
+    method: choice.method, optionId: choice.id, name: choice.name, price: 0, estimate: choice.estimate, instructions: location?.instructions ?? '',
+    ...(location ? { locationId: location.id, address: { ...location.address, zip: normalizePostalCode(location.address.zip || location.address.postalCode) }, hours: location.hours ?? '' }
+      : { destination: { street: address.street, ...(address.unit ? { unit: address.unit } : {}), city: address.city, state: address.state, zip: normalizePostalCode(address.zip), country: 'CA' } }),
+  } };
+}

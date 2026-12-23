@@ -8,16 +8,19 @@ import { StripeCardForm, type StripeCardFormHandle } from "../StripeCardForm";
 import { createCheckoutSubmission, isStripePublishableKey, onPageRestored } from "../stripeLifecycle";
 import { regionProps } from "../storefrontRegions";
 import { rememberOrderAccess } from "../../../lib/orderAccessClient";
+import type { TradeDelivery } from "../../../../shared/localFulfillment";
 import { tradeApi, TradeApiError } from "./tradeApi";
-import { addressLines, addressProblems, attemptKey, bagItems, bagLines, cad, dayWords, EMPTY_ADDRESS, errorKey,
+import { addressLines, addressProblems, attemptKey, bagItems, bagLines, cad, dayWords, EMPTY_ADDRESS, errorKey, placeLine,
   type TradeAccount, type TradeAddress, type TradeBag, type TradePlaced, type TradeQuote, type TradeReceipt } from "./tradePage";
 import { ActionButton, AddressFields, booksWord, OrderTotals, PageTop, Problem, type Copy } from "./TradeParts";
 
 /** The order a repeated press belongs to: same books, address, order number and way to pay. */
 type Attempt = { key: string; requestId: string; placed?: TradePlaced; intent?: { clientSecret: string; amount: number; currency: string; at: number } };
 
-export function TradeCheck({ c, design, payments, account, bag, address, onAddress, quote, working, quoteProblem, preview, onBack, onPlaced, onLeaving, onStale }: {
+export function TradeCheck({ c, design, payments, account, bag, address, onAddress, deliveries, delivery, onDelivery, quote, working, quoteProblem, preview, onBack, onPlaced, onLeaving, onStale }: {
   c: Copy; design: any; payments: any; account: TradeAccount; bag: TradeBag; address: TradeAddress; onAddress: (a: TradeAddress) => void;
+  /** Pickup places and drop-off open to this shop, and the one chosen (none = shipped). */
+  deliveries: TradeDelivery[]; delivery: TradeDelivery | null; onDelivery: (id: string) => void;
   quote: TradeQuote | null; working: boolean; quoteProblem: string; preview: boolean;
   onBack: () => void; onPlaced: (receipt: TradeReceipt, settled: boolean) => void;
   /** Just before the card is confirmed: some banks open their own page, so the receipt is kept for the way back. */
@@ -62,14 +65,14 @@ export function TradeCheck({ c, design, payments, account, bag, address, onAddre
       const code = err instanceof TradeApiError ? err.code : "";
       console.error("Trade order failed:", err);
       setProblem(c(errorKey(code)));
-      if (["stock", "total_changed", "trade_closed", "sign_in"].includes(code)) onStale();
+      if (["stock", "total_changed", "trade_closed", "sign_in", "delivery"].includes(code)) onStale();
     } finally { if (!leaving) setBusy(false); }
     return leaving;
   });
 
   async function run(quote: TradeQuote): Promise<boolean> {
     const items = bagItems(bag, books);
-    const key = attemptKey({ items, address, po: po.trim(), pay, total: quote.total });
+    const key = attemptKey({ items, address, delivery: delivery?.id || "ship", po: po.trim(), pay, total: quote.total });
     if (pay === "card") {
       const invalid = card.current ? await card.current.validate() : c("tradeError_card_setup");
       if (invalid) { setProblem(invalid); return false; }
@@ -77,9 +80,9 @@ export function TradeCheck({ c, design, payments, account, bag, address, onAddre
     const last = attempt.current;
     if (last?.key !== key) attempt.current = { key, requestId: crypto.randomUUID() };
     const now = attempt.current!;
-    const placed = now.placed ||= await tradeApi.order({ items, address, po: po.trim(), pay, requestId: now.requestId, total: quote.total });
+    const placed = now.placed ||= await tradeApi.order({ items, address, delivery: delivery?.id || "ship", po: po.trim(), pay, requestId: now.requestId, total: quote.total });
     rememberOrderAccess(placed.orderId, placed.key);
-    const receipt: TradeReceipt = { ...placed, copies };
+    const receipt: TradeReceipt = { ...placed, copies, delivery: delivery?.method };
     if (pay === "invoice" || placed.paid) { onPlaced(receipt, true); return true; }
 
     // An older payment may have gone through without its answer reaching this page: ask before making another.
@@ -118,8 +121,11 @@ export function TradeCheck({ c, design, payments, account, bag, address, onAddre
     return true;
   }
 
+  const pickup = delivery?.method === "pickup";
+  const ways = [{ id: "ship", on: !delivery, name: c("tradeGetShip"), note: c("tradeGetShipNote") },
+    ...deliveries.map(d => ({ id: d.id, on: delivery?.id === d.id, name: c(d.method === "pickup" ? "tradeGetPickup" : "tradeGetDropoff"), note: d.method === "pickup" ? placeLine(d, c("tradeFree")) : c("tradeGetDropoffNote") }))];
   const total = quote ? cad(quote.total) : "";
-  const canPlace = !!quote && !working && !draft && copies > 0 && (pay === "invoice" || (cardReady && formState === "ready"));
+  const canPlace = !!quote && !working && (!draft || pickup) && copies > 0 && (pay === "invoice" || (cardReady && formState === "ready"));
   const cardForm = !cardReady && !preview ? <p role="alert">{c("tradeError_card_setup")}</p> : !preview && (
     <>
       <StripeCardForm key={formTry} ref={card} publishableKey={publicKey} amountCents={Math.round((quote?.total || 0) * 100)} currency="CAD" showExpress={false}
@@ -135,8 +141,17 @@ export function TradeCheck({ c, design, payments, account, bag, address, onAddre
       </PageTop>
       <div className="tr-grid">
         <div {...regionProps("tradeCheck")}>
-          <section className="tr-sec">
-            <div className="tr-sec-head"><h2 className="tr-h2">{c("tradeShipTo")}</h2>
+          {deliveries.length > 0 && <section className="tr-sec">
+            <div className="tr-sec-head"><h2 className="tr-h2" id="trade-get">{c("tradeGetTitle")}</h2></div>
+            <div role="radiogroup" aria-labelledby="trade-get">
+              {ways.map(w => <div key={w.id} className="tr-pay" data-on={w.on}>
+                <label className="tr-pay-row"><input type="radio" name="trade-get" checked={w.on} disabled={busy} onChange={() => onDelivery(w.id)} />
+                  <span><b>{w.name}</b><span className="tr-muted">{w.note}</span></span></label>
+              </div>)}
+            </div>
+          </section>}
+          {!pickup && <section className="tr-sec">
+            <div className="tr-sec-head"><h2 className="tr-h2">{c(delivery ? "tradeDropTo" : "tradeShipTo")}</h2>
               {!draft && <button type="button" className="tr-link" disabled={busy} onClick={() => setDraft({ ...EMPTY_ADDRESS, ...address })}>{c("tradeChange")}</button>}</div>
             {draft ? (
               <form className="tr-fields" noValidate onSubmit={e => { e.preventDefault(); keepAddress(); }} style={{ maxWidth: 560 }}>
@@ -144,13 +159,13 @@ export function TradeCheck({ c, design, payments, account, bag, address, onAddre
                 <ActionButton type="submit" line>{c("tradeUseAddress")}</ActionButton>
               </form>
             ) : <p>{[account.shop, ...addressLines(address)].map((line, i) => <span key={i} style={{ display: "block" }}>{line}</span>)}</p>}
-          </section>
+          </section>}
           <section className="tr-sec">
             <div className="tr-sec-head"><h2 className="tr-h2" id="trade-pay">{c("tradePayTitle")}</h2></div>
             <div role={canInvoice ? "radiogroup" : undefined} aria-labelledby="trade-pay">
               {canInvoice && <div className="tr-pay" data-on={pay === "invoice"}>
                 <label className="tr-pay-row"><input type="radio" name="trade-pay" checked={pay === "invoice"} disabled={busy} onChange={() => setPay("invoice")} />
-                  <span><b>{c("tradePayInvoice", { date: dayWords(quote?.dueAt || account.dueAt || "") })}</b><span className="tr-muted">{c("tradePayInvoiceNote", { days: account.days ?? "" })}</span></span></label>
+                  <span><b>{c("tradePayInvoice", { date: dayWords(quote?.dueAt || account.dueAt || "") })}</b><span className="tr-muted">{c(delivery ? "tradePayInvoiceNoteLocal" : "tradePayInvoiceNote", { days: account.days ?? "" })}</span></span></label>
               </div>}
               <div className="tr-pay" data-on={pay === "card"}>
                 {canInvoice
@@ -167,7 +182,7 @@ export function TradeCheck({ c, design, payments, account, bag, address, onAddre
         </div>
         <aside {...regionProps("tradeSummary")} className="tr-box tr-side">
           <h2 className="tr-h2">{c("tradeYourOrder")}</h2>
-          <OrderTotals c={c} copies={copies} subtotal={0} quote={quote} working={working} city={address.city} lines={lines} />
+          <OrderTotals c={c} copies={copies} subtotal={0} quote={quote} working={working} city={address.city} delivery={delivery?.method} lines={lines} />
           <ActionButton busy={busy} busyText={c("tradePlacing")} disabled={!canPlace} onClick={() => void place()}>{pay === "card" && total ? c("tradePayNow", { total }) : c("tradePlace")}</ActionButton>
           <Problem>{problem || quoteProblem}</Problem>
         </aside>

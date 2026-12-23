@@ -1,5 +1,6 @@
 // What Studio's preview of the trade page shows: a sample shop with the real books. Never used on the live page.
 import { addDays, tradeUnitPrice } from "../../../../shared/tradeOrder";
+import { tradeDeliveries, type LocalFulfillmentConfig, type TradeDelivery } from "../../../../shared/localFulfillment";
 import { bagLines, type TradeAccount, type TradeBag, type TradeBook, type TradeQuote } from "./tradePage";
 
 export const PREVIEW_STEPS = [
@@ -25,8 +26,14 @@ export function sampleAccount(books: any[]): TradeAccount {
   };
 }
 
-export function sampleQuote(bag: TradeBag, account: TradeAccount): TradeQuote {
-  const subtotal = bagLines(bag, account.books || []).reduce((n, l) => n + l.total, 0), shipping = subtotal ? 18.5 : 0;
+/** Every way the shop has open, as a bookshop next door sees them. */
+export function sampleDeliveries(local: LocalFulfillmentConfig | undefined): TradeDelivery[] {
+  const place = local?.pickupLocations?.find(p => p.enabled);
+  return tradeDeliveries(local, { country: "Canada", city: place?.address.city, zip: place?.postalPrefixes?.[0] || local?.deliveryZones?.find(z => z.enabled)?.postalPrefixes[0] || "" });
+}
+
+export function sampleQuote(bag: TradeBag, account: TradeAccount, shipped = true): TradeQuote {
+  const subtotal = bagLines(bag, account.books || []).reduce((n, l) => n + l.total, 0), shipping = subtotal && shipped ? 18.5 : 0;
   const tax = Math.round((subtotal + shipping) * 5) / 100;
   return { subtotal, shipping, tax, total: subtotal + shipping + tax, dueAt: account.dueAt || "" };
 }

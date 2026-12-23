@@ -799,3 +799,5 @@ order, prices, stock and terms: never show the server's own sentence, map its `c
 the sitemap. Card orders use the inline card form; one `requestId` per unchanged order makes a double click or a retry the same order.
 In Studio (`?preview=true`) `tradePreview.ts` shows every step with a sample shop and nothing is sent. Trade prices never go in public
 settings or book data.
+
+Check your order starts with "How you'll get the books" (ship, pick up, drop-off), shown only when Settings › Shipping has a pickup place on. A new address too far for a drop-off falls back to shipping. Studio's preview shows every choice.
