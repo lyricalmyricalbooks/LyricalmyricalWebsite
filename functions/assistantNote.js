@@ -2,13 +2,15 @@
 // apps' own records. No AI and no guesses: a part that couldn't be read is said to be missing, never shown as nothing.
 //
 //   { at, items: [{ id, title, sub, action }], used: [ids of the rules it went by], missing: "inventory" | "" }
-//   action = { label, short } with `tab` (an admin page), `ask` (words for the chat) or `app: true` (the inventory app)
+//   action = { label, short } with `tab` (an admin page), `ask` (words for the chat) or `app: true` (the inventory app). `job`
+//   beside `ask` = the bigger job it stands for (assistantJobs.js), planned at once without the AI
 //
 // What the inventory app holds is read at most every 20 minutes (`adminSecrets/assistantNote`): it is a few hundred
 // records. Orders and messages are read each time, so sending an order takes it off the list at once.
 const { shopDate } = require("./shared/preorder");
 const { createReads } = require("./assistantReads");
 const { bookLists, owedBy } = require("./assistantInventory");
+const { differences } = require("./assistantMatch");
 const { rulesOf, numbersFrom } = require("./assistantRules");
 
 const KEEP_FOR = 20 * 60000;
@@ -49,7 +51,7 @@ function lowItem(books) {
   return {
     id: "low", title: books.length === 1 ? `${books[0].title} is running low` : `${books.length} books are running low`,
     sub: books.length === 1 ? (books[0].onHand > 0 ? `${plural(books[0].onHand, "copy", "copies")} left` : "It just sold out") : said.join(", "),
-    action: { label: "Plan a restock", short: "Plan", ask: `Plan a restock for ${names}. Go by what each sold everywhere in the last 90 days, and say how many copies to print and why.` },
+    action: { label: "Plan a restock", short: "Plan", ask: `Plan a restock for ${names}. Go by what each sold everywhere in the last 90 days, and say how many copies to print and why.`, job: { job: "restock", only: books.map((b) => b.id) } },
   };
 }
 
@@ -63,14 +65,25 @@ function owedItems(rows, after, today) {
     return late.map((r, i) => ({
       id: `owed-${i}`, title: `${r.store} owes ${moneyWords(r.amount, r.currency)}`,
       sub: r.since ? `Owed for ${plural(daysBetween(r.since, today), "day")}` : "For copies it sold",
-      action: { label: "Draft a reminder", short: "Draft", ask: ask([r]) },
+      action: { label: "Draft a reminder", short: "Draft", ask: ask([r]), job: { job: "shops", only: [r.store] } },
     }));
   }
   return [{
     id: "owed", title: `${late.length} shops owe you`,
     sub: `${late.slice(0, 3).map((r) => `${r.store} ${moneyWords(r.amount, r.currency)}`).join(", ")}${late.length > 3 ? `, ${late.length - 3} more` : ""}`,
-    action: { label: "Draft reminders", short: "Draft", ask: ask(late.slice(0, 8)) },
+    action: { label: "Draft reminders", short: "Draft", ask: ask(late.slice(0, 8)), job: { job: "shops", only: late.map((r) => r.store) } },
   }];
+}
+
+/** What the two apps disagree on (assistantMatch.js). */
+function matchItem(found) {
+  if (!found.length) return null;
+  const said = found.slice(0, 2).map((d) => `${d.title}: ${d.sub}`);
+  if (found.length > 2) said.push(`${found.length - 2} more`);
+  return {
+    id: "match", title: found.length === 1 ? "1 thing doesn't match" : `${found.length} things don't match`, sub: said.join(". "),
+    action: { label: "See the fix", short: "Fix", ask: "Show me everything the website and the inventory app disagree on, with the fix for each.", job: { job: "match" } },
+  };
 }
 
 /** What each shop owes over all its books, a currency at a time, since its oldest unpaid sale. */
@@ -97,20 +110,21 @@ async function morningNote({ db, store, now = () => new Date() }, own) {
   async function fromInventory() {
     const snap = await kept.get();
     const old = snap.exists ? snap.data() : null;
-    if (old && at.getTime() - Date.parse(old.at) < KEEP_FOR) return old;
+    if (old?.v === 2 && at.getTime() - Date.parse(old.at) < KEEP_FOR) return old;
     const books = (await store.readCatalog()).slice(0, MAX_BOOKS);
     const owed = [];
     for (let i = 0; i < books.length; i += 10) {
       const some = await Promise.all(books.slice(i, i + 10).map(async (book) => owedBy(bookLists(await store.readBookRecords(book.id, ["ledger", "stores"])), book)));
       owed.push(...some.flat());
     }
-    const fresh = { at: at.toISOString(), books: books.map(({ id, title, onHand, feedAt }) => ({ id, title, onHand: onHand ?? null, feedAt: feedAt || null })), owed: owedTogether(owed) };
+    const fresh = { v: 2, at: at.toISOString(), books: books.map(({ id, title, author, isbn, price, currency, onHand, feedAt }) => ({ id, title, author: author || "", isbn: isbn || "", price: price ?? null, currency: currency || "", onHand: onHand ?? null, feedAt: feedAt || null })), owed: owedTogether(owed) };
     await kept.set(fresh);
     return fresh;
   }
   const inventory = fromInventory().catch((err) => { console.warn("assistantNote: the inventory app couldn't be read:", err?.message || err); return null; });
   const messagesIn = (status) => db.collection("contactMessages").where("status", "==", status).select("createdAt").limit(100).get();
-  const [waiting, fresh, emailed, app] = await Promise.all([createReads({ db, store, now }).waiting(), messagesIn("new"), messagesIn("emailed"), inventory]);
+  const reads = createReads({ db, store, now });
+  const [waiting, fresh, emailed, app, state, books] = await Promise.all([reads.waiting(), messagesIn("new"), messagesIn("emailed"), inventory, reads.linkState(), reads.rawBooks()]);
 
   const items = [];
   const { ordersToSend, oldestOrderToSend, reviewsToRead } = waiting.website;
@@ -125,6 +139,8 @@ async function morningNote({ db, store, now = () => new Date() }, own) {
   if (low.length) items.push(lowItem(low));
   const owed = app ? owedItems(app.owed, rules.remind, today) : [];
   items.push(...owed);
+  const unmatched = app ? matchItem(differences({ state, books, appBooks: app.books, at: at.getTime() })) : null;
+  if (unmatched) items.push(unmatched);
   const messages = [...fresh.docs, ...emailed.docs].map((d) => isoOf(d.data().createdAt)).filter(Boolean).sort();
   const count = fresh.docs.length + emailed.docs.length;
   if (count) {

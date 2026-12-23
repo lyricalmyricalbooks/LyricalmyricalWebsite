@@ -85,6 +85,24 @@ function owedBy({ stores, ledger }, book) {
   });
 }
 
+const IN_PERSON = ["pos", "fair", "event", "in person", "book fair"];
+const dayOf = (value) => { const day = String(value || "").slice(0, 10); return inRange(day) ? day : ""; };
+
+/** One book as the bigger jobs count it (assistantJobMath.js): dated sales, and each shop's copies and debt. */
+function jobFacts(lists, book) {
+  const sales = [
+    ...lists.hist.filter((r) => !r.voided && !r.consignmentLink && !r.gratuity).map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: IN_PERSON.includes(String(r.chan || "").trim().toLowerCase()) })),
+    ...lists.ledger.filter((r) => !r.voided && r.type === "Sale").map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: false })),
+  ].filter((s) => s.date);
+  const owed = owedBy(lists, book);
+  const shops = lists.stores.filter((store) => label(store.name)).map((store) => {
+    const shop = label(store.name), debt = owed.find((o) => o.store === shop);
+    const last = lists.ledger.filter((r) => !r.voided && (r.storeId !== undefined ? r.storeId === store.id : r.storeName === store.name)).map((r) => dayOf(r.date)).sort().at(-1) || "";
+    return { shop, copies: Math.max(0, num(store.sent) - num(store.sold) - num(store.returned)), owes: debt?.amount || 0, currency: debt?.currency || codeOf(book.currency, "EUR"), since: debt?.since || "", last };
+  });
+  return { id: book.id, title: label(book.title, 200), onHand: Number.isFinite(book.onHand) ? book.onHand : null, sales, shops };
+}
+
 /**
  * Everything the Assistant may say about these inventory books. `records` = { [bookId]: rows | null } (null = couldn't be
  * read: said as such, never as zero).
@@ -101,4 +119,4 @@ function inventoryReport(catalog, records, { from = "", to = "" } = {}) {
   };
 }
 
-module.exports = { bookLists, salesOf, shelves, owedBy, inventoryReport, label };
+module.exports = { bookLists, salesOf, shelves, owedBy, jobFacts, inventoryReport, label };

@@ -18,7 +18,7 @@ export function dayText(day: unknown, now = new Date()): string {
   return `${parts.day} ${parts.month}${year === now.getFullYear() ? "" : ` ${year}`}`;
 }
 
-const WORDS = ["title", "description", "metaTitle", "metaDescription"];
+const WORDS = ["title", "subtitle", "isbn", "description", "metaTitle", "metaDescription"];
 const saleDates = (lines: ChangeLine[], field: string) => lines.find((l) => l.field === field && l.to)?.to;
 
 /** A request: it is sent to the inventory app and answered there. */
@@ -68,7 +68,7 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
   return lines.map((l) => {
     const words = WORDS.includes(l.field);
     const show = (v: unknown) => (words ? String(v || "") || "Empty" : l.field === "stockLevel" ? String(v ?? 0) : money(v));
-    const row: Row = { label: words || several ? `${l.product}, ${l.label.toLowerCase()}` : l.product, from: show(l.from), to: show(l.to) };
+    const row: Row = { label: words || several ? `${l.product}, ${l.label === "ISBN" ? "ISBN" : l.label.toLowerCase()}` : l.product, from: show(l.from), to: show(l.to) };
     return words && row.from.length + row.to.length > 40 ? { ...row, long: true } : row;
   });
 }
@@ -103,6 +103,18 @@ export function yesLabel(change: Change): string {
   if (change.action === "sale.start") return "Yes, start the sale";
   if (change.action === "sale.end") return "Yes, end the sale";
   return change.changes.length === 1 ? "Yes, change it" : "Yes, change them";
+}
+
+/** Changes that belong to one bigger job stand together, first part first (the list is newest first); the rest stand alone. */
+export type Waiting = { id: string; title: string; changes: Change[] };
+export function waitingGroups(changes: Change[]): Waiting[] {
+  const out: Waiting[] = [];
+  for (const c of changes) {
+    const group = c.job && out.find((g) => g.id === c.job!.key);
+    if (group) group.changes.unshift(c);
+    else out.push({ id: c.job?.key || c.id, title: c.job?.title || c.summary, changes: [c] });
+  }
+  return out;
 }
 
 /** "Just now", "10:20 am", "Yesterday, 4:10 pm", "Sunday, 11:02 am", "3 Dec". */

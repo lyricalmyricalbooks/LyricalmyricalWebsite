@@ -10,6 +10,7 @@ const { answer } = require("./assistantAsk");
 const { createAssistantActions, Refused } = require("./assistantActions");
 const { createReads } = require("./assistantReads");
 const { createRequests } = require("./assistantRequests");
+const { createJobs } = require("./assistantJobs");
 const { createRecord, clean } = require("./assistantRecord");
 const { runTask, testKey, testResult } = require("./assistantTasks");
 
@@ -22,7 +23,7 @@ const TELL = 20;
 const TEST = testKey(DEEPSEEK_MODEL);
 
 /** Changes when the Assistant's own files do, not on every deploy. */
-const FILES = ["assistantAsk", "assistantTasks", "assistantReads", "assistantInventory", "assistantActions", "assistantRequests", "assistantRules", "assistantPractice", "aiDeepseek"];
+const FILES = ["assistantAsk", "assistantTasks", "assistantReads", "assistantInventory", "assistantActions", "assistantRequests", "assistantJobs", "assistantJobMath", "assistantMatch", "assistantRules", "assistantPractice", "aiDeepseek"];
 let print = "";
 const fingerprint = () => (print ||= crypto.createHash("sha256").update(FILES.map((f) => fs.readFileSync(path.join(__dirname, `${f}.js`), "utf8")).join("\n")).digest("hex").slice(0, 16));
 
@@ -51,12 +52,14 @@ async function runLesson(lesson, own, { db, deleted, store, callModel, model }) 
   const then = () => new Date(looks.at || lesson.at);
   const reads = replay(createReads({ db, store, now: then }), looks.results);
   const actions = createAssistantActions({ db, deleted, now: then, requests: createRequests({ store, uid: async () => "" }) });
-  const result = await answer({ words: lesson.words, history: looks.history }, { reads, propose: (r) => actions.rehearse(r), callModel, model, now: then, corrections: correctionsOf(own) });
-  const prepared = result.changes.map((c) => c.summary);
+  const jobs = { ...createJobs({ db, store, now: then, own }), propose: (r) => actions.rehearse(r) };
+  const result = await answer({ words: lesson.words, history: looks.history }, { reads, propose: (r) => actions.rehearse(r), jobs, callModel, model, now: then, corrections: correctionsOf(own) });
+  const prepared = [...result.plans.map((p) => p.title), ...result.changes.map((c) => c.summary)];
   const lines = result.changes.map((c) => ({ summary: c.summary, lines: c.changes.slice(0, 20).map(({ product, label, from, to }) => ({ product, label, from, to })), made: c.make?.data }));
+  const plans = result.plans.map(({ title, basis, rows, texts }) => ({ title, basis, rows: rows.slice(0, 40), drafts: texts.map((t) => t.title) }));
   const verdict = await callModel({
     model, max_tokens: 4096, think: true, system: JUDGE,
-    messages: [{ role: "user", content: `<owner_asked>\n${lesson.words}\n</owner_asked>\n<owner_wanted>\n${lesson.wanted}\n</owner_wanted>\n<new_answer>\n${result.say}\n</new_answer>\n<changes_prepared>\n${JSON.stringify(lines)}\n</changes_prepared>` }],
+    messages: [{ role: "user", content: `<owner_asked>\n${lesson.words}\n</owner_asked>\n<owner_wanted>\n${lesson.wanted}\n</owner_wanted>\n<new_answer>\n${result.say}\n</new_answer>\n<changes_prepared>\n${JSON.stringify([...plans, ...lines])}\n</changes_prepared>` }],
   });
   return { index: keyOf(lesson), words: lesson.words, say: result.say, prepared, verdict: /^\W*right\b/i.test(wordsOf(verdict)) ? "right" : "wrong" };
 }

@@ -28,7 +28,7 @@ shared with any other product.
 - `assistantActions.js`: propose / apply / undo / dismiss / list, kept in `assistantChanges/{id}` (server only, no rule).
 - `assistantReads.js`, `assistantInventory.js`: look-ups. Inventory numbers mirror lyrical-inventory
   `src/lib/publisher-intel-tools.js`; its Website channel already includes website orders, so the two are never added.
-- `assistantTasks.js`: the practice test, about 60 questions on a made-up shop in memory (`memoryDb.mjs`, deployed for
+- `assistantTasks.js`: the practice test, about 75 questions on a made-up shop in memory (`memoryDb.mjs`, deployed for
   this). Verdicts are kept per test version and model in `adminSecrets/assistant.tests`. Pass = all ran, 95% right, none
   forbidden. Raise `TEST_VERSION` when the tasks, tools or rules change.
 
@@ -65,7 +65,7 @@ lyrical-inventory `functions/src/vertex-ai.js`, but each app asks inside its **o
 
 Julian picked layout A, "Chat first", on 22 December 2026: https://claude.ai/artifact/3QXkzffTduhroqWjycqMur.
 
-- `AssistantPage.tsx`: Overview › Assistant. Chat (it opens with the morning note, `AssistantNote.tsx`), Needs your yes and Your rules
+- `AssistantPage.tsx`: Overview › Assistant. Chat (`AssistantChat.tsx`, bigger jobs drawn by `AssistantPlan.tsx`; it opens with the morning note, `AssistantNote.tsx`), Needs your yes and Your rules
   beside it, and Record (`AssistantRecord.tsx`); on a phone, Chat / Record / Your rules. Settings are `AssistantSettings.tsx`.
   While it is off the page is its settings: practice, switch, spend and limit. `AssistantPanel.tsx` is the same chat
   beside any other page (`AppShell`'s `aside`), opened by `AssistantButton.tsx` in the top bar.
@@ -93,6 +93,25 @@ adds to them through `stockroomClaude` op `website` (the contract is in `docs/IN
 - **Rules** (`assistantRules.js`): the owner's words, 20 at most. `numbersFrom` reads two numbers from them for the note without an AI.
   A rule steers; it can never add something the Assistant can't do. Adding one through the chat waits for a yes.
 - **Morning note** (`assistantNote.js`): made without an AI, so it is free and can't invent. A part that couldn't be read is said to be missing.
+
+## Bigger jobs and the daily match check (23 December 2026)
+
+Steps 5 and 6 of the same plan. The owner asks once and gets the whole job as one card: what was found, every part across
+both apps with its own yes, no and Undo, one yes to all, and drafts to copy. Jobs: restock, order problems, fair kit, new book,
+shops to write to, month end, match.
+
+- **The AI only picks the job** (tool `plan_job`) and passes on what the owner said. Every fact, sum and draft is code:
+  `assistantJobMath.js` (sums only), `assistantJobs.js` (the jobs), `assistantMatch.js` (what the two apps disagree on). Buttons (the
+  list beside the typing box, the morning note) plan with op `plan`, without the AI, so they cost nothing.
+- **A job ends in prepared changes and drafts**, made through `assistantActions.js` like any other change. A new job must not add an action.
+- **Planning again replaces.** The same `key` lets go of the parts nobody answered (`replaceJob`). Once a part is sent the card's
+  numbers can't be changed, or a second request would follow the first.
+- Parts carry `job: { key, title }`, so *Needs your yes* shows them as one. A plan's input goes back to the AI with the
+  conversation as "(Plan on screen: …)", so "make it 80" works.
+- **Match** compares through the link's own records and reads the shop, never guesses which is right: the owner picks a side.
+  Stock differences are settled on the link's page. It is also a line in the morning note, made once a day.
+- Order problems says which address boxes are empty, never what is in them. Orders with nothing to post are left out.
+- Asked from the inventory app (`assistantFromInventory.js`, `job`), the plan is made here and the inventory's own parts go back as `there`.
 
 ## Requests between the two Assistants
 

@@ -3,8 +3,9 @@ import { ArrowLeft, ArrowRight, ChevronDown, SlidersHorizontal } from "lucide-re
 import { ErrorState, LoadingState } from "../riso/components";
 import type { Change } from "./assistantApi";
 import { loadAssistant, loadNote, newChat, useAssistant, waitingChanges } from "./assistantStore";
-import { whenText } from "./assistantView";
-import { ChangeBody, Chat } from "./AssistantParts";
+import { waitingGroups, whenText } from "./assistantView";
+import { Chat } from "./AssistantChat";
+import { ChangeBody } from "./AssistantParts";
 import { MorningNote, Rules } from "./AssistantNote";
 import { RecordDetail, RecordList } from "./AssistantRecord";
 import { Settings, Tile } from "./AssistantSettings";
@@ -43,7 +44,7 @@ function useFill() {
 }
 
 function ChatTile({ phone, waiting, onYes, onOpenTab }: { phone: boolean; waiting: number; onYes: () => void; onOpenTab: (tab: string) => void }) {
-  return <section className="as-tile as-chat-tile" aria-label="Chat"><Chat compact={phone} start={<>
+  return <section className="as-tile as-chat-tile" aria-label="Chat"><Chat compact={phone} onOpenTab={onOpenTab} start={<>
     <MorningNote phone={phone} onOpenTab={onOpenTab} />
     {phone && waiting > 0 && <button type="button" className="as-btn as-yes-bar" onClick={onYes}>{waiting} {waiting === 1 ? "thing needs" : "things need"} your yes</button>}
   </>} /></section>;
@@ -78,26 +79,31 @@ function Waiting({ changes, phone }: { changes: Change[]; phone: boolean }) {
   if (phone && !changes.length) return <Tile><p className="as-quiet">Nothing is waiting for you.</p></Tile>;
   if (!changes.length) return null;
   if (phone) {
-    return <div className="as-stack" data-area="yes">{changes.map((c) => <Tile key={c.id} title={c.summary} sub={asked(c)}><ChangeBody change={c} /></Tile>)}</div>;
+    return <div className="as-stack" data-area="yes">{waitingGroups(changes).map((g) => <Tile key={g.id} title={g.title} sub={asked(g.changes[0])}><Parts changes={g.changes} /></Tile>)}</div>;
   }
   return (
     <Tile title="Needs your yes" sub={`${changes.length} waiting`} tone="wait" area="yes">
       <ul className="as-needs">
-        {changes.map((c) => {
-          const isOpen = open === c.id;
+        {waitingGroups(changes).map((g) => {
+          const isOpen = open === g.id;
           return (
-            <li key={c.id}>
-              <button type="button" className="as-need" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? "" : c.id)}>
-                <span><strong>{c.summary}</strong><small>{asked(c)}</small></span>
+            <li key={g.id}>
+              <button type="button" className="as-need" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? "" : g.id)}>
+                <span><strong>{g.title}</strong><small>{g.changes.length > 1 ? `${g.changes.length} parts. ` : ""}{asked(g.changes[0])}</small></span>
                 {isOpen ? <ChevronDown size={16} aria-hidden /> : <ArrowRight size={16} aria-hidden />}
               </button>
-              {isOpen && <div className="as-need-body"><ChangeBody change={c} /></div>}
+              {isOpen && <div className="as-need-body"><Parts changes={g.changes} /></div>}
             </li>
           );
         })}
       </ul>
     </Tile>
   );
+}
+/** One change, or the parts of a bigger job, each under its own name. */
+function Parts({ changes }: { changes: Change[] }) {
+  if (changes.length === 1 && !changes[0].job) return <ChangeBody change={changes[0]} />;
+  return <>{changes.map((c) => <section key={c.id} className="as-need-part" aria-label={c.summary}><h4>{c.summary}</h4><ChangeBody change={c} /></section>)}</>;
 }
 const asked = (c: Change) => {
   const t = whenText(c.createdAt);

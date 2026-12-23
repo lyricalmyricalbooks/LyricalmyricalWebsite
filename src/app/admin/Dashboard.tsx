@@ -38,7 +38,7 @@ import { parseStudioLocation, type StudioLocation } from "../lib/studioLocation"
 import { useAdminAppManifest } from "./adminApp";
 import { isHelpShortcut } from "./riso/helpShortcut";
 import { NAV, OVERVIEW_TAB_EVENT, PAGE_COPY, RAILS, SETTINGS_COPY, pageEyebrow } from "./riso/nav";
-import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabPage } from "./adminRoute";
+import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabFromSlug, subTabPage } from "./adminRoute";
 
 // Studio is large and only opened from Settings › Design, so it loads in its own chunk.
 const StudioEditor = lazy(() => import("./studio/StudioWorkspace").then(m => ({ default: m.StudioWorkspace })));
@@ -507,6 +507,11 @@ export function Dashboard() {
     setSidebarOpen(false);
     return true;
   };
+  /** "orders", or a page's sub tab: "inventory/link". */
+  const openPage = async (path: string) => {
+    const [page, sub] = path.split("/");
+    if (await goTo(page)) openSubTab(subTabFromSlug(page, sub), page);
+  };
   // Studio (the page editor) opens over everything from the Design page and returns there.
   const openStudio = (at?: StudioLocation) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setShowEditor(false); setSelectedOrder(null); setActiveTab("settings"); setSettingsTab("designer"); };
   const closeStudio = () => { setSettingsTab("general"); setActiveTab("design"); };
@@ -645,7 +650,7 @@ export function Dashboard() {
       case "analytics":
         return <AnalyticsDashboard setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} onEditBook={handleEditBook} />;
       case "assistant":
-        return <AssistantPage view={subTab} onView={openSubTab} onOpenTab={(tab) => { void goTo(tab); }} />;
+        return <AssistantPage view={subTab} onView={openSubTab} onOpenTab={openPage} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} onAddBook={handleAddBookFrom} subTab={subTab} onSubTabChange={openSubTab} />;
@@ -718,7 +723,7 @@ export function Dashboard() {
         className="rp-calm"
         appearance={appearance}
         aside={assistantOpen && assistant.status?.on && activeTab !== "assistant" && !showEditor ? (
-          <Suspense fallback={null}><AssistantPanel onClose={() => setAssistantOpen(false)} onFullPage={() => { setAssistantOpen(false); void goTo("assistant"); }} /></Suspense>
+          <Suspense fallback={null}><AssistantPanel onClose={() => setAssistantOpen(false)} onOpenTab={openPage} onFullPage={() => { setAssistantOpen(false); void goTo("assistant"); }} /></Suspense>
         ) : undefined}
         overlay={<SyncChip state={online ? null : "offline"} />}
         sidebar={

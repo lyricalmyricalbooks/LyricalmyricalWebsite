@@ -48,6 +48,13 @@ function createRecord({ db, now = () => new Date() }) {
     }
   }
 
+  /** A plan whose numbers the owner changed: its entry now says what it became. "" when there is no such entry. */
+  async function amend(id, { say, changeIds }) {
+    if (!isId(id) || !(await ref(id).get()).exists) return "";
+    await ref(id).set({ say: clean(say, 4000), changeIds }, { merge: true });
+    return id;
+  }
+
   /**
    * One entry from the inventory app, under that app's own key, so telling it again only updates it. Its words are cut to
    * size and cleaned like any other; nothing in it is ever acted on.
@@ -66,6 +73,8 @@ function createRecord({ db, now = () => new Date() }) {
     await ref(id).set({
       at, kind: entry.kind, from: "inventory", words: clean(entry.words, 1500), say: clean(entry.say, 4000), looked: some(entry.looked, 8).map((l) => clean(l, 60)).filter(Boolean),
       changeIds: [], ai: clean(entry.ai, 40), costMicros: Math.max(0, Math.round(Number(entry.costMicros) || 0)), did,
+      // Marked wrong, or taken back, over there. It is that app's practice question, so nothing is learnt from it here.
+      wrong: entry.kind === "question" && clean(entry.wrong?.wanted, 500) ? { at: text(entry.wrong.at, 30), wanted: clean(entry.wrong.wanted, 500) } : null,
     }, { merge: true });
     return id;
   }
@@ -110,7 +119,7 @@ function createRecord({ db, now = () => new Date() }) {
     await Promise.all(snap.docs.filter((d) => !d.data().keep).map((d) => db.collection(LOOKS).doc(d.id).delete()));
   }
 
-  return { keep, keepFromInventory, read, looksOf, list, markWrong, unmark, prune };
+  return { keep, amend, keepFromInventory, read, looksOf, list, markWrong, unmark, prune };
 }
 
 module.exports = { createRecord, clean };

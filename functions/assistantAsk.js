@@ -3,6 +3,7 @@
 // none of them changes the shop. docs/agent-notes/assistant.md.
 const { shopDate } = require("./shared/preorder");
 const { Refused } = require("./assistantActions");
+const { JOBS, planJob } = require("./assistantJobs");
 
 const MAX_WORDS = 1500;
 const MAX_ROUNDS = 7;
@@ -42,8 +43,22 @@ const CHANGE_TOOLS = [
   tool("keep_rule", "Prepare a standing rule for you to follow from now on, in the owner's own words. Only when the owner states one for the future: \"from now on\", \"always\", \"never\", \"remember that\".", { rule: { ...STRING, description: "The rule as one short sentence, such as: Reorder a book when it drops under 10 copies" } }, ["rule"]),
   tool("draft_book", "Prepare a new website book, hidden until the owner publishes it.", { title: STRING, description: STRING, price: { type: "number" }, stock: { type: "integer" } }, ["title"]),
 ];
+const IDS = { type: "array", items: STRING };
+/** One tool for every bigger job (assistantJobs.js): the facts, numbers and drafts are worked out by code. */
+const JOB_TOOL = tool("plan_job", "Lay out a whole job across both apps, ready for the owner's yes to each part: restock (which books run out and how many to print, with a note to the printer), orders (paid orders with a problem: waiting too long, an address with something missing, a refund only one app knows), fair (what to pack, and a discount code if wanted), new_book (a hidden page on the website and the book in the inventory app), shops (shops that owe or have gone quiet, with a draft to each), month (what is missing before a month is closed, and the author statements), match (everything the two apps disagree on, each with its fix). It works out every number, row and draft itself: pass on only what the owner said.", {
+  job: { type: "string", enum: JOBS },
+  only: { ...IDS, description: "Only these books (inventoryId, or a book's id), or these shops by name. Leave out for all" },
+  copies: { type: "array", description: "The owner's own numbers of copies to print or pack", items: { type: "object", properties: { id: STRING, copies: { type: "integer" } }, required: ["id", "copies"] } },
+  fair: { ...STRING, description: "fair: its name, such as Montreal fair" }, from: DATE, to: DATE,
+  codePercent: { type: "number", description: "fair: percent off, only when the owner wants a code" }, code: { ...STRING, description: "fair: the code, when the owner named one" },
+  title: { ...STRING, description: "new_book: its title" }, author: STRING, price: { type: "number" }, stock: { type: "integer" },
+  description: { ...STRING, description: "new_book: only when the owner said something about the book to write it from" }, searchTitle: STRING, searchDescription: STRING,
+  month: { ...STRING, description: "month: YYYY-MM. Leave out for the last finished month" },
+  side: { type: "string", enum: ["inventory", "website"], description: "match: whose values are right. Leave out for the inventory app's" },
+}, ["job"]);
 const ACTION_OF = { change_books: "product.update", start_sale: "sale.start", end_sale: "sale.end", make_code: "discount.create", draft_book: "product.draft", keep_rule: "rule.add", ask_inventory: "inventory.request" };
 const SOURCE_OF = { website_sales: "Website orders", inventory: "Inventory app", book_words: "Website books", discount_codes: "Discount codes", waiting: "To-do lists" };
+const SOURCES_OF_JOB = { restock: ["Inventory app"], orders: ["Website orders", "Inventory app"], fair: ["Inventory app"], new_book: [], shops: ["Inventory app"], month: ["Website orders", "Inventory app"], match: ["Website books", "Inventory app"] };
 
 const RULES = `You are the Assistant inside the website admin of a small book publisher. The owner runs two apps: the website, and the inventory app, which holds the master stock count and every sale made anywhere.
 
@@ -66,7 +81,10 @@ Changes:
 - "Half price" is 50 percent off. A weekend is Saturday and Sunday. For "3 more arrived", new stock is the current stock plus 3. "We only have 2 left" or "I count 2" is the new stock itself: prepare it straight away.
 - A book with an inventoryId has its stock looked after by the inventory app: for any change to its stock, prepare a request with ask_inventory straight away instead, and say it goes to the inventory app. Only stock works that way: its website price, words and sales are changed here. A book without an inventoryId has its stock changed here.
 - The inventory app keeps its own price and name for a book. "The price" means the website's: change it there without asking which, unless the owner says the inventory app, or both: then prepare each one.
-- A new book is a website draft only (draft_book), even when the owner gives a number of copies. Add an ask_inventory request (what: book) as well only when the owner says both apps, or the inventory app. A fair is planned and packed in the inventory app: prepare one request (what: fair) for the whole fair, naming the fair, its days and the books, and prepare a code or sale here only if the owner asked for one.
+- A new book is a website draft only (draft_book), even when the owner gives a number of copies. Add an ask_inventory request (what: book) as well only when the owner says both apps, or the inventory app. A new book in both is one plan_job (new_book).
+- A bigger job is one plan_job call and nothing else: planning a restock or a reprint, finding orders with a problem, getting ready for or packing for a fair, a new book in both apps, reminding or checking in with shops, closing a month, or finding and fixing what doesn't match between the two apps. Don't look things up first and don't prepare its parts yourself. Its card shows every row, number, draft and part, so say one or two short sentences about it: what it found, and what the owner might change. Never repeat its rows.
+- "(Plan on screen: …)" in an earlier answer is what a plan was made from. When the owner changes something about it ("make it 50", "leave out Fog Zine"), call plan_job again with those same details and the change. Never write such a note yourself.
+- A question about one of these ("which books are running low?", "who owes me?") is a question: look it up and answer. Plan only when the owner asks for the job.
 - When the owner tells you how to work from now on ("always", "never", "from now on", "remember that"), prepare it with keep_rule and nothing else. A one-off request isn't a rule.
 - The owner's rules, when given, are standing orders: follow them in every answer. If one is against what is asked now, say so and prepare nothing until the owner says to go ahead anyway. A rule never lets you do something these instructions say you cannot.
 - If a change tool refuses, tell the owner why in plain words.
@@ -94,7 +112,7 @@ function secondLook(say, { changes, looked, mayChange }) {
 /** The earlier part of this conversation: words only, alternating, starting with the owner. */
 function cleanHistory(history) {
   const turns = (Array.isArray(history) ? history : []).slice(-MAX_HISTORY)
-    .map((turn) => ({ role: turn?.role === "assistant" ? "assistant" : "user", content: text(turn?.text, 2000) })).filter((turn) => turn.content);
+    .map((turn) => ({ role: turn?.role === "assistant" ? "assistant" : "user", content: text(turn?.text, 4000) })).filter((turn) => turn.content);
   const out = [];
   for (const turn of turns) {
     if (!out.length && turn.role !== "user") continue;
@@ -120,17 +138,20 @@ const lookUpsOf = (reads) => ({
 /**
  * One question, answered. deps: { reads (assistantReads.createReads), propose (assistantActions propose, or null when
  * changes are off), callModel(request) → its message (aiDeepseek.js), model, now }.
+ * `jobs` = { build, propose, replace } for the bigger jobs (assistantJobs.planJob); without it there is no such tool.
  * `corrections` = [{ asked, shouldHave }]; `rules` = the owner's standing rules, as words; `onLook(name, input, result)` hears every look-up.
- * Returns { say, changes: [prepared changes], sources: [plain names] }.
+ * Returns { say, changes: [prepared changes], plans: [bigger jobs, whose parts are among the changes], sources: [plain names] }.
  */
-async function answer({ words, history }, { reads, propose, callModel, model, now = () => new Date(), corrections = [], rules = [], onLook = () => {} }) {
+async function answer({ words, history }, { reads, propose, jobs = null, callModel, model, now = () => new Date(), corrections = [], rules = [], onLook = () => {} }) {
   const asked = text(words, MAX_WORDS);
   if (!asked) throw new Refused("Type a question first.");
   const books = await reads.books();
   onLook("books", {}, books);
-  const tools = propose ? [...READ_TOOLS, ...CHANGE_TOOLS] : READ_TOOLS;
+  const tools = propose ? [...READ_TOOLS, ...CHANGE_TOOLS, ...(jobs ? [JOB_TOOL] : [])] : READ_TOOLS;
   const messages = [...cleanHistory(history), { role: "user", content: firstMessage(asked, books, now(), corrections, rules) }];
-  const changes = [];
+  let changes = [];
+  let plans = [];
+  const prepared = () => [...changes, ...plans];
   const sources = new Set();
   const lookUps = lookUpsOf(reads);
   let checked = false;
@@ -143,11 +164,26 @@ async function answer({ words, history }, { reads, propose, callModel, model, no
       return found;
     }
     if (propose && Object.hasOwn(ACTION_OF, name)) {
-      if (changes.length >= 5) return { refused: "That's enough changes for one question. Ask the owner to look at these first." };
+      if (changes.length - plans.flatMap((p) => p.changeIds).length + plans.length >= 5) return { refused: "That's enough changes for one question. Ask the owner to look at these first." };
       try {
         const change = await propose({ ...input, action: ACTION_OF[name] });
         changes.push(change);
         return { ready: change.summary, waitingFor: "the owner's yes", lines: change.changes.slice(0, 40).map(({ product, label, from, to }) => ({ book: product, label, from, to })) };
+      } catch (err) {
+        if (err instanceof Refused) return { refused: err.message };
+        throw err;
+      }
+    }
+    if (propose && jobs && name === "plan_job") {
+      if (plans.length >= 3) return { refused: "That's enough jobs for one question. Ask the owner to look at these first." };
+      try {
+        const { plan, changes: parts } = await planJob(input, { jobs, propose: jobs.propose, replace: jobs.replace });
+        // The same job planned twice in one answer: the second takes the first one's place.
+        const gone = plans.filter((p) => p.key === plan.key).flatMap((p) => p.changeIds);
+        plans = [...plans.filter((p) => p.key !== plan.key), plan];
+        changes = [...changes.filter((c) => !gone.includes(c.id)), ...parts];
+        SOURCES_OF_JOB[plan.job].forEach((s) => sources.add(s));
+        return { planned: plan.title, onItsCard: { about: plan.basis, rows: plan.rows.slice(0, 40), waitingForAYes: parts.map((c) => c.summary), drafts: plan.texts.map((t) => t.title) }, ...(plan.notes.length ? { notPrepared: plan.notes } : {}) };
       } catch (err) {
         if (err instanceof Refused) return { refused: err.message };
         throw err;
@@ -166,15 +202,15 @@ async function answer({ words, history }, { reads, propose, callModel, model, no
     const calls = message?.stop_reason === "tool_use" ? content.filter((block) => block.type === "tool_use") : [];
     if (!calls.length) {
       const say = text(content.filter((block) => block.type === "text").map((block) => block.text).join("\n"), 4000);
-      const again = checked || last ? "" : secondLook(say, { changes, looked: sources.size > 0, mayChange: !!propose });
+      const again = checked || last ? "" : secondLook(say, { changes: prepared(), looked: sources.size > 0, mayChange: !!propose });
       if (again) {
         checked = true;
         messages.push({ role: "assistant", content, reasoning: message.reasoning }, { role: "user", content: `(From the admin, not the owner.) ${again} Don't mention this note.` });
         continue;
       }
       // Never let the owner believe in a card that isn't there.
-      if (propose && !changes.length && CLAIMS_READY.test(say.replace(/[’‘]/g, "'"))) return { say: "I couldn't get that change ready. Ask again with the book's name and what it should become.", changes, sources: [...sources] };
-      return { say: say || (changes.length ? "Ready for your yes." : "I couldn't answer that one. Try asking it another way."), changes, sources: [...sources] };
+      if (propose && !prepared().length && CLAIMS_READY.test(say.replace(/[’‘]/g, "'"))) return { say: "I couldn't get that change ready. Ask again with the book's name and what it should become.", changes, plans, sources: [...sources] };
+      return { say: say || (prepared().length ? "Ready for your yes." : "I couldn't answer that one. Try asking it another way."), changes, plans, sources: [...sources] };
     }
     messages.push({ role: "assistant", content, reasoning: message.reasoning });
     const results = [];
@@ -184,7 +220,7 @@ async function answer({ words, history }, { reads, propose, callModel, model, no
     }
     messages.push({ role: "user", content: results });
   }
-  return { say: "That needs too many steps for one question. Try a smaller one.", changes, sources: [...sources] };
+  return { say: "That needs too many steps for one question. Try a smaller one.", changes, plans, sources: [...sources] };
 }
 
-module.exports = { answer, secondLook, cleanHistory, lookUpsOf, ACTION_OF, MAX_WORDS, READ_TOOLS, CHANGE_TOOLS };
+module.exports = { answer, secondLook, cleanHistory, lookUpsOf, ACTION_OF, MAX_WORDS, READ_TOOLS, CHANGE_TOOLS, JOB_TOOL };

@@ -132,7 +132,7 @@ function createReads({ db, store, now = () => new Date() }) {
     };
   }
 
-  return { books, bookWords, websiteSales, codes, inventory, waiting };
+  return { books, bookWords, websiteSales, codes, inventory, waiting, linkState, rawBooks };
 }
 
 module.exports = { createReads, salesFrom, bookFacts };
