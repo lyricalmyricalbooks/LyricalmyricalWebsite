@@ -2,6 +2,7 @@ import { Glyph, withGlyph } from "../riso/bento";
 import { Children, isValidElement, useContext, useId, useState, type ReactElement, type ReactNode } from "react";
 import { trendWords, type TrendKind } from "./trendWords";
 import "./overviewViz.css";
+import { DrillMark } from "./OverviewViz";
 import { CardInWidget, SecondaryButton, SectionCard, StatusBadge, GhostButton, ErrorState, type BadgeTone } from "../riso/components";
 import { change } from "./overviewInsights";
 import { SHOP_TZ } from "../../lib/shopDay";
@@ -74,8 +75,8 @@ export function Meter({ share, color = "var(--rp-primary)", label, valueText }: 
   return (
     <div role={label ? "progressbar" : "presentation"} aria-label={label} aria-valuemin={label ? 0 : undefined} aria-valuemax={label ? 100 : undefined}
       aria-valuenow={label ? Math.round(pct) : undefined} aria-valuetext={label ? valueText : undefined}
-      style={{ height: 8, marginTop: 8, background: "var(--rp-surface-inset)", border: "1px solid var(--rp-border)" }}>
-      <div style={{ height: "100%", width: `${pct}%`, background: color }} />
+      className="rp-ov-meter">
+      <div className="rp-ov-meter-fill" style={{ width: `${pct}%`, background: color }} />
     </div>
   );
 }
@@ -83,9 +84,9 @@ export function Meter({ share, color = "var(--rp-primary)", label, valueText }: 
 /** A bar row: label + value, with a proportional bar underneath. With `details`, the row opens to show what's behind it. */
 export function BarRow({ label, value, share, color, details }: { label: ReactNode; value: ReactNode; share: number; color?: string; details?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const head = <div style={ROW}><strong style={{ minWidth: 0, overflowWrap: "anywhere" }}>{details ? <Chevron open={open} /> : null}{label}</strong><span className="rp-mono" style={{ whiteSpace: "nowrap" }}>{value}</span></div>;
+  const head = <div style={ROW}><strong style={{ minWidth: 0, overflowWrap: "anywhere" }}>{details ? <DrillMark open={open} /> : null}{label}</strong><span className="rp-mono" style={{ whiteSpace: "nowrap" }}>{value}</span></div>;
   return (
-    <li>
+    <li className="rp-ov-barrow">
       {details ? <button type="button" className="rp-ov-drill" aria-expanded={open} onClick={() => setOpen(v => !v)}>{head}<Meter share={share} color={color} /></button>
         : <>{head}<Meter share={share} color={color} /></>}
       {details && open && <div className="rp-ov-drill-body">{details}</div>}
@@ -93,9 +94,6 @@ export function BarRow({ label, value, share, color, details }: { label: ReactNo
   );
 }
 
-function Chevron({ open }: { open: boolean }) {
-  return <span aria-hidden="true" className="rp-ov-drill-mark">{open ? "▾" : "▸"}</span>;
-}
 
 /** One record behind a figure: what it is, a line of facts, and its own value; `href` opens it in the admin. */
 export interface DrillItem { key: string; title: ReactNode; sub?: ReactNode; value?: ReactNode; href?: string; tone?: "danger" | "success" | "muted" }
@@ -213,7 +211,7 @@ export function StatRow({ label, hint, value, tone, details }: { label: ReactNod
   const head = (
     <>
       <div style={{ minWidth: 0 }}>
-        <span style={{ fontWeight: 600, overflowWrap: "anywhere", color: tone === "muted" ? "var(--rp-text-muted)" : undefined }}>{details ? <Chevron open={open} /> : null}{label}</span>
+        <span style={{ fontWeight: 600, overflowWrap: "anywhere", color: tone === "muted" ? "var(--rp-text-muted)" : undefined }}>{details ? <DrillMark open={open} /> : null}{label}</span>
         {hint && <div className="rp-hint rp-mono">{hint}</div>}
       </div>
       <span className="rp-mono" style={{ whiteSpace: "nowrap", color: tone === "danger" ? "var(--rp-danger)" : undefined }}>{value}</span>
@@ -281,7 +279,7 @@ export function ReadinessStrip({ items, onOpen }: { items: ReadinessItem[]; onOp
       {rest.length > 0 && (
         <div style={{ padding: "4px 20px 12px" }}>
           <GhostButton size="sm" aria-expanded={showAll} onClick={() => setShowAll(v => !v)}>
-            {showAll ? "Show fewer" : `+${rest.length} more to check`} <span aria-hidden="true">{showAll ? "▾" : "▸"}</span>
+            {showAll ? "Show fewer" : `+${rest.length} more to check`}
           </GhostButton>
         </div>
       )}

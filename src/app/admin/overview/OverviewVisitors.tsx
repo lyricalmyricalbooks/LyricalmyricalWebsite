@@ -150,7 +150,7 @@ function PageTime({ res, onSort, foot, full }: { res: NonNullable<ReturnType<typ
   );
   return (
     <Frame headline={pageTimeHeadline({ label: top.label, seconds: top.seconds, views: top.views }, res.sort)} tools={tools}
-      foot={`${foot} · pages with at least 10 views · time = engaged time per view${res.hasScroll ? "" : " · “read to the end” needs scroll tracking on in Google Analytics"}`}>
+      foot={`${foot} · pages with at least 10 views · time = time spent reading, per view${res.hasScroll ? "" : " · “read to the end” needs scroll tracking on in Google Analytics"}`}>
       <RankBars label={`Pages by ${res.sort === "time" ? "time per view" : "views"}`} rows={res.rows.slice(0, cap).map((r): RankRow => ({
         key: r.key, label: r.label, cover: r.cover, coverText: r.label,
         value: res.sort === "time" ? r.seconds : r.views,
@@ -192,7 +192,7 @@ function Actions({ res, visitors, foot, full }: { res: NonNullable<ReturnType<ty
         key: r.key, label: r.label, value: r.people, prev: r.prev ?? undefined, valueText: unit(r.people),
         sub: [r.times !== null ? plural(r.times, "time") : null, change(r.people, r.prev)].filter(Boolean).join(" · ") || undefined,
       }))} />
-      {res.rows.some(r => r.prev !== null) && <p className="rp-vw-key"><span className="rp-vw-key-prev" aria-hidden="true" /> Hatched = the period before</p>}
+      {res.rows.some(r => r.prev !== null) && <p className="rp-vw-key"><span className="rp-vw-key-prev" aria-hidden="true" /> The line marks the period before</p>}
       {more(res.rows.length, full, cap)}
     </Frame>
   );
@@ -222,11 +222,11 @@ function NewReturning({ mix, foot }: { mix: NonNullable<ReturnType<typeof visito
   ];
   const eng = mix.engagement;
   const engLine = eng.newVisitors !== null && eng.returning !== null
-    ? `Returning visitors are engaged on ${Math.round(eng.returning * 100)}% of visits, new visitors on ${Math.round(eng.newVisitors * 100)}%.`
+    ? `Returning visitors stay a while on ${Math.round(eng.returning * 100)}% of visits, new visitors on ${Math.round(eng.newVisitors * 100)}%.`
     : null;
   return (
     <Frame headline={mixHeadline(mix.current.newVisitors, mix.current.returning, mix.previous?.newVisitors ?? null, mix.previous?.returning ?? null)}
-      foot={`${foot} · “engaged” = stayed 10 seconds, saw two pages or bought`}>
+      foot={`${foot} · “stay a while” = stayed 10 seconds, saw two pages or bought`}>
       <Stack label="New and returning visitors" parts={parts(mix.current)} prev={mix.previous ? parts(mix.previous) : undefined}
         unit={n => plural(n, "visitor")} />
       {engLine && <p className="rp-vw-note">{engLine}</p>}

@@ -695,12 +695,12 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
           </SelectField>
           <TextField label="Value" type="number" step="0.01" value={priceValue} onChange={e => setPriceValue(e.target.value)} />
           <Checkbox label="Include edition prices (books sold in editions)" checked={includeEditions} onChange={e => setIncludeEditions(e.target.checked)} />
-          <ul className="rp-hint" style={{ margin: 0, paddingLeft: 18, maxHeight: 200, overflow: "auto" }} aria-label="Price preview">
-            {pricePlan.changes.slice(0, 20).map(c => <li key={c.id}>{c.title}: {c.editions
-              ? c.editions.map(e => `${e.name} CA$${e.from.toFixed(2)} → CA$${e.to.toFixed(2)}`).join(", ")
-              : <>CA${c.from.toFixed(2)} → <strong>CA${c.to.toFixed(2)}</strong></>}</li>)}
-            {pricePlan.changes.length > 20 && <li>…and {pricePlan.changes.length - 20} more</li>}
-            {!pricePlan.changes.length && <li>No prices would change.</li>}
+          <ul className="rp-check-list" aria-label="Price preview">
+            {pricePlan.changes.slice(0, 20).map(c => <li key={c.id}><span className="rp-check-words"><strong>{c.title}</strong>
+              {c.editions && <small>{c.editions.map(e => `${e.name} CA$${e.from.toFixed(2)} → CA$${e.to.toFixed(2)}`).join(", ")}</small>}</span>
+              {!c.editions && <span className="rp-check-price"><s>CA${c.from.toFixed(2)}</s> → <strong>CA${c.to.toFixed(2)}</strong></span>}</li>)}
+            {pricePlan.changes.length > 20 && <li className="rp-hint">…and {pricePlan.changes.length - 20} more</li>}
+            {!pricePlan.changes.length && <li className="rp-hint">No prices would change yet.</li>}
           </ul>
           {pricePlan.skipped.length > 0 && <ul className="rp-hint" style={{ margin: 0, paddingLeft: 18 }} aria-label="Skipped books">
             {pricePlan.skipped.map(s => <li key={s.id}>Skipped {s.title}: {s.reason}.</li>)}

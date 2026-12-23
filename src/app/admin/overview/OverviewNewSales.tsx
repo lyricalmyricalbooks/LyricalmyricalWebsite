@@ -200,7 +200,7 @@ function ShipDaysWidget({ paid, today }: { paid: Order[]; today: string }) {
     return <EmptyState inline title="Nothing shipped in the last 12 weeks"
       description="Mark a parcel as sent in Orders (with or without a label) and this shows how many days it waited after payment." />;
   }
-  const faster = head.recent !== null && head.before !== null ? head.recent < head.before - 0.05 ? "faster" : head.recent > head.before + 0.05 ? "slower" : "same" : null;
+  const faster = head.recent !== null && head.before !== null ? Number(head.recent.toFixed(1)) < Number(head.before.toFixed(1)) ? "faster" : Number(head.recent.toFixed(1)) > Number(head.before.toFixed(1)) ? "slower" : "same" : null;
   const top = Math.max(1, ...weeks.map(w => w.median || 0));
   const latest = weeks.length - 1;
   const slowest = weeks.reduce((b, w, i) => ((w.median ?? -1) > (weeks[b].median ?? -1) ? i : b), 0);
@@ -213,7 +213,7 @@ function ShipDaysWidget({ paid, today }: { paid: Order[]; today: string }) {
       <div className="rp-nw-head">
         <div><span className="rp-viz-hero">{days(head.recent)}</span><span className="rp-viz-hero-sub">typical wait, last 4 weeks</span></div>
         {faster && <StatusBadge tone={faster === "faster" ? "success" : faster === "slower" ? "warning" : "neutral"} glyph={faster === "faster" ? "✓" : faster === "slower" ? "!" : "="}>
-          {faster === "faster" ? "Faster" : faster === "slower" ? "Slower" : "About the same"} than the 4 weeks before ({days(head.before)})</StatusBadge>}
+          {faster === "faster" ? "Faster" : faster === "slower" ? "Slower" : "About the same"} {faster === "faster" || faster === "slower" ? "than" : "as"} the 4 weeks before ({days(head.before)})</StatusBadge>}
       </div>
       <figure className="rp-nw-ship" aria-label={`Typical days to ship, by week: ${weeks.map(w => `week of ${w.label} ${w.shipped ? days(w.median) : "nothing shipped"}`).join(", ")}.`}>
         <div className="rp-nw-ship-plot" aria-hidden="true">
@@ -232,7 +232,7 @@ function ShipDaysWidget({ paid, today }: { paid: Order[]; today: string }) {
           {weeks.map((w, i) => <span key={w.week}>{labelled(i) ? (i === latest ? "This wk" : w.label) : ""}</span>)}
         </div>
       </figure>
-      <p className="rp-viz-note">Each column is one week, by the day parcels left; this week in red. Days count from payment; pre-orders count from release day.</p>
+      <p className="rp-viz-note">Each column is one week, by the day parcels left; this week is the darkest. Days count from payment; pre-orders count from release day.</p>
       <VizTable caption="Typical days to ship, by week" head={["Week of", "Typical days", "Parcels"]}
         rows={weeks.map(w => ({ key: w.week, cells: [w.label, w.shipped ? days(w.median) : "—", w.shipped.toLocaleString()] }))} />
     </div>
@@ -291,7 +291,7 @@ function LaunchCurvesWidget({ paid, books, today, full }: { paid: Order[]; books
           </li>
         ))}
       </ul>
-      <p className="rp-viz-note">Copies sold, counted from each book's first paid order. The newest launch is red; older ones are grey.</p>
+      <p className="rp-viz-note">Copies sold, counted from each book's first paid order. The newest launch is the thick line.</p>
     </div>
   );
 }

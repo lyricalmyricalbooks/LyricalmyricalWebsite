@@ -1,6 +1,8 @@
+import { DrillMark } from "./OverviewViz";
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { DataTable, EmptyState, ErrorState, LoadingState, SecondaryButton, SectionCard, StatusBadge, type Column } from "../riso/components";
-import type { Order } from "./overviewInsights";
+import type { Book, Order } from "./overviewInsights";
+import { pageLabel } from "./overviewVisitors";
 import type { Daily } from "./overviewTraffic";
 import {
   acquisitionCoverage, campaignOf, campaignPerformance, checkoutJourney, landingOf, gaCampaignVisits, landingPerformance, pageSpeedSummary,
@@ -55,14 +57,14 @@ export function CheckoutJourneyCard({ dailyCurrent }: { dailyCurrent: Daily[] })
     <SectionCard title="Where checkout loses people" description="Each step of checkout, counted once per visit by the shop's own counter">
       {!j.recorded ? NOT_YET("Checkout steps") : (
         <>
-          <ol className="rp-list" style={{ margin: -20 }} aria-label="Checkout steps">
+          <ol className="rp-list rp-wide" aria-label="Checkout steps">
             {j.steps.map(s => (
               <BarRow key={s.key} label={s.label} color="var(--rp-info)" share={(s.count / top) * 100}
                 value={<>{s.count.toLocaleString()}{s.ofPrevious !== null && <span style={{ color: "var(--rp-text-muted)" }}> · {percent(s.ofPrevious, 0)}</span>}</>}
                 details={s.count > 0 ? <DrillList label={`${s.label} by day`} items={countsByDay(dailyCurrent, s.key === "start" ? "funnel" : s.key === "bought" ? "funnel" : "checkout", s.key === "start" ? "checkout_start" : s.key === "bought" ? "purchase" : s.key)} /> : undefined} />
             ))}
           </ol>
-          {j.biggestDrop && <p className="rp-hint" style={{ margin: "28px 0 0" }}>{j.biggestDrop}</p>}
+          {j.biggestDrop && <p className="rp-hint" style={{ margin: "14px 0 0" }}>{j.biggestDrop}</p>}
           <p className="rp-hint" style={{ margin: "8px 0 0" }}>
             Pay pressed with a missing field: <strong>{j.problems.fields.toLocaleString()}</strong> · card declined: <strong>{j.problems.declined.toLocaleString()}</strong> · payment error: <strong>{j.problems.failed.toLocaleString()}</strong>
           </p>
@@ -71,6 +73,8 @@ export function CheckoutJourneyCard({ dailyCurrent }: { dailyCurrent: Daily[] })
     </SectionCard>
   );
 }
+
+const capital = (s: string) => s.replace(/^./, c => c.toUpperCase());
 
 /** Paid orders per tagged campaign or source, with new customers and (where known) visits. */
 export function CampaignsCard({ current, paidAll, dailyCurrent, gaCampaigns }: {
@@ -89,8 +93,8 @@ export function CampaignsCard({ current, paidAll, dailyCurrent, gaCampaigns }: {
   const columns: Column<CampaignRow>[] = [
     { key: "name", header: "Campaign or source", lead: true, render: r => (
       <button type="button" className="rp-ov-drill" aria-expanded={picked === r.key} onClick={() => toggle(r.key)} style={{ display: "flex" }}>
-        <span aria-hidden="true" className="rp-ov-drill-mark">{picked === r.key ? "▾" : "▸"}</span>
-        <div><strong style={{ overflowWrap: "anywhere" }}>{r.label}</strong>{r.detail && <div className="rp-hint">{r.detail}</div>}</div>
+        <DrillMark open={picked === r.key} />
+        <div><strong style={{ overflowWrap: "anywhere" }}>{r.key.startsWith("s:") ? capital(r.label) : r.label}</strong>{r.detail && <div className="rp-hint">{capital(r.detail)}</div>}</div>
       </button>
     ) },
     { key: "orders", header: "Orders", numeric: true, render: r => r.orders },
@@ -113,14 +117,14 @@ export function CampaignsCard({ current, paidAll, dailyCurrent, gaCampaigns }: {
       )}
       <p className="rp-hint" style={{ padding: "12px 20px 16px", margin: 0 }}>
         {coverage.orders > 0 && `${coverage.recorded} of ${coverage.orders} orders in this period carry the full record${coverage.since ? ` (saved since ${day(coverage.since)})` : ""}; older orders only know the site they came from. `}
-        Tag a link with <span className="rp-mono">?utm_campaign=autumn-launch&amp;utm_source=instagram</span> (or simply <span className="rp-mono">?ref=name</span>) and its sales show up here under that name.
+        To follow one link, add <strong>?ref=</strong> and a name to its end, such as <strong>?ref=book-fair</strong>. Its sales then show here under that name.
       </p>
     </SectionCard>
   );
 }
 
 /** The first page shoppers saw before ordering. */
-export function LandingSalesCard({ current }: { current: Order[] }) {
+export function LandingSalesCard({ current, books }: { current: Order[]; books: Book[] }) {
   const rows = useMemo(() => landingPerformance(current), [current]);
   const top = Math.max(1, ...rows.map(r => r.revenue));
   return (
@@ -128,9 +132,9 @@ export function LandingSalesCard({ current }: { current: Order[] }) {
       {rows.length === 0 ? <EmptyState title="No landing pages recorded yet" description="Orders placed from 18 October 2026 remember the page the shopper arrived on." /> : (
         <ul className="rp-list" aria-label="Pages that start sales">
           {rows.slice(0, 10).map((r: LandingRow) => (
-            <BarRow key={r.page} label={<span className="rp-mono" style={{ fontWeight: 500 }}>{r.page}</span>} share={(r.revenue / top) * 100} color="var(--rp-success)"
+            <BarRow key={r.page} label={<span title={r.page}>{pageLabel(r.page, books)}</span>} share={(r.revenue / top) * 100} color="var(--rp-success)"
               value={`${money(r.revenue)} · ${r.orders} ${r.orders === 1 ? "order" : "orders"}`}
-              details={<OrdersDrill label={`Orders that started on ${r.page}`} orders={current.filter(o => isRealPaidOrder(o) && landingOf(o) === r.page)} />} />
+              details={<OrdersDrill label={`Orders that started on ${pageLabel(r.page, books)}`} orders={current.filter(o => isRealPaidOrder(o) && landingOf(o) === r.page)} />} />
           ))}
         </ul>
       )}
@@ -188,15 +192,15 @@ export function useSearchConsole(range: Ga4Range) {
 }
 
 /** What people typed into Google before seeing or clicking the shop (Search Console, read by the shop's server). */
-export function FoundOnGoogleCard({ range, setActiveTab, part }: {
-  range: Ga4Range; setActiveTab?: (tab: string) => void;
+export function FoundOnGoogleCard({ range, setActiveTab, part, books }: {
+  books: Book[]; range: Ga4Range; setActiveTab?: (tab: string) => void;
   /** One of the three cards only (an Overview board widget); every widget shares one Search Console read. */
   part?: "totals" | "queries" | "pages";
 }) {
   const { state, retry } = useSearchConsole(range);
 
   const columns = (lead: string): Column<SearchRow>[] => [
-    { key: "k", header: lead, lead: true, render: r => <span style={{ overflowWrap: "anywhere" }}>{lead === "Page" ? r.key.replace(/^https?:\/\/[^/]+/, "") || "/" : r.key}</span> },
+    { key: "k", header: lead, lead: true, render: r => <span style={{ overflowWrap: "anywhere" }} title={r.key}>{lead === "Page" ? pageLabel(r.key.replace(/^https?:\/\/[^/]+/, "") || "/", books) : r.key}</span> },
     { key: "c", header: "Clicks", numeric: true, render: r => r.clicks.toLocaleString() },
     { key: "i", header: "Seen", numeric: true, render: r => r.impressions.toLocaleString() },
     { key: "r", header: "Click rate", numeric: true, render: r => percent(r.ctr, 1) },
@@ -214,7 +218,7 @@ export function FoundOnGoogleCard({ range, setActiveTab, part }: {
   return (
     <>
       {(!part || part === "totals") && <SectionCard title="Found on Google" description={`Google searches for ${a.site} · Google's figures run two to three days behind`}>
-        <ul className="rp-list" style={{ margin: -20 }} aria-label="Google search totals">
+        <ul className="rp-list rp-wide" aria-label="Google search totals">
           <StatRow label="Clicks from Google" hint={`${totals.previous.clicks.toLocaleString()} before`} value={<>{totals.current.clicks.toLocaleString()} <Trend now={totals.current.clicks} before={totals.previous.clicks} /></>} />
           <StatRow label="Times the shop was seen in results" hint={`${totals.previous.impressions.toLocaleString()} before`} value={<>{totals.current.impressions.toLocaleString()} <Trend now={totals.current.impressions} before={totals.previous.impressions} /></>} />
           <StatRow label="Click rate" hint={`${percent(totals.previous.ctr, 1)} before`} value={percent(totals.current.ctr, 1)} />

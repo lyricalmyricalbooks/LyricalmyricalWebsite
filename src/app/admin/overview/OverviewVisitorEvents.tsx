@@ -173,7 +173,7 @@ export function OverviewVisitorEvents({ only, ga, books, full, setActiveTab, per
       const cap = isFull ? 15 : 6;
       return (
         <Frame headline={headline}
-          foot={`${source} · bag opened (view_cart) and checkout started (begin_checkout)${res.perPage ? "" : " · checkout starts are counted on the checkout page, so pages show bag openings only"}`}>
+          foot={`${source} · bags opened and checkouts started${res.perPage ? "" : " · checkout starts are counted on the checkout page, so pages show bag openings only"}`}>
           {res.checkouts <= res.peeks && (
             <Funnel label="Bag opened to checkout started" scale="linear" steps={[
               { key: "peek", label: "Opened the bag", count: res.peeks },

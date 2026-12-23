@@ -85,3 +85,5 @@ short; edit an old rule instead of adding a near-duplicate.
 - **Check a restyle at every window width, not one desktop size.** Run `--squeeze` at 1024 to 2400, and let a part follow its own
   card's width, not the window's. **Why:** 23 Dec 2026, Julian's wide window showed previews covering the fields on General
   after eight rounds checked only at 1440 and on a phone.
+- **Before calling a restyle complete, open every fold, every edit mode and the Ctrl K search.** Fill them with made-up Google
+  figures too. **Why:** 23 Dec 2026, nine rounds never opened "Your widgets", so 75 widgets kept their old look until Julian pointed at them.

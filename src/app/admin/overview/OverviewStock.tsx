@@ -133,7 +133,7 @@ export function OverviewStock({ books, shelf, reprint, dormant, setActiveTab, da
         </SectionCard>}
 
         {show("slow") && <SectionCard flush title="Slow-moving stock" description={`In stock, no sale in ${DORMANT_DAYS}+ days`}>
-          {dormant.length === 0 ? <EmptyState icon="✓" title="Nothing dormant" description="Every title with stock has sold recently." /> : (
+          {dormant.length === 0 ? <EmptyState icon="✓" title="Everything is selling" description="Every title with stock has sold recently." /> : (
             <ul className="rp-list" aria-label="Slow-moving titles">
               {dormant.map(r => (
                 <li key={r.id} style={ROW}>

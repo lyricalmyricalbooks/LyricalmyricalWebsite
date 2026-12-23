@@ -1,3 +1,4 @@
+import { countryName } from "../shippingCountries";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import "./overviewNewLive.css";
 import { EmptyState, ErrorState, GhostButton, LoadingState, PrimaryButton, SecondaryButton } from "../riso/components";
@@ -380,7 +381,7 @@ function OrderMap({ current, full, range }: { current: Order[]; full: boolean; r
         </ol>
         {ranked.length < map.cities.length && <p className="rp-nl-note">{map.cities.length - ranked.length} more cities{unplaced.length ? `, ${unplaced.length} not on the map` : ""}.</p>}
         {map.elsewhere.length > 0 && (
-          <p className="rp-nl-note"><strong>Elsewhere:</strong> {map.elsewhere.slice(0, 6).map(e => `${e.country} ${e.orders}`).join(" · ")}{map.elsewhere.length > 6 ? ` · ${map.elsewhere.length - 6} more` : ""}</p>
+          <p className="rp-nl-note"><strong>Elsewhere:</strong> {map.elsewhere.slice(0, 6).map(e => `${countryName(e.country)} ${e.orders}`).join(" · ")}{map.elsewhere.length > 6 ? ` · ${map.elsewhere.length - 6} more` : ""}</p>
         )}
         {map.unknown > 0 && <p className="rp-nl-note">{map.unknown} order{map.unknown === 1 ? "" : "s"} without a city (pickup or digital).</p>}
       </div>

@@ -49,7 +49,7 @@ it("explains an unlinked export and opens the settings", async () => {
   bigQueryJourneys.mockResolvedValue({ connected: false, code: "not_linked", error: "No Google Analytics export was found in BigQuery." });
   const setActiveTab = vi.fn();
   await render(<OverviewJourneys only="journeys" books={books} range={range} setActiveTab={setActiveTab} />);
-  expect(container.textContent).toContain("The BigQuery export isn't linked yet");
+  expect(container.textContent).toContain("Visitor paths aren't linked yet");
   const open = Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Open Google Analytics settings")!;
   await act(async () => open.click());
   expect(setActiveTab).toHaveBeenCalledWith("general");

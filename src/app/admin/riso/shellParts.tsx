@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Construction, DoorOpen, MoreHorizontal, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, ChevronDown, Construction, CornerDownLeft, DoorOpen, LayoutGrid, MoreHorizontal, Package, Search, SlidersHorizontal, X } from "lucide-react";
 import { adminApi } from "../api";
 import { getOrdersCached } from "../ordersCache";
 import { matchCustomers, matchOrders } from "../globalSearch";
@@ -8,14 +8,15 @@ import {
   Dialog, EmptyState, ErrorState, IconButton, LoadingState, SearchField, SecondaryButton, StatusBadge, Tabs,
   type BadgeTone,
 } from "./components";
-import { Glyph } from "./bento";
+import { Avatar, Glyph, MarkChip, markFor, type Mark } from "./bento";
+import { smallPhotoUrl } from "../../features/site/photoSources";
 
 /* ── Global search ───────────────────────────────────────────────────── */
 
 let catalogCache: Promise<any[]> | null = null;
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 
-export type SearchTarget = { key: string; label: string; kind: string; run: () => void };
+export type SearchTarget = { key: string; label: string; kind: string; run: () => void; /** The quiet second line, and the picture beside it. */ sub?: string; photo?: string };
 
 /**
  * Combobox over admin destinations plus the book catalog (fetched once, on
@@ -99,12 +100,12 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
     const bk = (books || [])
       .filter((b) => [b.title, b.author, b.isbn, b.sku].some((v) => String(v || "").toLowerCase().includes(term)))
       .slice(0, 6)
-      .map((b) => ({ key: `book-${b.id}`, label: b.title || "Untitled book", kind: "Book", run: () => onOpenBook(b) }));
+      .map((b) => ({ key: `book-${b.id}`, label: b.title || "Untitled book", kind: "Book", sub: [b.author, Number(b.price) > 0 ? `CA$${Number(b.price).toFixed(2)}` : ""].filter(Boolean).join(" · "), photo: smallPhotoUrl(b.photos?.[0], 64) || undefined, run: () => onOpenBook(b) }));
     const ord = onOpenOrder ? matchOrders(orders || [], term).map((o) => ({
-      key: `order-${o.id}`, label: `${o.orderId || o.id}${o.customer?.name ? ` · ${o.customer.name}` : ""}`, kind: "Order", run: () => onOpenOrder(o.id),
+      key: `order-${o.id}`, label: `${o.orderId || o.id}${o.customer?.name ? ` · ${o.customer.name}` : ""}`, kind: "Order", sub: orderLine(o), run: () => onOpenOrder(o.id),
     })) : [];
     const cust = onOpenCustomer ? matchCustomers(orders || [], term).map((c) => ({
-      key: `customer-${c.email}`, label: c.name ? `${c.name} · ${c.email}` : c.email, kind: "Customer",
+      key: `customer-${c.email}`, label: c.name || c.email, sub: c.name ? c.email : undefined, kind: "Customer",
       run: () => onOpenCustomer(c.email),
     })) : [];
     // Only once the website's own books are in, so Enter never jumps to the app while they load.
@@ -177,7 +178,8 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
                 {r.kind !== results[i - 1]?.kind && <li role="presentation" className="rp-search-group">{GROUP_LABEL[r.kind] || r.kind}</li>}
                 <li id={`${listId}-${i}`} role="option" aria-selected={i === active}
                   onMouseEnter={() => setActive(i)} onMouseDown={(e) => { e.preventDefault(); choose(r); }}>
-                  <span className="rp-search-label">{r.label}</span><span className="rp-hint">{r.kind}</span>
+                  <SearchPic t={r} />
+                  <span className="rp-search-label">{r.label}{r.sub && <small>{r.sub}</small>}</span><span className="rp-sr-only">{r.kind}</span>{i === active && <CornerDownLeft size={16} className="rp-search-enter" aria-hidden />}
                 </li>
               </Fragment>
             ))}
@@ -187,13 +189,27 @@ export function GlobalSearch({ destinations, onOpenBook, onOpenOrder, onOpenCust
   );
 }
 
+/** An order's quiet line in the search: when it was placed and what it came to. */
+const orderLine = (o: any) => {
+  const placed = new Date(o.createdAt || NaN);
+  return [isNaN(placed.getTime()) ? "" : placed.toLocaleDateString("en-CA", { dateStyle: "medium" }), Number(o.total) > 0 ? `CA$${Number(o.total).toFixed(2)}` : ""].filter(Boolean).join(" · ") || undefined;
+};
+const KIND_MARK: Record<string, Mark> = { Book: { icon: BookOpen, tint: "mint" }, Order: { icon: Package, tint: "apricot" } };
+/** What stands before a search result: the book's cover, the customer's initials, or the page's own coloured icon. */
+function SearchPic({ t }: { t: SearchTarget }) {
+  if (t.photo) return <img className="rp-search-cover" src={t.photo} alt="" decoding="async" />;
+  if (t.kind === "Customer") return <Avatar name={t.label} />;
+  const page = t.kind === "Go to";
+  return <MarkChip size={16} mark={KIND_MARK[t.kind] || (page ? markFor(t.label.replace("Settings · ", "")) : null) || { icon: page ? LayoutGrid : ArrowUpRight, tint: "sky" }} />;
+}
+
 const APP_KIND = "Inventory app";
 const GROUP_LABEL: Record<string, string> = { "Go to": "Admin pages", Book: "Books", Order: "Orders", Customer: "Customers", [APP_KIND]: "In the inventory app" };
 
 /* ── Activity logs ───────────────────────────────────────────────────── */
 
 const LOG_TONES: Record<string, BadgeTone> = {
-  catalog: "success", shipping: "danger", campaigns: "warning", settings: "primary", inventory: "info",
+  catalog: "success", shipping: "neutral", campaigns: "warning", settings: "primary", inventory: "info",
 };
 const CATEGORIES = ["all", "catalog", "shipping", "campaigns", "settings", "inventory"] as const;
 
@@ -218,7 +234,7 @@ export function ActivityLogDialog({ open, onClose, appearance }: { open: boolean
     <Dialog open={open} onClose={onClose} size="lg" appearance={appearance}
       title="Activity logs" description="The latest 100 changes made in the admin, newest first. Only you can see this."
       footer={<SecondaryButton onClick={load} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</SecondaryButton>}>
-      <div className="rp-filter-bar">
+      <div className="rp-filter-bar" style={{ marginBottom: 12 }}>
         <div className="rp-grow"><SearchField label="Search activity" placeholder="Search activity…" value={term} onChange={(e) => setTerm(e.target.value)} /></div>
       </div>
       <Tabs<(typeof CATEGORIES)[number]> label="Log category" value={category} onChange={setCategory}
@@ -230,20 +246,20 @@ export function ActivityLogDialog({ open, onClose, appearance }: { open: boolean
             ? <EmptyState title="Nothing recorded yet" description="Changes to books, shipping, discounts, settings and stock appear here as you make them." />
             : <EmptyState title="No matching activity" description="Try another category or search word." />)
           : (
-            <ul className="rp-list" aria-label="Activity entries">
+            <ul className="rp-check-list" aria-label="Activity entries">
               {shown.map((log) => {
                 const d = new Date(log.createdAt);
                 const valid = !isNaN(d.getTime());
                 return (
-                  <li key={log.id} style={{ padding: "14px 0" }}>
-                    <div className="rp-row-meta" style={{ marginBottom: 6 }}>
-                      <StatusBadge tone={LOG_TONES[log.type] || "neutral"}>{log.type}</StatusBadge>
-                      <time className="rp-mono" dateTime={valid ? d.toISOString() : undefined}>
-                        {valid ? d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : String(log.createdAt)}
-                      </time>
-                      {log.actor && <span>by {String(log.actor)}</span>}
-                    </div>
-                    <p style={{ margin: 0, fontSize: "var(--rp-text-base)", lineHeight: 1.5, overflowWrap: "anywhere" }}>{log.message}</p>
+                  <li key={log.id}>
+                    <span className="rp-check-words">
+                      <strong>{log.message}</strong>
+                      <small>
+                        <time dateTime={valid ? d.toISOString() : undefined}>{valid ? d.toLocaleString("en-CA", { dateStyle: "medium", timeStyle: "short" }) : String(log.createdAt)}</time>
+                        {log.actor && <> · {String(log.actor)}</>}
+                      </small>
+                    </span>
+                    <StatusBadge tone={LOG_TONES[log.type] || "neutral"} glyph={false}>{String(log.type || "").replace(/^./, (c) => c.toUpperCase())}</StatusBadge>
                   </li>
                 );
               })}

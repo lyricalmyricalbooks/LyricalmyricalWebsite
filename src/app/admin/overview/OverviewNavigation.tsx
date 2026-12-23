@@ -134,7 +134,7 @@ export function OverviewNavigation({ only, ga, books, config, onConfig, full, se
             {res.devices.map(d => (
               <div key={d.key}>
                 <div className="rp-viz-eyebrow">{d.label}</div>
-                <Funnel label={`${d.label}: visit to purchase`} steps={d.steps.map(s => ({ key: s.key, label: s.label, count: s.people }))} />
+                <Funnel label={`${d.label}: visit to purchase`} steps={d.steps.map(s => ({ key: s.key, label: s.label, count: s.people }))} note={false} />
               </div>
             ))}
           </div>

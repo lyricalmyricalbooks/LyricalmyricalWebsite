@@ -570,3 +570,10 @@ word after a number ("10 orders") that only a phone shows.
 boxes that overlap, spill or get too narrow; add `--keep` for pictures. Settings run in two columns from about 900 of free
 width, so a part inside a card must react to the card (flex-wrap, auto-fit), never to the window. Shared list parts
 (`RowItem`, `DayLeaf`, `CheckoutSlip`) live in `riso/drawn.tsx`.
+
+## Restyle round ten: the Overview widgets (23 December 2026)
+
+Widget styles are in `riso/colophon-widgets.css`, loaded only by `overview/OverviewViz.tsx`; its selectors sit one step above
+`colophon-rooms.css`. Each widget's icon and colour come from `overview/widgetIcons.tsx`: add a new widget there. The widgets sit in a closed
+"Your widgets" fold, so photograph them with `shoot.mjs --query=board=everything`, which fills every widget from
+`scripts/admin-shots/google.mjs`; `ga=off` shows them with Google not connected. The picture tool can also press keys and type: `@press:Control+k>>type:mara`.
