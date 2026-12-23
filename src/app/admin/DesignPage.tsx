@@ -3,6 +3,7 @@ import { adminApi } from "./api";
 import type { StudioLocation } from "../lib/studioLocation";
 import { FileText, Palette, Type } from "lucide-react";
 import { MarkChip } from "./riso/bento";
+import { PageSketch } from "./riso/drawn";
 import { ErrorState, LoadingState, SecondaryButton, StatusBadge } from "./riso/components";
 
 /** Colour swatches shown on the Design page: the theme's own colours, by the names the owner knows them by. */
@@ -56,9 +57,10 @@ export function DesignPage({ settings, onOpenStudio }: { settings: any; onOpenSt
           : !pages ? <LoadingState label="Loading pages…" />
           : (
             <ul className="rp-design-list">
-              {designPages(pages).map((p) => (
+              {designPages(pages).map((p, i) => (
                 <li key={p.id}>
                   <button type="button" className="rp-design-row" onClick={() => onOpenStudio(p.open)}>
+                    <PageSketch kind={i} page={design.backgroundColor || "#ffffff"} text={design.textColor || "#1f1e1b"} accent={design.warningColor || design.primaryColor || "#ffcca2"} />
                     <span className="rp-design-row-name">{p.name}</span>
                     <span className="rp-design-row-detail">{p.detail}</span>
                     <StatusBadge tone={p.live ? "success" : "warning"} glyph={false}>{p.live ? "Live" : "Draft"}</StatusBadge>

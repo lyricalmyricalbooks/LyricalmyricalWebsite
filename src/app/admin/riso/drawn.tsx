@@ -1,0 +1,70 @@
+// Small drawings made from the owner's own settings: the parcel label, the shop's card, the envelope an email arrives
+// in, a sketch of a page in the shop's colours, and the tiles for services and payment methods. Drawing only: nothing
+// here reads or saves data, and each one is hidden from screen readers where the fields beside it say the same words.
+// Styles: riso/colophon-rooms.css.
+import type { ReactNode } from "react";
+import type { Tint } from "./bento";
+import { MarkChip, type Mark } from "./bento";
+
+/** The "from" corner of a parcel label, as the carrier prints it. */
+export function ParcelLabel({ name, lines, phone }: { name: string; lines: string[]; phone?: string }) {
+  const shown = lines.filter((l) => l.trim());
+  return (
+    <div className="dr-label" aria-hidden="true">
+      <span className="dr-label-from">From</span>
+      <p><strong>{name || "Your shop"}</strong>{shown.length ? shown.map((l) => <span key={l}>{l}</span>) : <span>No address yet</span>}{phone && <span>{phone}</span>}</p>
+      <i className="dr-bars" />
+    </div>
+  );
+}
+
+/** The shop as search results show it: name, address, blurb. */
+export function SearchCard({ name, address, blurb }: { name: string; address: string; blurb: string }) {
+  return (
+    <div className="dr-search" aria-hidden="true">
+      <span className="dr-search-top"><b>{(name || "L").slice(0, 1).toUpperCase()}</b><span>{name || "Your shop"}<small>{address}</small></span></span>
+      <strong>{name || "Your shop"}</strong>
+      <p>{blurb || "Your description shows here."}</p>
+    </div>
+  );
+}
+
+/** The envelope a shopper sees in their inbox. */
+export function Envelope({ from, replyTo }: { from: string; replyTo: string }) {
+  return (
+    <div className="dr-mail" aria-hidden="true">
+      <span className="dr-mail-who">{(from || "L").slice(0, 1).toUpperCase()}</span>
+      <span className="dr-mail-words"><strong>{from}</strong><span>Your order is confirmed</span><small>Replies go to {replyTo}</small></span>
+      <i />
+    </div>
+  );
+}
+
+/** A page sketched in the shop's own colours. `kind` picks the arrangement, so a long list doesn't repeat one picture. */
+export function PageSketch({ kind, page, text, accent }: { kind: number; page: string; text: string; accent: string }) {
+  const bar = (x: number, y: number, w: number, h: number, on = false, o = 1) => <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx={1.5} fill={on ? accent : text} opacity={o} />;
+  const shapes = [
+    [bar(12, 20, 136, 34, true, 0.9), bar(12, 62, 40, 26, false, 0.28), bar(60, 62, 40, 26, false, 0.28), bar(108, 62, 40, 26, false, 0.28)],
+    [bar(12, 20, 58, 68, true, 0.9), bar(80, 22, 60, 8, false, 0.9), bar(80, 38, 44, 4, false, 0.4), bar(80, 47, 58, 4, false, 0.4), bar(80, 72, 40, 12, false, 0.9)],
+    [bar(12, 22, 84, 9, false, 0.9), bar(12, 42, 136, 4, false, 0.4), bar(12, 52, 136, 4, false, 0.4), bar(12, 62, 120, 4, false, 0.4), bar(12, 76, 36, 11, true, 0.9)],
+    [bar(12, 20, 64, 30, true, 0.9), bar(84, 20, 64, 30, false, 0.3), bar(12, 58, 64, 30, false, 0.3), bar(84, 58, 64, 30, true, 0.6)],
+  ];
+  return (
+    <svg className="dr-page" viewBox="0 0 160 96" aria-hidden="true">
+      <rect width="160" height="96" fill={page} />
+      {bar(12, 8, 26, 4, false, 0.9)}{bar(118, 8, 12, 3, false, 0.45)}{bar(136, 8, 12, 3, false, 0.45)}
+      {shapes[kind % shapes.length]}
+    </svg>
+  );
+}
+
+/** One thing that is on, off or in trouble, as a tile: icon, name, a few words. */
+export function StateTile({ mark, name, words, tint, children }: { mark: Mark; name: ReactNode; words: ReactNode; tint?: Tint; children?: ReactNode }) {
+  return (
+    <div className="dr-tile" data-tint={tint}>
+      <MarkChip mark={mark} />
+      <span className="dr-tile-words"><strong>{name}</strong><span>{words}</span></span>
+      {children}
+    </div>
+  );
+}

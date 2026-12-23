@@ -7,8 +7,8 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
 import {
-  DataTable, Dialog, Drawer, EmptyState, ErrorState, FilterBar, LoadingState, MetricCard, PrimaryButton, SearchField, SelectField,
-  SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm, type Column,
+  Dialog, Drawer, EmptyState, ErrorState, FilterBar, LoadingState, MetricCard, PrimaryButton, SearchField, SelectField,
+  SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import {
   createdTime, dollarsToMinor, formatMinor, giftCardStatus, giftCardsCsv, historyAmount, historyLabel, historyTime, issuePayload, maskedCode, matchesGiftCard,
@@ -354,18 +354,6 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
   const sold = withStatus.filter(({ card, status }) => status.key !== "test" && card.source === "order").reduce((sum, { card }) => sum + (Number(card.initialMinor) || 0), 0);
   const selected = cards.find((c) => c.id === selectedId) || null;
 
-  const columns: Column<{ card: any; status: GiftCardStatus }>[] = [
-    { key: "code", header: "Card", lead: true, render: ({ card }) => (
-      <button type="button" className="rp-row-link rp-mono" style={{ whiteSpace: "nowrap" }}
-        onClick={() => setSelectedId(card.id)} aria-label={`Open gift card ending ${card.last4}`}>{maskedCode(card)}</button>
-    ) },
-    { key: "status", header: "Status", render: ({ status }) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={status.tone}>{status.label}</StatusBadge></span> },
-    { key: "balance", header: "Balance / initial", numeric: true, render: ({ card }) => <span style={{ whiteSpace: "nowrap" }}>{formatMinor(card.balanceMinor)} <span className="rp-hint">/ {formatMinor(card.initialMinor)}</span><span className="cb-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, ((Number(card.balanceMinor) || 0) / Math.max(1, Number(card.initialMinor) || 0)) * 100)}%` }} /></span></span> },
-    { key: "recipient", header: "Recipient", render: ({ card }) => <span style={{ overflowWrap: "anywhere", display: "inline-block", minWidth: 140 }}>{card.recipientName || card.recipientEmail ? [card.recipientName, card.recipientEmail].filter(Boolean).join(" · ") : "—"}</span> },
-    { key: "source", header: "Source", render: ({ card }) => <Source card={card} /> },
-    { key: "created", header: "Created", render: ({ card }) => <span style={{ whiteSpace: "nowrap" }}>{when(createdTime(card))}</span> },
-  ];
-
   if (loading) return <LoadingState label="Loading gift cards…" />;
   if (failed) return <ErrorState description="Gift cards could not be loaded. If this is the first time, the gift card rules may not be deployed yet." onRetry={() => { setLoading(true); load(); }} />;
 
@@ -410,9 +398,31 @@ export function GiftCards({ openId, onOpened }: { openId?: string | null; onOpen
             {issueButton}
           </FilterBar>
           <SectionCard flush collapsible={false} title={rows.length === cards.length ? "All cards" : `${rows.length} of ${cards.length} cards`} description="Open one to see its code, change it or resend it.">
-            <DataTable caption="Gift cards" columns={columns} rows={rows} rowKey={(r) => r.card.id} onRowClick={(r) => setSelectedId(r.card.id)}
-              empty={<EmptyState title="No gift cards match" description="Try a different status or search."
-                action={<SecondaryButton onClick={() => { setFilter("all"); setSearch(""); }}>Reset filters</SecondaryButton>} />} />
+            {rows.length === 0 ? (
+              <EmptyState title="No gift cards match" description="Try a different status or search."
+                action={<SecondaryButton onClick={() => { setFilter("all"); setSearch(""); }}>Reset filters</SecondaryButton>} />
+            ) : (
+              <ul className="gc-wall" aria-label="Gift cards">
+                {rows.map(({ card, status }, i) => {
+                  const start = Number(card.initialMinor) || 0;
+                  return (
+                    <li key={card.id} className="gc-mini" data-turn={i % 3} data-dim={status.key !== "active" || undefined}>
+                      <button type="button" className="gc-mini-face" onClick={() => setSelectedId(card.id)} aria-label={`Open gift card ending ${card.last4}, ${status.label}, ${formatMinor(card.balanceMinor)} left of ${formatMinor(start)}`}>
+                        <span className="gc-mini-top"><Gift size={18} aria-hidden /><StatusBadge tone={status.tone}>{status.label}</StatusBadge></span>
+                        <span className="gc-mini-amount">{formatMinor(card.balanceMinor)}</span>
+                        <span className="gc-face-bar"><span style={{ width: `${start ? Math.max(0, Math.min(100, ((Number(card.balanceMinor) || 0) / start) * 100)) : 0}%` }} /></span>
+                        <span className="gc-mini-foot"><span className="rp-mono">{maskedCode(card)}</span><span>of {formatMinor(start)}</span></span>
+                      </button>
+                      <div className="gc-mini-who">
+                        <strong>{card.recipientName || card.recipientEmail || "No name on it"}</strong>
+                        {card.recipientName && card.recipientEmail && <span>{card.recipientEmail}</span>}
+                        <span className="gc-mini-when"><span>{when(createdTime(card))}</span><Source card={card} /></span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </SectionCard>
         </>
       )}
