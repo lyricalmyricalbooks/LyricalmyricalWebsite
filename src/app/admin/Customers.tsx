@@ -5,7 +5,7 @@ import { adminApi } from "./api";
 import { copyText } from "./clipboard";
 import { getOrdersCached } from "./ordersCache";
 import { shopDayKey } from "../lib/shopDay";
-import {
+import { booksBought,
   buildCustomers, consentOf, copiesOf, customerCountries, customersToCsv, parseTags, CONSENT_LABELS, SEGMENT_LABELS, SEGMENT_TILES,
   type Consent, type CustomerRow, type CustomerSegment,
 } from "./customerInsights";
@@ -260,6 +260,27 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   );
 }
 
+/** The books this reader has bought, as covers. */
+function BookShelf({ orders }: { orders: any[] }) {
+  const books = booksBought(orders);
+  if (!books.length) return null;
+  const shown = books.slice(0, 7), more = books.length - shown.length;
+  return (
+    <section className="cu-shelf" aria-label="Books bought">
+      <h3>Books bought</h3>
+      <ul>
+        {shown.map((b) => (
+          <li key={b.key} title={b.title}>
+            {b.photo ? <img src={b.photo} alt={b.title} loading="lazy" decoding="async" /> : <span className="cu-shelf-blank">{b.title}</span>}
+            {b.copies > 1 && <b aria-label={`${b.copies} copies`}>{b.copies}</b>}
+          </li>
+        ))}
+        {more > 0 && <li className="cu-shelf-more">+{more}</li>}
+      </ul>
+    </section>
+  );
+}
+
 /** One customer's window: Summary · Orders · Notes & tags. */
 export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesState, onRetryNotes, savingNote, onSaveNote, knownTags = [], onOpenOrder }: {
   customer: CustomerRow; tab: CustomerTab; onTab: (t: CustomerTab) => void;
@@ -267,7 +288,7 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
   savingNote: boolean; onSaveNote: () => void; knownTags?: string[]; onOpenOrder: () => void;
 }) {
   const row = (label: string, value: React.ReactNode) => (
-    <div style={{ display: "contents" }}><dt className="rp-hint">{label}</dt><dd style={{ margin: 0 }}>{value}</dd></div>
+    <div><dt>{label}</dt><dd>{value}</dd></div>
   );
   return (
     <div className="rp-stack">
@@ -284,8 +305,9 @@ export function CustomerDetail({ customer: c, tab, onTab, draft, onDraft, notesS
             <div data-tint="sky"><dt>Paid orders</dt><dd>{c.orderCount}</dd></div>
             <div data-tint="lilac"><dt>Average order</dt><dd>{money(c.avgOrder)}</dd></div>
           </dl>
-          <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "10px 20px", margin: 0 }}>
-            {row("Location", [c.city, c.country].filter(Boolean).join(", ") || "—")}
+          <BookShelf orders={c.orders} />
+          <dl className="cu-facts">
+            {row("Lives in", [c.city, c.country].filter(Boolean).join(", ") || "—")}
             {c.firstOrderAt ? row("First order", shortDate(c.firstOrderAt)) : null}
             {row("Last order", c.lastOrderAt ? `${shortDate(c.lastOrderAt)} (${daysAgo(c.daysSinceLast)})` : "—")}
           </dl>

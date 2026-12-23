@@ -78,3 +78,5 @@ short; edit an old rule instead of adding a near-duplicate.
   sign-in, a statement, a drawn section), list what makes it special and keep it, or ask. Look at every state with real-size
   data and measure gaps and text sizes. **Why:** 22 Dec 2026, "the front page used to look much cooler" and "hand designed
   treatments i did" after sections were only recoloured.
+- **Judge a page filled with realistic records, never near-empty**, and check that parts marked hidden stay hidden. **Why:**
+  23 Dec 2026, bars covered the real Stripe fees report in the inventory app and empty sample data had not shown it.

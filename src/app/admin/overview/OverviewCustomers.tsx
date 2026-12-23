@@ -41,6 +41,19 @@ type Mix = { total: number; returning: number; fresh: number; returningRate: num
 type Reviews = { pending: number; approved: number; average: number | null } | null;
 type Subs = { total: number; added: number } | null;
 
+/** The carts shoppers left, without the owner's own test carts. The Customers page and its widgets share one read. */
+export function useSavedCarts(wanted = true) {
+  const [carts, setCarts] = useState<{ rows: any[] | null; error: boolean }>({ rows: null, error: false });
+  const load = (fresh = false) => {
+    if (!wanted) return;
+    setCarts({ rows: null, error: false });
+    sharedLoad("carts", () => abandonedCartApi.list(500), fresh)
+      .then(rows => setCarts({ rows: rows.filter((c: any) => String(c?.email || "").toLowerCase() !== SHOP_OWNER_EMAIL), error: false })).catch(() => setCarts({ rows: null, error: true }));
+  };
+  useEffect(() => load(), []);
+  return { carts, retry: () => load(true) };
+}
+
 /** Overview › Dig deeper › Customers: who buys, who comes back, and what happens to carts people leave. */
 export function OverviewCustomers({ paid, current, startKey, mix, startMs, reviews, subs, audienceFailed, setActiveTab, newsletter = null, only }: {
   /** Show just one panel (an Overview board widget): kpis, retention, top, carts, reminders, newsletter or reviews. */
@@ -49,17 +62,7 @@ export function OverviewCustomers({ paid, current, startKey, mix, startMs, revie
   newsletter?: { subscribers: any[]; pending: any[] } | null;
 }) {
   // Carts are read only when this tab is opened (the panel mounts then), so the Overview itself stays light.
-  const [carts, setCarts] = useState<{ rows: any[] | null; error: boolean }>({ rows: null, error: false });
-  const needsCarts = !only || only === "carts" || only === "reminders";
-  const load = (fresh = false) => {
-    if (!needsCarts) return;
-    setCarts({ rows: null, error: false });
-    // The owner's own test carts aren't customers. Every widget on the board shares one read.
-    sharedLoad("carts", () => abandonedCartApi.list(500), fresh)
-      .then(rows => setCarts({ rows: rows.filter((c: any) => String(c?.email || "").toLowerCase() !== SHOP_OWNER_EMAIL), error: false })).catch(() => setCarts({ rows: null, error: true }));
-  };
-  const retry = () => load(true);
-  useEffect(() => load(), []);
+  const { carts, retry } = useSavedCarts(!only || only === "carts" || only === "reminders");
   const show = (id: string) => !only || only === id;
   // Inside a board widget the button sits under the list, so the widget's top stays one line.
   const inWidget = useContext(CardInWidget);

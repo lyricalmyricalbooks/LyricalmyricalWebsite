@@ -12,8 +12,10 @@ const orders = [], operations = [];
 let n = 1180;
 for (let d = 89; d >= 0; d--) for (let k = 0; k < Math.floor(rand(d) * (d < 8 ? 4.6 : 3.2)); k++) {
   const s = d * 10 + k; n += 1;
-  const who = PEOPLE[Math.floor(rand(s + 1) * PEOPLE.length)], b = books[Math.floor(rand(s + 3) * books.length)], b2 = rand(s + 4) > 0.72 ? books[Math.floor(rand(s + 6) * books.length)] : null;
-  const items = [b, b2].filter(Boolean).map((x, i) => ({ id: x.id, bookId: x.id, title: x.title, quantity: i ? 1 : 1 + Math.floor(rand(s + 5) * 1.4), price: x.retailPrice, image: x.photos?.[0]?.url }));
+  // Half the orders come from regulars, half from readers who buy once.
+  const place = PEOPLE[Math.floor(rand(s + 1) * PEOPLE.length)];
+  const who = rand(s + 11) > 0.5 ? place : [`${["Nell", "Omar", "Rosa", "Finn", "Yuki", "Tara", "Hugo", "Lena", "Ravi", "Edie"][s % 10]} ${["Grant", "Silva", "Moss", "Kerr", "Ito", "Blum", "Vance"][Math.floor(rand(s + 13) * 7)]}`, ...place.slice(1)], b = books[Math.floor(rand(s + 3) * books.length)], b2 = rand(s + 4) > 0.72 ? books[Math.floor(rand(s + 6) * books.length)] : null;
+  const items = [b, b2].filter(Boolean).map((x, i) => ({ id: x.id, bookId: x.id, title: x.title, quantity: i ? 1 : 1 + Math.floor(rand(s + 5) * 1.4), price: x.retailPrice, image: x.photos?.[0]?.url, photoUrl: x.photos?.[0]?.url }));
   const subtotal = items.reduce((t, i) => t + i.price * i.quantity, 0), shipping = who[3] === "CA" ? 14 : 32, tax = who[3] === "CA" ? Math.round(subtotal * 5) / 100 : 0;
   const state = d === 0 && k === 0 ? "unpaid" : d < 3 ? "new" : d < 7 ? "shipped" : "delivered";
   const id = `o${n}`;
@@ -21,16 +23,19 @@ for (let d = 89; d >= 0; d--) for (let k = 0; k < Math.floor(rand(d) * (d < 8 ? 
     status: state === "unpaid" ? "pending" : state === "new" ? "processing" : state === "shipped" ? "shipped" : "completed", fulfillmentStatus: state === "delivered" ? "delivered" : state === "shipped" ? "shipped" : "unfulfilled",
     ...(state === "shipped" || state === "delivered" ? { shippedAt: day(Math.max(0, d - 2)), trackingNumber: `7023210${n}4451`, carrier: "Canada Post" } : {}),
     subtotal, shipping, tax, discount: 0, total: subtotal + shipping + tax, items, shippingMethod: "Expedited Parcel",
-    customer: { name: who[0], email: `${who[0].split(" ")[0].toLowerCase()}@example.com`, phone: "416 555 0142", address: { line1: `${12 + s} Example Street`, address: `${12 + s} Example Street`, street: `${12 + s} Example Street`, city: who[1], province: who[2], state: who[2], country: who[3], postalCode: who[4], zip: who[4] } }, referralSource: ["google", "direct", "instagram", "newsletter"][s % 4] });
+    customer: { name: who[0], email: `${(PEOPLE.includes(who) ? who[0].split(" ")[0] : who[0].replace(" ", ".")).toLowerCase()}@example.com`, phone: "416 555 0142", address: { line1: `${12 + s} Example Street`, address: `${12 + s} Example Street`, street: `${12 + s} Example Street`, city: who[1], province: who[2], state: who[2], country: who[3], postalCode: who[4], zip: who[4] } }, referralSource: ["google", "direct", "instagram", "newsletter"][s % 4] });
   operations.push({ id, status: state === "new" ? "new" : "dispatched", notes: [], events: [{ at: day(d), message: "Order placed" }] });
 }
 const asOrder = (o) => o.reverse();
 const ids = books.map((b) => b.id);
-const analytics = Array.from({ length: 100 }, (_, i) => { const v = Math.round(60 + 40 * Math.sin(i / 5) + rand(i) * 50); return { id: day(i).slice(0, 10), date: day(i).slice(0, 10), visits: v, visitors: Math.round(v * 0.7), pageViews: v * 3, views: v * 3, sources: { google: Math.round(v * 0.4), direct: Math.round(v * 0.3), instagram: Math.round(v * 0.2), newsletter: Math.round(v * 0.1) } }; });
+const analytics = Array.from({ length: 100 }, (_, i) => { const v = Math.round(60 + 40 * Math.sin(i / 5) + rand(i) * 50); return { id: day(i).slice(0, 10), date: day(i).slice(0, 10), visits: v, visitors: Math.round(v * 0.7), pageViews: v * 3, views: v * 3, sources: { google: Math.round(v * 0.4), direct: Math.round(v * 0.3), instagram: Math.round(v * 0.2), newsletter: Math.round(v * 0.1) },
+  searches: Object.fromEntries([["photobook", 5], ["poetry", 4], ["japan", 3], ["zine", 3], ["signed", 2], ["risograph", 2], ["box set", 1]].map(([w, k]) => [w, Math.round(rand(i * 7 + k) * k)])),
+  noResults: Object.fromEntries([["darkroom", 2], ["tote bag", 2], ["gift wrap", 1], ["cyanotype", 1], ["calendar 2027", 1]].map(([w, k]) => [w, Math.round(rand(i * 5 + w.length) * k * 0.7)])),
+  vitals: { phone_ggg: Math.round(v * 0.24), phone_pgg: Math.round(v * 0.1), phone_ogo: Math.round(v * 0.05), computer_ggg: Math.round(v * 0.2), computer_ggo: Math.round(v * 0.02) } }; });
 
 export const seed = {
   books, orders: asOrder(orders), "order-operations": operations, analytics,
-  settings: [{ id: "website", ...(live?.settings || { info: { storeName: "Lyricalmyrical Books", email: "hello@example.com" }, inventory: { lowStockThreshold: 5 } }) }, { id: "notifications" }, { id: "parcelPresets", presets: [] }],
+  settings: [{ id: "website", ...(live?.settings || { info: { storeName: "Lyricalmyrical Books", email: "hello@example.com" }, inventory: { lowStockThreshold: 5 } }), taxes: { collect: true, rates: [{ country: "Canada", region: "", rate: 5 }, { country: "Canada", region: "Ontario", rate: 13 }, { country: "Canada", region: "Quebec", rate: 14.98 }, { country: "United States", region: "New York", rate: 8.88 }] } }, { id: "notifications" }, { id: "parcelPresets", presets: [] }],
   "shipping-profiles": live?.shipping || [], pages: live?.pages || [{ id: "p1", title: "About", slug: "about", status: "published" }], authors: [],
   discounts: [
     { id: "d1", code: "WINTER15", type: "percentage", value: 15, appliesTo: "all", isActive: true, usageCount: 23, usageLimit: 100, method: "code", expiryDate: day(-20).slice(0, 10), createdAt: day(30) },
@@ -45,6 +50,7 @@ export const seed = {
     { id: "r3", bookId: ids[3], authorName: "Ada Kim", rating: 5, title: "A gift that landed", body: "Bought two, one for a friend who has not stopped talking about it.", status: "approved", createdAt: day(3), verified: true },
     { id: "r4", bookId: ids[6], authorName: "Theo Marsh", rating: 4, body: "Generous printing, great sequence.", status: "approved", createdAt: day(6), featured: true },
   ],
+  "abandoned-carts": [[0, 0, 1, 0], [2, 2, 3, 1], [4, 4, 5, 0], [6, 3, 6, 1], [9, 1, 4, 0], [13, 5, 2, 0]].map(([d, who, b, back], i) => ({ id: `cart${i}`, cartKey: `cart${i}`, email: `${PEOPLE[who][0].split(" ")[0].toLowerCase()}@example.com`, customer: { name: PEOPLE[who][0], address: { city: PEOPLE[who][1], country: PEOPLE[who][3] } }, subtotal: books[b].retailPrice, createdAt: day(d, 8), updatedAt: day(d, 8), notified: d > 0, notifiedAt: d > 0 ? day(d, 9) : null, recovered: !!back, recoveredAt: back ? day(d - 1) : null, items: [{ title: books[b].title, quantity: 1, price: books[b].retailPrice }] })),
   contactMessages: [
     { id: "m1", name: "Noor Aziz", email: "noor@example.com", subject: "Stockist enquiry", message: "Hello, I run a small shop in Hackney and would love to carry three of your titles. Do you offer consignment, and what are your terms for the UK?\n\nBest,\nNoor", status: "new", createdAt: day(0, 8) },
     { id: "m2", name: "Jon Takeda", email: "jon@example.com", subject: "Where is my parcel?", message: "Tracking has not moved since Friday. Could you take a look?", status: "new", createdAt: day(1) },
@@ -53,5 +59,5 @@ export const seed = {
   ],
   systemStatus: [{ id: "backup", lastSuccessAt: day(0, 3), finishedAt: day(0, 3), ok: true, status: "ok", files: 412 }, { id: "health", checkedAt: new Date().toISOString(), pingedAt: new Date().toISOString(), checks: ["Stripe", "PayPal", "Shippo labels", "Email sending", "Nightly backup"].map((label) => ({ id: label, label, state: "ok", lastOkAt: day(0, 6) })) }],
   adminSecrets: [{ id: "stripeWebhookStatus", ok: true, lastEventAt: day(0, 7), livemode: true }],
-  newsletter: PEOPLE.map((p, i) => ({ id: `n${i}`, email: `${p[0].split(" ")[0].toLowerCase()}@example.com`, status: "subscribed", createdAt: day(i * 7) })),
+  newsletter: [...PEOPLE, ...[0, 1, 3, 6, 9, 10, 15, 16, 17, 22, 24, 31, 38, 39, 45].map((d) => [`Reader${d} X`, d])].map((p, i) => ({ id: `n${i}`, email: `${p[0].split(" ")[0].toLowerCase()}@example.com`, status: "subscribed", createdAt: day(i < PEOPLE.length ? i * 7 : p[1]), subscribedAt: day(i < PEOPLE.length ? i * 7 : p[1]), confirmedAt: day(i < PEOPLE.length ? i * 7 : p[1]) })).concat([2, 5].map((d) => ({ id: `np${d}`, email: `waiting${d}@example.com`, status: "pending", requestedAt: day(d), createdAt: day(d) }))),
 };

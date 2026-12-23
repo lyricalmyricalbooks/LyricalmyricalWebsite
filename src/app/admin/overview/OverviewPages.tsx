@@ -2,9 +2,8 @@
 // layout drawn from the figures the board already loads; nothing here reads Firestore. Model: overviewPages.ts.
 import { BookOpen, Boxes, CircleX, Percent, ShoppingBag, ShoppingCart, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { ShareBar, TileSpark, type Tint, Glyph, withGlyph } from "../riso/bento";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { openOrdersQueue } from "../Orders";
-import { smallPhotoUrl } from "../../features/site/photoSources";
 import { bookAuthor } from "../catalogList";
 import { needsAction, needsItems, needsCalm, type NeedsInput, type NeedsLink } from "./needsStrip";
 import { orderHref } from "./OverviewParts";
@@ -14,14 +13,17 @@ import type { Funnel } from "./overviewSources";
 import type { LeadStory } from "./overviewStory";
 import type { BandId } from "./overviewBoard";
 import { TrendCard } from "./OverviewTrend";
+import { CoverBlock, Failed, Mono, Pill, Wait } from "./OverviewPageParts";
+import { Customers, type PeopleInput } from "./OverviewPeople";
+import { SearchHealth, type SearchInput } from "./OverviewSearchHealth";
 import {
   axisLabel, axisTicks, chartRange, deltaWords, metricLine, orderChannel, pageSeries, percentChange, runningOut,
   stockCounts, stockLines, takings, titleLines, type Delta, type StockLine, type TitleLine,
 } from "./overviewPages";
 
-/** Pages the handoff designed. Search & site health and Customers keep their widgets. */
-export type DesignedPage = "today" | "sales" | "titles" | "traffic" | "stock" | "all";
-export const DESIGNED: ReadonlySet<string> = new Set<DesignedPage>(["today", "sales", "titles", "traffic", "stock", "all"]);
+/** Every topic has a designed page (the handoff's five, then Search & site health and Customers on 23 December 2026). */
+export type DesignedPage = BandId | "all";
+export const DESIGNED: ReadonlySet<string> = new Set<DesignedPage>(["today", "sales", "titles", "traffic", "search", "customers", "stock", "all"]);
 
 /** Each page's title and line under it (the handoff's words). */
 export const PAGE_HEAD: Record<BandId | "all", { title: string; sub: string }> = {
@@ -51,24 +53,12 @@ export type PagesInput = {
   needs: NeedsInput;
   books: any[] | null; booksFailed: boolean; lowAt: number;
   recentOrders: Order[] | null;
+  people: PeopleInput; search: SearchInput;
   openPage: (page: BandId) => void;
   setActiveTab?: (tab: string) => void;
   onEditBook?: (id: string) => void;
   onRetry: () => void;
 };
-
-const Mono = ({ children, className = "" }: { children: ReactNode; className?: string }) => <div className={`ovp-mono ${className}`}>{children}</div>;
-const Pill = ({ d, className = "" }: { d: Delta; className?: string }) => <span className={`ovp-pill ${className}`} data-tone={d.tone}>{withGlyph(d.text)}</span>;
-const Wait = ({ children = "Loading…" }: { children?: ReactNode }) => <p className="ovp-wait" role="status">{children}</p>;
-const Failed = ({ what, onRetry }: { what: string; onRetry?: () => void }) => (
-  <p className="ovp-wait">{what} could not be loaded.{onRetry && <> <button type="button" className="ovp-link" onClick={onRetry}>Try again</button></>}</p>
-);
-
-function CoverBlock({ book, title, size }: { book: any; title: string; size: "sm" | "md" | "lg" }) {
-  const url = smallPhotoUrl(book?.photos?.[0], 80);
-  return url ? <img className="ovp-cover" data-size={size} src={url} alt="" loading="lazy" decoding="async" />
-    : <span className="ovp-cover" data-size={size} aria-hidden="true">{title.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase()}</span>;
-}
 
 // ── Needs you ────────────────────────────────────────────────────────────────────────────────────────────────────
 type Chip = { id: string; text: string; tone: "red" | "amber" | "sky" | "mint"; to: () => void; mark?: string };
@@ -464,6 +454,8 @@ export function OverviewPage({ page, input }: { page: DesignedPage; input: Pages
         : page === "sales" ? <Sales input={input} />
         : page === "titles" ? <Titles input={input} />
         : page === "traffic" ? <Visitors input={input} />
+        : page === "customers" ? <Customers key={input.people.reloadKey} input={input} />
+        : page === "search" ? <SearchHealth key={input.people.reloadKey} input={input} />
         : <Stock input={input} />}
     </div>
   );

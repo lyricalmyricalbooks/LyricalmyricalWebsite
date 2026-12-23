@@ -6,5 +6,7 @@ const fake = path.resolve(import.meta.dirname, "fakeFirestore.js");
 const root = path.resolve(import.meta.dirname, "../..");
 export default mergeConfig(typeof base === "function" ? await base({ mode: "development", command: "serve" }) : base, {
   root, cacheDir: path.join(root, "node_modules/.vite-admin-shots"),
+  // Nobody is signed in on made-up data, so the server call for Google's figures gets a pretend sign-in: shoot.mjs answers it.
+  plugins: [{ name: "shots-google", enforce: "pre", transform: (code, id) => (id.includes("/admin/googleAnalytics.ts") ? code.replace("await auth.currentUser?.getIdToken()", '"shots"') : null) }],
   resolve: { alias: [{ find: /^firebase\/firestore(\/lite)?$/, replacement: fake }] },
 });

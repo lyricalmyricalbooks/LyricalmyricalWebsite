@@ -52,6 +52,22 @@ export function segmentOf(orderCount: number, totalSpent: number, daysSinceLast:
 /** Copies on an order (lines × quantity). */
 export const copiesOf = (o: any) => (o?.items || []).reduce((n: number, i: any) => n + (Number(i?.quantity) || 0), 0);
 
+/** The books a customer has bought, most copies first (newest order first among equals). Refunded orders are left out. */
+export function booksBought(orders: any[]): Array<{ key: string; title: string; photo: string; copies: number }> {
+  const books = new Map<string, { key: string; title: string; photo: string; copies: number }>();
+  for (const o of orders) {
+    if (o?.paymentStatus === "refunded") continue;
+    for (const i of Array.isArray(o?.items) ? o.items : []) {
+      const title = String(i?.title || "").trim(), key = String(i?.bookId || i?.id || title);
+      if (!title) continue;
+      const row = books.get(key) || { key, title, photo: "", copies: 0 };
+      row.copies += Number(i.quantity) || 0; row.photo ||= typeof i.photoUrl === "string" ? i.photoUrl : "";
+      books.set(key, row);
+    }
+  }
+  return [...books.values()].sort((x, y) => y.copies - x.copies);
+}
+
 export function buildCustomers(orders: any[], now = Date.now()): CustomerRow[] {
   const map = new Map<string, CustomerRow>();
   for (const o of orders) {

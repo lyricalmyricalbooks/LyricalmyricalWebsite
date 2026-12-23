@@ -106,6 +106,9 @@ const PAGE_COVERS: Partial<Record<BandId | "all", ReadonlySet<WidgetType>>> = {
   sales: new Set<WidgetType>(["chart", "money", "newest"]),
   titles: new Set<WidgetType>(["titles"]),
   traffic: new Set<WidgetType>(["sources", "funnel"]),
+  // Searches, empty searches and carts stay in the fold: their widgets open day by day and cart by cart.
+  search: new Set<WidgetType>(["google", "speed"]),
+  customers: new Set<WidgetType>(["custKpis", "top", "newsletter", "reviews"]),
   stock: new Set<WidgetType>(["stockKpis", "reprint", "low"]),
 };
 const MORE_KEY = "lm:overview-widgets-open";
@@ -235,7 +238,7 @@ export type BoardHeader = {
   figures?: ReactNode;
   /** The ink "Needs you" strip, right under the title (live, not tied to the period). */
   needs?: ReactNode;
-  /** A designed page for this tab (Daily desk, Sales & money, Titles, Visitors, Stock; Everything shows the desk), drawn
+  /** A designed page for this tab (every topic has one; Everything shows the desk), drawn
    *  above the tab's widgets; null for a tab the handoff didn't design. `openPage` switches the Overview's tab. */
   page?: (tab: BandId | "all", openPage: (band: BandId) => void) => ReactNode | null;
   /** The page's title and line under it, per tab. */
