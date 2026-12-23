@@ -1,20 +1,22 @@
 import { useState, type FormEvent } from "react";
-import { Boxes, Mail, Package, Star, Store, Truck, X, EqualNot, type LucideIcon } from "lucide-react";
+import { Boxes, ListTodo, Mail, TriangleAlert, Package, Star, Store, Truck, X, EqualNot, type LucideIcon } from "lucide-react";
 import { INVENTORY_APP_URL, openInventoryApp } from "../appSwitch";
 import type { NoteItem, Rule } from "./assistantApi";
-import { addRule, askAssistant, dropRule, loadNote, planJob, useAssistant } from "./assistantStore";
+import { addRule, answerGoal, askAssistant, dropRule, hush, loadNote, planJob, useAssistant } from "./assistantStore";
 import { greeting, noteLine, ruleLine } from "./assistantView";
 import { Face } from "./AssistantParts";
 
 const LOOKS: Record<string, [LucideIcon, string]> = {
-  orders: [Truck, "apricot"], low: [Package, "sky"], owed: [Store, "lilac"], match: [EqualNot, "mint"], messages: [Mail, "well"], reviews: [Star, "well"], inventory: [Boxes, "well"],
+  orders: [Truck, "apricot"], low: [Package, "sky"], owed: [Store, "lilac"], match: [EqualNot, "mint"], messages: [Mail, "well"], goal: [ListTodo, "mint"], trouble: [TriangleAlert, "apricot"], reviews: [Star, "well"], inventory: [Boxes, "well"],
 };
 const looksOf = (id: string) => LOOKS[id.split("-")[0]] || LOOKS.inventory;
 
 function Go({ item, phone, onOpenTab }: { item: NoteItem; phone: boolean; onOpenTab: (tab: string) => void }) {
-  const { label, short, tab, ask, job } = item.action;
+  const { goalBusy } = useAssistant();
+  const { label, short, tab, ask, job, goal } = item.action;
   const props = { className: "as-btn as-btn-sm", "aria-label": `${label}: ${item.title}` };
   const words = phone ? short : label;
+  if (goal) return <button type="button" {...props} disabled={!!goalBusy} onClick={() => void answerGoal(goal)}>{words}</button>;
   if (tab) return <button type="button" {...props} onClick={() => onOpenTab(tab)}>{words}</button>;
   if (job) return <button type="button" {...props} onClick={() => void planJob(job, `${label}: ${item.title}`)}>{words}</button>;
   if (ask) return <button type="button" {...props} onClick={() => void askAssistant(ask)}>{words}</button>;
@@ -23,13 +25,21 @@ function Go({ item, phone, onOpenTab }: { item: NoteItem; phone: boolean; onOpen
 
 /** What is worth doing today in either app. It stands where the conversation will be, until something is asked. */
 export function MorningNote({ phone, onOpenTab }: { phone: boolean; onOpenTab: (tab: string) => void }) {
-  const { note, noteProblem } = useAssistant();
+  const { note, noteProblem, goalProblem } = useAssistant();
+  const [quiet, setQuiet] = useState<{ key: string; title: string } | null>(null);
+  const [problem, setProblem] = useState("");
+  const mention = async (what: { key: string; title: string }, on: boolean) => {
+    const wrong = await hush(what.key, what.title, !on);
+    setProblem(wrong);
+    if (!wrong) setQuiet(on ? null : what);
+  };
   return (
     <section className="as-note" aria-label="Today" aria-busy={!note && !noteProblem}>
       <div className="as-note-top">
         <Face size={phone ? 48 : 58} />
         <div><h2>{greeting()}</h2><p>{note ? noteLine(note.items.length) : noteProblem ? "Ask me anything about either app." : "Looking at both apps…"}</p></div>
       </div>
+      {quiet && <div className="as-gone" role="status"><span>It won't mention this again.</span><button type="button" className="as-btn as-btn-sm" onClick={() => void mention(quiet, true)}>Put it back</button></div>}
       {note && note.items.length > 0 && (
         <ul className="as-note-list">
           {note.items.map((item) => {
@@ -39,11 +49,13 @@ export function MorningNote({ phone, onOpenTab }: { phone: boolean; onOpenTab: (
                 <span className="as-note-icon" data-tint={tint}><Icon size={19} strokeWidth={1.8} aria-hidden /></span>
                 <div><strong>{item.title}</strong>{item.sub && <small>{item.sub}</small>}</div>
                 <Go item={item} phone={phone} onOpenTab={onOpenTab} />
+                {item.hush && <button type="button" className="as-round as-note-hush" aria-label={`Stop mentioning: ${item.title}`} title="Stop mentioning this" onClick={() => void mention({ key: item.hush!, title: item.title }, false)}><X size={16} aria-hidden /></button>}
               </li>
             );
           })}
         </ul>
       )}
+      {(problem || (goalProblem.text && !phone)) && <p className="as-problem" role="alert">{problem || goalProblem.text}</p>}
       {!note && !noteProblem && <div className="as-note-wait" aria-hidden>{[0, 1, 2].map((i) => <span key={i} />)}</div>}
       {note?.missing && <p className="as-small">The inventory app couldn't be reached, so its books and shops aren't in this list.</p>}
       {!note && noteProblem && <div className="as-note-problem"><p className="as-problem" role="alert">{noteProblem}</p><button type="button" className="as-btn as-btn-sm" onClick={() => void loadNote()}>Try again</button></div>}

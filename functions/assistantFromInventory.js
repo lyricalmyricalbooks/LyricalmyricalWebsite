@@ -7,26 +7,32 @@
 //   { op: "website", job: { job, … } }        { plan, changes, there }: a bigger job (assistantJobs.js). The website's parts wait
 //                                             here; `there` = the parts for the inventory app's own Approvals
 //   { op: "website", parts: [ids] }           { changes }: what became of a job's parts here
-//   { op: "website", note: true }             { note, rules }: the same morning note (assistantNote.js)
+//   { op: "website", note: true | 2 }         { note, rules, goals }: the same morning note (assistantNote.js); 2 = with open jobs and trouble
+//   { op: "website", goal: { id, step, done } | { id, stop } }   { goals }: a tick on an open job (assistantGoals.js)
+//   { op: "website", hush: { key, title, quiet } }  { hushed }: stop mentioning something that looks wrong (assistantTrouble.js)
 //   { op: "website", addRule: "…" } / { dropRule: id }  { rules }: one list of rules for both apps
 //   { op: "website", keep: { key, … } }       { id }: what was asked there, for the one record of both (assistantRecord.js)
 //   { op: "website", record: { words, kind, before } }  { entries, more, changes }
 // Nothing here asks an AI, so it costs nothing beyond the inventory app's own question.
 const { createReads } = require("./assistantReads");
 const { createAssistantActions, Refused } = require("./assistantActions");
-const { lookUpsOf, ACTION_OF } = require("./assistantAsk");
+const { lookUpsOf, ACTION_OF, requestOf } = require("./assistantAsk");
 const { createRecord } = require("./assistantRecord");
-const { assistantOn } = require("./assistantHandler");
+const { assistantOn, answerGoal, refuse } = require("./assistantHandler");
 const { morningNote } = require("./assistantNote");
 const { rulesOf, addRule, dropRule } = require("./assistantRules");
+const { createGoals } = require("./assistantGoals");
+const { hush } = require("./assistantTrouble");
 
 const { createJobs, planJob } = require("./assistantJobs");
 
 const OFF = "The website's Assistant is switched off, so the link between the two is off too. Switch it on in the website: Overview, then Assistant.";
 const MAX_WAITING = 20;
 const MAX_PARTS = 40;
-const DESK = ["parts", "note", "addRule", "dropRule", "keep", "record"];
-const LOOKS = ["website_books", "website_sales", "book_words", "discount_codes"];
+const DESK = ["parts", "note", "addRule", "dropRule", "goal", "hush", "keep", "record"];
+const LOOKS = ["website_books", "website_sales", "book_words", "discount_codes", "open_jobs"];
+/** Sums over that app's own records, worked out here so both apps give the same answer. */
+const SUMS = ["stock_ahead", "reprint_sums", "money_coming", "odd_things"];
 
 /** The pages both apps share: the owner's own clicks in the inventory app, never its AI (which only has look and change). */
 async function shared(op, body, { db, deleted, store, now }) {
@@ -35,6 +41,8 @@ async function shared(op, body, { db, deleted, store, now }) {
     return { changes: await createAssistantActions({ db, deleted, now }).many(ids) };
   }
   if (op === "addRule") return { rules: await addRule({ db, now }, body.addRule) };
+  if (op === "goal") return { goals: await answerGoal({ db, now }, body.goal) };
+  if (op === "hush") return { hushed: await hush({ db, now }, body.hush || {}, body.hush?.quiet !== false) };
   if (op === "dropRule") return { rules: await dropRule({ db }, String(body.dropRule || "")) };
   const record = createRecord({ db, now });
   if (op === "keep") return { id: await record.keepFromInventory(body.keep) };
@@ -45,7 +53,10 @@ async function shared(op, body, { db, deleted, store, now }) {
   }
   const snap = await db.collection("adminSecrets").doc("assistant").get();
   const own = snap.exists ? snap.data() || {} : {};
-  return { note: await morningNote({ db, store, now }, own), rules: rulesOf(own) };
+  const note = await morningNote({ db, store, now }, own);
+  // An inventory app from before these existed has no button for them: it asks for them with `note: 2`.
+  if (body.note !== 2) note.items = note.items.filter((i) => !/^(?:goal|trouble)/.test(i.id));
+  return { note, rules: rulesOf(own), goals: await createGoals({ db, now, refuse }).list() };
 }
 
 /** A job asked for over there: planned here, so both apps count the same way. Its inventory parts go back to be prepared there. */
@@ -85,9 +96,9 @@ async function handleFromInventory(body, { db, deleted, store = require("./inven
   if (job) return planFor(job, { db, deleted, store, by, now });
   const input = body.input && typeof body.input === "object" && !Array.isArray(body.input) ? body.input : {};
   if (look) {
-    if (!LOOKS.includes(look)) return { status: 400, body: { error: "The website can't look that up." } };
-    // No `store`: the inventory app reads its own records itself.
-    const reads = createReads({ db, store: {}, now });
+    if (![...LOOKS, ...SUMS].includes(look)) return { status: 400, body: { error: "The website can't look that up." } };
+    // No `store` for the rest: the inventory app reads its own records itself.
+    const reads = createReads({ db, store: SUMS.includes(look) ? store : {}, now });
     return { status: 200, body: { answer: look === "website_books" ? await reads.books() : await lookUpsOf(reads)[look](input) } };
   }
   // The website's own requests to the inventory app aren't on this list, so the two can't pass one back and forth.
@@ -96,7 +107,7 @@ async function handleFromInventory(body, { db, deleted, store = require("./inven
   try {
     const waiting = (await actions.list()).filter((c) => c.status === "proposed" && c.askedBy === "inventory");
     if (waiting.length >= MAX_WAITING) return { status: 409, body: { error: "There are enough requests waiting on the website. Answer those first." } };
-    const made = await actions.propose({ ...input, action: ACTION_OF[change] }, by, { askedBy: "inventory" });
+    const made = await actions.propose(requestOf(change, input), by, { askedBy: "inventory" });
     await createRecord({ db, now }).keep({ kind: "request", from: "inventory", words: made.summary, say: "The inventory app asked for this. It waits for your yes.", changeIds: [made.id] });
     return { status: 200, body: { ready: made.summary, waitingFor: "the owner's yes on the website: Overview, then Assistant", lines: made.changes.slice(0, 40).map(({ product, label, from, to }) => ({ book: product, label, from, to })) } };
   } catch (err) {

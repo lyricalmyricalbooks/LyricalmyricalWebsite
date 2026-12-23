@@ -1,5 +1,5 @@
 // How the Assistant's changes, times and to-do list read on screen (pure; tested in assistantView.test.ts).
-import type { Change, ChangeLine, Entry, Rule } from "./assistantApi";
+import type { Change, ChangeLine, Entry, Goal, Rule } from "./assistantApi";
 
 export type Row = { label: string; from: string; to: string; /** Too long for one line: old and new are stacked. */ long?: boolean };
 
@@ -73,6 +73,15 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
     ];
   }
   if (make?.type === "rule") return [{ label: "It will follow", from: "", to: String(make.data.text), long: true }];
+  if (make?.type === "goal") {
+    const { steps = [], pack = [] } = make.data;
+    const copies = pack.reduce((n: number, p: { copies: number }) => n + Number(p.copies || 0), 0);
+    return [
+      ...steps.map((s: { title: string; by: string }) => ({ label: s.title, from: "", to: s.by ? `By ${dayText(s.by, now)}` : "Any day" })),
+      ...(copies ? [{ label: "Packing list it remembers", from: "", to: `${copies} ${copies === 1 ? "copy" : "copies"}` }] : []),
+    ];
+  }
+  if (make?.type === "goalStep") return make.data.stop ? [{ label: make.data.title, from: "Open", to: "Stopped" }] : (make.data.done || []).map((s: { title: string }) => ({ label: s.title, from: "", to: "Done" }));
   if (make) {
     const { retailPrice, stockLevel, description } = make.data;
     return [
@@ -152,6 +161,8 @@ export function yesLabel(change: Change): string {
     if (says.size === 1) return says.has("approved") ? "Yes, approve" : says.has("rejected") ? "Yes, keep off" : says.has("reply") ? "Yes, post the reply" : "Yes, change it";
   }
   if (change.action === "discount.update" && change.changes.some((l) => l.field === "isActive" && !l.to)) return "Yes, end it";
+  if (change.action === "goal.open") return "Yes, keep it open";
+  if (change.action === "goal.step") return change.make?.data.stop ? "Yes, stop it" : "Yes, tick it off";
   if (change.action === "rule.add") return "Yes, follow it";
   if (change.action === "sale.start") return "Yes, start the sale";
   if (change.action === "sale.end") return "Yes, end the sale";
@@ -196,6 +207,24 @@ const LONG_DAY = (d: Date) => `${d.toLocaleDateString("en-CA", { weekday: "long"
 export function noteLine(items: number, now = new Date()): string {
   return `${LONG_DAY(now)}. ${items === 0 ? "Nothing needs you in either app." : `${items} ${items === 1 ? "thing" : "things"} for today, from both apps.`}`;
 }
+/* ── Jobs kept open ── */
+
+/** "Today", "Tomorrow", "3 Jan", "15 days late" */
+export function stepDay(by: string, now = new Date()): { text: string; late: boolean } | null {
+  const at = Date.parse(`${by}T12:00:00Z`);
+  if (!Number.isFinite(at)) return null;
+  const days = Math.round((at - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12)) / 86400000);
+  if (days < 0) return { text: `${-days} ${days === -1 ? "day" : "days"} late`, late: true };
+  return { text: days === 0 ? "Today" : days === 1 ? "Tomorrow" : dayText(by, now), late: false };
+}
+/** Under an open job's name: what comes next, and how far along it is. */
+export function goalLine(goal: Goal, now = new Date()): string {
+  if (goal.status !== "open") return goal.status === "done" ? "Done" : "Stopped";
+  const next = goal.steps.find((s) => !s.done), day = next && stepDay(next.by, now);
+  const when = day && (/^[A-Z]/.test(day.text) ? day.text.toLowerCase() : day.late ? day.text : `by ${day.text}`);
+  return `${next ? `Next: ${next.title.charAt(0).toLowerCase()}${next.title.slice(1)}${when ? `, ${when}` : ""}. ` : ""}${goal.steps.filter((s) => s.done).length}\u00a0of\u00a0${goal.steps.length}\u00a0done`;
+}
+
 /** Under a rule: whether this note went by it, or since when it is followed. */
 export function ruleLine(rule: Rule, used: string[], now = new Date()): string {
   if (used.includes(rule.id)) return now.getHours() < 12 ? "Used this morning" : "Used today";

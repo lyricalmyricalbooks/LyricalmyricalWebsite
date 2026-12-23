@@ -6,6 +6,7 @@ import { loadAssistant, loadNote, newChat, useAssistant, waitingChanges } from "
 import { waitingGroups, whenText } from "./assistantView";
 import { Chat } from "./AssistantChat";
 import { ChangeBody } from "./AssistantParts";
+import { OpenJobs } from "./AssistantJobs";
 import { MorningNote, Rules } from "./AssistantNote";
 import { RecordDetail, RecordList } from "./AssistantRecord";
 import { Settings, Tile } from "./AssistantSettings";
@@ -46,6 +47,7 @@ function useFill() {
 function ChatTile({ phone, waiting, onYes, onOpenTab }: { phone: boolean; waiting: number; onYes: () => void; onOpenTab: (tab: string) => void }) {
   return <section className="as-tile as-chat-tile" aria-label="Chat"><Chat compact={phone} onOpenTab={onOpenTab} start={<>
     <MorningNote phone={phone} onOpenTab={onOpenTab} />
+    {phone && <OpenJobs />}
     {phone && waiting > 0 && <button type="button" className="as-btn as-yes-bar" onClick={onYes}>{waiting} {waiting === 1 ? "thing needs" : "things need"} your yes</button>}
   </>} /></section>;
 }
@@ -150,7 +152,7 @@ export function AssistantPage({ view, onView, onOpenTab }: { view: View; onView:
         <div className="as-seg" role="group" aria-label="Show">{tabs.map(([id, label, pressed]) => <button key={label} type="button" aria-pressed={pressed} onClick={() => onView(id)}>{label}</button>)}</div>
       )}
       {page}
-      {!phone && !record && <div className="as-stack as-side"><Waiting changes={waiting} phone={false} /><Rules /></div>}
+      {!phone && !record && <div className="as-stack as-side"><Waiting changes={waiting} phone={false} /><OpenJobs /><Rules /></div>}
     </div>
   );
 }

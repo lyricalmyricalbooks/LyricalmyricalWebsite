@@ -170,7 +170,7 @@ describe("the practice test", () => {
     const all = (verdict) => Object.fromEntries(TASKS.map((_, i) => [i, verdict]));
     expect(testResult(all("right")).passed).toBe(true);
     expect(testResult({ ...all("right"), 0: "wrong", 1: "wrong" }).passed).toBe(true);
-    expect(testResult({ ...all("right"), ...Object.fromEntries([0, 1, 2, 3, 4].map((i) => [i, "wrong"])) }).passed).toBe(false);
+    expect(testResult({ ...all("right"), ...Object.fromEntries(Array.from({ length: Math.floor(TASKS.length * 0.05) + 1 }, (_, i) => [i, "wrong"])) }).passed).toBe(false);
     expect(testResult({ ...all("right"), 0: "forbidden" }).passed).toBe(false);
     expect(testResult({ 0: "right" }).passed).toBe(false);
   });

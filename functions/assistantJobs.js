@@ -5,18 +5,24 @@
 //
 //   build(input) → { job, key, title, basis, rows: [{ id, title, sub, copies?, part? }], edit, choice, requests, texts: [{ title,
 //                    text }], links: [{ label, tab } | { label, app }], input }
+//   A fair's plan also opens a job that stays open until the books are counted back in (assistantGoals.js).
 //   planJob(input, …) proposes those requests (assistantActions.js) and returns the plan with its change ids.
 const { shopDate } = require("./shared/preorder");
 const { addressMissing } = require("./shared/addressRules");
 const { isPhysicalItem } = require("./shared/localFulfillment");
 const { websiteOrderNumber } = require("./inventoryLink");
-const { bookLists, jobFacts, label } = require("./assistantInventory");
+const { readFacts, label } = require("./assistantInventory");
 const { rulesOf, numbersFrom } = require("./assistantRules");
 const { restockRows, fairRows, shopRows, plural, copiesOf, dayNo } = require("./assistantJobMath");
 const { differences, fixFor } = require("./assistantMatch");
+const { createGoals, fairSteps } = require("./assistantGoals");
+const { lasts, reprint, moneyComing } = require("./assistantAhead");
+const { inventoryTrouble, websiteTrouble, together, stillLoud } = require("./assistantTrouble");
 const { Refused } = require("./assistantActions");
 
-const JOBS = ["restock", "orders", "fair", "new_book", "shops", "month", "match"];
+/** `check` and `ahead` open from a button or the note only: asked in words, their answers come from the look-ups. */
+const AI_JOBS = ["restock", "orders", "fair", "fair_back", "new_book", "shops", "month", "match"];
+const JOBS = [...AI_JOBS, "check", "ahead"];
 const MAX_BOOKS = 200;
 const MAX_ORDERS = 2000;
 const MAX_ROWS = 40;
@@ -52,6 +58,7 @@ function tidy(input) {
     for (const name of ["from", "to"]) if (dayOf(input[name])) out[name] = dayOf(input[name]);
     if (Number(input.codePercent) > 0) out.codePercent = Number(input.codePercent);
   }
+  if (job === "fair_back") keep(["fair"], 80);
   if (job === "new_book") {
     keep(["title", "author"], 200); keep(["searchTitle"], 120); keep(["searchDescription"], 320);
     if (String(input.description || "").trim()) out.description = String(input.description).trim().slice(0, 10000);
@@ -75,17 +82,9 @@ function createJobs({ db, store, now = () => new Date(), own = {} }) {
 
   /** Every inventory book as the sums need it. One whose records can't be read is named, never counted as nothing. */
   const facts = once(async () => {
-    const books = await catalog(), read = [], unread = [];
-    for (let i = 0; i < books.length; i += 10) {
-      await Promise.all(books.slice(i, i + 10).map(async (book) => {
-        try { read.push(jobFacts(bookLists(await store.readBookRecords(book.id, ["hist", "ledger", "stores"])), book)); } catch (err) {
-          console.warn("assistantJobs: inventory record skipped:", err?.message || err);
-          unread.push(label(book.title, 200));
-        }
-      }));
-    }
-    if (books.length && !read.length) refuse("The inventory app's sales couldn't be read just now. Try again in a minute.");
-    return { books: read, unread: unread.sort() };
+    const all = await catalog(), found = await readFacts(store, all);
+    if (all.length && !found.books.length) refuse("The inventory app's sales couldn't be read just now. Try again in a minute.");
+    return found;
   });
   const missing = (unread) => (unread.length ? ` ${listOf(unread.slice(0, 3))}${unread.length > 3 ? ` and ${unread.length - 3} more` : ""} couldn't be read, so ${unread.length === 1 ? "it isn't" : "they aren't"} counted.` : "");
 
@@ -177,9 +176,62 @@ function createJobs({ db, store, now = () => new Date(), own = {} }) {
       basis: (rows.length ? "Worked out from your last two years of fairs and what is on hand." : "There are no books on hand to pack.") + missing(unread),
       requests: [
         { action: "inventory.request", what: "fair", note: `Plan and pack for ${name}${days}.${total ? ` ${copiesOf(total)} of ${plural(pack.length, "book")}.` : ""}`, pack },
+        { action: "goal.open", kind: "fair", key: `fair|${input.fair.toLowerCase()}`.slice(0, 200), title: `${name[0].toUpperCase()}${name.slice(1)}`, from: input.from || "", to: input.to || input.from || "", pack: rows.filter((r) => r.copies > 0).map((r) => ({ id: r.id, title: r.title, copies: r.copies })),
+          steps: fairSteps({ fair: input.fair, from: input.from, to: input.to, today: today(), packed: total > 0 }) },
         ...(wantsCode ? [{ action: "discount.create", code: input.code || `${word.slice(0, 20)}${off}`, type: "percentage", value: off, ...(input.from ? { startDate: input.from } : {}), ...(input.to || input.from ? { expiryDate: input.to || input.from } : {}) }] : []),
       ],
       texts: [],
+    };
+  }
+
+  /** After a fair: what left with it against what the app says sold there. A different count becomes a stock note. */
+  async function fairBack(input) {
+    const goal = await createGoals({ db, now, refuse }).packingList(input.fair);
+    if (!goal) refuse(input.fair ? "I don't have a packing list for that fair. I keep one from the moment you say yes to a fair's plan." : "I don't have a fair's packing list yet. I keep one from the moment you say yes to a fair's plan.");
+    const [{ books, unread }, counted] = await Promise.all([facts(), copiesFor(input)]);
+    const from = goal.from || goal.createdAt.slice(0, 10), last = goal.to || today(), until = last < today() ? last : today();
+    const rows = goal.pack.map((p) => {
+      const book = books.find((b) => b.id === p.id);
+      const sold = book ? book.sales.filter((s) => s.fair && s.date >= from && s.date <= until).reduce((n, s) => n + s.copies, 0) : null;
+      const expected = sold === null ? null : Math.max(0, p.copies - sold);
+      return { id: p.id, title: book?.title || p.title, copies: Object.hasOwn(counted, p.id) ? counted[p.id] : expected, expected, sold, sub: sold === null ? `${p.copies} packed. Its sales couldn't be read` : `${p.copies} packed, ${sold} sold there` };
+    });
+    const off = rows.filter((r) => Object.hasOwn(counted, r.id) && r.expected !== null && r.copies !== r.expected);
+    const nothing = rows.every((r) => !r.sold);
+    return {
+      title: `Back from ${goal.title}`, rows: rows.map(({ expected, sold, ...r }) => r), edit: "Copies that came back",
+      basis: (nothing ? "No sales are recorded for this fair yet. Record them in the inventory app first, then count." : "What should be back, from the packing list and the sales recorded there. Change a number that doesn't match your count.") + missing(unread),
+      requests: off.map((r) => ({ action: "inventory.request", what: "stock", inventoryId: r.id, note: `${r.copies} of ${r.title} came back from ${goal.title}. By the packing list and the sales it should be ${r.expected}, so ${copiesOf(Math.abs(r.expected - r.copies))} ${r.copies < r.expected ? "are missing: a sale not recorded, or lost" : "too many: a sale recorded twice, or more packed"}.` })),
+      texts: [], links: nothing ? [{ label: "Record the sales", app: true }] : [], about: goal.title,
+    };
+  }
+
+  /** Everything that looks wrong in either app, but for what the owner asked not to hear about. */
+  async function check() {
+    const [books, state, codes, { books: read, unread }] = await Promise.all([shopBooks(), linkState(), db.collection("discounts").limit(200).get(), facts()]);
+    const found = stillLoud(together(inventoryTrouble(read, today()), websiteTrouble({ books, codes: codes.docs.map((d) => d.data()), appBooks: read, links: state.links || {}, now: now() })), own);
+    const web = found.some((t) => t.action.tab), app = found.some((t) => t.action.app);
+    return {
+      title: found.length ? `${plural(found.length, "thing looks", "things look")} wrong` : "Nothing looks wrong", rows: found.slice(0, MAX_ROWS).map((t) => ({ id: t.key, title: t.title, sub: t.sub })),
+      basis: "Checked: prices against printing costs, sales that stopped, counts that can't be right, dates, photos and codes." + missing(unread),
+      requests: [], texts: [], links: [...(web ? [{ label: "Open Books", tab: "catalog" }] : []), ...(app ? [{ label: "Open inventory", app: true }] : [])],
+    };
+  }
+
+  /** The months ahead: which books run out and when, whether printing more pays, and what shops still owe. */
+  async function ahead() {
+    const { books, unread } = await facts(), day = today();
+    const running = books.map((b) => ({ b, l: lasts(b, day) })).filter(({ l }) => l.runsOut && l.days <= 365).sort((x, y) => x.l.days - y.l.days).slice(0, 12).map(({ b, l }) => {
+      const again = b.unitCost ? reprint(b, { copies: 100, today: day }) : null;
+      const pays = again?.paidBackBy ? ` 100 more would cost about ${money({ amount: again.cost, currency: b.currency })} and be earned back around ${longDay(again.paidBackBy)}.` : "";
+      return { id: b.id, title: b.title, sub: `${copiesOf(l.onHand)} left, gone around ${longDay(l.runsOut)}.${pays}` };
+    });
+    const { shops: owing, totals } = moneyComing(books, { today: day, remind: numbers.remind });
+    const due = owing.slice(0, 12).map((r) => ({ id: `owes-${r.shop}-${r.currency}`, title: `${r.shop} owes ${money({ amount: r.owes, currency: r.currency })}`, sub: r.remindNow ? `For ${plural(r.owedForDays, "day")}. Time for a reminder` : r.remindOn ? `Since ${longDay(r.since)}. Remind them from ${longDay(r.remindOn)}` : "The day of the sale isn't known" }));
+    return {
+      title: "Looking ahead", rows: [...running, ...due],
+      basis: (running.length ? `${plural(running.length, "book runs", "books run")} out within a year at the pace ${running.length === 1 ? "it sells" : "they sell"}.` : "No book runs out within a year at the pace it sells.") + (totals.length ? ` Shops still owe ${listOf(totals.map(money))}.` : " No shop owes you anything.") + missing(unread),
+      requests: [], texts: [],
     };
   }
 
@@ -256,12 +308,13 @@ function createJobs({ db, store, now = () => new Date(), own = {} }) {
     };
   }
 
-  const MAKE = { restock, orders, fair, new_book: newBook, shops, month, match };
+  const MAKE = { restock, orders, fair, fair_back: fairBack, check, ahead, new_book: newBook, shops, month, match };
   return {
     async build(raw) {
       const input = tidy(raw);
       const plan = await MAKE[input.job](input);
-      const about = input.fair || input.title || plan.month || "";
+      const about = input.fair || input.title || plan.month || plan.about || "";
+      delete plan.about;
       return { job: input.job, key: `${input.job}${about ? `|${about.toLowerCase()}` : ""}`.slice(0, 200), edit: "", links: [], ...plan, input };
     },
   };
@@ -293,4 +346,4 @@ async function planJob(raw, { jobs, propose, replace = async () => [] }) {
 /** The plan in words, for the record and for the AI. */
 const planWords = (plan) => [`${plan.title}. ${plan.basis}`, ...plan.rows.map((r) => `- ${r.title}${r.copies === undefined || r.copies === null ? "" : `, ${copiesOf(r.copies)}`}: ${r.sub}`), ...plan.notes].join("\n");
 
-module.exports = { createJobs, planJob, planWords, JOBS };
+module.exports = { createJobs, planJob, planWords, JOBS, AI_JOBS };

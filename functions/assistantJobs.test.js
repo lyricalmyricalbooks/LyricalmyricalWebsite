@@ -93,11 +93,11 @@ describe("the jobs", () => {
     const { plan: made, changes } = await plan({ job: "fair", fair: "Montréal Art Book Fair", from: "2027-01-16", to: "2027-01-18", codePercent: 10, copies: [{ id: "inv-harbour", copies: 12 }] });
     expect(made.title).toBe("Montréal Art Book Fair, 16 January 2027 to 18 January 2027");
     expect(made.rows.map((r) => [r.id, r.copies])).toEqual([["inv-night", 6], ["inv-harbour", 12]]);
-    expect(changes.map((c) => c.summary)).toEqual(["Ask the inventory app to plan a fair", "Make the code MONTREAL10"]);
-    expect(changes[1].make.data).toMatchObject({ value: 10, startDate: "2027-01-16", expiryDate: "2027-01-18" });
+    expect(changes.map((c) => c.summary)).toEqual(["Ask the inventory app to plan a fair", "Keep Montréal Art Book Fair open until it's counted", "Make the code MONTREAL10"]);
+    expect(changes[2].make.data).toMatchObject({ value: 10, startDate: "2027-01-16", expiryDate: "2027-01-18" });
     const kept = db.docs[`assistantChanges/${changes[0].id}`].data;
     expect(deskRecord("x", kept, NOW.toISOString()).step).toMatchObject({ area: "fair", pack: [{ id: "inv-night", copies: 6 }, { id: "inv-harbour", copies: 12 }] });
-    expect((await plan({ job: "fair", fair: "Basel" })).changes).toHaveLength(1);
+    expect((await plan({ job: "fair", fair: "Basel" })).changes).toHaveLength(2);
     await expect(plan({ job: "fair" })).rejects.toThrow("Say which fair");
     await expect(plan({ job: "fair", fair: "Basel", from: "2026-01-01" })).rejects.toThrow("already over");
   });
@@ -194,7 +194,7 @@ describe("asking for a job", () => {
     const { status, body } = await from({ job: "fair", fair: "Basel fair", from: "2027-06-01", to: "2027-06-03", codePercent: 15 });
     expect(status).toBe(200);
     expect(body.there).toMatchObject([{ area: "fair", summary: "Ask the inventory app to plan a fair", pack: [{ id: "inv-night" }, { id: "inv-harbour" }] }]);
-    expect(body.changes.map((c) => c.summary)).toEqual(["Make the code BASEL15"]);
+    expect(body.changes.map((c) => c.summary)).toEqual(["Keep Basel fair open until it's counted", "Make the code BASEL15"]);
     expect((await actions.list())[0]).toMatchObject({ askedBy: "inventory", status: "proposed" });
     expect(await from({ job: "fair" })).toMatchObject({ status: 409, body: { refused: true } });
   });
@@ -213,7 +213,7 @@ describe("asking for a job", () => {
 
   it("every job on the list can be planned", async () => {
     const { plan } = setUp();
-    for (const job of JOBS) expect((await plan({ job, fair: "Basel", title: "Low Tide" })).plan.title).toBeTruthy();
+    for (const job of JOBS) expect((await plan({ job, fair: job === "fair_back" ? "Toronto" : "Basel", title: "Low Tide" })).plan.title).toBeTruthy();
   });
 });
 

@@ -4,7 +4,7 @@ import { functionFetch } from "../../lib/functionsBase";
 
 export interface ChangeLine { productId: string; variantId: string; field: string; from: any; to: any; label: string; product: string; /** The regular price a sale price comes off. */ was?: number; /** A review's own words. */ quote?: string; /** percentage or fixed, beside a code's amount. */ kind?: string }
 /** What a bigger job was planned from (functions/assistantJobs.js); sent back to plan it again. */
-export interface JobInput { job: "restock" | "orders" | "fair" | "new_book" | "shops" | "month" | "match"; only?: string[]; copies?: Array<{ id: string; copies: number }>; side?: "inventory" | "website"; [detail: string]: unknown }
+export interface JobInput { job: "restock" | "orders" | "fair" | "fair_back" | "new_book" | "shops" | "month" | "match" | "check" | "ahead"; only?: string[]; copies?: Array<{ id: string; copies: number }>; side?: "inventory" | "website"; [detail: string]: unknown }
 export interface Plan {
   job: JobInput["job"]; key: string; title: string; basis: string; input: JobInput;
   rows: Array<{ id: string; title: string; sub: string; copies?: number | null; /** Already shown as one of the parts. */ part?: boolean }>;
@@ -16,7 +16,7 @@ export interface Plan {
 export interface Change {
   id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed";
   createdAt: string; expiresAt: string; appliedAt: string; undoneAt: string;
-  changes: ChangeLine[]; make: { type: "product" | "discount" | "rule" | "orderNote" | "page" | "collection"; data: Record<string, any> } | null;
+  changes: ChangeLine[]; make: { type: "product" | "discount" | "rule" | "orderNote" | "page" | "collection" | "goal" | "goalStep"; data: Record<string, any> } | null;
   skipped: Array<{ product: string; label: string; reason: string }>;
   /** "inventory" when the inventory app's Assistant asked for it. */
   askedBy?: string;
@@ -34,7 +34,10 @@ export interface Practised { at: string; why: "first" | "update" | "week" | "you
 export interface PracticeInfo { test: PracticeResult; /** Switched on, even while it rests. */ wanted?: boolean; /** Practising by itself right now. */ running?: boolean; practised?: Practised | null; lessons?: Lesson[] }
 export interface Status extends PracticeInfo { on: boolean; changes: Change[]; meter: Meter }
 export interface Rule { id: string; at: string; text: string }
-export interface NoteItem { id: string; title: string; sub: string; action: { label: string; short: string; /** An admin page. */ tab?: string; /** Words for the chat. */ ask?: string; /** The bigger job those words stand for. */ job?: JobInput; /** Opens the inventory app. */ app?: boolean } }
+export interface NoteItem { id: string; title: string; sub: string; action: { label: string; short: string; /** An admin page. */ tab?: string; /** Words for the chat. */ ask?: string; /** The bigger job those words stand for. */ job?: JobInput; /** Opens the inventory app. */ app?: boolean; /** Ticks a step of an open job. */ goal?: { id: string; step: string } }; /** Something that looks wrong: the key that stops it being mentioned. */ hush?: string }
+/** A job kept open until every step is done (functions/assistantGoals.js). */
+export interface Goal { id: string; kind: "fair" | "own"; title: string; status: "open" | "done" | "stopped"; from: string; to: string; steps: Array<{ id: string; title: string; by: string; done: boolean }> }
+export interface Hushed { key: string; title: string; at: string }
 export interface Note { at: string; items: NoteItem[]; /** Rules it went by. */ used: string[]; missing: "" | "inventory" }
 /** One entry of the record. `did` is what the inventory app prepared, as it wrote it down. */
 export interface Entry {
@@ -79,7 +82,10 @@ export const assistantApi = {
   answerChange: (op: "apply" | "undo" | "dismiss", id: string): Promise<{ change: Change }> => backend({ op, id }),
   practise: (index: number | string): Promise<PracticeAnswer & { test: PracticeResult; meter: Meter }> => backend({ op: "selfTest", index }),
   limit: (dollars: number): Promise<{ meter: Meter }> => backend({ op: "limit", dollars }),
-  note: (): Promise<{ note: Note; rules: Rule[] }> => backend({ op: "note" }),
+  note: (): Promise<{ note: Note; rules: Rule[]; goals?: Goal[]; hushed?: Hushed[] }> => backend({ op: "note" }),
+  /** A step ticked or unticked, or the job stopped or opened again. The answer starts with that job, open or not. */
+  goal: (answer: { id: string; step?: string; done?: boolean; stop?: boolean }): Promise<{ goals: Goal[] }> => backend({ op: "goal", ...answer }),
+  hush: (key: string, title: string, quiet: boolean): Promise<{ hushed: Hushed[] }> => backend({ op: "hush", key, title, quiet }),
   addRule: (text: string): Promise<{ rules: Rule[] }> => backend({ op: "addRule", text }),
   dropRule: (id: string): Promise<{ rules: Rule[] }> => backend({ op: "dropRule", id }),
   record: (words: string, kind: string, before: string): Promise<RecordPage> => backend({ op: "record", words, kind, before }),

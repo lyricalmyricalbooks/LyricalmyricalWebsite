@@ -76,6 +76,30 @@ describe("the Assistant page", () => {
     expect(button("This was wrong")).toBeTruthy();
   });
 
+  it("ticks an open job's step and lets a slip be put right", async () => {
+    const job = (done: boolean) => ({ id: "g", kind: "own", title: "Launch party", status: done ? "done" : "open", from: "", to: "", steps: [{ id: "s1", title: "Book the room", by: "", done }] });
+    let done = false;
+    backend({ note: () => ({ note, rules: [], goals: done ? [] : [job(false)] }), goal: (body) => { done = body.done; return { goals: [job(done)] }; } });
+    await page();
+    await press("Launch party");
+    await press("Book the room");
+    expect(calls.filter((c) => c.op === "goal")).toEqual([{ op: "goal", id: "g", step: "s1", done: true }]);
+    expect(button("Book the room")!.getAttribute("aria-checked")).toBe("true");
+    await press("Book the room");
+    expect(button("Book the room")!.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("stops mentioning what looks wrong, and mentions it again", async () => {
+    const odd = { id: "trouble-k", title: "Fog Zine has no photo", sub: "", action: { label: "Open Books", short: "Open", tab: "catalog" }, hush: "k" };
+    let quiet = false;
+    backend({ note: () => ({ note: { ...note, items: quiet ? [] : [odd] }, rules: [], hushed: [] }), hush: (body) => { quiet = body.quiet; return { hushed: [] }; } });
+    await page();
+    await press("Stop mentioning: Fog Zine has no photo");
+    expect(host.textContent).not.toContain("Fog Zine has no photo");
+    await press("Put it back");
+    expect(host.textContent).toContain("Fog Zine has no photo");
+  });
+
   it("keeps a new rule, and puts back one removed by mistake", async () => {
     let rules = [{ id: "r1", at: "", text: "Remind shops after 30 days" }];
     backend({ note: () => ({ note, rules }), dropRule: () => ({ rules: rules = [] }), addRule: ({ text }) => ({ rules: rules = [{ id: "r2", at: "", text }] }) });

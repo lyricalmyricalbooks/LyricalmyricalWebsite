@@ -28,13 +28,15 @@ describe("the morning note", () => {
     const note = await morningNote({ db, store: inventoryApp(), now }, {});
     expect(note.items.map((i) => [i.id, i.title, i.sub])).toEqual([
       ["orders", "3 paid orders to send", "The oldest is from Thursday"],
+      ["goal-g1", "Count what came back", "Toronto zine fair, 15 days late"],
+      ["goal-g2", "Choose the photos", "Spring catalogue, step 1 of 3"],
       ["low", "2 books are running low", "Harbour Light has 3 left, Night Walks has 5 left"],
       ["owed-0", "corner shelf owes $26.40".replace("corner shelf", "Corner Shelf"), "Owed for 81 days"],
       ["messages", "1 message is waiting", "It came on Sunday"],
       ["reviews", "2 reviews to read", "Shown on the book's page once you say so"],
       ["inventory", "Receipts to check", "In the inventory app"],
     ]);
-    expect(note.items.every((i) => i.action.label && i.action.short && (i.action.tab || i.action.ask || i.action.app))).toBe(true);
+    expect(note.items.every((i) => i.action.label && i.action.short && (i.action.tab || i.action.ask || i.action.app || i.action.goal))).toBe(true);
     expect(JSON.stringify(note)).not.toMatch(/ada/i);
     expect(note).toMatchObject({ missing: "", used: [] });
   });

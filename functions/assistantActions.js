@@ -28,6 +28,7 @@ const { discountRecord } = require("./shared/discountRecord");
 const { check } = require("./shared/edge");
 const { planRequest, requestSummary } = require("./assistantRequests");
 const { recordActions } = require("./assistantRecords");
+const { goalActions } = require("./assistantGoals");
 
 const COLLECTION = "assistantChanges";
 const DAYS_TO_ANSWER = 7;
@@ -257,8 +258,11 @@ async function planRule({ db, get, now }, request) {
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "book";
 const others = recordActions({ refuse, text, isId, same, lineFor, readProduct, period, money, slugOf });
+const goals = goalActions({ refuse });
+const makers = { ...others.makers, ...goals.makers };
 const ACTIONS = {
   ...others.actions,
+  ...goals.actions,
   "rule.add": { plan: planRule, log: "settings", summary: () => "Follow a new rule" },
   "product.update": { plan: planUpdate, summary: updateSummary },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft book “${p.make.data.title}”` },
@@ -396,9 +400,9 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
       let madeId = "";
       let result = { writes: [], done: [], skipped: [] };
       if (record.request) result.done = record.lines.map((_, i) => i);
-      else if (others.makers[record.make?.type]) {
+      else if (makers[record.make?.type]) {
         madeId = `assistant-${id}`;
-        await others.makers[record.make.type].apply({ db, tx, data: record.make.data, madeId, at });
+        await makers[record.make.type].apply({ db, tx, data: record.make.data, madeId, at });
       }
       else if (record.make?.type === "discount") {
         if (await codeTaken({ db, get: (q) => tx.get(q) }, record.make.data.code)) refuse(`The code ${record.make.data.code} is now in use.`);
@@ -438,8 +442,8 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
       if (record.status !== "done" && record.status !== "partly") refuse("There's nothing to undo.");
       const at = now().toISOString();
       let skipped = [];
-      if (record.request) { /* taken back above */ } else if (others.makers[record.make?.type]) {
-        skipped = await others.makers[record.make.type].undo({ db, tx, data: record.make.data, madeId: record.madeId, at });
+      if (record.request) { /* taken back above */ } else if (makers[record.make?.type]) {
+        skipped = await makers[record.make.type].undo({ db, tx, data: record.make.data, madeId: record.madeId, at });
       } else if (record.make?.type === "rule") {
         const { rulesOf } = require("./assistantRules");
         const settingsRef = db.collection("adminSecrets").doc("assistant");

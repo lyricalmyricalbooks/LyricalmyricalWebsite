@@ -272,6 +272,30 @@
 .as .as-yes-bar::before { content: ""; position: absolute; z-index: -1; inset: -14px -16px -20px; background: linear-gradient(transparent, var(--as-tile) 14px); }
 .as .as-yes-bar::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--as-wait); }
 
+.as .as-note-hush { width: 36px; height: 36px; margin: 0 -8px 0 -8px; background: none; color: var(--as-muted); }
+.as .as-note-hush:hover { background: var(--as-well); color: var(--as-ink); }
+.as-note > .as-gone { margin-bottom: 14px; }
+
+/* Jobs kept open, and their steps */
+.as-open-jobs { gap: 6px; }
+.as-log .as-open-jobs { flex: none; padding: 20px 0 4px; border-top: 1px solid var(--as-hair); border-radius: 0; background: none; }
+/* The side column can be longer than the screen: the chat stays beside it. */
+@media (min-width: 900px) { .as-page > .as-chat-tile { position: sticky; top: 24px; } }
+.as-job-top { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 0; border: 0; background: none; color: inherit; text-align: left; font: 400 14px/1.35 var(--rp-font-body); cursor: pointer; }
+.as-job-top > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.as-job-top strong { display: block; font-weight: 600; }
+.as-job-top svg { flex: none; }
+.as-job-body { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; }
+.as-step { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 0; border: 0; background: none; color: inherit; text-align: left; font: 400 14px/1.35 var(--rp-font-body); cursor: pointer; }
+.as-step > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.as-step[data-next] > span:nth-child(2) { font-weight: 600; }
+.as-step[aria-checked="true"] > span:nth-child(2) { color: var(--as-muted); }
+.as .as-step small { flex: none; margin: 0; }
+.as .as-step small[data-late] { padding: 3px 9px; border-radius: 12px; background: var(--as-wait); color: #1f1e1b; }
+.as-tick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--as-muted); border-radius: 50%; }
+.as-step:hover .as-tick { border-color: var(--as-ink); }
+.as-step[aria-checked="true"] .as-tick { border-color: var(--as-mint); background: var(--as-mint); color: #1f1e1b; }
+
 /* Your rules, and the owner's corrections */
 .as-rule { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; font-size: 14px; line-height: 1.4; }
 .as-rule > div { min-width: 0; overflow-wrap: anywhere; }

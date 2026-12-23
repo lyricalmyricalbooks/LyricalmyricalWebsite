@@ -13,6 +13,8 @@
 //   { op: "wrong", id, wanted }            that answer was wrong: it becomes a practice question (assistantPractice.js)
 //   { op: "forget", id }                   takes such a question out again
 //   { op: "note" }                         the morning note (assistantNote.js) and the rules it goes by
+//   { op: "goal", id, step, done } / { op: "goal", id, stop }   a tick on an open job, or stopping it (assistantGoals.js)
+//   { op: "hush", key, title, quiet }      stop mentioning something that looks wrong, or mention it again (assistantTrouble.js)
 //   { op: "addRule", text } / { op: "dropRule", id }   the owner's standing rules (assistantRules.js)
 //   { op: "selfTest", index }              one practice question: the made-up shop's, or one of the owner's corrections
 //   { op: "selfTestReset" }                forgets this model's practice answers, to start again
@@ -26,14 +28,25 @@ const { createRecord } = require("./assistantRecord");
 const { rulesOf, addRule, dropRule } = require("./assistantRules");
 const { morningNote } = require("./assistantNote");
 const { createJobs, planJob, planWords } = require("./assistantJobs");
+const { createGoals } = require("./assistantGoals");
+const { hush, hushedOf } = require("./assistantTrouble");
 const { TEST, practiceOf, lessonsOf, correctionsOf, runQuestion, teach, forget, fingerprint } = require("./assistantPractice");
 
+const refuse = (message) => { throw new Refused(message); };
 const OFF = "The Assistant is switched off.";
 
 /** The practice belongs to the AI in use: another model has to pass its own before the Assistant is on. */
 const onFor = (own) => own.on === true && practiceOf(own).passed;
 const readOwnFrom = async (db) => { const snap = await db.collection("adminSecrets").doc("assistant").get(); return snap.exists ? snap.data() || {} : {}; };
 const assistantOn = async (db) => onFor(await readOwnFrom(db));
+
+/** The owner's tick, or stop, on an open job. Returns the open ones, with this one as it now stands. */
+async function answerGoal(deps, body) {
+  const goals = createGoals({ ...deps, refuse }), id = String(body?.id || "");
+  const one = typeof body?.stop === "boolean" ? await goals.stop(id, body.stop) : await goals.tick(id, String(body?.step || ""), body?.done !== false);
+  const open = await goals.list();
+  return open.some((g) => g.id === one.id) ? open : [one, ...open];
+}
 
 /** deps: { db, deleted, store, usage (deepseekUsageStore), allow, callAi, now, by } */
 async function handleAssistant(body, deps) {
@@ -96,8 +109,11 @@ async function handleAssistant(body, deps) {
     if (op === "note") {
       const own = await readOwn();
       if (!onFor(own)) return { status: 409, body: { error: OFF, off: true } };
-      return { status: 200, body: { note: await morningNote({ db, store, now }, own), rules: rulesOf(own) } };
+      const [note, goals] = await Promise.all([morningNote({ db, store, now }, own), createGoals({ db, now, refuse }).list()]);
+      return { status: 200, body: { note, rules: rulesOf(own), goals, hushed: hushedOf(own) } };
     }
+    if (op === "goal") return { status: 200, body: { goals: await answerGoal({ db, now }, body) } };
+    if (op === "hush") return { status: 200, body: { hushed: await hush({ db, now }, body, body.quiet !== false) } };
     if (op === "addRule") return { status: 200, body: { rules: await addRule({ db, now }, body.text) } };
     if (op === "dropRule") return { status: 200, body: { rules: await dropRule({ db }, String(body.id || "")) } };
     if (op === "undo") return { status: 200, body: { change: await actions.undo(String(body.id || ""), by) } };
@@ -152,4 +168,4 @@ async function handleAssistant(body, deps) {
   }
 }
 
-module.exports = { handleAssistant, assistantOn };
+module.exports = { handleAssistant, assistantOn, answerGoal, refuse };
