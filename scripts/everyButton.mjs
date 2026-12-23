@@ -48,7 +48,7 @@ function stepsIn(root) {
     ...between("admin/inventoryLinkApi.ts", /type LinkOp = ([^;]+);/).map((s) => `inventory link › ${s}`),
     ...[...read("admin/ReturnWorkbench.tsx").matchAll(/\brun\("(\w+)"\)/g)].map((m) => `return › ${m[1]}`),
   ];
-  for (const file of ["BackupsExportCard.tsx", "ConnectionsCard.tsx", "GmailSendingCard.tsx", "NotificationEditor.tsx", "googleAnalytics.ts"]) {
+  for (const file of ["backupCalls.ts", "ConnectionsCard.tsx", "GmailSendingCard.tsx", "NotificationEditor.tsx", "googleAnalytics.ts"]) {
     for (const [, action, op] of read(`admin/${file}`).matchAll(/\{\s*action: "(\w+)"(?:, op: "(\w+)")?/g)) steps.push(`server › ${action}${op ? ` ${op}` : ""}`);
   }
   return steps;

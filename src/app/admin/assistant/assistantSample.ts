@@ -185,10 +185,15 @@ export function installAssistantSample(setup: boolean) {
     }
     if (body.op === "ask") {
       const words = String(body.words).toLowerCase();
-      if (words.includes("refund")) {
+      if (words.includes("refund") || words.includes("photo") || words.includes("back up")) {
         const button = (id: string, summary: string, says: Array<[string, string]>, press: NonNullable<Change["press"]>, over: Partial<Change> = {}) =>
           change(id, summary, { action: "order.refund", says: says.map(([label, text]) => ({ label, text })), press, ...over });
-        const made = [
+        const upkeep = !words.includes("refund");
+        const made = upkeep ? [
+          button("u-photo", "Add a photo to Night Walks", [["Photos now", "3"], ["Goes", "After the ones that are there"]], { button: "Add it to Night Walks", choose: "file", takes: "image" }, { action: "shop.file", warn: "Shoppers see it right away." }),
+          button("u-link", "Make a preview link that works for 14 days", [["Shows", "The design in Studio as it is now"]], { button: "Make the link" }, { action: "design.step", warn: "Anyone who has the link can see the design until it stops." }),
+          button("u-back", "Put the shop back to its backup of December 20, 2026", [["First", "Today's shop is backed up, so this can be taken back"], ["Then", "Every book, order, page and setting in that backup is written over what is there now"], ["Made since then", "Stays, unless the backup has an older copy of it"]], { button: "Put the shop back to December 20, 2026", edit: { label: "Type RESTORE to go ahead", value: "", max: 7, must: "RESTORE" } }, { action: "shop.step", warn: "This changes the whole shop. Keep this page open until it says it is done." }),
+        ] : [
           button("p-refund", "Refund CA$24.00 on order WEB-7KQ2", [["Buyer", "Ada Lovelace"], ["Goes back to", "The card they paid with"], ["Out of", "CA$62.00"], ["Books", "1 copy back in stock"], ["Reason, kept on the order", "Bent corner"]], { button: "Refund CA$24.00" }, { warn: "The money leaves right away and can't be called back." }),
           button("p-answer", "Answer a customer's message", [["From", "Priya Shah"], ["They wrote", "Night Walks\n\nIs Night Walks still in print? I'd love a second copy for my sister."], ["Goes to", "priya@example.com"]], { button: "Send to Priya Shah", edit: { label: "Your answer", value: "Hello Priya,\n\nYes, Night Walks is still in print, and a second copy can go out this week.\n\nThank you for giving it to your sister.", max: 5000 } }, { action: "message.answer", warn: "It goes out by email as soon as you press." }),
           button("p-label", "Buy a label for order WEB-3FMA", [["Buyer", "Tomas Berg"], ["Going to", "Toronto, ON, CA"], ["Buyer chose", "Standard"], ["Books", "1 × Harbour Light"]], { button: "Show the postage prices", choose: "postage", orderId: "sample" }, { action: "order.step", warn: "Looking at the prices costs nothing. Buying one takes the money from your Shippo account." }),
@@ -196,7 +201,7 @@ export function installAssistantSample(setup: boolean) {
           button("p-card", "Make a gift card of CA$50.00", [["For", "Sam Reed"], ["Emailed to", "sam@example.com"], ["Works until", "No end date"]], { button: "Make and email a CA$50.00 gift card" }, { action: "giftcard", status: "unsure" }),
         ];
         changes = [...made, ...changes];
-        return { say: "Each one has its own button on its card. Nothing happens until you press it.", changes: made, sources: ["Website orders", "Messages"], meter, id: "e1" };
+        return { say: "Each one has its own button on its card. Nothing happens until you press it.", changes: made, sources: upkeep ? ["Website settings"] : ["Website orders", "Messages"], meter, id: "e1" };
       }
       if (body.given) { const made = prices(); changes = [made, ...changes]; return { say: "I matched every row to a book. Harbour Light already has that price, so it isn't in here.", changes: [made], sources: [], meter, id: "e1" }; }
       if (words.includes("launch this book")) { const { plan, changes: made } = samplePlan({ job: "launch" }); changes = [...made, ...changes]; return { say: "Here is everything up to the day.", changes: made, plans: [plan], sources: ["Website books"], meter, id: "e1" }; }

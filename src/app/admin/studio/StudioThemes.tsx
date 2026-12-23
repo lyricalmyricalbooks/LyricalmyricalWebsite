@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Copy, Eye, Link2, Upload } from "lucide-react";
 import { ActionMenu, Dialog, PrimaryButton, SecondaryButton, StatusBadge } from "../riso/components";
 import { withRisoNoirDefault } from "../../features/site/risoNoir";
+import { previewLinkUrl } from "../../features/site/themePreview";
 import type { SavedTheme } from "./savedThemes";
 
 export type PreviewLink = { token: string; name: string; createdAt: string; expiresAt: string };
@@ -57,8 +58,6 @@ type Props = {
 };
 
 const DAY_CHOICES = [1, 7, 30];
-export const previewLinkUrl = (token: string) =>
-  `${typeof window !== "undefined" ? window.location.origin : ""}${import.meta.env.BASE_URL}?themePreview=${encodeURIComponent(token)}`;
 const denied = (err: any) => err?.code === "permission-denied" || /insufficient permissions/i.test(String(err?.message || err));
 const when = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(); };
 

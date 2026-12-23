@@ -9,6 +9,9 @@ export const THEME_PREVIEW_KEY = "lm:theme-preview";
 export const THEME_PREVIEW_EVENT = "lm:theme-preview";
 const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
 
+/** The address to send someone. */
+export const previewLinkUrl = (token: string) =>
+  `${typeof window !== "undefined" ? window.location.origin : ""}${import.meta.env.BASE_URL}?themePreview=${encodeURIComponent(token)}`;
 export const isPreviewToken = (value: unknown): value is string => typeof value === "string" && TOKEN_RE.test(value);
 /** Links found expired or removed in this page load: never remembered for the rest of the visit. */
 const expiredTokens = new Set<string>();

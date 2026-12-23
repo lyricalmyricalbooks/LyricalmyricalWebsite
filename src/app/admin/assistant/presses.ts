@@ -3,17 +3,20 @@
 // thing out again and claimed it (functions/assistantPress.js); nothing here decides anything. Each `act` there has its line
 // here (presses.test.ts).
 import { plainError } from "../plainError";
+import { UPKEEP } from "./pressesUpkeep";
 
 /** `sure` false = nobody knows whether it happened (the connection dropped). */
 export type PressResult = { ok: true; /** Shown once, on this screen only. */ text?: string; link?: { label: string; href: string } };
 export type PressEnd = PressResult | { ok: false; sure: boolean; problem: string };
 type Args = Record<string, any>;
+export type PressLine = (args: Args, /** Picked on the card, for a button that takes one. */ file?: File) => Promise<Omit<PressResult, "ok"> | void>;
 
 const api = async () => (await import("../api")).adminApi;
 const email = async (body: Args) => (await import("../notificationApi")).emailFunction(body);
 const dollars = (minor: unknown) => `CA$${((Number(minor) || 0) / 100).toFixed(2)}`;
 
-export const PRESSES: Record<string, (args: Args) => Promise<Omit<PressResult, "ok"> | void>> = {
+export const PRESSES: Record<string, PressLine> = {
+  ...UPKEEP,
   refund: async ({ orderId, ...options }) => { await (await api()).refundOrder(orderId, options); },
   markPaid: async ({ orderId }) => { await (await api()).markOrderPaid(orderId); },
   cancelOrder: async ({ orderId }) => { await (await api()).cancelUnpaidOrder(orderId); },
@@ -30,11 +33,25 @@ export const PRESSES: Record<string, (args: Args) => Promise<Omit<PressResult, "
     return { text: "The label is bought. Print it on the order.", link: { label: "Open Orders", href: "#orders" } };
   },
   voidLabel: async ({ orderId }) => { await (await api()).voidLabel(orderId); },
+  checkPayment: async ({ orderId }) => {
+    const admin = await api(), report: any = await admin.recheckStripePayment(orderId), order = await admin.getOrderById(orderId);
+    return { text: order?.paymentStatus === "paid" ? "Stripe has the money, and the order is marked paid." : order?.paymentStatus === "refunded" ? "Stripe says this payment was sent back." : order?.paymentMismatch ? "Stripe's amount doesn't match this order. Look at it in Stripe before you send anything." : report?.awaitingWebhook ? "Stripe has the money, but its message to the shop hasn't come yet. Wait for it before you send anything." : "Stripe hasn't received this payment." };
+  },
+  requestHandled: async ({ orderId }) => {
+    const admin = await api(), order = await admin.getOrderById(orderId);
+    if (order?.customerRequest?.status !== "open") throw new Error("That request was already closed.");
+    await admin.updateOrder(orderId, { customerRequest: { ...order.customerRequest, status: "handled", handledAt: new Date().toISOString() } });
+  },
+  resetDownloads: async ({ orderId }) => { await (await api()).updateOrder(orderId, { downloadCounts: {} }); },
   clearLabelLock: async ({ orderId }) => { await (await api()).clearLabelPurchaseLock(orderId); },
   answerMessage: async ({ messageId, words }) => { await email({ action: "replyToMessage", messageId, body: words }); },
   deleteMessage: async ({ messageId }) => {
     const [{ deleteDoc, doc }, { db }] = await Promise.all([import("firebase/firestore"), import("../../../lib/firebase")]);
     await deleteDoc(doc(db, "contactMessages", messageId));
+  },
+  markMessage: async ({ messageId, status }) => {
+    const [{ doc, updateDoc }, { db }] = await Promise.all([import("firebase/firestore"), import("../../../lib/firebase")]);
+    await updateDoc(doc(db, "contactMessages", messageId), { status });
   },
   giftCard: async ({ op, payload, mark }) => {
     const result = await (await api()).giftCardAdmin(op, mark ? { ...payload, note: mark } : payload);
@@ -90,10 +107,10 @@ export const PRESSES: Record<string, (args: Args) => Promise<Omit<PressResult, "
 /** Did it surely not happen? A dropped connection leaves that open, and so does any trouble while making a gift card. */
 const LOST = /failed to fetch|network|load failed|timed? ?out|offline|unavailable|answered 5\d\d/i;
 
-export async function doPress(act: string, args: Args): Promise<PressEnd> {
+export async function doPress(act: string, args: Args, file?: File): Promise<PressEnd> {
   const run = Object.hasOwn(PRESSES, act) ? PRESSES[act] : null;
   if (!run) return { ok: false, sure: true, problem: "This page is out of date. Reload it and press again." };
-  try { return { ok: true, ...(await run(args)) }; }
+  try { return { ok: true, ...(await run(args, file)) }; }
   catch (err: any) {
     console.warn("[assistant] press", act, err);
     const sure = !(err instanceof TypeError || LOST.test(String(err?.message)) || args.mark);

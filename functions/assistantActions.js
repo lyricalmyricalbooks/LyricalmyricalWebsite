@@ -328,7 +328,7 @@ function createAssistantActions({ db, deleted, requests = null, draft = null, no
   const records = () => db.collection(COLLECTION);
   const isPress = (record) => record.make?.type === "press";
   const standing = (record) => (record.status === "pressing" && now().getTime() - Date.parse(record.pressedAt) > PRESS_WAIT_MS ? "unsure" : record.status);
-  const shownPress = ({ button, choose, edit, args }, record) => ({ button, ...(choose ? { choose, orderId: args.orderId } : {}), ...(edit ? { edit } : {}), ...(record.problem ? { problem: record.problem } : {}) });
+  const shownPress = ({ button, choose, takes, edit, args }, record) => ({ button, ...(choose ? { choose, ...(takes ? { takes } : { orderId: args.orderId }) } : {}), ...(edit ? { edit } : {}), ...(record.problem ? { problem: record.problem } : {}) });
   const view = (id, record) => ({
     id, action: record.action, summary: record.summary, status: standing(record), createdAt: record.createdAt, expiresAt: record.expiresAt,
     appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
@@ -587,10 +587,12 @@ function createAssistantActions({ db, deleted, requests = null, draft = null, no
       });
       return { change, stopped: "Something about it changed since this was prepared, so nothing was done. This is how it stands now." };
     }
+    if (data.edit?.must && said !== data.edit.must) refuse(`Type ${data.edit.must} first.`);
     if (data.edit && !said) refuse(`Write ${data.edit.label.toLowerCase()} first.`);
     const gap = said.match(/\[[^[\]\n]{2,80}\]/);
     if (gap) refuse(`Fill in ${gap[0]} first.`);
-    const picked = data.choose ? { shipmentId: text(choice?.shipmentId, 200), rateId: text(choice?.rateId, 200) } : null;
+    if (data.takes && choice?.file !== true) refuse("Choose the file first.");
+    const picked = data.choose === "postage" ? { shipmentId: text(choice?.shipmentId, 200), rateId: text(choice?.rateId, 200) } : null;
     if (picked && !(picked.shipmentId && picked.rateId)) refuse("Pick one of the prices first.");
     return db.runTransaction(async (tx) => {
       const { ref, record } = await readRecord(tx, id);

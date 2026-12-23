@@ -7,14 +7,15 @@ const names = (s) => s.trim().split(/\s*\n\s*/);
 
 /** Only asks, reads or checks, or carries the calls named on their own lines below. */
 export const LOOKS = names(`
+  admin/aiWriter › askAi
   admin/api › getSettings
   admin/api › getShippoConfig
   admin/api › getCanadaPostLabelRates
   admin/api › fulfillmentAction
   admin/api › manageReturn
   admin/api › giftCardAdmin
-  admin/BackupsExportCard › callServer
-  admin/BackupsExportCard › fetchBackupText
+  admin/backupCalls › callServer
+  admin/backupCalls › fetchBackupText
   admin/MerchantFeedDialog › MerchantFeedDialog
   admin/aiWriter › checkClaude
   admin/assistant/assistantApi › server
@@ -60,6 +61,7 @@ export const BY = {
     admin/api › addShopCategory
   `),
   "reviews.update": names(`
+    lib/reviews › setFeatured
     lib/reviews › setReply
     lib/reviews › setStatus
   `),
@@ -94,6 +96,9 @@ export const BY = {
     return › refund
   `),
   "order.step": names(`
+    admin/api › recheckStripePayment
+    admin/api › updateOrder
+    order › clear_app_label
     admin/api › buyCanadaPostLabel
     admin/api › cancelUnpaidOrder
     admin/api › clearLabelPurchaseLock
@@ -121,6 +126,63 @@ export const BY = {
     admin/Messages › confirmDelete
     admin/assistant/presses › deleteMessage
   `),
+  "message.mark": names(`
+    admin/Messages › setStatuses
+    admin/assistant/presses › markMessage
+  `),
+  "design.step": names(`
+    admin/api › addThemeSchedule
+    admin/api › cancelThemeSchedule
+    admin/api › createPreviewLink
+    admin/api › deleteThemeVersion
+    admin/api › endCampaignNow
+    admin/api › revokePreviewLink
+    admin/api › saveThemeCheckpoint
+    admin/api › updateThemeVersion
+    admin/themeStore › saveThemes
+  `),
+  "link.step": names(`
+    inventory link › acceptMatches
+    inventory link › apply
+    inventory link › applyDetail
+    inventory link › ignoreAppBooks
+    inventory link › ignoreMatches
+    inventory link › keepDetail
+    inventory link › linkNewBook
+    inventory link › saveLinks
+    inventory link › setOptions
+    inventory link › startSales
+    inventory link › syncNow
+    inventory link › unignoreAppBooks
+  `),
+  "shop.step": names(`
+    admin/ConnectionsCard › checkNow
+    admin/api › clearClientErrors
+    admin/api › closePrivacyRequest
+    admin/api › createShippingProfile
+    admin/api › deleteTestOrders
+    admin/api › duplicateBook
+    admin/api › saveBookFields
+    admin/api › saveParcelPresets
+    admin/api › setShippoDynamicRates
+    admin/overview/overviewBoardStore › writeRemoteBoards
+    admin/overview/overviewNotesStore › writeNotes
+    lib/reviews › remove
+    server › backupNow
+    server › backups restoreBatch
+    server › backups restoreFinish
+    server › backups restoreStart
+    server › healthCheck
+    server › resetTraffic
+    server › searchConsole submit
+    server › weeklySummaryNow
+  `),
+  "shop.file": names(`
+    admin/api › uploadFile
+    admin/api › uploadStoragePath
+    admin/bookVideoUpload › uploadWithProgress
+    admin/mediaApi › save
+  `),
   giftcard: names(`
     gift card › adjust
     gift card › issue
@@ -129,6 +191,7 @@ export const BY = {
     gift card › setExpiry
   `),
   "shop.publish": names(`
+    admin/api › saveThemeVersion
     admin/api › deleteBook
     admin/api › deleteDiscount
     admin/api › deletePage
@@ -193,81 +256,9 @@ export const OWN = {
 };
 
 /** The Assistant can't do these yet. Each one that can't be undone needs a named button of its own (assistantPress.js). */
-export const NOT_YET = {
-  "Orders": names(`
-    admin/api › deleteTestOrders
-    admin/api › recheckStripePayment
-    admin/api › updateOrder
-    order › clear_app_label
-  `),
-  "Books": names(`
-    admin/api › duplicateBook
-    admin/api › saveBookFields
-  `),
-  "Photos and videos": names(`
-    admin/api › uploadFile
-    admin/api › uploadStoragePath
-    admin/bookVideoUpload › uploadWithProgress
-    admin/mediaApi › save
-  `),
-  "Reviews": names(`
-    lib/reviews › remove
-    lib/reviews › setFeatured
-  `),
-  "Messages and privacy": names(`
-    admin/Messages › setStatuses
-    admin/api › closePrivacyRequest
-  `),
-  "Shipping": names(`
-    admin/api › createShippingProfile
-    admin/api › migrateShippingProfiles
-    admin/api › saveParcelPresets
-    admin/api › setShippoDynamicRates
-  `),
-  "The website's design": names(`
-    admin/api › addThemeSchedule
-    admin/api › cancelThemeSchedule
-    admin/api › createPreviewLink
-    admin/api › deleteThemeVersion
-    admin/api › endCampaignNow
-    admin/api › revokePreviewLink
-    admin/api › saveThemeCheckpoint
-    admin/api › saveThemeVersion
-    admin/api › updateThemeVersion
-    admin/themeStore › saveThemes
-  `),
-  "The link with the inventory app": names(`
-    inventory link › acceptMatches
-    inventory link › apply
-    inventory link › applyDetail
-    inventory link › ignoreAppBooks
-    inventory link › ignoreMatches
-    inventory link › keepDetail
-    inventory link › linkNewBook
-    inventory link › saveLinks
-    inventory link › setOptions
-    inventory link › startSales
-    inventory link › syncNow
-    inventory link › unignoreAppBooks
-  `),
-  "Looking after the shop": names(`
-    admin/ConnectionsCard › checkNow
-    admin/aiWriter › askAi
-    admin/api › clearClientErrors
-    admin/overview/overviewBoardStore › writeRemoteBoards
-    admin/overview/overviewNotesStore › writeNotes
-    server › backupNow
-    server › backups restoreBatch
-    server › backups restoreFinish
-    server › backups restoreStart
-    server › healthCheck
-    server › resetTraffic
-    server › searchConsole submit
-    server › weeklySummaryNow
-  `),
-};
+export const NOT_YET = {};
 
-/** Written, but on no screen today: nothing to teach until a button uses it. */
+/** Written, but on no screen today, or run by the app itself: nothing to teach until a button uses it. */
 export const UNUSED = names(`
   admin/api › addOrderEvent
   admin/api › addPhotos
@@ -275,6 +266,7 @@ export const UNUSED = names(`
   admin/api › createOrder
   admin/api › createShippingLabel
   admin/api › createShippoOrder
+  admin/api › migrateShippingProfiles
   admin/api › seedAnalyticsData
   admin/api › syncPreorderOrders
   admin/api › validateDiscount
