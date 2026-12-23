@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, Link2, Monitor, Smartphone, Tablet, TextAlignCenter, TextAlignEnd, TextAlignStart, Unlink2 } from "lucide-react";
+import { StudioMark } from "./studioMarks";
 
 type Device = "desktop" | "tablet" | "mobile";
 const DEVICES: Device[] = ["desktop", "tablet", "mobile"];
@@ -45,6 +46,7 @@ export function WholeSiteRows({ rows, onOpen }: { rows: WholeSiteRow[]; onOpen: 
       {rows.map(r => (
         <li key={r.id}>
           <button type="button" onClick={() => onOpen(r.id)} data-studio-whole-site={r.id}>
+            <StudioMark words={r.title} />
             <strong>{r.title}</strong>
             <span>{r.changed ? `${r.changed} changed` : `${r.count} settings`}</span>
             <ChevronRight size={15} aria-hidden="true" />

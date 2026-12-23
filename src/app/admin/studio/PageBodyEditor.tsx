@@ -261,7 +261,7 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
     <div className="studio-page-body">
       <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Upload pictures"
         onChange={(e) => { const files = Array.from(e.target.files || []); e.target.value = ""; uploadFiles(files); }} />
-      <div className="flex flex-wrap items-center gap-2 mb-2">
+      <div className="studio-body-tools">
         <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" disabled={uploading > 0 || showHtml} onClick={() => fileInput.current?.click()}>
           <ImagePlus size={14} aria-hidden /> {uploading > 0 ? `Uploading ${uploading} picture${uploading === 1 ? "" : "s"}…` : "Add pictures"}
         </button>
@@ -289,24 +289,24 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
         </button>
       </div>
       {mailtoOpen && !showHtml && (
-        <div className="mb-2 p-2.5 border border-neutral-300 bg-neutral-50 rounded-lg flex flex-wrap items-end gap-2" role="group" aria-label="Insert email link">
-          <label className="flex-1 min-w-[160px]">
-            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Email address</span>
-            <input type="email" className="w-full border border-neutral-300 bg-white rounded px-2.5 h-8 text-xs"
+        <div className="studio-body-box" role="group" aria-label="Insert email link">
+          <label className="studio-body-field">
+            <span>Email address</span>
+            <input type="email" className="rp-input"
               placeholder="lyricalmyricalbooks@gmail.com" value={mailTo} onChange={(e) => setMailTo(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyMailto(); } else if (e.key === "Escape") setMailtoOpen(false); }} />
           </label>
           {!(mailRange && mailRange.length > 0) && (
-            <label className="flex-1 min-w-[140px]">
-              <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Link text (optional)</span>
-              <input type="text" className="w-full border border-neutral-300 bg-white rounded px-2.5 h-8 text-xs"
+            <label className="studio-body-field">
+              <span>Link text (optional)</span>
+              <input type="text" className="rp-input"
                 placeholder="Email us" value={mailText} onChange={(e) => setMailText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyMailto(); } }} />
             </label>
           )}
-          <label className="flex-1 min-w-[140px]">
-            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Subject (optional)</span>
-            <input type="text" className="w-full border border-neutral-300 bg-white rounded px-2.5 h-8 text-xs"
+          <label className="studio-body-field">
+            <span>Subject (optional)</span>
+            <input type="text" className="rp-input"
               placeholder="Photo submission" value={mailSubject} onChange={(e) => setMailSubject(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyMailto(); } }} />
           </label>
@@ -317,7 +317,7 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
       {showHtml && (
         <textarea aria-label="Page HTML" value={value || ""} onChange={(e) => onChange(e.target.value)}
           placeholder="Write or edit HTML directly (e.g. <a href=&quot;mailto:lyricalmyricalbooks@gmail.com&quot;>Email us</a>)…"
-          className="w-full min-h-[340px] p-3 font-mono text-xs bg-neutral-900 text-emerald-400 border border-neutral-300 outline-none resize-y block leading-relaxed" />
+          className="studio-body-html" />
       )}
       <div className="rp-quill" hidden={showHtml}>
         <QuillEditor ref={quillRef} theme="snow" value={value || ""} onChange={onChange} modules={modules}
@@ -327,10 +327,10 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
       {error && <p role="alert" className="studio-upload-error mt-1 text-[11px]">{error}</p>}
 
       {picked && (
-        <div className="studio-picture-tools mt-2 border border-neutral-300 rounded-lg p-2 space-y-2" role="group" aria-label="Selected picture">
+        <div className="studio-picture-tools studio-body-box" role="group" aria-label="Selected picture">
           <div className="flex items-center gap-2">
-            <img src={picked.src} alt="" className="w-12 h-12 object-cover rounded border border-neutral-200" />
-            <p className="text-xs font-bold flex-1">Selected picture</p>
+            <img src={picked.src} alt="" className="w-12 h-12 object-cover rounded-xl" />
+            <p className="flex-1">Selected picture</p>
             <button type="button" className="rp-btn rp-btn-secondary rp-btn-sm" aria-label="Remove picture"
               title="Remove picture (Ctrl+Z in the text puts it back)"
               onClick={() => {
@@ -342,7 +342,7 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
             </button>
           </div>
           <div>
-            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Size</span>
+            <span>Size</span>
             <div className="flex flex-wrap gap-1">
               {IMAGE_SIZES.map((s) => (
                 <button key={s.label} type="button" aria-pressed={picked.width === s.value}
@@ -354,7 +354,7 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
             </div>
           </div>
           <div>
-            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Position</span>
+            <span>Position</span>
             <div className="flex gap-1">
               {([["", "Left", AlignLeft], ["center", "Centre", AlignCenter], ["right", "Right", AlignRight]] as const).map(([value, label, Icon]) => (
                 <button key={label} type="button" aria-pressed={picked.align === value} aria-label={`Line up ${label.toLowerCase()}`}
@@ -365,9 +365,9 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
               ))}
             </div>
           </div>
-          <label className="block">
-            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Picture description (read aloud to blind visitors and used by Google)</span>
-            <input className="w-full border border-neutral-200 rounded-lg px-3 h-9 text-xs" value={picked.alt}
+          <label className="studio-body-field">
+            <span>Picture description</span>
+            <input className="rp-input" value={picked.alt}
               placeholder="What the picture shows, for screen readers and search engines"
               onChange={(e) => setAlt(e.target.value)} />
           </label>
@@ -376,15 +376,15 @@ export function PageBodyEditor({ value, onChange, onUploading, title }: {
 
       {/* Rewrite the page's words with AI; pictures, videos and dividers are held out and stay exactly as they are. */}
       <StudioAiRewrite kind="richtext" label="Page text" where={`Pages › ${title?.trim() || "untitled page"}`} value={value} onChange={onChange} localUndo />
-      <p className="text-[11px] text-neutral-500 mt-1" aria-live="polite">
+      <p className="studio-body-note" aria-live="polite">
         {stats.words} word{stats.words === 1 ? "" : "s"}{stats.minutes ? ` · about ${stats.minutes} min read` : ""}
         {stats.images ? ` · ${stats.images} picture${stats.images === 1 ? "" : "s"}` : ""}
         {stats.videos ? ` · ${stats.videos} video${stats.videos === 1 ? "" : "s"}` : ""}
       </p>
       {stats.missingAlt > 0 && (
-        <p className="text-[11px] text-neutral-600">⚠ {stats.missingAlt} picture{stats.missingAlt === 1 ? " has" : "s have"} no description — click {stats.missingAlt === 1 ? "it" : "each one"} and fill in Description.</p>
+        <p className="studio-body-note">{stats.missingAlt} picture{stats.missingAlt === 1 ? " has" : "s have"} no description. Click {stats.missingAlt === 1 ? "it" : "each one"} and fill in Description.</p>
       )}
-      {stats.pasted > 0 && <p className="text-[11px] text-neutral-600">{stats.pasted} pasted picture{stats.pasted === 1 ? "" : "s"} will be uploaded when you save.</p>}
+      {stats.pasted > 0 && <p className="studio-body-note">{stats.pasted} pasted picture{stats.pasted === 1 ? "" : "s"} will be uploaded when you save.</p>}
     </div>
   );
 }

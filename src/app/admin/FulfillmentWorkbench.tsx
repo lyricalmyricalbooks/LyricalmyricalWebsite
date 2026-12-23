@@ -366,7 +366,7 @@ export function FulfillmentWorkbench({
         detail: !local && order.trackingNumber ? (
           <span>
             {carrier ? `${carrier} · ` : ""}<span className="rp-mono">{order.trackingNumber}</span>
-            {trackingLink && <>{" · "}<a href={trackingLink} target="_blank" rel="noopener noreferrer">Track parcel <ExternalLink size={12} aria-hidden="true" /></a></>}
+            {trackingLink && <>{" · "}<a href={trackingLink} target="_blank" rel="noopener noreferrer" style={{ whiteSpace: "nowrap" }}>Track parcel <ExternalLink size={12} aria-hidden="true" /></a></>}
           </span>
         ) : null,
         actions: reprint,
@@ -391,14 +391,15 @@ export function FulfillmentWorkbench({
             <li key={part.key} data-state={part.state} aria-current={part.state === "now" ? "step" : undefined}>
               {part.state === "done" && <Check size={13} aria-hidden="true" />}
               {/* Phones say "Checked" for "Address checked" so the three parts stay on one line. */}
-              {part.key === "address" ? <><span className="op-long">{part.label}</span><span className="op-short" aria-hidden="true">{part.state === "done" ? "Checked" : "Address"}</span></> : part.label}
+              {part.key === "address" ? <><span className="op-long">{part.label}</span><span className="op-short" aria-hidden="true">{part.label === "Address checked" ? "Checked" : "Address"}</span></> : part.label}
             </li>
           ))}
         </ol>
       )}
 
       {alerts}
-      {blockingProblem(order) && !(hold && active) && next?.title !== "Sort this out first" && (
+      {/* An open return has its own card just above, so its note would only repeat it. */}
+      {blockingProblem(order) && !(hold && active) && !(order.customerRequest?.type === "return" && order.customerRequest.status === "open") && next?.title !== "Sort this out first" && (
         <div className="op-alert" role="alert">
           <strong>What's blocking this</strong>
           <p>{blockingProblem(order)}</p>

@@ -668,3 +668,9 @@ setting, `pageLayout`, on the **Page content** section; unset or unknown = Class
 - Opening line, facts (blocks: `label`, `value`) and button work in Classic too. A button without a link jumps to the page's text.
 - `StudioPageLayouts` is on a custom page's list and first in Page content › Content. Picking a layout makes the fixed page text a
   Page content section. An empty picture frame shows only in the Studio preview.
+
+## Studio's Colophon look (23 December 2026)
+
+- `riso/colophon-studio.css` is the last sheet and holds Studio's look; the coloured marks for sections, settings and searches are in
+  `studio/studioMarks.tsx`. It only styles Studio's own panels: the canvas, the preview and the shop never read it.
+- The old rules for buttons inside side panels in `styles/adminCompat.css` are gone. Don't bring them back: they overrode this look.

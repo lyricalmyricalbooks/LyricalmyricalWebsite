@@ -59,7 +59,7 @@ export function MediaLibraryButton({ fieldKey, label, record, onPatch, onChange 
             else onChange(mainUrl(item));
           } catch (err) { setError(uploadErrorMessage(err)); }
         }}
-        className="w-full mt-1.5 text-[10px] font-bold uppercase tracking-widest py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2">
+        className="studio-upload mt-1.5">
         <Images size={11} aria-hidden /> Choose from library
       </button>
       {error && <p role="alert" className="studio-upload-error mt-1 text-[11px]">{error}</p>}

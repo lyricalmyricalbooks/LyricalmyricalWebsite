@@ -87,3 +87,5 @@ short; edit an old rule instead of adding a near-duplicate.
   after eight rounds checked only at 1440 and on a phone.
 - **Before calling a restyle complete, open every fold, every edit mode and the Ctrl K search.** Fill them with made-up Google
   figures too. **Why:** 23 Dec 2026, nine rounds never opened "Your widgets", so 75 widgets kept their old look until Julian pointed at them.
+- **List every screen from the code before a restyle, Studio included, and open pop-ups with records in them.** **Why:** 23 Dec
+  2026, ten rounds passed over the whole Studio, and orders were never looked at with a return open.

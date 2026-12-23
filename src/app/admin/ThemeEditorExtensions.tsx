@@ -59,8 +59,8 @@ function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7" }: 
   const text = typeof value === "string" ? value : "";
   const unset = !text.trim();
   return (
-    <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-2 py-1.5" data-color-field data-color-unset={unset ? "true" : undefined}>
-      <div className={`${size} flex-shrink-0 rounded-lg border border-neutral-200 relative overflow-hidden`}
+    <div data-color-field data-color-unset={unset ? "true" : undefined}>
+      <div className={`${size} flex-shrink-0 rounded-lg relative overflow-hidden`}
         style={{ background: unset ? UNSET_SWATCH : text }} title={unset ? "Not set" : text}>
         <input aria-label={label}
           type="color"
@@ -79,7 +79,7 @@ function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7" }: 
           const typed = e.target.value.trim();
           if (/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(typed)) onChange(normalizeHexForColorInput(typed));
         } : undefined}
-        className="flex-1 min-w-0 bg-transparent outline-none text-[11px] font-bold uppercase placeholder:normal-case placeholder:font-normal placeholder:text-neutral-400"
+        className="flex-1 min-w-0 bg-transparent outline-none"
       />
     </div>
   );
@@ -1040,27 +1040,27 @@ function ImageStyleControls({
   };
 
   return (
-    <div className="border border-neutral-200 rounded-xl overflow-hidden">
+    <div className="studio-foldbox">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-3 py-2 bg-neutral-50 hover:bg-neutral-100 transition-colors"
+        className="w-full flex items-center justify-between studio-fold-head"
       >
-        <span className="text-[9px] font-black tracking-[0.3em] text-neutral-500 uppercase">Image style</span>
+        <span className="studio-label">Image style</span>
         <ChevronDown size={12} className={`text-neutral-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="p-3 space-y-3 bg-white">
+        <div className="studio-fold-body space-y-3">
           {/* Focal point */}
           <div>
-            <label className="text-[9px] font-black tracking-widest text-neutral-400 uppercase block mb-1">
+            <label className="studio-label">
               Focal point
             </label>
             {imageUrl ? (
               <div
                 ref={dragRef}
                 onMouseDown={handleDotMouseDown}
-                className="relative aspect-video w-full rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100 cursor-crosshair select-none"
+                className="relative aspect-video w-full rounded-xl overflow-hidden bg-neutral-100 cursor-crosshair select-none"
               >
                 <img src={imageUrl} className="w-full h-full object-cover pointer-events-none" alt="" draggable={false} />
                 <div
@@ -1069,18 +1069,18 @@ function ImageStyleControls({
                 />
               </div>
             ) : (
-              <p className="text-[10px] text-neutral-400">Add an image above to set a focal point.</p>
+              <p className="studio-hint">Add an image above to set a focal point.</p>
             )}
-            <p className="text-[9px] text-neutral-400 mt-1">{Math.round(focalX)}%, {Math.round(focalY)}%</p>
+            <p className="studio-hint mt-1">{Math.round(focalX)}%, {Math.round(focalY)}%</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[9px] font-black tracking-widest text-neutral-400 uppercase block mb-1">Object fit</label>
+              <label className="studio-label">Object fit</label>
               <select
                 value={fit}
                 onChange={(e) => onPatch({ [k("fit")]: e.target.value })}
-                className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+                className="studio-input"
               >
                 <option value="cover">Cover</option>
                 <option value="contain">Contain</option>
@@ -1088,11 +1088,11 @@ function ImageStyleControls({
               </select>
             </div>
             <div>
-              <label className="text-[9px] font-black tracking-widest text-neutral-400 uppercase block mb-1">Filter</label>
+              <label className="studio-label">Filter</label>
               <select
                 value={filter}
                 onChange={(e) => onPatch({ [k("filter")]: e.target.value === "none" ? undefined : e.target.value })}
-                className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+                className="studio-input"
               >
                 {IMAGE_FILTER_PRESETS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -1102,9 +1102,9 @@ function ImageStyleControls({
           </div>
 
           <div>
-            <label className="text-[9px] font-black tracking-widest text-neutral-400 uppercase block mb-1">Color overlay</label>
-            <div className="flex items-center gap-2 bg-white border border-neutral-200 rounded-xl px-2 py-1.5 mb-2">
-              <div className="w-5 h-5 rounded-md border border-neutral-200 relative overflow-hidden flex-shrink-0" style={{ background: overlayColor || "transparent" }}>
+            <label className="studio-label">Color overlay</label>
+            <div data-color-field="">
+              <div className="w-5 h-5 rounded-md relative overflow-hidden flex-shrink-0" style={{ background: overlayColor || "transparent" }}>
                 <input
                   type="color"
                   value={overlayColor || "#000000"}
@@ -1116,15 +1116,15 @@ function ImageStyleControls({
                 value={overlayColor}
                 onChange={(e) => onPatch({ [k("overlayColor")]: e.target.value || undefined })}
                 placeholder="none"
-                className="flex-1 min-w-0 bg-transparent outline-none text-[10px] font-bold uppercase"
+                className="flex-1 min-w-0 bg-transparent outline-none"
               />
               {overlayColor && (
-                <button type="button" aria-label="Clear overlay colour" title="Clear overlay colour" onClick={() => onPatch({ [k("overlayColor")]: undefined })} className="text-[9px] text-neutral-400 hover:text-red-400"><span aria-hidden="true">✕</span></button>
+                <button type="button" aria-label="Clear overlay colour" title="Clear overlay colour" onClick={() => onPatch({ [k("overlayColor")]: undefined })} className="studio-hint hover:text-red-400"><span aria-hidden="true">✕</span></button>
               )}
             </div>
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[9px] font-black tracking-widest text-neutral-400 uppercase">Overlay opacity</span>
-              <span className="text-[10px] font-bold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-lg">{overlayOpacity}</span>
+              <span className="studio-label">Overlay opacity</span>
+              <span className="studio-hint">{overlayOpacity}</span>
             </div>
             <input
               type="range"
@@ -1133,19 +1133,19 @@ function ImageStyleControls({
               step={0.05}
               value={overlayOpacity}
               onChange={(e) => onPatch({ [k("overlayOpacity")]: Number(e.target.value) })}
-              className="w-full accent-blue-600 h-1.5 bg-neutral-200 rounded-full appearance-none cursor-pointer"
+              className="w-full studio-range-slider"
             />
           </div>
 
-          <div className="flex items-center justify-between bg-white border border-neutral-200 rounded-xl px-3 py-2">
-            <span className="text-[11px] font-bold text-neutral-700">Hover zoom</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="studio-label">Hover zoom</span>
             <button
               type="button"
               role="switch"
               aria-checked={!!hoverZoom}
               aria-label="Hover zoom"
               onClick={() => onPatch({ [k("hoverZoom")]: !hoverZoom })}
-              className={`w-10 h-5 rounded-full relative transition-all ${hoverZoom ? "bg-blue-600" : "bg-neutral-200"}`}
+              className={`w-10 h-5 rounded-full relative transition-all ${hoverZoom ? "studio-on" : "studio-off"}`}
             >
               <span className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${hoverZoom ? "left-6" : "left-1"}`} />
             </button>
@@ -1238,7 +1238,7 @@ export function BlockListFieldEditor({
 
     return (
       <div>
-        <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
+        <label className="studio-label">
           {field.label}
         </label>
 
@@ -1279,7 +1279,7 @@ export function BlockListFieldEditor({
                           value={item[f.key] ?? ""}
                           onChange={(e) => updateItem(idx, f.key, e.target.value)}
                           placeholder={f.label}
-                          className="flex-1 min-w-0 bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+                          className="studio-input flex-1 min-w-0"
                         />
                       ))}
                     </div>
@@ -1301,7 +1301,7 @@ export function BlockListFieldEditor({
         <button
           type="button"
           onClick={addItem}
-          className="w-full mt-1.5 flex items-center justify-center gap-2 py-2 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-400 text-[10px] font-black tracking-[0.2em] uppercase text-blue-600"
+          className="studio-upload"
         >
           <Plus size={12} strokeWidth={3} />
           Add {itemLabel.toLowerCase()}
@@ -1326,7 +1326,7 @@ export function BlockListFieldEditor({
 
   return (
     <div>
-      <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
+      <label className="studio-label">
         {field.label}
       </label>
 
@@ -1356,7 +1356,7 @@ export function BlockListFieldEditor({
                     value={item}
                     onChange={(e) => updateItem(idx, e.target.value)}
                     placeholder={itemLabel}
-                    className="flex-1 min-w-0 bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+                    className="studio-input flex-1 min-w-0"
                   />
                   <button
                     type="button"
@@ -1376,7 +1376,7 @@ export function BlockListFieldEditor({
       <button
         type="button"
         onClick={addItem}
-        className="w-full mt-1.5 flex items-center justify-center gap-2 py-2 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-400 text-[10px] font-black tracking-[0.2em] uppercase text-blue-600"
+        className="studio-upload"
       >
         <Plus size={12} strokeWidth={3} />
         Add {itemLabel.toLowerCase()}
@@ -1412,7 +1412,7 @@ export function BlockFieldEditor({
   // "Name (note)" shows the name, with the note as a quiet hint under it; aria-labels keep the whole label.
   const { title: labelTitle, hint: labelHint } = splitFieldLabel(field.label);
   const labelEl = (
-    <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
+    <label className="studio-label">
       {labelTitle}
       {labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
     </label>
@@ -1430,7 +1430,7 @@ export function BlockFieldEditor({
         <input aria-label={field.label}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+          className="studio-input"
         />
       </div>
     );
@@ -1444,7 +1444,7 @@ export function BlockFieldEditor({
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
           rows={field.rows || 3}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 resize-none"
+          className="studio-input resize-none"
         />
       </div>
     );
@@ -1458,7 +1458,7 @@ export function BlockFieldEditor({
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
           rows={5}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 resize-none font-mono"
+          className="studio-input resize-none font-mono"
           placeholder="<p>Your HTML here</p>"
         />
       </div>
@@ -1485,7 +1485,7 @@ export function BlockFieldEditor({
           max={field.max}
           step={field.step ?? 1}
           onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+          className="studio-input"
         />
       </div>
     );
@@ -1498,7 +1498,7 @@ export function BlockFieldEditor({
         <select aria-label={field.label}
           value={selectValue(field.options, value)}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+          className="studio-input"
         >
           {needsDefaultOption(field.options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
           {field.options.map((o) => (
@@ -1516,7 +1516,7 @@ export function BlockFieldEditor({
     <div>
       {labelEl}
       {value && (
-        <div className="aspect-video w-full mb-2 rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100">
+        <div className="aspect-video w-full mb-2 rounded-xl overflow-hidden bg-neutral-100">
           <img src={value} className="w-full h-full object-cover" alt="" />
         </div>
       )}
@@ -1524,7 +1524,7 @@ export function BlockFieldEditor({
         value={value || ""}
         onChange={(e) => onChange(e.target.value)}
         placeholder="https://… or upload"
-        className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 mb-1.5"
+        className="studio-input mb-1.5"
       />
       <input aria-label={field.label}
         ref={fileInputRef}
@@ -1550,7 +1550,7 @@ export function BlockFieldEditor({
         type="button"
         disabled={uploading}
         onClick={() => fileInputRef.current?.click()}
-        className="w-full text-[10px] font-bold uppercase tracking-widest py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait"
+        className="studio-upload disabled:opacity-50 disabled:cursor-wait"
       >
         <ImageIcon size={11} />
         {uploading ? "Uploading…" : "Upload image"}
@@ -2205,7 +2205,7 @@ export function SectionFieldEditor({
   // "Name (note)" shows the name, with the note as a quiet hint under it; aria-labels keep the whole label.
   const { title: labelTitle, hint: labelHint } = splitFieldLabel(field.label);
   const labelEl = (
-    <label className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">
+    <label className="studio-label">
       {labelTitle}
       {labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
     </label>
@@ -2224,7 +2224,7 @@ export function SectionFieldEditor({
           <input aria-label={field.label}
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+            className="studio-input"
           />
         </div>
       );
@@ -2237,7 +2237,7 @@ export function SectionFieldEditor({
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
             rows={field.kind === "html" ? 6 : (field as any).rows || 3}
-            className={`w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 resize-none ${
+            className={`studio-input resize-none ${
               field.kind === "html" ? "font-mono" : ""
             }`}
           />
@@ -2273,7 +2273,7 @@ export function SectionFieldEditor({
             max={field.max}
             step={field.step ?? 1}
             onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+            className="studio-input"
           />
         </div>
       );
@@ -2403,7 +2403,7 @@ export function SectionFieldEditor({
             type="datetime-local"
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400"
+            className="studio-input"
           />
         </div>
       );
@@ -2412,7 +2412,7 @@ export function SectionFieldEditor({
         <div>
           {labelEl}
           {value && (
-            <div className="aspect-video w-full mb-2 rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100">
+            <div className="aspect-video w-full mb-2 rounded-xl overflow-hidden bg-neutral-100">
               <img src={value} className="w-full h-full object-cover" alt="" />
             </div>
           )}
@@ -2420,7 +2420,7 @@ export function SectionFieldEditor({
             value={value || ""}
             onChange={(e) => onChange(e.target.value)}
             placeholder="https://… or upload"
-            className="w-full bg-white border border-neutral-200 rounded-xl px-3 py-2 text-[11px] outline-none focus:border-blue-400 mb-1.5"
+            className="studio-input mb-1.5"
           />
           <input aria-label={field.label}
             ref={fileInputRef}
@@ -2446,7 +2446,7 @@ export function SectionFieldEditor({
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full text-[10px] font-bold uppercase tracking-widest py-2 border border-neutral-200 rounded-xl hover:bg-neutral-50 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-wait"
+            className="studio-upload disabled:opacity-50 disabled:cursor-wait"
           >
             <ImageIcon size={11} />
             {uploading ? "Uploading…" : "Upload image"}

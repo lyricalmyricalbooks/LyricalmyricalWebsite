@@ -898,7 +898,7 @@ export function OrderDetail({
               <SecondaryButton disabled={working} onClick={() => setConfirmAction("giftConflict")}>Mark resolved</SecondaryButton>
             </OpAlert>
           )}
-          {order.customerRequest?.type === "return" && (order.customerRequest.status === "open" || order.returnProgress) && <ReturnWorkbench key={`${order.id}-${order.returnProgress?.state || "requested"}`} order={order} onUpdated={loadOrder} />}
+          {order.customerRequest?.type === "return" && (order.customerRequest.status === "open" || order.returnProgress) && <ReturnWorkbench key={`${order.id}-${order.returnProgress?.state || "requested"}`} order={order} onUpdated={loadOrder} books={books} />}
           {order.customerRequest?.status === "open" && order.customerRequest.type !== "return" && (
             <OpAlert title={order.customerRequest.type === "cancel" ? "Customer asks to cancel" : "Customer asks to return"}>
               <p className="fw-summary">
@@ -1591,6 +1591,7 @@ export function OrderDetail({
         open={confirmAction === "markPaid"}
         title="Payment received?"
         confirmLabel="Mark paid"
+        safe
         message={`Only continue once ${money(order.total)} has arrived by ${order.paymentMethod || "the manual method"}. The order becomes paid, its books come off stock and the customer gets their order confirmation email.`}
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
@@ -1599,6 +1600,7 @@ export function OrderDetail({
         open={confirmAction === "mismatch"}
         title="Mark this payment refunded?"
         confirmLabel="Mark refunded"
+        safe
         message="Only continue after you've refunded the unexpected payment in Stripe or PayPal. This clears the warning from Needs attention; it does not send any money."
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
@@ -1607,6 +1609,7 @@ export function OrderDetail({
         open={confirmAction === "giftConflict"}
         title="Mark this gift card problem resolved?"
         confirmLabel="Mark resolved"
+        safe
         message="Only mark this resolved if you refunded or settled it elsewhere. This clears the warning from Needs attention; it does not move any money or mark the order paid."
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
@@ -1615,6 +1618,7 @@ export function OrderDetail({
         open={confirmAction === "requestHandled"}
         title="Mark the customer's request handled?"
         confirmLabel="Mark handled"
+        safe
         message="The request leaves Needs attention and can't be reopened. Nothing is cancelled, refunded or emailed — do that from More order actions first if you agreed to it."
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
@@ -1623,6 +1627,7 @@ export function OrderDetail({
         open={confirmReleasePreorder}
         title="Ship this pre-order now?"
         confirmLabel="Ready to ship now"
+        safe
         message="Only continue if every pre-ordered book on this order is in the shop. The order moves to Ready to pack before its release date and stays there even if the date changes."
         onConfirm={() => { setConfirmReleasePreorder(false); void perform("release_preorder"); }}
         onCancel={() => setConfirmReleasePreorder(false)}
@@ -1631,6 +1636,7 @@ export function OrderDetail({
         open={confirmAction === "restockRefunded"}
         title="Put the books back in stock?"
         confirmLabel="Put them back"
+        safe
         message="Only continue if the books from this order are still with you. Their copies go back in stock, and the inventory app turns this order's gratuity into a void sale. No money moves."
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
@@ -1639,6 +1645,7 @@ export function OrderDetail({
         open={confirmAction === "resetDownloads"}
         title="Reset download limits?"
         confirmLabel="Reset downloads"
+        safe
         message={`Each digital book on this order can be downloaded ${DOWNLOAD_LIMIT} times. This gives ${order.customer?.email || "the customer"} a fresh ${DOWNLOAD_LIMIT} downloads of each. Nothing is emailed.`}
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
@@ -1647,6 +1654,7 @@ export function OrderDetail({
         open={confirmAction === "resendConfirmation"}
         title="Resend order confirmation?"
         confirmLabel="Resend email"
+        safe
         message={emailSettingsFailed
           ? emailUnknownText
           : emailOn("order_confirmation")

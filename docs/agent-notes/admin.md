@@ -577,3 +577,9 @@ Widget styles are in `riso/colophon-widgets.css`, loaded only by `overview/Overv
 `colophon-rooms.css`. Each widget's icon and colour come from `overview/widgetIcons.tsx`: add a new widget there. The widgets sit in a closed
 "Your widgets" fold, so photograph them with `shoot.mjs --query=board=everything`, which fills every widget from
 `scripts/admin-shots/google.mjs`; `ga=off` shows them with Google not connected. The picture tool can also press keys and type: `@press:Control+k>>type:mara`.
+
+## Returns, book rows and safe questions (23 December 2026)
+
+- `ReturnWorkbench` takes `books` for its covers. `ConfirmDialog` has `safe`: a black button for a question that loses nothing; leave
+  it off for anything that deletes, refunds or sends money.
+- `ActionMenu` opens rightwards when it would leave the left edge of the screen.

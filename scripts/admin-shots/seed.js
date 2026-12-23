@@ -1,6 +1,7 @@
 // Made-up orders, readers and messages for the admin screenshots. The books and shop settings come from `live.json` when
 // it is there (a local copy of the public catalogue, never committed), else from the few sample books below.
 // `?big=1` fills the shop with years of a busy shop's records (about 3,000 orders, 120 books): judge speed on that.
+import { addressKey, packingKey } from "../../src/app/admin/fulfillment";
 import { templateBoard, TEMPLATES } from "../../src/app/admin/overview/overviewBoard.ts";
 const BOARD = typeof location !== "undefined" && TEMPLATES.find((t) => t.id === new URLSearchParams(location.search).get("board"));
 const BIG = typeof location !== "undefined" && new URLSearchParams(location.search).has("big");
@@ -34,6 +35,14 @@ for (let d = DAYS - 1; d >= 0; d--) for (let k = 0; k < Math.floor(rand(d) * (BI
     acquisition: { source: ["google", "direct", "instagram", "newsletter"][s % 4], medium: ["organic", "", "social", "email"][s % 4], campaign: s % 8 === 3 ? "winter-books" : s % 8 === 6 ? "art-book-fair" : "", landingPage: s % 3 ? "/" : `/books/${b.slug}` } });
   operations.push({ id, status: state === "new" ? "new" : "dispatched", notes: [], events: [{ at: day(d), message: "Order placed" }] });
 }
+// One order at each step of the order page: ready to pack, ready to ship, and a return at each stage.
+const waiting = orders.filter((o) => o.fulfillmentStatus === "unfulfilled" && o.paymentStatus === "paid"), arrived = orders.filter((o) => o.fulfillmentStatus === "delivered");
+const ops = (o) => operations.find((x) => x.id === o?.id) || {};
+if (waiting[0]) ops(waiting[0]).addressReviewed = addressKey(waiting[0]);
+if (waiting[1]) Object.assign(ops(waiting[1]), { addressReviewed: addressKey(waiting[1]), packed: packingKey(waiting[1]) });
+["requested", "approved", "received"].forEach((step, i) => { const o = arrived.at(-1 - i); if (!o) return;
+  o.customerRequest = { type: "return", status: "open", createdAt: day(1), message: "Two corners were bent when it arrived. Could I send it back?" };
+  if (step !== "requested") o.returnProgress = { state: step, instructions: "Post it to 12 Example Street, Toronto within 14 days. Please keep the wrapping." }; });
 const asOrder = (o) => o.reverse();
 const ids = books.map((b) => b.id);
 const analytics = Array.from({ length: DAYS + 10 }, (_, i) => { const v = Math.round(60 + 40 * Math.sin(i / 5) + rand(i) * 50); return { id: day(i).slice(0, 10), date: day(i).slice(0, 10), visits: v, visitors: Math.round(v * 0.7), pageViews: v * 3, views: v * 3, sources: { google: Math.round(v * 0.4), direct: Math.round(v * 0.3), instagram: Math.round(v * 0.2), newsletter: Math.round(v * 0.1) },
