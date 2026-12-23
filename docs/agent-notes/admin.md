@@ -589,3 +589,9 @@ Widget styles are in `riso/colophon-widgets.css`, loaded only by `overview/Overv
 `tradeAccounts` and the orders already loaded. Every change is one `tradeAdmin` server step (`api.ts`). An open trade invoice counts as ready
 to ship but not as revenue; Orders shows it as owed or late. Its buttons are in `scripts/everyButton.map.mjs` › `NOT_YET.Bookshops` until the
 Assistant's side is added.
+
+## Labels, notifications and the AI writer (23 December 2026)
+
+`riso/colophon-post.css` is the last look sheet: the label step (`.ss-*`), void or replace a label (`.dr-void`), Notifications (`.nt-*`) and the AI
+writing assistant (`.aw-*`). `ParcelSketch` and `VoidLabel` are in `riso/drawn.tsx`. Photograph closed sections with `shoot.mjs --folds`; a label
+with no rates is `--query=rates=none`, a paused AI writer `--query=ai=paused`.

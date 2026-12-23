@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { deleteField, doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import toast from "react-hot-toast";
+import { ShieldCheck } from "lucide-react";
 import { db } from "../../lib/firebase";
 import { HowTo, friendlyError } from "./settingsLayout";
 import { CLAUDE_CAPS, DEFAULT_CLAUDE_CAP, checkClaude, claudeKeyProblem, claudeMeter, usd, type ClaudeChoice } from "./aiWriter";
@@ -67,18 +68,15 @@ export function AiWriterCard() {
     <SectionCard title="AI writing assistant"
       description="Drafts titles, blurbs and photo text. You approve."
       actions={status && <StatusBadge tone={paused ? "danger" : "success"}>{paused ? "Paused" : "On"}</StatusBadge>}>
-      <p className="rp-hint" style={{ margin: "0 0 16px" }}>
-        It runs on DeepSeek inside your own Google account, so there is no key to add. Only public catalog facts go out. Never customers, orders or costs.
-      </p>
-
+      <div className="aw-board">
       {status ? <Spending key={status.meter.capDollars} /> : (
         <p role={loadProblem ? "alert" : "status"} className="rp-hint" style={{ margin: 0, ...(loadProblem ? { color: "var(--rp-danger)" } : {}) }}>
           {loadProblem || "Reading this month's cost…"} {loadProblem && <GhostButton onClick={() => void loadAssistant()}>Try again</GhostButton>}
         </p>
       )}
 
-      <div style={{ marginTop: 20 }}>
-        <TextArea label="House style (optional)" rows={4} maxLength={VOICE_MAX} value={voice}
+      <div className="aw-voice">
+        <TextArea label="House style (optional)" rows={5} maxLength={VOICE_MAX} value={voice}
           placeholder="e.g. Warm and plain-spoken. Canadian spelling. Mention that our books are risograph-printed in Toronto when it's true."
           hint={`Guidance the AI follows for every draft. ${voice.length}/${VOICE_MAX} characters.`}
           onChange={(e) => setVoice(e.target.value)} />
@@ -86,6 +84,8 @@ export function AiWriterCard() {
           <SecondaryButton disabled={saving || !saved || voice.trim() === String(saved.voice || "")} onClick={saveVoice}>Save house style</SecondaryButton>
         </div>
       </div>
+      </div>
+      <p className="aw-private"><ShieldCheck size={18} aria-hidden="true" /> <span>Only public catalog facts go out, never customers, orders or costs. It runs on DeepSeek inside your own Google account, so there is no key to add.</span></p>
       {readFailed && (
         <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-danger)" }}>
           Couldn't read your saved AI settings. <GhostButton onClick={load}>Try again</GhostButton>
@@ -109,6 +109,11 @@ export function AiWriterCard() {
   );
 }
 
+/** Ten blocks, each a tenth of the limit. */
+function SpendBar({ share }: { share: number }) {
+  return <span className="aw-bar" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ "--fill": `${Math.round(Math.min(1, Math.max(0, share * 10 - i)) * 100)}%` } as CSSProperties} />)}</span>;
+}
+
 /** This month's cost and its limit: the same figures as the Assistant's settings. */
 function Spending() {
   const { meter } = useAssistant().status!;
@@ -125,13 +130,12 @@ function Spending() {
     if (!failed) toast.success(`The AI stops at $${wanted} a month`);
   };
   return (
-    <div style={{ display: "grid", gap: 16 }}>
+    <div className="aw-spend" data-paused={meter.rest || undefined}>
       <div>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Spent this month</span><strong>{usd(meter.spentMicros)} of ${meter.capDollars}</strong></div>
-        <div aria-hidden style={{ height: 10, marginTop: 8, borderRadius: 5, overflow: "hidden", background: "var(--rp-surface-inset)" }}>
-          <div style={{ height: "100%", borderRadius: 5, background: "var(--rp-text)", width: `${Math.min(100, meter.spentMicros / (meter.capDollars * 1e4))}%` }} />
-        </div>
-        {meter.rest && <p className="rp-hint" style={{ margin: "8px 0 0", color: "var(--rp-danger)" }}>Paused until next month: this month's limit is used up. Raise it to keep going.</p>}
+        <span className="aw-spend-label">Spent this month</span>
+        <p className="aw-spend-sum"><strong>{usd(meter.spentMicros)}</strong> of ${meter.capDollars}</p>
+        <SpendBar share={meter.spentMicros / (meter.capDollars * 1e6)} />
+        {meter.rest && <p className="rp-hint" style={{ margin: "10px 0 0" }}>Paused until next month: this month's limit is used up. Raise it to keep going.</p>}
       </div>
       <form noValidate onSubmit={(e) => { e.preventDefault(); if (!saving) void save(); }}>
         <TextField label="Stop each month at (US dollars)" type="number" inputMode="numeric" min={1} max={100} step={1} value={draft} error={problem || undefined}
@@ -185,9 +189,10 @@ function InventoryClaude({ saved, saving, save, keep }: { saved: Record<string, 
       <p className="rp-hint" style={{ margin: 0 }}>The website doesn't use Claude. This key is for the inventory app, when Use Claude is switched on there.</p>
       {stored && (
         <>
-          <div role="status" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
-            <span>{usage === null ? "Reading this month's cost…" : <>Spent this month: <strong>{usd(meter.spentMicros)}{cap > 0 ? ` of $${cap}` : ""}</strong></>}</span>
-            {meter.rest && <StatusBadge tone="danger">Paused</StatusBadge>}
+          <div role="status" className="aw-claude">
+            <span className="aw-spend-label">Spent this month {meter.rest && <StatusBadge tone="danger">Paused</StatusBadge>}</span>
+            {usage === null ? <p style={{ margin: 0 }}>Reading this month's cost…</p> : <p className="aw-spend-sum"><strong>{usd(meter.spentMicros)}</strong>{cap > 0 ? ` of $${cap}` : ""}</p>}
+            {usage !== null && cap > 0 && <SpendBar share={meter.spentMicros / (cap * 1e6)} />}
           </div>
           {meter.rest && (
             <div role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>

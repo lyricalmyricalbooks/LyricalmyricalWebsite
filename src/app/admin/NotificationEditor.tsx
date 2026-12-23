@@ -12,13 +12,14 @@ import { DEFAULT_SETTINGS, TAB_META, type NotificationSettings, type TemplateKey
 import { useSettingsDirty } from "./settingsDirty";
 import { resendKeyProblem } from "./privateKeys";
 import { senderOf, senderProblems, withSender, type Sender } from "./senderSettings";
+import { BarChart3, BellRing, CheckCheck, CircleX, Hourglass, MapPin, Receipt, ShoppingBag, Star, Store, Truck, Undo2 } from "lucide-react";
 import { emailFunction, lastGmailProblem } from "./notificationApi";
 import { plainError } from "./plainError";
 import { useSubTab } from "./settingsLayout";
 import {
   DataTable, ErrorState, GhostButton, PrimaryButton, LoadingState, SaveBar, SectionCard, SecondaryButton, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
-import { Glyph } from "./riso/bento";
+import { Avatar, Glyph, MarkChip, type Mark } from "./riso/bento";
 import { Envelope } from "./riso/drawn";
 
 type EmailView = "email-templates" | "email-setup" | "email-deliveries";
@@ -59,6 +60,22 @@ const MAX_TRIES = 8;
 const GROUP_LABELS: Record<string, string> = { orders: "Orders", cart: "Cart", account: "Account", contact: "Contact form", giftCards: "Gift cards", bookshops: "Bookshops", other: "Other" };
 const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
 const TABS = TEMPLATE_IDS.map((id) => ({ id, label: TAB_META[id]?.label || id.replace(/_/g, " "), group: TAB_META[id]?.group || "other" }));
+/** Each email's own icon in the picker. */
+const EMAIL_MARKS: Partial<Record<TemplateKey, Mark>> = {
+  order_confirmation: { icon: CheckCheck, tint: "mint" }, order_pending_payment: { icon: Hourglass, tint: "apricot" }, shipping_confirmation: { icon: Truck, tint: "sky" },
+  delivery_update: { icon: MapPin, tint: "lilac" }, order_cancelled: { icon: CircleX, tint: "alert" }, order_refunded: { icon: Undo2, tint: "apricot" }, review_request: { icon: Star, tint: "lilac" },
+  trade_approved: { icon: Store, tint: "mint" }, trade_declined: { icon: CircleX, tint: "alert" }, trade_order: { icon: Receipt, tint: "sky" },
+};
+const ALERTS: Array<{ key: "newOrder" | "shipped" | "dailyOrderDigest" | "weeklySummary"; title: string; when: string; about: string; mark: Mark }> = [
+  { key: "newOrder", title: "New order", when: "Straight away", about: "A paid order, or one waiting for a manual payment. The subject always starts “[NEW ORDER]”, so filters keep working.", mark: { icon: ShoppingBag, tint: "mint" } },
+  { key: "shipped", title: "Shipped copy", when: "Straight away", about: "A copy of each order you mark as shipped.", mark: { icon: Truck, tint: "sky" } },
+  { key: "dailyOrderDigest", title: "Orders needing you", when: "Every day, 8am", about: "Late orders, stuck parcels, odd labels. Silent on quiet days.", mark: { icon: BellRing, tint: "apricot" } },
+  { key: "weeklySummary", title: "Last week's summary", when: "Mondays, 8am", about: "Sales, visits and best sellers against the week before, with a PDF of the highlights.", mark: { icon: BarChart3, tint: "lilac" } },
+];
+/** {{customer_name}} reads "Customer name" on its button. */
+const PLAIN_NAMES: Record<string, string> = { order_id: "Order number", items_table: "List of books", book_titles: "Book titles", tracking_carrier: "Carrier", code: "Gift card code" };
+const plainName = (name: string) => { const words = PLAIN_NAMES[name] || name.replace(/_url$/, " link").replace(/_/g, " "); return words[0].toUpperCase() + words.slice(1); };
+const isSending = (id: TemplateKey, data: NotificationSettings) => (id === "review_request" ? data[id]?.enabled === true : data[id]?.enabled !== false);
 const GROUP_IDS = [...Object.keys(GROUP_LABELS).filter((g) => TABS.some((t) => t.group === g)), "shopAlerts"];
 
 function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null) {
@@ -423,11 +440,13 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
 
   const queueColumns = [
     { key: "status", header: "Status", render: (r: QueuedEmail) => <StatusBadge tone={r.status === "failed" ? "danger" : "warning"}>{r.status === "failed" ? "Gave up" : "Will retry"}</StatusBadge> },
-    { key: "to", header: "To", lead: true, render: (r: QueuedEmail) => r.to || "—" },
-    { key: "subject", header: "Subject", render: (r: QueuedEmail) => r.subject || "—" },
-    { key: "tries", header: "Tries", render: (r: QueuedEmail) => `${r.attempts} of ${MAX_TRIES}` },
-    { key: "next", header: "Next try", render: (r: QueuedEmail) => (r.status === "pending" && r.nextAttemptAt ? new Date(r.nextAttemptAt).toLocaleString() : "—") },
-    { key: "error", header: "Last problem", render: (r: QueuedEmail) => <span style={{ whiteSpace: "normal" }}>{r.lastError || "—"}</span> },
+    { key: "subject", header: "Email", lead: true, render: (r: QueuedEmail) => <EmailCell to={r.to} subject={r.subject} /> },
+    { key: "tries", header: "Tries", render: (r: QueuedEmail) => (
+      <span className="nt-tries"><i aria-hidden="true">{Array.from({ length: MAX_TRIES }, (_, i) => <b key={i} data-on={i < r.attempts || undefined} />)}</i>{r.attempts} of {MAX_TRIES}</span>
+    ) },
+    { key: "error", header: "What went wrong", render: (r: QueuedEmail) => (
+      <span className="nt-why">{r.lastError || "—"}{r.status === "pending" && r.nextAttemptAt && <small>Next try {new Date(r.nextAttemptAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</small>}</span>
+    ) },
     { key: "actions", header: "Actions", render: (r: QueuedEmail) => (
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <SecondaryButton size="sm" disabled={!!queueBusy} onClick={() => retryQueued(r)} aria-label={`Retry now: ${r.subject || "email"} to ${r.to}`}>{queueBusy === r.id ? "Sending…" : "Retry now"}</SecondaryButton>
@@ -437,9 +456,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   ];
   const deliveryColumns = [
     { key: "status", header: "Status", render: (r: EmailLogEntry) => { const badge = emailLogBadge(r); return <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>; } },
-    { key: "when", header: "When", render: (r: EmailLogEntry) => (r.at ? new Date(r.at).toLocaleString() : "—") },
-    { key: "to", header: "To", lead: true, render: (r: EmailLogEntry) => r.to || "—" },
-    { key: "subject", header: "Subject", render: (r: EmailLogEntry) => r.subject || "—" },
+    { key: "when", header: "When", render: (r: EmailLogEntry) => (r.at ? new Date(r.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—") },
+    { key: "subject", header: "Email", lead: true, render: (r: EmailLogEntry) => <EmailCell to={r.to} subject={r.subject} /> },
     { key: "detail", header: "Detail", render: (r: EmailLogEntry) => <span style={{ whiteSpace: "normal" }}>{emailLogDetail(r)}</span> },
   ];
   const senderIssues = senderProblems(sender);
@@ -595,10 +613,17 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         <Tabs label="Event group" value={group} onChange={pickGroup}
           tabs={GROUP_IDS.map((g) => ({ id: g, label: `${GROUP_LABELS[g] || (g === "shopAlerts" ? "Shop alerts" : g)}${groupProblemCount(g) ? " ⚠" : ""}`, ...(groupProblemCount(g) ? { count: groupProblemCount(g) } : {}) }))} />
         {group !== "shopAlerts" && groupTabs.length > 1 && (
-          <div className="cb-pick-tile">
-            <SelectField className="cb-pick" label="Which email" value={activeTab as string} onChange={(e) => setActiveTab(e.target.value as TemplateKey)}>
-              {groupTabs.map((t) => <option key={t.id as string} value={t.id as string}>{t.label}{allProblems[t.id] ? " (needs a fix)" : ""}</option>)}
-            </SelectField>
+          <div className="nt-pick" role="group" aria-label="Which email">
+            {groupTabs.map((t) => {
+              const id = t.id as TemplateKey;
+              const on = isSending(id, data);
+              return (
+                <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>
+                  {EMAIL_MARKS[id] && <MarkChip mark={EMAIL_MARKS[id]!} size={17} />}
+                  <span><strong>{t.label}</strong><small data-on={on || undefined}>{allProblems[id] ? "Needs a fix" : on ? "Sending" : "Paused"}</small></span>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -606,22 +631,20 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
       {group === "shopAlerts" ? (
         <SectionCard title="Shop alerts" description="Emails to you, not customers.">
           <div className="rp-stack" style={{ gap: 16 }}>
-            <Toggle label="New order alerts — a paid order, or an order waiting for a manual payment" checked={shopAlerts.newOrder !== false}
-              onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, newOrder: on } })} />
-            <p className="rp-hint" style={{ margin: 0 }}>Subject “[NEW ORDER] …”, fixed so filters keep working.</p>
-            <Toggle label="Shipped copy — a copy of each order you mark as shipped" checked={shopAlerts.shipped !== false}
-              onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, shipped: on } })} />
-            <Toggle label="Daily “orders needing you” email (8am)" checked={shopAlerts.dailyOrderDigest !== false}
-              onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, dailyOrderDigest: on } })} />
-            <p className="rp-hint" style={{ margin: 0 }}>Late orders, stuck parcels, odd labels. Silent on quiet days.</p>
-            <Toggle label="Monday summary — last week's sales and visits, with a PDF of the highlights (Mondays, 8am)" checked={shopAlerts.weeklySummary !== false}
-              onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, weeklySummary: on } })} />
-            <p className="rp-hint" style={{ margin: 0 }}>Sales, visits and best sellers vs last week.</p>
+            <ul className="nt-alerts">
+              {ALERTS.map((alert) => (
+                <li key={alert.key}>
+                  <MarkChip mark={alert.mark} />
+                  <span className="nt-alert-words"><strong>{alert.title}</strong> <small>{alert.when}</small><span>{alert.about}</span></span>
+                  <Toggle label={`${alert.title} email`} checked={shopAlerts[alert.key] !== false} onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, [alert.key]: on } })} />
+                </li>
+              ))}
+            </ul>
             <WeeklySummaryNow />
           </div>
         </SectionCard>
       ) : (
-      <div className="rp-split" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 460px), 1fr))" }}>
+      <div className="rp-split nt-split" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 460px), 1fr))" }}>
         <SectionCard title={TABS.find((t) => t.id === activeTab)?.label || "Template"}
           actions={<div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             {!isDefault && <SecondaryButton size="sm" onClick={resetTemplate}>Reset to default</SecondaryButton>}
@@ -654,6 +677,12 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             )}
             <TextField label="Subject line" value={currentTemplate.subject} placeholder="Subject line" onSelect={remember("subject")} onChange={(e) => handleFieldChange("subject", e.target.value)} />
             <TextArea label="Body copy" rows={7} value={currentTemplate.body} placeholder="Write your email body here…" onSelect={remember("body")} onChange={(e) => handleFieldChange("body", e.target.value)} />
+            <div className="nt-insert" role="group" aria-label="Insert a detail at your cursor">
+              <span>Insert</span>
+              {(PLACEHOLDERS[activeTab as keyof typeof PLACEHOLDERS] || []).map((name) => (
+                <button key={name} type="button" title={`Adds {{${name}}} at your cursor`} onMouseDown={(e) => e.preventDefault()} onClick={() => addPlaceholder(name)}>{plainName(name)}</button>
+              ))}
+            </div>
             <TextField label="Button text" value={currentTemplate.buttonText} placeholder="View details" hint="Leave blank to hide the button." onChange={(e) => handleFieldChange("buttonText", e.target.value)} />
             <TextArea label="Sign-off" rows={2} value={currentTemplate.signoff} placeholder="Thanks," style={{ minHeight: 64 }} onSelect={remember("signoff")} onChange={(e) => handleFieldChange("signoff", e.target.value)} />
 
@@ -667,22 +696,10 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
               </div>
             )}
 
-            <div>
-              <div className="rp-sect">Placeholders</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {(PLACEHOLDERS[activeTab as keyof typeof PLACEHOLDERS] || []).map((name) => (
-                  <button key={name} type="button" className="rp-btn rp-btn-secondary rp-btn-sm rp-mono" style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}
-                    onMouseDown={(e) => e.preventDefault()} onClick={() => addPlaceholder(name)}>{`{{${name}}}`}</button>
-                ))}
-              </div>
-              <p className="rp-hint" style={{ margin: "8px 0 0" }}>Click to insert at your cursor.</p>
-            </div>
-
-            <div className="rp-card" style={{ padding: 16, boxShadow: "none", background: "var(--rp-surface-sunken)" }}>
-              <div className="rp-sect">Send a test</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-end" }}>
-                <div id="notif-send-test" style={{ flex: "1 1 220px" }}>
-                  <TextField label="Send test to" type="email" value={testEmail} placeholder="admin@example.com" onChange={(e) => setTestEmail(e.target.value)} />
+            <div className="nt-test">
+              <div className="nt-test-row">
+                <div id="notif-send-test">
+                  <TextField label="Send yourself a test" type="email" value={testEmail} placeholder="admin@example.com" onChange={(e) => setTestEmail(e.target.value)} />
                 </div>
                 <SecondaryButton onClick={handleSendTestEmail} disabled={sendingTest}>{sendingTest ? "Sending…" : "Send test"}</SecondaryButton>
               </div>
@@ -691,21 +708,28 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                   <Glyph k={testResult.ok ? "✓" : "✕"} /> {testResult.message}
                 </p>
               )}
-              <p className="rp-hint" style={{ margin: "8px 0 0" }}>Sends this draft with sample details.</p>
+              <p className="nt-test-hint">Sends this draft with sample details.</p>
             </div>
           </div>
         </SectionCard>
 
-        <SectionCard title="Live preview" description={subjectPreview}>
-          <div style={{ marginBottom: 12 }} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders}>
+        <SectionCard title="Live preview">
+          <div style={{ marginBottom: 16 }} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders}>
             <SelectField label="Preview with" value={previewOrderId} onChange={(e) => setPreviewOrderId(e.target.value)}
               hint="Preview with a real order. Nothing sent.">
               <option value="">Sample order</option>
               {(recentOrders || []).map((o) => <option key={o.id} value={o.id}>{o.orderId || o.id} · {o.customer?.name || o.customer?.email || "Customer"}</option>)}
             </SelectField>
           </div>
-          <iframe srcDoc={compilePreviewHtml(activeTab, data, previewOrder)} sandbox="" title={`Preview of the ${TABS.find((t) => t.id === activeTab)?.label} email`}
-            className="rp-email-frame" />
+          <div className="nt-inbox">
+            <div className="nt-inbox-top">
+              <Avatar name={sender.fromName || "Lyricalmyrical Books"} size="lg" />
+              <span><strong>{sender.fromName || "Lyricalmyrical Books"}</strong><b>{subjectPreview}</b></span>
+              <small>now</small>
+            </div>
+            <iframe srcDoc={compilePreviewHtml(activeTab, data, previewOrder)} sandbox="" title={`Preview of the ${TABS.find((t) => t.id === activeTab)?.label} email`}
+              className="rp-email-frame" />
+          </div>
         </SectionCard>
       </div>
       )}
@@ -731,7 +755,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
       )}
 
       <SectionCard title="Recent deliveries" description="Last 90 days, newest first."
-        actions={<GhostButton onClick={() => { loadDeliveries(); loadQueue(); }}>Refresh</GhostButton>} flush>
+        actions={<SecondaryButton size="sm" onClick={() => { loadDeliveries(); loadQueue(); }}>Refresh</SecondaryButton>} flush>
         <div style={{ padding: "12px 16px 0" }}>
           <Tabs label="Show deliveries" value={deliveryFilter} onChange={(id) => setDeliveryFilter(id === "attention" ? "attention" : "all")}
             tabs={[{ id: "all", label: "All", count: (deliveries || []).length }, { id: "attention", label: "Needs attention", count: attentionCount }]} />
@@ -757,7 +781,12 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   );
 }
 
-/** Under 640px each row becomes a stacked card (label: value), so nothing scrolls sideways. */
+/** Who an email went to, with what it said under them. */
+function EmailCell({ to, subject }: { to?: string; subject?: string }) {
+  return <span className="nt-mail"><Avatar name={to} /><span><strong>{subject || "—"}</strong><small>{to || "—"}</small></span></span>;
+}
+
+/** Under 640px each row becomes a card, so nothing scrolls sideways. */
 function useNarrow(px: number) {
   const query = `(max-width: ${px - 0.02}px)`;
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
@@ -778,14 +807,14 @@ function RowsOrCards<T>({ narrow, columns, rows, rowKey, caption, empty, rowStat
   if (!narrow) return <DataTable<T> caption={caption} rows={rows} rowKey={rowKey} rowState={rowState} empty={empty} columns={columns} />;
   if (!rows.length && empty) return <>{empty}</>;
   return (
-    <ul aria-label={caption} style={{ listStyle: "none", margin: 0, padding: 0 }}>
+    <ul aria-label={caption} className="nt-cards">
       {rows.map((r) => (
-        <li key={rowKey(r)} style={{ padding: 16, borderBottom: "1px solid var(--rp-divider)", background: rowState?.(r) === "failed" ? "var(--rp-danger-tint)" : undefined }}>
-          <dl style={{ margin: 0, display: "grid", gap: 6 }}>
+        <li key={rowKey(r)} data-state={rowState?.(r)}>
+          <dl>
             {columns.map((c) => (
-              <div key={c.key} style={{ display: "grid", gridTemplateColumns: "88px 1fr", gap: 8, alignItems: "start" }}>
-                <dt className="rp-label" style={{ margin: 0 }}>{c.header}</dt>
-                <dd style={{ margin: 0, minWidth: 0, overflowWrap: "anywhere", fontWeight: c.lead ? 600 : undefined }}>{c.render(r)}</dd>
+              <div key={c.key} data-col={c.key} data-lead={c.lead || undefined}>
+                <dt className="sr-only">{c.header}</dt>
+                <dd>{c.render(r)}</dd>
               </div>
             ))}
           </dl>

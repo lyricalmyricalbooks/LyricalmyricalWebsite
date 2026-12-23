@@ -1,7 +1,7 @@
 // Small drawings made from the owner's own settings: the parcel label, the shop's card, the envelope an email arrives
 // in, a sketch of a page in the shop's colours, and the tiles for services and payment methods. Drawing only: nothing
 // here reads or saves data, and each one is hidden from screen readers where the fields beside it say the same words.
-// Styles: riso/colophon-rooms.css.
+// Styles: riso/colophon-rooms.css; the parcel and the voided label: riso/colophon-post.css.
 import type { ReactNode } from "react";
 import type { Tint } from "./bento";
 import { MarkChip, type Mark } from "./bento";
@@ -121,6 +121,36 @@ export function CheckoutSlip({ mark, name, price, lines }: { mark: Mark; name: s
       <strong>{name}</strong>
       {shown.map((l, i) => <span key={i}>{l}</span>)}
       <small>What shoppers see at checkout</small>
+    </div>
+  );
+}
+
+/** The parcel being shipped, drawn to its own proportions (length, width and height in any one unit). */
+export function ParcelSketch({ length, width, height }: { length: number; width: number; height: number }) {
+  const sides = [length, width, height].map((n) => (Number.isFinite(n) && n > 0 ? n : 1));
+  const cos = 0.866, sin = 0.5;
+  const scale = Math.min(118 / ((sides[0] + sides[1]) * cos), 96 / ((sides[0] + sides[1]) * sin + sides[2]));
+  const [l, w, h] = sides.map((n) => Math.max(4, n * scale));
+  const x = 70 + ((w - l) * cos) / 2, y = 60 + ((l + w) * sin + h) / 2; // the corner nearest you, on the ground
+  const at = (a: number, b: number, c: number) => `${(x + (a - b) * cos).toFixed(1)},${(y - (a + b) * sin - c).toFixed(1)}`;
+  const face = (...points: string[]) => points.join(" ");
+  return (
+    <svg className="dr-parcel" viewBox="0 0 140 120" aria-hidden="true">
+      <polygon data-face="left" points={face(at(0, 0, 0), at(0, w, 0), at(0, w, h), at(0, 0, h))} />
+      <polygon data-face="right" points={face(at(0, 0, 0), at(l, 0, 0), at(l, 0, h), at(0, 0, h))} />
+      <polygon data-face="top" points={face(at(0, 0, h), at(l, 0, h), at(l, w, h), at(0, w, h))} />
+      <polygon data-face="tape" points={face(at(l * 0.43, 0, h), at(l * 0.57, 0, h), at(l * 0.57, w, h), at(l * 0.43, w, h))} />
+    </svg>
+  );
+}
+
+/** A bought label, struck through: the one about to be voided. */
+export function VoidLabel({ carrier, number, cost }: { carrier?: string; number?: string; cost?: string }) {
+  return (
+    <div className="dr-void">
+      <span className="dr-label-from">{carrier || "Label"}</span>
+      <i className="dr-bars" aria-hidden="true" />
+      <p><span>{number || "Tracking pending"}</span>{cost ? <strong>{cost}</strong> : null}</p>
     </div>
   );
 }
