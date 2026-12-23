@@ -1,9 +1,10 @@
 // The Assistant's one memory for the page, the side chat and the menu's count, so all three always agree. The chat is
 // kept for this browser tab only (sessionStorage), so a reload doesn't lose it.
 import { useSyncExternalStore } from "react";
+import { givenBlock, READ_THIS } from "../../../shared/reading";
 import { assistantApi, AssistantError, type Change, type Entry, type Goal, type Hushed, type JobInput, type Note, type Plan, type PracticeAnswer, type Rule, type Status } from "./assistantApi";
 
-export type Turn = { role: "user" | "assistant"; text: string; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
+export type Turn = { role: "user" | "assistant"; text: string; /** What the owner gave it to read with this question, people's details already out. */ given?: { name: string; text: string }; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
 export interface AssistantState {
   status: Status | null; loadProblem: string; loading: boolean;
   turns: Turn[]; asking: boolean;
@@ -74,21 +75,21 @@ const prepared = (changes: Change[], plans: Plan[] = []) => {
   return keep((state.status?.changes || []).map((c) => (gone.includes(c.id) && c.status === "proposed" ? { ...c, status: "dismissed" as const } : c)), changes);
 };
 /** A turn as the AI is told it: its words, and what any plan under it was made from. */
-const told = ({ role, text, plans = [] }: Turn) => ({
-  role, text: [text.slice(0, 1500), ...plans.map((p) => `(Plan on screen: ${JSON.stringify(p.input).slice(0, 1200)}${p.edit ? `; ${p.rows.map((r) => `${r.title} ${r.copies ?? "no number"}`).join(", ").slice(0, 900)}` : ""})`)].filter(Boolean).join("\n"),
+const told = ({ role, text, given, plans = [] }: Turn) => ({
+  role, text: [(text || (given ? READ_THIS : "")).slice(0, 1500), given && givenBlock({ ...given, text: given.text.slice(0, 2300) }), ...plans.map((p) => `(Plan on screen: ${JSON.stringify(p.input).slice(0, 1200)}${p.edit ? `; ${p.rows.map((r) => `${r.title} ${r.copies ?? "no number"}`).join(", ").slice(0, 900)}` : ""})`)].filter(Boolean).join("\n"),
 });
 
 /** Which question is being answered: "New chat" or a newer question makes an older answer's words stale. */
 let asked = 0;
-export async function askAssistant(words: string) {
+export async function askAssistant(words: string, given?: { name: string; text: string }) {
   const text = words.trim();
-  if (!text || state.asking) return;
+  if ((!text && !given) || state.asking) return;
   const history = state.turns.filter((t) => !t.problem).map(told);
-  set({ turns: [...state.turns, { role: "user", text }], asking: true });
+  set({ turns: [...state.turns, { role: "user", text, ...(given ? { given } : {}) }], asking: true });
   const before = state.turns;
   const mine = ++asked;
   try {
-    const answer = await assistantApi.ask(text, history);
+    const answer = await assistantApi.ask(text, history, given);
     patchStatus({ meter: answer.meter, changes: prepared(answer.changes, answer.plans) });
     // After "New chat" the changes still wait for a yes; only the words are dropped.
     if (mine === asked) set({ turns: [...before, { role: "assistant", text: answer.say, sources: answer.sources, changeIds: answer.changes.map((c) => c.id), plans: answer.plans, id: answer.id }], asking: false });
@@ -135,9 +136,9 @@ export async function answerAll(ids: string[]) {
 export function askAgain() {
   const at = state.turns.findLastIndex((t) => t.role === "user");
   if (at < 0 || state.asking) return;
-  const { text, job } = state.turns[at];
+  const { text, job, given } = state.turns[at];
   set({ turns: state.turns.slice(0, at) });
-  void (job ? planJob(job, text) : askAssistant(text));
+  void (job ? planJob(job, text) : askAssistant(text, given));
 }
 export function newChat() { asked += 1; set({ turns: [], asking: false }); }
 

@@ -38,6 +38,7 @@ function createRecord({ db, now = () => new Date() }) {
         const kept = JSON.stringify(looks.results);
         await db.collection(LOOKS).doc(doc.id).set({
           at, keep: false, history: (looks.history || []).map((turn) => ({ role: turn.role, text: clean(turn.text, 2000) })),
+          ...(looks.given ? { given: looks.given } : {}),
           results: kept.length <= MAX_LOOKS_CHARS ? kept : "[]",
         });
       }
@@ -87,8 +88,8 @@ function createRecord({ db, now = () => new Date() }) {
   async function looksOf(id) {
     const snap = await db.collection(LOOKS).doc(id).get();
     if (!snap.exists) return null;
-    const { at, history, results } = snap.data();
-    return { at, history: history || [], results: JSON.parse(results || "[]") };
+    const { at, history, results, given = null } = snap.data();
+    return { at, given, history: history || [], results: JSON.parse(results || "[]") };
   }
 
   /** Newest first. `words` searches the last few hundred entries; `before` = the last entry's time, for the next page. */

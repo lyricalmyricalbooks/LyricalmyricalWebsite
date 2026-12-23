@@ -48,6 +48,27 @@ describe("the Assistant page", () => {
     expect(power()!.disabled).toBe(true);
   });
 
+  it("holds a long paste beside the box, says what was left out, and sends it with the question", async () => {
+    const reply = { say: "Two prices to change.", changes: [], sources: [], meter };
+    backend({ ask: () => reply });
+    await page();
+    const box = host.querySelector("textarea")!;
+    const paste = (text: string) => act(async () => { const e = new Event("paste", { bubbles: true, cancelable: true }); Object.assign(e, { clipboardData: { getData: () => text, files: [] } }); box.dispatchEvent(e); });
+    await paste("just a few words");
+    expect(host.querySelector(".as-given")).toBeNull();
+    await paste("Title\tPrice\tEmail\nFog Zine\t18\tada@example.com\nTote bag\t20\tsam@example.com");
+    expect(host.querySelector(".as-given")!.textContent).toContain("2 rows. Left out: Email.");
+    await press("See it");
+    expect(host.querySelector(".as-given-text")!.textContent).not.toContain("ada@");
+    await press("Send");
+    expect(calls.at(-1)).toEqual({ op: "ask", words: "", history: [], given: { name: "Pasted rows", text: "Title\tPrice\nFog Zine\t18\nTote bag\t20" } });
+    expect(host.querySelector(".as-given")).toBeNull();
+    expect(host.querySelector(".as-mine")!.textContent).toContain("Pasted rows");
+    // The next question still knows what was read.
+    await act(async () => { await askAssistant("And the tote?"); });
+    expect(calls.at(-1).history[0].text).toContain("Fog Zine\t18");
+  });
+
   it("changes nothing until Yes, then stops asking", async () => {
     backend({ apply: () => ({ change: price({ status: "done", appliedAt: new Date().toISOString() }) }) }, { changes: [price()] });
     await page();
@@ -202,7 +223,7 @@ describe("a bigger job", () => {
   it("plans from the menu without the AI, and says yes to every part at once", async () => {
     backend({ ...answers, apply: (body) => ({ change: price({ id: body.id, job, status: "done", appliedAt: new Date().toISOString() }) }) });
     await page();
-    await press("Bigger jobs");
+    await press("Add a file or pick a job");
     await press("Restock list");
     expect(calls.at(-1)).toEqual({ op: "plan", job: { job: "restock" }, id: "" });
     expect(host.textContent).toContain("Hello, 50 copies please.");

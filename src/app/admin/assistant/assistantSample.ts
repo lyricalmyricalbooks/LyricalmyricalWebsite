@@ -128,6 +128,7 @@ export function installAssistantSample(setup: boolean) {
     if (body.op === "draftReply") return { draft: `Hello Mara,\n\nThank you for writing, and I'm glad you enjoyed the first edition. ${body.note ? "Yes, we can hold a signed copy for you until Friday." : "[Whether signed copies are left, and until when you can hold one.]"}\n\nJust reply here with what suits you.`, meter };
     if (body.op === "ask") {
       const words = String(body.words).toLowerCase();
+      if (body.given) { const made = prices(); changes = [made, ...changes]; return { say: "I matched every row to a book. Harbour Light already has that price, so it isn't in here.", changes: [made], sources: [], meter, id: "e1" }; }
       if (words.includes("fair:")) { const { plan, changes: made } = samplePlan({ job: "fair" }); changes = [...made, ...changes]; return { say: "Here is the packing list and the code. Change any number you like.", changes: made, plans: [plan], sources: ["Inventory app"], meter, id: "e1" }; }
       if (words.includes("review")) { const made = everything(); changes = [...made, ...changes]; return { say: "All five are ready for your yes.", changes: made, sources: ["Reviews", "Collections"], meter, id: "e1" }; }
       if (words.includes("open job")) {

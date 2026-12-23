@@ -135,6 +135,29 @@
 .as-jobs-list button:is(:hover, :focus-visible) { background: var(--as-well); }
 .rp[data-rp-appearance="dark"] .as-jobs-list button:is(:hover, :focus-visible) { background: #4a4741; }
 .as-jobs-list strong { font-weight: 600; }
+.as-jobs-file { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--as-well); }
+.rp[data-rp-appearance="dark"] .as-jobs-file { border-color: #4a4741; }
+
+/* What it was given to read, above the box until it is sent */
+.as-chat[data-over] { outline: 2px dashed var(--as-muted); outline-offset: 6px; border-radius: 20px; }
+.as-given-wrap { display: flex; flex-direction: column; gap: 8px; }
+.as-given { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px 8px 8px 10px; border-radius: 20px; background: var(--as-well); }
+.as-given-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--as-tile); }
+.as-given-words { flex: 1; min-width: 0; }
+.as-given-words strong, .as-given-words small { display: block; }
+.as-given-words strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.as-given-words small { font-size: 13px; line-height: 1.35; color: var(--as-muted); overflow-wrap: anywhere; }
+.as-given-see { flex: none; min-height: 40px; padding: 0 10px; border: 0; background: none; color: var(--as-ink); font: 500 13px/1 var(--rp-font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.as-given .as-round { background: transparent; }
+.as .as-given-bad { padding-left: 18px; font-size: 14px; line-height: 1.4; }
+.as-given-bad span { flex: 1; }
+.as-given-text { max-height: 200px; margin: 0; padding: 14px 16px; overflow: auto; border-radius: 20px; background: var(--as-well); color: var(--as-ink); font: 400 13px/1.5 var(--rp-font-body); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.as-given-text table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.as-given-text td { padding: 3px 20px 3px 0; vertical-align: top; }
+.as-given-head td { font-weight: 600; }
+@media (max-width: 899px) { .as-chat-tile :is(.as-given, .as-given-text) { background: var(--as-tile); } .as-chat-tile .as-given-icon { background: var(--as-well); } }
+.as-given-sent { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.as-given-sent:not(:last-child) { margin-bottom: 4px; }
 
 /* Beside the chat */
 .as-needs { display: flex; flex-direction: column; gap: 8px; }

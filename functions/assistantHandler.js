@@ -5,7 +5,7 @@
 //   { op: "status" }                       the switch, this month's meter and the changes list
 //   { op: "switch", on }                   on or off. On needs a passed self test for the AI in use
 //   { op: "limit", dollars }               the month's limit in whole US dollars
-//   { op: "ask", words, history }          an answer, and any prepared changes
+//   { op: "ask", words, history, given }   an answer, and any prepared changes; given = { name, text } to read
 //   { op: "plan", job: { job, … }, id }    a bigger job planned from a button, without the AI (assistantJobs.js)
 //   { op: "draftReply", id, note }        a draft answer to one customer message (assistantReply.js); never sent from here
 //   { op: "apply" | "undo" | "dismiss", id }
@@ -22,7 +22,8 @@ const { DEEPSEEK_MODEL, isCap, callDeepseek, capError, meterOf } = require("./ai
 const { createAssistantActions, Refused } = require("./assistantActions");
 const { createRequests } = require("./assistantRequests");
 const { createReads } = require("./assistantReads");
-const { answer } = require("./assistantAsk");
+const { answer, cleanGiven } = require("./assistantAsk");
+const { READ_THIS } = require("./shared/reading");
 const { draftReply } = require("./assistantReply");
 const { createRecord } = require("./assistantRecord");
 const { rulesOf, addRule, dropRule } = require("./assistantRules");
@@ -155,9 +156,11 @@ async function handleAssistant(body, deps) {
       const own = await readOwn();
       const results = [];
       const onLook = (name, input, result) => results.push({ name, input, result });
-      const result = await answer({ words: body.words, history: body.history }, { reads, propose: (request) => actions.propose(request, by), jobs: jobsFor(own), callModel, model, now, onLook, corrections: correctionsOf(own), rules: rulesOf(own).map((r) => r.text) });
-      const id = await record.keep({ kind: "question", words: body.words, say: [result.say, ...result.plans.map(planWords)].join("\n\n"), looked: result.sources, changeIds: result.changes.map((c) => c.id), ai: "DeepSeek", costMicros },
-        { history: Array.isArray(body.history) ? body.history.slice(-8) : [], results });
+      const given = cleanGiven(body.given);
+      const asked = String(body.words || "").trim() || (given ? READ_THIS : "");
+      const result = await answer({ words: asked, history: body.history, given }, { reads, propose: (request) => actions.propose(request, by), jobs: jobsFor(own), callModel, model, now, onLook, corrections: correctionsOf(own), rules: rulesOf(own).map((r) => r.text) });
+      const id = await record.keep({ kind: "question", words: given ? `${asked.slice(0, 1400)} (with ${given.name})` : asked, say: [result.say, ...result.plans.map(planWords)].join("\n\n"), looked: result.sources, changeIds: result.changes.map((c) => c.id), ai: "DeepSeek", costMicros },
+        { history: Array.isArray(body.history) ? body.history.slice(-8) : [], results, given });
       return { status: 200, body: { ...result, id, meter: await meter() } };
     }
     return { status: 400, body: { error: "The Assistant doesn't know that request." } };

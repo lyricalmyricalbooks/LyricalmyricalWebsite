@@ -76,7 +76,7 @@ export function setAssistantBackend(next: Backend) { backend = next; }
 export const assistantApi = {
   status: (): Promise<Status> => backend({ op: "status" }),
   switch: (on: boolean): Promise<{ on: boolean }> => backend({ op: "switch", on }),
-  ask: (words: string, history: Array<{ role: string; text: string }>): Promise<Answer> => backend({ op: "ask", words, history }),
+  ask: (words: string, history: Array<{ role: string; text: string }>, given?: { name: string; text: string }): Promise<Answer> => backend({ op: "ask", words, history, ...(given ? { given } : {}) }),
   plan: (job: JobInput, id = ""): Promise<{ plan: Plan; changes: Change[]; id: string }> => backend({ op: "plan", job, id }),
   draftReply: (id: string, note: string): Promise<{ draft: string; meter: Meter }> => backend({ op: "draftReply", id, note }),
   answerChange: (op: "apply" | "undo" | "dismiss", id: string): Promise<{ change: Change }> => backend({ op, id }),

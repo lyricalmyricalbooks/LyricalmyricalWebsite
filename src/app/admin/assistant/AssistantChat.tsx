@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, ListChecks } from "lucide-react";
+import { ArrowUp, Plus } from "lucide-react";
 import type { Change, JobInput } from "./assistantApi";
 import { askAgain, askAssistant, planJob, useAssistant, type Turn } from "./assistantStore";
 import { yesFoot } from "./assistantView";
 import { ChangeBody, ChangeTag, Face, MarkWrong, SaidWords } from "./AssistantParts";
 import { PlanCard } from "./AssistantPlan";
+import { GivenChip, GivenSent, useGiven } from "./AssistantGiven";
 
 function ChangeCard({ change }: { change: Change }) {
   return (
@@ -28,7 +29,8 @@ const JOBS: Array<{ title: string; sub: string; job?: JobInput; words?: string }
   { title: "Month end", sub: "What is missing before you close the month", job: { job: "month" } },
   { title: "Match both apps", sub: "Prices, names, stock and orders that differ", job: { job: "match" } },
 ];
-function Jobs({ onWords }: { onWords: (words: string) => void }) {
+function Jobs({ onWords, onFile }: { onWords: (words: string) => void; onFile: (file: File | undefined) => void }) {
+  const picker = useRef<HTMLInputElement>(null);
   const { asking } = useAssistant();
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -44,14 +46,16 @@ function Jobs({ onWords }: { onWords: (words: string) => void }) {
   return (
     <div className="as-jobs" ref={wrap} onKeyDown={(e) => { if (open && e.key === "Escape") { e.stopPropagation(); setOpen(false); button.current?.focus(); } }}
       onBlur={(e) => { if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      <button ref={button} type="button" className="as-round" aria-label="Bigger jobs" title="Bigger jobs" aria-expanded={open} aria-controls={open ? listId : undefined} disabled={asking} onClick={() => setOpen(!open)}><ListChecks size={18} aria-hidden /></button>
+      <button ref={button} type="button" className="as-round" aria-label="Add a file or pick a job" title="Add a file or pick a job" aria-expanded={open} aria-controls={open ? listId : undefined} disabled={asking} onClick={() => setOpen(!open)}><Plus size={20} aria-hidden /></button>
       {open && (
-        <ul id={listId} className="as-jobs-list" aria-label="Bigger jobs">
+        <ul id={listId} className="as-jobs-list" aria-label="Add a file or pick a job">
+          <li className="as-jobs-file"><button type="button" onClick={() => { setOpen(false); picker.current?.click(); }}><strong>Give it a file</strong><small>A spreadsheet or a saved message. You can also paste one</small></button></li>
           {JOBS.map(({ title, sub, job, words }) => (
             <li key={title}><button type="button" onClick={() => { setOpen(false); if (job) void planJob(job, title); else onWords(words!); }}><strong>{title}</strong><small>{sub}</small></button></li>
           ))}
         </ul>
       )}
+      <input ref={picker} type="file" hidden accept=".xlsx,.csv,.tsv,.txt" aria-label="A file for the Assistant" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
     </div>
   );
 }
@@ -80,6 +84,9 @@ const STARTERS = ["What needs me today?", "What sold best this month, everywhere
 export function Chat({ compact, autoFocus, start, onOpenTab }: { compact?: boolean; onOpenTab: (tab: string) => void; autoFocus?: boolean; /** What stands here before anything is asked, in place of the greeting. */ start?: ReactNode }) {
   const { turns, asking, status } = useAssistant();
   const [words, setWords] = useState("");
+  const held = useGiven();
+  const [over, setOver] = useState(false);
+  const giveFile = (file: File | undefined) => { void held.file(file); box.current?.focus(); };
   const log = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const boxId = useId();
@@ -92,11 +99,20 @@ export function Chat({ compact, autoFocus, start, onOpenTab }: { compact?: boole
   }, [turns.length, asking]);
   useEffect(() => { if (autoFocus) box.current?.focus({ preventScroll: true }); }, [autoFocus]);
   useEffect(() => { const el = box.current; if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; } }, [words]);
-  const send = () => { if (!words.trim() || asking) return; void askAssistant(words); setWords(""); };
+  const ready = !!words.trim() || !!held.part;
+  const send = () => {
+    if (!ready || asking) return;
+    void askAssistant(words, held.part ? { name: held.part.name, text: held.part.text } : undefined);
+    setWords("");
+    held.sent();
+  };
   const byId = new Map((status?.changes || []).map((c) => [c.id, c]));
   const size = compact ? 32 : 36;
   return (
-    <div className="as-chat">
+    <div className="as-chat" data-over={over || undefined}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
+      onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); setOver(false); giveFile(e.dataTransfer.files[0]); } }}>
       <div className="as-log" ref={log} role="log" aria-label="Chat with the Assistant" aria-busy={asking} tabIndex={0}>
         {turns.length === 0 && !asking ? start || (
           <div className="as-hello">
@@ -110,19 +126,28 @@ export function Chat({ compact, autoFocus, start, onOpenTab }: { compact?: boole
         ) : (
           <div className="as-turns">
             {turns.map((t, i) => (t.role === "user"
-              ? <p key={i} className="as-mine"><span className="as-sr">You: </span>{t.text}</p>
+              ? <p key={i} className="as-mine"><span className="as-sr">You: </span>{t.given && <GivenSent given={t.given} />}{t.text}</p>
               : <Said key={i} turn={t} size={size} onOpenTab={onOpenTab} last={i === turns.length - 1} changes={(t.changeIds || []).flatMap((id) => byId.get(id) || [])} />))}
             {asking && <div className="as-said"><Face size={size} className="as-face-busy" /><div className="as-said-body"><p className="as-looking">Looking it up…</p></div></div>}
           </div>
         )}
       </div>
-      <form className="as-ask" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <Jobs onWords={(w) => { setWords(w); box.current?.focus(); }} />
+      <form onSubmit={(e) => { e.preventDefault(); send(); }}>
+        <GivenChip key={held.part ? `${held.part.name}|${held.part.from}` : ""} held={held} />
+        <div className="as-ask">
+        <Jobs onFile={giveFile} onWords={(w) => { setWords(w); box.current?.focus(); }} />
         <label className="as-sr" htmlFor={boxId}>Ask the Assistant</label>
-        <textarea id={boxId} ref={box} rows={1} maxLength={1500} value={words} placeholder={compact ? "Ask, or ask for a change" : "Ask about either app, or ask for a change"}
+        <textarea id={boxId} ref={box} rows={1} maxLength={1500} value={words} placeholder={held.part ? "What should I do with it?" : compact ? "Ask, or ask for a change" : "Ask about either app, or ask for a change"}
           onChange={(e) => setWords(e.target.value)}
+          onPaste={(e) => {
+            // A copied picture of cells comes with its words: the words are what counts.
+            const pasted = e.clipboardData.getData("text/plain");
+            if (pasted ? held.paste(pasted) : e.clipboardData.files.length) e.preventDefault();
+            if (!pasted && e.clipboardData.files.length) giveFile(e.clipboardData.files[0]);
+          }}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
-        <button type="submit" className="as-round as-send" aria-label="Send" disabled={!words.trim() || asking}><ArrowUp size={18} aria-hidden /></button>
+        <button type="submit" className="as-round as-send" aria-label="Send" disabled={!ready || asking}><ArrowUp size={18} aria-hidden /></button>
+        </div>
       </form>
     </div>
   );

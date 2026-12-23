@@ -145,6 +145,17 @@ describe("the record, and \"This was wrong\"", () => {
     expect(seen).not.toContain("99");
   });
 
+  it("asks a correction again with what the owner had given it, and writes only its name in the record", async () => {
+    const { ask, db } = setup(() => words("It is a price list."));
+    const { body } = await ask({ op: "ask", words: "", given: { name: "Prices.csv", text: "Fog Zine\t18" } });
+    expect(db.docs[`assistantRecord/${body.id}`].data.words).toMatch(/^Read what I gave you.*\(with Prices.csv\)$/);
+    expect(JSON.stringify(db.docs[`assistantRecord/${body.id}`].data)).not.toContain("Fog Zine");
+    await ask({ op: "wrong", id: body.id, wanted: "Set the price" });
+    const seen = [];
+    await practiseIfDue({ db, deleted, store, now: () => NOW, callModel: async (r) => { seen.push(r.messages.at(-1).content); return words("WRONG"); } });
+    expect(seen[0]).toContain("<given name=\"Prices.csv\">\nFog Zine\t18");
+  });
+
   it("forgets old look-ups, but not the ones a correction needs", async () => {
     const db = fakeDb({ "assistantLooks/a": { at: "2026-10-01", keep: false }, "assistantLooks/b": { at: "2026-10-01", keep: true }, "assistantLooks/c": { at: "2026-12-20", keep: false } });
     await createRecord({ db, now: () => NOW }).prune();
