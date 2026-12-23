@@ -98,6 +98,10 @@
   .gc-mini, .gc-mini-face { min-width: 0; } .gc-wall { grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); }
   .rp-search-toggle > .rp-search-toggle-text { margin-right: 46px; }
   @media (min-width: 768px) { .rp-tiles:has(> :nth-child(4):last-child), .cu-tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 768px) and (max-width: 1179px) { /* two side menus leave a card about 350 wide: its button goes under its title */
+    .rp-settings .rp-card-head.rp-card-head.rp-card-head { flex-wrap: wrap; } .rp-settings .rp-card-head > * { order: 2; max-width: 100%; } .rp-settings .rp-card-head > :first-child, .rp-settings .rp-card-head > .rp-card-heading { order: 0; } .rp-settings .rp-card-head > .rp-card-heading { flex: 1 1 calc(100% - 110px); min-width: 0; } .rp-settings .rp-card-head > .rp-card-fold { order: 1; }
+    .rp-settings .rp-card-head > :not(.rp-card-heading, .rp-card-fold, :first-child) { flex: 0 1 auto; margin-left: 52px; }
+  }
   @media (min-width: 768px) and (max-width: 1339px) { .rp-filter-bar, .od-grid-tools { flex-wrap: wrap; } .rp-filter-bar > .rp-grow, .od-grid-tools > :first-child { flex: 1 1 100%; } .od-grid-actions { margin-left: auto; } }
   @media (min-width: 1180px) { #pay-overview, #pay-test, #gs-redirects { column-span: all; } #gs-redirects { margin: 12px 0 0 !important; } } .ovp-money-value { font-size: clamp(28px, 2.6vw, 44px); }
   .rp-table td[data-label="Customer"] { min-width: 170px; }
