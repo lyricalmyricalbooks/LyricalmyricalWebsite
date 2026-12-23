@@ -1,3 +1,4 @@
+import { countryName } from "../shippingCountries";
 import { useMemo, useState, type ReactNode } from "react";
 import { EmptyState, GhostButton, SectionCard } from "../riso/components";
 import { bestSellers, formatMix, topCountries, totals, unitsById, type Book, type Order } from "./overviewInsights";
@@ -10,7 +11,7 @@ import {
   ordersWithCode, ordersWithFormat, refundedOrders, shipTimeText, shippedSlowestFirst,
 } from "./overviewDrill";
 import { SPLIT, StatRow, money, percent } from "./OverviewParts";
-import { Columns, HeatGrid, RankBars, Stack, Waterfall, type FallStep } from "./OverviewViz";
+import { Columns, HeatGrid, RankBars, Stack, Waterfall, type FallStep, DrillMark } from "./OverviewViz";
 import { smallPhotoUrl } from "../../features/site/photoSources";
 
 /** Overview › Dig deeper › Sales: what is selling, in which format, where, when and at what discount. */
@@ -44,12 +45,12 @@ export function OverviewSales({ current, previous, books, categoriesSetting, dai
     <div className="rp-split" style={SPLIT}>
       {show("best") && <SectionCard flush title="Best sellers" description="Top titles by revenue, with units against the period before">
         {best.length === 0 ? <EmptyState title="No sales in this period" description="Your top titles appear once paid orders arrive." /> : (
-          <RankBars label="Best selling titles by revenue, the period before hatched" rows={best.map((b, i) => {
+          <RankBars label="Best selling titles by revenue, the period before marked with a line" rows={best.map((b, i) => {
             const before = prevBest.findIndex(p => p.id === b.id);
             const unitsBefore = prevUnits.get(b.id) || 0;
             const book = bookById.get(b.id);
             return {
-              key: b.id, label: <><span className="rp-mono">{i + 1}. </span>{b.title}</>,
+              key: b.id, label: <><span className="rp-rank-no">{i + 1} </span>{b.title}</>,
               value: b.revenue, prev: before >= 0 ? prevBest[before].revenue : 0,
               valueText: `${money(b.revenue)} · ${b.units} sold`,
               sub: `${b.share.toFixed(0)}% of revenue · ${unitsBefore === 0 ? "none sold before" : `${unitsBefore} sold the period before`}`,
@@ -112,11 +113,11 @@ export function OverviewSales({ current, previous, books, categoriesSetting, dai
 
       {show("countries") && <SectionCard flush title="Where readers are" description="Top destinations by revenue">
         {countries.length === 0 ? <EmptyState title="No orders in this period" description="Countries appear once paid orders arrive." /> : (
-          <RankBars label="Top countries by revenue, the period before hatched" rows={countries.map(c => ({
-            key: c.country, label: c.country, value: c.revenue, prev: prevCountries.get(c.country) || 0, tone: "info" as const,
+          <RankBars label="Top countries by revenue, the period before marked with a line" rows={countries.map(c => ({
+            key: c.country, label: countryName(c.country), value: c.revenue, prev: prevCountries.get(c.country) || 0, tone: "info" as const,
             valueText: money(c.revenue),
             sub: `${c.orders} order${c.orders === 1 ? "" : "s"} · ${cur.revenue > 0 ? Math.round((c.revenue / cur.revenue) * 100) : 0}% of sales`,
-            details: <OrdersDrill label={`Orders to ${c.country}`} orders={ordersToCountry(current, c.country)} />,
+            details: <OrdersDrill label={`Orders to ${countryName(c.country)}`} orders={ordersToCountry(current, c.country)} />,
           }))} />
         )}
       </SectionCard>}
@@ -140,7 +141,7 @@ export function OverviewSales({ current, previous, books, categoriesSetting, dai
               key: d.day, label: d.day, value: d.orders, prev: prevWeekdays.find(p => p.day === d.day)?.orders || 0,
               title: `${d.day}: ${d.orders} order${d.orders === 1 ? "" : "s"} · ${money(d.revenue)}`,
             }))} />
-            <p className="rp-hint" style={{ margin: "0 20px 12px" }}>Solid = this period (the busiest day darkest) · hatched = the period before.</p>
+            <p className="rp-hint" style={{ margin: "0 20px 12px" }}>Coloured bars are this period, the busiest day darkest. Grey bars are the period before.</p>
             <Fold label="orders by day">
               <ul className="rp-list" aria-label="Orders by weekday">
                 {weekdays.map(d => <StatRow key={d.day} label={d.day} hint={money(d.revenue)} value={`${d.orders} order${d.orders === 1 ? "" : "s"}`}
@@ -160,7 +161,7 @@ export function OverviewSales({ current, previous, books, categoriesSetting, dai
       {show("fulfilment") && <SectionCard flush title="Fulfilment & payments" description="How fast paid orders ship, and how customers pay">
         {cur.orders === 0 ? <EmptyState title="No orders in this period" description="Shipping speed and payment methods appear once orders arrive." /> : (
           <ul className="rp-list" aria-label="Fulfilment and payments">
-            <StatRow label="Typical time to ship" hint={ops.shipped ? `median from payment to dispatch, ${ops.shipped} shipped order${ops.shipped === 1 ? "" : "s"}` : "no order shipped yet in this period"} value={hoursText(ops.medianHoursToShip)}
+            <StatRow label="Typical time to ship" hint={ops.shipped ? `from payment to posting, ${ops.shipped} shipped order${ops.shipped === 1 ? "" : "s"}` : "no order shipped yet in this period"} value={hoursText(ops.medianHoursToShip)}
               details={ops.shipped ? <OrdersDrill label="Shipped orders, slowest first" books={false} orders={shippedSlowestFirst(current)} extra={o => shipTimeText(hoursToShip(o) as number)} /> : undefined} />
             <StatRow label="Shipped within 2 days" value={ops.within2DaysRate === null ? "—" : percent(ops.within2DaysRate, 0)} />
             {ops.payments.map(p => <StatRow key={p.key} label={`Paid by ${p.key}`} hint={`${p.orders} order${p.orders === 1 ? "" : "s"}`} value={money(p.revenue)} details={<OrdersDrill label={`Paid by ${p.key}`} orders={ordersPaidBy(current, p.key)} />} />)}
@@ -194,9 +195,9 @@ const discountName = (o: { appliedDiscount?: any }) => {
 function Fold({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div style={{ borderTop: "1px solid var(--rp-divider)" }}>
+    <div className="rp-wb-more">
       <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded={open} onClick={() => setOpen(v => !v)} style={{ margin: "6px 14px" }}>
-        <span aria-hidden="true" className="rp-ov-drill-mark">{open ? "▾" : "▸"}</span>{open ? `Hide ${label}` : `Show ${label}`}
+        <DrillMark open={open} />{open ? `Hide ${label}` : `Show ${label}`}
       </button>
       {open && children}
     </div>

@@ -41,11 +41,11 @@ export function OverviewJourneys({ only, books, range, full, setActiveTab }: {
     return () => { alive = false; };
   }, [w.startDate, w.endDate, attempt]);
 
-  if (load.status === "loading") return <LoadingState label="Reading the BigQuery export…" />;
-  if (load.status === "error") return <ErrorState title="Journeys unavailable" description="The shop's server couldn't read BigQuery just now." onRetry={retry} />;
+  if (load.status === "loading") return <LoadingState label="Reading visitor paths…" />;
+  if (load.status === "error") return <ErrorState title="Journeys unavailable" description="The shop couldn't read Google's visit records just now." onRetry={retry} />;
   const answer = load.answer;
   if (!answer.connected) return <NotLinked answer={answer} setActiveTab={setActiveTab} onRetry={retry} />;
-  if (answer.code === "still_running") return <EmptyState icon="⏳" title="BigQuery is still counting" description={answer.error} action={<SecondaryButton size="sm" onClick={retry}>Try again</SecondaryButton>} />;
+  if (answer.code === "still_running") return <EmptyState icon="⏳" title="Google is still counting" description={answer.error} action={<SecondaryButton size="sm" onClick={retry}>Try again</SecondaryButton>} />;
 
   const foot = journeyFoot(w, range.phrase);
   if (only === "journeys") {
@@ -90,7 +90,7 @@ function NotLinked({ answer, setActiveTab, onRetry }: { answer: JourneyAnswer; s
   const setup = setActiveTab ? <SecondaryButton size="sm" onClick={() => setActiveTab("general")}>Open Google Analytics settings</SecondaryButton> : null;
   return (
     <div>
-      <EmptyState icon="◌" title={answer.code === "not_linked" ? "The BigQuery export isn't linked yet" : "BigQuery can't be read yet"}
+      <EmptyState icon="◌" title={answer.code === "not_linked" ? "Visitor paths aren't linked yet" : "Google's visit records can't be read yet"}
         description={answer.error || "Link Google Analytics to BigQuery in Settings › General › Google Analytics."}
         action={<span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>{setup}<SecondaryButton size="sm" onClick={onRetry}>Check again</SecondaryButton></span>} />
       {answer.serviceAccount && answer.code === "no_access" && (
@@ -99,7 +99,7 @@ function NotLinked({ answer, setActiveTab, onRetry }: { answer: JourneyAnswer; s
         </p>
       )}
       {answer.code === "api_disabled" && answer.enableApiUrl && (
-        <p className="rp-hint" style={{ margin: "0 16px 12px" }}><a href={answer.enableApiUrl} target="_blank" rel="noopener noreferrer">Switch on the BigQuery API</a></p>
+        <p className="rp-hint" style={{ margin: "0 16px 12px" }}><a href={answer.enableApiUrl} target="_blank" rel="noopener noreferrer">Switch it on at Google (BigQuery API)</a></p>
       )}
     </div>
   );

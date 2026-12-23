@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
-import { DataTable, EmptyState, LoadingState, MetricCard, SecondaryButton, SectionCard, StatusBadge, useConfirm, type Column } from "../riso/components";
+import { DataTable, EmptyState, LoadingState, MetricCard, SecondaryButton, SectionCard, useConfirm, type Column } from "../riso/components";
 import type { Book, Order } from "./overviewInsights";
 import { bookInterest, rankMap, recordedSince, sourceOf, sourcePerformance, sumMap, type Daily, type SourceRow } from "./overviewTraffic";
 import { isRealPaidOrder } from "./overviewInsights";
@@ -8,11 +8,14 @@ import { OrdersDrill } from "./OverviewDrill";
 import { countsByDay, copiesOf, ordersWithBook } from "./overviewDrill";
 import { funnelSteps, type TrafficFigures } from "./overviewSources";
 import type { Ga4Answer } from "../googleAnalytics";
-import { BarRow, DrillList, SPLIT, StatRow, Trend, money, percent } from "./OverviewParts";
-import { Funnel, RankBars, Stack } from "./OverviewViz";
+import { BarRow, DrillList, SPLIT, Trend, money, percent } from "./OverviewParts";
+import { Funnel, RankBars, Stack, DrillMark } from "./OverviewViz";
 import { CampaignsCard, CheckoutJourneyCard, FoundOnGoogleCard, LandingSalesCard, PageSpeedCard, SetUpLine, useFirstOfKind } from "./OverviewMarketingExtras";
 import type { Ga4Range } from "../googleAnalytics";
 import { Glyph } from "../riso/bento";
+import { smallPhotoUrl } from "../../features/site/photoSources";
+import { pageLabel } from "./overviewVisitors";
+import { countryName } from "../shippingCountries";
 
 const since = (key: string | null) => (key ? new Date(`${key}T12:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : null);
 const NOT_YET = (what: string) => <EmptyState icon="⏳" title="Not recorded yet" description={`${what} start counting once shoppers visit the updated storefront. Until then there is nothing to show — not even zero.`} />;
@@ -49,7 +52,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
   const sourceColumns: Column<SourceRow>[] = [
     { key: "src", header: "Source", lead: true, render: r => r.orders > 0
       ? <button type="button" className="rp-ov-drill" aria-expanded={pickedSource === r.source} onClick={() => setPickedSource(p => (p === r.source ? null : r.source))}>
-          <span aria-hidden="true" className="rp-ov-drill-mark">{pickedSource === r.source ? "▾" : "▸"}</span>{r.source}</button>
+          <DrillMark open={pickedSource === r.source} />{r.source}</button>
       : r.source },
     { key: "visits", header: "Visits", numeric: true, render: r => (r.visits ? r.visits.toLocaleString() : "—") },
     { key: "orders", header: "Orders", numeric: true, render: r => r.orders },
@@ -95,7 +98,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
               footer={<><Trend now={num(t?.current?.activeUsers)} before={num(t?.previous?.activeUsers)} /> {num(t?.current?.newUsers).toLocaleString()} new</>} />
             <MetricCard label="Sessions" value={num(t?.current?.sessions).toLocaleString()}
               footer={<><Trend now={num(t?.current?.sessions)} before={num(t?.previous?.sessions)} /> {pagesPerVisit.toFixed(1)} pages per visit</>} />
-            <MetricCard label="Engaged visits" value={percent(engagedRate, 0)} footer={`${duration(num(t?.current?.averageSessionDuration))} average visit`} />
+            <MetricCard label="Stayed a while" value={percent(engagedRate, 0)} footer={`${duration(num(t?.current?.averageSessionDuration))} average visit`} />
             <MetricCard label="Returning visitors" value={visitorType("returning").toLocaleString()} footer={`${visitorType("new").toLocaleString()} new visitors`} />
           </div>}
           {(!only || gaPanel) && <div className="rp-split" style={SPLIT}>
@@ -105,24 +108,25 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
             </SectionCard>}
             {show("gaSources") && <SectionCard flush title="Sources" description="The exact site, search engine or campaign (source / medium)">
               {report.sources.length === 0 ? <EmptyState title="No visits yet" description="Sources appear once Google Analytics records visits." />
-                : <DataTable caption="Sources" columns={gaColumns("Source / medium", r => `${r.sessionSource} / ${r.sessionMedium}`)} rows={report.sources.slice(0, 12)} rowKey={r => `${r.sessionSource}/${r.sessionMedium}`} />}
+                : <RankBars label="Sources by visits" rows={visitRows(report.sources.slice(0, 10), r => `${r.sessionSource}/${r.sessionMedium}`, r => sourceName(r.sessionSource), r => MEDIUM_WORDS[String(r.sessionMedium)] ?? String(r.sessionMedium || ""))} />}
             </SectionCard>}
             {show("landing") && <SectionCard flush title="Landing pages" description="The first page people saw — where your visits start">
               {report.landing.length === 0 ? <EmptyState title="No visits yet" description="Landing pages appear once Google Analytics records visits." />
-                : <DataTable caption="Landing pages" columns={gaColumns("Page", r => r.landingPage)} rows={report.landing.slice(0, 12)} rowKey={r => r.landingPage} />}
+                : <RankBars label="Landing pages by visits" rows={visitRows(report.landing.slice(0, 10), r => r.landingPage, r => pageLabel(r.landingPage, books))} />}
             </SectionCard>}
             {show("gaPages") && <SectionCard flush title="Most viewed pages" description="Page views in this period">
               {report.pages.length === 0 ? <EmptyState title="No page views yet" /> : (
-                <ul className="rp-list" aria-label="Most viewed pages">
-                  {report.pages.slice(0, 10).map(p => <StatRow key={p.pagePath} label={<span className="rp-mono" style={{ fontWeight: 500 }}>{p.pagePath}</span>} hint={`${num(p.activeUsers).toLocaleString()} visitors`} value={num(p.screenPageViews).toLocaleString()} />)}
-                </ul>
+                <RankBars label="Most viewed pages" rows={report.pages.slice(0, 10).map(p => ({
+                  key: String(p.pagePath), label: <span title={String(p.pagePath)}>{pageLabel(p.pagePath, books)}</span>, value: num(p.screenPageViews),
+                  valueText: `${num(p.screenPageViews).toLocaleString()} views`, sub: `${num(p.activeUsers).toLocaleString()} visitors`, tone: "info" as const,
+                }))} />
               )}
             </SectionCard>}
             {show("gaCountries") && <SectionCard flush title="Where visitors are" description="Visitors by country (Google Analytics)">
               {report.countries.length === 0 ? <EmptyState title="No visits yet" /> : (
                 <ul className="rp-list" aria-label="Visitors by country">
                   {(() => { const top = Math.max(1, ...report.countries.map(c => num(c.activeUsers))); return report.countries.slice(0, 8).map(c => (
-                    <BarRow key={c.country} label={c.country || "(not set)"} value={`${num(c.activeUsers).toLocaleString()} · ${num(c.sessions).toLocaleString()} sessions`} share={(num(c.activeUsers) / top) * 100} color="var(--rp-info)" />
+                    <BarRow key={c.country} label={c.country && c.country !== "(not set)" ? countryName(c.country) : "Unknown"} value={`${num(c.activeUsers).toLocaleString()} · ${num(c.sessions).toLocaleString()} sessions`} share={(num(c.activeUsers) / top) * 100} color="var(--rp-info)" />
                   )); })()}
                 </ul>
               )}
@@ -161,7 +165,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
           {funnel[0].count === 0 && funnel[1].count === 0 ? (
             <EmptyState title="No shopping events recorded" description="Book views, add-to-bag, checkout and purchase events chart here once shoppers generate them." />
           ) : (
-            <div style={{ margin: -20 }}>
+            <div className="rp-wide">
               <Funnel label="Shopping funnel" steps={funnel.map(step => ({
                 key: step.key, label: step.label, count: step.count,
                 details: step.key === "purchase" ? <OrdersDrill label="Orders in this period" orders={current.filter(isRealPaidOrder)} />
@@ -190,7 +194,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
 
         {show("campaigns") && <CampaignsCard current={current} paidAll={paidAll} dailyCurrent={dailyCurrent} gaCampaigns={report?.campaigns} />}
 
-        {show("landingSales") && <LandingSalesCard current={current} />}
+        {show("landingSales") && <LandingSalesCard current={current} books={books} />}
 
         {(only === "devices" || (!only && ga.status !== "connected")) && (
           <SectionCard flush title="Devices" description="What shoppers browse on (shop counter)">
@@ -207,7 +211,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
         {show("searches") && <SectionCard flush title="What people search for" description="Most common searches that found books">
           {searches.length === 0 ? NOT_YET("Search terms") : (
             <ul className="rp-list" aria-label="Top searches">
-              {searches.map(s => <StatRow key={s.key} label={s.key} value={`${s.count}×`}
+              {searches.map(s => <BarRow key={s.key} label={s.key} value={s.count.toLocaleString()} share={(s.count / searches[0].count) * 100}
                 details={<DrillList label={`Searches for ${s.key} by day`} items={countsByDay(dailyCurrent, "searches", s.key, "search")} />} />)}
             </ul>
           )}
@@ -220,7 +224,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
                 : NOT_YET("Empty searches"))
             : (
               <ul className="rp-list" aria-label="Searches with no results">
-                {missed.map(s => <StatRow key={s.key} label={s.key} value={<StatusBadge tone="warning">{s.count}×</StatusBadge>}
+                {missed.map(s => <BarRow key={s.key} label={s.key} value={s.count.toLocaleString()} share={(s.count / missed[0].count) * 100}
                   details={<DrillList label={`Empty searches for ${s.key} by day`} items={countsByDay(dailyCurrent, "noResults", s.key, "search")} />} />)}
               </ul>
             )}
@@ -228,26 +232,27 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
 
         {show("viewed") && <SectionCard flush title="Most viewed books" description="Product-page views beside copies sold in this period">
           {interest.rows.length === 0 ? NOT_YET("Book views") : (
-            <ul className="rp-list" aria-label="Most viewed books">
-              {interest.rows.slice(0, 8).map(r => (
-                <StatRow key={r.id} label={r.title}
-                  hint={`${r.views.toLocaleString()} views · ${r.sold} sold${r.viewToSale !== null ? ` · ${percent(r.viewToSale)} of viewers bought` : ""}`}
-                  value={interest.watch.some(w => w.id === r.id) ? <StatusBadge tone="warning">looked at, not bought</StatusBadge> : <StatusBadge tone={r.sold > 0 ? "success" : "neutral"}>{r.sold > 0 ? "selling" : "quiet"}</StatusBadge>}
-                  details={<>
+            <RankBars label="Most viewed books" rows={interest.rows.slice(0, 8).map(r => {
+              const book = books.find(b => String(b.id) === r.id);
+              return {
+                  key: r.id, label: r.title, value: r.views, valueText: `${r.views.toLocaleString()} views`, tone: "info" as const,
+                  cover: smallPhotoUrl(book?.photos?.[0], 64) || null, coverText: r.title,
+                  sub: <>{interest.watch.some(w => w.id === r.id) ? <strong>Looked at, not bought</strong> : `${r.sold} sold`}{r.viewToSale !== null && r.sold > 0 ? ` · ${percent(r.viewToSale)} of viewers bought` : ""}</>,
+                  details: <>
                     <strong style={{ display: "block", marginBottom: 6 }}>Views by day</strong>
                     <DrillList label={`Views of ${r.title} by day`} items={countsByDay(dailyCurrent, "bookViews", r.id, "view")} />
                     <strong style={{ display: "block", margin: "12px 0 6px" }}>Orders with this book</strong>
                     <OrdersDrill label={`Orders with ${r.title}`} books={false} orders={ordersWithBook(current, r.id)} empty="Nobody bought it in this period."
                       extra={o => `${copiesOf(o, r.id)} cop${copiesOf(o, r.id) === 1 ? "y" : "ies"} of this title`} />
-                  </>} />
-              ))}
-            </ul>
+                  </>,
+              };
+            })} />
           )}
         </SectionCard>}
 
         {show("speed") && <PageSpeedCard dailyCurrent={dailyCurrent} />}
 
-        {(!only || only in GOOGLE_PARTS) && <FoundOnGoogleCard range={range} setActiveTab={setActiveTab} part={only ? GOOGLE_PARTS[only] : undefined} />}
+        {(!only || only in GOOGLE_PARTS) && <FoundOnGoogleCard books={books} range={range} setActiveTab={setActiveTab} part={only ? GOOGLE_PARTS[only] : undefined} />}
 
         {show("counter") && <SectionCard title="The shop's own counter"
           description="A simple first-party count of visits, bag adds, checkouts, searches, sources and book views, kept even without Google Analytics."
@@ -265,6 +270,16 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
 }
 
 
+/** Google Analytics' words for how a visit arrived, in the owner's words. "" = nothing worth adding. */
+const MEDIUM_WORDS: Record<string, string> = { organic: "Search", referral: "Link on another site", email: "Email", cpc: "Paid ad", social: "Social", "(none)": "Typed in or bookmarked", "(not set)": "" };
+const sourceName = (s: unknown) => (s === "(direct)" ? "Direct" : !s || s === "(not set)" ? "Unknown" : String(s).replace(/^./, c => c.toUpperCase()));
+
+/** Google Analytics rows as bars: visits, with visitors and how many stayed under the name. */
+const visitRows = (rows: Row[], key: (r: Row) => string, label: (r: Row) => string, about?: (r: Row) => string) => rows.map(r => ({
+  key: String(key(r)), label: <span title={String(key(r))}>{label(r)}</span>, value: num(r.sessions), valueText: `${num(r.sessions).toLocaleString()} visits`, tone: "info" as const,
+  sub: [about?.(r), `${num(r.activeUsers).toLocaleString()} visitors`, `${percent(num(r.engagementRate) * 100, 0)} stayed a while`].filter(Boolean).join(" · "),
+}));
+
 /** How people find you, drawn: one bar split by channel, then each channel ranked with visitors and engagement; the table folds away. */
 function ChannelsViz({ rows, table }: { rows: Row[]; table: ReactNode }) {
   const [showTable, setShowTable] = useState(false);
@@ -278,11 +293,11 @@ function ChannelsViz({ rows, table }: { rows: Row[]; table: ReactNode }) {
       <Stack label="Share of visits by channel" caption="Share of visits" parts={parts} unit={n => `${n.toLocaleString()} visits`} />
       <RankBars label="Channels by visits" rows={sorted.slice(0, 8).map(r => ({
         key: name(r), label: name(r), value: num(r.sessions), valueText: `${num(r.sessions).toLocaleString()} visits`,
-        sub: `${num(r.activeUsers).toLocaleString()} visitors · ${percent(num(r.engagementRate) * 100, 0)} engaged`, tone: "info" as const,
+        sub: `${num(r.activeUsers).toLocaleString()} visitors · ${percent(num(r.engagementRate) * 100, 0)} stayed a while`, tone: "info" as const,
       }))} />
       <div style={{ padding: "4px 20px 12px" }}>
         <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-expanded={showTable} onClick={() => setShowTable(v => !v)} style={{ paddingLeft: 0 }}>
-          <span aria-hidden="true" className="rp-ov-drill-mark">{showTable ? "▾" : "▸"}</span>{showTable ? "Hide the table" : "Show the table"}
+          <DrillMark open={showTable} />{showTable ? "Hide the table" : "Show the table"}
         </button>
       </div>
       {showTable && table}

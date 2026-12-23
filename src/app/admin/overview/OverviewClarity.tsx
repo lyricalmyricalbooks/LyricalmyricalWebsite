@@ -1,3 +1,4 @@
+import { Flame, LayoutDashboard, Video } from "lucide-react";
 import { EmptyState, ErrorState, LoadingState, SecondaryButton } from "../riso/components";
 import { clarityIdOf, clarityUrls } from "../clarityAdmin";
 import "./overviewVisitors.css";
@@ -18,23 +19,22 @@ export function OverviewClarity({ settings, setActiveTab }: {
       action={setActiveTab ? <SecondaryButton size="sm" onClick={() => setActiveTab("general")}>Open Clarity settings</SecondaryButton> : undefined} />;
   }
   const urls = clarityUrls(id);
-  const link = (href: string, label: string) => (
-    <a className="rp-btn rp-btn-secondary rp-btn-sm" href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+  const door = (href: string, Icon: typeof Flame, label: string, about: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      <span aria-hidden><Icon size={18} /></span><span><strong>{label}</strong><small>{about}</small></span>
+    </a>
   );
   return (
     <div className="rp-vw">
       <div className="rp-vw-top">
         <p className="rp-vw-headline">Heatmaps and recordings live in Microsoft Clarity.</p>
       </div>
-      <div className="rp-vw-chart">
-        <p className="rp-hint" style={{ margin: "0 0 12px" }}>See where visitors click and how far they scroll on each page, and watch anonymised visits to spot where people get stuck.</p>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {link(urls.dashboard, "Dashboard")}
-          {link(urls.heatmaps, "Heatmaps")}
-          {link(urls.recordings, "Recordings")}
-        </div>
+      <div className="rp-doors">
+        {door(urls.heatmaps, Flame, "Heatmaps", "Where people click, and how far they scroll")}
+        {door(urls.recordings, Video, "Recordings", "Watch a visit, with names hidden")}
+        {door(urls.dashboard, LayoutDashboard, "Dashboard", "Where people get stuck")}
       </div>
-      <p className="rp-vw-foot">Microsoft Clarity · project {id} · checkout, account and order tracking are never recorded</p>
+      <p className="rp-vw-foot">Opens Clarity in a new tab · checkout, account and order tracking are never recorded</p>
     </div>
   );
 }

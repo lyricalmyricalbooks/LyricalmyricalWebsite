@@ -3,13 +3,15 @@ import { DataTable, EmptyState, GhostButton, SearchField, SecondaryButton, Secti
 import { sortTitles, titlesCsv, TITLE_SORTS, type TitleRow, type TitleSort } from "./overviewProfit";
 import { TITLE_FLAG_WORDS, titleFlags } from "./overviewSignals";
 import { money, percent } from "./OverviewParts";
+import { Cover } from "./OverviewViz";
 
 const PAGE = 25;
 
 /** Overview › Dig deeper › Titles: every title's sales, change, interest, profit and stock for the period. */
-export function OverviewTitles({ rows, startKey, endKey, viewsRecorded, addsRecorded = false, costsKnown, onEditBook, fetchingBookId }: {
+export function OverviewTitles({ rows, startKey, endKey, viewsRecorded, addsRecorded = false, costsKnown, onEditBook, fetchingBookId, covers }: {
   rows: TitleRow[]; startKey: string; endKey: string; viewsRecorded: boolean; addsRecorded?: boolean; costsKnown: boolean;
   onEditBook: (id: string) => void; fetchingBookId: string | null;
+  /** The small cover for a title, when the book still has a photo. */ covers?: (id: string) => string | null;
 }) {
   const [sort, setSort] = useState<TitleSort>("revenue");
   const [query, setQuery] = useState("");
@@ -35,10 +37,11 @@ export function OverviewTitles({ rows, startKey, endKey, viewsRecorded, addsReco
     return <StatusBadge tone={d > 0 ? "success" : d < 0 ? "danger" : "neutral"} glyph={d > 0 ? "▲" : d < 0 ? "▼" : false}>{d === 0 ? "same" : `${d > 0 ? "up " : "down "}${Math.abs(d)}`}</StatusBadge>;
   };
   const columns: Column<TitleRow>[] = [
-    { key: "title", header: "Title", lead: true, render: r => (<>
+    { key: "title", header: "Title", lead: true, render: r => (<span className="rp-wb-title-cell">
+      <Cover url={covers?.(r.id)} text={r.title} />
       <GhostButton size="sm" onClick={() => onEditBook(r.id)} disabled={fetchingBookId === r.id} aria-label={`Edit ${r.title}`}
         style={{ padding: 0, textAlign: "left", whiteSpace: "normal", textTransform: "none", letterSpacing: 0, fontSize: "var(--rp-text-base)" }}>{r.title}</GhostButton>
-    </>) },
+    </span>) },
     ...(addsRecorded && flags.size ? [{ key: "flag", header: "Worth a look", render: (r: TitleRow) => {
       const f = flags.get(r.id);
       return f ? <span title={TITLE_FLAG_WORDS[f].hint}><StatusBadge tone="warning" glyph="!">{TITLE_FLAG_WORDS[f].badge}</StatusBadge></span> : null;
@@ -55,7 +58,7 @@ export function OverviewTitles({ rows, startKey, endKey, viewsRecorded, addsReco
       { key: "profit", header: "Profit", numeric: true, render: (r: TitleRow) => (r.profit === null ? <span title="No cost price saved for this book">cost?</span> : money(r.profit)) },
       { key: "margin", header: "Margin", numeric: true, render: (r: TitleRow) => (r.margin === null ? "—" : percent(r.margin, 0)) },
     ] : []),
-    { key: "stock", header: "Stock", numeric: true, render: r => (r.stock === null ? "—" : r.coverDays !== null ? `${r.stock} · ~${r.coverDays}d` : r.stock) },
+    { key: "stock", header: "Stock", numeric: true, render: r => (r.stock === null ? "—" : r.coverDays && r.stock > 0 ? <>{r.stock}<span className="rp-hint" style={{ display: "block", whiteSpace: "nowrap" }}>{r.coverDays > 365 ? "over a year" : `about ${r.coverDays} days`}</span></> : r.stock) },
   ];
 
   return (

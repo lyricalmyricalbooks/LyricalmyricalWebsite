@@ -898,7 +898,7 @@ export function Dashboard() {
             <li><strong>Payments:</strong> card (Stripe) and PayPal orders are marked paid automatically once the payment is confirmed. Cash and e-Transfer orders wait as pending: open the order › <strong>More order actions</strong> › <strong>Payment received — mark paid</strong> once the money has arrived.</li>
             <li><strong>Shop status</strong> (top bar): shows whether shoppers can buy. Open it to close the shop behind the “under construction” wall, or to open it again.</li>
             <li><strong>Design studio:</strong> changes are saved as a draft first; Publish when you're ready.</li>
-            <li><strong>Bookmarks:</strong> the address bar keeps your place, so pages can be bookmarked or shared: <code>#orders/&lt;id&gt;</code>, <code>#customers?q=&lt;email&gt;</code>, <code>#settings/payments</code>, <code>#gift-cards</code>, <code>#designer</code>. Reload and Back/Forward return to the same page.</li>
+            <li><strong>Bookmarks:</strong> every page, order and customer has its own address, so you can bookmark it. Reload, Back and Forward bring you to the same place.</li>
           </ul>
         </div>
       </Dialog>
