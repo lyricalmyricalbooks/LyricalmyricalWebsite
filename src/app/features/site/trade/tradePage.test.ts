@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addressProblems, attemptKey, bagItems, bagLines, bookKey, cad, dayWords, EMPTY_ADDRESS, errorKey, fitBag, matchBooks, orderWords, setCopies, type TradeBook, type TradeOrderRow } from "./tradePage";
+import { addressProblems, attemptKey, bagItems, bagLines, bookKey, cad, dayWords, EMPTY_ADDRESS, errorKey, fitBag, matchBooks, orderWords, placeLine, setCopies, type TradeBook, type TradeOrderRow } from "./tradePage";
+import { sampleDeliveries } from "./tradePreview";
 import { TRADE_COPY } from "./tradeCopy";
 
 const book = (over: Partial<TradeBook>): TradeBook => ({ id: "night", variantId: null, title: "Night", edition: "", author: "Ada Ōe", isbn: "978-1-55", photo: null, fullPrice: 30, price: 18, available: 9, ...over });
@@ -65,4 +66,13 @@ it("writes money and days plainly", () => {
   expect(dayWords("2027-01-22", new Date("2026-12-23T12:00:00"))).toBe("January 22");
   expect(dayWords("2025-01-22", new Date("2026-12-23T12:00:00"))).toBe("January 22, 2025");
   expect(dayWords("nope")).toBe("");
+});
+
+it("says what a pickup place costs, where it is and when, and previews every choice", () => {
+  const place = { id: "shop", enabled: true, name: "Studio", price: 5, postalPrefixes: ["M"], hours: "", estimate: "Ready tomorrow", address: { street: "4 Lane", city: "Toronto", state: "ON", zip: "", country: "Canada" } };
+  const all = sampleDeliveries({ enabled: true, pickupLocations: [place], deliveryZones: [] });
+  expect(all.map(d => d.id)).toEqual(["pickup:shop", "dropoff"]);
+  expect(placeLine(all[0], "Free")).toBe("Free · Studio · 4 Lane · Ready tomorrow");
+  expect(sampleDeliveries(undefined)).toEqual([]);
+  expect(sampleDeliveries({ enabled: true, pickupLocations: [{ ...place, enabled: false }], deliveryZones: [] })).toEqual([]);
 });

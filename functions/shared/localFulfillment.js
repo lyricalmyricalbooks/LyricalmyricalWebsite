@@ -7,6 +7,8 @@ exports.validateLocalFulfillment = validateLocalFulfillment;
 exports.quoteLocalFulfillment = quoteLocalFulfillment;
 exports.discountedPhysicalSubtotal = discountedPhysicalSubtotal;
 exports.resolveLocalSelection = resolveLocalSelection;
+exports.tradeDeliveries = tradeDeliveries;
+exports.resolveTradeDelivery = resolveTradeDelivery;
 // Local pickup and local delivery rules, one copy for the shop, the admin and the server
 // (src/shared/CLAUDE.md): which options a destination can choose, what each costs, and whether the
 // admin's settings are valid. The server prices from its generated copy (functions/shared/localFulfillment.js).
@@ -139,4 +141,29 @@ function resolveLocalSelection(config, selection, destination, discountedSubtota
         throw new Error('That fulfillment option is no longer available. Please review the options and try again.');
     const fulfillment = { method: quote.method, optionId: quote.id, ...(quote.locationId ? { locationId: quote.locationId } : {}), ...(quote.zoneId ? { zoneId: quote.zoneId } : {}), name: quote.name, price: freeShipping ? 0 : quote.price, ...(quote.address ? { address: quote.address } : {}), ...(destination && quote.method === 'local_delivery' ? { destination: { street: destination.street, ...(destination.unit ? { unit: destination.unit } : {}), city: destination.city, state: destination.state, zip: (0, exports.normalizePostalCode)(destination.zip), country: 'CA' } } : {}), instructions: quote.instructions, ...(quote.hours !== undefined ? { hours: quote.hours } : {}), estimate: quote.estimate };
     return { cost: fulfillment.price, method: quote.method, fulfillment };
+}
+function tradeDeliveries(config, address) {
+    if (!config?.enabled || validateLocalFulfillment(config).length)
+        return [];
+    const places = config.pickupLocations.filter(location => location.enabled);
+    const postal = (0, exports.normalizePostalCode)(address?.zip);
+    const city = (value) => String(value || '').trim().toLowerCase();
+    const near = canadian(address?.country) && (places.some(place => pickupAreas(place).length ? pickupAreas(place).some(area => postal.startsWith(area)) : !!city(place.address.city) && city(place.address.city) === city(address?.city))
+        || config.deliveryZones.some(zone => zone.enabled && [...zone.postalPrefixes, ...zone.postalCodes].some(area => postal.startsWith((0, exports.normalizePostalCode)(area)))));
+    return [
+        ...places.map(place => ({ id: `pickup:${place.id}`, method: 'pickup', name: place.name, estimate: place.estimate ?? '', location: place })),
+        ...(near ? [{ id: 'dropoff', method: 'local_delivery', name: 'Drop-off', estimate: '' }] : []),
+    ];
+}
+/** The server's check of a bookshop's pickup or drop-off choice. */
+function resolveTradeDelivery(config, selection, address) {
+    const choice = tradeDeliveries(config, address).find(option => option.id === selection?.optionId && option.method === selection?.method);
+    if (!choice)
+        throw Object.assign(new Error('That way to get your books is no longer available. Please choose again.'), { code: 'delivery' });
+    const { location } = choice;
+    return { cost: 0, method: location ? 'Pickup' : 'Drop-off', fulfillment: {
+            method: choice.method, optionId: choice.id, name: choice.name, price: 0, estimate: choice.estimate, instructions: location?.instructions ?? '',
+            ...(location ? { locationId: location.id, address: { ...location.address, zip: (0, exports.normalizePostalCode)(location.address.zip || location.address.postalCode) }, hours: location.hours ?? '' }
+                : { destination: { street: address.street, ...(address.unit ? { unit: address.unit } : {}), city: address.city, state: address.state, zip: (0, exports.normalizePostalCode)(address.zip), country: 'CA' } }),
+        } };
 }

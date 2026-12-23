@@ -43,7 +43,7 @@ const { shippoHeaders } = require("./shippoRequest");
 const { checkAddress } = require("./shippoAddress");
 const { trackingToRegister, trackRegistration } = require("./shippoTracking");
 const { addressMissing } = require("./shared/addressRules");
-const { discountedPhysicalSubtotal, resolveLocalSelection, isPhysicalItem } = require("./shared/localFulfillment");
+const { discountedPhysicalSubtotal, resolveLocalSelection, resolveTradeDelivery, isPhysicalItem } = require("./shared/localFulfillment");
 const { catalogUnitPrice } = require("./catalogPrice");
 const { expandDiscountCategories } = require("./shared/discountCategories");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount } = require("./shared/discountMath");
@@ -1010,11 +1010,12 @@ function shippingEstimateOf(days, terms) {
 // charges the one the customer selected (order.shippingMethod), else the
 // cheapest. Profiles without zones keep the legacy flat calculation. Returns
 // { cost, method } or throws when the destination can't be served.
-async function resolveShipping(items, order, profiles, freeShipping, settings, discountedPhysical) {
+async function resolveShipping(items, order, profiles, freeShipping, settings, discountedPhysical, bookshop = false) {
   const address = order.customer && order.customer.address;
   const selection = order.fulfillmentSelection;
   const physicalItems = items.filter(isPhysicalItem);
   if (selection && selection.method !== 'shipping') {
+    if (bookshop) return resolveTradeDelivery(settings.localFulfillment, selection, address);
     return resolveLocalSelection(settings.localFulfillment, selection, address, discountedPhysical, physicalItems, freeShipping);
   }
   if (!physicalItems.length) {
@@ -1124,7 +1125,8 @@ function authoritativeTax(items, discountAmount, discount, booksById, settings, 
     // Pickup limited to an area collects the shopper's address instead of a separate billing location.
     const given = order.customer?.billingAddress;
     const billing = given?.country && given?.state ? given : order.customer?.address;
-    if (!billing || !billing.country || !billing.state) throw new Error('Billing country and province or state are required for pickup.');
+    // A bookshop's order is printed books only, taxed where they are collected; its own country may have no provinces.
+    if (!billing || !billing.country || (!billing.state && !order.trade)) throw new Error('Billing country and province or state are required for pickup.');
     const physicalRate = matchTaxRate(rates, pickup.country, pickup.state);
     const digitalRate = matchTaxRate(rates, billing.country, billing.state);
     return discountedPhysical * (Number(physicalRate?.rate || 0) / 100) + (taxableTotal - discountedPhysical) * (Number(digitalRate?.rate || 0) / 100);
@@ -1378,9 +1380,9 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
   const discountedPhysical = discountedPhysicalSubtotal(taxable, discount, verifiedDiscount, booksById);
   let shipResult;
   try {
-    shipResult = await resolveShipping(items, order, profiles, freeShipping, settings, discountedPhysical);
+    shipResult = await resolveShipping(items, order, profiles, freeShipping, settings, discountedPhysical, !!tradeAccount);
   } catch (err) {
-    throw new PricingError(err.message, err.code === "shipping_rates_changed" ? err.code : undefined);
+    throw new PricingError(err.message, ["shipping_rates_changed", "delivery"].includes(err.code) ? err.code : undefined);
   }
   const shipping = shipResult.cost;
   let tax;
@@ -3058,6 +3060,16 @@ function deliveryDetails(order) {
   };
 }
 
+// The slip's address part on a pickup or drop-off order: where it is handed over, and no "Ship to" for a pickup.
+const slipHandover = order => {
+  const delivery = deliveryDetails(order);
+  return isLocalOrder(order) && delivery.heading
+    ? { shipTo: localMethodOf(order) !== "pickup", delivery: { heading: delivery.heading, lines: delivery.lines.filter(line => !/^We'll email/.test(line)) } } : {};
+};
+// The bookshop order email promises "when it ships"; a pickup or drop-off order says what happens instead.
+const withoutShipping = (body, order) => !isLocalOrder(order) ? body
+  : String(body).replace(/when it ships/gi, localMethodOf(order) === "pickup" ? "when it is ready to collect" : "on the day we bring it to you");
+
 const isPhysicalAny = order => (order?.items || []).some(item => item && isPhysicalItem(item));
 
 // Public storefront address for links in emails (Firebase Hosting). When the shop gets its own domain, set the
@@ -4069,7 +4081,7 @@ exports.onOrderCreated = onDocumentCreated(
         ${risoButton(siteLink(`/admin#orders/${encodeURIComponent(orderId)}`), "Open this order &rarr;", notificationSettings.brand?.brandColor, notificationSettings.brand?.emailTheme)}
         <p><strong>Customer:</strong> ${escapeHtml(order.customer.name)} &lt;${escapeHtml(order.customer.email)}&gt;</p>
         <p><strong>Payment Method:</strong> ${escapeHtml(order.paymentMethod || "Stripe")}</p>
-        <p><strong>Shipping Method:</strong> ${escapeHtml(order.shippingMethod || "Standard")}</p>
+        <p><strong>Shipping Method:</strong> ${escapeHtml((isLocalOrder(order) && order.fulfillment?.name) || order.shippingMethod || "Standard")}</p>
         ${itemsTable}
       `;
 
@@ -4083,7 +4095,7 @@ exports.onOrderCreated = onDocumentCreated(
             headline: invoice ? "New bookshop order" : "New order", ref: `No. ${order.orderId || orderId}`,
             intro: invoice ? `${order.customer?.name || "A bookshop"} ordered ${chargedTotalFmt(order)} on invoice, due ${invoice.dueAt}. You can pack it now. The invoice is drafted in your inventory app.`
               : `${order.customer?.name || "A customer"} ordered and will pay ${chargedTotalFmt(order)} by ${order.paymentMethod || "manual payment"}. Confirm the payment in the order once it arrives.`,
-            slip: orderSlip(order, { status: invoice ? ["On invoice · Ready to pack", ""] : ["Awaiting payment", order.paymentMethod || ""] }),
+            slip: orderSlip(order, { ...slipHandover(order), status: invoice ? ["On invoice · Ready to pack", ""] : ["Awaiting payment", order.paymentMethod || ""] }),
             button: [siteLink(`/admin#orders/${encodeURIComponent(orderId)}`), "Open this order"],
             facts: [["Customer", [order.customer?.name, order.customer?.email]]],
           }) || adminHtml,
@@ -4098,11 +4110,16 @@ exports.onOrderCreated = onDocumentCreated(
     if (order.tradeInvoice) {
       if (notificationSettings.trade_order?.enabled === false) return;
       const url = await orderTrackUrl(orderId, order);
-      const compiled = compileEmailTemplate("trade_order", notificationSettings, {
+      const words = { ...notificationSettings, trade_order: { ...notificationSettings.trade_order, body: withoutShipping(notificationSettings.trade_order?.body || DEFAULT_NOTIFICATIONS.trade_order.body, order) } };
+      const handover = slipHandover(order).delivery;
+      // The slip look carries this itself; the classic email gets its own box.
+      const handoverBox = handover && slipStyleOf(notificationSettings.brand) !== "slip"
+        ? `<div style="margin-top:28px;padding:20px 24px;border:2px solid #111;"><h3 style="margin-top:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;">${escapeHtml(handover.heading)}</h3>${handover.lines.map(line => `<p style="font-size:13px;margin:4px 0;line-height:1.6;">${escapeHtml(line)}</p>`).join("")}</div>` : "";
+      const compiled = compileEmailTemplate("trade_order", words, {
         customer_name: order.trade?.contact || order.customer.name || "there", shop_name: order.customer.name || "",
         order_id: order.orderId || orderId, total_price: chargedTotalFmt(order), due_date: longDay(order.tradeInvoice.dueAt),
         order_url: url, button_url: url, items_table: customerTotalsTable(order),
-      }, "", slipFor(notificationSettings, order, { status: ["Received · Packing next", "On invoice"] }));
+      }, handoverBox, slipFor(notificationSettings, order, { ...slipHandover(order), status: ["Received · Packing next", "On invoice"] }));
       try {
         await sendOrderEmailOnce(orderId, "tradeOrder", { to: order.customer.email, subject: compiled.subject, html: compiled.html, secret: RESEND_API_KEY.value() });
       } catch (err) {

@@ -9,7 +9,9 @@ const address = { street: '1 Main', unit: '', city: 'Toronto', state: 'ON', zip:
 const details = { shop: 'Harbour Books', contact: 'Ada', address, website: 'harbour.example', taxNumber: '123' };
 const account = over => ({ ...details, email: SHOP, status: 'approved', percent: 40, pay: 'invoice', days: 30, ...over });
 
-function harness({ accounts = {}, testMode = false } = {}) {
+const LOCAL = { enabled: true, deliveryZones: [], pickupLocations: [{ id: 'shop', enabled: true, name: 'Local pickup (Toronto)', price: 7, postalPrefixes: ['M'], estimate: 'Ready in 1–2 business days', address: { street: '', city: 'Toronto', state: 'ON', zip: '', country: 'Canada' } }] };
+
+function harness({ accounts = {}, testMode = false, local = LOCAL } = {}) {
   const docs = {
     books: {
       night: { title: 'Night', authorName: 'A', isbn: '978', status: 'published', format: 'Paperback', retailPrice: 30, stockLevel: 9, trackInventory: true, weight: '200g' },
@@ -18,7 +20,7 @@ function harness({ accounts = {}, testMode = false } = {}) {
       draft: { title: 'Draft', status: 'draft', retailPrice: 20 },
     },
     tradeAccounts: structuredClone(accounts), orders: {}, discounts: { auto: { active: true, automatic: true, type: 'percent', value: 50, title: 'Half' } },
-    settings: { website: { taxes: { rates: [{ country: 'Canada', region: 'ON', rate: 5 }] }, payments: { testMode, stripe: { secretKey: 'sk_test_fake', testSecretKey: 'sk_test_fake' } } } },
+    settings: { website: { localFulfillment: local, taxes: { rates: [{ country: 'Canada', region: 'ON', rate: 5 }] }, payments: { testMode, stripe: { secretKey: 'sk_test_fake', testSecretKey: 'sk_test_fake' } } } },
   };
   const at = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
   const snap = (name, id) => { const data = docs[name]?.[id]; return { id, exists: !!data, data: () => structuredClone(data), ref: ref(name, id) }; };
@@ -63,7 +65,7 @@ function harness({ accounts = {}, testMode = false } = {}) {
 }
 const items = [{ id: 'night', quantity: 3 }, { id: 'ed', variantId: 'pb', quantity: 2 }];
 const place = async (app, over = {}) => {
-  const quote = await app.trade('quote', { items: over.items || items });
+  const quote = await app.trade('quote', { items: over.items || items, delivery: over.delivery, address: over.address });
   return app.trade('order', { items, pay: 'invoice', requestId: 'req-12345', total: quote.value.total, ...over });
 };
 
@@ -169,6 +171,48 @@ describe('ordering', () => {
     expect(app.docs.orders[r.value.orderId].paymentStatus).toBe('unpaid');
     app.docs.tradeAccounts[SHOP].status = 'paused';
     expect((await app.call({ orderId: r.value.orderId, currency: 'cad' }, null, { 'x-order-key': r.value.key })).value.code).toBe('trade_closed');
+  });
+});
+
+describe('pickup and drop-off', () => {
+  const far = { street: '9 Rue', unit: '', city: 'Paris', state: '', zip: '75001', country: 'France' };
+  const email = async (app, orderId) => { await app.handlers.onOrderCreated({ params: { orderId }, data: { data: () => app.docs.orders[orderId] } }); return app.mails.map(m => m.html); };
+  test('pickup is free for a shop anywhere, keeps its own address, and is taxed where it is collected', async () => {
+    const app = harness({ accounts: { [SHOP]: account({ address: far }) } });
+    const r = await place(app, { delivery: 'pickup:shop', address: { ...address, street: 'Elsewhere' } });
+    expect(r.code).toBe(200);
+    const o = app.docs.orders[r.value.orderId];
+    expect(o).toMatchObject({ shipping: 0, tax: expect.closeTo(3.9), total: 81.9, shippingMethod: 'Pickup', fulfillmentSelection: { method: 'pickup', optionId: 'pickup:shop' }, fulfillment: { method: 'pickup', price: 0, name: 'Local pickup (Toronto)', address: { city: 'Toronto' } }, customer: { address: { city: 'Paris' } } });
+    expect(app.docs.tradeAccounts[SHOP].address).toEqual(far);
+    const [owner, shop] = await email(app, r.value.orderId);
+    expect(owner).toContain('Local pickup (Toronto)');
+    expect(shop).toContain('Local pickup (Toronto)');
+    expect(shop).toContain('when it is ready to collect');
+    expect(shop).not.toMatch(/when it ships|9 Rue/);
+    const { websiteOrder } = realRequire('./inventoryLink.js');
+    expect(websiteOrder(o, { orderId: r.value.orderId, links: { night: { _: 'inv1' } } }).web).toMatchObject({ fulfillment: { method: 'pickup' }, totals: { shipping: 0 } });
+  });
+  test('drop-off is free nearby only, and goes to the address given', async () => {
+    const app = harness({ accounts: { [SHOP]: account() } });
+    const to = { ...address, street: '22 Queen' };
+    const r = await place(app, { delivery: 'dropoff', address: to });
+    const o = app.docs.orders[r.value.orderId];
+    expect(o).toMatchObject({ shipping: 0, fulfillment: { method: 'local_delivery', name: 'Drop-off', destination: { street: '22 Queen' } } });
+    expect(app.docs.tradeAccounts[SHOP].address.street).toBe('22 Queen');
+    expect((await email(app, r.value.orderId))[1]).toContain('on the day we bring it to you');
+    expect((await app.trade('quote', { items, delivery: 'dropoff', address: { ...address, city: 'Halifax', state: 'NS', zip: 'B3J 2J1' } })).value.code).toBe('delivery');
+    expect((await app.trade('quote', { items, delivery: 'dropoff', address: far })).value.code).toBe('delivery');
+  });
+  test('refuses a place that is closed, unknown or switched off', async () => {
+    const app = harness({ accounts: { [SHOP]: account() } });
+    for (const delivery of ['pickup:gone', 'pickup:', 'local_delivery:x', 'constructor']) expect((await app.trade('quote', { items, delivery })).value.code).toBe('delivery');
+    expect((await harness({ accounts: { [SHOP]: account() }, local: { ...LOCAL, enabled: false } }).trade('quote', { items, delivery: 'pickup:shop' })).value.code).toBe('delivery');
+  });
+  test('a card order is priced the same way again when it is paid', async () => {
+    const app = harness({ accounts: { [SHOP]: account({ pay: 'card' }) } });
+    const r = await place(app, { pay: 'card', delivery: 'pickup:shop' });
+    expect((await app.call({ orderId: r.value.orderId, currency: 'cad', returnUrl: 'http://localhost:5173/trade' }, null, { 'x-order-key': r.value.key })).code).toBe(200);
+    expect(app.docs.orders[r.value.orderId]).toMatchObject({ shipping: 0, paymentStatus: 'unpaid', fulfillment: { method: 'pickup' } });
   });
 });
 

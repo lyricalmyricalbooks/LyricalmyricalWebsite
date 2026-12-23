@@ -8,6 +8,7 @@ import { parsePinned } from "../countryPicker";
 import { FIELD_MAX } from "../fieldLimits";
 import { postalCodeOptional } from "../checkoutDetails";
 import { regionsFor } from "../postalRegion";
+import type { TradeDelivery } from "../../../../shared/localFulfillment";
 import { trackLink } from "../orderStatus";
 import { bookKey, cad, dayWords, orderWords, type AddressField as AddressBox, type TradeAddress, type TradeOrderRow, type TradeQuote } from "./tradePage";
 
@@ -66,8 +67,8 @@ export function AddressFields({ c, design, value, onChange, problems }: {
 }
 
 /** Lines, shipping, tax and total. `lines` lists each book (Check your order); without it only the count shows. */
-export function OrderTotals({ c, copies, subtotal, quote, working, city, lines }: {
-  c: Copy; copies: number; subtotal: number; quote: TradeQuote | null; working: boolean; city: string;
+export function OrderTotals({ c, copies, subtotal, quote, working, city, delivery, lines }: {
+  c: Copy; copies: number; subtotal: number; quote: TradeQuote | null; working: boolean; city: string; /** Not shipped: picked up or dropped off. */ delivery?: TradeDelivery["method"];
   lines?: { book: { id: string; variantId: string | null; title: string; edition: string }; copies: number; total: number }[];
 }) {
   const wait = <span className="tr-muted">{working ? c("tradeWorking") : ""}</span>;
@@ -76,7 +77,7 @@ export function OrderTotals({ c, copies, subtotal, quote, working, city, lines }
       {lines
         ? lines.map(l => <div key={bookKey(l.book)} className="tr-line"><dt>{l.copies} × {l.book.title}{l.book.edition ? `, ${l.book.edition}` : ""}</dt><dd>{cad(l.total)}</dd></div>)
         : <div className="tr-line"><dt className="tr-muted">{booksWord(c, copies)}</dt><dd>{cad(subtotal)}</dd></div>}
-      {quote && <div className="tr-line"><dt className="tr-muted">{c("tradeShippingTo", { city })}</dt><dd>{quote.shipping > 0 ? cad(quote.shipping) : c("tradeFree")}</dd></div>}
+      {quote && <div className="tr-line"><dt className="tr-muted">{delivery ? c(delivery === "pickup" ? "tradeSumPickup" : "tradeSumDropoff") : c("tradeShippingTo", { city })}</dt><dd>{quote.shipping > 0 ? cad(quote.shipping) : c("tradeFree")}</dd></div>}
       {quote && quote.tax > 0 && <div className="tr-line"><dt className="tr-muted">{c("tradeTaxLine")}</dt><dd>{cad(quote.tax)}</dd></div>}
       <div className="tr-line tr-sum" aria-live="polite"><dt>{c("tradeTotal")}</dt><dd>{quote ? cad(quote.total) : wait}</dd></div>
     </dl>

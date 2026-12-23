@@ -16,7 +16,7 @@ export function TradeDone({ c, account, receipt, settled, onOrderBooks }: {
           {receipt && <section className="tr-sec" role="status">
             <div className="tr-sec-head"><h2 className="tr-h2">{c("tradeNext")}</h2></div>
             <p style={{ fontSize: 17 }}>{receipt.pay === "invoice" ? c("tradeNextInvoice", { total, date: dayWords(receipt.dueAt) }) : c(settled ? "tradeNextCard" : "tradeNextCardWaiting", { total })}</p>
-            <p className="tr-muted" style={{ marginTop: 8 }}>{c("tradeNextShip")}</p>
+            <p className="tr-muted" style={{ marginTop: 8 }}>{c(receipt.delivery === "pickup" ? "tradeNextPickup" : receipt.delivery ? "tradeNextDropoff" : "tradeNextShip")}</p>
           </section>}
           <section className="tr-sec">
             <div className="tr-sec-head"><h2 className="tr-h2">{c("tradeOrders")}</h2></div>
