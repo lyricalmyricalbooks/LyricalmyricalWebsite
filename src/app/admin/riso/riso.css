@@ -480,6 +480,8 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 
 /* ── States ────────────────────────────────────────────────────────────── */
 .rp-state { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 40px 24px; }
+.rp-ghost { display: none; }
+.rp-toast-do.rp-toast-do { color: inherit; border-color: currentColor; background: transparent; }
 .rp-state-icon { width: 48px; height: 48px; border-radius: var(--rp-radius-lg); display: grid; place-items: center; background: var(--rp-surface); color: var(--rp-text); border: var(--rp-stroke) solid var(--rp-border-strong); margin-bottom: 6px; }
 .rp-state[data-tone="danger"] .rp-state-icon { background: var(--rp-danger-tint); color: var(--rp-danger); }
 .rp-state-title { margin: 0; font-family: var(--rp-font-display); font-style: italic; font-weight: 600; font-size: var(--rp-text-xl); }

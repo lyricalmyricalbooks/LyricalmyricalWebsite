@@ -84,6 +84,7 @@ import { releaseArrived } from "../features/site/liveBook";
 import { DETAILS_FIELD_TAB, detailsSubTabs, shownDetailsSubTab, type DetailsSubTab } from "./bookDetailsTabs";
 import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
 import { Glyph } from "./riso/bento";
+import { BlankCover } from "./riso/drawn";
 
 const MAX_BOOK_PHOTOS = 50;
 /** The photo shown on the website again (no `hidden` key left behind). */
@@ -1838,7 +1839,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
           <div className="be-rail-card">
             <p className="be-rail-head">Summary</p>
             <div className="be-rail-summary">
-            <div className="be-rail-cover">{cover ? <img src={smallPhotoUrl(formData.photos?.[0], 200) || cover} alt={formData.photos?.[0]?.altText || ""} /> : <span>No cover yet</span>}</div>
+            <div className="be-rail-cover">{cover ? <img src={smallPhotoUrl(formData.photos?.[0], 200) || cover} alt={formData.photos?.[0]?.altText || ""} /> : <BlankCover title={formData.title} author={formData.subtitle} />}</div>
             <div className="be-rail-facts">
             <p className="be-rail-title">{formData.title?.trim() || "Untitled book"}</p>
             <p className="be-rail-sub">{formData.subtitle || "—"}</p>
