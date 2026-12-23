@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Dialog } from "../riso/components";
+import { KindMark } from "./studioMarks";
 import { KIND_LABEL, paletteGroups, pushRecent, suggestSearches, warmSearchIndex, type SearchEntry } from "./studioSearch";
 
 const RECENT_KEY = "studio-find-recent";
@@ -87,7 +88,7 @@ export function StudioSearch({ open, onClose, index, context = [], onPick, initi
   const browse: [string, string][] = [["tab:style", "Browse Theme settings"], ["tab:text", "Browse Text & labels"], ["tab:sections", "Browse Page layout"]];
   let n = -1;
   return (
-    <Dialog open={open} onClose={onClose} title="Find anything" description="Type what you want in your own words — “logo size”, “button colour”, “footer words”, “publish”. Spelling doesn't have to be perfect. Start with > for commands only.">
+    <Dialog open={open} onClose={onClose} title="Find anything" description="Use your own words, like “logo size” or “footer words”.">
       <div className="studio-find">
         <div className="studio-find-box">
           <Search size={16} aria-hidden />
@@ -122,7 +123,7 @@ export function StudioSearch({ open, onClose, index, context = [], onPick, initi
                 return (
                   <li key={`${g.title}:${r.id}`} id={`${listId}-${i}`} role="option" aria-selected={i === active} className="studio-find-row"
                     data-active={i === active || undefined} onMouseEnter={() => setActive(i)} onClick={() => pick(r)}>
-                    <span className="studio-find-kind" data-kind={r.kind}>{KIND_LABEL[r.kind]}</span>
+                    <KindMark kind={r.kind} words={r.title} /><span className="rp-sr-only studio-find-kind">{KIND_LABEL[r.kind]}</span>
                     <span className="studio-find-main"><strong>{r.title}</strong><small>{r.trail || r.where}</small></span>
                     {pv?.color && <span className="studio-find-swatch" style={{ background: pv.color }} title={pv.color} aria-hidden="true" />}
                     {pv?.text && <span className="studio-find-val">{pv.text}</span>}

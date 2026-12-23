@@ -257,21 +257,21 @@ function MediaDetails({ item, usage, lib, onBack, savedThemes, getVersions, getS
         <img src={mainUrl(item)} alt="" />
         <span className="studio-media-dot" style={{ left: `${item.focalX ?? 50}%`, top: `${item.focalY ?? 50}%` }} aria-hidden />
       </button>
-      <p className="studio-hint">Click the picture to set its focal point — the part kept in view when a section crops it. It's used when you place the image somewhere new.</p>
+      <p className="studio-hint">Click the part of the picture that must stay in view when it is cropped.</p>
       <p className="studio-media-facts">{item.width > 0 ? `${item.width} × ${item.height} px` : "Original file"} · {formatBytes(item.bytes)} in total</p>
       <table className="studio-media-sizes">
         <caption>Sizes shoppers download</caption>
-        <thead><tr><th scope="col">Width</th><th scope="col">File</th><th scope="col">Budget</th></tr></thead>
+        <thead><tr><th scope="col">Width</th><th scope="col">File</th><th scope="col">Speed</th></tr></thead>
         <tbody>{sized.map(v => {
           const over = v.bytes > budgetFor(v.w);
           return <tr key={v.path || v.url}><td>{v.w > 0 ? `${v.w} px` : "Original"}</td><td>{formatBytes(v.bytes)}</td>
-            <td data-over={over || undefined}>{over ? `⚠ over ${formatBytes(budgetFor(v.w))}` : `✓ under ${formatBytes(budgetFor(v.w))}`}</td></tr>;
+            <td data-over={over || undefined}>{over ? `Slow, over ${formatBytes(budgetFor(v.w))}` : `Good, under ${formatBytes(budgetFor(v.w))}`}</td></tr>;
         })}</tbody>
       </table>
       {isOverBudget(item) && <p className="studio-hint">Large files slow the page down. Replace it with a smaller or simpler picture if you can.</p>}
 
       <div className="rp-field studio-field">
-        <label className="rp-label" htmlFor={`media-alt-${item.id}`}>Picture description (read aloud to blind visitors and used by Google)</label>
+        <label className="rp-label" htmlFor={`media-alt-${item.id}`}>Picture description</label>
         <textarea id={`media-alt-${item.id}`} className="rp-input" rows={3} value={alt} onChange={e => setAlt(e.target.value)}
           placeholder="What's in the picture, for people using screen readers" />
         <small className="studio-hint">Used wherever this picture appears without its own description.</small>
@@ -281,10 +281,10 @@ function MediaDetails({ item, usage, lib, onBack, savedThemes, getVersions, getS
 
       <section className="studio-media-usage" aria-label="Where it's used">
         <h4>Where it's used</h4>
-        {!used ? <p className="studio-hint">Not used anywhere yet — not in your draft, the live site, a page, My themes or Version history.</p> : <ul>
+        {!used ? <p className="studio-hint">Not used anywhere yet.</p> : <ul>
           {usage.draft.map(p => place(p, false))}
           {usage.liveOnly.map(p => place(p, true))}
-          {usage.snapshots.map(label => <li key={`snap:${label}`}><span>{label}<small> — saved copy of your design</small></span></li>)}
+          {usage.snapshots.map(label => <li key={`snap:${label}`}><span>{label}<small> (saved copy of your design)</small></span></li>)}
           {usage.pages.map(p => <li key={`page:${p.slug}`}><button type="button" className="studio-link-button" onClick={() => onOpenPage(p.slug)}>Page “{p.title}”</button></li>)}
         </ul>}
       </section>
@@ -321,7 +321,7 @@ export function MediaPickerDialog({ lib }: { lib: MediaLibrary }) {
   if (!lib.picking) return null;
   return (
     <Dialog open onClose={() => lib.finishPick(null)} title={lib.picking.title} size="lg"
-      description="Pick a picture from your library, or upload a new one — it's resized for every screen."
+      description="Pick a picture from your library, or upload a new one. It is resized for every screen."
       footer={<SecondaryButton onClick={() => lib.finishPick(null)}>Cancel</SecondaryButton>}>
       <div className="studio-media">
         {lib.status !== "ready" ? <StatusNote status={lib.status} onRetry={lib.load} /> : <>

@@ -62,7 +62,7 @@ export function orderProgress(o: any): ProgressPart[] {
   const sent = q === "In transit" || q === "Completed";
   const final = method === "pickup" ? (sent ? "Collected" : "Hand over") : method === "local_delivery" ? (sent ? "Delivered" : "Deliver") : sent ? "Shipped" : "Ship";
   const parts: ProgressPart[] = [
-    { key: "address", label: reviewed ? "Address checked" : "Check address", state: reviewed ? "done" : "todo" },
+    { key: "address", label: reviewed ? "Address checked" : sent ? "Address" : "Check address", state: reviewed || sent ? "done" : "todo" },
     { key: "pack", label: packed || sent ? "Packed" : "Pack", state: packed || sent ? "done" : "todo" },
     { key: "ship", label: final, state: sent ? "done" : "todo" },
   ];

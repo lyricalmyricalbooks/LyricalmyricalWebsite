@@ -15,6 +15,7 @@ import { createContext, useCallback, useContext, useDeferredValue, useEffect, us
 import { Sparkles,
   ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Pin, Plus, Redo2, RotateCcw, Search, ShieldCheck, Smartphone,
   Download, ListChecks, PanelLeftClose, PanelLeftOpen, Tablet, Trash2, Undo2,
+  HelpCircle,
 } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
 import { adminApi } from "../api";
@@ -128,6 +129,7 @@ import { hasTokens, isDynamic } from "../../features/site/dynamicSources";
 const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { CANDIDATE_ID, deletePreset, deleteSharedBlock, renamePreset, renameSharedBlock, withCandidate } from "./sectionLibrary";
 import "./studio.css";
+import "../riso/colophon-studio.css";
 
 type LeftTab = "sections" | "style" | "text" | "menus" | "pages" | "media" | "themes";
 /** Whole site: the inspector's first rows when nothing is selected (the settings that shape every page). */
@@ -169,7 +171,7 @@ const CHANGED_CATEGORY = "__changed";
 const btn = "studio-btn inline-flex items-center gap-1.5 px-3 h-9 disabled:opacity-40 disabled:cursor-not-allowed";
 const btnPrimary = "studio-btn studio-btn-primary inline-flex items-center gap-1.5 px-4 h-9 disabled:opacity-40 disabled:cursor-not-allowed";
 const iconBtn =
-  "inline-flex items-center justify-center w-9 h-9 min-w-[36px] min-h-[36px] rounded-md text-neutral-600 hover:bg-neutral-200 disabled:opacity-30";
+  "inline-flex items-center justify-center w-9 h-9 min-w-[36px] min-h-[36px] rounded-full studio-iconbtn disabled:opacity-30";
 
 // Clicking a region in the preview (data-studio-target) focuses the matching panel here.
 type StudioFocus = { id: string | null; nonce: number };
@@ -181,15 +183,15 @@ function Group({ id, title, hint, children, open: initial = false }: { id?: stri
   useEffect(() => { setOpen(initial); }, [initial]);
   useEffect(() => { if (id && focus.id === id) setOpen(true); }, [id, focus]);
   return (
-    <section className="border-b border-neutral-200" data-studio-panel={id}>
+    <section className="studio-group" data-studio-panel={id}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="w-full flex items-center justify-between px-4 py-3 text-left text-sm font-bold hover:bg-neutral-50">
+        className="studio-group-head">
         {title}
         {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
       </button>
       {open && (
-        <div className="px-4 pb-4 space-y-4">
-          {hint && <p className="text-xs text-neutral-500">{hint}</p>}
+        <div className="studio-group-body space-y-4">
+          {hint && <p className="studio-hint">{hint}</p>}
           {children}
         </div>
       )}
@@ -253,29 +255,29 @@ function MenuRow({ item, pages, footer = false, depth, onChange, onRemove, onRem
   const kids = item.children || [];
   const setKids = (c: MenuItem[]) => onChange({ ...item, children: c });
   return (
-    <div className={`border border-neutral-200 rounded-lg p-2 space-y-2 bg-white ${depth ? "ml-4" : ""}`}>
+    <div className={`studio-link-card space-y-2 ${depth ? "ml-4" : ""}`}>
       <div className="flex items-center gap-1">
         <input value={item.label} onChange={(e) => onChange({ ...item, label: e.target.value })} placeholder="Link text" aria-label="Link text"
-          className="flex-1 min-w-0 border border-neutral-200 rounded-md px-2 h-8 text-xs" />
+          className="studio-input flex-1 min-w-0" />
         <button className={iconBtn} onClick={() => onMove(-1)} aria-label="Move up"><ChevronUp size={14} /></button>
         <button className={iconBtn} onClick={() => onMove(1)} aria-label="Move down"><ChevronDown size={14} /></button>
         <button className={iconBtn} onClick={onRemove} aria-label="Remove link"><Trash2 size={14} /></button>
       </div>
       <div className="flex gap-1">
         <select value={item.type} onChange={(e) => onChange({ ...item, type: e.target.value as any, value: "" })}
-          aria-label="Link type" className="border border-neutral-200 rounded-md h-8 text-xs px-1">
+          aria-label="Link type" className="studio-input flex-none">
           {MENU_LINK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
         {item.type === "page" ? (
           <select value={item.value || ""} onChange={(e) => onChange({ ...item, value: e.target.value })}
-            aria-label="Page" className="flex-1 min-w-0 border border-neutral-200 rounded-md h-8 text-xs px-1">
+            aria-label="Page" className="studio-input flex-1 min-w-0">
             <option value="">Choose page…</option>
             {pages.map((p) => <option key={p.slug} value={p.slug}>{p.title || p.slug}</option>)}
           </select>
         ) : item.type !== "home" ? (
           <input value={item.value || ""} onChange={(e) => onChange({ ...item, value: e.target.value })}
             placeholder={item.type === "url" ? "https://… or /path" : "collection name"} aria-label="Link target"
-            className="flex-1 min-w-0 border border-neutral-200 rounded-md px-2 h-8 text-xs" />
+            className="studio-input flex-1 min-w-0" />
         ) : null}
       </div>
       {(() => {
@@ -286,7 +288,7 @@ function MenuRow({ item, pages, footer = false, depth, onChange, onRemove, onRem
         return problem ? <p role="status" className="text-[11px] font-bold text-red-700">⚠ {problem}</p> : null;
       })()}
       {footer && depth === 0 && <div className="flex items-center gap-2">
-        <select aria-label="Footer link group" value={footerGroup(item)} onChange={e => onChange({ ...item, footerGroup: e.target.value as any })} className="flex-1 border border-neutral-200 rounded-md h-8 text-xs px-1">
+        <select aria-label="Footer link group" value={footerGroup(item)} onChange={e => onChange({ ...item, footerGroup: e.target.value as any })} className="studio-input flex-1">
           <option value="explore">Explore</option><option value="connect">Participate & connect</option>
         </select>
         <label className="text-xs flex gap-1"><input type="checkbox" checked={!item.hidden} onChange={e => onChange({ ...item, hidden: !e.target.checked })} />Show link</label>
@@ -320,20 +322,20 @@ function NavOrderPanel({ design, pages, onChange, onSecondaryChange }: { design:
     <div className="studio-nav-card" data-studio-panel="menus:header-order">
       <div className="studio-nav-card-head">
         <p className="text-sm font-bold">Header bar order</p>
-        <p className="text-xs text-neutral-500">Drag handles or use arrows to order links; choose the bar for each page.</p>
+        <p className="studio-hint">Drag handles or use arrows to order links; choose the bar for each page.</p>
       </div>
-      {items.length === 0 && <p className="text-xs text-neutral-400">Nothing is set to show in the header yet.</p>}
+      {items.length === 0 && <p className="studio-hint">Nothing is set to show in the header yet.</p>}
       <SortableList items={items} getId={it => it.key} onReorder={next => onChange(next.map(it => it.key))}>
         {items.map((it, i) => (
           <SortableRow key={it.key} id={it.key} className="studio-nav-row-wrap">
             {({ handleProps }) => (
               <div className="studio-nav-row">
                 <button type="button" {...handleProps} className="studio-grip" title="Drag to reorder" aria-label={`Reorder ${it.label}`}><GripVertical size={14} /></button>
-                <span className="flex-1 min-w-0 truncate text-xs font-bold uppercase">{it.label}</span>
+                <span className="flex-1 min-w-0 truncate text-sm font-semibold">{it.label}</span>
                 {it.kind === "page" ? <select aria-label={`Navigation row for ${it.label}`} className="text-xs rounded border px-1 py-1" value={splitNavigation(items, design).secondary.some(item => item.key === it.key) ? "secondary" : "primary"} onChange={(event) => {
                   const keys = splitNavigation(items, design).secondary.map(item => item.key).filter(key => key !== it.key);
                   onSecondaryChange(event.target.value === "secondary" ? [...keys, it.key] : keys);
-                }}><option value="primary">Main shopping bar</option><option value="secondary">Publisher navigation</option></select> : <span className="text-[10px] uppercase tracking-wider text-neutral-400">Category</span>}
+                }}><option value="primary">Main shopping bar</option><option value="secondary">Publisher navigation</option></select> : <span className="studio-hint">Category</span>}
                 <button type="button" className={iconBtn} onClick={() => onChange(moveNavItem(items, i, -1))} disabled={i === 0} aria-label={`Move ${it.label} earlier`}><ChevronUp size={14} /></button>
                 <button type="button" className={iconBtn} onClick={() => onChange(moveNavItem(items, i, 1))} disabled={i === items.length - 1} aria-label={`Move ${it.label} later`}><ChevronDown size={14} /></button>
               </div>
@@ -366,7 +368,7 @@ function MenusPanel({ design, settings, pages, onChange, onRemove }: {
           </button>
         ))}
       </div>
-      <p className="text-xs text-neutral-500">Leave empty to use the automatic menu built from your pages. Drag or use arrows to reorder.</p>
+      <p className="studio-hint">Leave empty to use the automatic menu built from your pages. Drag or use arrows to reorder.</p>
       {which === "footer" && !items.length && <button className={btn} onClick={() => set(automaticFooterItems({ ...settings, design }, pages))}>Customize automatic footer links</button>}
       <SortableList items={items} getId={it => it.id} onReorder={set}>
         {items.map((it, i) => (
@@ -1005,7 +1007,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const tuned = region ? null : fineTuneConflict(design, f.key, "productPage");
     const isPinned = pinnedSettings.includes(`${g.id}:${f.key}`);
     return (
-      <div key={f.key} className="studio-field" data-style-key={f.key} data-nested={f.nested ? "true" : undefined}>
+      <div key={f.key} className="studio-field" data-style-key={f.key} data-switch={f.kind === "toggle" ? "true" : undefined} data-changed={differs ? "true" : undefined} data-nested={f.nested ? "true" : undefined}>
         <div className="studio-field-actions">
           <button
             type="button"
@@ -2652,7 +2654,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   <input type="checkbox" role="switch" checked={design.showHero !== false}
                     onChange={(e) => setStyle("showHero", e.target.checked ? undefined : false)} aria-describedby="studio-home-toggle-help" />
                 </label>
-                <p id="studio-home-toggle-help" className="text-neutral-500">
+                <p id="studio-home-toggle-help">
                   {design.showHero === false
                     ? "Off: the shop opens on the catalog. These sections are kept."
                     : "On: the shop opens on these sections."}
@@ -2668,9 +2670,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <div className="studio-template-card"><StudioPageLayouts value={pageText?.settings.pageLayout} onPick={pickPageLayout} /></div>
             )}
             {structureTab && adding === null && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some((s) => s.type === "PageContentSection") && (
-              <div className="m-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">
+              <div className="studio-notecard space-y-2" data-studio-panel="page-content">
                 <p className="font-bold text-sm">The page text is fixed at the bottom</p>
-                <p className="text-neutral-500">This page's title and text (written in Pages) always sit below every section here, so nothing can go under them. Make them a <b>Page content</b> section, then move it up or down like any other section. The page looks the same until you move it.</p>
+                <p className="studio-hint">This page's title and text (written in Pages) always sit below every section here, so nothing can go under them. Make them a <b>Page content</b> section, then move it up or down like any other section. The page looks the same until you move it.</p>
                 <button className={btn} onClick={() => {
                   const s = makeSection("PageContentSection", getSectionMeta("PageContentSection")?.defaults || {});
                   setList((l) => insertSection(l, s, insertPoint(partSurface, l)), { label: "Make page text movable" }); setSelectedId(s.id); setBlockId(null);
@@ -2996,7 +2998,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             {(styleHome || (styleOpen && !styleFocus && styleSearch.trim())) && <div className="studio-settings-search">
               <input className="studio-search" aria-label="Search style settings" placeholder="Search colours, fonts, spacing…" value={styleOpen ? styleSearch : ""}
                 onChange={e => { if (!styleOpen) toSettings("style"); setStyleSearch(e.target.value); if (e.target.value) setStyleFocus(null); }} />
-              {styleOpen && styleSearch && <button className={btn} onClick={() => setStyleSearch("")}>Clear search</button>}
+              {styleOpen && styleSearch && <button type="button" className="studio-search-clear" onClick={() => setStyleSearch("")}>Clear search</button>}
             </div>}
             {styleOpen && !styleFocus && styleSearch.trim() && styleScopeChips}
             {styleHome && <WholeSiteRows rows={wholeSiteRows} onOpen={openStyleCategory} />}
@@ -3399,11 +3401,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         <TemplatePicker options={pickerList} current={pickerCurrent} onPick={pickPage} />
         <div className="flex items-center gap-0.5" role="group" aria-label="Preview size">
           {([["desktop", Monitor, "Computer"], ["tablet", Tablet, "Tablet"], ["mobile", Smartphone, "Phone"]] as const).map(([d, Icon, name]) => (
-            <button key={d} className={`${iconBtn} ${!splitView && device === d ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
+            <button key={d} className={`${iconBtn} ${!splitView && device === d ? "studio-iconbtn-on" : ""}`}
               onClick={() => { setSplitView(false); setDevice(d); }} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={!splitView && device === d}><Icon size={15} /></button>
           ))}
           {!narrow && (
-            <button type="button" className={`${iconBtn} ${splitView ? "bg-neutral-900 text-white hover:bg-neutral-900" : ""}`}
+            <button type="button" className={`${iconBtn} ${splitView ? "studio-iconbtn-on" : ""}`}
               onClick={() => { setSplitView(s => !s); if (!splitView) setDevice("desktop"); }}
               aria-label="Split preview (Desktop and Phone)" title="Compare Desktop and Phone side by side" aria-pressed={splitView}>
               <Columns2 size={15} />
@@ -3481,7 +3483,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           { label: "Schedule publishing…", icon: <Clock size={14} />, onSelect: () => setSchedule({ themeId: null }) },
           { label: "Studio Health", icon: <ShieldCheck size={14} />, onSelect: openHealth },
           ...(!narrow ? [{ label: workbench.open ? "Close the Workbench" : "Open the Workbench", icon: <ListChecks size={14} />, onSelect: () => (workbench.open ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench(workbench.tab)) }] : []),
-          { label: "Help & shortcuts", onSelect: () => setShortcutsOpen(true) },
+          { label: "Help & shortcuts", icon: <HelpCircle size={14} />, onSelect: () => setShortcutsOpen(true) },
           ...(unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
         ]} /></div>
         <button className={btn} onClick={openPreviewTab} data-studio-view-website aria-label="View website"

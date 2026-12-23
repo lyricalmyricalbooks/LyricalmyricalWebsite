@@ -3,7 +3,7 @@
 // one to go back to it, plus what differs from the live shop) and Setup (the launch checklist). Collapsed, it is a
 // one-line taskbar. Read-only apart from Changes' jump, which is ordinary Undo/Redo.
 import { useEffect, useRef, type ReactNode } from "react";
-import { ChevronDown, ChevronUp, History, ListChecks, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, History, ListChecks, ShieldCheck } from "lucide-react";
 import { SecondaryButton, StatusBadge } from "../riso/components";
 import type { SetupItem } from "./setupChecklist";
 
@@ -133,11 +133,12 @@ function SetupTab({ items, onGo }: Props["setup"]) {
         <strong>{done} of {items.length} done</strong>
         <span className="studio-workbench-meter" aria-hidden><span style={{ width: `${items.length ? (done / items.length) * 100 : 0}%` }} /></span>
       </p>
-      <ul className="studio-health-list">
-        {items.map(item => (
+      <ul className="studio-health-list studio-setup-list">
+        {items.map((item, i) => (
           <li key={item.id} className="studio-health-item" data-setup-id={item.id} data-done={item.done ? "true" : "false"}>
+            <span className="studio-setup-dot" aria-hidden>{item.done ? <Check size={15} /> : i + 1}</span>
+            <span className="rp-sr-only">{item.done ? "Done" : "To do"}</span>
             <div>
-              <span className="studio-health-cat">{item.done ? "✓ Done" : "○ To do"}</span>
               <strong>{item.title}</strong>
               <small>{item.detail}</small>
             </div>

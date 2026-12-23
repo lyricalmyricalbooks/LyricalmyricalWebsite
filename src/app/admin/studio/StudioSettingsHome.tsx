@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ChevronDown, ChevronRight, Eye, Pin, X } from "lucide-react";
 import type { ShopMapBlock } from "./settingsMap";
+import { StudioMark } from "./studioMarks";
 
 // Presentation-only pieces for Studio's friendlier Theme settings / Text & labels homes.
 // They never edit the design themselves; StudioEditor passes the existing editors in as children.
@@ -116,11 +117,12 @@ export function SettingsHome({ headings, onOpen, changedTotal, onOpenChanged, ch
               </button>
             )}
             {open && <div className="studio-category-cards">
-              {h.categories.map((c) => (
+              {h.categories.map((c, i) => (
                 <div key={c.id} className="studio-category-item"
                   onMouseEnter={() => onHoverCategory?.(c.id)}
                   onMouseLeave={() => onHoverCategory?.(null)}>
                   <button type="button" className="studio-category-card" title={c.blurb || undefined} onClick={() => onOpen(c.id)}>
+                    <StudioMark words={c.title} index={i} />
                     <span className="studio-category-card-text">
                       <span className="studio-category-card-title-row">
                         <strong>{c.title}</strong>

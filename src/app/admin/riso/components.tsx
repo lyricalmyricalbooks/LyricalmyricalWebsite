@@ -631,7 +631,9 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
 export const Drawer = (p: Omit<Parameters<typeof Dialog>[0], "variant">) => <Dialog {...p} variant="drawer" />;
 
 /** Compact confirm dialog for destructive actions. */
-export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance }: {
+export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance, safe }: {
+  /** Nothing is lost by saying yes (an email goes again, a note clears): the button is black, not red. */
+  safe?: boolean;
   open: boolean; title: string; message: string; confirmLabel?: string;
   onConfirm: () => void; onCancel: () => void; appearance?: "light" | "dark";
 }) {
@@ -639,7 +641,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", o
     <Dialog open={open} onClose={onCancel} title={title} appearance={appearance}
       footer={<>
         <SecondaryButton data-autofocus onClick={onCancel}>Cancel</SecondaryButton>
-        <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>
+        {safe ? <PrimaryButton onClick={onConfirm}>{confirmLabel}</PrimaryButton> : <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>}
       </>}>
       <p className="rp-card-desc" style={{ margin: 0, fontSize: "var(--rp-text-base)" }}>{message}</p>
     </Dialog>
@@ -899,6 +901,9 @@ export function ActionMenu({ label, actions }: { label: string; actions: MenuAct
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
+    // Opens towards the left; a button near the left edge (a phone) opens it to the right instead, so it is never cut off.
+    const menu = wrap.current?.querySelector<HTMLElement>('[role="menu"]');
+    if (menu && menu.getBoundingClientRect().left < 8) { menu.style.right = "auto"; menu.style.left = "0"; }
     wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);

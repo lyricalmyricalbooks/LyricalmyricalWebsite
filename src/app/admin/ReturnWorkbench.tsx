@@ -1,7 +1,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
-import { isDigitalItem } from "./fulfillment";
+import { isDigitalItem, packingInfo } from "./fulfillment";
 import { RETURN_STEPS, chargedOf, formatMinor, parseMoneyToMinor, refundableMinor, returnStepLabel, returnStepsDone, returnedValueMinor } from "./orderLines";
 import { SectionCard, TextArea, TextField, SelectField, PrimaryButton, SecondaryButton, GhostButton, ConfirmDialog } from "./riso/components";
 import { Glyph } from "./riso/bento";
@@ -10,7 +10,7 @@ type Row = { quantity: string; condition: string; restockQuantity?: string };
 // An empty box means "not entered yet", never zero.
 const whole = (text: string | undefined) => (text != null && /^\d+$/.test(text.trim()) ? Number(text) : null);
 
-export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: () => Promise<void> }) {
+export function ReturnWorkbench({ order, onUpdated, books }: { order: any; onUpdated: () => Promise<void>; books?: Record<string, any> }) {
   const saved = order.operations?.returnCase;
   const state = order.returnProgress?.state || "requested";
   const [instructions, setInstructions] = useState(saved?.instructions || "");
@@ -68,55 +68,68 @@ export function ReturnWorkbench({ order, onUpdated }: { order: any; onUpdated: (
   const missing = lines.reduce((n: number, item: any) => n + Math.max(0, Number(item.quantity) - (whole(inspection[item.index]?.quantity) ?? Number(item.quantity))), 0);
 
   const stepsDone = returnStepsDone(state);
-  return <SectionCard title="Customer return" description={returnStepLabel(state)}>
-    <div className="rp-stack">
+  // The strip below already says which step it is, so the line under the title keeps only what to do.
+  const todo = returnStepLabel(state).replace(/^Step \d of \d — /, "").replace(" — ", ": ");
+  const cover = (item: any) => {
+    const photo = packingInfo(item || {}, books?.[item?.id]).photo;
+    return photo ? <img className="rt-cover" src={photo} alt="" loading="lazy" /> : <span className="rt-cover" aria-hidden="true" />;
+  };
+  const closeButton = <GhostButton disabled={busy} onClick={() => setConfirmCloseApproved(true)}>Close return without a refund</GhostButton>;
+  return <SectionCard title="Customer return" description={todo.charAt(0).toUpperCase() + todo.slice(1)}>
+    <div className="rp-stack rt">
       {stepsDone >= 0 && <ol className="fw-return-steps" aria-label="Return progress">
         {RETURN_STEPS.map((name, i) => <li key={name} data-done={i < stepsDone || undefined} aria-current={i === stepsDone ? "step" : undefined}>
           <span className="fw-return-step-mark" aria-hidden>{i < stepsDone ? <Glyph k="✓" /> : i + 1}</span>{name}
           <span className="rp-sr-only">{i < stepsDone ? " (done)" : i === stepsDone ? " (current step)" : ""}</span>
         </li>)}
       </ol>}
-      {order.customerRequest?.message && <div className="fw-notice" style={{ margin: 0 }}><div><span className="rp-label">Customer wrote</span><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{order.customerRequest.message}</p></div></div>}
-      <p className="rp-hint">When every book comes back, the whole order is refunded (shipping, tax and digital items too). When only some come back, you refund what they're worth — you can change the amount. Only inspected, resellable printed copies go back to stock.</p>
+      {order.customerRequest?.message && <figure className="rt-quote"><figcaption>Customer wrote</figcaption><blockquote>{order.customerRequest.message}</blockquote></figure>}
       {state === "requested" && <>
-        <TextArea label="Instructions for the customer, or why you are declining" hint="Include the return address, packing instructions, deadline and who pays postage. These appear on the secure order tracking page." maxLength={3000} value={instructions} onChange={event => setInstructions(event.target.value)} />
+        <TextArea label="Instructions for the customer, or why you are declining" hint="Say where to send it, by when, and who pays postage. The customer reads this on their order page." maxLength={3000} value={instructions} onChange={event => setInstructions(event.target.value)} />
         {!lines.length && <p className="rp-hint">This order has no printed books to send back. Refund it from More order actions if you agree, then close the request.</p>}
-        <div className="fw-actions" style={{ marginTop: 0 }}>
+        <div className="rt-actions">
           <PrimaryButton disabled={busy || !instructions.trim() || !lines.length} onClick={() => run("approved")}>Approve and publish instructions</PrimaryButton>
           <SecondaryButton disabled={busy || !instructions.trim()} onClick={() => setConfirmDecline(true)}>Decline with explanation</SecondaryButton>
+          <GhostButton disabled={busy} onClick={() => setConfirmClose(true)}>Close request without a return</GhostButton>
         </div>
         {!instructions.trim() && lines.length > 0 && <p className="rp-hint" style={{ margin: 0 }}>Write the instructions (or your reason for declining) first.</p>}
-        <div><GhostButton size="sm" disabled={busy} onClick={() => setConfirmClose(true)}>Close request without a return</GhostButton></div>
       </>}
-      {saved?.instructions && state !== "requested" && <p style={{ whiteSpace: "pre-wrap" }}>{saved.instructions}</p>}
-      {state === "approved" && <PrimaryButton disabled={busy} onClick={() => run("received")}>Record parcel received</PrimaryButton>}
+      {saved?.instructions && state !== "requested" && <figure className="rt-quote" data-from="you"><figcaption>You told the customer</figcaption><blockquote>{saved.instructions}</blockquote></figure>}
+      {state === "approved" && <div className="rt-actions"><PrimaryButton disabled={busy} onClick={() => run("received")}>Record parcel received</PrimaryButton>{closeButton}</div>}
       {state === "received" && <>
-        {lines.map((item: any) => <div key={item.index} className="rp-stack">
-          <strong>{item.title}{item.variantName ? ` · ${item.variantName}` : ""} · {item.quantity} ordered</strong>
+        {lines.map((item: any) => <div key={item.index} className="rt-book" role="group" aria-label={item.title}>
+          {cover(item)}
+          <div className="rt-book-name"><strong>{item.title}</strong><span>{item.variantName ? `${item.variantName} · ` : ""}{item.quantity} ordered</span></div>
+          <div className="rt-book-fields">
           <TextField label="Copies received" type="number" min={0} max={item.quantity} step={1} placeholder="Not entered" value={inspection[item.index]?.quantity ?? ""}
             error={whole(inspection[item.index]?.quantity) != null && Number(whole(inspection[item.index]?.quantity)) > Number(item.quantity) ? `At most ${item.quantity}.` : undefined}
             hint={whole(inspection[item.index]?.quantity) != null && Number(whole(inspection[item.index]?.quantity)) < Number(item.quantity) ? `${Number(item.quantity) - Number(whole(inspection[item.index]?.quantity))} not returned.` : undefined}
             onChange={event => set(item.index, { quantity: event.target.value })} />
           {whole(inspection[item.index]?.quantity) !== 0 && <SelectField label="Condition" value={inspection[item.index]?.condition || ""} onChange={event => set(item.index, { condition: event.target.value })}>
-            <option value="">Choose condition</option><option value="resellable">Resellable — restock on refund</option><option value="damaged">Damaged — do not restock</option><option value="mixed">Mixed condition — select resellable count</option>
+            <option value="">Choose condition</option><option value="resellable">Resellable: back to stock on refund</option><option value="damaged">Damaged: keep out of stock</option><option value="mixed">Mixed: say how many can be sold</option>
           </SelectField>}
           {inspection[item.index]?.condition === "mixed" && whole(inspection[item.index]?.quantity) !== 0 && <TextField label="Resellable copies to restock" type="number" min={0} max={item.quantity} step={1} placeholder="Not entered" value={inspection[item.index]?.restockQuantity ?? ""} onChange={event => set(item.index, { restockQuantity: event.target.value })} />}
+          </div>
         </div>)}
-        {missing > 0 && completeInspection && <p className="rp-hint" role="status">{missing} cop{missing === 1 ? "y" : "ies"} not returned — this will be a partial return.</p>}
-        <PrimaryButton disabled={busy || !completeInspection} onClick={() => run("inspected")}>Save inspection</PrimaryButton>
+        {missing > 0 && completeInspection && <p className="rp-hint" role="status">{missing} cop{missing === 1 ? "y" : "ies"} not returned, so this will be a partial return.</p>}
+        <div className="rt-actions"><PrimaryButton disabled={busy || !completeInspection} onClick={() => run("inspected")}>Save inspection</PrimaryButton>{closeButton}</div>
       </>}
-      {inspected.length > 0 && <ul>{inspected.map((line: any) => <li key={line.index}>{order.items[line.index]?.title} · {line.quantity} of {line.ordered ?? order.items[line.index]?.quantity} back · {line.restockQuantity ?? (line.condition === "resellable" ? line.quantity : 0)} to restock on refund</li>)}</ul>}
+      {inspected.length > 0 && <ul className="rt-back">{inspected.map((line: any) => <li key={line.index} className="rt-book">
+        {cover(order.items[line.index])}
+        <div className="rt-book-name"><strong>{order.items[line.index]?.title}</strong><span>{line.quantity} of {line.ordered ?? order.items[line.index]?.quantity} back</span></div>
+        <span className="rt-restock">{line.restockQuantity ?? (line.condition === "resellable" ? line.quantity : 0)} to restock on refund</span>
+      </li>)}</ul>}
       {state === "inspected" && (everythingBack
-        ? <PrimaryButton disabled={busy} onClick={() => setConfirmRefund(true)}>Refund and restock eligible copies</PrimaryButton>
+        ? <div className="rt-actions"><PrimaryButton disabled={busy} onClick={() => setConfirmRefund(true)}>Refund and restock eligible copies</PrimaryButton>{closeButton}</div>
         : <>
           <TextField label={`Refund for the returned books (${currency})`} inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} error={amountError || undefined}
             hint={`Suggested from the returned books' prices: ${formatMinor(suggested, currency)}. Up to ${formatMinor(refundableMinor(order), currency)} can be refunded.`} />
-          <PrimaryButton disabled={busy || !!amountError} onClick={() => setConfirmRefund(true)}>Refund returned books and restock eligible copies</PrimaryButton>
+          <div className="rt-actions"><PrimaryButton disabled={busy || !!amountError} onClick={() => setConfirmRefund(true)}>Refund returned books and restock eligible copies</PrimaryButton>{closeButton}</div>
         </>)}
-      {["approved", "received", "inspected"].includes(state) && <div><GhostButton size="sm" disabled={busy} onClick={() => setConfirmCloseApproved(true)}>Close return without a refund</GhostButton></div>}
-      {state === "closed" && <p role="status">Closed without a refund. Nothing was restocked.</p>}
-      {state === "refund_pending" && <p role="status">The provider is processing the refund. Inventory has already been handled; do not refund again.</p>}
-      {state === "completed" && <p role="status">Refund completed. Returned inventory has been handled once.</p>}
+      {["requested", "approved", "received"].includes(state) && <details className="rt-how"><summary>How refunds work here</summary><p>When every book comes back, the whole order is refunded, with shipping, tax and digital items. When only some come back, you refund what they're worth, and you can change the amount. Only copies you mark as resellable go back to stock.</p></details>}
+      {state === "closed" && <p role="status" className="rt-end">Closed without a refund. Nothing was restocked.</p>}
+      {state === "refund_pending" && <p role="status" className="rt-end">The provider is processing the refund. Inventory has already been handled; do not refund again.</p>}
+      {state === "completed" && <p role="status" className="rt-end">Refund completed. Returned inventory has been handled once.</p>}
     </div>
     <ConfirmDialog open={confirmRefund}
       title={everythingBack ? "Refund the full order?" : "Refund the returned books?"}
