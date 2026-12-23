@@ -171,5 +171,6 @@ After completing any code enhancement, end your turn with a short **"Next moves"
 
 - **New PR:** when asked, push immediately (`git push -u origin <branch>`) and open a ready-for-review PR via `gh` / GitHub MCP. After a PR merges, start the next change on a brand-new branch.
 - **Auto-merge PRs (owner's standing instruction):** wait for `ready to merge` and `release-note` to turn green (`ready to merge` covers every check in `ci.yml`; a skipped check counts as passed), then, with no conflicts, merge it yourself (merge commit pinned to head SHA). Never merge while either is red, pending or missing.
+- **Stuck pull requests:** an hourly check (`stuck-pulls.yml`) comments on a pull request that clashes with main, whose checks never started or that stayed red. If one lands on yours, fix it then; one waiting for the owner's yes is kept ready, not merged.
 - **Merging main into your branch:** `docs/agent-notes/*.md` and `tasks/lessons.md` keep both sides by themselves (`.gitattributes`). Read the result once for doubled lines.
 - **App release notes (required on every PR):** add one new file `src/app/admin/updates/YYYY-MM-DD-NN-<id>.ts` (`export default { … } satisfies AppUpdate`, `NN` = next number for that day). Never edit another PR's note file. Keep summaries honest about what was actually verified.
