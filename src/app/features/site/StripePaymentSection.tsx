@@ -4,7 +4,7 @@ import { regionProps, regionVisible } from "./storefrontRegions";
 
 /** Payment fields must live outside the radio label: label activation and
  * preventDefault handlers interfere with Stripe's own interactive iframe. */
-export function StripePaymentSection({ design, selected, configured, canRetry, busy, onSelect, onRetry, tabs = false, children }: {
+export function StripePaymentSection({ design, selected, configured, canRetry, busy, onSelect, onRetry, tabs = false, only = false, children }: {
   design: any;
   selected: boolean;
   configured: boolean;
@@ -14,6 +14,8 @@ export function StripePaymentSection({ design, selected, configured, canRetry, b
   onRetry: () => void;
   /** Checkout's order-slip look: payment choices sit side by side as tabs, the card badges move under them. */
   tabs?: boolean;
+  /** The only way to pay: no choice to draw, just the card form in its box. */
+  only?: boolean;
   children: ReactNode;
 }) {
   const c = (key: string) => getCopy(design, key);
@@ -34,7 +36,7 @@ export function StripePaymentSection({ design, selected, configured, canRetry, b
   );
   const body = selected && (
     <>
-      {tabs && badges}
+      {tabs && !only && badges}
       {configured ? children : (
         <p {...regionProps("stripePaymentRecovery")} role="alert" className="fm-co-note">{c("coStripeConfigError")}</p>
       )}
@@ -48,6 +50,7 @@ export function StripePaymentSection({ design, selected, configured, canRetry, b
       )}
     </>
   );
+  if (only) return <div {...regionProps("stripePaymentPanel")} className="fm-co-pay-box">{badges}{body}</div>;
   // Tabs: the Card tab sits in the row of payment tabs and the panel (a real box, so its Studio padding,
   // background and border still draw) opens full width under the row.
   if (tabs) {

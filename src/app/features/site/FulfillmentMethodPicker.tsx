@@ -3,7 +3,9 @@ import { regionProps } from './storefrontRegions';
 
 export type FulfillmentSelection = { method: 'shipping' | 'pickup' | 'local_delivery'; optionId: string };
 type ShippingChoice = { id: string; name: string; price: number; deliveryDays?: string; carrierEstimate?: boolean; durationTerms?: string };
-type Words = { group?: string; shipping: string; pickup: string; local_delivery: string; review: string; free: string; unavailable?: string; addressPrompt?: string; loading?: string; instructions?: string; hours?: string; estimate?: string; carrierTransit?: string; carrierUnavailable?: string; deliveryDays?: string };
+type Words = { group?: string; shipping: string; pickup: string; local_delivery: string; review: string; free: string; unavailable?: string; addressPrompt?: string; loading?: string; instructions?: string; hours?: string; estimate?: string; carrierTransit?: string; carrierUnavailable?: string; deliveryDays?: string; daysRange?: string };
+/** "3-7" in the shop's own words ("3 to 7"); anything else as it is. */
+export const spokenDays = (days: string, words?: string) => { const range = /^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(days); return range && words ? words.replace("{from}", range[1]).replace("{to}", range[2]) : days; };
 const transitDays = (c: ShippingChoice) => { const n = Number(c.deliveryDays); return c.deliveryDays && Number.isFinite(n) ? n : Infinity; };
 /** Best options first: cheapest, then quickest; an option with no delivery estimate goes after one that has it. */
 export const bestFirst = (a: ShippingChoice, b: ShippingChoice) => (a.price - b.price) || (transitDays(a) - transitDays(b)) || 0;
@@ -33,18 +35,18 @@ export function FulfillmentMethodPicker({ method, optionId, onSelect, shippingQu
             onChange={() => onSelect({ method: choice.method === 'pickup' ? 'pickup' : shippingList ? 'shipping' : method, optionId: choice.id })} />
           <span className="min-w-0">
             <strong className="fm-co-choice-name">{choice.name}</strong>
-            {'address' in choice && choice.address?.street && <span className="fm-co-choice-meta">{[choice.address.street, choice.address.city, [choice.address.state, choice.address.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</span>}
-            {'hours' in choice && choice.hours && <span className="fm-co-choice-meta">{words.hours} {choice.hours}</span>}
-            {'instructions' in choice && choice.instructions && <span className="fm-co-choice-meta whitespace-pre-wrap">{words.instructions} {choice.instructions}</span>}
-            {'estimate' in choice && choice.estimate && <span className="fm-co-choice-meta">{words.estimate} {choice.estimate}</span>}
+            {'address' in choice && choice.address?.street && <small className="fm-co-choice-meta">{[choice.address.street, choice.address.city, [choice.address.state, choice.address.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</small>}
+            {'hours' in choice && choice.hours && <small className="fm-co-choice-meta">{words.hours} {choice.hours}</small>}
+            {'instructions' in choice && choice.instructions && <small className="fm-co-choice-meta whitespace-pre-wrap">{words.instructions} {choice.instructions}</small>}
+            {'estimate' in choice && choice.estimate && <small className="fm-co-choice-meta">{words.estimate} {choice.estimate}</small>}
             {!('method' in choice) && (() => {
               const days = (choice as ShippingChoice).deliveryDays;
               const template = (choice as ShippingChoice).carrierEstimate ? words.carrierTransit : words.deliveryDays;
-              if (days) return template ? <span className="fm-co-choice-meta" data-delivery-estimate>{template.replace('{days}', days)}</span> : null;
+              if (days) return template ? <small className="fm-co-choice-meta" data-delivery-estimate>{template.replace('{days}', spokenDays(days, words.daysRange))}</small> : null;
               return (choice as ShippingChoice).carrierEstimate && !(choice as ShippingChoice).durationTerms && words.carrierUnavailable
-                ? <span className="fm-co-choice-meta" data-delivery-estimate>{words.carrierUnavailable}</span> : null;
+                ? <small className="fm-co-choice-meta" data-delivery-estimate>{words.carrierUnavailable}</small> : null;
             })()}
-            {'durationTerms' in choice && choice.durationTerms && <span className="fm-co-choice-meta">{choice.durationTerms}</span>}
+            {'durationTerms' in choice && choice.durationTerms && <small className="fm-co-choice-meta">{choice.durationTerms}</small>}
           </span>
           <span className="fm-co-choice-price">{choice.price === 0 ? words.free : formatPrice(choice.price)}</span>
         </label>)}

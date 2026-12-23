@@ -14,36 +14,31 @@ import { designNumber } from "./designNumber";
 
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
 
-export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summaryOpen, setSummaryOpen, itemCount, slipDate, slipNumbers, formatPrice, freeGift, preorderShip, hasCodeBoxes, codeBoxes, itemsSubtotal, discountAmount, appliedDiscount, autoPick, getActiveShippingDetails, needsDeliveryChoice, isFreeShipping, shippingCost, finalShipping, taxCost, taxKnown, giftCardUse, freeShipNudge, cartTotal, finalTotal }: {
+export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summaryOpen, setSummaryOpen, itemCount, slipDate, slipNumbers, formatPrice, freeGift, preorderShip, hasCodeBoxes, codeBoxes, itemsSubtotal, discountAmount, appliedDiscount, autoPick, needsDeliveryChoice, isFreeShipping, shippingCost, finalShipping, taxCost, taxKnown, collectsTax, giftCardUse, freeShipNudge, cartTotal, finalTotal }: {
   c: Copy; checkoutDesign: any; cart: CartItem[]; booksMap: Map<string, any>;
   summaryOpen: boolean; setSummaryOpen: React.Dispatch<React.SetStateAction<boolean>>; itemCount: string; slipDate: string; slipNumbers: boolean;
   formatPrice: (priceInCAD: number) => string; freeGift: { title: string; photoUrl?: string; variantName?: string } | null | undefined;
   preorderShip: ReturnType<typeof bagPreorder>; hasCodeBoxes: boolean; codeBoxes: React.ReactNode;
-  itemsSubtotal: number; discountAmount: number; appliedDiscount: any; autoPick: any; getActiveShippingDetails: () => { serviceName?: string } | null | undefined;
-  needsDeliveryChoice: boolean; isFreeShipping: boolean; shippingCost: number; finalShipping: number; taxCost: number; taxKnown: boolean;
+  itemsSubtotal: number; discountAmount: number; appliedDiscount: any; autoPick: any;
+  needsDeliveryChoice: boolean; isFreeShipping: boolean; shippingCost: number; finalShipping: number; taxCost: number; taxKnown: boolean; collectsTax: boolean;
   giftCardUse: { code: string; last4: string; minor: number }[]; freeShipNudge: { gap: number; threshold: number } | null | undefined; cartTotal: number; finalTotal: number;
 }) {
   return (
     <aside {...regionProps("checkoutSummary")} className="fm-co-aside min-w-0" data-open={summaryOpen ? "true" : "false"}>
-      {/* Phones and tablets: a bar (covers, count, total) so the form comes first; tap to open the slip. */}
+      {/* Phones and tablets: a bar (covers and count; the total is on the Pay button) so the form comes first; tap to open the slip. */}
       <button type="button" onClick={() => setSummaryOpen(o => !o)} aria-expanded={summaryOpen} aria-controls="fm-co-slip"
         data-studio-target="style:checkout|copy:Checkout" data-studio-label="Phone order summary bar" className="fm-co-slipbar">
         <span className="fm-co-covers" aria-hidden="true">
           {cart.slice(0, 3).map(item => <img key={item.lineKey || `${item.id}-${item.variantId || "default"}`} src={item.photoUrl} alt="" loading="lazy" decoding="async" />)}
         </span>
-        <span className="fm-co-slipbar-text">
-          <span className="fm-co-slipbar-title">{c("coSummary")}</span>
-          <span className="fm-co-mono fm-co-muted">{itemCount} · {c(summaryOpen ? "coHideSummary" : "coShowSummary")}</span>
-        </span>
-        <span className="fm-co-slipbar-total" translate="no">{formatPrice(finalTotal)}</span>
+        <span className="fm-co-slipbar-text">{itemCount}</span>
+        <span className="fm-co-slipbar-toggle">{c(summaryOpen ? "coHideSummary" : "coShowSummary")}</span>
       </button>
 
       <div id="fm-co-slip" className="fm-co-slip">
         <div {...regionProps("checkoutSlipHead")} className="fm-co-slip-head">
-          <h2 className="fm-co-slip-title">{c("coSummary")}</h2>
-          <p className="fm-co-slip-meta fm-co-mono" style={{ margin: 0 }}>
-            {itemCount}{(checkoutDesign.checkoutSlipShowDate ?? true) && <><br />{slipDate}</>}
-          </p>
+          <h2 className="fm-co-slip-title">{c("coYourOrder")}</h2>
+          {checkoutDesign.checkoutSlipShowDate && <p className="fm-co-slip-meta fm-co-mono" style={{ margin: 0 }}>{slipDate}</p>}
         </div>
 
         <div className="fm-co-lines" data-numbers={slipNumbers ? "on" : "off"}>
@@ -67,7 +62,7 @@ export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summar
                 {!checkoutDesign.hideCheckoutLowStock && typeof item.stockLimit === "number" && item.stockLimit > 0 && item.stockLimit <= designNumber(checkoutDesign, "lowStockProductThreshold", 3) && (
                   <p className="fm-co-line-meta" style={{ color: "var(--warning, #b45309)" }}>{c("coOnlyLeft", { count: item.stockLimit })}</p>
                 )}
-                <p className="fm-co-line-qty fm-co-mono">{c("coLineQty", { count: item.quantity })}</p>
+                {item.quantity > 1 && <p className="fm-co-line-qty fm-co-mono">{c("coLineQty", { count: item.quantity })}</p>}
               </div>
               <span className="fm-co-line-price" translate="no">{formatPrice(item.price * item.quantity)}</span>
             </div>
@@ -94,11 +89,12 @@ export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summar
         {hasCodeBoxes && <div className="fm-co-codes fm-co-slip-codes-desktop">{codeBoxes}</div>}
 
         <dl className="fm-co-ledger">
-          <dt>{c("summarySubtotal")}</dt><dd translate="no">{formatPrice(itemsSubtotal)}</dd>
+          <dt>{c("coBooks")}</dt><dd translate="no">{formatPrice(itemsSubtotal)}</dd>
           {discountAmount > 0 && <><dt style={{ color: "var(--success)" }}>{appliedDiscount ? c("summaryDiscount") : c("coAutoDiscountLabel", { title: autoPick?.discount?.title || c("summaryDiscount") })}</dt><dd style={{ color: "var(--success)" }} translate="no">-{formatPrice(discountAmount)}</dd></>}
-          <dt>{c("summaryShipping")}{getActiveShippingDetails()?.serviceName ? ` · ${getActiveShippingDetails()?.serviceName}` : ""}</dt>
+          <dt>{c("summaryShipping")}</dt>
           <dd>{needsDeliveryChoice ? c("coShipChoose") : isFreeShipping || shippingCost === 0 ? c("coFree") : formatPrice(finalShipping)}</dd>
-          <dt>{c("summaryTax")}</dt><dd>{taxCost > 0 || taxKnown ? formatPrice(taxCost) : c("coTaxLater")}</dd>
+          {/* No tax line when the shop charges none (Settings › Taxes switched off). */}
+          {(collectsTax || taxCost > 0) && <><dt>{c("summaryTax")}</dt><dd>{taxCost > 0 || taxKnown ? formatPrice(taxCost) : c("coTaxLater")}</dd></>}
           {giftCardUse.filter(card => card.minor > 0).map(card => (
             <React.Fragment key={card.code}><dt>{c("coGiftCardSummary", { last4: card.last4 })}</dt><dd translate="no">-{formatPrice(card.minor / 100)}</dd></React.Fragment>
           ))}

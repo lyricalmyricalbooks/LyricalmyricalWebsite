@@ -507,10 +507,10 @@ Each "nothing changed" control was then read in the code. Most need something th
 | Checkout background (`checkoutBgColor`) | Checkout page · /checkout | changes the page |  |
 | Order note / gift message box at checkout (`showOrderNote`) | Checkout page · /checkout | changes the page |  |
 | Hide eligible express wallets (`hideCheckoutExpressWallets`) | Checkout page · /checkout | changes the page |  |
-| Hide total beside payment (`hideCheckoutPaymentTotal`) | Checkout page · /checkout | changes the page |  |
+| Repeat the total above the payment form (`showCheckoutPaymentTotal`) | Checkout page · /checkout | changes the page |  |
 | Hide optional apartment or unit field (`hideCheckoutAddressUnit`) | Checkout page · /checkout | changes the page |  |
-| Card payment form background (`stripeFormBg`) | Checkout page · /checkout | changes the page |  |
-| Card payment form padding (`stripeFormPadding`) | Checkout page · /checkout | changes the page |  |
+| Card payment box background (`checkoutPayBoxBg`) | Checkout page · /checkout | changes the page |  |
+| Card payment box padding (`checkoutPayBoxPadding`) | Checkout page · /checkout | changes the page |  |
 | Checkout field corner radius (`checkoutInputRadius`) | Checkout page · /checkout | changes the page | yes |
 | Checkout heading font (Contact, Delivery…) (`checkoutHeadingFont`) | Checkout page · /checkout | changes the page |  |
 | Checkout text font (`checkoutFont`) | Checkout page · /checkout | changes the page |  |
@@ -523,7 +523,7 @@ Each "nothing changed" control was then read in the code. Most need something th
 | Hide flags in the country list (`hideCountryFlags`) | Checkout page · /checkout | changes the page structure |  |
 | Open the order summary by default on phones (`checkoutSummaryOpenOnPhones`) | Checkout page · /checkout | changes the page |  |
 | Hide the order total on the Pay button (`hidePayButtonTotal`) | Checkout page · /checkout | changes the page |  |
-| Always show the discount code box (instead of a link) (`alwaysShowDiscountBox`) | Checkout page · /checkout | changes the page |  |
+| Keep the discount code box open (instead of a link) (`openCheckoutDiscountBox`) | Checkout page · /checkout | changes the page |  |
 | Gift card box at checkout (`showCheckoutGiftCardBox`) | Checkout page · /checkout | changes the page |  |
 | Tell shoppers when an automatic offer beats their code (`showCheckoutAutoDiscountHint`) | Checkout page · /checkout | no change in this test |  |
 | Hide “add more for free shipping” in the order summary (`hideCheckoutFreeShipNudge`) | Checkout page · /checkout | no change in this test |  |

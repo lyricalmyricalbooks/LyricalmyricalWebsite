@@ -801,3 +801,27 @@ In Studio (`?preview=true`) `tradePreview.ts` shows every step with a sample sho
 settings or book data.
 
 Check your order starts with "How you'll get the books" (ship, pick up, drop-off), shown only when Settings › Shipping has a pickup place on. A new address too far for a drop-off falls back to shipping. Studio's preview shows every choice.
+
+## Checkout tidy-up and thank-you page (23 December 2026)
+
+Replaces the look described in "Checkout order slip" (class names, files and the server's authority over money are unchanged).
+Julian's approved drawing: sentence-case labels, no section letters, "Sign in with Google" with the coloured G (`GoogleMark.tsx`,
+shared with Bookshops), Email and Full name side by side, City / Province / Postal code on one row (`fm-co-row-place`; Canada has
+its own words `coProvince`, `coPostal`). Apartment, phone, discount code, gift card and order note are links (`fm-co-link`) that
+open their box; a saved value opens it by itself. The order note moved from the form into the code boxes, which draw twice, so it
+uses a wrapping label and no id.
+
+**Card form:** when Stripe is the only way to pay, `StripePaymentSection` `only` drops the radio heading and draws `.fm-co-pay-box`
+(Studio: Card payment box background / padding, `checkoutPayBoxBg`, `checkoutPayBoxPadding`). `StripeCardForm` sets every Stripe rule's
+background explicitly. Colours are read with an `!important` probe: until this date a form text colour set in Studio answered for
+every token, which is what painted the live card fields white on the black page (reproduced with a stubbed Stripe.js).
+
+**Muted lines inside the form** (`small`, `div`) avoid `p`/`span` on purpose: a region's own text colour
+(`storefrontRegions.ts` `textSelector`) repaints those tags. `.fm-co-paybtn` colour is `!important` for the same reason: it has its own control.
+
+**New keys instead of old ones** (the live shop's saved values asked for the opposite of the approved drawing): `openCheckoutDiscountBox`
+(was `alwaysShowDiscountBox`), `showCheckoutPaymentTotal` (was `hideCheckoutPaymentTotal`), `checkoutPayBox*` (was `stripeForm*`), and words
+`coYourOrder` (was `coSummary`), `coPayTerms` … `coPayPrivacyLink` (was `coPolicyAgree`). The old keys are ignored.
+
+**Thank-you page:** `CheckoutThanks.tsx`, display only. `confirmationView` decides what may be said: "Paid", the receipt line, packing and
+arrival never show while a payment is unconfirmed; manual orders lead with how to pay; pickup shows the place instead of a parcel.

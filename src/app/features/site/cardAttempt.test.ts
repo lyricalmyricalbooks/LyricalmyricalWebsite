@@ -64,7 +64,9 @@ describe("Checkout card path", () => {
   it("sends the shopper to the earlier paid order instead of charging again", () => {
     expect(src).toMatch(/data\?\.code === "previous_attempt_paid"/);
     expect(src).toMatch(/previous_paid=true/);
-    expect(src).toMatch(/c\("coPreviousPaid"\)/);
+    // The thank-you page says so (its own display-only file).
+    expect(src).toMatch(/<CheckoutThanks [^>]*previousPaid=\{flow\.previousPaid\}/);
+    expect(readFileSync(join(__dirname, "CheckoutThanks.tsx"), "utf8")).toMatch(/previousPaid && [^\n]*c\("coPreviousPaid"\)/);
   });
 });
 
