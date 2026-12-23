@@ -18,8 +18,26 @@ export function dayText(day: unknown, now = new Date()): string {
   return `${parts.day} ${parts.month}${year === now.getFullYear() ? "" : ` ${year}`}`;
 }
 
-const WORDS = ["title", "subtitle", "isbn", "description", "metaTitle", "metaDescription"];
+const WORDS = ["title", "subtitle", "isbn", "description", "metaTitle", "metaDescription", "artistBio"];
 const saleDates = (lines: ChangeLine[], field: string) => lines.find((l) => l.field === field && l.to)?.to;
+
+/** A page's words without its layout marks. */
+export const plainPage = (html: unknown): string => String(html ?? "").replace(/<li[^>]*>/gi, "• ").replace(/<\/(?:p|h[1-6]|li|div)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\n{2,}/g, "\n").trim();
+const list = (value: unknown) => (Array.isArray(value) && value.length ? value.join(", ") : "None");
+
+/** What would happen to each review, with the reader's own words under it. */
+function reviewRows(lines: ChangeLine[]): Row[] {
+  const verdicts = new Set(lines.filter((l) => l.field === "status").map((l) => l.to));
+  return lines.filter((l) => l.field !== "verified").map((l) => (l.field === "reply"
+    ? { label: `${l.product}: your reply`, from: l.quote || "", to: l.to?.body || "No reply", long: true }
+    : { label: verdicts.size > 1 || l.field !== "status" ? `${l.product}: ${l.label.toLowerCase()}` : l.product, from: "", to: l.quote || "No words, only stars", long: true }));
+}
+function codeRow(l: ChangeLine, now: Date): Row {
+  const show = (v: any) => (l.field === "value" ? (l.kind === "percentage" ? `${v}%` : money(v)) : l.field === "isActive" ? (v ? "Yes" : "No")
+    : l.field === "usageLimit" ? (v ? `${v} times` : "Any number of times") : v ? dayText(v, now) : l.field === "expiryDate" ? "No end date" : "Straight away");
+  return { label: l.label, from: show(l.from), to: show(l.to) };
+}
 
 /** A request: it is sent to the inventory app and answered there. */
 export const toInventory = (change: Change) => change.action === "inventory.request";
@@ -38,6 +56,22 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
       ...(usageLimit ? [{ label: "Can be used", from: "", to: `${usageLimit} ${usageLimit === 1 ? "time" : "times"}` }] : []),
     ];
   }
+  if (make?.type === "orderNote") return [{ label: "Only you see it", from: "", to: String(make.data.note), long: true }];
+  if (make?.type === "collection") {
+    return [
+      { label: "Books", from: "", to: list(make.data.books?.map((b: { title: string }) => b.title)), long: make.data.books?.length > 1 },
+      ...(make.data.description ? [{ label: "Description", from: "", to: make.data.description, long: true }] : []),
+      { label: "In the menu", from: "", to: "Not until you add it" },
+    ];
+  }
+  if (make?.type === "page") {
+    return [
+      { label: make.data.copyOf ? "New words, kept beside the page there now" : "The page", from: "", to: plainPage(make.data.body), long: true },
+      ...(make.data.seoTitle ? [{ label: "Search title", from: "", to: make.data.seoTitle }] : []),
+      ...(make.data.metaDescription ? [{ label: "Search description", from: "", to: make.data.metaDescription, long: true }] : []),
+      { label: "Shoppers see it", from: "", to: "Not until you publish it" },
+    ];
+  }
   if (make?.type === "rule") return [{ label: "It will follow", from: "", to: String(make.data.text), long: true }];
   if (make) {
     const { retailPrice, stockLevel, description } = make.data;
@@ -47,6 +81,10 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
       ...(description ? [{ label: "Description", from: "", to: description, long: true }] : []),
     ];
   }
+  if (change.action === "reviews.update") return reviewRows(lines);
+  if (change.action === "discount.update") return lines.map((l) => codeRow(l, now));
+  if (change.action === "collection.books") return lines.map((l) => ({ label: l.product, from: list(l.from), to: list(l.to), long: list(l.from).length + list(l.to).length > 40 }));
+  if (change.action === "page.draft") return lines.map((l) => ({ label: l.label, from: plainPage(l.from) || "Empty", to: plainPage(l.to), long: true }));
   if (change.action === "sale.start") {
     const starts = saleDates(lines, "saleStartsAt"), ends = saleDates(lines, "saleEndsAt");
     const prices = lines.filter((l) => l.field === "salePrice");
@@ -95,10 +133,25 @@ export const yesFoot = (change: Change) => (toInventory(change)
   ? "It goes to Approvals in the inventory app. Nothing changes there until you say yes there too."
   : "Checked again when you say yes. You can undo it after.");
 
+/** Where the owner finishes something the Assistant only drafts; null when there is nothing left to do. */
+export function finishLink(change: Change): { label: string; href: string } | null {
+  if (change.status !== "done") return null;
+  if (change.action === "page.draft") return { label: "Read and publish it", href: "#designer?tab=pages" };
+  return change.make?.type === "collection" ? { label: "Add it to the menu", href: "#designer?tab=menus" } : null;
+}
+
 export function yesLabel(change: Change): string {
   if (toInventory(change)) return "Send to inventory";
   if (change.action === "discount.create") return "Yes, make it";
   if (change.action === "product.draft") return "Yes, add the draft";
+  if (change.action === "page.draft") return change.make ? "Yes, keep the draft" : "Yes, change the draft";
+  if (change.action === "collection.make") return "Yes, make it";
+  if (change.action === "order.note") return "Yes, add the note";
+  if (change.action === "reviews.update") {
+    const says = new Set(change.changes.filter((l) => l.field !== "verified").map((l) => (l.field === "status" ? l.to : l.field)));
+    if (says.size === 1) return says.has("approved") ? "Yes, approve" : says.has("rejected") ? "Yes, keep off" : says.has("reply") ? "Yes, post the reply" : "Yes, change it";
+  }
+  if (change.action === "discount.update" && change.changes.some((l) => l.field === "isActive" && !l.to)) return "Yes, end it";
   if (change.action === "rule.add") return "Yes, follow it";
   if (change.action === "sale.start") return "Yes, start the sale";
   if (change.action === "sale.end") return "Yes, end the sale";

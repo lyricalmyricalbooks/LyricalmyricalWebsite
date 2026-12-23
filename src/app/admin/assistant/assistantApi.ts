@@ -2,7 +2,7 @@
 import { auth } from "../../../lib/firebase";
 import { functionFetch } from "../../lib/functionsBase";
 
-export interface ChangeLine { productId: string; variantId: string; field: string; from: any; to: any; label: string; product: string; /** The regular price a sale price comes off. */ was?: number }
+export interface ChangeLine { productId: string; variantId: string; field: string; from: any; to: any; label: string; product: string; /** The regular price a sale price comes off. */ was?: number; /** A review's own words. */ quote?: string; /** percentage or fixed, beside a code's amount. */ kind?: string }
 /** What a bigger job was planned from (functions/assistantJobs.js); sent back to plan it again. */
 export interface JobInput { job: "restock" | "orders" | "fair" | "new_book" | "shops" | "month" | "match"; only?: string[]; copies?: Array<{ id: string; copies: number }>; side?: "inventory" | "website"; [detail: string]: unknown }
 export interface Plan {
@@ -16,7 +16,7 @@ export interface Plan {
 export interface Change {
   id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed";
   createdAt: string; expiresAt: string; appliedAt: string; undoneAt: string;
-  changes: ChangeLine[]; make: { type: "product" | "discount" | "rule"; data: Record<string, any> } | null;
+  changes: ChangeLine[]; make: { type: "product" | "discount" | "rule" | "orderNote" | "page" | "collection"; data: Record<string, any> } | null;
   skipped: Array<{ product: string; label: string; reason: string }>;
   /** "inventory" when the inventory app's Assistant asked for it. */
   askedBy?: string;

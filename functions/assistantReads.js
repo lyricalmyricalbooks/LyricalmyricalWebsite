@@ -4,6 +4,8 @@
 const { shopDate } = require("./shared/preorder");
 const { saleActive } = require("./shared/promotions");
 const { inventoryReport } = require("./assistantInventory");
+const { websiteOrderNumber } = require("./inventoryLink");
+const { collectionsOf, inCollection, pageWords, reviewWords } = require("./assistantRecords");
 
 const MAX_BOOKS = 400;
 const MAX_ORDERS = 2000;
@@ -85,7 +87,55 @@ function createReads({ db, store, now = () => new Date() }) {
     const found = (await rawBooks()).find(([key]) => key === String(id || ""));
     if (!found) return { error: "There's no such book on the website." };
     const [, book] = found;
-    return { id: found[0], title: text(book.title, 200), description: text(book.description, 6000), searchTitle: text(book.metaTitle, 120), searchDescription: text(book.metaDescription, 320) };
+    return { id: found[0], title: text(book.title, 200), description: text(book.description, 6000), searchTitle: text(book.metaTitle, 120), searchDescription: text(book.metaDescription, 320), aboutTheArtist: text(book.artistBio, 4000) };
+  }
+
+  /** The shop's collections and how many books are filed in each. */
+  async function collections() {
+    const [snap, rows] = await Promise.all([db.collection("settings").doc("website").get(), rawBooks()]);
+    const live = rows.map(([, book]) => book).filter((b) => b.status !== "archived");
+    return collectionsOf(snap.exists ? snap.data() : {}).map((c) => (c.names.includes("PUBLICATIONS")
+      ? { name: c.name, books: live.length, everyBookByItself: true }
+      : { name: c.name, books: live.filter((b) => inCollection(b, c)).length, inMenu: c.showInNav !== false }));
+  }
+
+  /** Reviews without who wrote them: the ones to answer first, then the newest. */
+  async function reviews({ bookId } = {}) {
+    const all = db.collection("reviews");
+    const [waiting, newest, rows] = await Promise.all([all.where("status", "==", "pending").limit(40).get(), all.orderBy("createdAt", "desc").limit(60).get(), rawBooks()]);
+    const titles = new Map(rows.map(([id, book]) => [id, text(book.title, 200)]));
+    const byId = new Map([...waiting.docs, ...newest.docs].map((d) => [d.id, d.data()]));
+    const list = [...byId].filter(([, r]) => !bookId || r.bookId === bookId).sort(([, a], [, b]) => (b.status === "pending") - (a.status === "pending") || String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    return list.slice(0, 40).map(([id, r]) => ({
+      id, book: titles.get(r.bookId) || "A book no longer in the shop", stars: Number(r.rating) || 0, words: reviewWords(r), date: String(r.createdAt || "").slice(0, 10),
+      status: r.status === "approved" ? "on the website" : r.status === "rejected" ? "kept off the website" : "waiting for you", ...(r.featured ? { pinned: true } : {}), ...(r.reply?.body ? { yourReply: text(r.reply.body, 300) } : {}),
+    }));
+  }
+
+  async function pages() {
+    const snap = await db.collection("pages").limit(100).get();
+    return snap.docs.map((d) => ({ id: d.id, name: text(d.data().title, 120), status: d.data().status === "published" ? "on the website" : "hidden draft" }));
+  }
+  async function pageText({ id } = {}) {
+    const found = (await db.collection("pages").limit(100).get()).docs.find((d) => d.id === String(id || ""));
+    if (!found) return { error: "There's no such page on the website." };
+    const page = found.data();
+    return { id: found.id, name: text(page.title, 120), status: page.status === "published" ? "on the website" : "hidden draft", words: text(pageWords(page.body), 8000), searchTitle: text(page.seoTitle, 120), searchDescription: text(page.metaDescription, 320) };
+  }
+
+  /** Single orders: number, day, money, what was in them and whether they were sent. Never who bought them. */
+  async function orders({ waiting: onlyWaiting, bookId, from, to } = {}) {
+    const [snap, rows] = await Promise.all([db.collection("orders").orderBy("createdAt", "desc").limit(400).select(...ORDER_FIELDS).get(), rawBooks()]);
+    const titles = new Map(rows.map(([id, book]) => [id, text(book.title, 200)]));
+    const start = dayOr(from), end = dayOr(to);
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((o) => o.isTest !== true && o.paymentStatus === "paid").map((o) => {
+      const at = Date.parse(o.createdAt || "");
+      const items = (Array.isArray(o.items) ? o.items : []).filter((i) => i && titles.has(i.id));
+      const sent = DONE.includes(o.fulfillmentStatus) || o.status === "completed";
+      return { ids: items.map((i) => i.id), order: websiteOrderNumber(o.id), day: Number.isFinite(at) ? shopDate(new Date(at)) : "", totalCAD: cents(Number(o.total) || 0), ...(refunded(o) ? { refundedCAD: cents(refunded(o)) } : {}),
+        books: items.map((i) => `${Number(i.quantity) || 1} x ${titles.get(i.id)}`), state: o.status === "cancelled" ? "cancelled" : sent ? "sent" : "waiting to be sent" };
+    }).filter((o) => (!onlyWaiting || o.state === "waiting to be sent") && (!bookId || o.ids.includes(bookId)) && (!start || o.day >= start) && (!end || o.day <= end));
+    return { orders: list.slice(0, 40).map(({ ids, ...o }) => o), ...(list.length > 40 ? { more: list.length - 40 } : {}), note: "Paid website orders, newest first. Who bought them is never shown to you." };
   }
 
   async function websiteSales({ from, to } = {}) {
@@ -132,7 +182,7 @@ function createReads({ db, store, now = () => new Date() }) {
     };
   }
 
-  return { books, bookWords, websiteSales, codes, inventory, waiting, linkState, rawBooks };
+  return { books, bookWords, collections, reviews, pages, pageText, orders, websiteSales, codes, inventory, waiting, linkState, rawBooks };
 }
 
 module.exports = { createReads, salesFrom, bookFacts };

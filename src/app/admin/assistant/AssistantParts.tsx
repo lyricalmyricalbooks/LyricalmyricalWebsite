@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import type { Change } from "./assistantApi";
 import { answerChange, markWrong, useAssistant } from "./assistantStore";
-import { boldParts, rowsFor, type Row, sayBlocks, tagFor, undoLabel, yesLabel } from "./assistantView";
+import { boldParts, finishLink, rowsFor, type Row, sayBlocks, tagFor, undoLabel, yesLabel } from "./assistantView";
 import "./assistant.css";
 
 /** The Assistant's face: a mint speech bubble that smiles. */
@@ -80,7 +80,7 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
   const { working, problems, status } = useAssistant();
   const busy = !!working[change.id];
   const rows = rowsFor(change);
-  const undo = undoLabel(change);
+  const undo = undoLabel(change), finish = finishLink(change);
   return (
     <>
       <ChangeRows rows={rows} />
@@ -96,7 +96,7 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
           <button type="button" className="as-btn" disabled={busy} onClick={() => void answerChange("dismiss", change.id)}>No</button>
         </div>
       )}
-      {undo && <div className="as-answer"><button type="button" className="as-btn" disabled={busy} aria-busy={busy || undefined} onClick={() => void answerChange("undo", change.id)}>{busy ? "One moment…" : undo}</button></div>}
+      {undo && <div className="as-answer">{finish && <a className="as-btn as-btn-ink" href={finish.href}>{finish.label}</a>}<button type="button" className="as-btn" disabled={busy} aria-busy={busy || undefined} onClick={() => void answerChange("undo", change.id)}>{busy ? "One moment…" : undo}</button></div>}
       {change.status === "proposed" && foot && <p className="as-small">{foot}</p>}
     </>
   );
