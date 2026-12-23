@@ -451,6 +451,7 @@ is the website's (Overview › Assistant); off stops both directions, and orders
     has answered (`replaced`) are let go. `edit` names what the rows' numbers are, "" when there are none.
   - `changes` wait on the website under **Needs your yes**. `there` = the parts that are the inventory app's own to prepare, `{ summary, area,
     bookId, reason, pack?, draft?, edits? }`, meant as in `step` and `edits` above. Nothing is written on its desk for them.
+- `{ op, parts: [ids] }`: `{ changes: [{ id, summary, status, … }] }`, what became of up to 40 of a plan's `changes`. Ids it doesn't know are left out.
 - The owner's own pages, shared by both apps (never offered to the inventory app's AI):
   - `{ op, note: true }`: `{ note: { at, items: [{ id, title, sub, action }], used, missing }, rules: [{ id, at, text }] }`. `action` =
     `{ label, short }` with `tab` (a website admin page), `ask` (words for the chat, with `job` when a bigger job answers it) or `app: true` (the inventory app).

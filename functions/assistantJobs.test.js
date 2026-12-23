@@ -199,6 +199,18 @@ describe("asking for a job", () => {
     expect(await from({ job: "fair" })).toMatchObject({ status: 409, body: { refused: true } });
   });
 
+  it("says what became of a plan's parts, and leaves out ids it doesn't know", async () => {
+    const { db, app, actions } = setUp();
+    const from = (body) => handleFromInventory({ op: "website", ...body }, { db, deleted: () => null, store: app, now });
+    const { body } = await from({ job: { job: "fair", fair: "Basel fair", from: "2027-06-01", to: "2027-06-03", codePercent: 15 } });
+    const [id] = body.plan.changeIds;
+    await actions.dismiss(id);
+    const { status, body: found } = await from({ parts: [id, "nobody", "../secrets", 7] });
+    expect(status).toBe(200);
+    expect(found.changes).toMatchObject([{ id, status: "dismissed" }]);
+    expect((await from({ parts: [] })).body.changes).toEqual([]);
+  });
+
   it("every job on the list can be planned", async () => {
     const { plan } = setUp();
     for (const job of JOBS) expect((await plan({ job, fair: "Basel", title: "Low Tide" })).plan.title).toBeTruthy();

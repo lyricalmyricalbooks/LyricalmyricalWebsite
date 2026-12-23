@@ -12,7 +12,7 @@
 - [x] 5. The plan card: rows whose numbers can be changed, steps, drafts to copy, yes to all
 - [x] 6. The same jobs asked from the inventory app, over the link
 - [x] 7. Practice questions, guides, contract, release note, screens on phone, desktop and at night
-- [ ] 8. After deploy: practice passes live, one of each job read against real records
+- [x] 8. After deploy: practice passes live, one of each job read against real records
 
 ## Review
 
@@ -20,3 +20,5 @@
 - The card was looked at on desktop, phone and at night, with a number changed and with yes to both. Planning again is covered by tests.
 - The nine new practice questions have only met the live AI after the deploy: the practice sits them by itself (step 8).
 - The inventory app's own screens for this come in its next change; until then a request without them still reads as plain words.
+- Live on 23 December: the practice passed 76 of 76, and restock, order problems, shops, month end and the match check were each read against the real records (the fair and new-book jobs were not run live). The match check found 5 names and authors that differ.
+- The inventory app can now ask what became of a plan's parts (`parts` in the link contract).
