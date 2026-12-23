@@ -4,7 +4,7 @@ import { COUNTRIES } from "../features/site/shippingZones";
 import { regionsFor } from "../features/site/postalRegion";
 import { taxCollectionOn, uncoveredTaxRegions } from "../features/site/taxRate";
 import {
-  DataTable, DestructiveButton, EmptyState, PrimaryButton, SaveBar, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField, Toggle, useConfirm, type Column,
+  DestructiveButton, EmptyState, PrimaryButton, SaveBar, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import { cleanTaxRate, taxRateProblem, type TaxRate } from "./taxRatesEdit";
 import { useSettingsDirty } from "./settingsDirty";
@@ -45,30 +45,44 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
     setRates(rates.filter((_, i) => i !== index));
   };
 
-  const columns: Column<TaxRate & { index: number }>[] = [
-    { key: "place", header: "Where", lead: true, render: (r) => <>{r.country}{r.region ? ` · ${r.region}` : <span className="rp-hint"> · whole country</span>}</> },
-    { key: "rate", header: "Rate", numeric: true, render: (r) => <span className="rp-mono">{r.rate}%</span> },
-    { key: "status", header: "Status", render: (r) => saved.has(savedKey(r)) ? <StatusBadge tone="success">Saved</StatusBadge> : <StatusBadge tone="warning">Not saved yet</StatusBadge> },
-    { key: "actions", header: "Actions", render: (r) => <DestructiveButton size="sm" onClick={() => remove(r.index)} aria-label={`Remove tax rate for ${r.country} ${r.region}`}>Remove</DestructiveButton> },
-  ];
-
   return (
     <div className="rp-stack">
-      <SectionCard title="Tax collection" description="Off means no tax on any order. Rates stay saved.">
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
-          <Toggle label="Collect sales tax at checkout" checked={collecting} onChange={setCollecting} />
-          {collecting
-            ? <StatusBadge tone="success">Collecting tax</StatusBadge>
-            : <StatusBadge tone="warning">Tax switched off</StatusBadge>}
+      <section className="tx-switch" data-tint={collecting ? "mint" : "apricot"} aria-label="Tax collection">
+        <div>
+          <h2>{collecting ? "Collecting tax" : "Tax switched off"}</h2>
+          <p>{collecting ? `Added at checkout wherever a rate applies. ${rates.length} ${rates.length === 1 ? "rate" : "rates"} set.` : "No order pays tax. Your rates stay saved."}</p>
         </div>
+        <Toggle label="Collect sales tax at checkout" checked={collecting} onChange={setCollecting} />
+      </section>
+
+      <SectionCard title="Tax rates" description={collecting ? "Province beats country. Gift cards never taxed." : "Paused while collection is off."}>
+        {rates.length === 0
+          ? <EmptyState icon="%" title="No tax rates yet" description="No rate, no tax." />
+          : (
+            <ul className="tx-rates" aria-label="Tax rates">
+              {rates.map((r, index) => (
+                <li key={index} data-paused={!collecting || undefined}>
+                  <b>{r.rate}%</b>
+                  <span className="tx-place">{r.region || r.country}<small>{r.region ? r.country : "Whole country"}</small></span>
+                  {!saved.has(savedKey(r)) && <StatusBadge tone="warning">Not saved yet</StatusBadge>}
+                  <DestructiveButton size="sm" onClick={() => remove(index)} aria-label={`Remove tax rate for ${r.country} ${r.region}`}>Remove</DestructiveButton>
+                </li>
+              ))}
+            </ul>
+          )}
       </SectionCard>
 
       {gaps.length > 0 && (
         <SectionCard title="Places with no tax rate" description="These pay no tax yet.">
-          <ul className="rp-list" style={{ margin: 0 }}>
+          <ul className="tx-gaps">
             {gaps.map((g) => (
-              <li key={g.country} style={{ padding: "8px 0" }}>
-                <strong>{g.country}:</strong> <span className="rp-hint">{g.regions.join(", ")}</span>{" "}
+              <li key={g.country}>
+                <div>
+                  <strong>{g.country}</strong>
+                  {g.regions.length > 6
+                    ? <details><summary>{g.regions.length} places, from {g.regions[0]} to {g.regions[g.regions.length - 1]}</summary>{g.regions.join(", ")}</details>
+                    : <p>{g.regions.join(", ")}</p>}
+                </div>
                 <SecondaryButton size="sm" onClick={() => {
                   setCountry(g.country); setRegion(regionsFor(g.country)?.find(([, n]) => n === g.regions[0])?.[1] || "");
                   // Take the owner to the form with the place filled in, ready for the rate.
@@ -79,13 +93,6 @@ export function TaxesSettings({ settings, setSettings, originalSettings, hasChan
           </ul>
         </SectionCard>
       )}
-
-      <SectionCard title="Tax rates" description={collecting ? "Province beats country. Gift cards never taxed." : "Paused while collection is off."}>
-        {rates.length === 0
-          ? <EmptyState icon="%" title="No tax rates yet" description="No rate, no tax." />
-          : <DataTable caption="Tax rates" rows={rates.map((r, index) => ({ ...r, index }))} rowKey={(r) => `${r.index}`} columns={columns} />}
-      </SectionCard>
-
 
       <SettingsAnchor id="tax-add">
       <SectionCard title="Add a tax rate">

@@ -66,8 +66,12 @@ export const getDoc = async (ref) => { await (ref.col === "settings" ? soon() : 
 export const getDocFromServer = getDoc;
 export const getCountFromServer = async (q) => { await gate(q.path); return { data: () => ({ count: run(q).size }) }; };
 export const getCount = getCountFromServer;
-export const getAggregateFromServer = async () => ({ data: () => ({}) });
-export const count = () => ({}); export const sum = () => ({}); export const average = () => ({});
+export const getAggregateFromServer = async (q, spec) => {
+  await gate(q.path);
+  const rows = run(q).docs.map((d) => d.data()), total = (f) => rows.reduce((t, r) => t + (Number(r[f]) || 0), 0);
+  return { data: () => Object.fromEntries(Object.entries(spec).map(([k, { op, field }]) => [k, op === "count" ? rows.length : op === "sum" ? total(field) : rows.length ? total(field) / rows.length : null])) };
+};
+export const count = () => ({ op: "count" }); export const sum = (field) => ({ op: "sum", field }); export const average = (field) => ({ op: "average", field });
 export const onSnapshot = (ref, ...a) => { const cb = a.find((f) => typeof f === "function") || a.find((o) => o?.next)?.next; gate(ref.kind === "doc" ? ref.col : ref.path).then(() => cb?.(ref.kind === "doc" ? snap(ref) : run(ref)), () => {}); return () => {}; };
 const write = { set: (ref, data, o) => { const was = col(ref.col).get(ref.id); col(ref.col).set(ref.id, o?.merge || o?.mergeFields ? { ...(was || {}), ...stamp(data) } : stamp(data)); }, update: (ref, data) => { const next = structuredClone(col(ref.col).get(ref.id) || {}); for (const [k, v] of Object.entries(data)) setAt(next, k, v); col(ref.col).set(ref.id, next); }, delete: (ref) => { col(ref.col).delete(ref.id); } };
 export const setDoc = async (...a) => write.set(...a);

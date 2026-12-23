@@ -471,6 +471,15 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
   const host = useContext(RailHost);
   const flat = useContext(FlatSubTabs);
   const vertical = !!rail && host !== undefined;
+  // On a phone the row scrolls sideways: bring the picked tab into view without moving the page.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = row.current;
+    const on = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!box || !on || box.scrollWidth <= box.clientWidth) return;
+    const gap = on.getBoundingClientRect().left - box.getBoundingClientRect().left;
+    box.scrollLeft += gap - (box.clientWidth - on.offsetWidth) / 2;
+  }, [value, host, tabs.length]);
   const onKey = (e: React.KeyboardEvent, i: number) => {
     const to = nextTabIndex(e.key, i, tabs.length, vertical);
     if (to === null) return;
@@ -494,7 +503,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
             <span className="rp-subrail-count">{tabs.length} {tabs.length === 1 ? "section" : "sections"}</span>
           </span>
         </div>
-        <div role="tablist" aria-orientation="vertical" aria-label={label} className="rp-subrail-list">
+        <div ref={row} role="tablist" aria-orientation="vertical" aria-label={label} className="rp-subrail-list">
           {tabs.map((t, i) => {
             const info = rail.sections[t.id] || {};
             const Icon = info.icon || rail.icon;
@@ -550,7 +559,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
     );
   }
   return (
-    <div className="rp-tabs" data-variant={variant} role="tablist" aria-label={label}>
+    <div ref={row} className="rp-tabs" data-variant={variant} role="tablist" aria-label={label}>
       {tabs.map((t, i) => (
         <button key={t.id} id={`rp-tab-${idPrefix}${t.id}`} type="button" role="tab" className="rp-tab"
           aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1}

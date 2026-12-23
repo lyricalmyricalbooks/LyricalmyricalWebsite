@@ -171,12 +171,8 @@ export function PageSpeedCard({ dailyCurrent }: { dailyCurrent: Daily[] }) {
 
 type ScState = { status: "loading" } | { status: "done"; answer: SearchConsoleAnswer } | { status: "error"; message: string };
 
-/** What people typed into Google before seeing or clicking the shop (Search Console, read by the shop's server). */
-export function FoundOnGoogleCard({ range, setActiveTab, part }: {
-  range: Ga4Range; setActiveTab?: (tab: string) => void;
-  /** One of the three cards only (an Overview board widget); every widget shares one Search Console read. */
-  part?: "totals" | "queries" | "pages";
-}) {
+/** Google's search figures for one period; every widget and the Search & site health page share one read. */
+export function useSearchConsole(range: Ga4Range) {
   const [state, setState] = useState<ScState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -188,6 +184,16 @@ export function FoundOnGoogleCard({ range, setActiveTab, part }: {
       .catch((err: any) => { if (live) setState({ status: "error", message: err?.message || "Search Console couldn't be read." }); });
     return () => { live = false; };
   }, [range.startDate, range.endDate, range.prevStartDate, range.prevEndDate, attempt]);
+  return { state, retry: () => setAttempt(a => a + 1) };
+}
+
+/** What people typed into Google before seeing or clicking the shop (Search Console, read by the shop's server). */
+export function FoundOnGoogleCard({ range, setActiveTab, part }: {
+  range: Ga4Range; setActiveTab?: (tab: string) => void;
+  /** One of the three cards only (an Overview board widget); every widget shares one Search Console read. */
+  part?: "totals" | "queries" | "pages";
+}) {
+  const { state, retry } = useSearchConsole(range);
 
   const columns = (lead: string): Column<SearchRow>[] => [
     { key: "k", header: lead, lead: true, render: r => <span style={{ overflowWrap: "anywhere" }}>{lead === "Page" ? r.key.replace(/^https?:\/\/[^/]+/, "") || "/" : r.key}</span> },
@@ -199,7 +205,7 @@ export function FoundOnGoogleCard({ range, setActiveTab, part }: {
 
   const cardTitle = part === "queries" ? "What people searched on Google" : part === "pages" ? "Pages Google showed" : "Found on Google";
   if (state.status === "loading") return <SectionCard title={cardTitle}><LoadingState label="Reading Search Console…" /></SectionCard>;
-  if (state.status === "error") return <SectionCard title={cardTitle}><ErrorState title="Search Console couldn't be read" description={state.message} onRetry={() => setAttempt(a => a + 1)} /></SectionCard>;
+  if (state.status === "error") return <SectionCard title={cardTitle}><ErrorState title="Search Console couldn't be read" description={state.message} onRetry={retry} /></SectionCard>;
   const a = state.answer;
   if (!a.connected || !a.report) {
     return <SearchConsoleOff title={cardTitle} part={part} message={a.code === "no_token" ? a.error ?? "" : `Not connected yet. ${a.error || ""}`} setActiveTab={setActiveTab} />;

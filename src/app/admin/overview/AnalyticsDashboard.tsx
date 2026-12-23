@@ -542,6 +542,11 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
     needs: needsInput,
     books: stock.books, booksFailed: stock.error, lowAt: lowStockThreshold(launch.parts?.settings),
     recentOrders: allOrders.orders ? newestSales(allOrders.orders, 6) : null,
+    people: {
+      reloadKey, mix: insights ? insights.mix : null, startKey: range.startKey, startMs: periods ? periods.start : 0, reviews, subs, audienceFailed: !!audience.error,
+      newsletter: audience.data ? { subscribers: audience.data.subscribers, pending: audience.data.pendingSubscribers || [] } : null,
+    },
+    search: { daily: daily.rows ? dailyCurrent : null, dailyAll: daily.rows || [], failed: !!daily.error },
     setActiveTab, onEditBook: onEditBook ? (id: string) => { void handleEditClick(id); } : undefined, onRetry: refresh,
   };
 

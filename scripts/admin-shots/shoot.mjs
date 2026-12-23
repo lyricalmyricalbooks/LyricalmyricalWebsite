@@ -30,6 +30,15 @@ for (const theme of themes) for (const size of sizes) {
     page.on("pageerror", (e) => errs.push(e.message));
     // Pictures and fonts may load; every call to the shop's server or Google's APIs is refused.
     await page.route("**/*", (r) => { const u = r.request().url(); return u.startsWith(base) || /^(data|blob):/.test(u) || (r.request().method() === "GET" && /firebasestorage|fonts\.(googleapis|gstatic)/.test(u)) ? r.continue() : r.abort(); });
+    // Google's answers, made up: Search Console is connected, Google Analytics is not.
+    await page.route("**/createStripeCheckoutSession", (r) => {
+      const ask = r.request().postDataJSON?.() || {};
+      const row = (key, clicks, impressions, position) => ({ key, clicks, impressions, ctr: (clicks / impressions) * 100, position });
+      const json = ask.action !== "searchConsole" ? { connected: false } : { connected: true, site: "example.com", report: {
+        totals: { current: row("", 184, 5210, 11.4), previous: row("", 151, 4630, 12.9) },
+        queries: [row("lyricalmyrical books", 68, 140, 1.2), row("photobook toronto", 31, 820, 6.1), row("risograph zine", 19, 640, 9.8), row("small press poetry canada", 14, 505, 11.3), row("signed photobook", 9, 310, 14.2), row("artist book shop", 7, 288, 16)], pages: [row("https://example.com/", 96, 1900, 5.4)] } };
+      return r.fulfill({ json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+    });
     const [hash, click] = name.split("@");
     await page.goto(`${base}/admin?${args.login ? "x=1" : "debug=true"}${args.query ? `&${args.query}` : ""}#${hash}`);
     await page.waitForSelector("main", { timeout: 90000 }).catch(() => {});

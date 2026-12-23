@@ -530,3 +530,10 @@ address: Studio › Pages rename, and the book editor's save when the book's *se
 - Visitors and conversion are gaps (not zeros) before the shop counter's first day (`PagesInput.visitsSince`).
 - Google's `byDate` lists every date for BOTH ranges, zero-filled outside each one. `googleTraffic.visitsOn` keeps the
   larger figure per day; a plain `set` let the period before's zeros overwrite this period (flat visitors line).
+
+## Overview › Customers and Search, Taxes (23 December 2026)
+
+- Every Overview topic is a designed page: `overview/OverviewPeople.tsx` (Customers) and `overview/OverviewSearchHealth.tsx`
+  (Search & site health), sharing `OverviewPageParts.tsx`. Widgets a page already covers are listed in `PAGE_COVERS`
+  (`OverviewBoard.tsx`); the rest stay under "Your widgets".
+- `Tabs` scrolls its row sideways to the picked tab, never the page. `scripts/admin-shots` seeds a full shop: judge pages on it.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCustomers, consentOf, copiesOf, customerCountries, customerStats, customersToCsv, parseTags, segmentOf } from "./customerInsights";
+import { booksBought, buildCustomers, consentOf, copiesOf, customerCountries, customerStats, customersToCsv, parseTags, segmentOf } from "./customerInsights";
 
 const NOW = new Date("2026-09-29").getTime();
 const o = (email: string, total: number, date: string, extra: any = {}) => ({
@@ -60,5 +60,16 @@ describe("customerInsights", () => {
     ], NOW);
     expect(rows.find((r) => r.key === "a@x.com")!.totalSpent).toBe(75);
     expect(customerCountries(rows)).toEqual([{ country: "Canada", count: 2 }]);
+  });
+});
+
+describe("books a customer has bought", () => {
+  it("adds up copies across orders, keeps a photo from any of them, and leaves refunded orders out", () => {
+    expect(booksBought([
+      { paymentStatus: "paid", items: [{ bookId: "a", title: "Night Ferry", quantity: 1 }, { bookId: "b", title: "Low Tide", quantity: 1 }] },
+      { paymentStatus: "paid", items: [{ bookId: "a", title: "Night Ferry", quantity: 2, photoUrl: "https://example.com/a.jpg" }, { quantity: 1 }] },
+      { paymentStatus: "refunded", items: [{ bookId: "c", title: "Blue Hour", quantity: 5 }] },
+      {},
+    ])).toEqual([{ key: "a", title: "Night Ferry", photo: "https://example.com/a.jpg", copies: 3 }, { key: "b", title: "Low Tide", photo: "", copies: 1 }]);
   });
 });
