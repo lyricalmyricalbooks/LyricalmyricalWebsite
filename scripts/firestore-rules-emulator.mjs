@@ -285,6 +285,22 @@ await check("anon can't read opt-outs", assertFails(getDoc(doc(anon, "marketing-
   }
 }
 
+// abandoned-carts: only an unguessable id opens or makes a saved bag
+{
+  const cart = (extra = {}) => ({ email: "ada@example.com", items: [], subtotal: 20, customer: { name: "Ada" }, recovered: false, updatedAt: "x", createdAt: "x", ...extra });
+  const byEmail = "abandoned-carts/active_ada@example.com", byToken = "abandoned-carts/2Qb9skW0yTt51gjqjsy2";
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), byEmail), cart()));
+  await check("a bag not saved yet can be looked up", assertSucceeds(getDoc(doc(anon, byToken))));
+  await check("shopper saves a bag", assertSucceeds(setDoc(doc(anon, byToken), cart())));
+  await check("shopper updates the bag", assertSucceeds(setDoc(doc(anon, byToken), { email: "ada@example.com", subtotal: 40 }, { merge: true })));
+  await check("shopper reopens the bag from the email link", assertSucceeds(getDoc(doc(anon, byToken))));
+  await check("a bag can't be read by knowing an email", assertFails(getDoc(doc(anon, byEmail))));
+  await check("a bag can't be changed by knowing an email", assertFails(setDoc(doc(anon, byEmail), { email: "x@example.com" }, { merge: true })));
+  await check("a bag can't be made under a guessable id", assertFails(setDoc(doc(anon, "abandoned-carts/short"), cart())));
+  await check("a bag's customer must be a small map", assertFails(setDoc(doc(anon, "abandoned-carts/3Qb9skW0yTt51gjqjsy2"), cart({ customer: "x".repeat(1000) }))));
+  await check("shoppers can't list bags", assertFails(getDocs(collection(anon, "abandoned-carts"))));
+}
+
 // clientErrors: written only by the Functions; shoppers can neither add nor read crash reports
 await check("anon can't write a crash report", assertFails(setDoc(doc(anon, "clientErrors/x"), { message: "fake", count: 1 })));
 await check("anon can't read crash reports", assertFails(getDoc(doc(anon, "clientErrors/x"))));

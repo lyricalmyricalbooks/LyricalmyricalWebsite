@@ -72,6 +72,8 @@ async function problemsWith({ path, expect }) {
     if (header('x-content-type-options') !== 'nosniff') problems.push('missing X-Content-Type-Options: nosniff');
     if (header('referrer-policy') !== 'strict-origin-when-cross-origin') problems.push('missing Referrer-Policy');
     if (header('x-frame-options') !== 'SAMEORIGIN') problems.push('X-Frame-Options must be SAMEORIGIN (Studio frames the shop)');
+    if (!header('content-security-policy').includes("frame-ancestors 'self'")) problems.push('missing Content-Security-Policy');
+    if (!header('permissions-policy').includes('camera=()')) problems.push('missing Permissions-Policy');
   }
   if (expect.noindex !== undefined) {
     const noindex = header('x-robots-tag').includes('noindex');

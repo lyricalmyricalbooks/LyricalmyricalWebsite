@@ -40,7 +40,8 @@ How the storefront and Firebase deploy, their order, and the CI rules. Workflow 
   `trailingSlash: false` (301s to the slash-less canonical), one anchored **regex** rewrite of collections and the private app routes (account, admin, cart, checkout, track, wishlist) to `spa.html` (books and pages are prerendered, so an unknown one is a real 404 since 25 November 2026, not an indexable blank page; listed collections are prerendered too, so since 26 November 2026 only `/collections/all` keeps the shell and an empty, hidden or mistyped collection is a real 404), **no
   catch-all** (unknown URLs get `404.html` = the app shell, a real 404 that still renders the editable missing page),
   `/assets/**` immutable, pages and root xml/txt `no-cache`, nosniff, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN` (Studio
-  frames the shop; no CSP/COOP), `X-Robots-Tag: noindex` only on `/spa` and `/404`. Use `regex` sources and never give one path
+  frames the shop), a small `Content-Security-Policy` (never a script, frame or connection list: it breaks Studio, custom code
+  and Stripe), `Permissions-Policy` (never `payment`), no COOP (sign-in popups), `X-Robots-Tag: noindex` only on `/spa` and `/404`. Use `regex` sources and never give one path
   two values for a header (`scripts/hostingConfig.test.ts`, which also checks every other `App.tsx` route is rewritten). A new
   top-level route needs the rewrite regex too. `vite.config.ts` `spaFallbackBase` writes `spa.html` (clean shell, before the
   prerender replaces `index.html`) and `404.html` as the shell (`scripts/spaFallback.mjs` `fallbackFiles`; `SPA_FALLBACK=redirect`
