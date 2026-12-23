@@ -136,7 +136,7 @@ describe("answering a question", () => {
     const { reads } = await shop();
     const callModel = model(use("waiting"));
     const result = await answer({ words: "x" }, { reads, propose: null, callModel, model: "m", now });
-    expect(callModel.asked).toHaveLength(7);
+    expect(callModel.asked).toHaveLength(9);
     expect(callModel.asked.at(-1).tool_choice).toEqual({ type: "none" });
     expect(result.say).toMatch(/too many steps/);
   });

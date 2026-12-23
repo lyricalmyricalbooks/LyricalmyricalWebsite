@@ -175,7 +175,7 @@ describe("draft products and codes", () => {
     expect(at(`discounts/assistant-${plan.id}`).isActive).toBe(false);
   });
 
-  it.each([[{ value: 150 }, "no more than 100"], [{ type: "freeship" }, "percentage or an amount"], [{ code: "a b" }, "3 to 32"], [{ usageLimit: 0 }, "at least 1"]])("refuses %j", async (extra, message) => {
+  it.each([[{ value: 150 }, "no more than 100"], [{ type: "half" }, "one of percentage"], [{ code: "a b" }, "3 to 32"], [{ usageLimit: 0 }, "at least 1"]])("refuses %j", async (extra, message) => {
     await expect(actions.propose({ action: "discount.create", code: "OK10", type: "percentage", value: 10, ...extra })).rejects.toThrow(message);
   });
 });

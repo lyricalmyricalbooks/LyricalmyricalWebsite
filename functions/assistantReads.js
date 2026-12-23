@@ -12,6 +12,9 @@ const { websiteOrderNumber } = require("./inventoryLink");
 const { queueOf, addressIssues, preorderShipDate, disputeOpen, refundFailed } = require("./shared/orderQueue");
 const { withoutDetails } = require("./assistantReply");
 const { detailsOf } = require("./assistantBookFields");
+const { discountsForAi } = require("./assistantDiscounts");
+const { findSettings } = require("./assistantSite");
+const { lookAt } = require("./assistantSetup");
 const { collectionsOf, inCollection, pageWords, reviewWords, matchOrder } = require("./assistantRecords");
 
 const MAX_BOOKS = 400;
@@ -144,11 +147,16 @@ function createReads({ db, store, now = () => new Date() }) {
   }
 
   /** Single orders: number, day, money, what was in them and where each one stands. Never who bought them. */
-  async function orders({ waiting: onlyWaiting, bookId, from, to, archived } = {}) {
+  async function orders({ order: named, waiting: onlyWaiting, bookId, from, to, archived } = {}) {
     const [snap, rows] = await Promise.all([db.collection("orders").orderBy("createdAt", "desc").limit(400).select(...WORK_FIELDS).get(), rawBooks()]);
     const titles = new Map(rows.map(([id, book]) => [id, text(book.title, 200)]));
     const start = dayOr(from), end = dayOr(to);
-    const paid = snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((o) => o.isTest !== true && o.paymentStatus === "paid").map((o) => {
+    let all = snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((o) => o.isTest !== true && o.paymentStatus === "paid");
+    if (named) {
+      all = matchOrder(all.map((o) => ({ id: o.id, data: o })), text(named, 120)).map(({ data }) => data);
+      if (!all.length) return { orders: [], note: `No paid order fits ${text(named, 60)}.` };
+    }
+    const paid = all.map((o) => {
       const at = Date.parse(o.createdAt || "");
       const items = (Array.isArray(o.items) ? o.items : []).filter((i) => i && titles.has(i.id));
       return { raw: o, ids: items.map((i) => i.id), items, day: Number.isFinite(at) ? shopDate(new Date(at)) : "", state: o.status === "cancelled" ? "cancelled" : DONE.includes(o.fulfillmentStatus) || o.status === "completed" ? "sent" : "waiting to be sent" };
@@ -208,13 +216,10 @@ function createReads({ db, store, now = () => new Date() }) {
     };
   }
 
-  async function codes() {
-    const snap = await db.collection("discounts").limit(200).get();
-    return snap.docs.map((doc) => doc.data()).filter((d) => d.code).map((d) => ({
-      code: text(d.code, 40), type: d.type || "percentage", value: d.value ?? 0, on: (d.isActive ?? d.active) !== false,
-      starts: d.startDate || "", ends: d.expiryDate || "", used: Number(d.usageCount) || 0, limit: d.usageLimit ?? null,
-    }));
-  }
+  const codes = () => discountsForAi({ db });
+  const get = (ref) => ref.get();
+  const findSetting = (input) => findSettings({ db, get }, input);
+  const lookAtPart = (input) => lookAt({ db, get, now: now() }, input);
 
   async function inventory({ from, to, inventoryIds } = {}) {
     let all;
@@ -281,7 +286,7 @@ function createReads({ db, store, now = () => new Date() }) {
     };
   }
 
-  return { books, bookWords, bookDetails, collections, reviews, pages, pageText, orders, printList, websiteSales, codes, inventory, waiting, openJobs, stockAhead, reprintSums, moneyDue, oddThings, linkState, rawBooks };
+  return { books, bookWords, bookDetails, collections, reviews, pages, pageText, orders, printList, websiteSales, codes, findSetting, lookAtPart, inventory, waiting, openJobs, stockAhead, reprintSums, moneyDue, oddThings, linkState, rawBooks };
 }
 
 module.exports = { createReads, salesFrom, bookFacts };

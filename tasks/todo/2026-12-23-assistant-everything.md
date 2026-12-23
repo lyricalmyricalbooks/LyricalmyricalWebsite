@@ -12,9 +12,9 @@
 
 - [x] 1. Everything about a book
 - [x] 2. Orders and customers (return steps moved to 7: they can't be undone)
-- [ ] 3 and 4. Inventory app: sales, costs, receipts, shops, invoices, authors
-- [ ] 5. The website itself
-- [ ] 6. Settings
+- [x] 3 and 4. Inventory app: sales, costs, shops, invoices, authors (receipts and bank follow there)
+- [x] 5. The website itself
+- [x] 6. Settings
 - [ ] 7. What can't be undone, one named button each
 - [ ] 8. Whole days of work, and the automatic list of every button
 
@@ -27,3 +27,5 @@
 ## Review
 
 Steps 1 and 2 are unit-tested on a made-up shop. The real AI's practice has to be passed again after the release; until then the Assistant only answers questions.
+
+Steps 5 and 6: each kind of change is applied and undone in tests on a made-up shop; the cards were looked at with sample data on phone, desktop and at night. No real setting was changed while testing.
