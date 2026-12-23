@@ -39,6 +39,21 @@ describe("what a change shows before a yes", () => {
     const sale = change({ action: "sale.start", changes: [line("salePrice", null, 36, { was: 45 }), line("saleEndsAt", null, "2027-01-02")] });
     expect(rowsFor(sale, NOW)).toEqual([{ label: "Night Walks", from: "$45", to: "$36" }, { label: "Ends", from: "", to: "2 Jan 2027" }]);
   });
+  it("shows a change to the website itself by its own name, with its colours, dates and new words", () => {
+    const row = (product: string, label: string, from: string, to: string, value: unknown = to) => ({ productId: "", variantId: "", field: "x", product, label, from: typeof value === "object" ? null : from, to: value, shown: { from, to } });
+    const rows = (...changes: ReturnType<typeof row>[]) => rowsFor(change({ action: "site.setup", changes }), NOW);
+    expect(rows(row("Colours", "Page background", "The shop's usual", "#faf7f0"))).toEqual([{ label: "Colours: Page background", from: "The shop's usual", to: "#faf7f0", swatches: ["", "#faf7f0"] }]);
+    expect(rows(row("Message at the top", "New message", "Nothing", "Closed · until 2026-12-31", { id: "a" }))[0]).toMatchObject({ from: "", to: "Closed · until 31 Dec" });
+    expect(rows(row("Home", "Newsletter", "Shown", "Hidden"), row("Home", "FAQ", "Hidden", "Shown")).map((r) => r.label)).toEqual(["Newsletter", "FAQ"]);
+  });
+  it("says what an offer gives when it isn't simply an amount off, and names a set of codes", () => {
+    const offer = change({ action: "discount.create", says: [{ label: "Gives", text: "Buy 2, get 1 free" }], make: { type: "discount", data: { type: "bogo", method: "automatic", value: 0 } } });
+    expect(rowsFor(offer, NOW).map((r) => [r.label, r.to])).toEqual([["Gives", "Buy 2, get 1 free"], ["Ends", "No end date"]]);
+    expect(yesLabel(offer)).toBe("Yes, start it");
+    const several = change({ action: "discount.create", says: [{ label: "Ends", text: "2026-12-31" }], changes: [{ productId: "", variantId: "", field: "d", product: "New", label: "Codes", from: null, to: {}, shown: { from: "Nothing", to: "12 codes" } }] });
+    expect(rowsFor(several, NOW)[1]).toEqual({ label: "Ends", from: "", to: "31 Dec" });
+    expect(yesLabel(several)).toBe("Yes, make them");
+  });
   it("says a sale or a code has no end, because that is easy to miss", () => {
     expect(rowsFor(change({ action: "sale.start", changes: [line("salePrice", null, 36, { was: 45 })] }), NOW).at(-1)).toMatchObject({ label: "Ends", to: "No end date" });
     expect(rowsFor(change({ action: "discount.create", make: { type: "discount", data: { type: "percentage", value: 10 } } }), NOW)).toEqual([{ label: "Takes off", from: "New", to: "10%" }, { label: "Ends", from: "", to: "No end date" }]);

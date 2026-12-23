@@ -156,6 +156,20 @@ export function installAssistantSample(setup: boolean) {
       if (body.given) { const made = prices(); changes = [made, ...changes]; return { say: "I matched every row to a book. Harbour Light already has that price, so it isn't in here.", changes: [made], sources: [], meter, id: "e1" }; }
       if (words.includes("fair:")) { const { plan, changes: made } = samplePlan({ job: "fair" }); changes = [...made, ...changes]; return { say: "Here is the packing list and the code. Change any number you like.", changes: made, plans: [plan], sources: ["Inventory app"], meter, id: "e1" }; }
       if (words.includes("review")) { const made = everything(); changes = [...made, ...changes]; return { say: "All five are ready for your yes.", changes: made, sources: ["Reviews", "Collections"], meter, id: "e1" }; }
+      if (words.includes("website")) {
+        const row = (product: string, label: string, from: string, to: string, value: unknown = to) => line(product, "site", value && typeof value === "object" ? null : from, value, { label, shown: { from, to } });
+        const made = [
+          change("w-ship", "Change shipping: Canada, Standard", { action: "site.setup", warn: "This changes what customers pay from their next order.", changes: [row("Canada, Standard", "Price", "CA$12.00", "CA$14.00")] }),
+          change("w-faq", "Change Home", { action: "site.setup", changes: [row("Home", "Order of the page", "Image Banner, FAQ, Newsletter", "FAQ, Image Banner, Newsletter"), row("Home", "New section", "Nothing", "Newsletter\nLetters from the press · A note when a new book is out, never more than once a month.", { id: "n" })] }),
+          change("w-look", "Change “Page background”", { action: "site.set", changes: [row("Colours", "Page background", "#ffffff", "#faf7f0")] }),
+          change("w-words", "Change 2 things on the website", { action: "site.set", changes: [row("Product page", "Add to bag button", "Add to bag", "Buy this book"), row("Shop details", "Phone number", "416 555 0100", "416 555 0199")] }),
+          change("w-top", "Change the message at the top: New message", { action: "site.setup", changes: [row("Message at the top", "New message", "Nothing", `Closed until the new year · until ${day(12)}`, { id: "a" })] }),
+          change("w-offer", "Start the offer Spend more", { action: "discount.create", says: [{ label: "Gives", text: "10% off from $50, 15% off from $100" }, { label: "Applies", text: "By itself, no code to type" }], make: { type: "discount", data: { type: "tiered", method: "automatic", value: 0, expiryDate: null } } }),
+          change("w-spring", "Change the code SPRING", { action: "discount.update", changes: [line("SPRING", "selectedProducts", [], ["fog", "night"], { label: "For", shown: { from: "Every book", to: "Fog Zine, Night Walks" } })] }),
+        ];
+        changes = [...made, ...changes];
+        return { say: "Seven things are ready for your yes.", changes: made, sources: ["Website settings", "Discount codes"], meter, id: "e1" };
+      }
       if (words.includes("order")) {
         const row = (product: string, field: string, label: string, from: string, to: string) => line(product, field, null, true, { label, shown: { from, to } });
         const made = [

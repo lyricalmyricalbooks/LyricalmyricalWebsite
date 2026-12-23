@@ -20,20 +20,24 @@
 //                   leaves a card in the inventory app's Approvals and changes nothing there (assistantRequests.js)
 //                   what "reprint" (with `draft`), "month", and a fair's `pack` come only from a bigger job (assistantJobs.js)
 //   the rest of the website (collections, artist pages, reviews, order notes, existing codes, page drafts): assistantRecords.js
+//   any word, colour, switch, setting or email of the shop: assistantSite.js; what is put together out of parts (a page, the
+//                   menus, messages, collections, shipping, taxes, pickup, photos): assistantSetup.js
 //   orders and customers (hold, packed, address, tracking, archive, private notes): assistantOrders.js
-//   discount.create { code, type: "percentage"|"fixed", value, startDate?, expiryDate?, usageLimit? }
+//   discount.create, discount.update: every kind of code and automatic offer (assistantDiscounts.js)
 //
 // `assistantChanges` has no rule in firestore.rules: only the server reads or writes it.
 "use strict";
 const { shopDate } = require("./shared/preorder");
-const { discountRecord } = require("./shared/discountRecord");
-const { check } = require("./shared/edge");
 const { planRequest, requestSummary } = require("./assistantRequests");
-const { recordActions } = require("./assistantRecords");
+const { collectionsOf, recordActions } = require("./assistantRecords");
+const { discountActions, discountDocument } = require("./assistantDiscounts");
 const { goalActions } = require("./assistantGoals");
 const { orderActions } = require("./assistantOrders");
 const { bookFields, waitingFor } = require("./assistantBookFields");
 const { restampPreorderItems } = require("./shared/preorder");
+const { changeDocument, inStudio } = require("./assistantPaths");
+const { planSet, setSummary } = require("./assistantSite");
+const { planSetup, setupSummary } = require("./assistantSetup");
 
 const COLLECTION = "assistantChanges";
 const DAYS_TO_ANSWER = 7;
@@ -259,32 +263,6 @@ async function planDraft(_ctx, request) {
 
 const codeTaken = async ({ db, get }, code) => !(await get(db.collection("discounts").where("code", "==", code))).empty;
 
-async function planDiscount(ctx, request) {
-  const code = text(request.code, 40).toUpperCase();
-  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) refuse("Use 3 to 32 letters, numbers, hyphens or underscores for the code.");
-  const type = request.type === "fixed" ? "fixed" : request.type === "percentage" ? "percentage" : refuse("A code takes a percentage or an amount off.");
-  const value = money(request.value);
-  if (!(value > 0) || (type === "percentage" && value > 100)) refuse("Give a discount above 0, and no more than 100 percent.");
-  const limit = request.usageLimit === undefined || request.usageLimit === null ? null : Number(request.usageLimit);
-  if (limit !== null && !(Number.isInteger(limit) && limit >= 1)) refuse("Use a whole-number limit of at least 1.");
-  const { start, end } = period(request.startDate, request.expiryDate, ctx.now);
-  if (await codeTaken(ctx, code)) refuse(`The code ${code} is already in use.`);
-  return { lines: [], make: { type: "discount", data: { code, type, value, startDate: start || null, expiryDate: end || null, usageLimit: limit } } };
-}
-
-/** A whole discounts/{id} record, the same fields the Discounts screen writes (shared/discountRecord.ts). */
-function discountDocument(data, at) {
-  const record = {
-    ...data, isActive: true, usageCount: 0, minOrderAmount: null, minQuantity: null, maxDiscountAmount: null, onePerCustomer: false,
-    appliesTo: "all", selectedCategories: [], selectedProducts: [],
-    allowedEmailDomains: "", allowedCustomerEmails: "", description: "", buyQuantity: null, getQuantity: null, getDiscountValue: null,
-    tiers: null, method: "code", title: "", giftBookId: null, giftVariantId: null, createdAt: at, updatedAt: at,
-  };
-  const checked = check(discountRecord, record);
-  if (!checked.ok) throw new Error(`discount ${checked.error.path} has the wrong kind of value`);
-  return record;
-}
-
 /** A standing rule the owner stated in the chat ("from now on…"): kept only on their yes, like any change. */
 async function planRule({ db, get, now }, request) {
   const { rulesOf, ruleWords, withRule } = require("./assistantRules");
@@ -294,7 +272,7 @@ async function planRule({ db, get, now }, request) {
 }
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "book";
-const others = recordActions({ refuse, text, isId, same, lineFor, readProduct, period, money, slugOf });
+const others = recordActions({ refuse, text, isId, same, lineFor, readProduct, slugOf });
 const goals = goalActions({ refuse });
 const orders = orderActions({ refuse, text, same });
 const makers = { ...others.makers, ...goals.makers, ...orders.makers };
@@ -304,13 +282,15 @@ const ACTIONS = {
   ...others.actions,
   ...goals.actions,
   ...orders.actions,
+  ...discountActions({ refuse, text, isId, period, money, collectionsOf }),
+  "site.set": { plan: planSet, log: "settings", summary: setSummary },
+  "site.setup": { plan: planSetup, log: "settings", together: true, summary: setupSummary },
   "rule.add": { plan: planRule, log: "settings", summary: () => "Follow a new rule" },
   "product.update": { plan: planUpdate, summary: updateSummary },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft book “${p.make.data.title}”` },
   "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${books_(p)} on sale, ${Number(r.percentOff)}% off` },
   "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${books_(p)}` },
   "inventory.request": { plan: (c, r) => planRequest({ ...c, refuse }, r), summary: requestSummary },
-  "discount.create": { plan: planDiscount, log: "campaigns", summary: (p) => `Make the code ${p.make.data.code}` },
 };
 /** The one book (or edition) by name, or how many. */
 function books_({ lines }) {
@@ -339,8 +319,8 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
   const view = (id, record) => ({
     id, action: record.action, summary: record.summary, status: record.status, createdAt: record.createdAt, expiresAt: record.expiresAt,
     appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
-    changes: record.lines.map(({ guards, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
-    make: shownMake(record.make), skipped: record.skipped || [], askedBy: record.askedBy || "", ...(record.job ? { job: record.job } : {}),
+    changes: record.lines.map(({ guards, path, made, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
+    make: shownMake(record.make), skipped: record.skipped || [], askedBy: record.askedBy || "", ...(record.warn ? { warn: record.warn } : {}), ...(record.says ? { says: record.says } : {}), ...(record.job ? { job: record.job } : {}),
   });
   const stockLinks = async (get) => {
     const snap = await get(db.collection("systemStatus").doc("inventoryLink"));
@@ -353,11 +333,11 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The Assistant can't make that change.");
     const at = now();
     const get = (ref) => ref.get();
-    const plan = await action.plan({ db, get, now: at, links: await stockLinks(get), requests }, request);
+    const plan = await action.plan({ db, get, now: at, refuse, links: await stockLinks(get), requests }, request);
     if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
     return {
       action: request.action, summary: action.summary(plan, request), status: "proposed", by, ...(askedBy ? { askedBy } : {}), ...(job ? { job } : {}), ...(plan.request ? { request: plan.request } : {}),
-      lines: plan.lines, make: plan.make || null,
+      lines: plan.lines, make: plan.make || null, ...(plan.warn ? { warn: plan.warn } : {}), ...(plan.says ? { says: plan.says.map(([label, text]) => ({ label, text })) } : {}),
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
   }
@@ -394,6 +374,8 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
       byProduct.get(at).push({ line, index });
     });
     const writes = [], done = [], skipped = [];
+    let workspace = null;
+    if (record.lines.some(inStudio)) { const own = await tx.get(db.collection("themes").doc("workspace")); workspace = own.exists ? own.data() : null; }
     for (const [at, entries] of byProduct) {
       const [collection, productId] = at.split("/");
       const ref = refAt(db, at);
@@ -401,7 +383,15 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
       // A document that may not be there yet (a book's private one) is made, as long as its book is.
       const create = entries.every((e) => e.line.create) && (snap.exists || (await tx.get(db.collection(collection).doc(productId))).exists);
       const skip = (entry, reason) => skipped.push({ product: entry.line.product, label: entry.line.label, reason });
-      if (!snap.exists && !create) { entries.forEach((e) => skip(e, collection === "books" ? "The book is gone." : "It isn't there any more.")); continue; }
+      // Lines inside one big document say where they sit; that document may not be there yet (assistantPaths.js).
+      const inside = entries.every((e) => Array.isArray(e.line.path));
+      if (!snap.exists && !create && !(inside && (collection === "settings" || entries.some((e) => !e.line.path.length)))) { entries.forEach((e) => skip(e, collection === "books" ? "The book is gone." : "It isn't there any more.")); continue; }
+      if (inside) {
+        const { reasons, writes: own } = changeDocument(entries, { db, ref, at, doc: snap.exists ? snap.data() : null, workspace, side, expect, together: ACTIONS[record.action].together, deleted, when: now().toISOString() });
+        reasons.forEach((reason, i) => (reason ? skip(entries[i], reason) : done.push(entries[i].index)));
+        writes.push(...own);
+        continue;
+      }
       const book = snap.exists ? snap.data() : {};
       const movedPrice = side === "to" && entries.some((e) => (e.line.guards || []).some((g) => !same(valueAt(book, g.variantId, g.field), g.value)));
       const problem = ({ line }) => {
@@ -424,7 +414,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     return { writes, done, skipped };
   }
 
-  const write = (tx, [ref, patch, create]) => (create ? tx.set(ref, patch, { mergeFields: Object.keys(patch) }) : tx.update(ref, patch));
+  const write = (tx, [ref, patch, create]) => (create === "delete" ? tx.delete(ref) : create === "set" ? tx.set(ref, patch) : create === "merge" ? tx.set(ref, patch, { merge: true }) : create ? tx.set(ref, patch, { mergeFields: Object.keys(patch) }) : tx.update(ref, patch));
 
   /**
    * A book's pre-order switch or date moved: paid orders still waiting for it follow, as they do when the book's page is

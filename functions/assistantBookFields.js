@@ -95,6 +95,12 @@ function bookFields({ refuse, lineFor, money, count }) {
     tariffCode: { field: "hsTariffNumber", label: "Customs code", read: (raw) => { const v = text(raw, 20); return !v || /^\d{4}(?:[.\s-]?\d{2}){0,3}$/.test(v) ? v : refuse("A customs code is 4 to 10 digits, like 4901.99."); } },
     printedIn: { field: "customsOriginCountry", label: "Printed in", read: (raw) => { const v = text(raw, 2).toUpperCase(); return !v || (/^[A-Z]{2}$/.test(v) && text(raw, 3).length === 2) ? v : refuse("Give the country as its 2-letter code, such as CA."); } },
   };
+  /** The set of shipping rates the owner means: its whole name, or enough of its words that no other set has them all. */
+  function ratesCalled(all, said) {
+    const words = fold(said).split(" ").filter((w) => w && !["the", "rate", "rates", "shipping", "profile"].includes(w));
+    const close = words.length ? all.filter((p) => { const own = fold(p.name).split(" "); return words.every((w) => own.includes(w)); }) : [];
+    return all.find((p) => fold(p.name) === fold(said)) || (close.length === 1 ? close[0] : undefined);
+  }
   const KEYS = [...Object.keys(FIELDS), "addTags", "removeTags", "shippingProfile", "goesWith", "cost", "shelf", "editionName"];
 
   /**
@@ -150,7 +156,7 @@ function bookFields({ refuse, lineFor, money, count }) {
     if (set.shippingProfile !== undefined) {
       notGift(own, "shipping");
       const all = (await get(db.collection("shipping-profiles").limit(100))).docs.map((d) => ({ id: d.id, name: text(d.data().name, 80) }));
-      const found = all.find((p) => fold(p.name) === fold(set.shippingProfile)) || refuse(all.length ? `There are no shipping rates called ${text(set.shippingProfile, 60)}. The shop has ${all.map((p) => p.name).join(", ")}.` : "The shop has no named shipping rates yet.");
+      const found = ratesCalled(all, set.shippingProfile) || refuse(all.length ? `There are no shipping rates called ${text(set.shippingProfile, 60)}. The shop has ${all.map((p) => p.name).join(", ")}.` : "The shop has no named shipping rates yet.");
       push("shippingProfileId", "Shipping rates", found.id, { show: (id) => all.find((p) => p.id === id)?.name || "The usual rates" });
     }
 

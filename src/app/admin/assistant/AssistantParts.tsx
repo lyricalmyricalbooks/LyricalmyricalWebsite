@@ -60,6 +60,8 @@ function OwnWords({ row, change }: { row: Row; change: Change }) {
   );
 }
 
+const Swatch = ({ colour }: { colour?: string }) => (colour ? <span className="as-swatch" style={{ background: colour }} aria-hidden /> : null);
+
 /** Old beside new, a line each. */
 export function ChangeRows({ rows, change }: { rows: Row[]; /** While it waits for a yes, its words can still be changed. */ change?: Change }) {
   if (!rows.length) return null;
@@ -69,9 +71,9 @@ export function ChangeRows({ rows, change }: { rows: Row[]; /** While it waits f
         <div key={i} className="as-row" data-long={row.long || undefined}>
           <dt>{row.label}</dt>
           <dd>
-            {row.from && <><span className="as-from"><span className="as-sr">Now: </span>{row.from}</span>{!row.long && <ArrowRight size={14} aria-hidden />}</>}
+            {row.from && <><span className="as-from"><span className="as-sr">Now: </span><Swatch colour={row.swatches?.[0]} />{row.from}</span>{!row.long && <ArrowRight size={14} aria-hidden />}</>}
             {row.line && change?.status === "proposed" ? <OwnWords key={row.to} row={row} change={change} />
-              : <strong><span className="as-sr">New: </span>{row.long ? <Folded text={row.to} /> : row.to}</strong>}
+              : <strong><span className="as-sr">New: </span><Swatch colour={row.swatches?.[1]} />{row.long ? <Folded text={row.to} /> : row.to}</strong>}
           </dd>
         </div>
       ))}
@@ -137,6 +139,7 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
       {change.status === "proposed" && change.make?.data.not?.length > 0 && (
         <ul className="as-skipped">{change.make!.data.not.map((words: string) => <li key={words}>Left out. {words}</li>)}</ul>
       )}
+      {change.status === "proposed" && change.warn && <p className="as-warn">{change.warn}</p>}
       {problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
       {change.status === "proposed" && (
         <div className="as-answer">

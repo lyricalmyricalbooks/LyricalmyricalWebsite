@@ -19,6 +19,10 @@ export interface Change {
   createdAt: string; expiresAt: string; appliedAt: string; undoneAt: string;
   changes: ChangeLine[]; make: { type: "product" | "discount" | "rule" | "orderNote" | "page" | "collection" | "goal" | "goalStep" | "orderWork" | "orderAddress" | "orderTracking" | "customerNote"; data: Record<string, any> } | null;
   skipped: Array<{ product: string; label: string; reason: string }>;
+  /** What the owner should know before a yes, such as that it changes what customers pay. */
+  warn?: string;
+  /** What it will be, when no old value stands beside it. */
+  says?: Array<{ label: string; text: string }>;
   /** "inventory" when the inventory app's Assistant asked for it. */
   askedBy?: string;
   /** The bigger job it is part of. */

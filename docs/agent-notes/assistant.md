@@ -24,7 +24,7 @@ shared with any other product.
 ## Files (functions/)
 
 - `assistantHandler.js`: the ops behind `exports.shopAssistant` (admin only): status, switch, ask, apply, undo, dismiss, selfTest, selfTestReset, limit.
-- `assistantAsk.js`: the rules the AI gets, its tools and the loop (7 rounds at most; the conversation is append-only).
+- `assistantAsk.js`: the rules the AI gets, its tools and the loop (9 rounds at most; the conversation is append-only).
 - `assistantActions.js`: propose / apply / undo / dismiss / list, kept in `assistantChanges/{id}` (server only, no rule).
 - `assistantRecords.js`: the changes that aren't a book's own details (see *The whole website by asking*).
 - `assistantReads.js`, `assistantInventory.js`: look-ups. Inventory numbers mirror lyrical-inventory
@@ -209,3 +209,22 @@ in step 7, each behind its own named button and never inside "Yes to all". Until
 - **Passed on from the inventory app** (`{ op: "website", ask }`, `assistantFromInventory.js`): that app's agent hands over the owner's words
   and this Assistant does the website's part, so a new ability here is there at once. It isn't offered `ask_inventory`, `plan_job`,
   printing or that app's own figures (`NOT_FROM_THERE`), so the two can't pass a request back and forth.
+
+## Everything in the apps, steps 5 and 6 (23 December 2026)
+
+The website itself, its settings and every kind of discount. All of it is prepared, checked again at the yes, and undone.
+
+- **`assistantSiteCatalog.json`** is every word, look, section and email control the website has, made by `pnpm run build:catalog` out
+  of Studio's own lists (`scripts/siteCatalog.ts`). `siteCatalog.test.ts` fails when a control was added without running it, so a new
+  Studio control can be asked for as soon as it exists.
+- **`assistantPaths.js`**: a change is a line `{at: "settings/website", path: [...], from, to}`; `#id` in a path is an item in a list by
+  its id, never its place. Undo puts back only what still holds the change's value. `made` = the line also created its list.
+  A look that also waits unpublished in Studio is refused, and otherwise written to `themes/workspace` too, so publishing can't undo it.
+- **`assistantSite.js`** (`find_setting` then `change_setting`): one thing with a value. **`assistantSetup.js`** (`look_at` then
+  `change_setup`): things made of parts. Each area is `{look, how, plan}`, and `how` is what the AI is told, so keep both in step.
+- **`assistantDiscounts.js`**: every kind and rule the Discounts page has, offers without a code, and sets of single-use codes.
+  `says` on a change = rows of the card that have no old value.
+- **`warn`** stands above the buttons when a yes changes what customers pay or see at checkout.
+- Left out on purpose: code pasted into the shop, keys, sign-ins, who can open the admin, deleting a photo or a code (step 7).
+- Practice is `TEST_VERSION` 15. `loose: true` on a question = the right place counts, not the AI's own words.
+- See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about the "website".

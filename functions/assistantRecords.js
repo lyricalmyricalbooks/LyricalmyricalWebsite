@@ -1,5 +1,5 @@
 // The Assistant's changes to everything on the website that isn't a book's own details: collections, artist pages, reviews,
-// notes on orders, discount codes that already exist, and drafts of page text. (Overnight plan approved 23 December 2026,
+// notes on orders, and drafts of page text. (Overnight plan approved 23 December 2026,
 // step 1; docs/agent-notes/assistant.md.) They are planned here and made by assistantActions.js, with the same promise as
 // the rest: old beside new, a yes, checked again, and an Undo.
 //
@@ -8,7 +8,6 @@
 //   artist.update     { name, bio }          the words about someone, kept on the books they made alone (artistPages.mjs)
 //   reviews.update    { items: [{ reviewId, status?: "approved"|"rejected", reply?, pinned? }] }
 //   order.note        { order, note }        for the owner only; the order itself is never written
-//   discount.update   { code, on?, value?, startDate?, expiryDate?, usageLimit? }
 //   page.draft        { title, text, pageId?, searchTitle?, searchDescription? }   never published: a page shoppers can
 //                     see gets a second, hidden copy with the new words
 "use strict";
@@ -77,7 +76,7 @@ function matchOrder(rows, said) {
 }
 
 /** `kit` = assistantActions.js's own helpers, so a refusal, a price and a date mean the same everywhere. */
-function recordActions({ refuse, text, isId, same, lineFor, readProduct, period, money, slugOf }) {
+function recordActions({ refuse, text, isId, same, lineFor, readProduct, slugOf }) {
   const settingsOf = async (db, get) => { const snap = await get(db.collection("settings").doc("website")); return snap.exists ? snap.data() || {} : {}; };
   const line = (at, data, field, to, label, product, extra = {}) => ({ at, productId: "", variantId: "", field, from: data[field] ?? null, to, label, product, ...extra });
   const count_ = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -201,50 +200,6 @@ function recordActions({ refuse, text, isId, same, lineFor, readProduct, period,
     return { lines: [], make: { type: "orderNote", data: { orderId: found[0].id, number: websiteOrderNumber(found[0].id), note } } };
   }
 
-  async function planCodeChange({ db, get, now }, request) {
-    const wanted = fold(request.code);
-    if (!wanted) refuse("Say which code.");
-    const rows = (await get(db.collection("discounts").limit(300))).docs.map((d) => [d.id, d.data()]);
-    const found = rows.filter(([, d]) => fold(d.code || d.title) === wanted);
-    if (!found.length) refuse(`There's no code called ${text(request.code, 40)}.`);
-    const [id, discount] = found.find(([, d]) => (d.isActive ?? d.active) !== false) || found[0];
-    const name = text(discount.code || discount.title, 60);
-    const current = { ...discount, isActive: (discount.isActive ?? discount.active) !== false };
-    const lines = [];
-    const push = (field, to, label, extra = {}) => { const l = line(`discounts/${id}`, current, field, to, label, name, extra); if (!same(l.from, l.to) && !(l.from === null && l.to === "")) lines.push(l); };
-    if (request.value !== undefined) {
-      if (!["percentage", "fixed"].includes(discount.type)) refuse(`${name} isn't a plain percentage or amount off. Change it in Discounts.`);
-      const value = money(request.value);
-      if (!(value > 0) || (discount.type === "percentage" && value > 100)) refuse("Give a discount above 0, and no more than 100 percent.");
-      push("value", value, "Takes off", { kind: discount.type });
-    }
-    if (request.startDate !== undefined || request.expiryDate !== undefined) {
-      const { start, end } = period(request.startDate ?? "", request.expiryDate ?? "", now);
-      const first = request.startDate !== undefined ? start : String(discount.startDate || "").slice(0, 10), last = request.expiryDate !== undefined ? end : String(discount.expiryDate || "").slice(0, 10);
-      if (first && last && last < first) refuse("The end date must be on or after the start date.");
-      if (request.startDate !== undefined) push("startDate", start || null, "Starts");
-      if (request.expiryDate !== undefined) push("expiryDate", end || null, "Ends");
-    }
-    if (request.usageLimit !== undefined) {
-      const limit = request.usageLimit === null || request.usageLimit === 0 ? null : Number(request.usageLimit);
-      if (limit !== null && !(Number.isInteger(limit) && limit >= 1)) refuse("Use a whole-number limit of at least 1.");
-      if (limit !== null && limit <= (Number(discount.usageCount) || 0)) refuse(`${name} was already used ${count_(Number(discount.usageCount), "time")}. Give a higher limit, or switch it off.`);
-      push("usageLimit", limit, "Can be used");
-    }
-    if (request.on !== undefined) {
-      const { shopDate } = require("./shared/preorder");
-      const ends = request.expiryDate !== undefined ? "" : String(discount.expiryDate || "").slice(0, 10);
-      if (request.on === true && ends && ends < shopDate(now)) refuse(`${name} ended on ${ends}. Give it a new end date as well.`);
-      push("isActive", request.on === true, "Working");
-    }
-    return { lines, name };
-  }
-  function codeSummary({ lines, name }) {
-    const on = lines.find((l) => l.field === "isActive");
-    if (on) return on.to ? `Switch the code ${name} back on` : `End the code ${name}`;
-    return lines.length === 1 && lines[0].field === "expiryDate" ? `New end date for the code ${name}` : `Change the code ${name}`;
-  }
-
   async function planPage({ db, get }, request) {
     const words = text(request.text, 20000);
     const search = { ...(text(request.searchTitle, 120) ? { seoTitle: text(request.searchTitle, 120) } : {}), ...(text(request.searchDescription, 320) ? { metaDescription: text(request.searchDescription, 320) } : {}) };
@@ -353,7 +308,6 @@ function recordActions({ refuse, text, isId, same, lineFor, readProduct, period,
       "artist.update": { plan: planArtist, summary: (p) => `New words about ${p.name}` },
       "reviews.update": { plan: planReviews, together: true, summary: reviewsSummary },
       "order.note": { plan: planOrderNote, log: "orders", summary: (p) => `Add a note to order ${p.make.data.number}` },
-      "discount.update": { plan: planCodeChange, log: "campaigns", together: true, summary: codeSummary },
       "page.draft": { plan: planPage, log: "settings", summary: (p) => (p.make ? (p.make.data.copyOf ? `Draft new words for the page ${p.make.data.copyOf}` : `Draft the page ${p.make.data.title}`) : `New words for the draft page ${p.name}`) },
     },
   };
