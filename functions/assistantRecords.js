@@ -69,9 +69,8 @@ const reviewWords = (review) => require("./assistantReply").withoutDetails([revi
 /** Finds an order by its number, or by the buyer's name as the owner typed it. The name never leaves the server. */
 function matchOrder(rows, said) {
   const key = String(said || "").trim().replace(/^order\s+/i, "").replace(/^#/, "").replace(/^web-/i, "").toLowerCase();
-  if (key.length < 2) return [];
-  const exact = rows.filter(({ id }) => id.toLowerCase() === key);
-  if (exact.length) return exact;
+  const exact = key ? rows.filter(({ id }) => id.toLowerCase() === key) : [];
+  if (exact.length || key.length < 2) return exact;
   const byNumber = key.length >= 4 ? rows.filter(({ id }) => id.toLowerCase().startsWith(key) || id.toLowerCase().endsWith(key)) : [];
   if (byNumber.length) return byNumber;
   return rows.filter(({ data }) => { const name = fold(data.customer?.name); return name && (name === fold(key) || name.split(" ").includes(fold(key))); });

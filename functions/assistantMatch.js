@@ -41,7 +41,7 @@ function fixFor(diff, side, book) {
   const variant = diff.variantId ? (book?.variants || []).find((v) => v?.id === diff.variantId) : null;
   const inEdition = variant && (diff.field === "price" || (diff.field === "isbn" && String(variant.isbn || "").trim()));
   const field = diff.field === "author" ? "subtitle" : diff.field;
-  return { action: "product.update", items: [{ productId: diff.bookId, ...(inEdition ? { variantId: diff.variantId } : {}), set: { [field]: field === "price" ? Number(diff.app) : diff.app } }] };
+  return { action: "product.update", asIs: true, items: [{ productId: diff.bookId, ...(inEdition ? { variantId: diff.variantId } : {}), set: { [field]: field === "price" ? Number(diff.app) : diff.app } }] };
 }
 
 module.exports = { differences, fixFor };

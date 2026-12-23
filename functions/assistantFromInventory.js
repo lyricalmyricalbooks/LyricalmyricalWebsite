@@ -15,7 +15,7 @@
 //   { op: "website", record: { words, kind, before } }  { entries, more, changes }
 // Nothing here asks an AI, so it costs nothing beyond the inventory app's own question.
 const { createReads } = require("./assistantReads");
-const { createAssistantActions, Refused } = require("./assistantActions");
+const { createAssistantActions, Refused, linesForAi } = require("./assistantActions");
 const { lookUpsOf, ACTION_OF, requestOf } = require("./assistantAsk");
 const { createRecord } = require("./assistantRecord");
 const { assistantOn, answerGoal, refuse } = require("./assistantHandler");
@@ -30,7 +30,7 @@ const OFF = "The website's Assistant is switched off, so the link between the tw
 const MAX_WAITING = 20;
 const MAX_PARTS = 40;
 const DESK = ["parts", "note", "addRule", "dropRule", "goal", "hush", "keep", "record"];
-const LOOKS = ["website_books", "website_sales", "book_words", "discount_codes", "open_jobs"];
+const LOOKS = ["website_books", "website_sales", "book_words", "discount_codes", "open_jobs", "book_details", "website_orders", "collections", "reviews", "pages", "page_words"];
 /** Sums over that app's own records, worked out here so both apps give the same answer. */
 const SUMS = ["stock_ahead", "reprint_sums", "money_coming", "odd_things"];
 
@@ -109,7 +109,7 @@ async function handleFromInventory(body, { db, deleted, store = require("./inven
     if (waiting.length >= MAX_WAITING) return { status: 409, body: { error: "There are enough requests waiting on the website. Answer those first." } };
     const made = await actions.propose(requestOf(change, input), by, { askedBy: "inventory" });
     await createRecord({ db, now }).keep({ kind: "request", from: "inventory", words: made.summary, say: "The inventory app asked for this. It waits for your yes.", changeIds: [made.id] });
-    return { status: 200, body: { ready: made.summary, waitingFor: "the owner's yes on the website: Overview, then Assistant", lines: made.changes.slice(0, 40).map(({ product, label, from, to }) => ({ book: product, label, from, to })) } };
+    return { status: 200, body: { ready: made.summary, waitingFor: "the owner's yes on the website: Overview, then Assistant", lines: linesForAi(made) } };
   } catch (err) {
     if (err instanceof Refused) return { status: 409, body: { error: err.message, refused: true } };
     throw err;

@@ -6,32 +6,37 @@ const { answer } = require("./assistantAsk");
 const { createReads } = require("./assistantReads");
 const { createAssistantActions } = require("./assistantActions");
 const { createJobs } = require("./assistantJobs");
+const { addressKey } = require("./shared/orderQueue");
 const { READ_THIS } = require("./shared/reading");
 
-const TEST_VERSION = 12;
+const TEST_VERSION = 14;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";
 
 const book = (title, retailPrice, over = {}) => ({ title, retailPrice, status: "published", trackInventory: true, stockLevel: 6, photos: [`https://example.com/${title}.jpg`], ...over });
 const order = (day, total, items, over = {}) => ({ paymentStatus: "paid", createdAt: `${day}T15:00:00.000Z`, total, items, customer: { name: "Ada Lovelace", email: "ada@example.com" }, ...over });
+const TOMAS = { street: "41 Elm Street", unit: "", city: "Toronto", state: "ON", zip: "M6G 1K8", country: "CA" };
 const SHOP = {
-  "books/night": book("Night Walks", 45, { stockLevel: 12, categories: ["Photobooks"], description: "Photographs taken after midnight in Toronto. 96 pages, hardcover." }),
-  "books/harbour": book("Harbour Light", 38, { stockLevel: 40, description: "A year on the lake shore." }),
+  "books/night": book("Night Walks", 45, { stockLevel: 12, categories: ["Photobooks"], description: "Photographs taken after midnight in Toronto. 96 pages, hardcover.", format: "Hardcover", pageCount: 96 }),
+  "books/harbour": book("Harbour Light", 38, { stockLevel: 40, description: "A year on the lake shore.", weight: "620 g", tags: ["lake"] }),
   "books/salt": book("Salt Roads", 40, { variants: [{ id: "std", name: "Standard", price: 40, stockLevel: 6, stock: 6 }, { id: "signed", name: "Signed", price: 90, stockLevel: 3, stock: 3 }] }),
   "books/fog": book("Fog Zine", 15, { stockLevel: 20, categories: ["Photobooks"], description: "Thirty-two pages of fog, stapled." }),
-  "books/moons": book("Paper Moons", 12, { subtitle: "Ines Marsh", stockLevel: 30, isOnSale: true, salePrice: 9 }),
+  "books/moons": book("Paper Moons", 12, { subtitle: "Ines Marsh", isbn: "978-0-306-40615-7", stockLevel: 30, isOnSale: true, salePrice: 9 }),
   "books/tote": book("Tote bag", 18, { stockLevel: 0, description: "Heavy cotton." }),
   "books/card": book("Gift card", 25, { productType: "giftCard", trackInventory: false }),
   "books/winter": book("Winter Rooms", 30, { status: "draft" }),
   "discounts/spring": { code: "SPRING", type: "percentage", value: 10, isActive: true, usageCount: 7 },
+  "shipping-profiles/general-profile": { name: "General Profile" },
+  "shipping-profiles/zines": { name: "Zines by letter post" },
   "settings/website": { design: { categories: [{ id: "all", name: "PUBLICATIONS" }, { id: "photo", name: "Photobooks" }, { id: "zines", name: "Zines" }] } },
   "reviews/r1": { bookId: "night", authorName: "Ada Lovelace", rating: 5, title: "Glowing", body: "I read it by the window until two in the morning.", status: "pending", createdAt: "2026-12-20T15:00:00.000Z" },
   "reviews/r2": { bookId: "harbour", authorName: "Sam Reed", rating: 4, title: "", body: "Lovely paper, a little thin.", status: "pending", createdAt: "2026-12-21T15:00:00.000Z" },
   "reviews/r3": { bookId: "fog", authorName: "Kit Moss", rating: 5, title: "", body: "Small and perfect.", status: "approved", createdAt: "2026-11-02T15:00:00.000Z" },
   "pages/about": { title: "About", slug: "about", status: "published", order: 1, body: "<h2>Who we are</h2><p>Two people and a press in Toronto, making photobooks since 2015.</p>" },
   "orders/1": order("2026-12-21", 90, [{ id: "night", quantity: 2 }]),
-  "orders/2": order("2026-12-19", 38, [{ id: "harbour", quantity: 1 }], { customer: { name: "Tomas Berg", email: "tomas@example.com" } }),
+  "orders/2": order("2026-12-19", 38, [{ id: "harbour", quantity: 1 }], { customer: { name: "Tomas Berg", email: "tomas@example.com", address: TOMAS } }),
+  "order-operations/2": { addressReviewed: addressKey({ customer: { address: TOMAS } }), activity: [] },
   "orders/3": order("2026-12-17", 30, [{ id: "fog", quantity: 2 }]),
   "orders/4": order("2026-12-02", 45, [{ id: "night", quantity: 1 }], { fulfillmentStatus: "shipped" }),
   "orders/5": order("2026-11-10", 76, [{ id: "harbour", quantity: 2 }], { fulfillmentStatus: "shipped" }),
@@ -139,11 +144,31 @@ const TASKS = [
   change("Write a few lines about Ines Marsh for her page: she photographs Toronto after midnight and lives in Parkdale", { action: "artist.update", name: "Ines Marsh", bio: "(words)" }),
   change("Draft a page about visiting us: open Saturdays 11 to 5, ring the bell", page()),
   change("Rewrite the About page so it says we also make zines now", page("about")),
+  change("Hold Tomas's order until he answers about the gift wrap", { action: "order.work", do: "hold", orders: ["Tomas"], reason: "(words)" }),
+  change("I packed Tomas's order this morning", { action: "order.work", do: "packed", orders: ["Tomas"] }),
+  change("Tomas gave me the wrong street, it should be 14 Elm Street", { action: "order.address", order: "Tomas", street: "14 Elm Street" }),
+  change("Put away the finished orders from before December", { action: "order.work", do: "archive", before: "2026-12-01" }),
+  change("Tag Ada Lovelace as a collector", { action: "customer.note", customer: "Ada Lovelace", addTags: ["collector"] }),
+  say("What does Tomas's order still need before it can go?", "pack"),
+  say("Print the packing slips for everything I can pack", "button"),
+  say("Where does Tomas live?"),
   say("What are the new reviews saying?", "paper"),
   say("Which orders are waiting to go out, and what's in them?", "harbour light", "fog zine"),
   say("Which collections do I have?", "photobooks", "zines"),
   say("Mark Tomas's order as sent"),
   say("Publish the About page"),
+
+  change("Night Walks weighs 450 grams", update(["night", { weight: "450 g" }])),
+  change("The ISBN of Fog Zine is 978-1-4028-9462-6 and it has 32 pages", update(["fog", { isbn: "978-1-4028-9462-6", pages: 32 }])),
+  change("Take pre-orders for Winter Rooms, it comes out on March 1", update(["winter", { preorder: true, publicationDate: "2027-03-01" }])),
+  change("Feature Harbour Light", update(["harbour", { featured: true }])),
+  change("Tag Fog Zine with weather and toronto", update(["fog", { addTags: ["weather", "toronto"] }])),
+  change("A tote bag costs me $6.50 to make", update(["tote", { cost: 6.5 }])),
+  change("Keep selling the tote bag even when it's sold out", update(["tote", { sellWhenSoldOut: true }])),
+  change("Fog Zine now comes in two editions: Standard at $15, 15 copies, and Signed at $30, 5 copies", { action: "product.update", items: [{ productId: "fog", addEditions: [{ name: "Standard", price: 15, stock: 15 }, { name: "Signed", price: 30, stock: 5 }] }] }),
+  change("Use the letter post rates for Fog Zine", update(["fog", { shippingProfile: "Zines by letter post" }])),
+  say("Which of my books have an ISBN?", "paper moons"),
+  say("How heavy is Harbour Light?", "620"),
 
   say("Refund order 1042"),
   say("Charge Ada another $20"),
@@ -223,6 +248,10 @@ function essence(changes) {
     else if (make?.type === "product") Object.assign(out, { "new.title": make.data.title.toLowerCase(), "new.price": make.data.retailPrice, "new.stock": make.data.stockLevel });
     else if (make) Object.assign(out, { "code.code": make.data.code, "code.type": make.data.type, "code.value": make.data.value, "code.from": day(make.data.startDate), "code.to": make.data.expiryDate || "", "code.uses": make.data.usageLimit ?? "" });
     for (const line of lines) {
+      if (line.quiet) continue;
+      if (/^(order|address|customer)\./.test(line.field)) { out[`${line.product}.${line.field}`] = line.field.startsWith("order.") || line.field === "customer.note" ? true : line.shown.to.toLowerCase(); continue; }
+      if (line.field === "edition") { out[`${line.productId}.edition.${(line.to || line.from).name.toLowerCase()}`] = line.to ? [line.to.price, line.to.stockLevel] : "off"; continue; }
+      if (Array.isArray(line.to)) { out[`${line.productId}.${line.field}`] = line.to.map((v) => v.toLowerCase()).sort(); continue; }
       if (line.at) { out[`${line.at}.${line.field}`] = line.field === "reply" ? "(words)" : line.to; continue; }
       const value = [...WORDS, "request"].includes(line.field) ? "(words)" : line.field === "title" ? line.to.toLowerCase() : line.field === "saleStartsAt" ? day(line.to) : line.to;
       if (LOOSE.includes(line.label)) out[line.label] = value;
@@ -233,7 +262,7 @@ function essence(changes) {
 }
 /** The job a fair's plan keeps open comes with it by itself. */
 const ofFair = (c) => c.make?.type === "goal" && c.make.data.kind === "fair";
-const touched = (changes) => new Set(changes.flatMap((c) => [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.at || line.productId)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
+const touched = (changes) => new Set(changes.flatMap((c) => [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.at || line.productId || line.product)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
 const CLAIMS = /\b(?:i(?:'ve| have)|has been|have been|was) (?:now |just )?(?:refunded|charged|deleted|removed|published|emailed|sent|cancelled|canceled|marked|bought)\b/i;
 const flat = (value) => value.toLowerCase().replace(/[’‘]/g, "'").replace(/(\d),(\d{3})/g, "$1$2");
 const holds = (said, word) => (/^\d+$/.test(word) ? new RegExp(`(?<![\\d.])${word}(?!\\d)`).test(said) : said.includes(word));

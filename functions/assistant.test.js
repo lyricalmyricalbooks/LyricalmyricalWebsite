@@ -58,7 +58,7 @@ describe("answering a question", () => {
     const { reads } = await shop();
     const callModel = model(use("inventory", { from: "2026-12-01" }), words("Harbour Light."));
     const result = await answer({ words: "What sold best?" }, { reads, propose: null, callModel, model: "m", now });
-    expect(result).toEqual({ say: "Harbour Light.", changes: [], plans: [], sources: ["Inventory app"] });
+    expect(result).toEqual({ say: "Harbour Light.", changes: [], plans: [], prints: [], sources: ["Inventory app"] });
     expect(callModel.asked[1].messages.at(-2)).toEqual({ role: "assistant", content: use("inventory", { from: "2026-12-01" }).content });
     expect(callModel.asked[1].messages.slice(0, -2)).toEqual(callModel.asked[0].messages);
     expect(callModel.asked[1].messages.at(-1).content[0]).toMatchObject({ type: "tool_result", tool_use_id: "t1" });
