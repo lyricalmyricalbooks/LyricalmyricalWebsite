@@ -16,6 +16,8 @@
 //   shop.publish    { what: book|page|design|code|photo|shipping_profile, do: publish|hide|delete|release, id }
 //   person.data     { email, do: export|erase, reviews? }
 //   email.waiting   { do: retry|stop }
+//   message.mark    { from, do: archive|inbox|read|unread }
+//   design.step · link.step · shop.step · shop.file   every other button of the admin: assistantUpkeep.js
 //
 // An act returns { button, summary, says, act, args, again, … }: `summary` is all the AI ever reads, so it never names a
 // person; `says` (rows for the card) and `button` may. `again` = the request with everything it found already settled.
@@ -30,13 +32,15 @@ const { labelHandedOver } = require("./labelVoid");
 const { matchOrder } = require("./assistantRecords");
 const { waitingFor } = require("./assistantBookFields");
 const { labelProblem } = require("./fulfillmentGuard");
+const { upkeepActions } = require("./assistantUpkeep");
 
 const SIGN = { CAD: "CA$", USD: "US$", EUR: "€", GBP: "£" };
 const cash = (minor, currency = "CAD") => (SIGN[currency] ? `${SIGN[currency]}${(minor / 100).toFixed(2)}` : `${(minor / 100).toFixed(2)} ${currency}`);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const fold = (v) => String(v || "").normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/\s+/g, " ");
 const EMAIL = /^[^\s@/,<>]+@[^\s@/,<>]+\.[^\s@/,<>]{2,}$/;
-const ORDER_STEPS = ["paid", "cancel", "sent", "ready_for_pickup", "collected", "ready_for_delivery", "out_for_delivery", "delivered", "email_confirmation", "email_shipping", "approve_return", "reject_return", "return_arrived", "return_checked", "close_return", "buy_postage", "cancel_postage", "postage_checked", "books_back", "payment_settled", "delete"];
+const ORDER_STEPS = ["paid", "cancel", "sent", "ready_for_pickup", "collected", "ready_for_delivery", "out_for_delivery", "delivered", "email_confirmation", "email_shipping", "approve_return", "reject_return", "return_arrived", "return_checked", "close_return", "buy_postage", "cancel_postage", "postage_checked", "books_back", "payment_settled", "other_label", "check_payment", "request_handled", "reset_downloads", "delete"];
+const MESSAGE_MARK = { archive: "archived", inbox: "", read: "", unread: "new" };
 const PUBLISH = { book: ["publish", "hide", "release", "delete"], page: ["publish", "hide", "delete"], design: ["publish"], code: ["delete"], photo: ["delete"], shipping_profile: ["delete"] };
 const GIFT_CARD = ["issue", "add", "take_off", "switch_off", "switch_on", "expiry", "resend"];
 const LOCAL_NEXT = {
@@ -166,6 +170,25 @@ function pressActions({ refuse, text, isId, day }) {
       if (!(o.paymentMismatch && !o.paymentMismatch.resolvedAt) && !(o.giftCardConflict && !o.giftCardConflict.resolvedAt)) refuse("No payment on it needs settling.");
       return { act: "settlePayment", button: "I sent that payment back", summary: `Close the payment problem on ${nameOf(o)}`, rows: [row("What happened", "A payment arrived that didn't fit the order, so the order was not marked paid")], warn: "Only press this once you have refunded that payment in Stripe or PayPal." };
     },
+    other_label: (o) => {
+      active(o);
+      if (o.trackingSource !== "inventory-app" || o.labelUrl) refuse("It has no label from the inventory app.");
+      if (["In transit", "Completed"].includes(queueOf(o))) refuse("The parcel has already gone, so its label is in use.");
+      return { act: "orderStep", step: ["clear_app_label", {}], button: "Take that label off the order", summary: `Take the inventory app's label off ${nameOf(o)}`, rows: [row("Label", `${text(o.trackingCarrier, 80)} ${text(o.trackingNumber, 100)}`.trim())], warn: "The label itself isn't cancelled. Cancel or reuse it in the inventory app, or you may pay for two." };
+    },
+    check_payment: (o) => {
+      if (!["unpaid", "paid"].includes(o.paymentStatus) || !(String(o.stripePaymentIntentId || "").startsWith("pi_") || String(o.stripeCheckoutSessionId || "").startsWith("cs_"))) refuse("Only an order paid, or being paid, by card can be asked about at Stripe.");
+      return { act: "checkPayment", button: "Ask Stripe about it", summary: `Ask Stripe whether ${nameOf(o)} was paid`, rows: [row("Total", cash(Math.round((Number(o.total) || 0) * 100)))], warn: "This only asks. The order is still marked paid by the payment itself." };
+    },
+    request_handled: (o) => {
+      if (o.customerRequest?.status !== "open") refuse("The buyer has no open request on it.");
+      return { act: "requestHandled", button: "It is dealt with", summary: `Close the buyer's request on ${nameOf(o)}`, rows: [row("They asked", text(o.customerRequest.type, 40) === "return" ? "To send it back" : text(o.customerRequest.type, 40).replace(/_/g, " ")), row("They wrote", text(o.customerRequest.message || o.customerRequest.reason, 1000))], warn: "Nothing is sent or refunded." };
+    },
+    reset_downloads: (o) => {
+      active(o);
+      if (!(o.items || []).some((i) => i && isDigitalItem(i) && !i.giftCard)) refuse("There is nothing to download on it.");
+      return { act: "resetDownloads", button: "Let them download again", summary: `Start the download count of ${nameOf(o)} again`, rows: [row("Books", booksOf(o))] };
+    },
     delete: (o) => {
       const why = deleteRefusal(o);
       if (why) refuse(`It can't be deleted: ${why.replace(/ — /g, ". ")}.`);
@@ -256,6 +279,16 @@ function pressActions({ refuse, text, isId, day }) {
   async function deleteMessage(ctx, request) {
     const m = await messageOf(ctx, request);
     return { act: "deleteMessage", button: "Delete this message", summary: "Delete a customer's message", says: [...wrote(m), row("Sent", dayOf(m))], warn: "It is gone for good.", args: { messageId: m.id }, state: (m.replies || []).length, again: { messageId: m.id } };
+  }
+
+  async function markMessage(ctx, request) {
+    const m = await messageOf(ctx, request), replied = m.status === "replied" || (m.replies || []).length > 0;
+    if (!Object.hasOwn(MESSAGE_MARK, request.do)) refuse("Say what to do with the message.");
+    const status = MESSAGE_MARK[request.do] || (replied ? "replied" : "read");
+    if (request.do === "inbox" && m.status !== "archived") refuse("It is already in the inbox.");
+    if (m.status === status || (request.do === "read" && m.status === "archived")) refuse("It already is.");
+    const [button, summary] = { archive: ["Put it in the archive", "Archive a customer's message"], inbox: ["Move it to the inbox", "Move a customer's message back to the inbox"], read: ["Mark it as read", "Mark a customer's message as read"], unread: ["Mark it as unread", "Mark a customer's message as unread"] }[request.do];
+    return { act: "markMessage", button, summary, says: [...wrote(m), row("Sent", dayOf(m))], args: { messageId: m.id, status }, state: m.status || "", again: { messageId: m.id, do: request.do } };
   }
 
   /* ── Gift cards ── */
@@ -414,7 +447,7 @@ function pressActions({ refuse, text, isId, day }) {
     };
   }
 
-  const ACTS = { "order.refund": [refund, "orders"], "order.step": [orderStep, "orders"], "message.answer": [answerMessage, "messages"], "message.delete": [deleteMessage, "messages"], "giftcard": [giftCard, "campaigns"], "shop.publish": [publish, "catalog"], "person.data": [personData, "privacy"], "email.waiting": [waitingEmails, "settings"] };
+  const ACTS = { "order.refund": [refund, "orders"], "order.step": [orderStep, "orders"], "message.answer": [answerMessage, "messages"], "message.delete": [deleteMessage, "messages"], "message.mark": [markMessage, "messages"], "giftcard": [giftCard, "campaigns"], "shop.publish": [publish, "catalog"], "person.data": [personData, "privacy"], "email.waiting": [waitingEmails, "settings"], ...upkeepActions({ refuse, text, isId, day }) };
   return Object.fromEntries(Object.entries(ACTS).map(([action, [work, log]]) => [action, {
     log, press: true,
     plan: async (ctx, request) => {
@@ -434,4 +467,4 @@ function canonical(value) {
 const PARTS = { heroPage: "Home page", booksPage: "Shop page", productPage: "Book pages", globalSections: "Parts on every page", footerSections: "Footer", headerSections: "Header", categories: "Collections", announcementText: "Message at the top" };
 const spoken = (key) => PARTS[key] || key.replace(/Page$/, " page").replace(/([a-z])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`).replace(/^./, (c) => c.toUpperCase());
 
-module.exports = { pressActions, ORDER_STEPS, PUBLISH, GIFT_CARD, cash };
+module.exports = { pressActions, ORDER_STEPS, MESSAGE_MARKS: Object.keys(MESSAGE_MARK), PUBLISH, GIFT_CARD, cash };

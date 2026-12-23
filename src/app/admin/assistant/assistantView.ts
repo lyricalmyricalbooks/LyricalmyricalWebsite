@@ -79,7 +79,7 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
   if (make && OF_ORDERS.includes(make.type)) {
     return lines.map((l) => {
       const { from, to } = l.shown!;
-      const words = l.field === "customer.note" || l.field === "order.hold" || l.field === "order.release" || l.field === "order.confirm_address";
+      const words = l.field === "customer.note" || l.field === "order.hold" || l.field === "order.release" || l.field === "order.confirm_address" || l.field === "order.checked_and_packed";
       // One address or parcel at a time: its order is in the title already.
       return { label: /^(order|customer)\./.test(l.field) ? `${l.product}, ${l.label.toLowerCase()}` : l.label, from, to, ...(words && from.length + to.length > 24 || from.length + to.length > 40 ? { long: true } : {}) };
     });
@@ -190,7 +190,7 @@ export function finishLink(change: Change): { label: string; href: string } | nu
 }
 
 const ORDER_YES: Record<string, string> = {
-  hold: "Yes, hold", release: "Yes, take off hold", confirm_address: "Yes, it is right", packed: "Yes, packed", not_packed: "Yes, not packed", ready_early: "Yes, send it early", archive: "Yes, archive", unarchive: "Yes, bring back",
+  hold: "Yes, hold", release: "Yes, take off hold", confirm_address: "Yes, it is right", packed: "Yes, packed", not_packed: "Yes, not packed", ready_early: "Yes, send it early", archive: "Yes, archive", unarchive: "Yes, bring back", checked_and_packed: "Yes, all packed",
 };
 export function yesLabel(change: Change): string {
   if (toInventory(change)) return "Send to inventory";

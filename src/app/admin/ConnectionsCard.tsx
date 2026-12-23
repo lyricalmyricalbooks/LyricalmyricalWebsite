@@ -16,7 +16,7 @@ const SERVICE_MARKS: Record<string, Mark> = { paypal: { icon: Wallet, tint: "sky
 // Settings › General › Upkeep › Connections: every service the shop relies on, from the hourly health watch
 // (functions/healthWatch.js). Check now (action "healthCheck") re-checks the sign-ins at once. Problems show as an
 // alert above every admin page and on the Overview's Needs you; nothing is emailed.
-async function checkNow(): Promise<HealthRecord> {
+export async function checkNow(): Promise<HealthRecord> {
   const idToken = await auth.currentUser?.getIdToken();
   if (!idToken) throw new Error("You must be signed in as admin.");
   const response = await functionFetch("createStripeCheckoutSession", {

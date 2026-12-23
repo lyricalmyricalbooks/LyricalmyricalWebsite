@@ -247,3 +247,40 @@ paid and erasing a person's data are prepared like any change, but each has one 
 - **Card and PayPal orders are still only marked paid by the payment itself** (`canMarkManualPaid`).
 - **A new act:** a line in `assistantPress.js`, its line in `presses.ts` (`presses.test.ts` fails without it), the tool in `assistantAsk.js`, a practice question.
 - Practice is `TEST_VERSION` 16. See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "refund"; a press there does nothing real.
+
+## Whole days of work (step 8, 23 December 2026)
+
+`assistantDays.js`: two more bigger jobs, in the same shape as the rest.
+
+- **`send`, "get today's orders out".** Reads the paid orders not sent yet (oldest 40), and sorts them by what each waits for: the
+  shelves list and one ordinary part (`order.work` / `checked_and_packed`, the packing and address ticks together, address
+  `secret`), or a named button for the next step of a packed order (`buy_postage`, `sent`, `ready_for_pickup`…), or why it
+  can't go. It is planned again after the yes (`next.after`: that button only shows once a part was agreed to).
+- **`launch`, "launch this book on March 1".** What the page still misses, the publication date, the inventory request when it
+  isn't there yet, and an open job (`goal.open`, kind `launch`, key `launch|<book>`, so planning again replaces it). The
+  publish button is only put up on the day itself; before that it is a step of the open job.
+- **Both end in named buttons (`WITH_BUTTONS`)**, so they are refused when somebody else's words are in the conversation and when
+  asked from the inventory app. That app's copy of the morning note opens the website for them instead.
+- A plan may carry `prints` (the same papers as `print_orders`). Month end now ends in `send` and in reminder drafts for shops that owe.
+
+## Every button (step 8, 23 December 2026)
+
+- `scripts/everyButton.mjs` reads every way to change something out of the admin's code (each write or server call, plus the named steps inside the big ones: orders, returns, gift cards, the inventory link). `scripts/everyButton.map.mjs` says what each is to the Assistant: `BY` an ability, `OWN` the owner's alone (keys, sign-in, connected accounts), `NOT_YET`, `LOOKS` (changes nothing) or `UNUSED`. `scripts/everyButton.test.ts` fails on one that is missing, gone, there twice, or under an ability that doesn't exist.
+- A new admin button that saves, sends or deletes fails that test until it is placed. Teaching the Assistant one = moving its line from `NOT_YET` to `BY`. `node scripts/everyButton.mjs` prints what is left.
+- Practice marking (`grade`): settings lines leave the server with their path joined in `field` ("policies/returns"), never as `path`; `pathIn` reads it back. Questions made with `loosely` compare only which part of the shop changes, because words and new ids differ every time.
+- An old link to a book may name the book's id: `bookAddress` turns it into the address its page has, and refuses one with no book behind it.
+
+## The rest of the admin's buttons (step 9, 23 December 2026)
+
+`node scripts/everyButton.mjs` now says 0 it can't do. What is left out is `OWN`: keys, sign-ins, who may open the admin, connected accounts.
+
+- **`functions/assistantUpkeep.js`** holds four abilities, all named buttons in the frame of `assistantPress.js`: `design.step` (versions, saved
+  themes, planned designs, preview links), `link.step` (the inventory link: matches, details, automatic stock, sales, copying stock), `shop.step`
+  (backups, test orders, parcels, live postage, book details, reviews, visit counts, Google, Overview boards and notes) and `shop.file`.
+  `kept_lists` (`keptList`) reads what there is to name. It never gives a preview link's address: that is the secret.
+- **Its other half is `pressesUpkeep.ts`.** One line for each `act`, through the screen's own call, read afresh first.
+- **A file** (`takes: image | video | ebook`): the owner picks it on the card. The server is told only `{file: true}`; the browser does the upload.
+- **A typed word** (`edit.must`): the button stays off, and the server refuses, until exactly that word is there. Only for putting a backup back.
+- A design is held by Studio's `rev`: changed since it was asked for, nothing is done.
+- `scripts/everyButton.map.mjs` `NOT_YET` is empty. A new button goes under `BY` with its ability, or in `NOT_YET` with a reason until it is taught.
+- Practice is `TEST_VERSION` 19. See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "photo".

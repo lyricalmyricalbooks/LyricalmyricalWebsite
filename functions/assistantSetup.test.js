@@ -26,7 +26,8 @@ const PAGES = { "pages/about": { ...SHOP["pages/about"], showInNav: true }, "pag
 
 let db, actions, deps;
 const setUp = (seed = {}) => {
-  db = fakeDb({ ...SHOP, ...PAGES, "settings/website": SITE, "shipping-profiles/general-profile": GENERAL, "shipping-profiles/zines": { ...GENERAL, name: "Zines by letter post", zones: [{ ...GENERAL.zones[0], id: "zca", rates: [{ ...GENERAL.zones[0].rates[0], id: "zstd", base: 4 }] }] }, "media/m1": { name: "shelf.jpg", alt: "The studio shelf", width: 800, height: 600, variants: [{ w: 400, url: "https://example.com/s400.webp" }, { w: 800, url: "https://example.com/s800.webp" }] }, ...seed });
+  const { "themes/workspace": _draft, ...shop } = SHOP; // This shop has a design of its own; tests that need a draft bring it.
+  db = fakeDb({ ...shop, ...PAGES, "settings/website": SITE, "shipping-profiles/general-profile": GENERAL, "shipping-profiles/zines": { ...GENERAL, name: "Zines by letter post", zones: [{ ...GENERAL.zones[0], id: "zca", rates: [{ ...GENERAL.zones[0].rates[0], id: "zstd", base: 4 }] }] }, "media/m1": { name: "shelf.jpg", alt: "The studio shelf", width: 800, height: 600, variants: [{ w: 400, url: "https://example.com/s400.webp" }, { w: 800, url: "https://example.com/s800.webp" }] }, ...seed });
   actions = createAssistantActions({ db, deleted: () => GONE, now: () => NOW });
   deps = { db, get: (ref) => ref.get(), now: NOW };
 };
@@ -182,6 +183,9 @@ describe("messages, collections, order and old links", () => {
   it("forwards an old link", async () => {
     await there(setup("redirects", [{ do: "add", from: "/products/night-walks", to: "/books/night-walks" }]), () => expect(at("settings/redirects").items).toEqual([{ from: "/products/night-walks", to: "/books/night-walks" }]));
     await refusal(setup("redirects", [{ do: "remove", from: "/x" }]), "no old link");
+    // A book named by its id gets the address its page really has; one that isn't there is never saved.
+    await there(setup("redirects", [{ do: "add", from: "/old", to: "/books/night" }]), () => expect(at("settings/redirects").items).toEqual([{ from: "/old", to: "/books/night-walks" }]));
+    await refusal(setup("redirects", [{ do: "add", from: "/old", to: "/books/nowhere" }]), "no book at that new address");
   });
 });
 

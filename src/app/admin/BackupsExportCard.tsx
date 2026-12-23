@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import toast from "react-hot-toast";
 import { BookOpen, CloudUpload, DatabaseBackup, FileUp, Receipt, Users } from "lucide-react";
-import { auth, db } from "../../lib/firebase";
-import { functionFetch } from "../lib/functionsBase";
+import { db } from "../../lib/firebase";
 import { adminApi } from "./api";
 import { catalogToCsv } from "./bulkPricing";
 import { buildCustomers, customersToCsv } from "./customerInsights";
@@ -17,6 +16,7 @@ import {
   type BackupDay,
   type BackupRecord,
 } from "./backupStatus";
+import { backupNow, fetchBackupText, listBackups, restoreBatch, restoreFinish, restoreStart } from "./backupCalls";
 import { chunkRestoreRows, formatBackupDayLabel, parseBackupFile, type ParsedBackup } from "./backupRestore";
 import { friendlyError } from "./settingsLayout";
 import {
@@ -38,42 +38,6 @@ const TONE_TINT: Record<string, Tint | undefined> & Record<"neutral" | "success"
 const IAM_URL = "https://console.cloud.google.com/iam-admin/iam?project=lyricalmyrical-web-v2";
 
 const lastGood = (r: BackupRecord) => new Date(r?.lastSuccessAt || r?.lastAttemptAt || 0).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
-
-// Server calls for this card (createStripeCheckoutSession, admin only): "backupNow" runs the same backup as the
-// nightly job; "backups" lists, downloads, or restores backups.
-async function callServer<T>(body: Record<string, unknown>, fallback: string): Promise<T> {
-  const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error("You must be signed in as admin.");
-  const response = await functionFetch("createStripeCheckoutSession", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify(body),
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || fallback);
-  return result as T;
-}
-
-async function fetchBackupText(day: string): Promise<string> {
-  const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error("You must be signed in as admin.");
-  const response = await functionFetch("createStripeCheckoutSession", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify({ action: "backups", op: "download", day }),
-  });
-  if (!response.ok) {
-    const result = await response.json().catch(() => ({}));
-    throw new Error(result.error || "Couldn't download the backup. Try again in a minute.");
-  }
-  return response.text();
-}
-
-const backupNow = () => callServer<{ ok: boolean; error?: string }>({ action: "backupNow" }, "The backup didn't finish. Try again in a minute.");
-const listBackups = () => callServer<{ backups: BackupDay[] }>({ action: "backups", op: "list" }, "Couldn't read the backups. Try again in a minute.");
-const restoreStart = () => callServer<{ ok: boolean; safetyBackupDay: string; documents: number }>({ action: "backups", op: "restoreStart" }, "Could not save a safety backup before restoring.");
-const restoreBatch = (rows: ParsedBackup["documents"]) => callServer<{ ok: boolean; written: number }>({ action: "backups", op: "restoreBatch", rows }, "Couldn't write a batch of restored documents.");
-const restoreFinish = (restoredOrders: boolean) => callServer<{ ok: boolean }>({ action: "backups", op: "restoreFinish", restoredOrders }, "Couldn't finish the restore.");
 
 const today = () => shopDayKey(Date.now());
 

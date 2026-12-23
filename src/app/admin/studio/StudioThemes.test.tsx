@@ -2,7 +2,8 @@
 import { act, createElement as h } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { previewLinkUrl, StudioThemes } from "./StudioThemes";
+import { StudioThemes } from "./StudioThemes";
+import { previewLinkUrl } from "../../features/site/themePreview";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | null = null;

@@ -19,9 +19,10 @@ function ChangeCard({ change }: { change: Change }) {
 
 /** The bigger jobs. One that needs a detail first puts its opening words in the box instead. */
 const JOBS: Array<{ title: string; sub: string; job?: JobInput; words?: string; /** Asked straight away. */ ask?: string }> = [
+  { title: "Today's orders", sub: "Pack them, then the postage for each", job: { job: "send" } },
+  { title: "Launch a book", sub: "Everything up to the day it comes out", words: "Launch this book, on this day: " },
   { title: "Restock list", sub: "What runs out, and how many to print", job: { job: "restock" } },
   { title: "Order problems", sub: "Waiting too long, or an address that isn't complete", job: { job: "orders" } },
-  { title: "Papers to print", sub: "Packing slips, and one list to take from the shelves", ask: "Print the packing slips and the pick list for everything I can pack" },
   { title: "Look ahead", sub: "When books run out, what a reprint costs, who owes you", job: { job: "ahead" } },
   { title: "What looks wrong", sub: "Prices under cost, sales that stopped, codes that never end", job: { job: "check" } },
   { title: "Fair kit", sub: "What to pack, and a code for the weekend", words: "Get me ready for this fair: " },
