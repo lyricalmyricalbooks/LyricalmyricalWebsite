@@ -31,6 +31,7 @@ const JOB_LIMITS = {
   nightlyFirestoreBackup: 2 * DAY,
   weeklySummary: 8 * DAY,
   cloudCostsSync: 3 * DAY,
+  assistantPractice: 3 * HOUR,
 };
 
 /** Plain names for the job list in the admin. */
@@ -38,6 +39,7 @@ const JOB_NAMES = {
   unpaidPaymentSweep: "payment and email check (every 15 minutes)",
   inventoryLinkSweep: "inventory app sync",
   cloudCostsSync: "cloud costs for the stockroom app",
+  assistantPractice: "the Assistant's practice",
   backInStockSweep: "back-in-stock emails",
   abandonedCartSweep: "bag reminder emails",
   refreshExchangeRates: "exchange rate refresh",
@@ -106,7 +108,7 @@ function webhookProblem(status, now, failureKeys = ["lastProcessingFailureAt"]) 
 }
 
 /** One row per service. `pings` = { stripe, paypal, shippo, resend } → { configured, ok, error } or undefined (not checked). */
-function evaluateHealth({ now, pings = {}, previousPings = {}, stripeWebhook, paypalWebhook, rates, backup, outboxStuck = 0, jobs }) {
+function evaluateHealth({ now, pings = {}, previousPings = {}, stripeWebhook, paypalWebhook, rates, backup, outboxStuck = 0, jobs, assistant = null }) {
   const ping = (id) => pings[id] || previousPings[id] || null;
   const row = (id, label, fix, problem, configured = true, lastOkAt = "") => ({
     id, label, fix,
@@ -152,6 +154,8 @@ function evaluateHealth({ now, pings = {}, previousPings = {}, stripeWebhook, pa
   checks.push(row("rates", "Exchange rates", "",
     ratesAt && now - ratesAt > RATES_STALE_MS ? `The rate service hasn't answered since ${new Date(ratesAt).toISOString().slice(0, 10)}: USD and EUR prices use those rates.` : "",
     !!ratesAt, rates && rates.fetchedAt));
+
+  checks.push(row("assistant", "The Assistant", "assistant", assistant ? assistant.problem : "", !!(assistant && assistant.on)));
 
   const failing = jobProblems(jobs, now);
   const anyJob = jobs && Object.keys(JOB_LIMITS).some(name => jobs[name]);
@@ -201,10 +205,10 @@ async function runHealthWatch(deps, { forcePings = false } = {}) {
   const now = deps.now ? deps.now() : Date.now();
   const status = db.collection("systemStatus");
   const read = (ref) => ref.get().then(s => (s.exists ? s.data() : null)).catch(() => null);
-  const [previous, jobs, backup, stripeWebhook, paypalWebhook, rates] = await Promise.all([
+  const [previous, jobs, backup, stripeWebhook, paypalWebhook, rates, helper] = await Promise.all([
     read(status.doc("health")), read(status.doc("jobs")), read(status.doc("backup")),
     read(db.collection("adminSecrets").doc("stripeWebhookStatus")), read(db.collection("adminSecrets").doc("paypalWebhookStatus")),
-    read(db.collection("settings").doc("exchangeRates")),
+    read(db.collection("settings").doc("exchangeRates")), read(db.collection("adminSecrets").doc("assistant")),
   ]);
 
   let outboxStuck = 0;
@@ -231,7 +235,7 @@ async function runHealthWatch(deps, { forcePings = false } = {}) {
   }
 
   const checks = mergeChecks(previous && previous.checks,
-    evaluateHealth({ now, pings, previousPings, stripeWebhook, paypalWebhook, rates, backup, outboxStuck, jobs }), now);
+    evaluateHealth({ now, pings, previousPings, stripeWebhook, paypalWebhook, rates, backup, outboxStuck, jobs, assistant: { on: !!helper && helper.on === true, problem: helper ? require("./assistantPractice").restingWords(helper) : "" } }), now);
 
   const record = { checkedAt: new Date(now).toISOString(), pingedAt, pings: { ...previousPings, ...pings }, checks };
   await status.doc("health").set(record);

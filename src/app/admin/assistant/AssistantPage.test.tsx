@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AssistantError, setAssistantBackend, type Change, type Status } from "./assistantApi";
+import { AssistantError, setAssistantBackend, type Change, type Entry, type Note, type Status } from "./assistantApi";
 import { AssistantPage } from "./AssistantPage";
 import { askAssistant, assistantState, draftReply, loadAssistant, newChat, openMessage, practise, resetAssistant } from "./assistantStore";
 
@@ -14,21 +14,22 @@ const price = (over: Partial<Change> = {}): Change => ({
   id: "p", action: "product.update", summary: "New price for Fog Zine", status: "proposed", createdAt: new Date().toISOString(), expiresAt: "", appliedAt: "", undoneAt: "",
   changes: [{ productId: "fog", variantId: "", field: "retailPrice", from: 15, to: 18, label: "Price", product: "Fog Zine" }], make: null, skipped: [], ...over,
 });
+const note: Note = { at: "", items: [{ id: "orders", title: "3 paid orders to send", sub: "", action: { label: "See them", short: "See", tab: "orders" } }], used: [], missing: "" };
 let calls: any[];
 function backend(answers: Record<string, (body: any) => any>, status: Partial<Status> = {}) {
   calls = [];
   setAssistantBackend(async (body) => {
     calls.push(body);
-    const reply = answers[String(body.op)];
+    const reply = answers[String(body.op)] || (body.op === "note" ? () => ({ note, rules: [] }) : undefined);
     return reply ? reply(body) : { on: true, changes: [], meter, test: passed, ...status };
   });
 }
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null, host: HTMLElement;
-const page = () => act(async () => {
+const page = (view?: string) => act(async () => {
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
-  root.render(<AssistantPage settingsOpen={false} onSettings={() => {}} today={[]} onOpenTab={() => {}} />);
+  root.render(<AssistantPage view={view} onView={() => {}} onOpenTab={() => {}} />);
 });
 /** A button by the words on it, or by its spoken name. */
 const button = (name: string) => [...host.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") || b.textContent || "").startsWith(name));
@@ -47,15 +48,14 @@ describe("the Assistant page", () => {
     expect(power()!.disabled).toBe(true);
   });
 
-  it("changes nothing until Yes, then offers Undo", async () => {
+  it("changes nothing until Yes, then stops asking", async () => {
     backend({ apply: () => ({ change: price({ status: "done", appliedAt: new Date().toISOString() }) }) }, { changes: [price()] });
     await page();
     await press("New price for Fog Zine");
-    expect(calls.map((c) => c.op)).toEqual(["status"]);
+    expect(calls.map((c) => c.op)).toEqual(["status", "note"]);
     await press("Yes, change it");
-    expect(button("Undo: New price for Fog Zine")).toBeTruthy();
     expect(calls.at(-1)).toEqual({ op: "apply", id: "p" });
-    expect(host.textContent).toContain("Nothing is waiting for you.");
+    expect(host.textContent).not.toContain("Needs your yes");
   });
 
   it("keeps the change waiting and says why when a yes can't be carried out", async () => {
@@ -65,6 +65,38 @@ describe("the Assistant page", () => {
     await press("Yes, change it");
     expect(host.querySelector("[role=alert]")!.textContent).toBe("The price has moved since.");
     expect(button("Yes, change it")).toBeTruthy();
+  });
+
+  it("opens with the morning note, and gives way to the conversation", async () => {
+    backend({ ask: () => ({ say: "Three.", changes: [], sources: [], meter, id: "e1" }) });
+    await page();
+    expect(button("See them: 3 paid orders to send")).toBeTruthy();
+    await act(async () => { await askAssistant("How many?"); });
+    expect(button("See them")).toBeUndefined();
+    expect(button("This was wrong")).toBeTruthy();
+  });
+
+  it("keeps a new rule, and puts back one removed by mistake", async () => {
+    let rules = [{ id: "r1", at: "", text: "Remind shops after 30 days" }];
+    backend({ note: () => ({ note, rules }), dropRule: () => ({ rules: rules = [] }), addRule: ({ text }) => ({ rules: rules = [{ id: "r2", at: "", text }] }) });
+    await page();
+    await press("Remove the rule: Remind shops");
+    expect(host.textContent).toContain("Rule removed.");
+    await press("Put it back");
+    expect(calls.find((c) => c.op === "addRule")).toEqual({ op: "addRule", text: "Remind shops after 30 days" });
+    expect(button("Remove the rule: Remind shops")).toBeTruthy();
+  });
+
+  it("undoes from the record, and shows it undone there", async () => {
+    const done = price({ status: "done", appliedAt: new Date().toISOString() });
+    const entry: Entry = { id: "e1", at: new Date().toISOString(), kind: "question", from: "website", words: "Fog Zine at $18", say: "Ready.", looked: [], changeIds: ["p"], ai: "DeepSeek", costMicros: 900, wrong: null, did: [] };
+    backend({ record: () => ({ entries: [entry], more: false, changes: [done] }), undo: () => ({ change: { ...done, status: "undone", undoneAt: new Date().toISOString() } }) });
+    await page("as-record");
+    expect(host.textContent).toContain("DeepSeek, less than 1 cent.");
+    await press("Undo it");
+    expect(calls.at(-1)).toEqual({ op: "undo", id: "p" });
+    expect(host.querySelector(".as-detail-head .as-tag")!.textContent).toBe("Undone");
+    expect(button("Undo it")).toBeUndefined();
   });
 
   it("goes back to the switch when it was switched off somewhere else", async () => {

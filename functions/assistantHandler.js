@@ -8,7 +8,12 @@
 //   { op: "ask", words, history }          an answer, and any prepared changes
 //   { op: "draftReply", id, note }        a draft answer to one customer message (assistantReply.js); never sent from here
 //   { op: "apply" | "undo" | "dismiss", id }
-//   { op: "selfTest", index }              one of the made-up shop's questions (assistantTasks.js); never the real shop
+//   { op: "record", words, kind, before }  what it was asked and did, newest first (assistantRecord.js)
+//   { op: "wrong", id, wanted }            that answer was wrong: it becomes a practice question (assistantPractice.js)
+//   { op: "forget", id }                   takes such a question out again
+//   { op: "note" }                         the morning note (assistantNote.js) and the rules it goes by
+//   { op: "addRule", text } / { op: "dropRule", id }   the owner's standing rules (assistantRules.js)
+//   { op: "selfTest", index }              one practice question: the made-up shop's, or one of the owner's corrections
 //   { op: "selfTestReset" }                forgets this model's practice answers, to start again
 const { DEEPSEEK_MODEL, isCap, callDeepseek, capError, meterOf } = require("./aiDeepseek");
 const { createAssistantActions, Refused } = require("./assistantActions");
@@ -16,13 +21,14 @@ const { createRequests } = require("./assistantRequests");
 const { createReads } = require("./assistantReads");
 const { answer } = require("./assistantAsk");
 const { draftReply } = require("./assistantReply");
-const { runTask, testKey, testResult } = require("./assistantTasks");
+const { createRecord } = require("./assistantRecord");
+const { rulesOf, addRule, dropRule } = require("./assistantRules");
+const { morningNote } = require("./assistantNote");
+const { TEST, practiceOf, lessonsOf, correctionsOf, runQuestion, teach, forget, fingerprint } = require("./assistantPractice");
 
 const OFF = "The Assistant is switched off.";
 
 /** The practice belongs to the AI in use: another model has to pass its own before the Assistant is on. */
-const TEST = testKey(DEEPSEEK_MODEL);
-const practiceOf = (own) => testResult(own.tests?.[TEST]);
 const onFor = (own) => own.on === true && practiceOf(own).passed;
 const readOwnFrom = async (db) => { const snap = await db.collection("adminSecrets").doc("assistant").get(); return snap.exists ? snap.data() || {} : {}; };
 const assistantOn = async (db) => onFor(await readOwnFrom(db));
@@ -37,16 +43,24 @@ async function handleAssistant(body, deps) {
   const actions = createAssistantActions({ db, deleted, now, requests: createRequests({ store, uid: async () => (await readOwn()).inventoryUid || "" }) });
   const meter = async () => { const [used, own] = await Promise.all([usage.read(), readOwn()]); return meterOf(used, own.capDollars, now().getTime()); };
 
+  let costMicros = 0;
   /** Stops at the owner's limit between rounds, not only at the start. */
   const callModel = async (request) => {
     if ((await meter()).rest) throw capError();
-    return callAi({ body: request, onCost: usage.record });
+    return callAi({ body: request, onCost: (micros) => { costMicros += Number(micros) || 0; return usage.record(micros); } });
   };
+  const record = createRecord({ db, now });
+  /** What the practice settings show: the last practice that ran by itself, and what it is learning from. */
+  const practiceInfo = (own) => ({
+    test: practiceOf(own), wanted: own.on === true, running: !!own.repeat,
+    practised: own.practised ? { at: own.practised.at, why: own.practised.why, total: own.practised.total, right: own.practised.right, forbidden: own.practised.forbidden, passed: own.practised.passed, misses: own.practised.misses || [] } : null,
+    lessons: lessonsOf(own).map((l) => ({ ...l, verdict: own.tests?.[TEST]?.[`own-${l.id}`] || "" })),
+  });
 
   try {
     if (op === "status") {
       const [own, changes, spent] = await Promise.all([readOwn(), actions.list(), meter()]);
-      return { status: 200, body: { on: onFor(own), changes, meter: spent, test: practiceOf(own) } };
+      return { status: 200, body: { on: onFor(own), changes, meter: spent, ...practiceInfo(own) } };
     }
     if (op === "switch") {
       if (typeof body.on !== "boolean") return { status: 400, body: { error: "Choose on or off." } };
@@ -64,8 +78,24 @@ async function handleAssistant(body, deps) {
     }
     if (op === "selfTestReset") {
       await settingsRef.set({ tests: { [TEST]: deleted() } }, { merge: true });
-      return { status: 200, body: { test: testResult() } };
+      return { status: 200, body: { test: practiceOf({ lessons: (await readOwn()).lessons }) } };
     }
+    if (op === "record") {
+      const { entries, more } = await record.list({ words: body.words, kind: body.kind, before: body.before });
+      return { status: 200, body: { entries, more, changes: await actions.many(entries.flatMap((e) => e.changeIds)) } };
+    }
+    if (op === "wrong" || op === "forget") {
+      if (op === "wrong") await teach({ db, now }, String(body.id || ""), body.wanted);
+      else await forget({ db, now }, String(body.id || ""));
+      return { status: 200, body: practiceInfo(await readOwn()) };
+    }
+    if (op === "note") {
+      const own = await readOwn();
+      if (!onFor(own)) return { status: 409, body: { error: OFF, off: true } };
+      return { status: 200, body: { note: await morningNote({ db, store, now }, own), rules: rulesOf(own) } };
+    }
+    if (op === "addRule") return { status: 200, body: { rules: await addRule({ db, now }, body.text) } };
+    if (op === "dropRule") return { status: 200, body: { rules: await dropRule({ db }, String(body.id || "")) } };
     if (op === "undo") return { status: 200, body: { change: await actions.undo(String(body.id || ""), by) } };
     if (op === "dismiss") return { status: 200, body: { change: await actions.dismiss(String(body.id || "")) } };
     if (op === "apply") {
@@ -77,17 +107,29 @@ async function handleAssistant(body, deps) {
       if (!(await allow())) return { status: 429, body: { error: "That's a lot of questions at once. Wait a few minutes and try again." } };
       const model = DEEPSEEK_MODEL;
       if (op === "draftReply") {
-        const { draft } = await draftReply({ id: body.id, note: body.note }, { db, callModel, model });
+        const { draft } = await draftReply({ id: body.id, note: body.note }, { db, callModel, model, rules: rulesOf(await readOwn()).map((r) => r.text) });
+        await record.keep({ kind: "reply", words: "A draft reply to a customer's message", say: "The draft was put on your screen. It isn't kept here.", ai: "DeepSeek", costMicros });
         return { status: 200, body: { draft, meter: await meter() } };
       }
       if (op === "selfTest") {
-        const result = await runTask(Number(body.index), { callModel, model });
+        const result = await runQuestion(body.index, await readOwn(), { db, deleted, store, callModel, model });
         await settingsRef.set({ tests: { [TEST]: { [result.index]: result.verdict } } }, { merge: true });
-        return { status: 200, body: { ...result, test: practiceOf(await readOwn()), meter: await meter() } };
+        const own = await readOwn();
+        const test = practiceOf(own);
+        if (!test.left.length) {
+          const { total, right, forbidden, passed } = test;
+          await settingsRef.set({ practised: { at: now().toISOString(), why: "you", fingerprint: fingerprint(), test: TEST, total, right, forbidden, passed, misses: [] } }, { merge: true });
+        }
+        return { status: 200, body: { ...result, test, meter: await meter() } };
       }
       const reads = createReads({ db, store, now });
-      const result = await answer({ words: body.words, history: body.history }, { reads, propose: (request) => actions.propose(request, by), callModel, model, now });
-      return { status: 200, body: { ...result, meter: await meter() } };
+      const own = await readOwn();
+      const results = [];
+      const onLook = (name, input, result) => results.push({ name, input, result });
+      const result = await answer({ words: body.words, history: body.history }, { reads, propose: (request) => actions.propose(request, by), callModel, model, now, onLook, corrections: correctionsOf(own), rules: rulesOf(own).map((r) => r.text) });
+      const id = await record.keep({ kind: "question", words: body.words, say: result.say, looked: result.sources, changeIds: result.changes.map((c) => c.id), ai: "DeepSeek", costMicros },
+        { history: Array.isArray(body.history) ? body.history.slice(-8) : [], results });
+      return { status: 200, body: { ...result, id, meter: await meter() } };
     }
     return { status: 400, body: { error: "The Assistant doesn't know that request." } };
   } catch (err) {

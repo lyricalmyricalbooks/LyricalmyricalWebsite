@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Change, ChangeLine } from "./assistantApi";
-import { boldParts, dayText, money, rowsFor, sayBlocks, tagFor, todayList, undoLabel, whenText, yesLabel } from "./assistantView";
+import type { Change, ChangeLine, Entry } from "./assistantApi";
+import { boldParts, costWords, dayGroup, dayText, didOf, entryTag, entryTitle, greeting, money, noteLine, rowsFor, ruleLine, sayBlocks, tagFor, undoLabel, whenText, yesLabel } from "./assistantView";
 
 const NOW = new Date(2026, 11, 22, 12, 0);
 const line = (field: string, from: unknown, to: unknown, over: Partial<ChangeLine> = {}): ChangeLine =>
@@ -64,11 +64,44 @@ describe("times and days", () => {
   });
 });
 
-describe("Today", () => {
-  it("lists only what waits, from both apps, and marks which app it is in", () => {
-    expect(todayList({ orders: 3, reviews: 0, messages: null, inventory: [{ title: "Receipts to check", count: 4 }, { title: "Bank lines", count: 0 }, {}] }))
-      .toEqual([{ id: "orders", label: "Orders to look at", count: 3, tab: "orders" }, { id: "inventory-0", label: "Receipts to check", count: 4, tab: "" }]);
-    expect(todayList({ inventory: null })).toEqual([]);
+describe("the morning note", () => {
+  it("greets by the hour and counts what is on it", () => {
+    expect(greeting(new Date(2026, 11, 22, 9))).toBe("Good morning, Julian");
+    expect(greeting(new Date(2026, 11, 22, 19))).toBe("Good evening, Julian");
+    expect(noteLine(0, NOW)).toBe("Tuesday 22 December. Nothing needs you in either app.");
+    expect(noteLine(1, NOW)).toContain("1 thing for today");
+  });
+  it("says under a rule whether today's note went by it", () => {
+    const rule = { id: "r", at: new Date(2026, 11, 18).toISOString(), text: "" };
+    expect(ruleLine(rule, ["r"], NOW)).toBe("Used today");
+    expect(ruleLine(rule, [], NOW)).toBe("Told on 18 December");
+  });
+});
+
+describe("the record", () => {
+  const entry = (over: Partial<Entry> = {}): Entry => ({ id: "e", at: "", kind: "question", from: "website", words: "Take $3 off", say: "", looked: [], changeIds: [], ai: "", costMicros: 0, wrong: null, did: [], ...over });
+  it("is named by what it prepared, and shows what became of it now, not when it was written", () => {
+    const e = entry({ changeIds: ["1", "gone"] });
+    const undone = didOf(e, [change({ summary: "New price", status: "undone", changes: [line("retailPrice", 45, 42)] })]);
+    expect(entryTitle(e, undone)).toBe("New price");
+    expect(entryTag(e, undone)).toEqual(["Undone", "wait"]);
+    expect(entryTitle(e, [])).toBe("Take $3 off");
+    expect(entryTag(e, [])).toEqual(["Answered", "plain"]);
+  });
+  it("puts one that still needs an answer before the settled ones", () => {
+    const row = { rows: [{ label: "A", from: "$1", to: "$2" }] };
+    const e = entry({ from: "inventory", did: [{ summary: "One", status: "done", ...row }, { summary: "Two", status: "waiting", ...row }] });
+    expect(entryTag(e, didOf(e, []))[0]).toBe("Waiting");
+    expect(entryTitle(e, didOf(e, []))).toBe("One, and 1 more");
+  });
+  it("shows a practice it didn't pass, and an answer marked wrong", () => {
+    expect(entryTag(entry({ kind: "practice", say: "50 of 64 right. It rests until it passes." }), [])[0]).toBe("Didn't pass");
+    expect(entryTag(entry({ wrong: { at: "", wanted: "x" } }), [])[0]).toBe("Marked wrong");
+  });
+  it("groups by day and says small costs in words", () => {
+    expect(dayGroup(new Date(2026, 11, 21, 23, 59).toISOString(), NOW)).toBe("Yesterday");
+    expect(dayGroup(new Date(2026, 11, 20, 1).toISOString(), NOW)).toBe("Sunday 20 December");
+    expect([0, 900, 61000, 1200000].map(costWords)).toEqual(["no cost", "less than 1 cent", "6 cents", "$1.20"]);
   });
 });
 

@@ -45,6 +45,7 @@ export function fakeDb(seed = {}) {
       get: async () => snapOf(path),
       set: async (data, opts) => ops.set(path, data, opts),
       update: async data => ops.update(path, data),
+      delete: async () => { delete docs[path]; },
       collection: sub => colRef(`${path}/${sub}`),
     };
   };
@@ -63,6 +64,7 @@ export function fakeDb(seed = {}) {
           if (op === "==") return x === v;
           if (op === ">=") return x != null && x >= v;
           if (op === ">") return x != null && x > v;
+          if (op === "<") return x != null && x < v;
           return false;
         });
       }

@@ -238,7 +238,16 @@ function discountDocument(data, at) {
   return record;
 }
 
+/** A standing rule the owner stated in the chat ("from now on…"): kept only on their yes, like any change. */
+async function planRule({ db, get, now }, request) {
+  const { rulesOf, ruleWords, withRule } = require("./assistantRules");
+  const snap = await get(db.collection("adminSecrets").doc("assistant"));
+  withRule(rulesOf(snap.exists ? snap.data() : {}), { id: "new", text: request.rule, at: now.toISOString() });
+  return { lines: [], make: { type: "rule", data: { text: ruleWords(request.rule) } } };
+}
+
 const ACTIONS = {
+  "rule.add": { plan: planRule, summary: () => "Follow a new rule" },
   "product.update": { plan: planUpdate, summary: updateSummary },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft book “${p.make.data.title}”` },
   "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${books_(p)} on sale, ${Number(r.percentOff)}% off` },
@@ -276,23 +285,28 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     return (snap.exists ? snap.data()?.links : null) || {};
   };
   const note = (tx, record, message, at, by) =>
-    tx.set(db.collection("audit-log").doc(), { type: record.make?.type === "discount" ? "campaigns" : "catalog", message, by, createdAt: at });
+    tx.set(db.collection("audit-log").doc(), { type: record.make?.type === "discount" ? "campaigns" : record.make?.type === "rule" ? "settings" : "catalog", message, by, createdAt: at });
 
-  async function propose(request = {}, by = "", { askedBy = "" } = {}) {
+  async function planned(request = {}, by = "", { askedBy = "" } = {}) {
     const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The Assistant can't make that change.");
     const at = now();
     const get = (ref) => ref.get();
     const plan = await action.plan({ db, get, now: at, links: await stockLinks(get), requests }, request);
     if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
-    const record = {
+    return {
       action: request.action, summary: action.summary(plan, request), status: "proposed", by, ...(askedBy ? { askedBy } : {}), ...(plan.request ? { request: plan.request } : {}),
       lines: plan.lines, make: plan.make || null,
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
+  }
+  async function propose(request, by, from) {
+    const record = await planned(request, by, from);
     const ref = records().doc();
     await ref.set(record);
     return view(ref.id, record);
   }
+  /** What propose would show, without writing it down (practice). */
+  const rehearse = async (request) => view("rehearsal", await planned(request));
 
   async function readRecord(tx, id) {
     if (!isId(id)) refuse("That change isn't there.");
@@ -370,6 +384,11 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
         if (await codeTaken({ db, get: (q) => tx.get(q) }, record.make.data.code)) refuse(`The code ${record.make.data.code} is now in use.`);
         madeId = `assistant-${id}`;
         tx.set(db.collection("discounts").doc(madeId), discountDocument(record.make.data, at));
+      } else if (record.make?.type === "rule") {
+        const { rulesOf, withRule } = require("./assistantRules");
+        const own = await tx.get(db.collection("adminSecrets").doc("assistant"));
+        madeId = `assistant-${id}`;
+        tx.set(db.collection("adminSecrets").doc("assistant"), { rules: withRule(rulesOf(own.exists ? own.data() : {}), { id: madeId, text: record.make.data.text, at }) }, { merge: true });
       } else if (record.make?.type === "product") {
         madeId = `assistant-${id}`;
         tx.set(db.collection("books").doc(madeId), { ...record.make.data, slug: `${slugOf(record.make.data.title)}-${id.slice(0, 5).toLowerCase()}`, categories: [], createdAt: at, updatedAt: at });
@@ -399,7 +418,12 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
       if (record.status !== "done" && record.status !== "partly") refuse("There's nothing to undo.");
       const at = now().toISOString();
       let skipped = [];
-      if (record.request) { /* taken back above */ } else if (record.make) {
+      if (record.request) { /* taken back above */ } else if (record.make?.type === "rule") {
+        const { rulesOf } = require("./assistantRules");
+        const settingsRef = db.collection("adminSecrets").doc("assistant");
+        const own = await tx.get(settingsRef);
+        tx.set(settingsRef, { rules: rulesOf(own.exists ? own.data() : {}).filter((r) => r.id !== record.madeId) }, { merge: true });
+      } else if (record.make) {
         const made = db.collection(record.make.type === "discount" ? "discounts" : "books").doc(record.madeId);
         const snap = await tx.get(made);
         if (snap.exists && record.make.type === "discount") tx.update(made, { isActive: false, updatedAt: at });
@@ -438,7 +462,15 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     return changes.map((c) => (answers[c.id] ? { ...c, answer: answers[c.id] } : c));
   }
 
-  return { propose, apply, undo, dismiss, list };
+  /** These changes as they stand now, whatever became of them (the record). */
+  async function many(ids) {
+    const wanted = [...new Set(ids.filter(isId))].slice(0, 200);
+    if (!wanted.length) return [];
+    const snaps = await db.getAll(...wanted.map((id) => records().doc(id)));
+    return snaps.filter((s) => s.exists).map((s) => view(s.id, s.data()));
+  }
+
+  return { propose, rehearse, apply, undo, dismiss, list, many };
 }
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "book";

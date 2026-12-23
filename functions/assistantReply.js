@@ -45,8 +45,8 @@ function withName(draft, name) {
 /** A link or address the owner didn't give is never passed on: it can only have come from the customer's message. */
 const withoutStrangeLinks = (draft, note) => draft.replace(LINK, (m) => (note.includes(m) ? m : "[link]")).replace(EMAIL, (m) => (note.includes(m) ? m : "[email address]"));
 
-/** deps: { db, callModel, model }. Returns { draft }. */
-async function draftReply({ id, note }, { db, callModel, model }) {
+/** deps: { db, callModel, model, rules (the owner's standing rules, as words) }. Returns { draft }. */
+async function draftReply({ id, note }, { db, callModel, model, rules = [] }) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(id || ""))) throw new Refused("Open the message first.");
   const snap = await db.collection("contactMessages").doc(String(id)).get();
   if (!snap.exists) throw new Refused("That message no longer exists.");
@@ -55,7 +55,7 @@ async function draftReply({ id, note }, { db, callModel, model }) {
   if (!words) throw new Refused("There are no words in that message to answer.");
   const wanted = text(note, MAX_NOTE);
   const subject = text(message.subject, 200);
-  const asked = `<customer_message>\n${withoutDetails(subject ? `Subject: ${subject}\n\n${words}` : words, message.name)}\n</customer_message>\n\n${wanted ? `The owner's note on what to answer:\n${wanted}` : "The owner left no note."}`;
+  const asked = `<customer_message>\n${withoutDetails(subject ? `Subject: ${subject}\n\n${words}` : words, message.name)}\n</customer_message>\n\n${wanted ? `The owner's note on what to answer:\n${wanted}` : "The owner left no note."}${rules.length ? `\n\nThe owner's standing rules. Follow the ones about replies and leave the rest out:\n${rules.map((r) => `- ${r}`).join("\n")}` : ""}`;
   const answer = await callModel({ model, max_tokens: 2048, system: RULES, messages: [{ role: "user", content: asked }] });
   const said = (Array.isArray(answer?.content) ? answer.content : []).filter((block) => block.type === "text").map((block) => block.text).join("").trim();
   if (!said || answer.stop_reason !== "end_turn") throw new Refused("I couldn't write a draft for that one. Try again, or add a note on what to say.");

@@ -1,18 +1,22 @@
 // The Assistant's one memory for the page, the side chat and the menu's count, so all three always agree. The chat is
 // kept for this browser tab only (sessionStorage), so a reload doesn't lose it.
 import { useSyncExternalStore } from "react";
-import { assistantApi, AssistantError, type Change, type PracticeAnswer, type Status } from "./assistantApi";
+import { assistantApi, AssistantError, type Change, type Entry, type Note, type PracticeAnswer, type Rule, type Status } from "./assistantApi";
 
-export type Turn = { role: "user" | "assistant"; text: string; sources?: string[]; changeIds?: string[]; problem?: boolean };
+export type Turn = { role: "user" | "assistant"; text: string; sources?: string[]; changeIds?: string[]; problem?: boolean; /** Its entry in the record. */ id?: string };
 export interface AssistantState {
   status: Status | null; loadProblem: string; loading: boolean;
   turns: Turn[]; asking: boolean;
   /** Changes being answered right now, and what went wrong with one. */ working: Record<string, true>; problems: Record<string, string>;
   practice: { running: boolean; problem: string; answers: PracticeAnswer[] };
   switching: boolean; switchProblem: string;
+  note: Note | null; noteProblem: string; rules: Rule[];
+  record: RecordState;
+  /** Answers marked wrong in this sitting, by entry id: what they should have been. */ marked: Record<string, string>;
   /** The customer message open on the Messages page, and the draft reply being written for it. */
   message: OpenMessage | null; reply: { text: string; writing: boolean; problem: string };
 }
+export interface RecordState { entries: Entry[]; /** The changes those entries prepared. */ changes: Change[]; more: boolean; words: string; kind: string; loading: boolean; loaded: boolean; problem: string; open: string }
 export type OpenMessage = { id: string; name: string; /** Puts a draft in the message's own reply box; the owner sends it from there. */ use: (text: string) => void };
 
 const CHAT_KEY = "lm:assistant-chat";
@@ -22,9 +26,11 @@ function readTurns(): Turn[] {
   try { const saved = JSON.parse(sessionStorage.getItem(CHAT_KEY) || "[]"); return Array.isArray(saved) ? saved.filter((t) => t && typeof t.text === "string") : []; } catch { return []; }
 }
 const NO_REPLY = { text: "", writing: false, problem: "" };
+const NO_RECORD: RecordState = { entries: [], changes: [], more: false, words: "", kind: "", loading: false, loaded: false, problem: "", open: "" };
 const fresh = (): AssistantState => ({
   status: null, loadProblem: "", loading: false, turns: readTurns(), asking: false, working: {}, problems: {},
   practice: { running: false, problem: "", answers: [] }, switching: false, switchProblem: "",
+  note: null, noteProblem: "", rules: [], record: NO_RECORD, marked: {},
   message: null, reply: NO_REPLY,
 });
 
@@ -72,7 +78,7 @@ export async function askAssistant(words: string) {
     const answer = await assistantApi.ask(text, history);
     patchStatus({ meter: answer.meter, changes: keep(state.status?.changes || [], answer.changes) });
     // After "New chat" the changes still wait for a yes; only the words are dropped.
-    if (mine === asked) set({ turns: [...before, { role: "assistant", text: answer.say, sources: answer.sources, changeIds: answer.changes.map((c) => c.id) }], asking: false });
+    if (mine === asked) set({ turns: [...before, { role: "assistant", text: answer.say, sources: answer.sources, changeIds: answer.changes.map((c) => c.id), id: answer.id }], asking: false });
   } catch (err) {
     noticeOff(err);
     if (mine === asked) set({ turns: [...before, { role: "assistant", text: said(err), problem: true }], asking: false });
@@ -96,6 +102,8 @@ export async function answerChange(op: "apply" | "undo" | "dismiss", id: string)
   try {
     const { change } = await assistantApi.answerChange(op, id);
     patchStatus({ changes: keep(state.status?.changes || [], [change]) });
+    set({ record: { ...state.record, changes: state.record.changes.map((c) => (c.id === change.id ? change : c)) } });
+    if (change.make?.type === "rule") void loadNote();
   } catch (err) { noticeOff(err); problem = said(err); }
   const { [id]: _done, ...working } = state.working;
   set({ working, problems: problem ? { ...state.problems, [id]: problem } : state.problems });
@@ -127,17 +135,54 @@ export async function practise(again = false) {
           const known = state.status!.test;
           // Answers can arrive out of order: keep the one that has counted the most.
           patchStatus({ meter, ...(test.done >= known.done ? { test } : {}) });
-          set({ practice: { ...state.practice, answers: [answer, ...state.practice.answers] } });
+          set({ practice: { ...state.practice, answers: [answer, ...state.practice.answers.filter((a) => a.index !== answer.index)] } });
         } catch (err) { stop = true; throw err; }
       }
     };
     const runs = await Promise.allSettled(Array.from({ length: AT_ONCE }, ask));
     const failed = runs.find((r) => r.status === "rejected");
     if (failed) throw failed.reason;
-    const { test, meter } = await assistantApi.status();
-    patchStatus({ test, meter });
+    const { changes: _changes, ...now } = await assistantApi.status();
+    patchStatus(now);
     set({ practice: { ...state.practice, running: false } });
   } catch (err) { set({ practice: { ...state.practice, running: false, problem: said(err) } }); }
+}
+
+/** The morning note and the rules. A note already on screen stays until the new one is there. */
+export async function loadNote() {
+  try { const { note, rules } = await assistantApi.note(); set({ note, rules, noteProblem: "" }); } catch (err) { noticeOff(err); set({ noteProblem: said(err) }); }
+}
+/** Each returns what went wrong, or "". */
+export async function addRule(text: string): Promise<string> {
+  try { set({ rules: (await assistantApi.addRule(text)).rules }); void loadNote(); return ""; } catch (err) { return said(err); }
+}
+export async function dropRule(id: string): Promise<string> {
+  try { set({ rules: (await assistantApi.dropRule(id)).rules }); void loadNote(); return ""; } catch (err) { return said(err); }
+}
+
+let searched = 0;
+/** The record from the top for these words and this kind, or its next page. A slower, older search never lands on top. */
+export async function loadRecord({ words = state.record.words, kind = state.record.kind, next = false } = {}) {
+  const mine = ++searched;
+  const from = state.record;
+  set({ record: { ...from, words, kind, loading: true, problem: "" } });
+  try {
+    const page = await assistantApi.record(words.trim(), kind, next ? from.entries.at(-1)?.at || "" : "");
+    if (mine !== searched) return;
+    const entries = next ? [...from.entries, ...page.entries] : page.entries;
+    set({ record: { ...state.record, entries, changes: next ? [...from.changes, ...page.changes] : page.changes, more: page.more, loading: false, loaded: true } });
+  } catch (err) { if (mine === searched) set({ record: { ...state.record, loading: false, problem: said(err) } }); }
+}
+export const openEntry = (id: string) => set({ record: { ...state.record, open: id } });
+
+/** "This was wrong": what it should have been makes it a practice question. "" takes that back. */
+export async function markWrong(id: string, wanted: string): Promise<string> {
+  try {
+    patchStatus(wanted ? await assistantApi.wrong(id, wanted) : await assistantApi.forget(id));
+    const wrong = wanted ? { at: new Date().toISOString(), wanted } : null;
+    set({ marked: { ...state.marked, [id]: wanted }, record: { ...state.record, entries: state.record.entries.map((e) => (e.id === id ? { ...e, wrong } : e)) } });
+    return "";
+  } catch (err) { return said(err); }
 }
 
 /** Messages says which message is open. Another message starts with no draft. */

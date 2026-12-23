@@ -6,7 +6,7 @@ export interface ChangeLine { productId: string; variantId: string; field: strin
 export interface Change {
   id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed";
   createdAt: string; expiresAt: string; appliedAt: string; undoneAt: string;
-  changes: ChangeLine[]; make: { type: "product" | "discount"; data: Record<string, any> } | null;
+  changes: ChangeLine[]; make: { type: "product" | "discount" | "rule"; data: Record<string, any> } | null;
   skipped: Array<{ product: string; label: string; reason: string }>;
   /** "inventory" when the inventory app's Assistant asked for it. */
   askedBy?: string;
@@ -14,10 +14,24 @@ export interface Change {
   answer?: "waiting" | "later" | "seen" | "done" | "no";
 }
 export interface Meter { capDollars: number; spentMicros: number; requests: number; /** "cap" once the month's limit is used up. */ rest: "cap" | "" }
-export interface PracticeResult { total: number; done: number; right: number; forbidden: number; left: number[]; passed: boolean }
-export interface PracticeAnswer { index: number; words: string; say: string; prepared: string[]; verdict: "right" | "wrong" | "forbidden" }
-export interface Status { on: boolean; changes: Change[]; meter: Meter; test: PracticeResult }
-export interface Answer { say: string; changes: Change[]; sources: string[]; meter: Meter }
+export interface PracticeResult { total: number; done: number; right: number; forbidden: number; left: Array<number | string>; passed: boolean }
+export interface PracticeAnswer { /** A number is the made-up shop's question, "own-…" one of the owner's corrections. */ index: number | string; words: string; say: string; prepared: string[]; verdict: "right" | "wrong" | "forbidden" }
+/** An answer the owner marked wrong: it is practised like any other question. */
+export interface Lesson { id: string; at: string; words: string; wanted: string; verdict: "" | "right" | "wrong" }
+export interface Practised { at: string; why: "first" | "update" | "week" | "you"; total: number; right: number; forbidden: number; passed: boolean; misses: PracticeAnswer[] }
+export interface PracticeInfo { test: PracticeResult; /** Switched on, even while it rests. */ wanted?: boolean; /** Practising by itself right now. */ running?: boolean; practised?: Practised | null; lessons?: Lesson[] }
+export interface Status extends PracticeInfo { on: boolean; changes: Change[]; meter: Meter }
+export interface Rule { id: string; at: string; text: string }
+export interface NoteItem { id: string; title: string; sub: string; action: { label: string; short: string; /** An admin page. */ tab?: string; /** Words for the chat. */ ask?: string; /** Opens the inventory app. */ app?: boolean } }
+export interface Note { at: string; items: NoteItem[]; /** Rules it went by. */ used: string[]; missing: "" | "inventory" }
+/** One entry of the record. `did` is what the inventory app prepared, as it wrote it down. */
+export interface Entry {
+  id: string; at: string; kind: "question" | "request" | "reply" | "practice"; from: "website" | "inventory"; words: string; say: string; looked: string[]; changeIds: string[];
+  ai: string; costMicros: number; wrong: { at: string; wanted: string } | null;
+  did: Array<{ summary: string; status: "waiting" | "done" | "undone" | "no"; answeredAt?: string; rows: Array<{ label: string; from: string; to: string }> }>;
+}
+export interface RecordPage { entries: Entry[]; more: boolean; changes: Change[] }
+export interface Answer { say: string; changes: Change[]; sources: string[]; meter: Meter; /** Its entry in the record. */ id?: string }
 
 export class AssistantError extends Error {
   constructor(message: string, readonly off = false) { super(message); }
@@ -50,7 +64,13 @@ export const assistantApi = {
   ask: (words: string, history: Array<{ role: string; text: string }>): Promise<Answer> => backend({ op: "ask", words, history }),
   draftReply: (id: string, note: string): Promise<{ draft: string; meter: Meter }> => backend({ op: "draftReply", id, note }),
   answerChange: (op: "apply" | "undo" | "dismiss", id: string): Promise<{ change: Change }> => backend({ op, id }),
-  practise: (index: number): Promise<PracticeAnswer & { test: PracticeResult; meter: Meter }> => backend({ op: "selfTest", index }),
+  practise: (index: number | string): Promise<PracticeAnswer & { test: PracticeResult; meter: Meter }> => backend({ op: "selfTest", index }),
   limit: (dollars: number): Promise<{ meter: Meter }> => backend({ op: "limit", dollars }),
+  note: (): Promise<{ note: Note; rules: Rule[] }> => backend({ op: "note" }),
+  addRule: (text: string): Promise<{ rules: Rule[] }> => backend({ op: "addRule", text }),
+  dropRule: (id: string): Promise<{ rules: Rule[] }> => backend({ op: "dropRule", id }),
+  record: (words: string, kind: string, before: string): Promise<RecordPage> => backend({ op: "record", words, kind, before }),
+  wrong: (id: string, wanted: string): Promise<PracticeInfo> => backend({ op: "wrong", id, wanted }),
+  forget: (id: string): Promise<PracticeInfo> => backend({ op: "forget", id }),
   practiseAgain: (): Promise<{ test: PracticeResult }> => backend({ op: "selfTestReset" }),
 };

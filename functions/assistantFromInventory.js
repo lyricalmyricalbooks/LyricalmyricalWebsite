@@ -4,21 +4,52 @@
 //   { op: "website" }                         { on }
 //   { op: "website", look: <tool>, input }    { answer }
 //   { op: "website", change: <tool>, input }  { ready, lines }
+//   { op: "website", note: true }             { note, rules }: the same morning note (assistantNote.js)
+//   { op: "website", addRule: "…" } / { dropRule: id }  { rules }: one list of rules for both apps
+//   { op: "website", keep: { key, … } }       { id }: what was asked there, for the one record of both (assistantRecord.js)
+//   { op: "website", record: { words, kind, before } }  { entries, more, changes }
 // Nothing here asks an AI, so it costs nothing beyond the inventory app's own question.
 const { createReads } = require("./assistantReads");
 const { createAssistantActions, Refused } = require("./assistantActions");
 const { lookUpsOf, ACTION_OF } = require("./assistantAsk");
+const { createRecord } = require("./assistantRecord");
 const { assistantOn } = require("./assistantHandler");
+const { morningNote } = require("./assistantNote");
+const { rulesOf, addRule, dropRule } = require("./assistantRules");
 
 const OFF = "The website's Assistant is switched off, so the link between the two is off too. Switch it on in the website: Overview, then Assistant.";
 const MAX_WAITING = 20;
+const DESK = ["note", "addRule", "dropRule", "keep", "record"];
 const LOOKS = ["website_books", "website_sales", "book_words", "discount_codes"];
 
-async function handleFromInventory(body, { db, deleted, by = "", now = () => new Date() }) {
+/** The pages both apps share: the owner's own clicks in the inventory app, never its AI (which only has look and change). */
+async function shared(op, body, { db, deleted, store, now }) {
+  if (op === "addRule") return { rules: await addRule({ db, now }, body.addRule) };
+  if (op === "dropRule") return { rules: await dropRule({ db }, String(body.dropRule || "")) };
+  const record = createRecord({ db, now });
+  if (op === "keep") return { id: await record.keepFromInventory(body.keep) };
+  if (op === "record") {
+    const { words, kind, before } = body.record || {};
+    const { entries, more } = await record.list({ words, kind, before });
+    return { entries, more, changes: await createAssistantActions({ db, deleted, now }).many(entries.flatMap((e) => e.changeIds)) };
+  }
+  const snap = await db.collection("adminSecrets").doc("assistant").get();
+  const own = snap.exists ? snap.data() || {} : {};
+  return { note: await morningNote({ db, store, now }, own), rules: rulesOf(own) };
+}
+
+async function handleFromInventory(body, { db, deleted, store = require("./inventoryLinkStore"), by = "", now = () => new Date() }) {
   const on = await assistantOn(db);
   const look = String(body?.look || ""), change = String(body?.change || "");
-  if (!look && !change) return { status: 200, body: { on } };
+  const desk = DESK.find((op) => body?.[op] !== undefined);
+  if (!look && !change && !desk) return { status: 200, body: { on } };
   if (!on) return { status: 409, body: { error: OFF, off: true } };
+  if (desk) {
+    try { return { status: 200, body: await shared(desk, body, { db, deleted, store, now }) }; } catch (err) {
+      if (err instanceof Refused) return { status: 409, body: { error: err.message, refused: true } };
+      throw err;
+    }
+  }
   const input = body.input && typeof body.input === "object" && !Array.isArray(body.input) ? body.input : {};
   if (look) {
     if (!LOOKS.includes(look)) return { status: 400, body: { error: "The website can't look that up." } };
@@ -33,6 +64,7 @@ async function handleFromInventory(body, { db, deleted, by = "", now = () => new
     const waiting = (await actions.list()).filter((c) => c.status === "proposed" && c.askedBy === "inventory");
     if (waiting.length >= MAX_WAITING) return { status: 409, body: { error: "There are enough requests waiting on the website. Answer those first." } };
     const made = await actions.propose({ ...input, action: ACTION_OF[change] }, by, { askedBy: "inventory" });
+    await createRecord({ db, now }).keep({ kind: "request", from: "inventory", words: made.summary, say: "The inventory app asked for this. It waits for your yes.", changeIds: [made.id] });
     return { status: 200, body: { ready: made.summary, waitingFor: "the owner's yes on the website: Overview, then Assistant", lines: made.changes.slice(0, 40).map(({ product, label, from, to }) => ({ book: product, label, from, to })) } };
   } catch (err) {
     if (err instanceof Refused) return { status: 409, body: { error: err.message, refused: true } };
