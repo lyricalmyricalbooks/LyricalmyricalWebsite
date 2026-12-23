@@ -10,6 +10,7 @@ import { OpenJobs } from "./AssistantJobs";
 import { MorningNote, Rules } from "./AssistantNote";
 import { RecordDetail, RecordList } from "./AssistantRecord";
 import { Settings, Tile } from "./AssistantSettings";
+import { WeekPage } from "./AssistantWeek";
 
 function useMedia(query: string) {
   const [hit, setHit] = useState(() => window.matchMedia?.(query).matches ?? false);
@@ -52,23 +53,24 @@ function ChatTile({ phone, waiting, onYes, onOpenTab }: { phone: boolean; waitin
   </>} /></section>;
 }
 
-/** What the address calls a page: "as-record", "as-rules", "as-settings"; on a phone also one entry, and what waits for a yes. */
+/** What the address calls a page: "as-week", "as-record", "as-rules", "as-settings"; on a phone also one entry, and what waits for a yes. */
 type View = string | undefined;
 const BACK: Record<string, [View, string]> = { "as-settings": [undefined, "Back to the chat"], "as-entry": ["as-record", "Back to the record"], "as-yes": [undefined, "Back to the chat"] };
 
-/** Chat or Record, New chat and settings, beside the page title. */
+/** Chat, Week or Record, New chat and settings, beside the page title. */
 export function AssistantHeaderActions({ view, onView }: { view: View; onView: (view: View) => void }) {
   const { status, turns } = useAssistant();
   const phone = usePhone();
   if (!status?.on) return null;
   const back = view === "as-settings" || (phone && view) ? BACK[view!] : undefined;
   if (back) return <span className="as as-head-actions"><button type="button" className="as-round as-btn-tile" aria-label={back[1]} title={back[1]} onClick={() => onView(back[0])}><ArrowLeft size={18} aria-hidden /></button></span>;
-  const record = view === "as-record" || view === "as-entry";
+  const record = view === "as-record" || view === "as-entry", week = view === "as-week";
   return (
     <span className="as as-head-actions">
-      {!record && view !== "as-rules" && turns.length > 0 && <button type="button" className="as-btn as-btn-tile" onClick={newChat}>New chat</button>}
+      {!record && !week && view !== "as-rules" && turns.length > 0 && <button type="button" className="as-btn as-btn-tile" onClick={newChat}>New chat</button>}
       {!phone && <span className="as-seg" role="group" aria-label="Show">
-        <button type="button" aria-pressed={!record} onClick={() => onView(undefined)}>Chat</button>
+        <button type="button" aria-pressed={!record && !week} onClick={() => onView(undefined)}>Chat</button>
+        <button type="button" aria-pressed={week} onClick={() => onView("as-week")}>Week</button>
         <button type="button" aria-pressed={record} onClick={() => onView("as-record")}>Record</button>
       </span>}
       <button type="button" className="as-round as-btn-tile" aria-label="Assistant settings" title="Assistant settings" onClick={() => onView("as-settings")}><SlidersHorizontal size={18} aria-hidden /></button>
@@ -140,19 +142,20 @@ export function AssistantPage({ view, onView, onOpenTab }: { view: View; onView:
   }
   if (!on || view === "as-settings") return <div className="as as-ground"><Settings onSwitchedOn={() => onView(undefined)} /></div>;
   const waiting = waitingChanges(state);
-  const record = view === "as-record" || view === "as-entry";
-  const tabs: Array<[View, string, boolean]> = [[undefined, "Chat", !record && view !== "as-rules"], ["as-record", "Record", record], ["as-rules", "Your rules", view === "as-rules"]];
-  const page = record ? <RecordPage phone={phone} view={view} onView={onView} />
+  const record = view === "as-record" || view === "as-entry", week = view === "as-week";
+  const tabs: Array<[View, string, boolean]> = [[undefined, "Chat", !record && !week && view !== "as-rules"], ["as-week", "Week", week], ["as-record", "Record", record], ["as-rules", "Your rules", view === "as-rules"]];
+  const page = week ? <WeekPage onChat={() => onView(undefined)} onOpenTab={onOpenTab} />
+    : record ? <RecordPage phone={phone} view={view} onView={onView} />
     : phone && view === "as-rules" ? <Rules />
       : phone && view === "as-yes" ? <Waiting changes={waiting} phone />
         : <ChatTile phone={phone} waiting={waiting.length} onYes={() => onView("as-yes")} onOpenTab={onOpenTab} />;
   return (
-    <div ref={fill} className="as as-page as-ground" data-page={record ? "record" : view === "as-rules" || view === "as-yes" ? "list" : "chat"}>
+    <div ref={fill} className="as as-page as-ground" data-page={week ? "week" : record ? "record" : view === "as-rules" || view === "as-yes" ? "list" : "chat"}>
       {phone && view !== "as-entry" && view !== "as-yes" && (
         <div className="as-seg" role="group" aria-label="Show">{tabs.map(([id, label, pressed]) => <button key={label} type="button" aria-pressed={pressed} onClick={() => onView(id)}>{label}</button>)}</div>
       )}
       {page}
-      {!phone && !record && <div className="as-stack as-side"><Waiting changes={waiting} phone={false} /><OpenJobs /><Rules /></div>}
+      {!phone && !record && !week && <div className="as-stack as-side"><Waiting changes={waiting} phone={false} /><OpenJobs /><Rules /></div>}
     </div>
   );
 }

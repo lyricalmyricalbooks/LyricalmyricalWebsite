@@ -440,4 +440,4 @@ async function handleAiWrite(body, { readSettings, allow, usage, callAi = callDe
   }
 }
 
-module.exports = { TASKS, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, bookFacts, buildRequest, parseResponse, handleAiWrite, fitWords, fitPhrase, plainText };
+module.exports = { write, TASKS, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, bookFacts, buildRequest, parseResponse, handleAiWrite, fitWords, fitPhrase, plainText };

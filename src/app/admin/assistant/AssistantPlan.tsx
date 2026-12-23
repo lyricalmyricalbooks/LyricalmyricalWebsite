@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import { INVENTORY_APP_URL, openInventoryApp } from "../appSwitch";
 import type { Change, Plan } from "./assistantApi";
-import { answerAll, answerChange, planAgain, useAssistant } from "./assistantStore";
+import { answerAll, answerChange, planAgain, planJob, useAssistant } from "./assistantStore";
 import { rowsFor, toInventory, undoLabel, yesLabel } from "./assistantView";
 import { ChangeRows, ChangeTag } from "./AssistantParts";
 
@@ -17,7 +17,7 @@ function Part({ change, only }: { change: Change; /** The plan's one waiting par
   return (
     <li className="as-part">
       <div className="as-change-head"><h4>{change.summary}</h4><ChangeTag change={change} /></div>
-      {change.status !== "dismissed" && <ChangeRows rows={rows} />}
+      {change.status !== "dismissed" && <ChangeRows rows={rows} change={change} />}
       {change.skipped.map((s, i) => <p key={i} className="as-small">{s.product}, {s.label.toLowerCase()} was left alone. {s.reason}</p>)}
       {problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
       {change.status === "proposed" && (
@@ -51,7 +51,7 @@ function Draft({ title, text, open: first }: { title: string; text: string; open
 
 /** A bigger job laid out: what was found, what it would do with a yes for each part or for all, and drafts to send yourself. */
 export function PlanCard({ plan, changes, onOpenTab }: { plan: Plan; changes: Change[]; onOpenTab: (tab: string) => void }) {
-  const { replanning, planProblem, working, status } = useAssistant();
+  const { replanning, planProblem, working, status, asking } = useAssistant();
   const [numbers, setNumbers] = useState<Record<string, string>>({});
   const [all, setAll] = useState(false);
   const [running, setRunning] = useState(false);
@@ -116,6 +116,7 @@ export function PlanCard({ plan, changes, onOpenTab }: { plan: Plan; changes: Ch
           ? <button key={label} type="button" className="as-btn as-btn-sm" onClick={() => onOpenTab(tab)}>{label}</button>
           : <a key={label} className="as-btn as-btn-sm" href={INVENTORY_APP_URL} target="_blank" rel="opener" onClick={(e) => { if (openInventoryApp(window)) e.preventDefault(); }}>{label}</a>))}</div>
       )}
+      {plan.next && <button type="button" className="as-btn as-btn-sm as-btn-fit" disabled={asking} onClick={() => void planJob(plan.next!.job, plan.next!.label)}>{plan.next.label}</button>}
     </section>
   );
 }

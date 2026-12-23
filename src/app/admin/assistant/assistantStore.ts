@@ -1,9 +1,10 @@
 // The Assistant's one memory for the page, the side chat and the menu's count, so all three always agree. The chat is
 // kept for this browser tab only (sessionStorage), so a reload doesn't lose it.
 import { useSyncExternalStore } from "react";
-import { assistantApi, AssistantError, type Change, type Entry, type Goal, type Hushed, type JobInput, type Note, type Plan, type PracticeAnswer, type Rule, type Status } from "./assistantApi";
+import { givenBlock, READ_THIS } from "../../../shared/reading";
+import { assistantApi, AssistantError, type Change, type Entry, type Goal, type Hushed, type JobInput, type Note, type Plan, type PracticeAnswer, type Rule, type Status, type Week } from "./assistantApi";
 
-export type Turn = { role: "user" | "assistant"; text: string; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
+export type Turn = { role: "user" | "assistant"; text: string; /** What the owner gave it to read with this question, people's details already out. */ given?: { name: string; text: string }; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
 export interface AssistantState {
   status: Status | null; loadProblem: string; loading: boolean;
   turns: Turn[]; asking: boolean;
@@ -15,6 +16,7 @@ export interface AssistantState {
   /** Jobs kept open, and one closed in this sitting. */ goals: Goal[]; goalBusy: string; goalProblem: { id: string; text: string };
   /** What the owner said not to mention again. */ hushed: Hushed[];
   record: RecordState;
+  week: Week | null; weekLoading: boolean; weekProblem: string;
   /** Answers marked wrong in this sitting, by entry id: what they should have been. */ marked: Record<string, string>;
   /** The customer message open on the Messages page, and the draft reply being written for it. */
   message: OpenMessage | null; reply: { text: string; writing: boolean; problem: string };
@@ -33,7 +35,7 @@ const NO_RECORD: RecordState = { entries: [], changes: [], more: false, words: "
 const fresh = (): AssistantState => ({
   status: null, loadProblem: "", loading: false, turns: readTurns(), asking: false, working: {}, problems: {}, replanning: "", planProblem: { key: "", text: "" },
   practice: { running: false, problem: "", answers: [] }, switching: false, switchProblem: "",
-  note: null, noteProblem: "", rules: [], goals: [], goalBusy: "", goalProblem: { id: "", text: "" }, hushed: [], record: NO_RECORD, marked: {},
+  note: null, noteProblem: "", rules: [], goals: [], goalBusy: "", goalProblem: { id: "", text: "" }, hushed: [], record: NO_RECORD, week: null, weekLoading: false, weekProblem: "", marked: {},
   message: null, reply: NO_REPLY,
 });
 
@@ -74,21 +76,21 @@ const prepared = (changes: Change[], plans: Plan[] = []) => {
   return keep((state.status?.changes || []).map((c) => (gone.includes(c.id) && c.status === "proposed" ? { ...c, status: "dismissed" as const } : c)), changes);
 };
 /** A turn as the AI is told it: its words, and what any plan under it was made from. */
-const told = ({ role, text, plans = [] }: Turn) => ({
-  role, text: [text.slice(0, 1500), ...plans.map((p) => `(Plan on screen: ${JSON.stringify(p.input).slice(0, 1200)}${p.edit ? `; ${p.rows.map((r) => `${r.title} ${r.copies ?? "no number"}`).join(", ").slice(0, 900)}` : ""})`)].filter(Boolean).join("\n"),
+const told = ({ role, text, given, plans = [] }: Turn) => ({
+  role, text: [(text || (given ? READ_THIS : "")).slice(0, 1500), given && givenBlock({ ...given, text: given.text.slice(0, 2300) }), ...plans.map((p) => `(Plan on screen: ${JSON.stringify(p.input).slice(0, 1200)}${p.edit ? `; ${p.rows.map((r) => `${r.title} ${r.copies ?? "no number"}`).join(", ").slice(0, 900)}` : ""})`)].filter(Boolean).join("\n"),
 });
 
 /** Which question is being answered: "New chat" or a newer question makes an older answer's words stale. */
 let asked = 0;
-export async function askAssistant(words: string) {
+export async function askAssistant(words: string, given?: { name: string; text: string }) {
   const text = words.trim();
-  if (!text || state.asking) return;
+  if ((!text && !given) || state.asking) return;
   const history = state.turns.filter((t) => !t.problem).map(told);
-  set({ turns: [...state.turns, { role: "user", text }], asking: true });
+  set({ turns: [...state.turns, { role: "user", text, ...(given ? { given } : {}) }], asking: true });
   const before = state.turns;
   const mine = ++asked;
   try {
-    const answer = await assistantApi.ask(text, history);
+    const answer = await assistantApi.ask(text, history, given);
     patchStatus({ meter: answer.meter, changes: prepared(answer.changes, answer.plans) });
     // After "New chat" the changes still wait for a yes; only the words are dropped.
     if (mine === asked) set({ turns: [...before, { role: "assistant", text: answer.say, sources: answer.sources, changeIds: answer.changes.map((c) => c.id), plans: answer.plans, id: answer.id }], asking: false });
@@ -135,9 +137,9 @@ export async function answerAll(ids: string[]) {
 export function askAgain() {
   const at = state.turns.findLastIndex((t) => t.role === "user");
   if (at < 0 || state.asking) return;
-  const { text, job } = state.turns[at];
+  const { text, job, given } = state.turns[at];
   set({ turns: state.turns.slice(0, at) });
-  void (job ? planJob(job, text) : askAssistant(text));
+  void (job ? planJob(job, text) : askAssistant(text, given));
 }
 export function newChat() { asked += 1; set({ turns: [], asking: false }); }
 
@@ -155,6 +157,27 @@ export async function answerChange(op: "apply" | "undo" | "dismiss", id: string)
   const { [id]: _done, ...working } = state.working;
   set({ working, problems: problem ? { ...state.problems, [id]: problem } : state.problems });
   return !problem;
+}
+
+/** The owner's own words in a waiting draft (null = leave it out). Returns what went wrong, or "". */
+export async function rewordChange(id: string, line: { productId: string; field: string }, words: string | null): Promise<string> {
+  try {
+    const { change } = await assistantApi.reword(id, line, words);
+    patchStatus({ changes: keep(state.status?.changes || [], [change]) });
+    set({ record: { ...state.record, changes: state.record.changes.map((c) => (c.id === change.id ? change : c)) } });
+    return "";
+  } catch (err) { noticeOff(err); return said(err); }
+}
+
+let weeks = 0;
+/** The look back at the week that holds `day`; "" = the last whole one. The week on screen stays until the new one is there. */
+export async function loadWeek(day = "") {
+  const mine = ++weeks;
+  set({ weekLoading: true, weekProblem: "" });
+  try {
+    const { week } = await assistantApi.week(day);
+    if (mine === weeks) set({ week, weekLoading: false });
+  } catch (err) { noticeOff(err); if (mine === weeks) set({ weekLoading: false, weekProblem: said(err) }); }
 }
 
 export async function switchAssistant(on: boolean): Promise<boolean> {

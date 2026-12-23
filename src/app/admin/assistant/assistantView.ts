@@ -1,7 +1,7 @@
 // How the Assistant's changes, times and to-do list read on screen (pure; tested in assistantView.test.ts).
 import type { Change, ChangeLine, Entry, Goal, Rule } from "./assistantApi";
 
-export type Row = { label: string; from: string; to: string; /** Too long for one line: old and new are stacked. */ long?: boolean };
+export type Row = { label: string; from: string; to: string; /** Too long for one line: old and new are stacked. */ long?: boolean; /** Drafted words the owner can put in their own way. */ line?: { productId: string; field: string } };
 
 export function money(value: unknown): string {
   const n = Number(value);
@@ -112,10 +112,12 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
       : { label: l.field === "retailPrice" ? l.product : `${l.product}, ${l.label === "ISBN" ? "ISBN" : l.label.toLowerCase()}`, from: there(l.from, l.field), to: there(l.to, l.field) }));
   }
   const several = new Set(lines.map((l) => l.field)).size > 1;
+  // The name above the rows already says which book it is.
+  const named = !!change.job && new Set(lines.map((l) => l.product)).size === 1;
   return lines.map((l) => {
     const words = WORDS.includes(l.field);
     const show = (v: unknown) => (words ? String(v || "") || "Empty" : l.field === "stockLevel" ? String(v ?? 0) : money(v));
-    const row: Row = { label: words || several ? `${l.product}, ${l.label === "ISBN" ? "ISBN" : l.label.toLowerCase()}` : l.product, from: show(l.from), to: show(l.to) };
+    const row: Row = { ...(words && change.action === "product.update" ? { line: { productId: l.productId, field: l.field } } : {}), label: named && words ? (l.label === "ISBN" ? "ISBN" : l.label) : words || several ? `${l.product}, ${l.label === "ISBN" ? "ISBN" : l.label.toLowerCase()}` : l.product, from: show(l.from), to: show(l.to) };
     return words && row.from.length + row.to.length > 40 ? { ...row, long: true } : row;
   });
 }
@@ -207,6 +209,16 @@ const LONG_DAY = (d: Date) => `${d.toLocaleDateString("en-CA", { weekday: "long"
 export function noteLine(items: number, now = new Date()): string {
   return `${LONG_DAY(now)}. ${items === 0 ? "Nothing needs you in either app." : `${items} ${items === 1 ? "thing" : "things"} for today, from both apps.`}`;
 }
+/* ── The weekly look back ── */
+
+/** "14 to 20 December", "28 December to 3 January" */
+export function weekRange(from: string, to: string): string {
+  const day = (iso: string, month: boolean) => { const d = new Date(`${iso}T12:00:00`); return `${d.getDate()}${month ? ` ${d.toLocaleDateString("en-CA", { month: "long" })}` : ""}`; };
+  return `${day(from, from.slice(0, 7) !== to.slice(0, 7))} to ${day(to, true)}`;
+}
+export const weekAgainst = (now: number, before: number): string => (now === before ? "Same as the week before" : `${Math.abs(now - before)} ${now > before ? "more" : "fewer"} than the week before`);
+export const WEEK_TAGS: Record<string, [string, Tone]> = { waiting: ["Needs your yes", "wait"], done: ["Done", "good"], undone: ["Undone", "plain"], no: ["You said no", "plain"], late: ["Not answered", "plain"] };
+
 /* ── Jobs kept open ── */
 
 /** "Today", "Tomorrow", "3 Jan", "15 days late" */

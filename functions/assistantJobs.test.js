@@ -9,7 +9,7 @@ import { answer } from "./assistantAsk.js";
 import { handleAssistant } from "./assistantHandler.js";
 import { handleFromInventory } from "./assistantFromInventory.js";
 import { morningNote } from "./assistantNote.js";
-import { SHOP, NOW, TASKS, shop, grade, testKey } from "./assistantTasks.js";
+import { SHOP, NOW, TASKS, shop, grade, testKey, madeUpWriter } from "./assistantTasks.js";
 import { DEEPSEEK_MODEL } from "./aiDeepseek.js";
 
 const now = () => NOW, today = "2026-12-22";
@@ -29,7 +29,7 @@ const store = (over = {}) => ({
 const setUp = (docs = {}, over = {}) => {
   const db = fakeDb({ ...structuredClone(SHOP), "adminSecrets/assistant": PASSED, ...docs }), app = store(over);
   const actions = createAssistantActions({ db, deleted: () => null, now, requests: { books: app.readCatalog } });
-  const jobs = createJobs({ db, store: app, now });
+  const jobs = createJobs({ db, store: app, now, ask: madeUpWriter });
   return { db, app, actions, jobs, plan: (input) => planJob(input, { jobs, propose: (r, job) => actions.propose(r, "", { job }), replace: actions.replaceJob }) };
 };
 

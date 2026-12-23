@@ -55,7 +55,7 @@ async function shared(op, body, { db, deleted, store, now }) {
   const own = snap.exists ? snap.data() || {} : {};
   const note = await morningNote({ db, store, now }, own);
   // An inventory app from before these existed has no button for them: it asks for them with `note: 2`.
-  if (body.note !== 2) note.items = note.items.filter((i) => !/^(?:goal|trouble)/.test(i.id));
+  if (body.note !== 2) note.items = note.items.filter((i) => !/^(?:goal|trouble|week)/.test(i.id));
   return { note, rules: rulesOf(own), goals: await createGoals({ db, now, refuse }).list() };
 }
 

@@ -4,7 +4,7 @@ import { functionFetch } from "../../lib/functionsBase";
 
 export interface ChangeLine { productId: string; variantId: string; field: string; from: any; to: any; label: string; product: string; /** The regular price a sale price comes off. */ was?: number; /** A review's own words. */ quote?: string; /** percentage or fixed, beside a code's amount. */ kind?: string }
 /** What a bigger job was planned from (functions/assistantJobs.js); sent back to plan it again. */
-export interface JobInput { job: "restock" | "orders" | "fair" | "fair_back" | "new_book" | "shops" | "month" | "match" | "check" | "ahead"; only?: string[]; copies?: Array<{ id: string; copies: number }>; side?: "inventory" | "website"; [detail: string]: unknown }
+export interface JobInput { job: "restock" | "orders" | "fair" | "fair_back" | "new_book" | "shops" | "month" | "match" | "check" | "ahead" | "tidy"; only?: string[]; copies?: Array<{ id: string; copies: number }>; side?: "inventory" | "website"; [detail: string]: unknown }
 export interface Plan {
   job: JobInput["job"]; key: string; title: string; basis: string; input: JobInput;
   rows: Array<{ id: string; title: string; sub: string; copies?: number | null; /** Already shown as one of the parts. */ part?: boolean }>;
@@ -12,6 +12,7 @@ export interface Plan {
   choice?: { value: string; options: Array<[string, string]> };
   changeIds: string[]; /** Parts of the plan before this one, let go. */ replaced: string[]; notes: string[];
   texts: Array<{ title: string; text: string }>; links: Array<{ label: string; tab?: string; app?: boolean }>;
+  /** The next few of a job done a few at a time. */ next?: { label: string; job: JobInput };
 }
 export interface Change {
   id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed";
@@ -39,6 +40,14 @@ export interface NoteItem { id: string; title: string; sub: string; action: { la
 export interface Goal { id: string; kind: "fair" | "own"; title: string; status: "open" | "done" | "stopped"; from: string; to: string; steps: Array<{ id: string; title: string; by: string; done: boolean }> }
 export interface Hushed { key: string; title: string; at: string }
 export interface Note { at: string; items: NoteItem[]; /** Rules it went by. */ used: string[]; missing: "" | "inventory" }
+/** A look back at Monday to Sunday (functions/assistantWeek.js). `sold` is null when the inventory app couldn't be read. */
+export interface Week {
+  from: string; to: string; /** Mondays to step to; "" at either end. */ earlier: string; later: string;
+  sold: { copies: number; before: number; books: Array<{ title: string; copies: number; before: number }>; places: Array<{ place: string; copies: number }>; unread: number } | null;
+  website: { orders: number; money: number; before: { orders: number; money: number } };
+  did: { asked: number; done: number; undone: number; no: number; waiting: number; costMicros: number; changes: Array<{ id: string; summary: string; status: string }> };
+  next: NoteItem[];
+}
 /** One entry of the record. `did` is what the inventory app prepared, as it wrote it down. */
 export interface Entry {
   id: string; at: string; kind: "question" | "request" | "reply" | "practice"; from: "website" | "inventory"; words: string; say: string; looked: string[]; changeIds: string[];
@@ -76,10 +85,13 @@ export function setAssistantBackend(next: Backend) { backend = next; }
 export const assistantApi = {
   status: (): Promise<Status> => backend({ op: "status" }),
   switch: (on: boolean): Promise<{ on: boolean }> => backend({ op: "switch", on }),
-  ask: (words: string, history: Array<{ role: string; text: string }>): Promise<Answer> => backend({ op: "ask", words, history }),
+  ask: (words: string, history: Array<{ role: string; text: string }>, given?: { name: string; text: string }): Promise<Answer> => backend({ op: "ask", words, history, ...(given ? { given } : {}) }),
   plan: (job: JobInput, id = ""): Promise<{ plan: Plan; changes: Change[]; id: string }> => backend({ op: "plan", job, id }),
   draftReply: (id: string, note: string): Promise<{ draft: string; meter: Meter }> => backend({ op: "draftReply", id, note }),
   answerChange: (op: "apply" | "undo" | "dismiss", id: string): Promise<{ change: Change }> => backend({ op, id }),
+  /** The owner's own words in a waiting draft; null leaves that one out. */
+  reword: (id: string, line: { productId: string; field: string }, words: string | null): Promise<{ change: Change }> => backend({ op: "reword", id, ...line, words }),
+  week: (day: string): Promise<{ week: Week }> => backend({ op: "week", week: day }),
   practise: (index: number | string): Promise<PracticeAnswer & { test: PracticeResult; meter: Meter }> => backend({ op: "selfTest", index }),
   limit: (dollars: number): Promise<{ meter: Meter }> => backend({ op: "limit", dollars }),
   note: (): Promise<{ note: Note; rules: Rule[]; goals?: Goal[]; hushed?: Hushed[] }> => backend({ op: "note" }),

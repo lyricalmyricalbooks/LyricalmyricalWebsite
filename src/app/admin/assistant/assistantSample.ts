@@ -31,6 +31,15 @@ function samplePlan(input: JobInput): { plan: Plan; changes: Change[] } {
       app ? [change("m1", "Winter Rooms at $32", { changes: [line("Winter Rooms", "retailPrice", 30, 32)] }), change("m2", "Author of Fog Zine", { changes: [line("Fog Zine", "subtitle", "M. Ito", "Mara Ito", { label: "Author" })] })]
         : [ask("m1", "Ask the inventory app about Winter Rooms", "The price should be $30."), ask("m2", "Ask the inventory app about Fog Zine", "The author should be M. Ito.")]);
   }
+  if (input.job === "tidy") {
+    const words = (title: string, field: "description" | "metaTitle" | "metaDescription", from: string, to: string) => line(title, field, from, to, { label: { description: "Description", metaTitle: "Search title", metaDescription: "Search description" }[field] });
+    const long = "Kit Moss walked the shoreline of Lake Ontario every morning for a year, from the first ice to the last warm evening, and photographed what the water left behind. Harbour Light gathers eighty-four of those mornings.\n\nThe pictures are quiet and exact: a rope gone green, a heron that never moved, the same pier in eleven kinds of fog. Between them run short notes written on the way home, about weather, patience and the people who fish there before work.\n\nPrinted in Toronto on uncoated paper and sewn by hand, the book opens flat, so each lake runs across the whole spread.";
+    return make("Words for 3 book pages", "Drafts for the pages that say too little, from what each already says. Change any words you like, then say yes to each. 4 more books after these.", { next: { label: "Write the next 4", job: { job: "tidy" } }, rows: [{ id: "paper", title: "Paper Boats", sub: "Only a title so far. Tell me a sentence or two about it and I'll write the page" }] }, [
+      change("t1", "Changes to Harbour Light", { changes: [words("Harbour Light", "description", "A year on the lake shore.", long), words("Harbour Light", "metaTitle", "", "Harbour Light, a photobook by Kit Moss"), words("Harbour Light", "metaDescription", "", "Eighty-four mornings on the shore of Lake Ontario, photographed over one year by Kit Moss. Printed and sewn in Toronto.")] }),
+      change("t2", "New search description for Fog Zine", { changes: [words("Fog Zine", "metaDescription", "", "Thirty-two pages of fog, photographed in Toronto and stapled by hand.")] }),
+      change("t3", "New search title for Winter Rooms", { changes: [words("Winter Rooms", "metaTitle", "", "Winter Rooms, photographs of empty houses")] }),
+    ]);
+  }
   if (input.job === "check") return make("3 things look wrong", "Looked for prices under cost, sales that stopped, counts that can't be right, and codes that never end.", { rows: [{ id: "1", title: "Fog Zine sells for less than it cost", sub: "$8 on the website in its sale, and each cost $9.40 to print" }, { id: "2", title: "Winter Rooms stopped selling", sub: "11 copies from September to November, none in the last 30 days" }, { id: "3", title: "The code SPRING takes 60% off and never ends", sub: "Used 4 times so far, by anyone who knows it" }] });
   if (input.job === "ahead") return make("Looking ahead", "From the last 90 days of sales everywhere, without the fairs, and what each copy cost to print.", { rows: [{ id: "h", title: "Harbour Light", sub: "3 copies left, gone around 31 December. 200 more cost about $2,400 and are paid back after 61 copies" }, { id: "n", title: "Night Walks", sub: "5 copies left, gone around 17 January. 100 more cost about $1,200 and are paid back after 34 copies" }, { id: "c", title: "Corner Shelf owes $26.40", sub: "For 81 days. Time for a reminder" }, { id: "p", title: "Paper Room owes $112", sub: "Since 2 December. Remind them on 1 January" }], links: [{ label: "Open inventory", app: true }] });
   if (input.job === "fair_back") return make("Back from Toronto zine fair", "Your packing list, less what the inventory app has sold there. Change a number that isn't right.", { rows: [{ id: "h", title: "Harbour Light", sub: "15 packed, 12 sold there", copies: said("h", 3) }, { id: "n", title: "Night Walks", sub: "14 packed, 8 sold there", copies: said("n", 6) }], edit: "Copies that came back" }, [ask("back", "Ask the inventory app to put the books back", "Back from Toronto zine fair: 3 Harbour Light and 6 Night Walks came back.")]);
@@ -92,6 +101,22 @@ export function installAssistantSample(setup: boolean) {
     await new Promise((r) => setTimeout(r, ["ask", "plan"].includes(String(body.op)) ? 500 : 80));
     if (body.op === "status") return { on, changes, meter, ...info() };
     if (body.op === "note") return { note: { at: at(0), items: items.filter((i) => !hushed.some((h) => h.key === i.hush)), used: ["r1", "r3"], missing: "" }, rules, goals: goals.filter((g) => g.status === "open"), hushed };
+    if (body.op === "reword") {
+      changes = changes.map((c) => (c.id !== body.id ? c : { ...c, changes: c.changes.flatMap((l) => (l.productId !== body.productId || l.field !== body.field ? [l] : body.words === null ? [] : [{ ...l, to: String(body.words).trim() }])) }));
+      return { change: changes.find((c) => c.id === body.id) };
+    }
+    if (body.op === "week") {
+      const monday = Date.now() - ((new Date().getDay() + 6) % 7) * 86400_000, iso = (n: number) => new Date(monday + n * 86400_000).toISOString().slice(0, 10);
+      const back = body.week && String(body.week) < iso(-7) ? -14 : -7, last = back === -7;
+      return { week: {
+        from: iso(back), to: iso(back + 6), earlier: last ? iso(-14) : "", later: last ? "" : iso(-7),
+        sold: last ? { copies: 31, before: 22, unread: 0, places: [{ place: "Fairs and in person", copies: 17 }, { place: "Website", copies: 9 }, { place: "Other shops", copies: 5 }], books: [["Harbour Light", 14, 6], ["Night Walks", 9, 8], ["Winter Rooms", 5, 7], ["Fog Zine", 3, 1]].map(([title, copies, before]) => ({ title: String(title), copies: Number(copies), before: Number(before) })) } : null,
+        website: { orders: last ? 7 : 5, money: last ? 412.5 : 268, before: { orders: 5, money: 268 } },
+        did: last ? { asked: 18, done: 4, undone: 1, no: 1, waiting: 2, costMicros: 420000, changes: [["Winter Rooms at $32", "waiting"], ["Make the code FAIR10", "waiting"], ["New prices for 2 books", "done"], ["Put Fog Zine on sale, 20% off", "undone"], ["Add Fog Zine to Zines", "done"], ["End the code SPRING", "no"], ["Add the draft book “Long Shadows”", "done"], ["Approve 2 reviews", "done"]].map(([summary, status], i) => ({ id: `w${i}`, summary, status })) }
+          : { asked: 0, done: 0, undone: 0, no: 0, waiting: 0, costMicros: 0, changes: [] },
+        next: last ? [{ id: "low", title: "2 books run out within six weeks", sub: "Harbour Light and Night Walks", action: { label: "Plan a restock", short: "Plan", job: { job: "restock" } } }, { id: "tidy", title: "7 book pages say too little", sub: "No description, a very short one, or nothing written for Google", action: { label: "Draft the words", short: "Draft", job: { job: "tidy" } } }] : [],
+      } };
+    }
     if (body.op === "hush") return { hushed: hushed = [...(body.quiet ? [{ key: String(body.key), title: String(body.title), at: at(0) }] : []), ...hushed.filter((h) => h.key !== body.key)] };
     if (body.op === "goal") {
       goals = goals.map((g) => {
@@ -128,6 +153,7 @@ export function installAssistantSample(setup: boolean) {
     if (body.op === "draftReply") return { draft: `Hello Mara,\n\nThank you for writing, and I'm glad you enjoyed the first edition. ${body.note ? "Yes, we can hold a signed copy for you until Friday." : "[Whether signed copies are left, and until when you can hold one.]"}\n\nJust reply here with what suits you.`, meter };
     if (body.op === "ask") {
       const words = String(body.words).toLowerCase();
+      if (body.given) { const made = prices(); changes = [made, ...changes]; return { say: "I matched every row to a book. Harbour Light already has that price, so it isn't in here.", changes: [made], sources: [], meter, id: "e1" }; }
       if (words.includes("fair:")) { const { plan, changes: made } = samplePlan({ job: "fair" }); changes = [...made, ...changes]; return { say: "Here is the packing list and the code. Change any number you like.", changes: made, plans: [plan], sources: ["Inventory app"], meter, id: "e1" }; }
       if (words.includes("review")) { const made = everything(); changes = [...made, ...changes]; return { say: "All five are ready for your yes.", changes: made, sources: ["Reviews", "Collections"], meter, id: "e1" }; }
       if (words.includes("open job")) {

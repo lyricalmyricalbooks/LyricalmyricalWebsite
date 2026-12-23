@@ -88,12 +88,15 @@ function owedBy({ stores, ledger }, book) {
 const IN_PERSON = ["pos", "fair", "event", "in person", "book fair"];
 const dayOf = (value) => { const day = String(value || "").slice(0, 10); return inRange(day) ? day : ""; };
 
+/** Where a sale typed into the history happened, in the few words the weekly look back uses. */
+const placeOf = (chan) => { const c = String(chan || "").trim().toLowerCase(); return IN_PERSON.includes(c) ? "Fairs and in person" : /^(?:website|web|online)/.test(c) ? "Website" : "Direct"; };
+
 /** One book as the bigger jobs count it (assistantJobMath.js): dated sales, and each shop's copies and debt. */
 function jobFacts(lists, book) {
   const own = codeOf(book.currency, "EUR");
   const sales = [
-    ...lists.hist.filter((r) => !r.voided && !r.consignmentLink && !r.gratuity).map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: IN_PERSON.includes(String(r.chan || "").trim().toLowerCase()), money: cents(num(r.qty) * num(r.price ?? r.unitPrice)), currency: codeOf(r.cur, own) })),
-    ...lists.ledger.filter((r) => !r.voided && r.type === "Sale").map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: false, money: cents(num(r.amountDue)), currency: codeOf(r.cur, own) })),
+    ...lists.hist.filter((r) => !r.voided && !r.consignmentLink && !r.gratuity).map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: IN_PERSON.includes(String(r.chan || "").trim().toLowerCase()), place: placeOf(r.chan), money: cents(num(r.qty) * num(r.price ?? r.unitPrice)), currency: codeOf(r.cur, own) })),
+    ...lists.ledger.filter((r) => !r.voided && r.type === "Sale").map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: false, place: "Other shops", money: cents(num(r.amountDue)), currency: codeOf(r.cur, own) })),
   ].filter((s) => s.date);
   const owed = owedBy(lists, book);
   const shops = lists.stores.filter((store) => label(store.name)).map((store) => {
