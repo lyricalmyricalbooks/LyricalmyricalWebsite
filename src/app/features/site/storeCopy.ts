@@ -1,5 +1,6 @@
 import { AppVerificationError } from "../../../lib/appVerification";
 import { withFeatureCopy } from "./extras/featureKit";
+import { TRADE_COPY } from "./trade/tradeCopy";
 import { STOREFRONT_FEATURES } from "./extras/registry";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -188,6 +189,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "footerLinkShop", label: "Link: Shop", default: "Shop" },
       { key: "footerLinkArtists", label: "Link: Artists", default: "Artists" },
       { key: "footerLinkTrack", label: "Link: Track order", default: "Track Order" },
+      { key: "footerLinkTrade", label: "Link: Bookshops page", default: "Bookshops" },
       { key: "footerLinkInstagram", label: "Link: Instagram", default: "Instagram" },
       { key: "footerLinkFacebook", label: "Link: Facebook", default: "Facebook" },
       { key: "footerLinkTwitter", label: "Link: X (Twitter)", default: "X" },
@@ -583,6 +585,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "searchTryLabel", label: "No results: categories heading", default: "Try one of these" },
     ],
   },
+  TRADE_COPY,
   {
     group: "Order tracking",
     fields: [
@@ -692,6 +695,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "trackHelp", label: "Help line", multiline: true, default: "Questions about your order? Reply to your order confirmation email and we'll help." },
       { key: "trackPaid", label: "Payment status: paid", default: "Paid" },
       { key: "trackUnpaid", label: "Payment status: unpaid", default: "Unpaid" },
+      { key: "trackOnInvoice", label: "Payment status: bookshop on invoice", default: "On invoice" },
       { key: "qtyLine", label: "Order item quantity", default: "QTY: {qty}", hint: "Use {qty} for the quantity." },
       { key: "summarySubtotal", label: "Summary: subtotal", default: "Subtotal" },
       { key: "summaryDiscount", label: "Summary: discount", default: "Discount" },
@@ -775,6 +779,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "accountProcessing", label: "Order status: processing", default: "Processing" },
       { key: "accountPaid", label: "Payment status: paid", default: "Paid" },
       { key: "accountUnpaid", label: "Payment status: unpaid", default: "Awaiting payment" },
+      { key: "accountOnInvoice", label: "Payment status: bookshop on invoice", default: "On invoice" },
       { key: "accountRefunded", label: "Payment status: refunded", default: "Refunded" },
       { key: "accountPartiallyRefunded", label: "Payment status: partially refunded", default: "Partially refunded" },
       { key: "accountTrackPackage", label: "Track package button", default: "Track Package" },

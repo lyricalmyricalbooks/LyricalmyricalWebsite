@@ -57,12 +57,14 @@ export const SLIP_HEADLINES: Record<string, string> = {
   delivery_update: "Delivery update", order_cancelled: "Order cancelled", order_refunded: "Order refunded",
   abandoned_cart: "Still thinking?", customer_welcome: "Welcome", contact_reply: "Message received",
   gift_card: "A gift for you", review_request: "How's the book?",
+  trade_approved: "You're in", trade_declined: "Your request", trade_order: "Order received",
 };
 
 /** Which emails carry a slip, and what it shows (functions/emailSlip.js › SLIP_STATUS). */
 const SLIP_STATUS: Record<string, { status: [string, string]; prices?: boolean; shipTo?: boolean; tracking?: boolean; delivery?: boolean; refunded?: boolean }> = {
   order_confirmation: { status: ["Paid · Packing next", "Thank you"], delivery: true },
   order_pending_payment: { status: ["Reserved · Awaiting payment", ""] },
+  trade_order: { status: ["Received · Packing next", "On invoice"] },
   shipping_confirmation: { status: ["Shipped · On its way", ""], prices: false, tracking: true },
   delivery_update: { status: ["Out for delivery", ""], prices: false },
   order_cancelled: { status: ["Cancelled · Not charged", ""], prices: false, shipTo: false },

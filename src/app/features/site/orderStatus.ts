@@ -1,6 +1,7 @@
 // What a customer should be told about their order, shared by the tracking
 // page, the account order list and the thank-you page. Words come from Studio
 // copy keys; this file only decides which one applies.
+import { clearedToShip } from "../../../shared/tradeOrder";
 import { trackingStepIndex } from "./fulfillmentTracking";
 
 export type OrderStage = "awaiting_payment" | "cancelled" | "refunded" | "active";
@@ -9,7 +10,8 @@ export function orderStage(o: any): OrderStage {
   if (!o) return "active";
   if (["refunded", "refund_pending"].includes(o.paymentStatus) || o.fulfillmentStatus === "refunded") return "refunded";
   if (o.status === "cancelled" || o.fulfillmentStatus === "cancelled") return "cancelled";
-  if (o.paymentStatus !== "paid") return "awaiting_payment";
+  // A bookshop's order on invoice is on its way like a paid one.
+  if (!clearedToShip(o)) return "awaiting_payment";
   return "active";
 }
 

@@ -170,7 +170,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Footer text & lines", keys: ["footerTextSize", "footerTextColor", "footerHeadingColor", "footerLinkHoverColor", "showFooterDividers", "footerDividerColor"] },
     { title: "Footer accent", keys: ["showFooterAccentLine", "footerAccentLineWidth", "footerAccentColor", "footerGroupHeadingsAccent", "footerSocialBoxes", "footerSocialHoverColor"] },
     { title: "Footer logo & shop name", keys: ["footerLogo", "footerLogoUrl", "footerLogoWidth", "footerNameSize", "footerNameSizeMobile", "footerNameColor"] },
-    { title: "What the footer shows", keys: ["showFooterCollections", "showFooterArtists", "showFooterExplore", "showFooterConnect", "showFooterLegalHeading", "showFooterLocation", "hideNewsletter", "hideRecentlyViewed", "showSocialInFooter", "showPaymentBadges", "footerPaymentIconOpacity", "footerPaymentIconHoverOpacity", "footerPaymentIconColor", "showPoweredBy", "showFooterAdminLink"] },
+    { title: "What the footer shows", keys: ["showFooterCollections", "showFooterArtists", "showFooterBookshops", "showFooterExplore", "showFooterConnect", "showFooterLegalHeading", "showFooterLocation", "hideNewsletter", "hideRecentlyViewed", "showSocialInFooter", "showPaymentBadges", "footerPaymentIconOpacity", "footerPaymentIconHoverOpacity", "footerPaymentIconColor", "showPoweredBy", "showFooterAdminLink"] },
     { title: "Social links", keys: ["social.instagram", "social.twitter", "social.facebook", "social.tiktok"] },
   ],
   products: [
@@ -286,7 +286,7 @@ export function changedCounts(groups: StyleGroup[], design: any, defaults: any):
 export const TEXT_HEADINGS: { id: string; title: string; groups: string[] }[] = [
   { id: "everywhere", title: "Across the whole shop", groups: ["Site & sharing", "Header", "Footer", "Newsletter", "Cookie banner", "Sections"] },
   { id: "shop", title: "Shop & book pages", groups: ["Catalog & empty states", "Collection & wishlist pages", "Artist pages", "Search & filters", "Product page", "Reviews"] },
-  { id: "buy", title: "Bag, checkout & accounts", groups: ["Cart", "Checkout", "Order tracking", "Customer account"] },
+  { id: "buy", title: "Bag, checkout & accounts", groups: ["Cart", "Checkout", "Order tracking", "Customer account", "Bookshops page"] },
   { id: "special", title: "Special pages & messages", groups: ["Custom pages & 404", "Loading screen", "Under construction", "Maintenance page"] },
 ];
 
@@ -307,6 +307,7 @@ export const TEXT_BLURBS: Record<string, string> = {
   Checkout: "Every checkout step, field, error and the payment area.",
   "Order tracking": "The order-tracking page and its status messages.",
   "Customer account": "Sign-in, account pages and their messages.",
+  "Bookshops page": "Where bookshops sign in, ask for access and order at trade prices.",
   "Custom pages & 404": "Missing-page message and custom-page helper words.",
   "Loading screen": "Words on the loading splash.",
   "Under construction": "The 'coming soon' page.",
@@ -347,6 +348,15 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Items & totals", match: /^(track(Items|TotalPayable|Digital|Download|AddOn|GiftCard|FreeGift|BoxSet)|qtyLine|summary)/ },
     { title: "Cancel, return & privacy requests", match: /^track(Req|Return|Privacy)/ },
     { title: "Errors & email links", order: -1, match: /^track(Err|Error|Unsub)/ },
+  ],
+  "Bookshops page": [
+    { title: "Signing in", match: /^trade(Title|Seo|Intro|Google|Or$|Email|NoPassword|Inbox|Confirm|SignOut)/ },
+    { title: "Asking for access", match: /^trade(Ask|SignedIn|ShopName|Contact|Country|Street|Unit|City|State|Zip|Website|Tax$|TaxHint|Send|Wait|Closed)/ },
+    { title: "Order list", match: /^trade(List|Past|Col|Isbn|NoIsbn|InStock|Phone|Fewer|More$|CopiesOf|NoBooks|Search|NoMatch)/ },
+    { title: "Totals", match: /^trade(YourOrder|EmptyOrder|Count|ShippingTo|Free|TaxLine|Total|Working|Continue)/ },
+    { title: "Check your order & paying", match: /^trade(Check|Change|ShipTo|UseAddress|Pay|Po$|Plac)/ },
+    { title: "After ordering", match: /^trade(Done|Next|Orders|InvoiceDue|InvoiceLate|Paid|More)/ },
+    { title: "Error messages", order: -1, match: /^trade(Error|Retry|Loading)/ },
   ],
   "Customer account": [
     { title: "Signing in", match: /^account(Title|Subtitle|SignIn|Email|Magic|CheckInbox|Resend|UseDifferent|Or$|Google|ConfirmEmail|SignedIn|LinkSent|Off)/ },

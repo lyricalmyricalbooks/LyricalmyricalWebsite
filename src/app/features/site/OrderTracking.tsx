@@ -21,6 +21,7 @@ import { StoreChrome, useInStoreChrome } from "./StoreChrome";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { getCopy, CopyError, copyErrorText } from "./storeCopy";
 import { GlobalSections } from "../../components/sectionRender";
+import { openTradeInvoice } from "../../../shared/tradeOrder";
 import { orderStage, orderStep, shippingDays, stepDates } from "./orderStatus";
 import { OrderRequestBox, PrivacyRequestBox } from "./OrderRequests";
 import { waitingPreorderLines, shipDateOf, formatReleaseDate, linePreorderNote } from "./preorder";
@@ -348,7 +349,7 @@ function OrderTrackingContent() {
                     </div>
                     <span className="fm-track-stamp" data-state={stampState}>
                       <span aria-hidden="true">{stampState === "paid" ? "✓" : stampState === "ended" ? "✕" : "○"}</span>
-                      {getCopy(settings?.design, stage === "refunded" ? "accountRefunded" : stage === "cancelled" ? "accountCancelled" : order.paymentStatus === "paid" ? "trackPaid" : "trackUnpaid")}
+                      {getCopy(settings?.design, stage === "refunded" ? "accountRefunded" : stage === "cancelled" ? "accountCancelled" : order.paymentStatus === "paid" ? "trackPaid" : openTradeInvoice(order) ? "trackOnInvoice" : "trackUnpaid")}
                     </span>
                   </div>
                 </div>
@@ -368,7 +369,7 @@ function OrderTrackingContent() {
                 </div>
               )}
 
-              {stage === "active" && order.paymentStatus === "paid" && !["shipped", "out_for_delivery", "delivered", "collected", "ready_for_pickup", "ready_for_delivery"].includes(order.fulfillmentStatus) && waitingPreorderLines(order).length > 0 && (
+              {stage === "active" && !["shipped", "out_for_delivery", "delivered", "collected", "ready_for_pickup", "ready_for_delivery"].includes(order.fulfillmentStatus) && waitingPreorderLines(order).length > 0 && (
                 <p {...regionProps("trackingPreorder")} role="note" className="fm-track-notice" data-tone="info">
                   {shipDateOf(waitingPreorderLines(order))
                     ? getCopy(settings?.design, "trackPreorder", { date: formatReleaseDate(shipDateOf(waitingPreorderLines(order))) })

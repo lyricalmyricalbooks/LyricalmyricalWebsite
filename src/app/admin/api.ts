@@ -1,5 +1,6 @@
 import { duplicateBookData } from "./catalogList";
 import type { OrderActionBody, RefundOrderBody } from "../../shared/orderActions";
+import { clearedToShip } from "../../shared/tradeOrder";
 import type { GiftCardBody, GiftCardOp } from "../../shared/giftCardActions";
 import type { DiscountRecord } from "../../shared/discountMath";
 import { discountRecord, discountUpdate } from "../../shared/discountRecord";
@@ -176,12 +177,13 @@ export const adminApi = {
   // on its own as null so one refused read never hides the others.
   getAdminBadgeCounts: async () => {
     const count = (q: any) => getCountFromServer(q).then((s: any) => s.data().count as number).catch(() => null);
-    const [pendingReviews, unreadMessages, openPrivacyRequests] = await Promise.all([
+    const [pendingReviews, unreadMessages, openPrivacyRequests, askingShops] = await Promise.all([
       count(query(collection(db, "reviews"), where("status", "==", "pending"))),
       count(query(collection(db, "contactMessages"), where("status", "in", ["new", "emailed"]))),
       count(query(collection(db, "privacyRequests"), where("status", "==", "open"))),
+      count(query(collection(db, "tradeAccounts"), where("status", "==", "asked"))),
     ]);
-    return { pendingReviews, unreadMessages, openPrivacyRequests };
+    return { pendingReviews, unreadMessages, openPrivacyRequests, askingShops };
   },
 
   // Books
@@ -1066,7 +1068,7 @@ export const adminApi = {
       const o: any = snap.data();
       const method = o.fulfillmentSelection?.method;
       if (method === "pickup") throw new Error("Pickup orders use the selected store address and do not have a customer shipping address to change.");
-      if (o.status === "completed" || o.status === "cancelled" || o.paymentStatus !== "paid" || o.isTest || o.labelUrl || ["shipped", "out_for_delivery", "delivered"].includes(o.fulfillmentStatus)) throw new Error("Address changes are unavailable after label purchase or dispatch.");
+      if (o.status === "completed" || o.status === "cancelled" || !clearedToShip(o) || o.isTest || o.labelUrl || ["shipped", "out_for_delivery", "delivered"].includes(o.fulfillmentStatus)) throw new Error("Address changes are unavailable after label purchase or dispatch.");
       if (addressKey(o) !== originalKey) throw new Error("The address changed. Reload the order first.");
       const cleaned = Object.fromEntries(["street", "unit", "city", "state", "zip", "country"].map(k => [k, String(address[k] || "").trim().slice(0, 200)]));
       const oldAddress = o.customer?.address || {};
@@ -1094,7 +1096,7 @@ export const adminApi = {
       const operations: any = privateSnap.data() || {};
       const o: any = { ...snap.data(), operations };
       const now = new Date().toISOString();
-      if (o.paymentStatus !== "paid" || o.status === "cancelled" || o.isTest === true || ["cancelled", "refunded"].includes(o.fulfillmentStatus)) throw new Error("Only active paid production orders can be prepared.");
+      if (!clearedToShip(o) || o.status === "cancelled" || o.isTest === true || ["cancelled", "refunded"].includes(o.fulfillmentStatus)) throw new Error("Only active paid production orders can be prepared.");
       let message = "";
       if (action === "review") {
         if (queueOf(o) === "In transit" || queueOf(o) === "Completed") throw new Error("This order has already been dispatched.");
@@ -1834,6 +1836,24 @@ export const adminApi = {
     } catch (err) {
       await deleteDoc(doc(db, "discounts", id));
     }
+  },
+
+  // BOOKSHOPS (trade accounts): admin-readable, server-written (functions/trade.js), one server step per change.
+  getTradeAccounts: async () => {
+    const snap = await getDocs(collection(db, "tradeAccounts"));
+    return snap.docs.map(d => ({ ...d.data(), email: d.id })) as any[];
+  },
+  tradeAdmin: async (step: string, body: Record<string, unknown>) => {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("Sign in again, then try once more.");
+    const response = await functionFetch("createStripeCheckoutSession", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
+      body: JSON.stringify({ action: "tradeAdmin", step, ...body }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.account) throw new Error(result.error || "That didn't save. Please try again.");
+    return result as { account: any; emailed?: boolean };
   },
 
   // GIFT CARDS ───────────────────────────────────────────────────────────────

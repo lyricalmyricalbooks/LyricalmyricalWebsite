@@ -22,7 +22,7 @@ exports.MAX_REDIRECTS = 500;
 /** Chains followed in one visit (a → b → c); stops loops that slipped past the editor. */
 exports.MAX_REDIRECT_HOPS = 5;
 /** Paths the redirect list must never claim: the app's own routes. */
-const RESERVED = /^\/(admin|checkout|track|account|wishlist)(\/|$)/;
+const RESERVED = /^\/(admin|checkout|track|trade|account|wishlist)(\/|$)/;
 /** "/Books/Old-Title/?x=1#y" → "/books/old-title"; "" if it is not an on-site path. */
 function normalizePath(input) {
     let s = String(input || "").trim();

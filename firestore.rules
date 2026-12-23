@@ -210,11 +210,18 @@ service cloud.firestore {
         && resource.data.get('reconciliationPending', null) == null
         && resource.data.get('paymentMismatch', null) == null
         && resource.data.get('giftCardConflict', null) == null
+        // A bookshop still owes for this one: cancel it first (its copies then go back).
+        && (resource.data.get('tradeInvoice', null) == null || resource.data.get('status', '') == 'cancelled')
         && resource.data.get('duplicatePayments', []).size() == 0
         && (resource.data.get('status', '') == 'cancelled' || (
           resource.data.get('stripePaymentIntentId', null) == null
           && resource.data.get('stripeCheckoutSessionId', null) == null
           && resource.data.get('paypalOrderId', null) == null))));
+    }
+    // Bookshops that asked to order at a trade discount (functions/trade.js). Only Functions write them.
+    match /tradeAccounts/{email} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
     // Server-only counters for the public-endpoint rate limits (functions/rateLimit.js).
     match /rate-limits/{id} {
