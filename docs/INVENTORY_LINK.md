@@ -444,7 +444,7 @@ is the website's (Overview › Assistant); off stops both directions, and orders
   `draft_book`. It waits on the website under **Needs your yes**, marked as asked from the inventory app; at most 20 wait at once.
 - `{ op, job: { job, … } }`: `{ plan, changes, there }`, a bigger job (`functions/assistantJobs.js`). `job.job` = `restock`, `orders`,
   `fair` (`fair`, `from`, `to`, `code`, `codePercent`), `new_book` (`title`, `author`, `price`, `stock`, `description`, `searchTitle`,
-  `searchDescription`), `shops`, `month` (`month: "YYYY-MM"`) or `match` (`side: "inventory" | "website"`); any may carry `only: [ids]` and
+  `searchDescription`), `fair_back` (`fair`), `check`, `ahead`, `shops`, `month` (`month: "YYYY-MM"`) or `match` (`side: "inventory" | "website"`); any may carry `only: [ids]` and
   `copies: [{ id, copies }]`.
   - `plan` = `{ job, key, title, basis, input, rows: [{ id, title, sub, copies?, part? }], edit, choice?, texts: [{ title, text }], links: [{ label,
     tab } | { label, app }], changeIds, replaced, notes }`. Send `input` back with new `copies` or `side` to plan it again: the parts nobody
