@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { matchesCustomerService } from "./fulfillment";
+import { Check, RotateCcw } from "lucide-react";
 import { PrimaryButton, SecondaryButton, StatusBadge, TextField } from "./riso/components";
+import { ParcelSketch } from "./riso/drawn";
 import { formatGrams } from "../features/site/metricWeight";
 
 export type Parcel = { length: string; width: string; height: string; weight: string; distance_unit: string; mass_unit: string };
@@ -49,6 +51,9 @@ export function LabelBuyer({
   const picked = rates.find((r) => r.id === selectedRate);
   const locked = busy || finding || buying;
   const customerService = order?.shippingMethod ? rates.some((r) => matchesCustomerService(r.name, order.shippingMethod)) : true;
+  // What the customer paid for shipping, to set each rate against. Only when both are in the same money.
+  const paid = Number(order?.shipping || 0);
+  const sameMoney = (rate: any) => String(rate?.currency || "CAD").toUpperCase() === String(order?.currency || "CAD").toUpperCase();
   const savePreset = async () => {
     if (savingPreset || !presetName.trim()) return;
     setSavingPreset(true);
@@ -57,46 +62,51 @@ export function LabelBuyer({
   return (
     <div className="ss-label" aria-label="Buy the label">
       <div className="ss-label-row">
-        <span className="rp-label">Parcel</span>
-        {presets.length > 0 && (
-          <div className="ss-chips" role="group" aria-label="Saved parcels">
-            {presets.map((p) => {
-              const on = same(p.parcel, parcel);
-              return (
-                <button key={p.name} type="button" className={`ss-chip${on ? " is-on" : ""}`} aria-pressed={on} disabled={locked} onClick={() => onPreset(p)}>
-                  {p.name}
-                </button>
-              );
-            })}
+        <div className="ss-parcel">
+          <ParcelSketch length={Number(parcel.length)} width={Number(parcel.width)} height={Number(parcel.height)} />
+          <div className="ss-parcel-fields">
+            <span className="rp-label">Parcel</span>
+            {presets.length > 0 && (
+              <div className="ss-chips" role="group" aria-label="Saved parcels">
+                {presets.map((p) => {
+                  const on = same(p.parcel, parcel);
+                  return (
+                    <button key={p.name} type="button" className={`ss-chip${on ? " is-on" : ""}`} aria-pressed={on} disabled={locked} onClick={() => onPreset(p)}>
+                      {p.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div className="ss-dims">
+              {(["length", "width", "height", "weight"] as const).map((k) => (
+                <TextField
+                  key={k}
+                  label={`${k[0].toUpperCase() + k.slice(1)} (${k === "weight" ? "g" : "in"})`}
+                  type="number"
+                  inputMode="decimal"
+                  min={k === "weight" ? "1" : "0.01"}
+                  step={k === "weight" ? "1" : "0.01"}
+                  value={parcel[k]}
+                  disabled={locked}
+                  onChange={(e) => onParcel({ [k]: e.target.value })}
+                />
+              ))}
+            </div>
+            <p className="rp-hint" style={{ margin: 0 }}>
+              Suggested weight {formatGrams(Number(suggestedWeight))}, from the books' catalog weights plus packaging.
+            </p>
+            <details className="ss-preset">
+              <summary>Save this size as a parcel</summary>
+              <div className="ss-preset-form">
+                <TextField label="Parcel name" value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="e.g. Two paperbacks" />
+                <SecondaryButton size="sm" disabled={savingPreset || !presetName.trim() || !valid} onClick={savePreset}>
+                  {savingPreset ? "Saving…" : "Save parcel"}
+                </SecondaryButton>
+              </div>
+            </details>
           </div>
-        )}
-        <div className="ss-dims">
-          {(["length", "width", "height", "weight"] as const).map((k) => (
-            <TextField
-              key={k}
-              label={`${k[0].toUpperCase() + k.slice(1)} (${k === "weight" ? "g" : "in"})`}
-              type="number"
-              inputMode="decimal"
-              min={k === "weight" ? "1" : "0.01"}
-              step={k === "weight" ? "1" : "0.01"}
-              value={parcel[k]}
-              disabled={locked}
-              onChange={(e) => onParcel({ [k]: e.target.value })}
-            />
-          ))}
         </div>
-        <p className="rp-hint" style={{ margin: 0 }}>
-          Suggested weight {formatGrams(Number(suggestedWeight))}, from the books' catalog weights plus packaging.
-        </p>
-        <details className="ss-preset">
-          <summary>Save this size as a parcel</summary>
-          <div className="ss-preset-form">
-            <TextField label="Parcel name" value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="e.g. Two paperbacks" />
-            <SecondaryButton size="sm" disabled={savingPreset || !presetName.trim() || !valid} onClick={savePreset}>
-              {savingPreset ? "Saving…" : "Save parcel"}
-            </SecondaryButton>
-          </div>
-        </details>
       </div>
 
       {!searched ? (
@@ -108,7 +118,10 @@ export function LabelBuyer({
         </div>
       ) : (
         <fieldset className="ss-rates">
-          <legend className="rp-label">Rate · the service the customer paid for first</legend>
+          <legend className="rp-label">Choose a rate</legend>
+          <button type="button" className="ss-again" disabled={locked || !valid} onClick={onFindRates}>
+            <RotateCcw size={15} aria-hidden="true" /> {finding ? "Finding rates…" : "Find rates again"}
+          </button>
           {rates.length === 0 ? (
             <p className="fw-problems" role="alert">
               No label rates came back for this parcel and address. Check the address and the parcel size, then find rates again.
@@ -121,32 +134,32 @@ export function LabelBuyer({
               {rates.map((rate, index) => {
                 const on = rate.id === selectedRate;
                 const chosen = matchesCustomerService(rate.name, order?.shippingMethod);
-                const days = rate.estimatedDays ? `${rate.estimatedDays} day${rate.estimatedDays === 1 ? "" : "s"}` : "Delivery estimate unavailable";
+                const over = Number(rate.amount) - paid;
                 return (
                   <label key={rate.id} className={`ss-rate${on ? " is-on" : ""}`}>
                     <input type="radio" name="label-rate" value={rate.id} checked={on} disabled={locked} onChange={() => onSelectRate(rate.id)} />
-                    <span className="ss-rate-name">
-                      <strong>
-                        {rate.name}
-                        {rate.carrier && !String(rate.name).toLowerCase().includes(String(rate.carrier).toLowerCase()) ? ` · ${rate.carrier}` : ""}
-                      </strong>{" "}
-                      {chosen ? <StatusBadge tone="info">Customer chose</StatusBadge> : index === 0 ? <StatusBadge tone="success">Cheapest</StatusBadge> : null}
-                      <span className="rp-hint" style={{ display: "block" }}>{days}{rate.durationTerms ? ` · ${rate.durationTerms}` : ""}</span>
+                    <span className="ss-rate-days">
+                      {rate.estimatedDays ? <><b>{rate.estimatedDays}</b> {rate.estimatedDays === 1 ? "day" : "days"}</> : <><b aria-hidden="true">?</b> <span className="sr-only">Delivery estimate unavailable</span></>}
                     </span>
-                    <strong className="rp-mono">{price(rate)}</strong>
+                    <span className="ss-rate-name">
+                      <strong>{rate.name}</strong>
+                      {chosen ? <StatusBadge tone="info">Customer chose</StatusBadge> : index === 0 ? <StatusBadge tone="success">Cheapest</StatusBadge> : null}
+                      <span className="ss-rate-by">{[rate.carrier && !String(rate.name).toLowerCase().includes(String(rate.carrier).toLowerCase()) ? rate.carrier : "", rate.durationTerms].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <span className="ss-rate-price">
+                      <strong>{price(rate)}</strong>
+                      {paid > 0 && sameMoney(rate) && <small>{Math.abs(over) < 0.005 ? "Same as paid" : `${price({ ...rate, amount: Math.abs(over) })} ${over > 0 ? "more" : "less"} than paid`}</small>}
+                    </span>
+                    <span className="ss-rate-tick" aria-hidden="true">{on && <Check size={15} strokeWidth={3} />}</span>
                   </label>
                 );
               })}
-              {picked && Number(picked.amount) > Number(order?.shipping || 0) && (
-                <p className="rp-hint" role="status" style={{ margin: 0 }}>This label costs more than the customer paid for shipping.</p>
-              )}
             </>
           )}
           <div className="fw-actions">
             <PrimaryButton disabled={locked || !picked || !!problem} onClick={onBuy}>
               {buying ? "Buying label…" : picked ? `Buy label · ${price(picked)}` : "Choose a rate"}
             </PrimaryButton>
-            <SecondaryButton disabled={locked || !valid} onClick={onFindRates}>{finding ? "Finding rates…" : "Find rates again"}</SecondaryButton>
             <SecondaryButton disabled={locked} onClick={onDispatch}>Ship without a label</SecondaryButton>
           </div>
           <p className="rp-hint" style={{ margin: 0 }}>Buying charges your Shippo account. The customer is emailed only when you mark the parcel shipped.</p>

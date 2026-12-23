@@ -50,6 +50,7 @@ import {
   TextField,
   TextArea,
 } from "./riso/components";
+import { VoidLabel } from "./riso/drawn";
 
 // "Placed Oct 16, 2026, 9:24 a.m." instead of the browser's numeric date (10/16/2026 could be read either way).
 const placedAt = (value: any) => {
@@ -1669,7 +1670,7 @@ export function OrderDetail({
         title={order && terminal(order) ? "Void this unused label?" : "Void or replace this label?"}
         description={order && terminal(order)
           ? "The order is cancelled or refunded, so this label won't be used. Voiding it asks Shippo to refund the postage."
-          : "Use this when the label was bought for the wrong weight, address or service, or the parcel won't be sent. The parcel must not have left the shop."}
+          : "For a wrong weight, address or service, or a parcel you won't send. It must not have left the shop."}
         footer={
           <>
             <SecondaryButton disabled={replacing} onClick={() => setShowReplaceLabel(false)}>Cancel</SecondaryButton>
@@ -1680,11 +1681,14 @@ export function OrderDetail({
         }
       >
         <div className="rp-stack">
-          <p style={{ margin: 0 }}>
-            Label <span className="rp-mono">{order.trackingNumber || ""}</span> will be voided with Shippo and removed from this order{order && terminal(order) ? "" : "; you can then buy a new one"}. Shippo refunds labels that are unused and less than 90 days old, usually within 14 business days, as a credit on your Shippo invoice. The refund's progress shows on this order. Nothing is emailed to the customer.
-          </p>
+          <VoidLabel carrier={order.trackingCarrier} number={order.trackingNumber} />
+          <ol className="dr-next">
+            <li><b>Now</b> <span>{voidedElsewhere ? "The label comes off this order." : "Shippo voids the label and it comes off this order."}{terminal(order) ? "" : " You can then buy a new one."}</span></li>
+            <li><b>Usually within 14 business days</b> <span>The postage comes back as a credit on your Shippo invoice. This order shows how it's going.</span></li>
+          </ol>
+          <p className="rp-hint" style={{ margin: 0 }}>Shippo refunds unused labels less than 90 days old. Nothing is emailed to the customer.</p>
           <Checkbox
-            label="I already voided it in Shippo — just remove it from this order"
+            label="I already voided it in Shippo, just remove it here"
             checked={voidedElsewhere}
             onChange={(event: any) => setVoidedElsewhere(event.target.checked)}
           />

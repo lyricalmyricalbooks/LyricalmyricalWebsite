@@ -3,6 +3,7 @@
 //   node scripts/admin-shots/shoot.mjs --out=/tmp/shots/admin --pages=overview,orders,catalog --sizes=desktop,phone --themes=light
 // --full takes the whole page (the admin scrolls inside the window, so use --tall=3000 for a long page). --query=fail=orders shows an error screen, hold=orders a loading one, empty=orders an empty one.
 // A size can be a window width (--sizes=1280,1600,1920). --squeeze resizes one open page through --sizes and lists boxes that overlap, spill or get too narrow (squeeze.js).
+// --folds opens every folded section before the picture.
 // --query=board=everything opens the Overview on that ready-made board (every widget there is); also visitors, money, stock, marketing, launch.
 // --css=file.css lays an extra stylesheet over the admin (try a look before building it).
 import { chromium } from "playwright";
@@ -48,12 +49,22 @@ for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : siz
         queries: [row("lyricalmyrical books", 68, 140, 1.2), row("photobook toronto", 31, 820, 6.1), row("risograph zine", 19, 640, 9.8), row("small press poetry canada", 14, 505, 11.3), row("signed photobook", 9, 310, 14.2), row("artist book shop", 7, 288, 16)], pages: [row("https://example.com/", 96, 1900, 5.4)] } };
       return r.fulfill({ json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
     });
+    // Shippo's prices and the Assistant's monthly meter, made up.
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+    const rate = (id, name, amount, estimatedDays) => ({ id, name, carrier: "Canada Post", amount, currency: "CAD", estimatedDays });
+    await page.route("**/createShippingLabel", (r) => r.fulfill({ headers: cors, json: { shipmentId: "shot", rates: /rates=none/.test(args.query || "") ? [] : [rate("r1", "Regular Parcel", 14.82, 6), rate("r2", "Expedited Parcel", 17.35, 3), rate("r3", "Xpresspost", 24.6, 2), rate("r4", "Priority", 38.15, 1)] } }));
+    const soon = new Date(Date.now() + 18e5).toISOString();
+    await page.route("**/sendTestEmail", (r) => r.fulfill({ headers: cors, json: { entries: [
+      { id: "q1", to: "nell@example.com", subject: "Your order LMB-1261 has shipped", kind: "shipping_confirmation", status: "pending", attempts: 2, nextAttemptAt: soon, lastError: "Gmail was busy. It will be tried again.", createdAt: null },
+      { id: "q2", to: "theo.marsh@exmaple.com", subject: "Order confirmed: LMB-1262", kind: "order_confirmation", status: "failed", attempts: 8, nextAttemptAt: null, lastError: "The address doesn't exist.", createdAt: null }] } }));
+    await page.route("**/shopAssistant", (r) => r.fulfill({ headers: cors, json: { on: true, changes: [], meter: { capDollars: 10, spentMicros: 3420000, requests: 214, rest: /ai=paused/.test(args.query || "") ? "cap" : "" }, test: { total: 0, done: 0, right: 0, forbidden: 0, left: [], passed: true }, wanted: true } }));
     const [hash, click] = name.split("@");
     await page.goto(`${base}/admin?${args.login ? "x=1" : "debug=true"}${args.query ? `&${args.query}` : ""}#${hash}`);
     await page.waitForSelector("main", { timeout: 90000 }).catch(() => {});
     await page.waitForTimeout(Number(args.wait || 2500));
     if (args.css) { await page.addStyleTag({ content: readFileSync(args.css, "utf8") }); await page.waitForTimeout(300); }
     if (click) { for (const c of click.split(">>")) { const k = /^(press|type):(.*)/.exec(c); /* press:Control+k, type:words */ if (k) { await (k[1] === "press" ? page.keyboard.press(k[2]) : page.keyboard.type(k[2])); await page.waitForTimeout(900); continue; } await page.getByRole("button", { name: new RegExp(c, "i") }).or(page.getByRole("tab", { name: new RegExp(c, "i") })).or(page.getByRole("menuitem", { name: new RegExp(c, "i") })).or(page.getByRole("checkbox", { name: new RegExp(c, "i") })).locator("visible=true").first().click({ timeout: 5000 }).catch((e) => errs.push(e.message.split("\n")[0])); await page.waitForTimeout(700); } }
+    if (args.folds) { await page.evaluate(() => document.querySelectorAll("main details:not([open])").forEach((d) => { d.open = true; })); await page.waitForTimeout(500); }
     if (squeeze) {
       for (const w of sizes) {
         await page.setViewportSize({ width: Number(w), height: Number(args.tall || 1500) }); await page.waitForTimeout(600);
