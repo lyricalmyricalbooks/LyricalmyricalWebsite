@@ -253,29 +253,6 @@
   box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.12), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
 }
 
-.admin-light aside button {
-  color: #475569 !important;
-}
-
-.admin-light aside button:hover {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
-}
-
-.admin-light aside button.bg-white\/5 {
-  background-color: #f1f5f9 !important;
-  border-color: #e2e8f0 !important;
-  color: #0f172a !important;
-}
-
-.admin-light aside div button {
-  color: #64748b !important;
-}
-
-.admin-light aside div button.text-violet-400 {
-  color: #7c3aed !important;
-}
-
 .admin-light .shadow-inner {
   box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.02) !important;
 }

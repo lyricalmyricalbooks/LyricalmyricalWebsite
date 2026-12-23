@@ -46,7 +46,7 @@ export function PhotoCropDialog({ photo, label, design, onSave, onClose }: {
     const change = adjust[key] - DEFAULT_ADJUST[key];
     return (
       <label className="be-crop-field">
-        <span>{name} · {change > 0 ? "+" : ""}{change}</span>
+        <span>{name} <b>{change > 0 ? "+" : ""}{change}</b></span>
         <input type="range" min={ADJUST_RANGES[key][0]} max={ADJUST_RANGES[key][1]} step={1} value={adjust[key]}
           onChange={(e) => tweak({ [key]: Number(e.target.value) })}
           onDoubleClick={() => tweak({ [key]: DEFAULT_ADJUST[key] })} />
@@ -79,7 +79,7 @@ export function PhotoCropDialog({ photo, label, design, onSave, onClose }: {
       onClose={onClose}
       size="lg"
       title={`Crop & edit · ${label}`}
-      description="Drag the photo to choose what stays in view, zoom in to crop its edges, straighten it or show it whole, and adjust its light, colour and detail. Your uploaded file is never changed, so you can come back and reset it any time."
+      description="Drag the photo to choose what stays in view. Your uploaded file never changes, so you can reset it any time."
       footerStart={<SecondaryButton size="sm" onClick={() => { setFraming(DEFAULT_FRAMING); setAdjust(DEFAULT_ADJUST); }}>Reset all</SecondaryButton>}
       footer={<>
         <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
@@ -141,20 +141,20 @@ export function PhotoCropDialog({ photo, label, design, onSave, onClose }: {
           <details className="be-crop-group" open>
           <summary className="be-crop-heading">Crop</summary>
           <label className="be-crop-field">
-            <span>Zoom · {Math.round(framing.zoom * 100)}%</span>
+            <span>Zoom <b>{Math.round(framing.zoom * 100)}%</b></span>
             <input type="range" min={MIN_ZOOM} max={MAX_ZOOM} step={0.01} value={framing.zoom} onChange={(e) => set({ zoom: Number(e.target.value) })} />
           </label>
           <label className="be-crop-field">
-            <span>Left ↔ right · {Math.round(framing.x)}%</span>
+            <span>Left to right <b>{Math.round(framing.x)}%</b></span>
             <input type="range" min={0} max={100} step={0.5} value={framing.x} onChange={(e) => set({ x: Number(e.target.value) })} />
           </label>
           <label className="be-crop-field">
-            <span>Top ↕ bottom · {Math.round(framing.y)}%</span>
+            <span>Top to bottom <b>{Math.round(framing.y)}%</b></span>
             <input type="range" min={0} max={100} step={0.5} value={framing.y} onChange={(e) => set({ y: Number(e.target.value) })} />
           </label>
           <label className="be-crop-field">
             {/* A fine grid shows while the slider is in use, to line the book's edges up against. */}
-            <span>Straighten · {rotate > 0 ? "+" : ""}{rotate.toFixed(1)}°</span>
+            <span>Straighten <b>{rotate > 0 ? "+" : ""}{rotate.toFixed(1)}°</b></span>
             <input type="range" min={-MAX_STRAIGHTEN} max={MAX_STRAIGHTEN} step={0.1} value={rotate}
               onChange={(e) => turn(Number(e.target.value))}
               onDoubleClick={() => turn(0)}
