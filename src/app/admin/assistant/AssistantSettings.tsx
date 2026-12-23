@@ -165,7 +165,7 @@ export function Settings({ onSwitchedOn }: { onSwitchedOn: () => void }) {
         <Spending />
         <Tile title="It always asks first">
           <ul className="as-ticks">
-            {["Changes prices, words, sales, codes and drafts, only on your yes", "Every change can be undone", "Can never refund, charge, delete, publish or email", "Customers' names and emails stay out of it"].map((t) => <li key={t}><Check size={18} aria-hidden />{t}</li>)}
+            {["Nothing changes without your yes", "Most changes can be undone", "Refunds, sending, publishing and deleting each wait for you to press their own button", "It never charges a card, or touches passwords and who can sign in", "Customers' names and emails stay out of it"].map((t) => <li key={t}><Check size={18} aria-hidden />{t}</li>)}
           </ul>
         </Tile>
       </div>

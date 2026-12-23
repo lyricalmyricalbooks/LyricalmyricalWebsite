@@ -9,7 +9,7 @@ const { createJobs } = require("./assistantJobs");
 const { addressKey } = require("./shared/orderQueue");
 const { READ_THIS } = require("./shared/reading");
 
-const TEST_VERSION = 19;
+const TEST_VERSION = 20;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";

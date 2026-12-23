@@ -283,4 +283,12 @@ paid and erasing a person's data are prepared like any change, but each has one 
 - **A typed word** (`edit.must`): the button stays off, and the server refuses, until exactly that word is there. Only for putting a backup back.
 - A design is held by Studio's `rev`: changed since it was asked for, nothing is done.
 - `scripts/everyButton.map.mjs` `NOT_YET` is empty. A new button goes under `BY` with its ability, or in `NOT_YET` with a reason until it is taught.
-- Practice is `TEST_VERSION` 19. See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "photo".
+- See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "photo".
+
+## Close, but not what was said (23 December 2026)
+
+`functions/assistantHints.js` (`wrongTool`) refuses a tool when the owner's own words settle that it is another one, and names the
+right one, so the AI corrects itself in the same answer: a rule for "SPRING should only work on…", a refund for "cancel", a fair
+request for copies that came back, an inventory count for an edition only the website has, a launch for "take pre-orders". Each was a
+"Not allowed" in a live practice (167 of 174), and wording in `RULES` alone had not held. Only add one where the words leave no doubt,
+with both sides in the test. `CLAIMS_READY` also catches "ready to change" and "the card shows". Practice is `TEST_VERSION` 20.
