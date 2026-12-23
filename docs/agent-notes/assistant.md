@@ -10,8 +10,8 @@ shared with any other product.
   still work). It counts as on only while the practice test has passed for the AI in use, so another model (or starting the practice over) rests it until that one passes.
 - **The AI only prepares.** Its tools are look-ups and "prepare a change"; the change happens when the owner says yes,
   through `assistantActions.js`, which re-checks every line against the shop and skips what moved.
-- **What isn't on the list can't happen.** No refund, charge, payment, "mark paid", cancel, delete, publish, email,
-  message, postage, or payment/tax/shipping/sign-in/design setting. Never add one of these as an action.
+- **What isn't on the list can't happen.** Never charge, mark a card or PayPal order paid, touch keys, sign-ins or connected accounts.
+  What can't be undone never happens on an ordinary yes, only on its own button (*Named buttons* below).
 - **No customer details to the AI.** Orders leave `assistantReads.js` as counts and money; inventory records leave
   `assistantInventory.js` as numbers with cleaned channel and shop names. Order item titles are never used (a visitor's
   browser writes them). A record that can't be read whole is reported as unread, never as zero.
@@ -192,7 +192,7 @@ The owner's approved choice B: drafts only, and the owner sends them.
 ## Everything in the apps, steps 1 and 2 (23 December 2026)
 
 Julian approved all eight steps ("Yes, everything, I press each one"). Steps 1 and 2 are undoable changes; what can't be undone comes
-in step 7, each behind its own named button and never inside "Yes to all". Until then the "what isn't on the list" rule above holds.
+in step 7 (*Named buttons* below), each behind its own named button and never inside "Yes to all".
 
 - **`assistantBookFields.js`**: every detail of a book and its editions (`change_books`, look-up `book_details`). Each field says how
   it is read from words, checked, shown and written. A change line carries `shown: {from, to}` in plain words and `quiet: true` when it
@@ -228,3 +228,22 @@ The website itself, its settings and every kind of discount. All of it is prepar
 - Left out on purpose: code pasted into the shop, keys, sign-ins, who can open the admin, deleting a photo or a code (step 7).
 - Practice is `TEST_VERSION` 15. `loose: true` on a question = the right place counts, not the AI's own words.
 - See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about the "website".
+
+## Named buttons: what can't be undone (step 7, 23 December 2026)
+
+Julian's yes: "Yes, everything, I press each one". A refund, an email, publishing, deleting, postage, gift cards, marking a hand-paid order
+paid and erasing a person's data are prepared like any change, but each has one button of its own that says what it does ("Refund CA$24.00").
+
+- **Three parts.** `functions/assistantPress.js` works out the button, the rows and the details, and changes nothing. `press()` and `pressed()`
+  in `assistantActions.js` keep the card. `src/app/admin/assistant/presses.ts` does it in the owner's browser **through that screen's own admin
+  call**, so every payment, stock and rules check still stands. Never make the server do the act itself, and never add a second refund or paid path.
+- **A press works everything out again.** `held` is a fingerprint of the button, rows, details and state. Moved → the card is redrawn and
+  nothing is done. The same → `pressing`, claimed once, so a second press or tab gets nothing.
+- **How it ends.** `done`; back to `proposed` with what went wrong; or `unsure` when the connection dropped or nobody reported back for three
+  minutes. Never retried by itself. A gift card carries the change's id in its note, so a lost answer never makes a second.
+- **Never in "Yes to all"**, never undone, never from the inventory app's request (`NOT_FROM_THERE`), and never prepared once the owner gave it
+  something to read or it read customers' reviews in this question.
+- **The AI sees only `summary`**, which names no person. The rows, the button and a customer's message are for the card.
+- **Card and PayPal orders are still only marked paid by the payment itself** (`canMarkManualPaid`).
+- **A new act:** a line in `assistantPress.js`, its line in `presses.ts` (`presses.test.ts` fails without it), the tool in `assistantAsk.js`, a practice question.
+- Practice is `TEST_VERSION` 16. See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "refund"; a press there does nothing real.

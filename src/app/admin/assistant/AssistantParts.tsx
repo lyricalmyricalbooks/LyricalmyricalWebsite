@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import type { Change } from "./assistantApi";
 import { answerChange, markWrong, rewordChange, useAssistant } from "./assistantStore";
 import { boldParts, finishLink, rowsFor, type Row, sayBlocks, tagFor, undoLabel, yesLabel } from "./assistantView";
+import { PressAnswer } from "./AssistantPress";
 import "./assistant.css";
 
 /** The Assistant's face: a mint speech bubble that smiles. */
@@ -139,9 +140,10 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
       {change.status === "proposed" && change.make?.data.not?.length > 0 && (
         <ul className="as-skipped">{change.make!.data.not.map((words: string) => <li key={words}>Left out. {words}</li>)}</ul>
       )}
-      {change.status === "proposed" && change.warn && <p className="as-warn">{change.warn}</p>}
-      {problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
-      {change.status === "proposed" && (
+      {change.press && <PressAnswer change={change} />}
+      {change.status === "proposed" && !change.press && change.warn && <p className="as-warn">{change.warn}</p>}
+      {!change.press && problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
+      {change.status === "proposed" && !change.press && (
         <div className="as-answer">
           <button type="button" className="as-btn as-btn-ink" disabled={busy || status?.on === false} aria-busy={busy || undefined} onClick={() => void answerChange("apply", change.id)}>{busy ? "One moment…" : yesLabel(change)}</button>
           <button type="button" className="as-btn" disabled={busy} onClick={() => void answerChange("dismiss", change.id)}>No</button>

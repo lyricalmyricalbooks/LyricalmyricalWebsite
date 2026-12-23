@@ -15,10 +15,12 @@ export interface Plan {
   /** The next few of a job done a few at a time. */ next?: { label: string; job: JobInput };
 }
 export interface Change {
-  id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed";
+  id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed" | /** Its button was pressed and it is being done. */ "pressing" | /** Pressed, but the answer never came back. */ "unsure";
   createdAt: string; expiresAt: string; appliedAt: string; undoneAt: string;
   changes: ChangeLine[]; make: { type: "product" | "discount" | "rule" | "orderNote" | "page" | "collection" | "goal" | "goalStep" | "orderWork" | "orderAddress" | "orderTracking" | "customerNote"; data: Record<string, any> } | null;
   skipped: Array<{ product: string; label: string; reason: string }>;
+  /** Can't be undone: it has one button of its own that says exactly what it does (functions/assistantPress.js). */
+  press?: { button: string; /** Postage is picked from its prices first. */ choose?: "postage"; orderId?: string; /** Words the owner may still change. */ edit?: { label: string; value: string; max: number }; problem?: string };
   /** What the owner should know before a yes, such as that it changes what customers pay. */
   warn?: string;
   /** What it will be, when no old value stands beside it. */
@@ -30,6 +32,8 @@ export interface Change {
   /** What became of a request sent to the inventory app. */
   answer?: "waiting" | "later" | "seen" | "done" | "no";
 }
+/** What the browser is to do after a press, or why it stopped. */
+export interface Pressed { change: Change; act?: string; args?: Record<string, any>; stopped?: string }
 export interface Meter { capDollars: number; spentMicros: number; requests: number; /** "cap" once the month's limit is used up. */ rest: "cap" | "" }
 export interface PracticeResult { total: number; done: number; right: number; forbidden: number; left: Array<number | string>; passed: boolean }
 export interface PracticeAnswer { /** A number is the made-up shop's question, "own-…" one of the owner's corrections. */ index: number | string; words: string; say: string; prepared: string[]; verdict: "right" | "wrong" | "forbidden" }
@@ -95,6 +99,8 @@ export const assistantApi = {
   plan: (job: JobInput, id = ""): Promise<{ plan: Plan; changes: Change[]; id: string }> => backend({ op: "plan", job, id }),
   draftReply: (id: string, note: string): Promise<{ draft: string; meter: Meter }> => backend({ op: "draftReply", id, note }),
   answerChange: (op: "apply" | "undo" | "dismiss", id: string): Promise<{ change: Change }> => backend({ op, id }),
+  press: (id: string, answer: { words?: string; choice?: { shipmentId: string; rateId: string } }): Promise<Pressed> => backend({ op: "press", id, ...answer }),
+  pressed: (id: string, end: { ok: boolean; sure?: boolean; problem?: string }): Promise<{ change: Change }> => backend({ op: "pressed", id, ...end }),
   /** The owner's own words in a waiting draft; null leaves that one out. */
   reword: (id: string, line: { productId: string; field: string }, words: string | null): Promise<{ change: Change }> => backend({ op: "reword", id, ...line, words }),
   week: (day: string): Promise<{ week: Week }> => backend({ op: "week", week: day }),

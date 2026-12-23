@@ -5,6 +5,7 @@ import type { Change, Plan } from "./assistantApi";
 import { answerAll, answerChange, planAgain, planJob, useAssistant } from "./assistantStore";
 import { rowsFor, toInventory, undoLabel, yesLabel } from "./assistantView";
 import { ChangeRows, ChangeTag } from "./AssistantParts";
+import { PressAnswer } from "./AssistantPress";
 
 const SHORT = 8;
 
@@ -19,8 +20,9 @@ function Part({ change, only }: { change: Change; /** The plan's one waiting par
       <div className="as-change-head"><h4>{change.summary}</h4><ChangeTag change={change} /></div>
       {change.status !== "dismissed" && <ChangeRows rows={rows} change={change} />}
       {change.skipped.map((s, i) => <p key={i} className="as-small">{s.product}, {s.label.toLowerCase()} was left alone. {s.reason}</p>)}
-      {problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
-      {change.status === "proposed" && (
+      {!change.press && problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
+      {change.press && <PressAnswer change={change} small />}
+      {change.status === "proposed" && !change.press && (
         <div className="as-answer">
           <button type="button" className={`as-btn as-btn-sm${only ? " as-btn-ink" : ""}`} disabled={busy || status?.on === false} aria-label={`${yesLabel(change)}: ${change.summary}`} onClick={() => void answerChange("apply", change.id)}>{busy ? "One moment…" : yesLabel(change)}</button>
           <button type="button" className="as-btn as-btn-sm" disabled={busy} aria-label={`No: ${change.summary}`} onClick={() => void answerChange("dismiss", change.id)}>No</button>
@@ -57,9 +59,9 @@ export function PlanCard({ plan, changes, onOpenTab }: { plan: Plan; changes: Ch
   const [running, setRunning] = useState(false);
   const busy = replanning === plan.key;
   const rows = plan.rows.filter((r) => !r.part), shown = all ? rows : rows.slice(0, SHORT);
-  const waiting = changes.filter((c) => c.status === "proposed");
+  const waiting = changes.filter((c) => c.status === "proposed" && !c.press);
   // Once a part has been sent, new numbers would only make a second one.
-  const open = waiting.length === changes.length;
+  const open = changes.every((c) => c.status === "proposed");
   const wrong = Object.values(numbers).some((n) => !/^\d{1,6}$/.test(n.trim()));
   const again = () => {
     const copies = new Map((plan.input.copies || []).map((c) => [c.id, c.copies]));

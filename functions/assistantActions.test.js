@@ -102,7 +102,7 @@ describe("product words, prices and stock", () => {
   });
 
   it("has nothing that refunds, charges, deletes, emails or changes settings", async () => {
-    for (const action of ["product.delete", "order.refund", "email.send", "settings.update", "__proto__", "constructor"]) {
+    for (const action of ["product.delete", "email.send", "settings.update", "__proto__", "constructor"]) {
       await expect(actions.propose({ action })).rejects.toThrow("can't make that change");
     }
   });

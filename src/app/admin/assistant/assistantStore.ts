@@ -2,6 +2,7 @@
 // kept for this browser tab only (sessionStorage), so a reload doesn't lose it.
 import { useSyncExternalStore } from "react";
 import { givenBlock, READ_THIS } from "../../../shared/reading";
+import { doPress, type PressResult } from "./presses";
 import { assistantApi, AssistantError, type Change, type Entry, type Goal, type Hushed, type JobInput, type Note, type Plan, type PracticeAnswer, type Print, type Rule, type Status, type Week } from "./assistantApi";
 
 export type Turn = { role: "user" | "assistant"; text: string; /** What the owner gave it to read with this question, people's details already out. */ given?: { name: string; text: string }; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; prints?: Print[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
@@ -9,6 +10,7 @@ export interface AssistantState {
   status: Status | null; loadProblem: string; loading: boolean;
   turns: Turn[]; asking: boolean;
   /** Changes being answered right now, and what went wrong with one. */ working: Record<string, true>; problems: Record<string, string>;
+  /** What a press brought back, such as a gift card's code. Only on this screen, only now. */ brought: Record<string, PressResult>;
   /** The plan being worked out again (its key), and what went wrong with it. */ replanning: string; planProblem: { key: string; text: string };
   practice: { running: boolean; problem: string; answers: PracticeAnswer[] };
   switching: boolean; switchProblem: string;
@@ -33,7 +35,7 @@ function readTurns(): Turn[] {
 const NO_REPLY = { text: "", writing: false, problem: "" };
 const NO_RECORD: RecordState = { entries: [], changes: [], more: false, words: "", kind: "", loading: false, loaded: false, problem: "", open: "" };
 const fresh = (): AssistantState => ({
-  status: null, loadProblem: "", loading: false, turns: readTurns(), asking: false, working: {}, problems: {}, replanning: "", planProblem: { key: "", text: "" },
+  status: null, loadProblem: "", loading: false, turns: readTurns(), asking: false, working: {}, problems: {}, brought: {}, replanning: "", planProblem: { key: "", text: "" },
   practice: { running: false, problem: "", answers: [] }, switching: false, switchProblem: "",
   note: null, noteProblem: "", rules: [], goals: [], goalBusy: "", goalProblem: { id: "", text: "" }, hushed: [], record: NO_RECORD, week: null, weekLoading: false, weekProblem: "", marked: {},
   message: null, reply: NO_REPLY,
@@ -156,6 +158,36 @@ export async function answerChange(op: "apply" | "undo" | "dismiss", id: string)
   } catch (err) { noticeOff(err); problem = said(err); }
   const { [id]: _done, ...working } = state.working;
   set({ working, problems: problem ? { ...state.problems, [id]: problem } : state.problems });
+  return !problem;
+}
+
+const keepOne = (change: Change) => {
+  patchStatus({ changes: keep(state.status?.changes || [], [change]) });
+  set({ record: { ...state.record, changes: state.record.changes.map((c) => (c.id === change.id ? change : c)) } });
+};
+/**
+ * The owner's press on a named button. The server works it out again and claims it, this browser does it through that
+ * screen's own admin call, and the server is told how it ended. Never tried twice by itself.
+ */
+export async function pressChange(id: string, answer: { words?: string; choice?: { shipmentId: string; rateId: string } } = {}): Promise<boolean> {
+  if (state.working[id]) return false;
+  const { [id]: _old, ...problems } = state.problems;
+  set({ working: { ...state.working, [id]: true }, problems });
+  let problem = "", brought: PressResult | null = null;
+  try {
+    const { change, act, args, stopped } = await assistantApi.press(id, answer);
+    keepOne(change);
+    if (stopped) problem = change.status === "done" ? "" : stopped;
+    else {
+      const end = await doPress(String(act), args || {});
+      if (end.ok) brought = end;
+      problem = end.ok ? "" : end.problem;
+      try { keepOne((await assistantApi.pressed(id, end)).change); }
+      catch { if (end.ok) keepOne({ ...change, status: "done", appliedAt: new Date().toISOString() }); }
+    }
+  } catch (err) { noticeOff(err); problem = said(err); }
+  const { [id]: _done, ...working } = state.working;
+  set({ working, problems: problem ? { ...state.problems, [id]: problem } : state.problems, ...(brought ? { brought: { ...state.brought, [id]: brought } } : {}) });
   return !problem;
 }
 
@@ -308,4 +340,4 @@ export const assistantState = () => state;
 export function resetAssistant() { state = fresh(); }
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const useAssistant = () => useSyncExternalStore(subscribe, () => state, () => state);
-export const waitingChanges = (s: AssistantState) => (s.status?.changes || []).filter((c) => c.status === "proposed");
+export const waitingChanges = (s: AssistantState) => (s.status?.changes || []).filter((c) => c.status === "proposed" || c.status === "unsure");

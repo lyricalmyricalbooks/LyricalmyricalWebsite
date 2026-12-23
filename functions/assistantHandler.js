@@ -10,6 +10,9 @@
 //   { op: "draftReply", id, note }        a draft answer to one customer message (assistantReply.js); never sent from here
 //   { op: "reword", id, productId, field, words }   the owner's own words in a waiting draft; words: null leaves it out
 //   { op: "apply" | "undo" | "dismiss", id }
+//   { op: "press", id, choice, words }     the owner's press on a named button (assistantPress.js): checked again and
+//                                          claimed; answers { change, act, args } for the browser to do, or { change, stopped }
+//   { op: "pressed", id, ok, sure, problem }   how that ended
 //   { op: "record", words, kind, before }  what it was asked and did, newest first (assistantRecord.js)
 //   { op: "wrong", id, wanted }            that answer was wrong: it becomes a practice question (assistantPractice.js)
 //   { op: "forget", id }                   takes such a question out again
@@ -59,7 +62,8 @@ async function handleAssistant(body, deps) {
   const settingsRef = db.collection("adminSecrets").doc("assistant");
   const readOwn = () => readOwnFrom(db);
   const isOn = () => assistantOn(db);
-  const actions = createAssistantActions({ db, deleted, now, requests: createRequests({ store, uid: async () => (await readOwn()).inventoryUid || "" }) });
+  const actions = createAssistantActions({ db, deleted, now, requests: createRequests({ store, uid: async () => (await readOwn()).inventoryUid || "" }),
+    draft: async ({ id, note }) => (await draftReply({ id, note }, { db, callModel, model: DEEPSEEK_MODEL, rules: rulesOf(await readOwn()).map((r) => r.text) })).draft });
   const meter = async () => { const [used, own] = await Promise.all([usage.read(), readOwn()]); return meterOf(used, own.capDollars, now().getTime()); };
 
   let costMicros = 0;
@@ -131,6 +135,11 @@ async function handleAssistant(body, deps) {
       if (!(await isOn())) return { status: 409, body: { error: OFF, off: true } };
       return { status: 200, body: { change: await actions.apply(String(body.id || ""), by) } };
     }
+    if (op === "press") {
+      if (!(await isOn())) return { status: 409, body: { error: OFF, off: true } };
+      return { status: 200, body: await actions.press(String(body.id || ""), { choice: body.choice, words: body.words }, by) };
+    }
+    if (op === "pressed") return { status: 200, body: { change: await actions.pressed(String(body.id || ""), body, by) } };
     if (op === "plan") {
       const own = await readOwn();
       if (body.job?.job === "tidy" && !(await allow())) return { status: 429, body: { error: "That's a lot of questions at once. Wait a few minutes and try again." } };

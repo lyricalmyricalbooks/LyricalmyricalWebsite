@@ -30,6 +30,14 @@ describe("what a change shows before a yes", () => {
     const address = change({ action: "order.address", make: { type: "orderAddress", data: {} }, changes: [step("address.street", "Street", "41 Elm Street", "14 Elm Street")] });
     expect(rowsFor(address, NOW)).toEqual([{ label: "Street", from: "41 Elm Street", to: "14 Elm Street" }]);
   });
+  it("gives what can't be undone its own words, no Undo, and no yes", () => {
+    const refund = change({ action: "order.refund", says: [{ label: "Buyer", text: "Ada Lovelace" }], press: { button: "Refund CA$24.00" } });
+    expect(tagFor(refund)).toEqual(["Waits for your press", "wait"]);
+    expect(rowsFor(refund, NOW)).toEqual([{ label: "Buyer", from: "", to: "Ada Lovelace" }]);
+    expect(tagFor({ ...refund, status: "unsure" })[0]).toBe("Check this one");
+    expect(undoLabel({ ...refund, status: "done" })).toBe("");
+    expect(finishLink({ ...refund, status: "done" })).toBeNull();
+  });
   it("never shows a missing price as $0", () => {
     expect(money(null)).toBe("None");
     expect(money("")).toBe("None");
