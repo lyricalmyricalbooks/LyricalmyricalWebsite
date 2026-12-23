@@ -88,6 +88,7 @@ export const TRADE_CSS = [
   `${S} a.tr-order:hover b{text-decoration:underline;text-underline-offset:4px;}`,
   `${S} .tr-order b{font-weight:600;overflow-wrap:anywhere;}`,
   `${S} .tr-order span{display:block;}`,
+  `${S} .tr-order .tr-muted{font-size:14px;}`,
   `${S} .tr-late{color:var(--danger);}`,
   `${S} .tr-bar{display:none;}`,
   `${S} .tr-preview{display:flex;overflow-x:auto;scrollbar-width:none;gap:6px;max-width:1440px;margin:0 auto 28px;}`,

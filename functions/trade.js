@@ -3,7 +3,7 @@
 //
 // Accounts: tradeAccounts/{lowercase email}, written only here; the admin reads them (firestore.rules).
 // Orders: ordinary `orders`, priced by index.js priceOrder, with `trade` (the account) and, on invoice, `tradeInvoice`.
-// - By card: created unpaid; the browser then opens Stripe Checkout as for any order and only the webhook marks it paid.
+// - By card: created unpaid; the shop then pays with the inline card form like any order, and only the webhook marks it paid.
 // - On invoice: stock is taken when the order is placed and the order stays unpaid ("pending") until the owner confirms
 //   the money (markOrderPaid). It may be packed and sent before that (shared/tradeOrder clearedToShip).
 //

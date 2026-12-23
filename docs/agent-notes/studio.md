@@ -668,3 +668,8 @@ setting, `pageLayout`, on the **Page content** section; unset or unknown = Class
 - Opening line, facts (blocks: `label`, `value`) and button work in Classic too. A button without a link jumps to the page's text.
 - `StudioPageLayouts` is on a custom page's list and first in Page content › Content. Picking a layout makes the fixed page text a
   Page content section. An empty picture frame shows only in the Studio preview.
+
+## Bookshops page in Studio (23 December 2026)
+
+Page to edit › Bookshops page (`/trade`, surface `tradePage`, part `trade`, regions `tradeSignIn` … `tradeDone`). The dashed buttons at the top
+of the preview switch between its steps and exist only in the preview. Footer › Show the Bookshops link is `showFooterBookshops`.
