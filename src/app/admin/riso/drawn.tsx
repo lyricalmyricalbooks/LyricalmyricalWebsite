@@ -68,3 +68,23 @@ export function StateTile({ mark, name, words, tint, children }: { mark: Mark; n
     </div>
   );
 }
+
+/** A book with no photo yet: a plain cloth cover carrying the title being typed. */
+export function BlankCover({ title, author }: { title?: string; author?: string }) {
+  return (
+    <span className="dr-cover">
+      <strong>{title?.trim() || "No cover yet"}</strong>
+      <small>{title?.trim() ? author?.trim() || "No cover yet" : "Add photos in Media"}</small>
+    </span>
+  );
+}
+
+/** The faint line a chart shows while there is nothing to draw. */
+export function GhostLine() {
+  return (
+    <svg className="dr-ghostline" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 128 C60 120 80 70 130 78 S210 132 260 104 330 30 385 46 450 112 500 88 560 40 600 34 V160 H0 Z" className="dr-ghostline-fill" />
+      <path d="M0 128 C60 120 80 70 130 78 S210 132 260 104 330 30 385 46 450 112 500 88 560 40 600 34" />
+    </svg>
+  );
+}

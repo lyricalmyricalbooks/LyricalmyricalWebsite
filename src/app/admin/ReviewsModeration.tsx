@@ -212,7 +212,7 @@ function Queue() {
         tabs={(["pending", "approved", "rejected", "all"] as const).map((f) => {
           const label = f[0].toUpperCase() + f.slice(1);
           // Only pending is complete once the newest-200 cap is hit; say so instead of a wrong total.
-          return capped && f !== "pending" ? { id: f, label: `${label} · ${counts[f]}+` } : { id: f, label, count: counts[f] };
+          return capped && f !== "pending" ? { id: f, label: `${label} · ${counts[f]}+` } : { id: f, label, count: loading || error ? undefined : counts[f] };
         })} />
 
       <FilterBar>

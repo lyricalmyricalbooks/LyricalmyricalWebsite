@@ -669,7 +669,7 @@ function ToastCard({ t, onClose }: { t: ToastItem; onClose: () => void }) {
     <div className="rp-toast" data-tone={t.tone} onMouseEnter={stop} onMouseLeave={start} onFocus={stop} onBlur={start}>
       <span className="rp-toast-text">{t.message}</span>
       {t.onAction && (
-        <SecondaryButton size="sm" style={{ color: "inherit", borderColor: "currentColor" }}
+        <SecondaryButton size="sm" className="rp-toast-do"
           onClick={() => { t.onAction?.(); onClose(); }}>
           {t.actionLabel || "Undo"}
         </SecondaryButton>
@@ -738,9 +738,10 @@ export function EmptyState({ title, description, action, icon, inline }: { title
 
 export function LoadingState({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="rp-state" role="status" aria-live="polite">
+    <div className="rp-state" data-loading="" role="status" aria-live="polite">
       <div className="rp-spinner" aria-hidden />
       <p className="rp-state-desc">{label}</p>
+      <div className="rp-ghost" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i}><i /><span><b /><b /></span><em /></div>)}</div>
     </div>
   );
 }

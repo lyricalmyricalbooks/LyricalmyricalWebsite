@@ -552,3 +552,8 @@ address: Studio › Pages rename, and the book editor's save when the book's *se
 sketch) and `StateTile` for anything that is on, off or in trouble. Styles: `riso/colophon-rooms.css`, the last sheet. The
 drawings are hidden from screen readers and never read or save data. Use `StateTile` in a `.dr-tiles` list for a row of
 service or method states instead of a line of pills or a table.
+
+## Restyle round seven: a count is a dash until it is known (23 December 2026)
+
+A `Tabs` tile whose `count` is undefined shows "–". Pass undefined while the list is loading or failed, never 0: 0 reads as
+"no orders". `LoadingState` carries hidden ghost rows (`.rp-ghost`) that only the Colophon sheets show; Studio keeps the spinner.

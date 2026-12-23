@@ -20,7 +20,7 @@ import {
   DEFAULT_TAB, hashForTab, readSavedTab, saveTab, settleTab, tabForType, tabFromHash, topTabs,
   type OverviewTab, type TopTab,
 } from "./overviewTabs";
-import { Glyph, withGlyph } from "../riso/bento";
+import { Glyph, MarkChip, markFor, withGlyph, type Mark } from "../riso/bento";
 
 export type SaveState = "loading" | "saving" | "saved" | "local" | "error";
 export type RenderWidget = (w: BoardWidget, opts: { full: boolean; setConfig: (patch: WidgetConfig) => void }) => ReactNode;
@@ -96,6 +96,7 @@ export function useBoardStore() {
 
 
 type Focus = { kind: "widget"; id: string } | { kind: "type"; type: WidgetType } | { kind: "band"; band: BandId } | null;
+const FALLBACK_MARK: Mark = { icon: Plus, tint: "sky" };
 const bandMeta = (id: BandId) => BANDS.find(b => b.id === id)!;
 /** A topic tab's name: the first topic is the Daily desk (owner's mockup, 12 November 2026). */
 const tabTitle = (id: BandId) => (id === "today" ? "Daily desk" : bandMeta(id).title);
@@ -1019,6 +1020,7 @@ function AddWidgetTray({ open, band, board, onBand, onClose, onAdd, onShow, onPr
                 const can = canAdd(board, m.type);
                 return (
                   <li key={m.type}>
+                    <MarkChip mark={markFor(m.title) || markFor(bandMeta(m.band).title) || FALLBACK_MARK} />
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div className="rp-wb-tray-title">
                         {m.title}

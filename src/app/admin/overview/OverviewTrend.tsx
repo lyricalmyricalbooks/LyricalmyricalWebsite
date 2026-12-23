@@ -8,6 +8,7 @@ import { chartRange, niceTicks, percentChange, smoothPath, trendPoints, trendSta
 import { moneyShort } from "./OverviewParts";
 import type { PagesInput } from "./OverviewPages";
 import { withGlyph } from "../riso/bento";
+import { GhostLine } from "../riso/drawn";
 
 const TABS: Array<{ id: ChartMetric; label: string }> = [
   { id: "revenue", label: "Net revenue" }, { id: "orders", label: "Orders" }, { id: "units", label: "Books sold" },
@@ -161,7 +162,7 @@ export function TrendCard({ input, buckets }: { input: PagesInput; buckets: Buck
       <div className="ovt-top">
         <div className="ovp-trend-big">
           {pair ? <><span className="ovp-trend-value">{fmt(pair.now)}</span><span className="ovp-trend-words">{words[metric]}</span>{percentChange(pair.now, pair.before) && <Pill d={percentChange(pair.now, pair.before)!} />}</>
-            : <span className="ovp-trend-words">{needsTraffic && input.trafficFailed ? "Visits could not be loaded." : input.ordersFailed ? "Orders could not be loaded." : "Loading…"}</span>}
+            : !blank && <span className="ovp-trend-words">Loading…</span>}
         </div>
         {stats.length > 0 && !blank && (
           <dl className="ovt-stats">
@@ -169,10 +170,10 @@ export function TrendCard({ input, buckets }: { input: PagesInput; buckets: Buck
           </dl>
         )}
       </div>
-      {blank ? <div className="ovt-blank" role="status">{blank}</div>
+      {blank ? <div className="ovt-blank" role="status"><GhostLine /><span>{blank}</span></div>
         : points && pair ? <TrendChart points={points} compare={compare} fmt={fmt} axis={axis} curName={curName} prevName={prevName}
           label={`${tab.label} by ${grainWord}, ${shown.phrase}${compare ? `, against ${shown.before}` : ""}. Use the arrow keys to read each ${grainWord}.`} />
-        : <div className="ovt-blank" aria-hidden="true" />}
+        : <div className="ovt-blank" data-loading="" aria-hidden="true"><GhostLine /></div>}
       <div className="ovt-foot">
         <span className="ovt-legend-item"><i data-line="solid" aria-hidden="true" />{curName}</span>
         <button type="button" className="ovt-legend-item ovt-legend-toggle" aria-pressed={compare} onClick={() => setCompare(!compare)}>

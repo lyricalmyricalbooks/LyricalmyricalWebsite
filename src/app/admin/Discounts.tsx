@@ -1,6 +1,6 @@
 import { plainError } from "./plainError";
 import { useState, useEffect, useMemo } from "react";
-import { Gift, Link2, Percent, Plus, Tag, Trash2, Truck } from "lucide-react";
+import { Banknote, Copy, Gift, Link2, Percent, Plus, Tag, TicketPercent, Trash2, TrendingUp, Truck, Wand2 } from "lucide-react";
 import { adminApi } from "./api";
 import { getOrdersCached } from "./ordersCache";
 import toast from "react-hot-toast";
@@ -45,12 +45,12 @@ function Coupon({ discount: d, name, books, children }: { discount: any; name: s
 const fmt = (n: number | null | undefined) => (n != null && n !== ("" as any) ? `CA$${Number(n).toFixed(2)}` : "—");
 
 const TYPE_OPTIONS = [
-  { id: "percentage", label: "Percentage", desc: "e.g. 20% off" },
-  { id: "fixed", label: "Fixed amount", desc: "e.g. $10 off" },
-  { id: "freeship", label: "Free shipping", desc: "Waive shipping cost" },
-  { id: "bogo", label: "Buy X get Y", desc: "BOGO offers" },
-  { id: "tiered", label: "Tiered spend", desc: "Bigger spend, bigger discount" },
-  { id: "gift", label: "Free gift with purchase", desc: "Adds a free book to the order", automaticOnly: true },
+  { id: "percentage", icon: Percent, label: "Percentage", desc: "e.g. 20% off" },
+  { id: "fixed", icon: Banknote, label: "Fixed amount", desc: "e.g. $10 off" },
+  { id: "freeship", icon: Truck, label: "Free shipping", desc: "Waive shipping cost" },
+  { id: "bogo", icon: Copy, label: "Buy X get Y", desc: "BOGO offers" },
+  { id: "tiered", icon: TrendingUp, label: "Tiered spend", desc: "Bigger spend, bigger discount" },
+  { id: "gift", icon: Gift, label: "Free gift with purchase", desc: "Adds a free book to the order", automaticOnly: true },
 ];
 
 const ONE_DISCOUNT_HELP = "Only one discount applies per order. A code the shopper enters replaces automatic offers; among automatic offers the biggest saving wins, and free shipping applies only when no other offer does.";
@@ -162,12 +162,11 @@ function DiscountDialog({ initial, otherCodes = [], books, shopCategories, onClo
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="rp-label" style={{ marginBottom: 8 }}>Method</legend>
           <div role="radiogroup" aria-label="Method" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {[{ id: "code", label: "Discount code", desc: "Shoppers type a code at checkout" }, { id: "automatic", label: "Automatic (no code)", desc: "Applies by itself when the order qualifies" }].map(m => (
+            {[{ id: "code", icon: TicketPercent, label: "Discount code", desc: "Shoppers type a code at checkout" }, { id: "automatic", icon: Wand2, label: "Automatic (no code)", desc: "Applies by itself when the order qualifies" }].map(m => (
               <button key={m.id} type="button" role="radio" aria-checked={form.method === m.id} onClick={() => setMethod(m.id as any)}
-                className={`rp-btn ${form.method === m.id ? "rp-btn-ink" : "rp-btn-secondary"}`}
-                style={{ flexDirection: "column", alignItems: "flex-start", textAlign: "left", whiteSpace: "normal", height: "auto", padding: "10px 12px", flex: "1 1 200px" }}>
-                <span>{m.label}</span>
-                <span style={{ fontWeight: 400, letterSpacing: 0, textTransform: "none", opacity: 0.8 }}>{m.desc}</span>
+                className="dr-pick">
+                <m.icon size={18} aria-hidden />
+                <span><strong>{m.label}</strong><small>{m.desc}</small></span>
               </button>
             ))}
           </div>
@@ -197,13 +196,12 @@ function DiscountDialog({ initial, otherCodes = [], books, shopCategories, onClo
 
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="rp-label" style={{ marginBottom: 8 }}>Discount type</legend>
-          <div role="radiogroup" aria-label="Discount type" style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))" }}>
+          <div role="radiogroup" aria-label="Discount type" style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
             {TYPE_OPTIONS.filter(t => !t.automaticOnly || automatic).map(t => (
               <button key={t.id} type="button" role="radio" aria-checked={form.type === t.id} onClick={() => set("type", t.id)}
-                className={`rp-btn ${form.type === t.id ? "rp-btn-ink" : "rp-btn-secondary"}`}
-                style={{ flexDirection: "column", alignItems: "flex-start", textAlign: "left", whiteSpace: "normal", height: "auto", padding: "10px 12px" }}>
-                <span>{t.label}</span>
-                <span style={{ fontWeight: 400, letterSpacing: 0, textTransform: "none", opacity: 0.8 }}>{t.desc}</span>
+                className="dr-pick">
+                <t.icon size={18} aria-hidden />
+                <span><strong>{t.label}</strong><small>{t.desc}</small></span>
               </button>
             ))}
           </div>

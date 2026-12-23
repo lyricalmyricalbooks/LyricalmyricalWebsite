@@ -42,4 +42,12 @@ describe("OrdersDesk", () => {
     expect(html).toContain('<option value="newest" selected="">Newest first');
     expect(html).toContain('aria-pressed="true" class="is-on">Covers<');
   });
+
+  it("never says 0 orders before the orders have arrived", () => {
+    const html = renderToStaticMarkup(<OrdersDesk selectedId={null} onSelect={() => {}} />);
+    expect(html).toContain('class="rp-tiles"');
+    expect(html).toContain("–");
+    expect(html).not.toContain("0 to ship");
+    expect(html).not.toMatch(/rp-tile-(value|count|n)[^>]*>0</);
+  });
 });
