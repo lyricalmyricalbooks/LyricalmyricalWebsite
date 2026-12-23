@@ -137,28 +137,38 @@ export default defineConfig(({ command }) => ({
   build: {
     rolldownOptions: {
       output: {
+        // Few script files (crawlers stop after a budget), but only what a page needs (scripts/shopPageScripts.test.ts).
         codeSplitting: {
           groups: [
             {
               name: 'react-vendor',
               test: /[\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+              tags: ['$initial'],
               priority: 40,
             },
             {
-              name: 'firebase',
-              test: /[\\/]node_modules[\\/](@?firebase|@grpc|idb|tslib)[\\/]/,
-              priority: 35,
-            },
-            {
-              name: 'ui-vendor',
-              test: /[\\/]node_modules[\\/](lucide-react|motion|framer-motion|@radix-ui|embla-carousel|sonner|react-hot-toast|clsx|tailwind-merge|class-variance-authority)[\\/]/,
-              priority: 30,
-            },
-            {
+              // Everything index.html loads up front, and nothing that is only imported on demand.
               name: 'storefront-shared',
+              tags: ['$initial'],
+              priority: 20,
+            },
+            {
+              // Code several lazy pages share, split by which pages use it. One chunk for all of it (or a "firebase"
+              // vendor chunk) makes every shop page download the full Firebase SDK that only checkout, account and
+              // the admin need. The threshold folds small pieces together, so pages keep few script files.
+              name: 'shop-pages',
               test: /[\\/]src[\\/](app[\\/](lib|components|features[\\/]site)|shared|lib)[\\/]/,
               minShareCount: 2,
-              priority: 20,
+              entriesAware: true,
+              entriesAwareMergeThreshold: 60_000,
+              priority: 10,
+            },
+            {
+              // The icons are ~300-byte files each; together they are a few KB.
+              name: 'icons',
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+              minShareCount: 2,
+              priority: 5,
             },
           ],
         },

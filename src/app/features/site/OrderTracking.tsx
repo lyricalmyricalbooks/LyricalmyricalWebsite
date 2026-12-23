@@ -27,7 +27,7 @@ import { waitingPreorderLines, shipDateOf, formatReleaseDate, linePreorderNote }
 
 /** Order tracking, inside the one shop header and footer (Studio 2.0 · 2.1). */
 export default function OrderTracking() {
-  return <StoreChrome surface="trackingPage"><OrderTrackingContent /></StoreChrome>;
+  return <StoreChrome surface="trackingPage"><main className="contents"><OrderTrackingContent /></main></StoreChrome>;
 }
 
 function OrderTrackingContent() {
