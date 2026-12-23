@@ -99,7 +99,8 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     const rows = gridOrders(orders || [], only ? "open" : phone && phoneTab !== "ship" ? phoneTab : tab, gridQuery, sort, showTest, catalog);
     return only ? rows.filter((o) => (only === "Unpaid" ? deskQueue(o) === "Unpaid" : queueOf(o) === only)) : rows;
   }, [orders, tab, phone, phoneTab, only, gridQuery, sort, showTest, catalog]);
-  const counts = useMemo(() => gridCounts(orders || [], showTest), [orders, showTest]);
+  // Unknown until the orders arrive: the tiles then show a dash, never a 0 that reads as "no orders".
+  const counts = useMemo(() => (orders ? gridCounts(orders, showTest) : { open: undefined, completed: undefined, all: undefined }), [orders, showTest]);
   useEffect(() => setShown(PAGE), [tab, phoneTab, only, gridQuery, sort, showTest]);
 
   // The Ship station always has an order open — the oldest one that needs you — unless the owner closed it.
@@ -310,7 +311,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
               <button type="button" aria-pressed="false" onClick={() => pickLayout("table")}>Table</button>
             </div>
             <div className="od-head-actions od-grid-actions">
-              <PrimaryButton onClick={() => pickLayout("desk")}>Ship station · {stats.toShip} to ship →</PrimaryButton>
+              <PrimaryButton onClick={() => pickLayout("desk")}>{orders ? `Ship station · ${stats.toShip} to ship →` : "Ship station →"}</PrimaryButton>
               <ActionMenu label="More order actions" actions={[
                 ...(toPack.length ? [{ label: "Print pick list", onSelect: () => printPickList() }] : []),
                 { label: "Export orders", onSelect: () => pickLayout("table") },

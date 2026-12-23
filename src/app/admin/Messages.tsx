@@ -204,6 +204,8 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
   const unread = totals?.unread ?? loadedCounts.unread;
   const chosen = list.filter((m) => selected.has(m.id));
   const allChosen = list.length > 0 && chosen.length === list.length;
+  // Before the messages arrive (or when they could not be read) a tile shows a dash, not 0.
+  const known = !loading && !error;
   const tabCounts: Record<Filter, number | undefined> = {
     inbox: totals ? totals.all - totals.archived : loadedCounts.inbox, unread, replied: hasMore ? undefined : loadedCounts.replied,
     archived: totals?.archived ?? loadedCounts.archived,
@@ -212,7 +214,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
   return (
     <div className="rp-stack">
       <Tabs<Filter> variant="tiles" label="Message folder" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
-        tabs={([["inbox", "Inbox"], ["unread", "Unread"], ["replied", "Replied"], ["archived", "Archived"]] as const).map(([id, label]) => ({ id, label, count: tabCounts[id] }))} />
+        tabs={([["inbox", "Inbox"], ["unread", "Unread"], ["replied", "Replied"], ["archived", "Archived"]] as const).map(([id, label]) => ({ id, label, count: known ? tabCounts[id] : undefined }))} />
       <FilterBar>
         <div className="rp-grow"><SearchField label="Search messages" placeholder="Search name, email or text…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </FilterBar>
