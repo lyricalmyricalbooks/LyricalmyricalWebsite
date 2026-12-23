@@ -13,8 +13,8 @@ beforeEach(() => { for (const f of [...Object.values(adminApi), ...Object.values
 
 describe("what a named button does", () => {
   it("has a line here for everything the server can hand over, and nothing else", () => {
-    const server = readFileSync("functions/assistantPress.js", "utf8");
-    const acts = new Set([...server.matchAll(/\bact: "(\w+)"/g)].map((m) => m[1]));
+    const server = ["Press", "Upkeep"].map((f) => readFileSync(`functions/assistant${f}.js`, "utf8")).join("\n");
+    const acts = new Set([...server.matchAll(/\b(?:act: |option\()"(\w+)"/g)].map((m) => m[1]));
     expect(Object.keys(PRESSES).sort()).toEqual([...acts].sort());
   });
   it("does nothing it doesn't know", async () => {

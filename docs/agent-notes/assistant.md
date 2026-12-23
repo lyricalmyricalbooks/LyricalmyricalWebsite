@@ -262,3 +262,25 @@ paid and erasing a person's data are prepared like any change, but each has one 
 - **Both end in named buttons (`WITH_BUTTONS`)**, so they are refused when somebody else's words are in the conversation and when
   asked from the inventory app. That app's copy of the morning note opens the website for them instead.
 - A plan may carry `prints` (the same papers as `print_orders`). Month end now ends in `send` and in reminder drafts for shops that owe.
+
+## Every button (step 8, 23 December 2026)
+
+- `scripts/everyButton.mjs` reads every way to change something out of the admin's code (each write or server call, plus the named steps inside the big ones: orders, returns, gift cards, the inventory link). `scripts/everyButton.map.mjs` says what each is to the Assistant: `BY` an ability, `OWN` the owner's alone (keys, sign-in, connected accounts), `NOT_YET`, `LOOKS` (changes nothing) or `UNUSED`. `scripts/everyButton.test.ts` fails on one that is missing, gone, there twice, or under an ability that doesn't exist.
+- A new admin button that saves, sends or deletes fails that test until it is placed. Teaching the Assistant one = moving its line from `NOT_YET` to `BY`. `node scripts/everyButton.mjs` prints what is left.
+- Practice marking (`grade`): settings lines leave the server with their path joined in `field` ("policies/returns"), never as `path`; `pathIn` reads it back. Questions made with `loosely` compare only which part of the shop changes, because words and new ids differ every time.
+- An old link to a book may name the book's id: `bookAddress` turns it into the address its page has, and refuses one with no book behind it.
+
+## The rest of the admin's buttons (step 9, 23 December 2026)
+
+`node scripts/everyButton.mjs` now says 0 it can't do. What is left out is `OWN`: keys, sign-ins, who may open the admin, connected accounts.
+
+- **`functions/assistantUpkeep.js`** holds four abilities, all named buttons in the frame of `assistantPress.js`: `design.step` (versions, saved
+  themes, planned designs, preview links), `link.step` (the inventory link: matches, details, automatic stock, sales, copying stock), `shop.step`
+  (backups, test orders, parcels, live postage, book details, reviews, visit counts, Google, Overview boards and notes) and `shop.file`.
+  `kept_lists` (`keptList`) reads what there is to name. It never gives a preview link's address: that is the secret.
+- **Its other half is `pressesUpkeep.ts`.** One line for each `act`, through the screen's own call, read afresh first.
+- **A file** (`takes: image | video | ebook`): the owner picks it on the card. The server is told only `{file: true}`; the browser does the upload.
+- **A typed word** (`edit.must`): the button stays off, and the server refuses, until exactly that word is there. Only for putting a backup back.
+- A design is held by Studio's `rev`: changed since it was asked for, nothing is done.
+- `scripts/everyButton.map.mjs` `NOT_YET` is empty. A new button goes under `BY` with its ability, or in `NOT_YET` with a reason until it is taught.
+- Practice is `TEST_VERSION` 19. See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "photo".

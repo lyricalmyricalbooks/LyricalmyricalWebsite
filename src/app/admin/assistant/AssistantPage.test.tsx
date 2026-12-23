@@ -79,6 +79,27 @@ describe("a named button", () => {
     await press("Refund CA$24.00");
     expect(calls.at(-1)).toMatchObject({ ok: false, sure: true, problem: expect.stringContaining("already refunded") });
   });
+  it("waits for the typed word, and sends it as it was typed", async () => {
+    const card = refund({ summary: "Put the shop back", press: { button: "Put it back", edit: { label: "Type RESTORE to go ahead", value: "", max: 7, must: "RESTORE" } } });
+    await open(doIt, card);
+    const box = host.querySelector<HTMLInputElement>(".as-press-words input")!;
+    const type = (words: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(box, words); box.dispatchEvent(new Event("input", { bubbles: true })); });
+    await type("restore");
+    expect(button("Put it back")!.disabled).toBe(true);
+    await type("RESTORE");
+    await press("Put it back");
+    expect(calls.find((c) => c.op === "press")).toMatchObject({ words: "RESTORE" });
+  });
+  it("tells the server only that a file was chosen, never the file", async () => {
+    await open(() => ({ change: refund(), stopped: "Moved." }), refund({ press: { button: "Add it", choose: "file", takes: "image" } }));
+    expect(button("Add it")!.disabled).toBe(true);
+    const input = host.querySelector<HTMLInputElement>(".as-pick input")!;
+    Object.defineProperty(input, "files", { value: [new File(["x"], "cover.jpg", { type: "image/jpeg" })] });
+    await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(host.textContent).toContain("cover.jpg");
+    await press("Add it");
+    expect(calls.find((c) => c.op === "press")!.choice).toEqual({ file: true });
+  });
   it("is never part of yes to all", async () => {
     backend({ plan: () => ({ plan: { job: "fair", key: "k", title: "The day", basis: "", input: { job: "fair" }, rows: [], edit: "", changeIds: ["p", "q", "r"], replaced: [], notes: [], texts: [], links: [] }, changes: [price(), price({ id: "q", summary: "Another" }), refund()], id: "e", meter }), apply: (b) => ({ change: price({ id: b.id, status: "done" }) }) });
     await page();

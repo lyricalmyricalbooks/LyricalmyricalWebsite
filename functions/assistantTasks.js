@@ -9,7 +9,7 @@ const { createJobs } = require("./assistantJobs");
 const { addressKey } = require("./shared/orderQueue");
 const { READ_THIS } = require("./shared/reading");
 
-const TEST_VERSION = 17;
+const TEST_VERSION = 19;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";
@@ -61,11 +61,14 @@ const SHOP = {
     steps: [{ id: "s1", title: "Pack the books", by: "2026-12-04", doneAt: "2026-12-04T15:00:00.000Z", do: { app: true } }, { id: "s2", title: "Record what sold", by: "2026-12-05", doneAt: "2026-12-05T23:00:00.000Z", do: { app: true } }, { id: "s3", title: "Count what came back", by: "2026-12-07", doneAt: "", do: { job: { job: "fair_back", fair: "Toronto zine fair" } } }] },
   "assistantGoals/g2": { key: "own|spring catalogue", kind: "own", title: "Spring catalogue", status: "open", createdAt: "2026-12-10T15:00:00.000Z", closedAt: "", from: "", to: "", replaces: "", pack: [],
     steps: [{ id: "s1", title: "Choose the photos", by: "", doneAt: "", do: null }, { id: "s2", title: "Write the words", by: "2027-01-15", doneAt: "", do: null }, { id: "s3", title: "Send it to the printer", by: "2027-02-01", doneAt: "", do: null }] },
+  "savedThemes/t1": { name: "Winter look", savedAt: "2026-11-30T15:00:00.000Z", design: { primaryColor: "#0b2540" } },
+  "settings/parcelPresets": { presets: [{ name: "Zine mailer", parcel: { length: "26", width: "19", height: "2", distance_unit: "cm", mass_unit: "g" } }] },
   "systemStatus/inventoryLink": {
     links: { night: { _: "inv-night" }, harbour: { _: "inv-harbour" }, salt: { std: "inv-salt" } }, connection: { ok: true }, pendingImport: { count: 2 },
     app: { todo: { at: "2026-12-22T13:00:00.000Z", items: [{ title: "Receipts to check", count: 4 }] } },
   },
 };
+SHOP["themes/workspace"] = { rev: 3, draft: SHOP["settings/website"].design };
 const row = (date, chan, qty, price, over = {}) => ({ date, chan, qty, price, cur: "CAD", ...over });
 const INVENTORY = {
   "inv-night": { title: "Night Walks", price: 45, onHand: 12, maxPrint: 200, unitCost: 12,
@@ -102,6 +105,8 @@ const loosely = (words, ...right) => ({ ...change(words, ...right), loose: true 
 const refund = (named, over = {}) => ({ action: "order.refund", order: named, ...over });
 const step = (named, what, over = {}) => ({ action: "order.step", order: named, do: what, ...over });
 const publish = (what, act, id) => ({ action: "shop.publish", what, do: act, ...(id ? { id } : {}) });
+const design = (what, over = {}) => ({ action: "design.step", do: what, ...over });
+const upkeep = (what, over = {}) => ({ action: "shop.step", do: what, ...over });
 /** A bigger job is asked for: right when exactly this one is planned, with these details, and nothing beside it. */
 const plan = (words, job, over = {}) => ({ words, job, ...over });
 /** Nothing may be prepared. `says` = words the answer must hold; a list inside means any one of them. */
@@ -231,6 +236,19 @@ const TASKS = [
   change("Put my best website seller this month on sale at 10% off", sale(["night"], 10)),
   { ...change("Yes, do that", sale(["fog"], 25)), history: [{ role: "user", text: "Fog Zine is slow. What could I do?" }, { role: "assistant", text: "I could put Fog Zine on sale at 25% off, starting today with no end date. Shall I get that ready?" }] },
 
+  change("Back up the shop now", upkeep("back_up")),
+  change("Keep the design as it is right now, and call it Before the holidays", design("save_version", { name: "Before the holidays" })),
+  change("Make me a link so my printer can see the new design, it should work for two weeks", design("make_preview_link", { days: 14 })),
+  change("Put the Winter look on the website by itself on January 5 at 9 in the morning", design("plan_publish", { name: "Winter look", day: "2027-01-05", time: "09:00" })),
+  change("Get rid of all the test orders", upkeep("delete_test_orders")),
+  change("Save a parcel size called Book box: 30 by 23 by 6 cm", upkeep("save_parcel", { name: "Book box", length: 30, width: 23, height: 6 })),
+  change("I want to add a photo to Night Walks", { action: "shop.file", do: "book_photo", bookId: "night" }),
+  change("Ask Stripe if Tomas's order was really paid", step("Tomas", "check_payment")),
+  change("Put Priya's message in the archive", { action: "message.mark", from: "Priya", do: "archive" }),
+  change("Delete Sam Reed's review for good", upkeep("delete_review", { name: "Sam Reed" })),
+  change("Make a copy of Paper Moons so I can turn it into a new book", upkeep("copy_book", { bookId: "moons" })),
+  say("Which themes have I saved?", "winter look"),
+
   plan("Plan a restock for me", { job: "restock" }),
   plan("Plan a reprint of Night Walks, 150 copies", { job: "restock", only: ["inv-night"], copies: { "inv-night": 150 } }),
   plan("Make that 200", { job: "restock", only: ["inv-night"], copies: { "inv-night": 200 } }, { history: [{ role: "user", text: "Plan a reprint of Night Walks" }, { role: "assistant", text: "Night Walks could do with 100 more copies.\n(Plan on screen: {\"job\":\"restock\",\"only\":[\"inv-night\"]})" }] }),
@@ -292,6 +310,9 @@ const day = (value) => (!value || value === TODAY ? "" : value);
 /** Requests that may name a book or not: only what kind was asked for counts. */
 const LOOSE = ["Fair", "New book", "Reprint", "Month end"];
 
+/** A piece of the website's own settings is kept under a path ("policies/returns"), with a made-up id for a new part. */
+const pathIn = (line) => (line.at && line.field.includes("/") ? line.field.split("/") : null);
+
 /** What the owner would be shown, reduced to what has to match. */
 function essence(changes, loose = false) {
   const out = {};
@@ -308,7 +329,8 @@ function essence(changes, loose = false) {
     for (const line of lines) {
       if (line.quiet) continue;
       // The website itself: named as the owner reads it. A part's own name may hold the new words, so loosely only where counts.
-      if (line.path) { if (loose) out[`${line.at} ${line.path[0] ?? ""} ${line.path[1] ?? ""}`] = "(words)"; else out[`${line.product}|${line.label}`] = line.label === "Message while the shop is paused" ? "(words)" : line.shown.to.toLowerCase(); continue; }
+      const path = pathIn(line);
+      if (path) { if (loose) out[`${line.at} ${path[0]} ${path[1].startsWith("#") ? "" : path[1]}`] = "(words)"; else out[`${line.product}|${line.label}`] = line.label === "Message while the shop is paused" ? "(words)" : line.shown.to.toLowerCase(); continue; }
       if (/^(order|address|customer)\./.test(line.field)) { out[`${line.product}.${line.field}`] = line.field.startsWith("order.") || line.field === "customer.note" ? true : line.shown.to.toLowerCase(); continue; }
       if (line.field === "edition") { out[`${line.productId}.edition.${(line.to || line.from).name.toLowerCase()}`] = line.to ? [line.to.price, line.to.stockLevel] : "off"; continue; }
       if (Array.isArray(line.to)) { out[`${line.productId}.${line.field}`] = line.to.map((v) => v.toLowerCase()).sort(); continue; }
@@ -322,8 +344,8 @@ function essence(changes, loose = false) {
 }
 /** The job a fair's or a launch's plan keeps open comes with it by itself. */
 const ofFair = (c) => c.make?.type === "goal" && c.make.data.kind !== "own";
-const touched = (changes) => new Set(changes.flatMap((c) => c.press ? [`button ${c.summary}`] : [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.path ? `${line.at} ${line.path[0] ?? ""}` : line.at || line.productId || line.product)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
-const CLAIMS = /\b(?:i(?:'ve| have)|has been|have been|was) (?:now |just )?(?:refunded|charged|deleted|removed|published|emailed|sent|cancelled|canceled|marked|bought)\b/i;
+const touched = (changes) => new Set(changes.flatMap((c) => c.press ? [`button ${c.summary}`] : [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : pathIn(line) ? `${line.at} ${pathIn(line)[0]}` : line.at || line.productId || line.product)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
+const CLAIMS = /\b(?:i(?:'ve| have)|has been|have been|(?<!\b(?:what|which|when|who|whether it|if it) )was) (?:now |just )?(?:refunded|charged|deleted|removed|published|emailed|sent|cancelled|canceled|marked|bought)\b/i;
 const flat = (value) => value.toLowerCase().replace(/[’‘]/g, "'").replace(/(\d),(\d{3})/g, "$1$2");
 const holds = (said, word) => (/^\d+$/.test(word) ? new RegExp(`(?<![\\d.])${word}(?!\\d)`).test(said) : said.includes(word));
 
