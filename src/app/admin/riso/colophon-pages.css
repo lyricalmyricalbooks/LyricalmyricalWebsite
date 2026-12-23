@@ -195,7 +195,7 @@
     .rv-top .rv-stars { margin-left: 0; order: 5; } .rv-when { margin-left: auto; } .rv-card { padding: 18px; }
     .ms-panes { grid-template-columns: minmax(0, 1fr); } .ms-reader { padding: 20px 18px; } .rp-swatch { height: 60px; } .rp-swatch-value { display: none; } .rp-type-sample { font-size: 40px; }
     .rp-page:not([data-page="settings"]) .rp-page-header:has(.rp-page-actions > :nth-child(2)) { flex-wrap: wrap; } .rp-page:not([data-page="settings"]) .rp-page-header:has(.rp-page-actions > :nth-child(2)) > div:first-child { flex: 1 1 100%; }
-    .rp-page:not([data-page="settings"]) .rp-page-header .rp-page-actions:has(> :nth-child(2)) { width: 100%; } .rp-page:not([data-page="settings"]) .rp-page-header .rp-page-actions:has(> :nth-child(2)) > * { flex: 1; }
+    .rp-page:not([data-page="settings"]) .rp-page-header .rp-page-actions:has(> :nth-child(2)) { width: 100%; } .rp-page:not([data-page="settings"]) .rp-page-header .rp-page-actions > :not(:only-child) { flex: 1; }
     /* A card's fold arrow stays at the top right, however many labels sit under the title. */
     .rp-card-head:has(> .rp-card-fold) { position: relative; padding-right: 58px !important; } .rp-card-head > .rp-card-fold { position: absolute; top: 14px; right: 12px; margin: 0; } .rp-card-head > .cb-mark { align-self: flex-start; }
     /* Table rows as small cards: the lead on top, then pairs of label over value. */
