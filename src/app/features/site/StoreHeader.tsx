@@ -48,7 +48,8 @@ import type { Book, Page } from "./types";
  */
 
 // aria-label replaces a button's visible words, so the bag's item count has to be part of it to be read aloud.
-const cartButtonName = (design: any, count: number) => count > 0 ? `${getCopy(design, "ariaCart")} (${count})` : getCopy(design, "ariaCart");
+// (The {" "} between the words and the count keeps them two words to assistive tech; a flex row draws no space for it.)
+const cartButtonName = (design: any, count: number) => count > 0 ? `${getCopy(design, "ariaCart")} ${count}` : getCopy(design, "ariaCart");
 
 const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 /** A category's own page (`/collections/<slug>`); shop-mode links carry it so crawlers reach every collection. */
@@ -488,7 +489,7 @@ function PageHeader({ design, pages, onSearch }: { design: any; pages: Page[]; o
                   className="fm-hdr-cart store-btn-primary group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02]"
                   style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)" }}
                 >
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{storefront.cartLabel || getCopy(design, "cartLabel")}</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{storefront.cartLabel || getCopy(design, "cartLabel")}</span>{" "}
                   {cartCount > 0 && (
                     <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ backgroundColor: storefront.buttonTextColor || "var(--on-accent)", color: storefront.buttonColor || "var(--accent)" }}>{cartCount}</span>
                   )}
@@ -723,7 +724,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                       ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(2deg)" } : {}),
                     }}
                   >
-                    <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{bagLabel}</span>
+                    <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{bagLabel}</span>{" "}
                     {cartCount > 0 && (
                       <span
                         style={{
