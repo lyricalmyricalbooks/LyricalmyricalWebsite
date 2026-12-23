@@ -65,3 +65,4 @@ Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/
 - Studio organization
 - Public designer coverage (2 October 2026)
 - Responsive public element editing (4 October 2026)
+- Page layouts (23 December 2026)

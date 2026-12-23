@@ -12,6 +12,7 @@ import {
   Trash2,
   Image as ImageIcon,
 } from "lucide-react";
+import { PAGE_LAYOUTS, pageFieldShows } from "../features/site/pageLayouts";
 import RichTextEditor from "../components/RichTextEditor";
 import { uploadErrorMessage } from "./studio/mediaUpload";
 import { PHOTO_RATIO_OPTIONS } from "../features/site/photoShapes";
@@ -110,7 +111,8 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     label: "Page content",
     description: "This page's own title and text (written in Studio › Pages) — move it, restyle it, and add sections around it.",
     category: "Layout",
-    defaults: { ownStyle: false, eyebrow: "PAGE", showEyebrow: false, showTitle: true, showBody: true, titleSize: "xl", bodySize: "md", align: "left", maxWidth: "header", showRule: true, ruleWidth: 2, ruleSpacing: 32, textMeasure: "readable" },
+    defaults: { ownStyle: false, eyebrow: "PAGE", showEyebrow: false, showTitle: true, showBody: true, titleSize: "xl", bodySize: "md", align: "left", maxWidth: "header", showRule: true, ruleWidth: 2, ruleSpacing: 32, textMeasure: "readable", layoutTitleScale: 100, items: [] },
+    blockType: "fact", blockLabel: "Fact", blockDefaults: { label: "Deadline", value: "28 February" },
   },
   {
     type: "CompositionSection",
@@ -807,6 +809,10 @@ type BlockField =
   | PickerFieldSchema;
 
 const BLOCK_FIELDS: Record<string, BlockField[]> = {
+  PageContentSection: [
+    { key: "label", label: "Label", kind: "text" },
+    { key: "value", label: "Detail", kind: "text" },
+  ],
   CompositionSection: [
     { key: "type", label: "Block type", kind: "select", options: [
       { value: "group", label: "Group / container" }, { value: "text", label: "Text" },
@@ -1582,6 +1588,10 @@ type SectionFieldSchema =
   | { key: string; label: string; kind: "date" }
   | PickerFieldSchema;
 
+/** Fields that only matter with certain other settings (a layout's picture, say) are hidden while they do nothing. */
+export const sectionFieldShows = (type: string, key: string, settings: any): boolean =>
+  type !== "PageContentSection" || pageFieldShows(key, settings);
+
 /** Which books a catalog section shows (`features/site/merchandising.ts` selectBooks). Missing = "all". */
 const BOOK_SOURCE_OPTIONS = [
   { value: "all", label: "All published books" },
@@ -1616,6 +1626,15 @@ const ALIGN_OPTIONS = [
 
 const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   PageContentSection: [
+    { key: "pageLayout", label: "Page layout", kind: "select", options: PAGE_LAYOUTS.map((l) => ({ value: l.id, label: l.label })) },
+    { key: "layoutImage", label: "Picture (blank = the first picture in the page's text)", kind: "image" },
+    { key: "layoutImageAlt", label: "Picture description (for screen readers)", kind: "text" },
+    { key: "layoutImageSide", label: "Picture side", kind: "select", options: [{ value: "left", label: "Left" }, { value: "right", label: "Right" }] },
+    { key: "layoutImageShape", label: "Picture shape", kind: "select", options: [{ value: "", label: "Automatic" }, { value: "portrait", label: "Portrait" }, { value: "square", label: "Square" }, { value: "landscape", label: "Landscape" }] },
+    { key: "layoutTitleScale", label: "Title size", kind: "range", min: 50, max: 150, step: 5, suffix: "%" },
+    { key: "layoutIntro", label: "Opening line", kind: "textarea", rows: 3 },
+    { key: "layoutButtonText", label: "Button (blank = no button)", kind: "text" },
+    { key: "layoutButtonUrl", label: "Button link (blank = jump to the page's text)", kind: "link" },
     { key: "ownStyle", label: "Style this page on its own (off = match every page via Style › Custom pages)", kind: "toggle" },
     { key: "showEyebrow", label: "Show small label above title", kind: "toggle", defaultValue: true },
     { key: "eyebrow", label: "Small label", kind: "text" },

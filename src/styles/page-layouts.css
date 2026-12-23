@@ -1,0 +1,76 @@
+/* Page layouts (features/site/pageLayouts.ts, components/PageLayout.tsx). Sizes follow the section's own width
+   (container units), so a layout reads the same in a narrow column, on a phone and in the Studio preview. */
+.pl { container: page-layout / inline-size; --pl-gap: clamp(28px, 5cqi, 72px); --pl-hair: color-mix(in srgb, currentColor 26%, transparent); }
+.pl-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--pl-gap); row-gap: 32px; align-items: start; }
+.pl-grid > *, .pl-head > * { min-width: 0; }
+
+/* Titles: as large as the layout wants, but never larger than its longest word allows, times the owner's Title size. */
+.pl-title { --pl-max: clamp(38px, 5.2cqi, 72px); --pl-col: 100cqi; margin: 0; line-height: 1; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word;
+  font-size: calc(min(var(--pl-max), var(--pl-col) / (var(--pl-word) * .66)) * var(--pl-scale, 1)); }
+.pl-big .pl-title { --pl-max: 176px; line-height: .92; letter-spacing: -.035em; text-wrap: wrap; }
+.pl-wide .pl-title { --pl-max: clamp(38px, 6cqi, 88px); }
+.pl-index .pl-title { --pl-max: clamp(38px, 6cqi, 88px); }
+
+.pl-head { display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
+.pl-eyebrow { margin: 0 0 -10px; font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; opacity: .65; }
+.pl-intro { margin: 0; max-width: 34em; font-size: clamp(18px, 1.7cqi, 22px); line-height: 1.5; white-space: pre-line; text-wrap: pretty; }
+.pl-big .pl-intro { max-width: 26em; font-size: clamp(20px, 2.5cqi, 32px); line-height: 1.35; }
+
+.pl-facts { width: 100%; max-width: 620px; margin: 8px 0 0; border-top: var(--pl-rule, 2px solid currentColor); font-size: 17px; line-height: 1.45; }
+.pl-fact { display: grid; grid-template-columns: minmax(92px, 132px) minmax(0, 1fr); gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--pl-hair); }
+.pl-fact dt { opacity: .68; overflow-wrap: anywhere; }
+.pl-fact dd { margin: 0; overflow-wrap: anywhere; }
+
+.pl-btn { display: inline-flex; align-items: center; min-height: 52px; margin-top: 8px; padding: 14px 30px; font-size: 15px; font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; }
+.pl-btn:hover { opacity: .88; }
+.pl-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.pl-picture { overflow: hidden; width: 100%; }
+.pl-picture[data-shape="portrait"] { aspect-ratio: 4 / 5; }
+.pl-picture[data-shape="square"] { aspect-ratio: 1; }
+.pl-picture[data-shape="landscape"] { aspect-ratio: 3 / 2; }
+.pl-picture[data-shape="band"] { aspect-ratio: 4 / 3; max-height: 78svh; }
+.pl-picture[data-empty] { display: grid; place-items: center; min-height: 220px; border: 1px dashed var(--pl-hair, currentColor); font-size: 14px; opacity: .7; }
+@media (min-width: 768px) { .pl-picture[data-shape="band"] { aspect-ratio: 21 / 9; } }
+
+/* The page's own text. Headings line up with the column whatever they were set to in the text. */
+.pl-text { scroll-margin-top: 24px; }
+.pl-text > :first-child { margin-top: 0; }
+.pl-text > :last-child { margin-bottom: 0; }
+.pl .pl-text :is(h1, h2, h3, h4) { text-align: start; }
+.pl-classic-extras { --pl-hair: color-mix(in srgb, currentColor 26%, transparent); --pl-rule: 1px solid var(--pl-hair); display: flex; flex-direction: column; align-items: flex-start; gap: 24px; margin-bottom: 40px; }
+.pl-classic-extras[data-align="center"] { align-items: center; text-align: center; }
+.pl-classic-extras[data-align="right"] { align-items: flex-end; text-align: right; }
+.pl-classic-extras .pl-facts { text-align: start; }
+
+.pl-row { padding: 26px 0; border-top: 1px solid var(--pl-hair); row-gap: 14px; }
+.pl-rows { border-top: var(--pl-rule, 0 solid); border-bottom: 1px solid var(--pl-hair); }
+.pl-rows[data-ruled] > .pl-row:first-child { border-top: 0; }
+.pl .pl-row-head :is(h1, h2, h3) { margin: 0; font-size: clamp(20px, 2cqi, 26px); line-height: 1.2; font-weight: 700; text-align: start; text-wrap: balance; overflow-wrap: break-word; }
+.pl-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(36px, 5cqi, 64px); }
+
+@container page-layout (min-width: 700px) {
+  .pl-poster .pl-grid, .pl-side .pl-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); row-gap: 56px; }
+  .pl-poster .pl-title, .pl-side .pl-title { --pl-col: 54cqi; }
+  /* The picture runs beside title and text alike, so a short opening never leaves a hole above the text. */
+  .pl-poster .pl-grid { grid-template-rows: auto 1fr; }
+  .pl-poster .pl-picture { grid-column: 1; grid-row: 1 / span 2; }
+  .pl-poster .pl-grid > :not(.pl-picture) { grid-column: 2; }
+  .pl-side .pl-picture { position: sticky; top: calc(var(--fm-header-offset, 0px) + 24px); }
+  .pl[data-side="right"] .pl-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .pl-side[data-side="right"] .pl-picture { order: 2; }
+  .pl-poster[data-side="right"] .pl-picture { grid-column: 2; }
+  .pl-poster[data-side="right"] .pl-grid > :not(.pl-picture) { grid-column: 1; }
+  .pl[data-bare] .pl-grid { grid-template-columns: minmax(0, 1fr); }
+  .pl.pl-poster[data-bare] .pl-grid > * { grid-column: 1; }
+  .pl[data-bare] .pl-title { --pl-col: 100cqi; }
+  .pl-wide .pl-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .pl-wide .pl-title { --pl-col: 38cqi; }
+  .pl-big .pl-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .pl-big .pl-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); column-gap: var(--pl-gap); max-width: none; margin: 0; }
+  .pl-big .pl-fact { display: block; padding: 16px 0 0; border: 0; }
+  .pl-row { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); padding: 34px 0; }
+  .pl-row > .pl-text:only-child { grid-column: 2; }
+  .pl-row-head { position: sticky; top: calc(var(--fm-header-offset, 0px) + 24px); }
+}
+.pl-side-body { display: grid; gap: 48px; }

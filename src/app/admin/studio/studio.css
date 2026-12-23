@@ -1272,3 +1272,16 @@
 .studio-quick-color>span{width:100%;font-size:12px;font-weight:600;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .studio-quick-color input[type=color]{width:28px;height:28px;flex:none;padding:0;border:1px solid var(--rp-line,#e8e6df);border-radius:8px;background:none}
 .studio-quick-color select{flex:1;min-height:34px;border-radius:10px;border:1px solid var(--rp-line,#e8e6df);background:transparent;color:inherit;padding:0 8px}
+
+/* Page layouts: six small drawings to choose from (StudioPageLayouts). */
+.studio-page-layouts { display: grid; gap: 10px; }
+.studio-inspector-body .studio-page-layouts { padding-bottom: 16px; }
+.studio-page-layouts > strong { font-size: 13px; font-weight: 700; color: var(--rp-text); }
+.studio-page-layouts-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.studio-page-layouts-grid button { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 6px 6px 8px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); text-align: left; cursor: pointer; transition: border-color .12s; }
+.studio-page-layouts-grid button:hover { border-color: var(--rp-border-strong); }
+.studio-page-layouts-grid button[aria-pressed="true"] { border-color: var(--rp-primary); box-shadow: inset 0 0 0 1px var(--rp-primary); }
+.studio-page-layouts-grid svg { width: 100%; height: auto; margin-bottom: 4px; border-radius: 6px; background: var(--rp-surface-sunken); color: var(--rp-text-subtle); }
+.studio-page-layouts-grid button[aria-pressed="true"] svg { color: var(--rp-primary-text); background: var(--rp-primary-tint); }
+.studio-page-layouts-grid span { color: var(--rp-text); font-size: 12px; font-weight: 700; line-height: 1.25; }
+.studio-page-layouts-grid small { font-size: 11px; line-height: 1.3; color: var(--rp-text-subtle); }

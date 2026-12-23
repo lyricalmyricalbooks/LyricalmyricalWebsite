@@ -19,9 +19,9 @@ const KIND: Record<string, string> = {
 
 export const thumbKind = (type: string) => KIND[type] || "text";
 
-const box = (x: number, y: number, w: number, h: number, fill = false, key?: string) =>
+export const box = (x: number, y: number, w: number, h: number, fill = false, key?: string) =>
   <rect key={key ?? `${x}-${y}-${w}-${h}`} x={x} y={y} width={w} height={h} fill={fill ? "currentColor" : "none"} fillOpacity={fill ? 0.18 : undefined} stroke="currentColor" strokeWidth="1.5" />;
-const line = (x: number, y: number, w: number, strong = false, key?: string) =>
+export const line = (x: number, y: number, w: number, strong = false, key?: string) =>
   <rect key={key ?? `l${x}-${y}-${w}`} x={x} y={y} width={w} height={strong ? 4 : 2.5} fill="currentColor" fillOpacity={strong ? 0.75 : 0.4} />;
 
 function shapes(kind: string) {
