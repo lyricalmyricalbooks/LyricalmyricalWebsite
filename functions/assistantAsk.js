@@ -260,9 +260,9 @@ const OFFERS = /\b(?:want me to|would you like me to|shall i|should i|do you wan
  */
 function secondLook(say, { changes, looked, mayChange }) {
   const words = say.replace(/[’‘]/g, "'");
-  if (mayChange && !changes.length && CLAIMS_READY.test(words)) return "Nothing has been prepared yet: no change tool was called, or it refused. If the owner asked for a change, call the tool now. If not, answer again without saying anything is prepared.";
+  if (mayChange && !changes.length && CLAIMS_READY.test(words)) return "Nothing has been prepared yet: no change tool was called, or it refused. If the owner asked for a change, call the tool now. If not, answer again without saying anything is prepared, worded as a first reply to them.";
   if (!looked && !changes.length && (/\d/.test(words) || OFFERS.test(words))) return "Check this before the owner sees it. If a tool could know the answer or any figure in it, call it now instead of offering or guessing. If the owner asked for a change and it is clear which book, call the change tool now. Never prepare a change for a question or for something you can't do. If your answer already stands, give the same answer again, worded as a first reply, without offers.";
-  if (mayChange && !changes.length && OFFERS.test(words)) return "If the owner asked for a change in this message, call the change tool now instead of offering: the card asks for their yes. If they only asked a question, give the answer again.";
+  if (mayChange && !changes.length && OFFERS.test(words)) return "If the owner asked for a change in this message, call the change tool now instead of offering: the card asks for their yes. If they only asked a question, give the answer again, worded as a first reply to them.";
   return "";
 }
 
