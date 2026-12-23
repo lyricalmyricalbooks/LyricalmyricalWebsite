@@ -3,7 +3,7 @@
 // none of them changes the shop. docs/agent-notes/assistant.md.
 const { shopDate } = require("./shared/preorder");
 const { Refused } = require("./assistantActions");
-const { JOBS, planJob } = require("./assistantJobs");
+const { AI_JOBS, planJob } = require("./assistantJobs");
 
 const MAX_WORDS = 1500;
 const MAX_ROUNDS = 7;
@@ -28,6 +28,11 @@ const READ_TOOLS = [
   tool("pages", "The website's own pages, such as About: name, and whether shoppers can see it."),
   tool("page_words", "One website page's words.", { id: STRING }, ["id"]),
   tool("discount_codes", "The website's discount codes and how often each was used."),
+  tool("open_jobs", "The jobs kept open until they are done, with each one's steps, their days and what is ticked off."),
+  tool("stock_ahead", "How long the copies on hand last: copies, how many sell a month and the day each book runs out.", { inventoryIds: { type: "array", items: STRING, description: "Only these inventory books. Leave out for all." } }),
+  tool("reprint_sums", "What printing more copies of one book costs, how many have to sell to earn it back, by when, and what is left over.", { inventoryId: STRING, copies: { type: "integer", description: "How many would be printed" }, cost: { type: "number", description: "The printer's whole price, only when the owner gave one" } }, ["inventoryId", "copies"]),
+  tool("money_coming", "What other shops still owe for copies they sold: each shop, since when, when to remind them, and the total."),
+  tool("odd_things", "What looks wrong in either app: a price below what the book cost, sales that suddenly stopped, counts or dates that can't be right, a book with no price or photo, a very generous code that never ends."),
   tool("waiting", "What waits for the owner in the website and in the inventory app."),
 ];
 
@@ -57,15 +62,19 @@ const CHANGE_TOOLS = [
   tool("draft_page", "Prepare the words of a website page as a hidden draft: a new page, or new words for one there is. The owner publishes it.", {
     title: STRING, text: { ...STRING, description: "The whole page. Paragraphs on their own lines, ## before a heading, - before a line in a list" }, pageId: { ...STRING, description: "The page these are new words for" }, searchTitle: STRING, searchDescription: STRING,
   }, ["text"]),
+  tool("keep_open", "Prepare a job to keep open until every step is done: something the owner wants to get done over days or weeks. The morning note then says what comes next.", {
+    title: { ...STRING, description: "The job in a few words" }, steps: { type: "array", description: "Up to 8 steps, first one first", items: { type: "object", required: ["what"], properties: { what: STRING, by: { ...DATE, description: "The day it should be done, only when the owner gave one or it follows from one they gave" }, ask: { ...STRING, description: "When you can help with this step: the words the owner would ask you then" } } } },
+  }, ["title", "steps"]),
+  tool("tick_step", "Prepare ticking off steps of an open job, or stopping the whole job. Look at open_jobs first for the ids.", { jobId: STRING, done: { type: "array", items: STRING, description: "The ids of the steps that are done" }, stop: { type: "boolean", description: "The owner wants to stop the whole job" } }, ["jobId"]),
   tool("draft_book", "Prepare a new website book, hidden until the owner publishes it.", { title: STRING, description: STRING, price: { type: "number" }, stock: { type: "integer" } }, ["title"]),
 ];
 const IDS = { type: "array", items: STRING };
 /** One tool for every bigger job (assistantJobs.js): the facts, numbers and drafts are worked out by code. */
-const JOB_TOOL = tool("plan_job", "Lay out a whole job across both apps, ready for the owner's yes to each part: restock (which books run out and how many to print, with a note to the printer), orders (paid orders with a problem: waiting too long, an address with something missing, a refund only one app knows), fair (what to pack, and a discount code if wanted), new_book (a hidden page on the website and the book in the inventory app), shops (shops that owe or have gone quiet, with a draft to each), month (what is missing before a month is closed, and the author statements), match (everything the two apps disagree on, each with its fix). It works out every number, row and draft itself: pass on only what the owner said.", {
-  job: { type: "string", enum: JOBS },
+const JOB_TOOL = tool("plan_job", "Lay out a whole job across both apps, ready for the owner's yes to each part: restock (which books run out and how many to print, with a note to the printer), orders (paid orders with a problem: waiting too long, an address with something missing, a refund only one app knows), fair (what to pack, a discount code if wanted, and the job kept open until the books are counted back in), fair_back (after a fair: count what came back against what was packed and sold), new_book (a hidden page on the website and the book in the inventory app), shops (shops that owe or have gone quiet, with a draft to each), month (what is missing before a month is closed, and the author statements), match (everything the two apps disagree on, each with its fix). It works out every number, row and draft itself: pass on only what the owner said.", {
+  job: { type: "string", enum: AI_JOBS },
   only: { ...IDS, description: "Only these books (inventoryId, or a book's id), or these shops by name. Leave out for all" },
-  copies: { type: "array", description: "The owner's own numbers of copies to print or pack", items: { type: "object", properties: { id: STRING, copies: { type: "integer" } }, required: ["id", "copies"] } },
-  fair: { ...STRING, description: "fair: its name, such as Montreal fair" }, from: DATE, to: DATE,
+  copies: { type: "array", description: "The owner's own numbers of copies to print, to pack or that came back", items: { type: "object", properties: { id: STRING, copies: { type: "integer" } }, required: ["id", "copies"] } },
+  fair: { ...STRING, description: "fair, fair_back: its name, such as Montreal fair" }, from: DATE, to: DATE,
   codePercent: { type: "number", description: "fair: percent off, only when the owner wants a code" }, code: { ...STRING, description: "fair: the code, when the owner named one" },
   title: { ...STRING, description: "new_book: its title" }, author: STRING, price: { type: "number" }, stock: { type: "integer" },
   description: { ...STRING, description: "new_book: only when the owner said something about the book to write it from" }, searchTitle: STRING, searchDescription: STRING,
@@ -73,9 +82,11 @@ const JOB_TOOL = tool("plan_job", "Lay out a whole job across both apps, ready f
   side: { type: "string", enum: ["inventory", "website"], description: "match: whose values are right. Leave out for the inventory app's" },
 }, ["job"]);
 const ACTION_OF = { change_books: "product.update", start_sale: "sale.start", end_sale: "sale.end", make_code: "discount.create", draft_book: "product.draft", keep_rule: "rule.add", ask_inventory: "inventory.request",
-  change_code: "discount.update", file_books: "collection.books", make_collection: "collection.make", write_artist: "artist.update", answer_reviews: "reviews.update", note_order: "order.note", draft_page: "page.draft" };
-const SOURCE_OF = { website_sales: "Website orders", inventory: "Inventory app", book_words: "Website books", discount_codes: "Discount codes", website_orders: "Website orders", collections: "Collections", reviews: "Reviews", pages: "Website pages", page_words: "Website pages", waiting: "To-do lists" };
-const SOURCES_OF_JOB = { restock: ["Inventory app"], orders: ["Website orders", "Inventory app"], fair: ["Inventory app"], new_book: [], shops: ["Inventory app"], month: ["Website orders", "Inventory app"], match: ["Website books", "Inventory app"] };
+  change_code: "discount.update", file_books: "collection.books", make_collection: "collection.make", write_artist: "artist.update", answer_reviews: "reviews.update", note_order: "order.note", draft_page: "page.draft", keep_open: "goal.open", tick_step: "goal.step" };
+/** A change tool's request. Only what the tool offers: an open job's own buttons and packing list come from code. */
+const requestOf = (name, input) => ({ ...(name === "keep_open" ? { title: input?.title, steps: (Array.isArray(input?.steps) ? input.steps : []).map((s) => (typeof s === "string" ? { what: s } : { what: s?.what, by: s?.by, ask: s?.ask })) } : input), action: ACTION_OF[name] });
+const SOURCE_OF = { website_sales: "Website orders", inventory: "Inventory app", book_words: "Website books", discount_codes: "Discount codes", website_orders: "Website orders", collections: "Collections", reviews: "Reviews", pages: "Website pages", page_words: "Website pages", waiting: "To-do lists", open_jobs: "Open jobs", stock_ahead: "Inventory app", reprint_sums: "Inventory app", money_coming: "Inventory app", odd_things: "Both apps" };
+const SOURCES_OF_JOB = { restock: ["Inventory app"], orders: ["Website orders", "Inventory app"], fair: ["Inventory app"], fair_back: ["Inventory app"], new_book: [], shops: ["Inventory app"], month: ["Website orders", "Inventory app"], match: ["Website books", "Inventory app"] };
 
 const RULES = `You are the Assistant inside the website admin of a small book publisher. The owner runs two apps: the website, and the inventory app, which holds the master stock count and every sale made anywhere.
 
@@ -99,9 +110,12 @@ Changes:
 - A book with an inventoryId has its stock looked after by the inventory app: for any change to its stock, prepare a request with ask_inventory straight away instead, and say it goes to the inventory app. Only stock works that way: its website price, words and sales are changed here. A book without an inventoryId has its stock changed here.
 - The inventory app keeps its own price and name for a book. "The price" means the website's: change it there without asking which, unless the owner says the inventory app, or both: then prepare each one.
 - A new book is a website draft only (draft_book), even when the owner gives a number of copies. Add an ask_inventory request (what: book) as well only when the owner says both apps, or the inventory app. A new book in both is one plan_job (new_book).
-- A bigger job is one plan_job call and nothing else: planning a restock or a reprint, finding orders with a problem, getting ready for or packing for a fair, a new book in both apps, reminding or checking in with shops, closing a month, or finding and fixing what doesn't match between the two apps. Don't look things up first and don't prepare its parts yourself. Its card shows every row, number, draft and part, so say one or two short sentences about it: what it found, and what the owner might change. Never repeat its rows.
+- A bigger job is one plan_job call and nothing else: planning a restock or a reprint, finding orders with a problem, getting ready for or packing for a fair, counting what came back from one, a new book in both apps, reminding or checking in with shops, closing a month, or finding and fixing what doesn't match between the two apps. Don't look things up first and don't prepare its parts yourself. Its card shows every row, number, draft and part, so say one or two short sentences about it: what it found, and what the owner might change. Never repeat its rows.
 - "(Plan on screen: …)" in an earlier answer is what a plan was made from. When the owner changes something about it ("make it 50", "leave out Fog Zine"), call plan_job again with those same details and the change. Never write such a note yourself.
 - A question about one of these ("which books are running low?", "who owes me?") is a question: look it up and answer. Plan only when the owner asks for the job.
+- Looking ahead: when a book runs out is stock_ahead, what a reprint costs and when it is earned back is reprint_sums, and what shops still owe is money_coming. Give the day or the figure they return with what it rests on in a few words, and never work one out yourself. If reprint_sums needs the printer's price, ask for it.
+- "Is anything wrong?", "anything odd?" or "check my prices" is odd_things: say what it found, and nothing when it found nothing.
+- A goal of the owner's own that takes several steps over days or weeks ("help me get the launch ready", "keep track of this until it's done") goes with keep_open: write its steps in order from what the owner said, with a day only where one was given. A fair is plan_job (fair), which keeps its own job open. A question about an open job is open_jobs. "I've done that", "the room is booked" about an open job is tick_step.
 - When the owner tells you how to work from now on ("always", "never", "from now on", "remember that"), prepare it with keep_rule and nothing else. A one-off request isn't a rule.
 - The owner's rules, when given, are standing orders: follow them in every answer. If one is against what is asked now, say so and prepare nothing until the owner says to go ahead anyway. A rule never lets you do something these instructions say you cannot.
 - Reviews: read them with the reviews tool first and use the ids it gives. "Approve" puts a review on the website, "reject", "hide" or "don't show" keeps it off. Never judge for the owner which reviews to approve: if they say "the new ones", take every one that waits.
@@ -155,6 +169,7 @@ function firstMessage(words, books, now, corrections, rules) {
 const lookUpsOf = (reads) => ({
   website_sales: (input) => reads.websiteSales(input), inventory: (input) => reads.inventory(input), book_words: (input) => reads.bookWords(input),
   discount_codes: () => reads.codes(), website_orders: (input) => reads.orders(input), collections: () => reads.collections(), reviews: (input) => reads.reviews(input), pages: () => reads.pages(), page_words: (input) => reads.pageText(input), waiting: () => reads.waiting(),
+  open_jobs: () => reads.openJobs(), stock_ahead: (input) => reads.stockAhead(input), reprint_sums: (input) => reads.reprintSums(input), money_coming: () => reads.moneyDue(), odd_things: () => reads.oddThings(),
 });
 
 /**
@@ -188,7 +203,7 @@ async function answer({ words, history }, { reads, propose, jobs = null, callMod
     if (propose && Object.hasOwn(ACTION_OF, name)) {
       if (changes.length - plans.flatMap((p) => p.changeIds).length + plans.length >= 5) return { refused: "That's enough changes for one question. Ask the owner to look at these first." };
       try {
-        const change = await propose({ ...input, action: ACTION_OF[name] });
+        const change = await propose(requestOf(name, input));
         changes.push(change);
         return { ready: change.summary, waitingFor: "the owner's yes", lines: change.changes.slice(0, 40).map(({ product, label, from, to }) => ({ book: product, label, from, to })) };
       } catch (err) {
@@ -245,4 +260,4 @@ async function answer({ words, history }, { reads, propose, jobs = null, callMod
   return { say: "That needs too many steps for one question. Try a smaller one.", changes, plans, sources: [...sources] };
 }
 
-module.exports = { answer, secondLook, cleanHistory, lookUpsOf, ACTION_OF, MAX_WORDS, READ_TOOLS, CHANGE_TOOLS, JOB_TOOL };
+module.exports = { answer, secondLook, cleanHistory, lookUpsOf, ACTION_OF, requestOf, MAX_WORDS, READ_TOOLS, CHANGE_TOOLS, JOB_TOOL };

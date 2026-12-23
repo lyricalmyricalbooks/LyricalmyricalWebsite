@@ -1,8 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { usd } from "../aiWriter";
 import type { PracticeAnswer } from "./assistantApi";
-import { markWrong, practise, saveLimit, switchAssistant, useAssistant } from "./assistantStore";
+import { hush, loadNote, markWrong, practise, saveLimit, switchAssistant, useAssistant } from "./assistantStore";
 import { whenText } from "./assistantView";
 import { Face } from "./AssistantParts";
 
@@ -116,9 +116,25 @@ function Lessons() {
   );
 }
 
+/** What looked wrong and the owner said not to mention again. */
+function NotMentioned() {
+  const { hushed } = useAssistant();
+  const [problem, setProblem] = useState("");
+  if (!hushed.length) return null;
+  return (
+    <Tile title="Not mentioned any more" sub="It comes back by itself if the figures change.">
+      <ul className="as-list">
+        {hushed.map((h) => <li key={h.key} className="as-rule"><div><strong>{h.title}</strong></div><button type="button" className="as-btn as-btn-sm" aria-label={`Put it back: ${h.title}`} onClick={async () => setProblem(await hush(h.key, h.title, false))}>Put it back</button></li>)}
+      </ul>
+      {problem && <p className="as-problem" role="alert">{problem}</p>}
+    </Tile>
+  );
+}
+
 export function Settings({ onSwitchedOn }: { onSwitchedOn: () => void }) {
   const { status, practice, switching, switchProblem } = useAssistant();
   const { on, test } = status!;
+  useEffect(() => { if (on) void loadNote(); }, [on]);
   const misses = practice.answers.length ? [] : status!.practised?.misses || [];
   const answers: PracticeAnswer[] = [...practice.answers, ...misses].sort((a, b) => Number(a.verdict === "right") - Number(b.verdict === "right"));
   return (
@@ -145,6 +161,7 @@ export function Settings({ onSwitchedOn }: { onSwitchedOn: () => void }) {
           </div>
           {switchProblem && <p className="as-problem" role="alert">{switchProblem}</p>}
         </Tile>
+        <NotMentioned />
         <Spending />
         <Tile title="It always asks first">
           <ul className="as-ticks">

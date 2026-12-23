@@ -3,12 +3,17 @@
 // order is named from the catalogue, never from the order (a visitor's browser wrote that).
 const { shopDate } = require("./shared/preorder");
 const { saleActive } = require("./shared/promotions");
-const { inventoryReport } = require("./assistantInventory");
+const { inventoryReport, readFacts } = require("./assistantInventory");
+const { createGoals } = require("./assistantGoals");
+const { lasts, reprint, moneyComing } = require("./assistantAhead");
+const { inventoryTrouble, websiteTrouble, together, stillLoud } = require("./assistantTrouble");
+const { rulesOf, numbersFrom } = require("./assistantRules");
 const { websiteOrderNumber } = require("./inventoryLink");
 const { collectionsOf, inCollection, pageWords, reviewWords } = require("./assistantRecords");
 
 const MAX_BOOKS = 400;
 const MAX_ORDERS = 2000;
+const MAX_FACTS = 200;
 const INVENTORY_PARTS = ["hist", "ledger", "stores"];
 const ORDER_FIELDS = ["paymentStatus", "isTest", "status", "fulfillmentStatus", "createdAt", "total", "items", "refundedAmountMinor", "expectedAmountMinor"];
 const DONE = ["shipped", "out_for_delivery", "delivered", "collected"];
@@ -171,6 +176,45 @@ function createReads({ db, store, now = () => new Date() }) {
     return { ...range, ...inventoryReport(some, records, range), ...(wanted.length > some.length ? { more: wanted.length - some.length } : {}) };
   }
 
+  const own = once(async () => { const snap = await db.collection("adminSecrets").doc("assistant").get(); return snap.exists ? snap.data() || {} : {}; });
+  const facts = once(async () => readFacts(store, (await catalog()).slice(0, MAX_FACTS)));
+  /** The inventory app's books for a look-up, or the plain words for why not. `ids` may be website book ids too. */
+  async function factsFor(ids) {
+    let all;
+    try { all = await facts(); } catch { return { error: "The inventory app couldn't be reached just now." }; }
+    if (!Array.isArray(ids) || !ids.length) return all;
+    const { links = {} } = await linkState();
+    const wanted = new Set(ids.flatMap((id) => [id, ...Object.values(links[id] || {})]));
+    const books = all.books.filter((b) => wanted.has(b.id));
+    return books.length ? { ...all, books } : { error: "The inventory app has no such book, or it couldn't be read." };
+  }
+  const unreadNote = (unread) => (unread.length ? { couldNotRead: unread.slice(0, 10) } : {});
+
+  /** The jobs kept open, with what is left of each (assistantGoals.js). */
+  const openJobs = () => createGoals({ db, now }).list();
+  async function stockAhead({ inventoryIds } = {}) {
+    const found = await factsFor(inventoryIds);
+    if (found.error) return found;
+    const rows = found.books.map((b) => lasts(b, shopDate(now()))).sort((a, b) => (a.runsOut || "9999").localeCompare(b.runsOut || "9999"));
+    return { books: rows.slice(0, 80), ...unreadNote(found.unread), note: "Counted from sales everywhere. The pace is the faster of the last 90 days and the last year." };
+  }
+  async function reprintSums({ inventoryId, copies, cost } = {}) {
+    const n = Number(copies);
+    if (!Number.isInteger(n) || n < 1 || n > 100000) return { error: "How many copies would be printed? Ask the owner." };
+    const found = await factsFor([String(inventoryId || "")]);
+    return found.error ? found : reprint(found.books[0], { copies: n, cost: Number(cost) > 0 ? Number(cost) : null, today: shopDate(now()) });
+  }
+  async function moneyDue() {
+    const found = await factsFor();
+    return found.error ? found : { ...moneyComing(found.books, { today: shopDate(now()), remind: numbersFrom(rulesOf(await own())).remind }), ...unreadNote(found.unread), note: "Only what shops owe for copies they sold. Never add different currencies together." };
+  }
+  /** Everything that looks wrong in either app, but for what the owner asked not to hear about (assistantTrouble.js). */
+  async function oddThings() {
+    const [rows, state, codeSnap, found] = await Promise.all([rawBooks(), linkState(), db.collection("discounts").limit(200).get(), factsFor()]);
+    const all = together(found.error ? [] : inventoryTrouble(found.books, shopDate(now())), websiteTrouble({ books: rows, codes: codeSnap.docs.map((d) => d.data()), appBooks: found.books || [], links: state.links || {}, now: now() }));
+    return { found: stillLoud(all, await own()).slice(0, 40).map(({ title, sub }) => ({ what: title, why: sub })), ...(found.error ? { inventoryApp: found.error } : unreadNote(found.unread)) };
+  }
+
   /** What waits for the owner in either app, as each app already lists it (no AI, no new alerts). */
   async function waiting() {
     const waitingReviews = db.collection("reviews").where("status", "==", "pending").limit(100).get().then((snap) => snap.docs.length);
@@ -182,7 +226,7 @@ function createReads({ db, store, now = () => new Date() }) {
     };
   }
 
-  return { books, bookWords, collections, reviews, pages, pageText, orders, websiteSales, codes, inventory, waiting, linkState, rawBooks };
+  return { books, bookWords, collections, reviews, pages, pageText, orders, websiteSales, codes, inventory, waiting, openJobs, stockAhead, reprintSums, moneyDue, oddThings, linkState, rawBooks };
 }
 
 module.exports = { createReads, salesFrom, bookFacts };

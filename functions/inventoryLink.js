@@ -475,6 +475,8 @@ function projectInventoryCatalog(doc) {
       isbn: text(book.isbn, 40).replace(/^—$/, ""), currency: text(book.currency, 8),
       maxPrint: Number.isFinite(Number(book.maxPrint)) ? Number(book.maxPrint) : null,
       price: Number(book.listPrice) > 0 ? Math.round(Number(book.listPrice) * 100) / 100 : null,
+      // What a copy cost to print, as the app works it out (its unitCostOf). null when either number is missing.
+      unitCost: Number(book.productionCost) > 0 && Number(book.maxPrint) > 0 ? Math.round((Number(book.productionCost) / Number(book.maxPrint)) * 100) / 100 : null,
     });
   }
   return out.sort((a, b) => a.title.localeCompare(b.title));

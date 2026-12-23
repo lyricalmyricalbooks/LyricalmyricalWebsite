@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Change, ChangeLine, Entry } from "./assistantApi";
-import { boldParts, costWords, dayGroup, dayText, didOf, entryTag, entryTitle, finishLink, greeting, money, noteLine, plainPage, rowsFor, ruleLine, sayBlocks, tagFor, undoLabel, waitingGroups, whenText, yesLabel } from "./assistantView";
+import { boldParts, costWords, dayGroup, dayText, didOf, entryTag, entryTitle, finishLink, greeting, money, noteLine, plainPage, rowsFor, ruleLine, sayBlocks, tagFor, undoLabel, waitingGroups, whenText, yesLabel, goalLine, stepDay } from "./assistantView";
 
 const NOW = new Date(2026, 11, 22, 12, 0);
 const line = (field: string, from: unknown, to: unknown, over: Partial<ChangeLine> = {}): ChangeLine =>
@@ -135,5 +135,19 @@ describe("an answer's words", () => {
   it("keeps paragraphs, dash lists and bold", () => {
     expect(sayBlocks("Two books:\n- **Fog Zine**\n- Night Walks\n\nThat's all.")).toEqual([{ list: false, text: "Two books:" }, { list: true, items: ["**Fog Zine**", "Night Walks"] }, { list: false, text: "That's all." }]);
     expect(boldParts("**Fog Zine**, 3 copies")).toEqual([["Fog Zine", true], [", 3 copies", false]]);
+  });
+});
+
+describe("jobs kept open", () => {
+  const now = new Date(2026, 11, 23, 9);
+  it("says when a step is due", () => {
+    expect(["2026-12-23", "2026-12-24", "2026-12-22", "2026-12-01", "2027-01-04"].map((d) => stepDay(d, now)!.text)).toEqual(["Today", "Tomorrow", "1 day late", "22 days late", "4 Jan 2027"]);
+    expect(stepDay("", now)).toBeNull();
+  });
+  it("names what comes next and how far along it is", () => {
+    const steps = [{ id: "a", title: "Pack the books", by: "2026-12-20", done: true }, { id: "b", title: "Count what came back", by: "2027-01-04", done: false }];
+    const goal = { id: "g", kind: "fair" as const, title: "Fair", status: "open" as const, from: "", to: "", steps };
+    expect(goalLine(goal, now).replace(/\u00a0/g, " ")).toBe("Next: count what came back, by 4 Jan 2027. 1 of 2 done");
+    expect(goalLine({ ...goal, status: "stopped" }, now)).toBe("Stopped");
   });
 });

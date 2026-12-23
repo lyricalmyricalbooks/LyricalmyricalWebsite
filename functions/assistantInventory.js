@@ -90,17 +90,33 @@ const dayOf = (value) => { const day = String(value || "").slice(0, 10); return 
 
 /** One book as the bigger jobs count it (assistantJobMath.js): dated sales, and each shop's copies and debt. */
 function jobFacts(lists, book) {
+  const own = codeOf(book.currency, "EUR");
   const sales = [
-    ...lists.hist.filter((r) => !r.voided && !r.consignmentLink && !r.gratuity).map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: IN_PERSON.includes(String(r.chan || "").trim().toLowerCase()) })),
-    ...lists.ledger.filter((r) => !r.voided && r.type === "Sale").map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: false })),
+    ...lists.hist.filter((r) => !r.voided && !r.consignmentLink && !r.gratuity).map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: IN_PERSON.includes(String(r.chan || "").trim().toLowerCase()), money: cents(num(r.qty) * num(r.price ?? r.unitPrice)), currency: codeOf(r.cur, own) })),
+    ...lists.ledger.filter((r) => !r.voided && r.type === "Sale").map((r) => ({ date: dayOf(r.date), copies: num(r.qty), fair: false, money: cents(num(r.amountDue)), currency: codeOf(r.cur, own) })),
   ].filter((s) => s.date);
   const owed = owedBy(lists, book);
   const shops = lists.stores.filter((store) => label(store.name)).map((store) => {
     const shop = label(store.name), debt = owed.find((o) => o.store === shop);
     const last = lists.ledger.filter((r) => !r.voided && (r.storeId !== undefined ? r.storeId === store.id : r.storeName === store.name)).map((r) => dayOf(r.date)).sort().at(-1) || "";
-    return { shop, copies: Math.max(0, num(store.sent) - num(store.sold) - num(store.returned)), owes: debt?.amount || 0, currency: debt?.currency || codeOf(book.currency, "EUR"), since: debt?.since || "", last };
+    const left = num(store.sent) - num(store.sold) - num(store.returned);
+    return { shop, copies: Math.max(0, left), over: Math.max(0, -left), owes: debt?.amount || 0, currency: debt?.currency || own, since: debt?.since || "", last };
   });
-  return { id: book.id, title: label(book.title, 200), onHand: Number.isFinite(book.onHand) ? book.onHand : null, sales, shops };
+  return { id: book.id, title: label(book.title, 200), onHand: Number.isFinite(book.onHand) ? book.onHand : null, price: book.price ?? null, unitCost: book.unitCost ?? null, currency: own, sales, shops };
+}
+
+/** Every one of these books as jobFacts. One whose records can't be read is named in `unread`, never counted as nothing. */
+async function readFacts(store, books) {
+  const read = [], unread = [];
+  for (let i = 0; i < books.length; i += 10) {
+    await Promise.all(books.slice(i, i + 10).map(async (book) => {
+      try { read.push(jobFacts(bookLists(await store.readBookRecords(book.id, ["hist", "ledger", "stores"])), book)); } catch (err) {
+        console.warn("assistant: inventory record skipped:", err?.message || err);
+        unread.push(label(book.title, 200));
+      }
+    }));
+  }
+  return { books: read, unread: unread.sort() };
 }
 
 /**
@@ -119,4 +135,4 @@ function inventoryReport(catalog, records, { from = "", to = "" } = {}) {
   };
 }
 
-module.exports = { bookLists, salesOf, shelves, owedBy, jobFacts, inventoryReport, label };
+module.exports = { bookLists, codeOf, salesOf, shelves, owedBy, jobFacts, readFacts, inventoryReport, label };

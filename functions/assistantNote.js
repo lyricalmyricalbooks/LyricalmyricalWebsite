@@ -3,13 +3,16 @@
 //
 //   { at, items: [{ id, title, sub, action }], used: [ids of the rules it went by], missing: "inventory" | "" }
 //   action = { label, short } with `tab` (an admin page), `ask` (words for the chat) or `app: true` (the inventory app). `job`
-//   beside `ask` = the bigger job it stands for (assistantJobs.js), planned at once without the AI
+//   beside `ask` = the bigger job it stands for (assistantJobs.js), planned at once without the AI. `goal: { id, step }` =
+//   a step of an open job to tick off (assistantGoals.js). An item with `hush` can be told to stop (assistantTrouble.js)
 //
 // What the inventory app holds is read at most every 20 minutes (`adminSecrets/assistantNote`): it is a few hundred
 // records. Orders and messages are read each time, so sending an order takes it off the list at once.
 const { shopDate } = require("./shared/preorder");
 const { createReads } = require("./assistantReads");
-const { bookLists, owedBy } = require("./assistantInventory");
+const { readFacts, codeOf } = require("./assistantInventory");
+const { createGoals, goalItems } = require("./assistantGoals");
+const { inventoryTrouble, websiteTrouble, together, troubleItems, stillLoud } = require("./assistantTrouble");
 const { differences } = require("./assistantMatch");
 const { rulesOf, numbersFrom } = require("./assistantRules");
 
@@ -110,21 +113,19 @@ async function morningNote({ db, store, now = () => new Date() }, own) {
   async function fromInventory() {
     const snap = await kept.get();
     const old = snap.exists ? snap.data() : null;
-    if (old?.v === 2 && at.getTime() - Date.parse(old.at) < KEEP_FOR) return old;
+    if (old?.v === 3 && old.day === today && at.getTime() - Date.parse(old.at) < KEEP_FOR) return old;
     const books = (await store.readCatalog()).slice(0, MAX_BOOKS);
-    const owed = [];
-    for (let i = 0; i < books.length; i += 10) {
-      const some = await Promise.all(books.slice(i, i + 10).map(async (book) => owedBy(bookLists(await store.readBookRecords(book.id, ["ledger", "stores"])), book)));
-      owed.push(...some.flat());
-    }
-    const fresh = { v: 2, at: at.toISOString(), books: books.map(({ id, title, author, isbn, price, currency, onHand, feedAt }) => ({ id, title, author: author || "", isbn: isbn || "", price: price ?? null, currency: currency || "", onHand: onHand ?? null, feedAt: feedAt || null })), owed: owedTogether(owed) };
+    const { books: facts, unread } = await readFacts(store, books);
+    if (unread.length) throw new Error(`${unread.length} books' records couldn't be read`);
+    const owed = facts.flatMap((b) => b.shops.filter((s) => s.owes > 0).map((s) => ({ store: s.shop, amount: s.owes, currency: s.currency, since: s.since })));
+    const fresh = { v: 3, day: today, at: at.toISOString(), trouble: inventoryTrouble(facts, today), books: books.map(({ id, title, author, isbn, price, currency, onHand, feedAt, unitCost }) => ({ id, title, unitCost: unitCost ?? null, author: author || "", isbn: isbn || "", price: price ?? null, currency: currency || "", onHand: onHand ?? null, feedAt: feedAt || null })), owed: owedTogether(owed) };
     await kept.set(fresh);
     return fresh;
   }
   const inventory = fromInventory().catch((err) => { console.warn("assistantNote: the inventory app couldn't be read:", err?.message || err); return null; });
   const messagesIn = (status) => db.collection("contactMessages").where("status", "==", status).select("createdAt").limit(100).get();
   const reads = createReads({ db, store, now });
-  const [waiting, fresh, emailed, app, state, books] = await Promise.all([reads.waiting(), messagesIn("new"), messagesIn("emailed"), inventory, reads.linkState(), reads.rawBooks()]);
+  const [waiting, fresh, emailed, app, state, books, goals, codes] = await Promise.all([reads.waiting(), messagesIn("new"), messagesIn("emailed"), inventory, reads.linkState(), reads.rawBooks(), createGoals({ db, now }).list(), db.collection("discounts").limit(200).get()]);
 
   const items = [];
   const { ordersToSend, oldestOrderToSend, reviewsToRead } = waiting.website;
@@ -135,12 +136,16 @@ async function morningNote({ db, store, now = () => new Date() }, own) {
       action: { label: ordersToSend === 1 ? "See it" : "See them", short: "See", tab: "orders" },
     });
   }
+  items.push(...goalItems(goals, today));
   const low = app ? lowBooks(app.books, rules.low, at.getTime()) : [];
   if (low.length) items.push(lowItem(low));
   const owed = app ? owedItems(app.owed, rules.remind, today) : [];
   items.push(...owed);
   const unmatched = app ? matchItem(differences({ state, books, appBooks: app.books, at: at.getTime() })) : null;
   if (unmatched) items.push(unmatched);
+  // The inventory app keeps a book's currency as it was typed; only a Canadian price can be held against the website's.
+  const costs = (app?.books || []).map((b) => ({ ...b, currency: codeOf(b.currency, "EUR") }));
+  items.push(...troubleItems(stillLoud(together(app?.trouble || [], websiteTrouble({ books, codes: codes.docs.map((d) => d.data()), appBooks: costs, links: state.links || {}, now: at })), own)));
   const messages = [...fresh.docs, ...emailed.docs].map((d) => isoOf(d.data().createdAt)).filter(Boolean).sort();
   const count = fresh.docs.length + emailed.docs.length;
   if (count) {

@@ -129,6 +129,22 @@ prepared. A line may carry `at: "collection/id"`, so one change can write outsid
 - **Page drafts are never published here.** A published page, or a draft holding pictures, gets a hidden copy beside it. Undo
   removes only the draft it made, and only while nobody has touched it since.
 
+## Jobs that stay open, looking ahead, spotting trouble (23 December 2026)
+
+Steps 3 to 5 of the overnight plan. All sums are plain code; the AI only repeats them.
+
+- **Open jobs** (`assistantGoals.js`, `assistantGoals/*`, server only). Opened, ticked or stopped by the AI only as a prepared
+  change (`goal.open`, `goal.step`). The owner's own tick in the tile is written straight away (op `goal`) and can be unticked.
+  The AI may give words and days only: `requestOf` drops anything else, so it can't attach a page or a packing list. A fair plan
+  opens one with its packing list; `fair_back` takes that list, less the fair's sales, and asks the inventory app to book the count.
+  Steps are done in their own order: `nextStep` is the first one not ticked, and the note names it from a week before its day.
+- **Looking ahead** (`assistantAhead.js`): run-out dates leave fairs out of the pace; a reprint is paid back from what copies
+  really brought in, never mixing currencies. When a figure is missing it says which one instead of guessing.
+- **Trouble** (`assistantTrouble.js`): each finding's key holds the figures it was about, so one the owner silenced
+  (`adminSecrets/assistant.hushed`) comes back when they change. Books without a photo are one item.
+- `unitCost` reaches the website with the inventory catalogue (production cost over the largest print run) and is never public.
+- The inventory app gets jobs and trouble only when it asks with `note: 2` (older copies of it can't show them).
+
 ## Requests between the two Assistants
 
 The contract is `docs/INVENTORY_LINK.md` › *Requests between the Assistants* (the same text is in the inventory repo).

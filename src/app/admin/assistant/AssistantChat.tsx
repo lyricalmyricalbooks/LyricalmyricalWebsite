@@ -19,7 +19,10 @@ function ChangeCard({ change }: { change: Change }) {
 const JOBS: Array<{ title: string; sub: string; job?: JobInput; words?: string }> = [
   { title: "Restock list", sub: "What runs out, and how many to print", job: { job: "restock" } },
   { title: "Order problems", sub: "Waiting too long, or an address that isn't complete", job: { job: "orders" } },
+  { title: "Look ahead", sub: "When books run out, what a reprint costs, who owes you", job: { job: "ahead" } },
+  { title: "What looks wrong", sub: "Prices under cost, sales that stopped, codes that never end", job: { job: "check" } },
   { title: "Fair kit", sub: "What to pack, and a code for the weekend", words: "Get me ready for this fair: " },
+  { title: "Back from a fair", sub: "Count what came back against the packing list", job: { job: "fair_back" } },
   { title: "New book", sub: "In both apps, hidden until you publish it", words: "Set up a new book in both apps: " },
   { title: "Shops to write to", sub: "Who owes you or has gone quiet, with a draft each", job: { job: "shops" } },
   { title: "Month end", sub: "What is missing before you close the month", job: { job: "month" } },

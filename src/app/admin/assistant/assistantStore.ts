@@ -1,7 +1,7 @@
 // The Assistant's one memory for the page, the side chat and the menu's count, so all three always agree. The chat is
 // kept for this browser tab only (sessionStorage), so a reload doesn't lose it.
 import { useSyncExternalStore } from "react";
-import { assistantApi, AssistantError, type Change, type Entry, type JobInput, type Note, type Plan, type PracticeAnswer, type Rule, type Status } from "./assistantApi";
+import { assistantApi, AssistantError, type Change, type Entry, type Goal, type Hushed, type JobInput, type Note, type Plan, type PracticeAnswer, type Rule, type Status } from "./assistantApi";
 
 export type Turn = { role: "user" | "assistant"; text: string; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
 export interface AssistantState {
@@ -12,6 +12,8 @@ export interface AssistantState {
   practice: { running: boolean; problem: string; answers: PracticeAnswer[] };
   switching: boolean; switchProblem: string;
   note: Note | null; noteProblem: string; rules: Rule[];
+  /** Jobs kept open, and one closed in this sitting. */ goals: Goal[]; goalBusy: string; goalProblem: { id: string; text: string };
+  /** What the owner said not to mention again. */ hushed: Hushed[];
   record: RecordState;
   /** Answers marked wrong in this sitting, by entry id: what they should have been. */ marked: Record<string, string>;
   /** The customer message open on the Messages page, and the draft reply being written for it. */
@@ -31,7 +33,7 @@ const NO_RECORD: RecordState = { entries: [], changes: [], more: false, words: "
 const fresh = (): AssistantState => ({
   status: null, loadProblem: "", loading: false, turns: readTurns(), asking: false, working: {}, problems: {}, replanning: "", planProblem: { key: "", text: "" },
   practice: { running: false, problem: "", answers: [] }, switching: false, switchProblem: "",
-  note: null, noteProblem: "", rules: [], record: NO_RECORD, marked: {},
+  note: null, noteProblem: "", rules: [], goals: [], goalBusy: "", goalProblem: { id: "", text: "" }, hushed: [], record: NO_RECORD, marked: {},
   message: null, reply: NO_REPLY,
 });
 
@@ -148,7 +150,7 @@ export async function answerChange(op: "apply" | "undo" | "dismiss", id: string)
     const { change } = await assistantApi.answerChange(op, id);
     patchStatus({ changes: keep(state.status?.changes || [], [change]) });
     set({ record: { ...state.record, changes: state.record.changes.map((c) => (c.id === change.id ? change : c)) } });
-    if (change.make?.type === "rule") void loadNote();
+    if (["rule", "goal", "goalStep"].includes(change.make?.type || "")) void loadNote();
   } catch (err) { noticeOff(err); problem = said(err); }
   const { [id]: _done, ...working } = state.working;
   set({ working, problems: problem ? { ...state.problems, [id]: problem } : state.problems });
@@ -195,7 +197,33 @@ export async function practise(again = false) {
 
 /** The morning note and the rules. A note already on screen stays until the new one is there. */
 export async function loadNote() {
-  try { const { note, rules } = await assistantApi.note(); set({ note, rules, noteProblem: "" }); } catch (err) { noticeOff(err); set({ noteProblem: said(err) }); }
+  try {
+    const { note, rules, goals = [], hushed = [] } = await assistantApi.note();
+    const closed = state.goals.filter((g) => g.status !== "open" && !goals.some((o) => o.id === g.id));
+    set({ note, rules, goals: [...goals, ...closed], hushed, noteProblem: "" });
+  } catch (err) { noticeOff(err); set({ noteProblem: said(err) }); }
+}
+/** The owner's own tick on an open job, or its stop. Each can be taken back the same way. */
+export async function answerGoal(answer: { id: string; step?: string; done?: boolean; stop?: boolean }): Promise<string> {
+  if (state.goalBusy) return "";
+  set({ goalBusy: answer.id, goalProblem: { id: "", text: "" } });
+  try {
+    const { goals } = await assistantApi.goal(answer);
+    const now = new Map(goals.map((g) => [g.id, g]));
+    // The list keeps its order under the owner's hand.
+    set({ goalBusy: "", goals: [...state.goals.map((g) => now.get(g.id) || g), ...goals.filter((g) => !state.goals.some((o) => o.id === g.id))] });
+    void loadNote();
+    return "";
+  } catch (err) { const text = said(err); set({ goalBusy: "", goalProblem: { id: answer.id, text } }); return text; }
+}
+/** Stops mentioning something that looks wrong, or mentions it again. */
+export async function hush(key: string, title: string, quiet: boolean): Promise<string> {
+  try {
+    const { hushed } = await assistantApi.hush(key, title, quiet);
+    set({ hushed, ...(quiet && state.note ? { note: { ...state.note, items: state.note.items.filter((i) => i.hush !== key) } } : {}) });
+    void loadNote();
+    return "";
+  } catch (err) { return said(err); }
 }
 /** Each returns what went wrong, or "". */
 export async function addRule(text: string): Promise<string> {

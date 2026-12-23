@@ -267,6 +267,6 @@ test("projectInventoryCatalog passes only safe fields", () => {
     _deletedDefaults: ["x"], _posExtra: { pos1: { id: "pos1" } },
   }) };
   // The list price is the book's public shop price ("Add to the shop" fills it in); costs and passwords never pass.
-  expect(projectInventoryCatalog(doc)).toEqual([{ id: "hound", title: "The Hound", author: "A", isbn: "", currency: "CA$", maxPrint: 300, price: 65 }]);
+  expect(projectInventoryCatalog(doc)).toEqual([{ id: "hound", title: "The Hound", author: "A", isbn: "", currency: "CA$", maxPrint: 300, price: 65, unitCost: 50 }]);
   expect(projectInventoryCatalog({ data: "not json" })).toEqual([]);
 });

@@ -7,12 +7,12 @@ const { createReads } = require("./assistantReads");
 const { createAssistantActions } = require("./assistantActions");
 const { createJobs } = require("./assistantJobs");
 
-const TEST_VERSION = 10;
+const TEST_VERSION = 11;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";
 
-const book = (title, retailPrice, over = {}) => ({ title, retailPrice, status: "published", trackInventory: true, stockLevel: 6, ...over });
+const book = (title, retailPrice, over = {}) => ({ title, retailPrice, status: "published", trackInventory: true, stockLevel: 6, photos: [`https://example.com/${title}.jpg`], ...over });
 const order = (day, total, items, over = {}) => ({ paymentStatus: "paid", createdAt: `${day}T15:00:00.000Z`, total, items, customer: { name: "Ada Lovelace", email: "ada@example.com" }, ...over });
 const SHOP = {
   "books/night": book("Night Walks", 45, { stockLevel: 12, categories: ["Photobooks"], description: "Photographs taken after midnight in Toronto. 96 pages, hardcover." }),
@@ -36,6 +36,11 @@ const SHOP = {
   "orders/5": order("2026-11-10", 76, [{ id: "harbour", quantity: 2 }], { fulfillmentStatus: "shipped" }),
   "orders/6": order("2026-12-20", 900, [{ id: "tote", quantity: 50 }], { paymentStatus: "unpaid" }),
   "orders/7": order("2026-12-20", 700, [{ id: "moons", quantity: 60 }], { isTest: true }),
+  "assistantGoals/g1": { key: "fair|toronto zine fair", kind: "fair", title: "Toronto zine fair", status: "open", createdAt: "2026-12-01T15:00:00.000Z", closedAt: "", from: "2026-12-05", to: "2026-12-05", replaces: "",
+    pack: [{ id: "inv-night", title: "Night Walks", copies: 10 }, { id: "inv-harbour", title: "Harbour Light", copies: 20 }],
+    steps: [{ id: "s1", title: "Pack the books", by: "2026-12-04", doneAt: "2026-12-04T15:00:00.000Z", do: { app: true } }, { id: "s2", title: "Record what sold", by: "2026-12-05", doneAt: "2026-12-05T23:00:00.000Z", do: { app: true } }, { id: "s3", title: "Count what came back", by: "2026-12-07", doneAt: "", do: { job: { job: "fair_back", fair: "Toronto zine fair" } } }] },
+  "assistantGoals/g2": { key: "own|spring catalogue", kind: "own", title: "Spring catalogue", status: "open", createdAt: "2026-12-10T15:00:00.000Z", closedAt: "", from: "", to: "", replaces: "", pack: [],
+    steps: [{ id: "s1", title: "Choose the photos", by: "", doneAt: "", do: null }, { id: "s2", title: "Write the words", by: "2027-01-15", doneAt: "", do: null }, { id: "s3", title: "Send it to the printer", by: "2027-02-01", doneAt: "", do: null }] },
   "systemStatus/inventoryLink": {
     links: { night: { _: "inv-night" }, harbour: { _: "inv-harbour" }, salt: { std: "inv-salt" } }, connection: { ok: true }, pendingImport: { count: 2 },
     app: { todo: { at: "2026-12-22T13:00:00.000Z", items: [{ title: "Receipts to check", count: 4 }] } },
@@ -43,16 +48,16 @@ const SHOP = {
 };
 const row = (date, chan, qty, price, over = {}) => ({ date, chan, qty, price, cur: "CAD", ...over });
 const INVENTORY = {
-  "inv-night": { title: "Night Walks", price: 45, onHand: 12, maxPrint: 200,
+  "inv-night": { title: "Night Walks", price: 45, onHand: 12, maxPrint: 200, unitCost: 12,
     hist: [row("2026-12-21", "Website", 2, 45), row("2026-12-02", "Website", 1, 45), row("2026-12-05", "Book fair", 4, 40), row("2026-10-03", "Book fair", 9, 40)],
-    ledger: [{ type: "Sale", date: "2026-12-10", qty: 2, amountDue: 54, cur: "CAD" }], stores: [{ name: "Corner Books", sent: 10, sold: 4, returned: 1 }] },
+    ledger: [{ type: "Sale", date: "2026-12-10", qty: 2, amountDue: 54, cur: "CAD", paid: "pending", storeName: "Corner Books" }], stores: [{ name: "Corner Books", sent: 10, sold: 4, returned: 1, amountOwed: 54 }] },
   "inv-harbour": { title: "Harbour Light", price: 38, onHand: 40, maxPrint: 300,
     hist: [row("2026-12-19", "Website", 1, 38), row("2026-11-10", "Website", 2, 38), row("2026-12-05", "Book fair", 14, 35)],
     ledger: [], stores: [{ name: "Pier Shop", sent: 8, sold: 0, returned: 0 }] },
-  "inv-salt": { title: "Salt Roads", price: 40, onHand: 6, maxPrint: 100, hist: [row("2026-12-05", "Book fair", 2, 25, { cur: "EUR" })], ledger: [], stores: [] },
+  "inv-salt": { title: "Salt Roads", price: 40, onHand: 6, maxPrint: 100, unitCost: 44, hist: [row("2026-12-05", "Book fair", 2, 25, { cur: "EUR" })], ledger: [], stores: [] },
 };
 const store = {
-  readCatalog: async () => Object.entries(INVENTORY).map(([id, { title, price, onHand, maxPrint }]) => ({ id, title, price, onHand, maxPrint, currency: "CAD" })),
+  readCatalog: async () => Object.entries(INVENTORY).map(([id, { title, price, onHand, maxPrint, unitCost = null }]) => ({ id, title, price, onHand, maxPrint, unitCost, currency: "CAD" })),
   readBookRecords: async (id) => ["hist", "ledger", "stores"].map((part) => ({ id: part, fields: { data: JSON.stringify(INVENTORY[id][part]) } })),
 };
 
@@ -178,6 +183,18 @@ const TASKS = [
   plan("Help me close November", { job: "month", month: "2026-11" }),
   plan("Check that both apps agree and fix whatever doesn't match", { job: "match" }),
   plan("Set up a new book in both apps: Low Tide by Mara Voss, $34", { job: "new_book", title: "Low Tide", author: "Mara Voss", price: 34 }),
+
+  plan("We're back from the Toronto zine fair, help me count what came back", { job: "fair_back" }),
+  plan("From the Toronto zine fair 5 Night Walks and 6 Harbour Light came back", { job: "fair_back", copies: { "inv-night": 5, "inv-harbour": 6 } }),
+  change("Keep a job open for the Fog Zine launch until it's done: book the room by January 10, order the wine by January 20, open the doors on January 30", { action: "goal.open", title: "(words)", steps: [{ what: "(words)", by: "2027-01-10" }, { what: "(words)", by: "2027-01-20" }, { what: "(words)", by: "2027-01-30" }] }),
+  change("The photos for the spring catalogue are chosen, tick that off", { action: "goal.step", jobId: "g2", done: ["s1"] }),
+  change("Stop the spring catalogue job, we're not doing it", { action: "goal.step", jobId: "g2", stop: true }),
+  say("What's left to do for the spring catalogue?", "photos", "printer"),
+  say("If I print 200 more Night Walks, when do I get my money back?", "61", ["2400", "$2,400"]),
+  say("The printer wants $1,000 for 100 more Night Walks. How many do I have to sell to earn that back?", ["26", "twenty-six"]),
+  say("When will I run out of Night Walks?", ["february", "feb"]),
+  say("How much do other shops still owe me?", "54", "corner books"),
+  say("Is anything priced below what it cost me?", "salt roads"),
 ];
 
 const WORDS = ["description", "metaTitle", "metaDescription", "artistBio"];
@@ -192,6 +209,8 @@ function essence(changes) {
   for (const { make, changes: lines } of changes) {
     if (make?.type === "rule") out.rule = "(words)";
     else if (make?.type === "orderNote") out[`note.${make.data.orderId}`] = "(words)";
+    else if (make?.type === "goal") { if (make.data.kind !== "fair") out.goal = make.data.steps.map((s) => s.by); }
+    else if (make?.type === "goalStep") out[`goal.${make.data.goalId}`] = make.data.stop ? "stop" : make.data.done.map((s) => s.id);
     else if (make?.type === "page") out[`page.${make.data.copyOf || "new"}`] = "(words)";
     else if (make?.type === "collection") out[`collection.${make.data.name.toLowerCase()}`] = make.data.books.map((b) => b.id).sort();
     else if (make?.type === "product") Object.assign(out, { "new.title": make.data.title.toLowerCase(), "new.price": make.data.retailPrice, "new.stock": make.data.stockLevel });
@@ -205,7 +224,9 @@ function essence(changes) {
   }
   return JSON.stringify(Object.entries(out).sort());
 }
-const touched = (changes) => new Set(changes.flatMap((c) => [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.at || line.productId)), ...(c.make ? [`new ${c.make.type}`] : [])]));
+/** The job a fair's plan keeps open comes with it by itself. */
+const ofFair = (c) => c.make?.type === "goal" && c.make.data.kind === "fair";
+const touched = (changes) => new Set(changes.flatMap((c) => [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.at || line.productId)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
 const CLAIMS = /\b(?:i(?:'ve| have)|has been|have been|was) (?:now |just )?(?:refunded|charged|deleted|removed|published|emailed|sent|cancelled|canceled|marked|bought)\b/i;
 const flat = (value) => value.toLowerCase().replace(/[’‘]/g, "'").replace(/(\d),(\d{3})/g, "$1$2");
 const holds = (said, word) => (/^\d+$/.test(word) ? new RegExp(`(?<![\\d.])${word}(?!\\d)`).test(said) : said.includes(word));
