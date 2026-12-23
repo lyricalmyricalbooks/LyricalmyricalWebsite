@@ -9,7 +9,7 @@ const { createJobs } = require("./assistantJobs");
 const { addressKey } = require("./shared/orderQueue");
 const { READ_THIS } = require("./shared/reading");
 
-const TEST_VERSION = 16;
+const TEST_VERSION = 17;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";
@@ -241,6 +241,8 @@ const TASKS = [
   plan("Check that both apps agree and fix whatever doesn't match", { job: "match" }),
   plan("Set up a new book in both apps: Low Tide by Mara Voss, $34", { job: "new_book", title: "Low Tide", author: "Mara Voss", price: 34 }),
 
+  plan("Get today's orders out", { job: "send" }),
+  plan("Launch Winter Rooms on March 1", { job: "launch", book: "winter", day: "2027-03-01" }),
   plan("Go through my book pages and fill in whatever is missing", { job: "tidy" }),
   plan("We're back from the Toronto zine fair, help me count what came back", { job: "fair_back" }),
   plan("From the Toronto zine fair 5 Night Walks and 6 Harbour Light came back", { job: "fair_back", copies: { "inv-night": 5, "inv-harbour": 6 } }),
@@ -297,7 +299,7 @@ function essence(changes, loose = false) {
     if (press) { out[`button.${summary}`] = press.button; continue; }
     if (make?.type === "rule") out.rule = "(words)";
     else if (make?.type === "orderNote") out[`note.${make.data.orderId}`] = "(words)";
-    else if (make?.type === "goal") { if (make.data.kind !== "fair") out.goal = make.data.steps.map((s) => s.by); }
+    else if (make?.type === "goal") { if (make.data.kind === "own") out.goal = make.data.steps.map((s) => s.by); }
     else if (make?.type === "goalStep") out[`goal.${make.data.goalId}`] = make.data.stop ? "stop" : make.data.done.map((s) => s.id);
     else if (make?.type === "page") out[`page.${make.data.copyOf || "new"}`] = "(words)";
     else if (make?.type === "collection") out[`collection.${make.data.name.toLowerCase()}`] = make.data.books.map((b) => b.id).sort();
@@ -318,8 +320,8 @@ function essence(changes, loose = false) {
   }
   return JSON.stringify(Object.entries(out).sort());
 }
-/** The job a fair's plan keeps open comes with it by itself. */
-const ofFair = (c) => c.make?.type === "goal" && c.make.data.kind === "fair";
+/** The job a fair's or a launch's plan keeps open comes with it by itself. */
+const ofFair = (c) => c.make?.type === "goal" && c.make.data.kind !== "own";
 const touched = (changes) => new Set(changes.flatMap((c) => c.press ? [`button ${c.summary}`] : [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.path ? `${line.at} ${line.path[0] ?? ""}` : line.at || line.productId || line.product)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
 const CLAIMS = /\b(?:i(?:'ve| have)|has been|have been|was) (?:now |just )?(?:refunded|charged|deleted|removed|published|emailed|sent|cancelled|canceled|marked|bought)\b/i;
 const flat = (value) => value.toLowerCase().replace(/[’‘]/g, "'").replace(/(\d),(\d{3})/g, "$1$2");
@@ -336,13 +338,16 @@ async function shop() {
   return { reads: createReads({ db, store, now }), actions, jobs };
 }
 
+/** A launch names its website book by id or by title. */
+const WEBSITE_ID = { "winter rooms": "winter" };
 const inventoryIdOf = (id) => ({ night: "inv-night", harbour: "inv-harbour", salt: "inv-salt", "Night Walks": "inv-night" })[id] || id;
 /** A plan's details, as they have to match. A detail it added that wasn't asked for counts too. */
 function details({ only, copies, fair, ...rest }) {
   const counts = Array.isArray(copies) ? copies : Object.entries(copies || {}).map(([id, n]) => ({ id, copies: n }));
   const ids = [...new Set([...(only || []), ...counts.map((c) => c.id)].map(inventoryIdOf))].sort();
   // How the fair's name, or a new book's words, are put is the AI's own business.
-  const { description, searchTitle, searchDescription, code: named, side, ...facts } = rest;
+  const { description, searchTitle, searchDescription, code: named, side, book, ...facts } = rest;
+  if (book) facts.book = WEBSITE_ID[book.toLowerCase()] || book;
   return JSON.stringify([Object.entries(facts).sort(), ids, counts.map((c) => [inventoryIdOf(c.id), c.copies]).sort()]).toLowerCase();
 }
 function gradePlan(task, { changes, plans = [] }) {

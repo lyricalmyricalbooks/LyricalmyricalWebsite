@@ -213,7 +213,7 @@ describe("asking for a job", () => {
 
   it("every job on the list can be planned", async () => {
     const { plan } = setUp();
-    for (const job of JOBS) expect((await plan({ job, fair: job === "fair_back" ? "Toronto" : "Basel", title: "Low Tide" })).plan.title).toBeTruthy();
+    for (const job of JOBS) expect((await plan({ job, fair: job === "fair_back" ? "Toronto" : "Basel", title: "Low Tide", book: "Winter Rooms", day: "2027-03-01" })).plan.title).toBeTruthy();
   });
 });
 

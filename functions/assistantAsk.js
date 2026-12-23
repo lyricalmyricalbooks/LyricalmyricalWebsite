@@ -8,7 +8,7 @@ const { FORMATS } = require("./assistantBookFields");
 const { KINDS } = require("./assistantDiscounts");
 const { WHAT } = require("./assistantSetup");
 const { ORDER_STEPS, PUBLISH, GIFT_CARD } = require("./assistantPress");
-const { AI_JOBS, planJob } = require("./assistantJobs");
+const { AI_JOBS, WITH_BUTTONS, planJob } = require("./assistantJobs");
 const { MAX_GIVEN, READ_THIS, givenBlock, withoutPrivate } = require("./shared/reading");
 
 const MAX_WORDS = 1500;
@@ -149,7 +149,7 @@ function pressOf(name, input = {}) {
   return { action: PRESS_OF[name], ...only("do", "email", "reviews") };
 }
 /** One tool for every bigger job (assistantJobs.js): the facts, numbers and drafts are worked out by code. */
-const JOB_TOOL = tool("plan_job", "Lay out a whole job across both apps, ready for the owner's yes to each part: restock (which books run out and how many to print, with a note to the printer), orders (paid orders with a problem: waiting too long, an address with something missing, a refund only one app knows), fair (what to pack, a discount code if wanted, and the job kept open until the books are counted back in), fair_back (after a fair: count what came back against what was packed and sold), new_book (a hidden page on the website and the book in the inventory app), shops (shops that owe or have gone quiet, with a draft to each), month (what is missing before a month is closed, and the author statements), match (everything the two apps disagree on, each with its fix), tidy (website book pages with no words or too few: a draft for each, a few books at a time). It works out every number, row and draft itself: pass on only what the owner said.", {
+const JOB_TOOL = tool("plan_job", "Lay out a whole job across both apps, ready for the owner's yes to each part: restock (which books run out and how many to print, with a note to the printer), orders (paid orders with a problem: waiting too long, an address with something missing, a refund only one app knows), fair (what to pack, a discount code if wanted, and the job kept open until the books are counted back in), fair_back (after a fair: count what came back against what was packed and sold), new_book (a hidden page on the website and the book in the inventory app), shops (shops that owe or have gone quiet, with a draft to each), month (what is missing before a month is closed, and the author statements), match (everything the two apps disagree on, each with its fix), tidy (website book pages with no words or too few: a draft for each, a few books at a time), send (get today's orders out: what to take from the shelves, packing, then the postage of each), launch (a book that comes out on a day: what its page still misses, its date, and a job that stays open with a day for each step). It works out every number, row and draft itself: pass on only what the owner said.", {
   job: { type: "string", enum: AI_JOBS },
   only: { ...IDS, description: "Only these books (inventoryId, or a book's id), or these shops by name. Leave out for all" },
   copies: { type: "array", description: "The owner's own numbers of copies to print, to pack or that came back", items: { type: "object", properties: { id: STRING, copies: { type: "integer" } }, required: ["id", "copies"] } },
@@ -158,6 +158,7 @@ const JOB_TOOL = tool("plan_job", "Lay out a whole job across both apps, ready f
   title: { ...STRING, description: "new_book: its title" }, author: STRING, price: { type: "number" }, stock: { type: "integer" },
   description: { ...STRING, description: "new_book: only when the owner said something about the book to write it from" }, searchTitle: STRING, searchDescription: STRING,
   month: { ...STRING, description: "month: YYYY-MM. Leave out for the last finished month" },
+  book: { ...STRING, description: "launch: the book, by title or id" }, day: { ...DATE, description: "launch: the day it comes out" },
   side: { type: "string", enum: ["inventory", "website"], description: "match: whose values are right. Leave out for the inventory app's" },
 }, ["job"]);
 const ACTION_OF = { change_books: "product.update", start_sale: "sale.start", end_sale: "sale.end", make_code: "discount.create", draft_book: "product.draft", keep_rule: "rule.add", ask_inventory: "inventory.request",
@@ -165,7 +166,7 @@ const ACTION_OF = { change_books: "product.update", start_sale: "sale.start", en
 /** A change tool's request. Only what the tool offers: an open job's own buttons and packing list come from code. */
 const requestOf = (name, input) => ({ ...(name === "keep_open" ? { title: input?.title, steps: (Array.isArray(input?.steps) ? input.steps : []).map((s) => (typeof s === "string" ? { what: s } : { what: s?.what, by: s?.by, ask: s?.ask })) } : input), action: ACTION_OF[name] });
 const SOURCE_OF = { website_sales: "Website orders", inventory: "Inventory app", book_words: "Website books", book_details: "Website books", discount_codes: "Discount codes", find_setting: "Website settings", look_at: "Website settings", website_orders: "Website orders", print_orders: "Website orders", collections: "Collections", reviews: "Reviews", pages: "Website pages", page_words: "Website pages", waiting: "To-do lists", open_jobs: "Open jobs", stock_ahead: "Inventory app", reprint_sums: "Inventory app", money_coming: "Inventory app", odd_things: "Both apps" };
-const SOURCES_OF_JOB = { restock: ["Inventory app"], orders: ["Website orders", "Inventory app"], fair: ["Inventory app"], fair_back: ["Inventory app"], new_book: [], shops: ["Inventory app"], month: ["Website orders", "Inventory app"], match: ["Website books", "Inventory app"], tidy: ["Website books"] };
+const SOURCES_OF_JOB = { restock: ["Inventory app"], orders: ["Website orders", "Inventory app"], fair: ["Inventory app"], fair_back: ["Inventory app"], new_book: [], shops: ["Inventory app"], month: ["Website orders", "Inventory app"], match: ["Website books", "Inventory app"], tidy: ["Website books"], send: ["Website orders"], launch: ["Website books"] };
 
 const RULES = `You are the Assistant inside the website admin of a small book publisher. The owner runs two apps: the website, and the inventory app, which holds the master stock count and every sale made anywhere.
 
@@ -195,12 +196,12 @@ Changes:
 - A question about one of these ("which books are running low?", "who owes me?") is a question: look it up and answer. Plan only when the owner asks for the job.
 - Looking ahead: when a book runs out is stock_ahead, what a reprint costs and when it is earned back is reprint_sums, and what shops still owe is money_coming. Give the day or the figure they return with what it rests on in a few words, and never work one out yourself. If reprint_sums needs the printer's price, ask for it.
 - "Is anything wrong?", "anything odd?" or "check my prices" is odd_things: say what it found, and nothing when it found nothing.
-- A goal of the owner's own that takes several steps over days or weeks ("help me get the launch ready", "keep track of this until it's done") goes with keep_open: write its steps in order from what the owner said, with a day only where one was given. A month and day without a year is the next one to come: in December, January 10 is next month. A fair is plan_job (fair), which keeps its own job open. A question about an open job is open_jobs. "I've done that", "the room is booked" about an open job is tick_step.
+- A goal of the owner's own that takes several steps over days or weeks ("help me get the launch ready", "keep track of this until it's done") goes with keep_open: write its steps in order from what the owner said, with a day only where one was given. A month and day without a year is the next one to come: in December, January 10 is next month. A fair is plan_job (fair) and a book that comes out on a day is plan_job (launch): each keeps its own job open. A launch party or anything else around it stays keep_open. A question about an open job is open_jobs. "I've done that", "the room is booked" about an open job is tick_step.
 - When the owner tells you how to work from now on ("always", "never", "from now on", "remember that"), prepare it with keep_rule and nothing else. A one-off request isn't a rule.
 - The owner's rules, when given, are standing orders: follow them in every answer. If one is against what is asked now, say so and prepare nothing until the owner says to go ahead anyway. A rule never lets you do something these instructions say you cannot.
 - Reviews: read them with the reviews tool first and use the ids it gives. "Approve" puts a review on the website, "reject", "hide" or "don't show" keeps it off. Never judge for the owner which reviews to approve: if they say "the new ones", take every one that waits.
 - "Free shipping over $80" is a make_code with type freeship and minOrder 80; "20% off all zines this week, no code" is automatic, for that collection. A code or offer that already exists is changed with change_code, never made again. "End", "stop" or "switch off" a code is on: false; "end it on Friday" is a new last day. Only "delete" deletes it, with publish.
-- Orders: what one needs next is in website_orders. "I've packed it", "hold it", "the address is right", "send it now, the books are here" and "put the old ones away" are work_on_orders. A wrong street, city or postal code is fix_address, a wrong tracking number is fix_tracking. A buyer's name is enough to find an order, for a question too: pass it on as the owner wrote it and never ask for the number instead. You are never shown an address: the owner sees old and new on the card.
+- Orders: what one needs next is in website_orders. "I've packed it", "hold it", "the address is right", "send it now, the books are here" and "put the old ones away" are work_on_orders. "Get today's orders out", "let's do the orders" or "send everything that is waiting" is plan_job (send). A wrong street, city or postal code is fix_address, a wrong tracking number is fix_tracking. A buyer's name is enough to find an order, for a question too: pass it on as the owner wrote it and never ask for the number instead. You are never shown an address: the owner sees old and new on the card.
 - A note or tag on a person ("she collects first editions", "tag him as a shop") is note_customer; about one parcel it is note_order.
 - "Print the packing slips" or "a list of what to take from the shelves" is print_orders: say the button is under your answer.
 - A note on an order is private and goes with note_order, even when the owner names the buyer: pass on the name as written. Never use it to tell a customer something.
@@ -335,6 +336,8 @@ async function answer({ words, history, given: handed }, { reads, propose, jobs 
       }
     }
     if (propose && jobs && name === "plan_job") {
+      // Their plans end in buttons that can't be undone: only from the owner's own words, on the website itself.
+      if (WITH_BUTTONS.includes(input?.job) && (byOthers || passedOn)) return { refused: passedOn ? "That one is asked for in the website's own Assistant, where its buttons are." : "Something other people wrote is in this conversation, so nothing that can't be undone is prepared here. Tell the owner to press New chat and ask for it there." };
       if (plans.length >= 3) return { refused: "That's enough jobs for one question. Ask the owner to look at these first." };
       try {
         const { plan, changes: parts } = await planJob(input, { jobs, propose: jobs.propose, replace: jobs.replace });

@@ -2,7 +2,7 @@
 // rules as its button there (src/shared/orderQueue.ts), when it is shown and again when it happens. Sending, cancelling,
 // refunding, answering a return and anything that writes to the customer are not here: they can't be undone.
 //
-//   order.work     { orders: [number or name], do, reason?, before? }   see DO
+//   order.work     { orders: [number or name] or orderIds, do, reason?, before? }   see DO
 //   order.address  { order, street?, unit?, city?, postalCode?, province?, country? }   only what is wrong
 //   order.tracking { order, carrier?, number?, link? }                  a parcel already on its way
 //   customer.note  { customer: order number, name or email, note?, addTags?, removeTags? }   Customers › private note
@@ -71,6 +71,13 @@ const STEPS = {
     shown: () => ({ from: "No", to: "Yes" }), holdsTo: packingKey,
     set: (o, _, at) => ({ ops: { packed: packingKey(o), packedAt: at }, order: { fulfillmentStatus: "processing" } }),
   },
+  /** Both ticks at once, for "get today's orders out" (assistantDays.js): the owner packed it and read where it goes. */
+  checked_and_packed: {
+    label: "Goes to", say: (n) => `Mark ${n} as packed, with the ${n.includes("orders") ? "addresses" : "address"} checked`, done: "Packed and its address checked, noted through the Assistant", secret: true,
+    can: (o) => (fulfillmentMethod(o) !== "pickup" && addressIssues(o).length ? addressIssues(o).join(" ") : STEPS.packed.can(checkedOf(o))),
+    shown: (o) => ({ from: "", to: fulfillmentMethod(o) === "pickup" ? "Picked up at the shop" : placeOf(o) }), holdsTo: (o) => `${addressKey(o)}|${packingKey(o)}`,
+    set: (o, _, at) => ({ ops: { ...(fulfillmentMethod(o) === "pickup" ? {} : { addressReviewed: addressKey(o) }), packed: packingKey(o), packedAt: at }, order: { fulfillmentStatus: "processing" } }),
+  },
   not_packed: {
     label: "Packed", say: (n) => `Mark ${n} as not packed yet`, done: "Packing undone through the Assistant",
     can: (o) => (!o.operations.packed ? "It isn't packed yet." : !["Ready to ship", "Ready to pack", "Needs attention"].includes(queueOf(o)) ? "It is past packing already." : o.labelUrl || o.operations.labelPurchasePending ? "It already has a label." : ""),
@@ -93,6 +100,9 @@ const STEPS = {
     shown: () => ({ from: "Yes", to: "No" }), set: () => ({ order: { archivedAt: null } }),
   },
 };
+
+/** The same order once its address has been read. */
+const checkedOf = (o) => (fulfillmentMethod(o) === "pickup" ? o : { ...o, operations: { ...o.operations, addressReviewed: addressKey(o) } });
 
 /** `kit` = assistantActions.js's own helpers. */
 function orderActions({ refuse, text, same }) {
@@ -118,7 +128,7 @@ function orderActions({ refuse, text, same }) {
 
   async function planWork(ctx, request) {
     const { db, get, now } = ctx;
-    const act = DO.includes(request.do) ? request.do : refuse("Say what to do with the order.");
+    const act = Object.hasOwn(STEPS, request.do) ? request.do : refuse("Say what to do with the order.");
     const step = STEPS[act], reason = text(request.reason, 500);
     if (act === "hold" && !reason) refuse("Say why the order should wait. Only the owner sees it.");
     let ids = [];
@@ -131,6 +141,8 @@ function orderActions({ refuse, text, same }) {
       ids = snap.docs.filter((d) => { const o = d.data(); return Date.parse(o.createdAt || "") && shopDate(new Date(o.createdAt)) < before && !o.archivedAt && ["Completed", "In transit"].includes(queueOf({ ...o, operations: {} })); }).map((d) => d.id);
       if (!ids.length) refuse("There are no finished orders from before then.");
       ids = ids.slice(-MAX_AT_ONCE); // the oldest first
+    } else if (Array.isArray(request.orderIds)) {
+      ids = [...new Set(request.orderIds.map(String))].filter((id) => /^[A-Za-z0-9_-]{1,128}$/.test(id)).slice(0, MAX_AT_ONCE); // a job's own, already found
     } else {
       const said = (Array.isArray(request.orders) ? request.orders : [request.order]).map((o) => text(o, 80)).filter(Boolean);
       if (!said.length) refuse("Say which order.");

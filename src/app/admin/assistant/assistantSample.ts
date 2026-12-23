@@ -7,6 +7,7 @@ const line = (product: string, field: string, from: any, to: any, over = {}) => 
 const change = (id: string, summary: string, over: Partial<Change>): Change => ({ id, action: "product.update", summary, status: "proposed", createdAt: at(0), expiresAt: at(-160), appliedAt: "", undoneAt: "", changes: [], make: null, skipped: [], ...over });
 const prices = () => change("prices", "New prices for 2 books", { changes: [line("Night Walks", "retailPrice", 45, 42), line("Harbour Light", "retailPrice", 38, 35)] });
 
+let packedSample = false;
 /** The bigger jobs on the made-up shop. */
 function samplePlan(input: JobInput): { plan: Plan; changes: Change[] } {
   const said = (id: string, n: number) => input.copies?.find((c) => c.id === id)?.copies ?? n;
@@ -44,6 +45,31 @@ function samplePlan(input: JobInput): { plan: Plan; changes: Change[] } {
   if (input.job === "ahead") return make("Looking ahead", "From the last 90 days of sales everywhere, without the fairs, and what each copy cost to print.", { rows: [{ id: "h", title: "Harbour Light", sub: "3 copies left, gone around 31 December. 200 more cost about $2,400 and are paid back after 61 copies" }, { id: "n", title: "Night Walks", sub: "5 copies left, gone around 17 January. 100 more cost about $1,200 and are paid back after 34 copies" }, { id: "c", title: "Corner Shelf owes $26.40", sub: "For 81 days. Time for a reminder" }, { id: "p", title: "Paper Room owes $112", sub: "Since 2 December. Remind them on 1 January" }], links: [{ label: "Open inventory", app: true }] });
   if (input.job === "fair_back") return make("Back from Toronto zine fair", "Your packing list, less what the inventory app has sold there. Change a number that isn't right.", { rows: [{ id: "h", title: "Harbour Light", sub: "15 packed, 12 sold there", copies: said("h", 3) }, { id: "n", title: "Night Walks", sub: "14 packed, 8 sold there", copies: said("n", 6) }], edit: "Copies that came back" }, [ask("back", "Ask the inventory app to put the books back", "Back from Toronto zine fair: 3 Harbour Light and 6 Night Walks came back.")]);
   if (input.job === "shops") return make("Shops to write to", "Shops that have owed for 30 days or more, or have copies and haven't been in touch for two months.", { rows: [{ id: "c", title: "Corner Shelf", sub: "Owes $26.40 for 81 days" }, { id: "p", title: "Paper Room", sub: "6 copies there, and no news for 94 days" }], texts: [["Reminder to Corner Shelf", "By our records $26.40 is still open for copies of our books you have sold."], ["Check in with Paper Room", "By our records you have 6 copies of Night Walks with you."]].map(([title, text]) => ({ title, text: `Hello,\n\n${text}\n\nLyricalmyrical Books` })) });
+  if (input.job === "send") {
+    if (packedSample) {
+      packedSample = false;
+      const press = (id: string, summary: string, button: string, says: Array<[string, string]>, warn: string, over: Partial<NonNullable<Change["press"]>> = {}) => change(id, summary, { action: "order.step", warn, says: says.map(([label, text]) => ({ label, text })), press: { button, ...over } });
+      const postage = "Looking at the prices costs nothing. Buying one takes the money from your Shippo account.";
+      return make("Today's orders", "3 orders packed and ready for the next step and 1 order that can't go yet, the oldest first.", { rows: [{ id: "w", title: "#WEB-1BXC", sub: "Its address isn't complete" }], links: [{ label: "Open Orders", tab: "orders" }], next: { label: "See what is left", job: { job: "send" } } }, [
+        press("go1", "Buy a label for order #WEB-3FMA", "Show the postage prices", [["Going to", "Toronto, ON, CA"], ["Books", "2 × Night Walks"]], postage, { choose: "postage", orderId: "o1" }),
+        press("go2", "Mark order #WEB-7KQ2 as sent", "Mark as sent and email the buyer", [["Tracking", "Canada Post RN123456789CA"], ["Books", "1 × Harbour Light"]], "The buyer gets the email with the tracking."),
+        press("go3", "Mark order #WEB-9TTR as ready to pick up", "Mark as ready to pick up", [["Books", "1 × Fog Zine"]], "The buyer gets the email for it."),
+      ]);
+    }
+    packedSample = true;
+    const row = (number: string, to: string) => line(`Order ${number}`, "order.checked_and_packed", null, true, { label: "Goes to", shown: { from: "", to } });
+    const ids = ["a", "b", "c"];
+    return make("Today's orders", "3 orders to pack and 1 order that can't go yet, the oldest first. Take the books, pack them, and check each address. Then say yes, and the next step for each comes up.", {
+      rows: [["f", "Fog Zine", "Take 1 copy, for #WEB-9TTR"], ["h", "Harbour Light", "Take 1 copy, for #WEB-7KQ2"], ["n", "Night Walks", "Take 2 copies, for #WEB-3FMA"], ["w", "#WEB-1BXC", "Its address isn't complete"]].map(([id, title, sub]) => ({ id, title, sub })),
+      prints: [{ what: "pick", ids }, { what: "slips", ids }], links: [{ label: "Open Orders", tab: "orders" }], next: { label: "Next step for each", after: true, job: { job: "send" } },
+      texts: [{ title: "Ask about the address on #WEB-1BXC", text: "Hello,\n\nThank you for your order #WEB-1BXC. Before we can send it we need the postal code. Could you reply with your full address?\n\nThank you,\n\nLyricalmyrical Books" }],
+    }, [change("pack", "Mark 3 orders as packed, with the addresses checked", { action: "order.work", changes: [row("#WEB-3FMA", "41 Elm Street, Toronto, ON, M6G 1K8, CA"), row("#WEB-7KQ2", "9 Rue des Lilas, Montréal, QC, H2X 1Y4, CA"), row("#WEB-9TTR", "Picked up at the shop")], make: { type: "orderWork", data: { act: "checked_and_packed" } } })]);
+  }
+  if (input.job === "launch") return make("Launch of Winter Rooms, 1 March 2027", "68 days to go. Its page still misses these 2 things. Say yes to keep the launch open: I'll name each step in the morning note when it is due.", { rows: [{ id: "photo", title: "A photo", sub: "Shoppers decide by the cover" }, { id: "weight", title: "Its weight", sub: "The postage is worked out from it" }], links: [{ label: "Open Books", tab: "catalog" }] }, [
+    change("launch", "Keep this job open: Launch of Winter Rooms", { action: "goal.open", make: { type: "goal", data: { kind: "launch", title: "Launch of Winter Rooms", steps: [["Add its photos", "2027-02-15"], ["Fill in what its page still misses", "2027-02-19"], ["Tell the shops that sell your books", "2027-02-22"], ["Get the newsletter ready", "2027-02-26"], ["Publish Winter Rooms", "2027-03-01"], ["Show it on the home page", "2027-03-01"]].map(([title, by]) => ({ title, by })) } } }),
+    change("date", "New publication date for Winter Rooms", { changes: [line("Winter Rooms", "publishDate", null, "2027-03-01", { label: "Publication date", shown: { from: "None", to: "2027-03-01" } })] }),
+    ask("app", "Ask the inventory app to add Winter Rooms", "Add the new book Winter Rooms. It comes out on 1 March 2027."),
+  ]);
   if (input.job === "orders") return make("Order problems", "No order has waited too long, every address looks complete and both apps agree on refunds.", {});
   return make("Month end, November 2026", "What is still open before you close the month.", { rows: [{ id: "u", title: "1 paid order from then not sent yet", sub: "Send it, or mark it sent" }], links: [{ label: "Open Orders", tab: "orders" }] }, [ask("month", "Ask the inventory app to check and close November", "Check and close November 2026, then look over the author statements.")]);
 }
@@ -173,6 +199,7 @@ export function installAssistantSample(setup: boolean) {
         return { say: "Each one has its own button on its card. Nothing happens until you press it.", changes: made, sources: ["Website orders", "Messages"], meter, id: "e1" };
       }
       if (body.given) { const made = prices(); changes = [made, ...changes]; return { say: "I matched every row to a book. Harbour Light already has that price, so it isn't in here.", changes: [made], sources: [], meter, id: "e1" }; }
+      if (words.includes("launch this book")) { const { plan, changes: made } = samplePlan({ job: "launch" }); changes = [...made, ...changes]; return { say: "Here is everything up to the day.", changes: made, plans: [plan], sources: ["Website books"], meter, id: "e1" }; }
       if (words.includes("fair:")) { const { plan, changes: made } = samplePlan({ job: "fair" }); changes = [...made, ...changes]; return { say: "Here is the packing list and the code. Change any number you like.", changes: made, plans: [plan], sources: ["Inventory app"], meter, id: "e1" }; }
       if (words.includes("review")) { const made = everything(); changes = [...made, ...changes]; return { say: "All five are ready for your yes.", changes: made, sources: ["Reviews", "Collections"], meter, id: "e1" }; }
       if (words.includes("website")) {

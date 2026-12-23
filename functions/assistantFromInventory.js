@@ -26,7 +26,7 @@ const { rulesOf, addRule, dropRule } = require("./assistantRules");
 const { createGoals } = require("./assistantGoals");
 const { hush } = require("./assistantTrouble");
 
-const { createJobs, planJob } = require("./assistantJobs");
+const { createJobs, planJob, WITH_BUTTONS } = require("./assistantJobs");
 
 const OFF = "The website's Assistant is switched off, so the link between the two is off too. Switch it on in the website: Overview, then Assistant.";
 const MAX_WAITING = 20;
@@ -58,11 +58,16 @@ async function shared(op, body, { db, deleted, store, now }) {
   const note = await morningNote({ db, store, now }, own);
   // An inventory app from before these existed has no button for them: it asks for them with `note: 2`.
   if (body.note !== 2) note.items = note.items.filter((i) => !/^(?:goal|trouble|week)/.test(i.id));
-  return { note, rules: rulesOf(own), goals: await createGoals({ db, now, refuse }).list() };
+  const goals = await createGoals({ db, now, refuse }).list();
+  // What ends in a button of the website's own opens there.
+  const launches = goals.filter((g) => g.kind === "launch").map((g) => `goal-${g.id}`);
+  note.items = note.items.map((i) => (WITH_BUTTONS.includes(i.action?.job?.job) || (launches.includes(i.id) && i.action?.ask) ? { ...i, action: { label: "Open the website", short: "Open", tab: i.id === "orders" ? "orders" : "assistant" } } : i));
+  return { note, rules: rulesOf(own), goals };
 }
 
 /** A job asked for over there: planned here, so both apps count the same way. Its inventory parts go back to be prepared there. */
 async function planFor(job, { db, deleted, store, by, now }) {
+  if (WITH_BUTTONS.includes(job.job)) return { status: 409, body: { error: "Ask for that in the website's own Assistant: its buttons are there.", refused: true } };
   const actions = createAssistantActions({ db, deleted, now, requests: { books: () => store.readCatalog() } });
   const snap = await db.collection("adminSecrets").doc("assistant").get();
   const there = [];

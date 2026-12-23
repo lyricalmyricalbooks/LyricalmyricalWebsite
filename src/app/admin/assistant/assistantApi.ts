@@ -4,15 +4,16 @@ import { functionFetch } from "../../lib/functionsBase";
 
 export interface ChangeLine { productId: string; variantId: string; field: string; from: any; to: any; label: string; product: string; /** The regular price a sale price comes off. */ was?: number; /** A review's own words. */ quote?: string; /** percentage or fixed, beside a code's amount. */ kind?: string; /** Old and new as the owner reads them, when the value itself isn't plain. */ shown?: { from: string; to: string }; /** Kept in step with another line; not a row of its own. */ quiet?: boolean }
 /** What a bigger job was planned from (functions/assistantJobs.js); sent back to plan it again. */
-export interface JobInput { job: "restock" | "orders" | "fair" | "fair_back" | "new_book" | "shops" | "month" | "match" | "check" | "ahead" | "tidy"; only?: string[]; copies?: Array<{ id: string; copies: number }>; side?: "inventory" | "website"; [detail: string]: unknown }
+export interface JobInput { job: "restock" | "orders" | "fair" | "fair_back" | "new_book" | "shops" | "month" | "match" | "check" | "ahead" | "tidy" | "send" | "launch"; only?: string[]; copies?: Array<{ id: string; copies: number }>; side?: "inventory" | "website"; [detail: string]: unknown }
 export interface Plan {
   job: JobInput["job"]; key: string; title: string; basis: string; input: JobInput;
   rows: Array<{ id: string; title: string; sub: string; copies?: number | null; /** Already shown as one of the parts. */ part?: boolean }>;
   /** What the rows' numbers are, when they can be changed. */ edit: string;
+  /** Papers to print for it. */ prints?: Print[];
   choice?: { value: string; options: Array<[string, string]> };
   changeIds: string[]; /** Parts of the plan before this one, let go. */ replaced: string[]; notes: string[];
   texts: Array<{ title: string; text: string }>; links: Array<{ label: string; tab?: string; app?: boolean }>;
-  /** The next few of a job done a few at a time. */ next?: { label: string; job: JobInput };
+  /** The next few of a job done a few at a time. */ next?: { label: string; /** Only once a part of the plan was agreed to. */ after?: boolean; job: JobInput };
 }
 export interface Change {
   id: string; action: string; summary: string; status: "proposed" | "done" | "partly" | "undone" | "dismissed" | /** Its button was pressed and it is being done. */ "pressing" | /** Pressed, but the answer never came back. */ "unsure";
@@ -45,7 +46,7 @@ export interface Status extends PracticeInfo { on: boolean; changes: Change[]; m
 export interface Rule { id: string; at: string; text: string }
 export interface NoteItem { id: string; title: string; sub: string; action: { label: string; short: string; /** An admin page. */ tab?: string; /** Words for the chat. */ ask?: string; /** The bigger job those words stand for. */ job?: JobInput; /** Opens the inventory app. */ app?: boolean; /** Ticks a step of an open job. */ goal?: { id: string; step: string } }; /** Something that looks wrong: the key that stops it being mentioned. */ hush?: string }
 /** A job kept open until every step is done (functions/assistantGoals.js). */
-export interface Goal { id: string; kind: "fair" | "own"; title: string; status: "open" | "done" | "stopped"; from: string; to: string; steps: Array<{ id: string; title: string; by: string; done: boolean }> }
+export interface Goal { id: string; kind: "fair" | "launch" | "own"; title: string; status: "open" | "done" | "stopped"; from: string; to: string; steps: Array<{ id: string; title: string; by: string; done: boolean }> }
 export interface Hushed { key: string; title: string; at: string }
 export interface Note { at: string; items: NoteItem[]; /** Rules it went by. */ used: string[]; missing: "" | "inventory" }
 /** A look back at Monday to Sunday (functions/assistantWeek.js). `sold` is null when the inventory app couldn't be read. */
