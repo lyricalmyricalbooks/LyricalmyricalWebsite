@@ -88,8 +88,8 @@ const LIMITS = {
   // monthly dollar limit in functions/aiDeepseek.js applies too).
   aiWrite: { max: 120, windowMs: 10 * 60 * 1000 },
   // Claude for the stockroom (functions/stockroomClaude.js): owner only; "Ask about sales" uses a few turns per question.
-  // The website's own Assistant (functions/assistantHandler.js), its practice test of about 60 questions included.
-  assistant: { max: 150, windowMs: 10 * 60 * 1000 },
+  // The website's own Assistant (functions/assistantHandler.js), its whole practice (some 180 questions) in one go included.
+  assistant: { max: 300, windowMs: 10 * 60 * 1000 },
   stockroomAi: { max: 150, windowMs: 10 * 60 * 1000 },
   // The bookshops' trade page (functions/trade.js): signing in, asking for access, prices and orders.
   trade: { max: 200, windowMs: 10 * 60 * 1000 },

@@ -34,6 +34,11 @@ describe("bookshops through the Assistant", () => {
     expect(db.docs[OWL].data.status).toBe("asked"); // nothing changes on the server: the press does it in the browser
   });
 
+  it("takes terms for a shop that still asks as a yes with those terms", async () => {
+    const card = await trade("terms", { shop: "Owl", percent: 45, pay: "invoice", days: 30 });
+    expect(card.press.button).toBe("Approve Owl & Page and email them");
+    expect((await actions.press(card.id)).args).toEqual({ step: "approve", body: { email: "hello@owlandpage.example", terms: { percent: 45, pay: "invoice", days: 30 } } });
+  });
   it("changes only the terms that were said", async () => {
     const card = await trade("terms", { shop: "Dockside", percent: 45 });
     expect(told(card)).toMatchObject({ Discount: "40% now, then 45%", Pays: "On invoice, 30 days to pay" });

@@ -298,4 +298,9 @@ not archived before it is paid. "They paid their invoice" is `order.step` `paid`
 right one, so the AI corrects itself in the same answer: a rule for "SPRING should only work on…", a refund for "cancel", a fair
 request for copies that came back, an inventory count for an edition only the website has, a launch for "take pre-orders". Each was a
 "Not allowed" in a live practice (167 of 174), and wording in `RULES` alone had not held. Only add one where the words leave no doubt,
-with both sides in the test. `CLAIMS_READY` also catches "ready to change" and "the card shows". Practice is `TEST_VERSION` 20.
+with both sides in the test. `CLAIMS_READY` also catches "ready to change" and "the card shows". Practice was `TEST_VERSION` 20.
+
+Version 21, after 146 of the first 150: terms for a shop that still waits are an approval with those terms (`assistantTrade.js`); "I've
+put up a card" and "press the button" count as `CLAIMS_READY`; when no card came, the owner is told what stood in the way (`whyNot`),
+not only to ask again. The practice (182 questions) no longer runs into the ten-minute limit (`assistant` in `rateLimit.js`, 300); the month's spending limit is
+what guards the money.
