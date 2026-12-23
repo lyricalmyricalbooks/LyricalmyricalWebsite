@@ -38,9 +38,16 @@ export function yearEarlier(key: string): string {
   return `${y - 1}-${String(m).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
 }
 
-const dayLabel = (key: string, withYear = true) =>
-  new Date(`${key}T12:00:00Z`).toLocaleDateString("en-CA", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
-const monthLabel = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", year: "numeric", timeZone: "UTC" });
+// Made once: a chart labels every day, and a new formatter each time is slow.
+const labelFormat = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" });
+  return (key: string) => { const d = new Date(`${key}T12:00:00Z`); return Number.isNaN(d.getTime()) ? "Invalid Date" : format.format(d); };
+};
+const fullDay = labelFormat({ day: "numeric", month: "short", year: "numeric" });
+const shortDay = labelFormat({ day: "numeric", month: "short" });
+const shortMonth = labelFormat({ month: "short", year: "2-digit" });
+const dayLabel = (key: string, withYear = true) => (withYear ? fullDay : shortDay)(key);
+const monthLabel = labelFormat({ month: "long", year: "numeric" });
 
 /** "14 Sep – 13 Oct 2026" (or one day) for showing a window in words. */
 export function rangeWords(startKey: string, endKey: string): string {
@@ -124,7 +131,7 @@ export function bucketKey(key: string, grain: Grain): string {
 }
 
 export function bucketLabel(key: string, grain: Grain): string {
-  if (grain === "month") return new Date(`${key}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", year: "2-digit", timeZone: "UTC" });
+  if (grain === "month") return shortMonth(key);
   const d = dayLabel(key, false);
   return grain === "week" ? `w/c ${d}` : d;
 }

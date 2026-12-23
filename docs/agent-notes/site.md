@@ -777,3 +777,10 @@ file matches `INDEXNOW_KEY`). Skipped on the default Firebase address. The home 
 BookStore repeats the books' `hasMerchantReturnPolicy` (`seoReturnDays`) at organization level.
 Book `author`/`contributor` Persons with an artist page get `@id: <artist page>#person` (BookDetail passes
 `artistUrl`), the same `@id` as ArtistPage's ProfilePage mainEntity. `inLanguage` goes through `languageCodes`.
+
+## Main photo first on book pages (23 December 2026)
+
+`index.html` has a `data-head` script that sets `lm-photo-first` on `<html>` for `/books/*`: thumbnails and the gallery's lazy photos have
+no box, so the browser doesn't request them until the main photo (`fetchpriority="high"` in `.fm-pdp-frame`) loads or fails, the page
+loads, a touch or key, or 10 s. The prerender keeps `data-head` scripts in the head (`prerenderHtml.mjs`); all others move to the end of
+the body, which is too late. Tests: `scripts/photoFirst.test.ts`.

@@ -119,6 +119,37 @@
       })();
     </script>
 
+    <!--
+      Book pages: the main photo first. Its thumbnails and the gallery's other photos (a dozen or more downloads) used to
+      share the phone's connection with it, so the photo people came for arrived last. They have no box, so the browser
+      doesn't ask for them, until the main photo is in, the page has loaded, the shopper touches the page, or 10 seconds.
+      Without JavaScript nothing waits. Used on the page first opened only: later pages already have the scripts.
+    -->
+    <script data-head>
+      (function () {
+        if (!/\/books\/[^/]/.test(location.pathname)) return;
+        var root = document.documentElement;
+        function release() {
+          root.classList.remove('lm-photo-first');
+          document.removeEventListener('load', onPhoto, true);
+          document.removeEventListener('error', onPhoto, true);
+        }
+        function onPhoto(event) {
+          var el = event.target;
+          if (el && el.tagName === 'IMG' && el.getAttribute('fetchpriority') === 'high' && el.closest('.fm-pdp-frame')) release();
+        }
+        root.classList.add('lm-photo-first');
+        document.addEventListener('load', onPhoto, true);
+        document.addEventListener('error', onPhoto, true);
+        window.addEventListener('load', release, { once: true });
+        ['pointerdown', 'keydown'].forEach(function (name) { window.addEventListener(name, release, { once: true, passive: true }); });
+        setTimeout(release, 10000);
+      })();
+    </script>
+    <style>
+      .lm-photo-first .fm-pdp-thumb img, .lm-photo-first .fm-pdp-frame img[loading="lazy"] { display: none; }
+    </style>
+
     <style>
       html, body { height: 100%; margin: 0; background: #030213; }
       #root { height: 100%; }

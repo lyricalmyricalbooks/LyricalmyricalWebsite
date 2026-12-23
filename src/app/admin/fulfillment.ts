@@ -66,10 +66,13 @@ export function queueOf(o: any, now: number = Date.now()): string {
  if (o.operations?.packed !== packingKey(o)) return "Ready to pack";
  return method === "pickup" ? "Ready for pickup" : method === "local_delivery" ? "Ready for local delivery" : "Ready to ship";
 }
+// Lists ask this of every order, and working out today's date for each one is slow: only orders with a pre-order need it.
+const waitingLines = (o: any, now: number = Date.now()): any[] =>
+ (o?.items || []).some((i: any) => i?.preorder === true) ? waitingPreorderLines(o, o?.operations || {}, new Date(now)) : [];
 /** Physical pre-order lines still waiting for their release date (see features/site/preorder.ts). */
-export const awaitingRelease = (o: any, now: number = Date.now()) => waitingPreorderLines(o, o?.operations || {}, new Date(now)).length > 0;
+export const awaitingRelease = (o: any, now: number = Date.now()) => waitingLines(o, now).length > 0;
 /** The date a waiting pre-order order can ship ("" = not announced yet). */
-export const preorderShipDate = (o: any) => shipDateOf(waitingPreorderLines(o, o?.operations || {}));
+export const preorderShipDate = (o: any) => shipDateOf(waitingLines(o));
 /** A card dispute the shop hasn't won or closed yet. */
 /** A refund the bank rejected after it was accepted: the order is paid again but the customer was told it was refunded. */
 export const refundFailed = (o: any) => o?.paymentStatus === "paid" && o?.refund?.status === "failed";

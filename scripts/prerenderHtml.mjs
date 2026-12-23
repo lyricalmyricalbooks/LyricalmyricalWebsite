@@ -43,6 +43,7 @@ export function captureDocument({ template, publicUrl, localOrigin }) {
     throw new Error('Cannot snapshot an unfinished artists directory');
   }
   const clone = document.documentElement.cloneNode(true);
+  clone.classList.remove('lm-photo-first'); // set and cleared by index.html's own script
   const original = new DOMParser().parseFromString(template, 'text/html');
   // Runtime scripts are not data. Reuse only scripts shipped in the app shell, and
   // the current page's JSON-LD; avoid duplicating third-party script side effects.
@@ -50,7 +51,12 @@ export function captureDocument({ template, publicUrl, localOrigin }) {
     if (script.id !== 'seo-jsonld-page' || script.type !== 'application/ld+json') script.remove();
   });
   original.querySelectorAll('script:not([type="application/ld+json"])').forEach(script => {
-    clone.querySelector('body').appendChild(script.cloneNode(true));
+    const copy = script.cloneNode(true);
+    const head = clone.querySelector('head');
+    // `data-head`: has to run before the page's pictures are read (the main photo first on book pages), and before the
+    // stylesheets, which would hold it up.
+    if (head && script.hasAttribute('data-head')) head.insertBefore(copy, head.querySelector('link[rel="stylesheet"], style'));
+    else clone.querySelector('body').appendChild(copy);
   });
   clone.querySelectorAll('*').forEach(element => {
     for (const attribute of [...element.attributes]) {

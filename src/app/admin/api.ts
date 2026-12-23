@@ -33,18 +33,17 @@ async function ordersById(ids: string[]): Promise<{ found: any[]; missing: strin
   return { found, missing: unique.filter(id => !seen.has(id)) };
 }
 
-/** Each order with its admin-only private record (order-operations), read by id: 30 to a query, 8 queries at a time. */
+/** Each order with its admin-only private record (order-operations), read by id: 30 to a query, all asked at once (they
+ *  share one connection, so waiting for the first eight before asking for the rest only added round trips). */
 async function withOperations(orders: any[]): Promise<any[]> {
   const ids = orders.map(o => o.id);
   const byId = new Map<string, any>();
-  for (let i = 0; i < ids.length; i += 30 * 8) {
-    const batch: Promise<void>[] = [];
-    for (let j = i; j < Math.min(ids.length, i + 30 * 8); j += 30) {
-      batch.push(getDocs(query(collection(db, "order-operations"), where(documentId(), "in", ids.slice(j, j + 30))))
-        .then(snap => snap.docs.forEach(d => byId.set(d.id, d.data()))));
-    }
-    await Promise.all(batch);
+  const reads: Promise<void>[] = [];
+  for (let i = 0; i < ids.length; i += 30) {
+    reads.push(getDocs(query(collection(db, "order-operations"), where(documentId(), "in", ids.slice(i, i + 30))))
+      .then(snap => snap.docs.forEach(d => byId.set(d.id, d.data()))));
   }
+  await Promise.all(reads);
   return orders.map(o => ({ ...o, operations: byId.get(o.id) || {} }));
 }
 
@@ -237,17 +236,21 @@ export const adminApi = {
   // Every book (no paging or createdAt ordering, so records without createdAt are
   // included) — for screens that must see the whole catalog, like shipping profiles.
   getAllBooks: async (opts: { includePrivate?: boolean } = {}) => {
-    const snap = await getDocs(collection(db, "books"));
     // Cost prices, shelf codes and other private fields live in books/{id}/private/admin; merged back for the admin.
-    const priv = opts.includePrivate === false ? new Map<string, any>() : await readAllPrivateBookFields();
+    const [snap, priv] = await Promise.all([
+      getDocs(collection(db, "books")),
+      opts.includePrivate === false ? new Map<string, any>() : readAllPrivateBookFields(),
+    ]);
     return snap.docs.map(d => mergeBookPrivate({ id: d.id, ...d.data() }, priv.get(d.id)));
   },
 
   // The admin's read of one book (drafts included, private fields merged). The shopper read is publicApi.getBook.
   getBook: async (id: string) => {
-    const snap = await getDoc(doc(db, "books", id));
+    const [snap, priv] = await Promise.all([
+      getDoc(doc(db, "books", id)),
+      getDoc(privateBookRef(id)).then(s => (s.exists() ? s.data() : null)).catch(() => null),
+    ]);
     if (!snap.exists()) return null;
-    const priv = await getDoc(privateBookRef(id)).then(s => (s.exists() ? s.data() : null)).catch(() => null);
     return mergeBookPrivate({ id: snap.id, ...snap.data() }, priv);
   },
 
@@ -695,6 +698,10 @@ export const adminApi = {
 
   getSettings: async () => {
     const docRef = doc(db, "settings", "website");
+    // Asked for together. The flags are read again below when keys were just moved.
+    const early = adminApi.getPrivateKeyFlags();
+    early.catch(() => {}); // awaited below; this only keeps a failure quiet when the settings read fails first
+    let keysMoved = false;
     const snap = await getDoc(docRef);
     const defaultSettings = adminApi.getDefaultSettings();
 
@@ -713,6 +720,7 @@ export const adminApi = {
       if (raw.payments) legacy.payments = raw.payments;
       if (raw.communications) legacy.communications = raw.communications;
       const { publicSettings, secrets } = splitWebsiteSecrets(legacy);
+      keysMoved = true;
       try {
         await adminApi.writePrivateKeys(secrets);
         await setDoc(docRef, publicSettings, { mergeFields: Object.keys(publicSettings) });
@@ -725,7 +733,7 @@ export const adminApi = {
         if (merged.payments?.stripe && (raw.payments?.stripe?.secretKey || raw.payments?.stripe?.testSecretKey)) merged.payments.stripe.publicSecretLeak = true;
       }
     }
-    const flags = await adminApi.getPrivateKeyFlags();
+    const flags = await (keysMoved ? adminApi.getPrivateKeyFlags() : early);
     merged.payments = { ...merged.payments, stripe: { ...(merged.payments?.stripe || {}), secretKeyStored: flags.stripeLive, testSecretKeyStored: flags.stripeTest, ...(flags.stripeMigrated ? { keysWerePublic: true } : {}) } };
     merged.payments = { ...merged.payments, paypal: { ...(merged.payments?.paypal || {}), clientSecretStored: flags.paypalLive, testClientSecretStored: flags.paypalTest } };
     merged.communications = { ...merged.communications, resendApiKeyStored: flags.resend };
@@ -1045,14 +1053,7 @@ export const adminApi = {
   // The newest orders only (with their private records), for the Orders desk's minute-by-minute refresh.
   // Reads about 2 x `pageSize` documents instead of the whole collection; merge with `mergeNewestPage`.
   getRecentFulfillmentOrders: async (pageSize = 100) => {
-    const orders = await adminApi.getOrders(pageSize);
-    const ids = orders.map((o: any) => o.id);
-    const byId = new Map<string, any>();
-    for (let i = 0; i < ids.length; i += 30) {
-      const snap = await getDocs(query(collection(db, "order-operations"), where(documentId(), "in", ids.slice(i, i + 30))));
-      snap.docs.forEach((d) => byId.set(d.id, d.data()));
-    }
-    return orders.map((o: any) => ({ ...o, operations: byId.get(o.id) || {} }));
+    return withOperations(await adminApi.getOrders(pageSize));
   },
 
   correctOrderAddress: async (id: string, address: any, originalKey: string) => {
@@ -1426,10 +1427,8 @@ export const adminApi = {
 
   // Admin only: the order plus its private fulfillment record.
   getOrderById: async (id: string): Promise<(Record<string, any> & { id: string; operations: Record<string, any> }) | null> => {
-    const docRef = doc(db, "orders", id);
-    const snap = await getDoc(docRef);
+    const [snap, operations] = await Promise.all([getDoc(doc(db, "orders", id)), getDoc(doc(db, "order-operations", id))]);
     if (!snap.exists()) return null;
-    const operations = await getDoc(doc(db, "order-operations", id));
     return { id: snap.id, ...snap.data(), operations: operations.data() || {} };
   },
 

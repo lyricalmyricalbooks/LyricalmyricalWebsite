@@ -538,6 +538,14 @@ address: Studio › Pages rename, and the book editor's save when the book's *se
   (`OverviewBoard.tsx`); the rest stay under "Your widgets".
 - `Tabs` scrolls its row sideways to the picked tab, never the page. `scripts/admin-shots` seeds a full shop: judge pages on it.
 
+## Speed (23 December 2026)
+
+- `node scripts/admin-shots/perf.mjs` times every page on the production build with a busy shop (`?big=1`); its header has the build
+  command. `restyled` counts elements restyled by one addition, so it doesn't depend on the machine. Judge speed on this, not on six books.
+- Whatever the shell draws is drawn on every click. `WhatsNew` built all 580 notes while closed: 40 to 70% of every page's script time.
+  Its button reads only the newest note (`virtual:latest-app-update`, vite.config.ts); never import `appUpdates` from the shell.
+- `Intl.DateTimeFormat` / `toLocaleDateString` with options is slow to create: make one per module, not one per row.
+- `PAGE_CODE` (Dashboard.tsx) lists each page's chunk: add a new page there so it is downloaded ahead.
 ## Restyle round six: drawings made from the owner's settings (23 December 2026)
 
 `riso/drawn.tsx` holds the small pictures drawn from what the owner has typed (parcel label, search listing, envelope, page

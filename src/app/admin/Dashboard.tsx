@@ -42,18 +42,33 @@ import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, rou
 
 // Studio is large and only opened from Settings › Design, so it loads in its own chunk.
 const StudioEditor = lazy(() => import("./studio/StudioWorkspace").then(m => ({ default: m.StudioWorkspace })));
-// Heavy admin pages load in their own chunks when first opened.
+// Heavy admin pages have their own chunks. The page in the address bar starts downloading at once (not after sign-in is
+// checked), the everyday ones once the first page has settled, so a click never waits for a download.
+const PAGE_CODE = {
+  overview: () => import("./overview/AnalyticsDashboard"),
+  orders: () => import("./OrdersDesk.tsx"),
+  inventory: () => import("./Inventory"),
+  customers: () => import("./Customers"),
+  messages: () => import("./Messages"),
+  reviews: () => import("./ReviewsModeration"),
+  discounts: () => import("./Discounts"),
+  giftCards: () => import("./GiftCards"),
+  settings: () => import("./ShopSettings"),
+  design: () => import("./DesignPage"),
+};
+const PRELOAD_AFTER_MS = 2500;
+const preload = (page: keyof typeof PAGE_CODE) => PAGE_CODE[page]().then(() => {}, () => {}); // a failure is the click's to report
 const BookEditor = lazy(() => import("./BookEditor").then(m => ({ default: m.BookEditor })));
-const Discounts = lazy(() => import("./Discounts").then(m => ({ default: m.Discounts })));
-const GiftCards = lazy(() => import("./GiftCards").then(m => ({ default: m.GiftCards })));
-const Customers = lazy(() => import("./Customers").then(m => ({ default: m.Customers })));
-const Inventory = lazy(() => import("./Inventory").then(m => ({ default: m.Inventory })));
-const OrdersDesk = lazy(() => import("./OrdersDesk.tsx").then(m => ({ default: m.OrdersDesk })));
-const AnalyticsDashboard = lazy(() => import("./overview/AnalyticsDashboard").then(m => ({ default: m.AnalyticsDashboard })));
-const ShopSettings = lazy(() => import("./ShopSettings").then(m => ({ default: m.ShopSettings })));
-const ReviewsModeration = lazy(() => import("./ReviewsModeration"));
-const DesignPage = lazy(() => import("./DesignPage").then(m => ({ default: m.DesignPage })));
-const Messages = lazy(() => import("./Messages"));
+const Discounts = lazy(() => PAGE_CODE.discounts().then(m => ({ default: m.Discounts })));
+const GiftCards = lazy(() => PAGE_CODE.giftCards().then(m => ({ default: m.GiftCards })));
+const Customers = lazy(() => PAGE_CODE.customers().then(m => ({ default: m.Customers })));
+const Inventory = lazy(() => PAGE_CODE.inventory().then(m => ({ default: m.Inventory })));
+const OrdersDesk = lazy(() => PAGE_CODE.orders().then(m => ({ default: m.OrdersDesk })));
+const AnalyticsDashboard = lazy(() => PAGE_CODE.overview().then(m => ({ default: m.AnalyticsDashboard })));
+const ShopSettings = lazy(() => PAGE_CODE.settings().then(m => ({ default: m.ShopSettings })));
+const ReviewsModeration = lazy(PAGE_CODE.reviews);
+const DesignPage = lazy(() => PAGE_CODE.design().then(m => ({ default: m.DesignPage })));
+const Messages = lazy(PAGE_CODE.messages);
 const AssistantPage = lazy(() => import("./assistant/AssistantPage").then(m => ({ default: m.AssistantPage })));
 const AssistantHeaderActions = lazy(() => import("./assistant/AssistantPage").then(m => ({ default: m.AssistantHeaderActions })));
 const AssistantPanel = lazy(() => import("./assistant/AssistantPanel").then(m => ({ default: m.AssistantPanel })));
@@ -115,6 +130,17 @@ export function Dashboard() {
   const assistant = useAssistant();
   const [assistantOpen, setAssistantOpen] = useState(false);
   useEffect(() => { if (user) void loadAssistant(); }, [user]);
+  useEffect(() => { if (!boot.studio && boot.tab in PAGE_CODE) void preload(boot.tab as keyof typeof PAGE_CODE); }, []);
+  const signedIn = !!user;
+  useEffect(() => {
+    if (!signedIn || (navigator as any).connection?.saveData) return;
+    let stopped = false;
+    // One at a time, so they never crowd out the page being read.
+    const timer = window.setTimeout(async () => {
+      for (const page of Object.keys(PAGE_CODE) as (keyof typeof PAGE_CODE)[]) { if (stopped) return; await preload(page); }
+    }, PRELOAD_AFTER_MS);
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [signedIn]);
   const [bookLinkProblem, setBookLinkProblem] = useState<string | null>(null);
   // Back/Forward must not close the book editor or Studio underneath unsaved work.
   const takeoverOpen = useRef(false);
