@@ -82,3 +82,6 @@ short; edit an old rule instead of adding a near-duplicate.
   23 Dec 2026, bars covered the real Stripe fees report in the inventory app and empty sample data had not shown it.
 - **A style rule with `:has()` never ends in "anything" (`*`, `:last-child`, `:nth-child`).** Name the part it is for.
   **Why:** 23 Dec 2026, four such rules restyled the whole admin on every added element (`riso/slowSelectors.test.ts` guards it).
+- **Check a restyle at every window width, not one desktop size.** Run `--squeeze` at 1024 to 2400, and let a part follow its own
+  card's width, not the window's. **Why:** 23 Dec 2026, Julian's wide window showed previews covering the fields on General
+  after eight rounds checked only at 1440 and on a phone.

@@ -563,3 +563,10 @@ A `Tabs` tile whose `count` is undefined shows "–". Pass undefined while the l
 `DataTable` rows stack on a phone. The Customers table places its cells by `data-label` in the "On a phone" block of
 `riso/colophon-rooms.css`, so renaming a column header there means renaming it in that block too. `.cu-word` holds the
 word after a number ("10 orders") that only a phone shows.
+
+## Restyle round nine: every window size (23 December 2026)
+
+`node scripts/admin-shots/shoot.mjs --squeeze --sizes=1024,1280,1440,1720,1920,2400 --pages=…` resizes one open page and lists
+boxes that overlap, spill or get too narrow; add `--keep` for pictures. Settings run in two columns from about 900 of free
+width, so a part inside a card must react to the card (flex-wrap, auto-fit), never to the window. Shared list parts
+(`RowItem`, `DayLeaf`, `CheckoutSlip`) live in `riso/drawn.tsx`.
