@@ -262,3 +262,10 @@ paid and erasing a person's data are prepared like any change, but each has one 
 - **Both end in named buttons (`WITH_BUTTONS`)**, so they are refused when somebody else's words are in the conversation and when
   asked from the inventory app. That app's copy of the morning note opens the website for them instead.
 - A plan may carry `prints` (the same papers as `print_orders`). Month end now ends in `send` and in reminder drafts for shops that owe.
+
+## Every button (step 8, 23 December 2026)
+
+- `scripts/everyButton.mjs` reads every way to change something out of the admin's code (each write or server call, plus the named steps inside the big ones: orders, returns, gift cards, the inventory link). `scripts/everyButton.map.mjs` says what each is to the Assistant: `BY` an ability, `OWN` the owner's alone (keys, sign-in, connected accounts), `NOT_YET`, `LOOKS` (changes nothing) or `UNUSED`. `scripts/everyButton.test.ts` fails on one that is missing, gone, there twice, or under an ability that doesn't exist.
+- A new admin button that saves, sends or deletes fails that test until it is placed. Teaching the Assistant one = moving its line from `NOT_YET` to `BY`. `node scripts/everyButton.mjs` prints what is left.
+- Practice marking (`grade`): settings lines leave the server with their path joined in `field` ("policies/returns"), never as `path`; `pathIn` reads it back. Questions made with `loosely` compare only which part of the shop changes, because words and new ids differ every time.
+- An old link to a book may name the book's id: `bookAddress` turns it into the address its page has, and refuses one with no book behind it.

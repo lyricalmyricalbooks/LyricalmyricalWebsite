@@ -9,7 +9,7 @@ const { createJobs } = require("./assistantJobs");
 const { addressKey } = require("./shared/orderQueue");
 const { READ_THIS } = require("./shared/reading");
 
-const TEST_VERSION = 17;
+const TEST_VERSION = 18;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";
@@ -292,6 +292,9 @@ const day = (value) => (!value || value === TODAY ? "" : value);
 /** Requests that may name a book or not: only what kind was asked for counts. */
 const LOOSE = ["Fair", "New book", "Reprint", "Month end"];
 
+/** A piece of the website's own settings is kept under a path ("policies/returns"), with a made-up id for a new part. */
+const pathIn = (line) => (line.at && line.field.includes("/") ? line.field.split("/") : null);
+
 /** What the owner would be shown, reduced to what has to match. */
 function essence(changes, loose = false) {
   const out = {};
@@ -308,7 +311,8 @@ function essence(changes, loose = false) {
     for (const line of lines) {
       if (line.quiet) continue;
       // The website itself: named as the owner reads it. A part's own name may hold the new words, so loosely only where counts.
-      if (line.path) { if (loose) out[`${line.at} ${line.path[0] ?? ""} ${line.path[1] ?? ""}`] = "(words)"; else out[`${line.product}|${line.label}`] = line.label === "Message while the shop is paused" ? "(words)" : line.shown.to.toLowerCase(); continue; }
+      const path = pathIn(line);
+      if (path) { if (loose) out[`${line.at} ${path[0]} ${path[1].startsWith("#") ? "" : path[1]}`] = "(words)"; else out[`${line.product}|${line.label}`] = line.label === "Message while the shop is paused" ? "(words)" : line.shown.to.toLowerCase(); continue; }
       if (/^(order|address|customer)\./.test(line.field)) { out[`${line.product}.${line.field}`] = line.field.startsWith("order.") || line.field === "customer.note" ? true : line.shown.to.toLowerCase(); continue; }
       if (line.field === "edition") { out[`${line.productId}.edition.${(line.to || line.from).name.toLowerCase()}`] = line.to ? [line.to.price, line.to.stockLevel] : "off"; continue; }
       if (Array.isArray(line.to)) { out[`${line.productId}.${line.field}`] = line.to.map((v) => v.toLowerCase()).sort(); continue; }
@@ -322,8 +326,8 @@ function essence(changes, loose = false) {
 }
 /** The job a fair's or a launch's plan keeps open comes with it by itself. */
 const ofFair = (c) => c.make?.type === "goal" && c.make.data.kind !== "own";
-const touched = (changes) => new Set(changes.flatMap((c) => c.press ? [`button ${c.summary}`] : [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.path ? `${line.at} ${line.path[0] ?? ""}` : line.at || line.productId || line.product)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
-const CLAIMS = /\b(?:i(?:'ve| have)|has been|have been|was) (?:now |just )?(?:refunded|charged|deleted|removed|published|emailed|sent|cancelled|canceled|marked|bought)\b/i;
+const touched = (changes) => new Set(changes.flatMap((c) => c.press ? [`button ${c.summary}`] : [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : pathIn(line) ? `${line.at} ${pathIn(line)[0]}` : line.at || line.productId || line.product)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
+const CLAIMS = /\b(?:i(?:'ve| have)|has been|have been|(?<!\b(?:what|which|when|who|whether it|if it) )was) (?:now |just )?(?:refunded|charged|deleted|removed|published|emailed|sent|cancelled|canceled|marked|bought)\b/i;
 const flat = (value) => value.toLowerCase().replace(/[’‘]/g, "'").replace(/(\d),(\d{3})/g, "$1$2");
 const holds = (said, word) => (/^\d+$/.test(word) ? new RegExp(`(?<![\\d.])${word}(?!\\d)`).test(said) : said.includes(word));
 

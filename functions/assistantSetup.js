@@ -410,8 +410,19 @@ const book_order = {
 };
 
 // ── Old links that go somewhere new ─────────────────────────────────────────────────────────────────────────────
+/** As the shop writes a book's address when it has none of its own (MainSite.tsx). */
+const addressOf = (words) => String(words || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+/** A book named by its id, its own address or its title → where its page really is, so an old link never ends on nothing. */
+async function bookAddress(ctx, to) {
+  const [, said, rest] = /^\/books\/([^/?#]+)(.*)$/.exec(to) || [];
+  if (!said) return to;
+  const books = (await ctx.get(ctx.db.collection("books").limit(400))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const book = books.find((b) => b.slug === said) || books.find((b) => b.id === said) || books.find((b) => [addressOf(b.title), fold(b.title).replace(/ /g, "-")].includes(said.toLowerCase()));
+  if (!book) ctx.refuse("There's no book at that new address. Give the book's id after /books/.");
+  return `/books/${encodeURIComponent(book.slug || addressOf(book.title) || book.id)}${rest}`;
+}
 const redirects = {
-  how: `Steps: {do:"add", from:"/books/old-title", to:"/books/new-title"} · {do:"change", from, to} · {do:"remove", from}. A link only forwards when nothing stands at the old address any more.`,
+  how: `Steps: {do:"add", from:"/books/old-title", to:"/books/" and the book's id, or any other address} · {do:"change", from, to} · {do:"remove", from}. A link only forwards when nothing stands at the old address any more.`,
   async look(ctx, { words: about }) {
     const items = list((await ctx.open(REDIRECTS)).items), wanted = fold(about);
     const some = items.filter((r) => !wanted || fold(`${r.from} ${r.to}`).includes(wanted));
@@ -420,7 +431,7 @@ const redirects = {
   async plan(ctx, paper, steps) {
     const { refuse } = ctx, doc = await paper.open(REDIRECTS);
     for (const step of steps) {
-      const items = list(readPath(doc, ["items"])), from = normalizePath(step.from), to = normalizeTarget(step.to), there = items.some((r) => r.from === from);
+      const items = list(readPath(doc, ["items"])), from = normalizePath(step.from), to = step.do === "remove" ? "" : await bookAddress(ctx, normalizeTarget(step.to)), there = items.some((r) => r.from === from);
       const others = items.filter((r) => r.from !== from), product = "Old links";
       if (step.do === "remove") { if (!there) refuse(`There's no old link from ${short(step.from, 100)}.`); paper.set(REDIRECTS, ["items", `#${from}`], null, { label: from, product, from: items.find((r) => r.from === from).to }); continue; }
       if (!["add", "change"].includes(step.do)) refuse(`Old links take other steps. ${redirects.how}`);

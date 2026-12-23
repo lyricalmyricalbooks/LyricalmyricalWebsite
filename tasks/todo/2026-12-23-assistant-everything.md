@@ -16,7 +16,8 @@
 - [x] 5. The website itself
 - [x] 6. Settings
 - [x] 7. What can't be undone, one named button each (website; the inventory app follows in its own repository)
-- [ ] 8. Whole days of work (website: done), and the automatic list of every button (next pull request)
+- [x] 8. Whole days of work, and the automatic list of every button (`node scripts/everyButton.mjs`)
+- [ ] 9. Teach the Assistant what that list shows it can't do yet
 
 ## Verification
 
@@ -33,3 +34,5 @@ Steps 5 and 6: each kind of change is applied and undone in tests on a made-up s
 Step 7: every act is put up, pressed and ended in tests on a made-up shop, including a press after something moved, a second press, a dropped connection and a gift card whose answer was lost. The browser side runs the admin's existing calls, so no new payment path was added. The cards were looked at with sample data on phone, desktop and at night. No real refund, email, label or deletion was made.
 
 Step 8, first part: getting the day's orders out and launching a book are planned, agreed to and planned again in tests on a made-up shop; the cards were looked at with sample data on phone, desktop and at night. No real order was packed or sent and no book published.
+
+Step 8, second part: 188 ways to change something in the admin are listed, 72 of them the Assistant does, 20 are always the owner's own and 53 are still to teach. The practice of 23 December marked several right answers wrong (its marking compared words and made-up ids that differ each time); that is fixed, with tests, and the real misses were answered in the instructions.
