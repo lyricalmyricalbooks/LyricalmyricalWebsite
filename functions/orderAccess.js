@@ -26,6 +26,8 @@ function publicOrderView(id, order) {
   out.customer.address = pick(order.customer?.address, ["street", "unit", "city", "state", "zip", "country"]);
   out.items = (order.items || []).map(item => pick(item, ["id", "variantId", "variantName", "title", "price", "quantity", "photoUrl", "preorder", "releaseDate", "digital", "isDigital", "format", "addOns", "bundle", "components", "giftCard", "giftCardDetails", "promoGift"]));
   // Names only: the automatic offer's title or the code, never the discount's id.
+  // A bookshop's order (tradeOrder.ts): enough for the tracking page to show it moving, never the terms.
+  if (order.tradeInvoice) out.tradeInvoice = pick(order.tradeInvoice, ["days", "dueAt"]);
   if (order.appliedDiscount) out.appliedDiscount = pick(order.appliedDiscount, ["code", "title", "automatic", "type"]);
   // Gift cards show as their last four characters; ids and codes stay on the server.
   if (Array.isArray(order.giftCardRedemptions)) out.giftCardRedemptions = order.giftCardRedemptions.map(r => pick(r, ["last4", "minor"]));

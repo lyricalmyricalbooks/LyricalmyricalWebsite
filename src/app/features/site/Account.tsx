@@ -6,6 +6,7 @@ import { orderLineNotes } from "./orderLineNotes";
 import { regionProps } from "./storefrontRegions";
 import { getTrackingUrl } from "../../lib/tracking";
 import { accountsEnabled } from "./customerAccounts";
+import { openTradeInvoice } from "../../../shared/tradeOrder";
 import { statusCopyKey, statusTone, trackLink } from "./orderStatus";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -892,7 +893,7 @@ function AccountContent() {
                                 : undefined
                             }
                           >
-                            {getCopy(settings?.design, o.paymentStatus === "paid" ? "accountPaid" : o.paymentStatus === "refunded" ? "accountRefunded" : o.paymentStatus === "partially_refunded" ? "accountPartiallyRefunded" : "accountUnpaid")}
+                            {getCopy(settings?.design, o.paymentStatus === "paid" ? "accountPaid" : o.paymentStatus === "refunded" ? "accountRefunded" : o.paymentStatus === "partially_refunded" ? "accountPartiallyRefunded" : openTradeInvoice(o) ? "accountOnInvoice" : "accountUnpaid")}
                           </span>
                         </div>
                         

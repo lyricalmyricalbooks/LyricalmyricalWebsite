@@ -91,6 +91,11 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "trackingRequests", label: "Cancel & return requests" }, { id: "trackingPrivacy", label: "Privacy request form (copy / delete my data)", required: true },
     { id: "trackingGlow", label: "Tracking background glow" },
   ] },
+  { id: "tradeLayout", title: "Bookshops page · layout & elements", copy: "Bookshops page", files: ["features/site/trade/TradeSignIn.tsx", "features/site/trade/TradeAsk.tsx", "features/site/trade/TradeList.tsx", "features/site/trade/TradeCheck.tsx", "features/site/trade/TradeDone.tsx"], regions: [
+    { id: "tradeSignIn", label: "Sign-in card", required: true }, { id: "tradeAsk", label: "Ask for access form", required: true }, { id: "tradeWait", label: "Request sent card", required: true },
+    { id: "tradeBooks", label: "Order list", required: true }, { id: "tradeSummary", label: "Your order box", required: true },
+    { id: "tradeCheck", label: "Address & payment", required: true }, { id: "tradeDone", label: "Order placed & past orders", required: true },
+  ] },
   { id: "stripePaymentLayout", title: "Checkout · Stripe payment section", copy: "Checkout", files: ["features/site/StripePaymentSection.tsx"], regions: [
     { id: "stripePaymentPanel", label: "Stripe payment panel", required: true },
     { id: "stripePaymentHeader", label: "Stripe payment method selector", required: true },

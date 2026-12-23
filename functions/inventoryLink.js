@@ -28,8 +28,13 @@ function websiteOrderNumber(orderId) {
   return id.includes("-") ? `#${id}` : `#WEB-${id.toUpperCase()}`;
 }
 
+/** A bookshop's order on invoice took its copies when it was placed, so it is a sale from that day, paid or not. */
+const invoiceSale = order => !!order?.tradeInvoice && order.inventoryDecrementedAt != null;
+/** The payment word the inventory app gets: "invoiced" while a bookshop still owes, "cancelled" when it was called off. */
+const paymentWord = order => invoiceSale(order) && order.paymentStatus === "pending" ? (order.status === "cancelled" ? "cancelled" : "invoiced") : order.paymentStatus;
+
 function paidInstant(order) {
-  const value = order && (order.paidAt || null);
+  const value = invoiceSale(order) ? order.tradeInvoice.openedAt : order && (order.paidAt || null);
   return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : null;
 }
 
@@ -42,7 +47,7 @@ function paidDayOf(order) {
 /** A real (non-test) order whose payment was accepted on or after the link's start day. */
 function countsForInventory(order, startDay) {
   if (!order || order.isTest === true) return false;
-  if (!COUNTED_STATUSES.has(order.paymentStatus)) return false;
+  if (!COUNTED_STATUSES.has(order.paymentStatus) && !(invoiceSale(order) && order.paymentStatus === "pending")) return false;
   const day = paidDayOf(order);
   return !!day && (!startDay || day >= startDay);
 }
@@ -234,7 +239,7 @@ function websiteOrder(order, { orderId, links, frozen, partPrice, partDigital, t
     paidAt: paidInstant(order),
     paidDay: paidDayOf(order) || null,
     paymentMethod: text(order.paymentMethod, 60),
-    paymentStatus: text(order.paymentStatus, 30),
+    paymentStatus: text(paymentWord(order), 30),
     refundState: state,
     refund,
     stripePaymentIntentId: text(order.stripePaymentIntentId, 120) || null,
@@ -263,6 +268,15 @@ function websiteOrder(order, { orderId, links, frozen, partPrice, partDigital, t
     books,
     firstBook,
     unlinked: fp.unlinked,
+    // Only on a bookshop's order, so every other order keeps the shape (and hash) it had.
+    ...(order.trade ? { trade: {
+      shop: text(order.trade.shop, 120), contact: text(order.trade.contact, 120), po: text(order.trade.po, 60), percent: Number(order.trade.percent) || 0,
+      invoice: order.tradeInvoice ? { days: Number(order.tradeInvoice.days) || 30, dueDay: text(order.tradeInvoice.dueAt, 10) } : null,
+      lines: (Array.isArray(order.items) ? order.items : []).filter(Boolean).slice(0, 200).map(item => ({
+        title: text([item.title, item.variantName].filter(Boolean).join(" — "), 160), isbn: text(item.isbn, 40), qty: whole(item.quantity),
+        listCAD: dollars(cents(item.listPrice)), unitCAD: dollars(cents(item.price)), book: linkFor(links, item.id, item.variantId),
+      })),
+    } } : {}),
   };
   const hash = sha256(stable(body));
   return {

@@ -789,3 +789,13 @@ Book `author`/`contributor` Persons with an artist page get `@id: <artist page>#
 no box, so the browser doesn't request them until the main photo (`fetchpriority="high"` in `.fm-pdp-frame`) loads or fails, the page
 loads, a touch or key, or 10 s. The prerender keeps `data-head` scripts in the head (`prerenderHtml.mjs`); all others move to the end of
 the body, which is too late. Tests: `scripts/photoFirst.test.ts`.
+
+## Bookshops' trade page (23 December 2026)
+
+`/trade` (`features/site/trade/`, footer link "Bookshops", on by `design.showFooterBookshops`): a shop signs in with Google or an emailed
+link, asks for access, then orders at its own prices. `Trade.tsx` holds the state and picks the step; `tradeApi.ts` is every call
+(`action: "trade"`); `tradePage.ts` the pure rules; `tradeCopy.ts` every word (Text & labels › Bookshops page). The server decides who may
+order, prices, stock and terms: never show the server's own sentence, map its `code` with `errorKey`. The page is `noindex` and left out of
+the sitemap. Card orders use the inline card form; one `requestId` per unchanged order makes a double click or a retry the same order.
+In Studio (`?preview=true`) `tradePreview.ts` shows every step with a sample shop and nothing is sent. Trade prices never go in public
+settings or book data.

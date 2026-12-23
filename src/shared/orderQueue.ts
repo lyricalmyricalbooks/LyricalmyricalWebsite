@@ -1,6 +1,7 @@
 // Where an order stands in the shop's work, and what keeps it from going out: one rule for Orders and for the server's
 // Assistant (functions/assistantOrders.js). `o.operations` is the order's private `order-operations/{id}` record.
 import { addressMissing, regionRequired, postalRequired } from "./addressRules";
+import { clearedToShip, openTradeInvoice } from "./tradeOrder";
 import { waitingPreorderLines, shipDateOf } from "./preorder";
 // Publisher workflow state is private; public order/payment records remain authoritative.
 export const WORK_QUEUES = ["Needs attention", "Ready to pack", "Ready to ship", "Ready for pickup", "Ready for local delivery", "Awaiting release", "In transit", "Completed", "Unpaid", "All orders"];
@@ -47,7 +48,8 @@ export function queueOf(o: any, now: number = Date.now()): string {
  if (o.paymentMismatch && !o.paymentMismatch.resolvedAt && o.paymentStatus !== "paid") return "Needs attention";
  // A payment arrived but a gift card could no longer cover its part: the order was not marked paid.
  if (o.giftCardConflict && !o.giftCardConflict.resolvedAt && o.paymentStatus !== "paid") return "Needs attention";
- if (o.paymentStatus !== "paid") return "Unpaid";
+ // A bookshop's order on invoice is packed before it is paid (tradeOrder.ts).
+  if (!clearedToShip(o)) return "Unpaid";
  if (o.items?.length && !physicalItems(o).length) return "Completed";
  const method = fulfillmentMethod(o);
  if (["delivered", "collected"].includes(o.fulfillmentStatus)) return "Completed";
@@ -90,7 +92,7 @@ export const booksLeftOutAfterRefund = (o: any) => ["refunded", "refund_pending"
   && (o?.items || []).some((item: any) => item && !isDigitalItem(item) && Number(item.quantity) > 0);
 export function dispatchProblem(o: any): string {
  if (o.isTest) return "Test orders cannot be fulfilled.";
- if (terminal(o) || o.paymentStatus !== "paid") return "Only active paid orders can be dispatched.";
+ if (terminal(o) || !clearedToShip(o)) return "Only active paid orders can be dispatched.";
  const q = queueOf(o);
  if (fulfillmentMethod(o) !== "shipping") return "Local pickup and delivery orders cannot use carrier dispatch.";
  if (q === "In transit" || q === "Completed") return "This order has already been dispatched.";
@@ -144,6 +146,7 @@ export function deleteRefusal(o: any): string {
   if (o.isTest === true) return "";
   if (KEPT_PAYMENTS.includes(o.paymentStatus) || o.paidAt) return "it was paid — refund or cancel it instead";
   if (o.partiallyRefunded || Number(o.refundedAmountMinor) > 0) return "it has a refund recorded";
+  if (openTradeInvoice(o)) return "a bookshop still owes you for it — cancel it first";
   if (LEFT_THE_SHOP.includes(o.fulfillmentStatus) || o.shippedAt) return "it was shipped or handed over";
   if (o.reconciliationPending || o.paymentMismatch || o.giftCardConflict || (Array.isArray(o.duplicatePayments) && o.duplicatePayments.length)) {
     return "a payment arrived for it — sort that out first";

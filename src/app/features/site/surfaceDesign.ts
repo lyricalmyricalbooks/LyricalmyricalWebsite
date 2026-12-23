@@ -13,6 +13,7 @@ export function resolveSurfaceDesign(design: any, pathname: string) {
     : pathname === "/wishlist" ? "wishlistPage"
     : pathname === "/account" || pathname.startsWith("/account/") ? "accountPage"
     : pathname === "/track" ? "trackingPage"
+    : pathname === "/trade" ? "tradePage"
     : pathname.startsWith("/artists/") ? "artistPage"
     : pathname === "/artists" ? "artistsPage"
     : pathname !== "/" && !pathname.startsWith("/admin") ? "page404" : null;

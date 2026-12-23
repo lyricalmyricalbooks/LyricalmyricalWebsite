@@ -91,6 +91,8 @@ const LIMITS = {
   // The website's own Assistant (functions/assistantHandler.js), its practice test of about 60 questions included.
   assistant: { max: 150, windowMs: 10 * 60 * 1000 },
   stockroomAi: { max: 150, windowMs: 10 * 60 * 1000 },
+  // The bookshops' trade page (functions/trade.js): signing in, asking for access, prices and orders.
+  trade: { max: 200, windowMs: 10 * 60 * 1000 },
   // Shopper-side crash reports (functions/clientErrors.js): enough for a page that fails a few times in a row.
   clientError: { max: 20, windowMs: 10 * 60 * 1000 },
   // Admin Overview reads of Google Analytics (each is 3 Data API calls; GA4 allows thousands a day).

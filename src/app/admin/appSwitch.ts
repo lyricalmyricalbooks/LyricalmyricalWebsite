@@ -52,8 +52,11 @@ const COUNTED = new Set(["paid", "refund_pending", "refunded"]);
  */
 export function orderInInventoryApp(order: any, startDay: string): boolean {
   if (!order || order.isTest === true || !startDay) return false;
-  if (!COUNTED.has(String(order.paymentStatus || ""))) return false;
-  const day = typeof order.paidAt === "string" ? orderDay(order.paidAt) : "";
+  // A bookshop's order on invoice is sent when it is placed, paid or not.
+  const invoiced = !!order.tradeInvoice && order.inventoryDecrementedAt != null;
+  if (!COUNTED.has(String(order.paymentStatus || "")) && !(invoiced && order.paymentStatus === "pending")) return false;
+  const at = invoiced ? order.tradeInvoice.openedAt : order.paidAt;
+  const day = typeof at === "string" ? orderDay(at) : "";
   return !!day && day >= startDay;
 }
 

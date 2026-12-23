@@ -3,6 +3,7 @@ const DAY = 86400000;
 const UNSHIPPED_DAYS = 3;
 const TRANSIT_DAYS = 14; // Same as OVERDUE_TRANSIT_DAYS in src/app/admin/fulfillment.ts.
 
+const { clearedToShip } = require("./shared/tradeOrder");
 const { isPhysicalItem } = require("./shared/localFulfillment");
 const { waitingPreorderLines, preorderClockStart } = require("./shared/preorder");
 const methodOf = order => order.fulfillmentSelection?.method || order.fulfillment?.method || "shipping";
@@ -16,7 +17,7 @@ function buildOrderDigest(orders, operationsById = new Map(), now = Date.now()) 
   const stuck = [];
   const labelChecks = [];
   for (const order of orders) {
-    if (order.isTest || order.paymentStatus !== "paid" || order.status === "cancelled") continue;
+    if (order.isTest || !clearedToShip(order) || order.status === "cancelled") continue;
     if (["cancelled", "refunded"].includes(order.fulfillmentStatus)) continue;
     if (!(order.items || []).some(isPhysicalItem)) continue;
     const ops = operationsById.get(order.id) || {};

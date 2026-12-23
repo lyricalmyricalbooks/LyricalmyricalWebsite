@@ -22,6 +22,9 @@ export type NotificationSettings = {
   delivery_update: TemplateFields;
   contact_reply: TemplateFields;
   gift_card: TemplateFields;
+  trade_approved: TemplateFields;
+  trade_declined: TemplateFields;
+  trade_order: TemplateFields;
   /** Off unless switched on (server checks enabled === true); sent delayDays after shipping. */
   review_request: TemplateFields & { delayDays?: number };
   /** Older saved switch for the shop's new-order email; read only as shopAlerts.newOrder's fallback. */
@@ -103,6 +106,28 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
     signoff: "Happy reading,\nThe Lyricalmyrical Team",
     enabled: true
   },
+  // Bookshops (functions/trade.js), the same words as functions/index.js.
+  trade_approved: {
+    subject: "You can now order from Lyricalmyrical Books",
+    body: "Hi {{customer_name}},\n\n{{shop_name}} can now order our books at {{discount}} off the full price. Orders are non-returnable.\n\nSign in with this email address, {{email}}. There is no password: use Google, or we email you a link.",
+    buttonText: "Order books",
+    signoff: "Warmly,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
+  trade_declined: {
+    subject: "Your bookshop request",
+    body: "Hi {{customer_name}},\n\nThank you for asking to stock our books at {{shop_name}}. We can't open a bookshop account for you at the moment, but you are welcome to order from our shop at any time.\n\nIf you think we have missed something, just reply to this email.",
+    buttonText: "",
+    signoff: "Best,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
+  trade_order: {
+    subject: "We have your order: {{order_id}}",
+    body: "Hi {{customer_name}},\n\nThank you for the order for {{shop_name}}. We will email you when it ships.\n\nYour invoice for {{total_price}} follows separately and is due {{due_date}}.",
+    buttonText: "View your order",
+    signoff: "Thanks,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
   delivery_update: {
     subject: "Delivery Update: Your order is {{status}}",
     body: "Hi {{customer_name}},\n\nYour package tracking status has been updated: {{status}}.\n\nCarrier: {{tracking_carrier}}\nTracking: {{tracking_number}}",
@@ -136,4 +161,7 @@ export const TAB_META: Record<string, { label: string; group: string }> = {
   customer_welcome: { label: "Welcome", group: "account" },
   contact_reply: { label: "Message received", group: "contact" },
   gift_card: { label: "Gift card", group: "giftCards" },
+  trade_approved: { label: "Bookshop approved", group: "bookshops" },
+  trade_declined: { label: "Bookshop declined", group: "bookshops" },
+  trade_order: { label: "Bookshop order on invoice", group: "bookshops" },
 };
