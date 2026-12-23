@@ -74,7 +74,7 @@ const EMPTY_ADDRESS = { street: "", city: "", state: "", zip: "", country: "Cana
 
 /** The customer account, inside the one shop header and footer (Studio 2.0 · 2.1). */
 export default function AccountPage() {
-  return <StoreChrome surface="accountPage"><AccountContent /></StoreChrome>;
+  return <StoreChrome surface="accountPage"><main className="contents"><AccountContent /></main></StoreChrome>;
 }
 
 function AccountContent() {
@@ -601,7 +601,7 @@ function AccountContent() {
         </button>
       </TitleBar>
 
-      <main className="max-w-4xl mx-auto px-6 pt-16 relative z-10 space-y-12">
+      <div className="max-w-4xl mx-auto px-6 pt-16 relative z-10 space-y-12">
         
         {/* Customer Header Info */}
         <section {...regionProps("accountProfile")} className="glass-card rounded-[2.5rem] border border-white/5 p-8 flex items-center gap-6">
@@ -1050,7 +1050,7 @@ function AccountContent() {
             </ul>
           )}
         </section>
-      </main>
+      </div>
 
       </PartPage>
       <GlobalSections design={settings?.design} books={books} />

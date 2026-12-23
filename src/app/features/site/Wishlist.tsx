@@ -26,7 +26,7 @@ import { idsToMerge, sharedWishlistIds, wishlistShareUrl } from "./wishlistShare
 
 /** The wishlist, inside the one shop header and footer (Studio 2.0 · 2.1). */
 export default function WishlistPage() {
-  return <StoreChrome surface="wishlistPage"><WishlistContent /></StoreChrome>;
+  return <StoreChrome surface="wishlistPage"><main className="contents"><WishlistContent /></main></StoreChrome>;
 }
 
 function WishlistContent() {

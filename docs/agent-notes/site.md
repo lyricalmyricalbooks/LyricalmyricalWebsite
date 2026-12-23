@@ -68,6 +68,11 @@ entry was ~205 KB gzipped after this change.
 Vite 8 splits it, so measure everything `dist/index.html` loads up front: ~286 KB gzip with React 19, October 2026;
 the header's search overlay and the shop toaster are `lazy`, and the theme toggle avoids ui/button's tailwind-merge);
 `lib/shopperBundle.test.ts` fails on a static import in the shopper modules.
+**Chunk groups (23 December 2026):** `vite.config.ts` groups code into few files (crawlers give up after a per-page
+budget, PR #955). From 2 to 23 December a `firebase` vendor group and one all-pages group put the full Firebase SDK in
+front of every shop page (579–622 KB gzip). A group is one file, and it pulls in its modules' dependencies: only group
+code every page needs (`tags: ['$initial']`), and use `entriesAware` for code some pages share. `scripts/shopPageScripts.test.ts`
+builds the bundle and fails on Firebase, admin code, download size or file count in what a page loads up front.
 
 ## Prerendered page hand-over (15 October 2026)
 

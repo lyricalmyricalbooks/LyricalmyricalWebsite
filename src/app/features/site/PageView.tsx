@@ -185,6 +185,9 @@ export function PageView() {
       <StoreHeader design={settings?.design} pages={pages} books={books} />
       {pageStyle.titleFont && <link rel="stylesheet" href={googleFontHref(String(pageStyle.titleFont))} />}
 
+      {/* One main landmark around everything the page itself shows, sections included. `contents`: it draws no box, so the
+          page's flex column lays its parts out as before. */}
+      <main className="contents">
       {/* A page built only from sections (Contact, for one) may show no <h1>: give search engines, AI crawlers and
           screen readers the page title as its one heading, hidden once a section writes a visible <h1>. */}
       {hidePageBody && shown.title && <h1 className="sr-only [[data-seo-page]:has(h1:not(.sr-only))_&]:hidden">{shown.title}</h1>}
@@ -198,12 +201,13 @@ export function PageView() {
           default settings, so every custom page looks identical whether or
           not it has its own section stack. */}
       {!hidePageBody && (
-        <main className="w-full flex-1">
+        <div className="w-full flex-1">
           <CurrentPageContext.Provider value={{ title: shown.title, body: useHistoryCopy ? historyHtml : shown.body, pageStyle }}>
             <PageContentSection settings={{ showTitle: true, showBody: true }} enableAnimations />
           </CurrentPageContext.Provider>
-        </main>
+        </div>
       )}
+      </main>
 
       <GlobalSections design={settings?.design} books={books} />
 

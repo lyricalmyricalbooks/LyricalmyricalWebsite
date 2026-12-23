@@ -47,6 +47,10 @@ import type { Book, Page } from "./types";
  * storeChrome.parity.test.tsx guards that.
  */
 
+// aria-label replaces a button's visible words, so the bag's item count has to be part of it to be read aloud.
+// (The {" "} between the words and the count keeps them two words to assistive tech; a flex row draws no space for it.)
+const cartButtonName = (design: any, count: number) => count > 0 ? `${getCopy(design, "ariaCart")} ${count}` : getCopy(design, "ariaCart");
+
 const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 /** A category's own page (`/collections/<slug>`); shop-mode links carry it so crawlers reach every collection. */
 const collectionPath = (name: string) => `/collections/${slugify(name)}`;
@@ -481,11 +485,11 @@ function PageHeader({ design, pages, onSearch }: { design: any; pages: Page[]; o
               cartButton={!storefront.hideCartButton && (
                 <button
                   onClick={() => setIsCartOpen(true)}
-                  aria-label={getCopy(design, "ariaCart")}
+                  aria-label={cartButtonName(design, cartCount)}
                   className="fm-hdr-cart store-btn-primary group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02]"
                   style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)" }}
                 >
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{storefront.cartLabel || getCopy(design, "cartLabel")}</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{storefront.cartLabel || getCopy(design, "cartLabel")}</span>{" "}
                   {cartCount > 0 && (
                     <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ backgroundColor: storefront.buttonTextColor || "var(--on-accent)", color: storefront.buttonColor || "var(--accent)" }}>{cartCount}</span>
                   )}
@@ -631,7 +635,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
               {showBag && cartPlacement === "top-right" && (
                 <button
                   onClick={() => setIsCartOpen(true)}
-                  aria-label={getCopy(design, "ariaCart")}
+                  aria-label={cartButtonName(design, cartCount)}
                   className={`flex shrink-0 items-center gap-2 pt-1 text-lg md:text-2xl font-black leading-none whitespace-nowrap hover:opacity-70 transition-opacity ${shop.logoPosition === "center" ? "absolute right-0 top-0" : shop.logoPosition === "right" ? "" : "ml-auto"}`}
                   style={{ color: headerTextColor }}
                 >
@@ -680,7 +684,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                 <Link to="/admin" className="hover:opacity-70 transition-opacity opacity-40"><span data-studio-copy="navAdmin">{getCopy(design, "navAdmin")}</span></Link>
               )}
               {showBag && cartPlacement === "nav-end" && (
-                <button onClick={() => setIsCartOpen(true)} aria-label={getCopy(design, "ariaCart")} className="hover:opacity-70 transition-opacity">
+                <button onClick={() => setIsCartOpen(true)} aria-label={cartButtonName(design, cartCount)} className="hover:opacity-70 transition-opacity">
                   {cartCount} | {cartAmount}
                 </button>
               )}
@@ -710,7 +714,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                 cartButton={showBag && (
                   <button
                     onClick={() => setIsCartOpen(true)}
-                    aria-label={getCopy(design, "ariaCart")}
+                    aria-label={cartButtonName(design, cartCount)}
                     className={`fm-hdr-cart group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
                     style={{
                       backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
@@ -720,7 +724,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                       ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(2deg)" } : {}),
                     }}
                   >
-                    <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{bagLabel}</span>
+                    <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{bagLabel}</span>{" "}
                     {cartCount > 0 && (
                       <span
                         style={{
