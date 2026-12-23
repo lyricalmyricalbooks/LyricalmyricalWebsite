@@ -80,3 +80,5 @@ short; edit an old rule instead of adding a near-duplicate.
   treatments i did" after sections were only recoloured.
 - **Judge a page filled with realistic records, never near-empty**, and check that parts marked hidden stay hidden. **Why:**
   23 Dec 2026, bars covered the real Stripe fees report in the inventory app and empty sample data had not shown it.
+- **A style rule with `:has()` never ends in "anything" (`*`, `:last-child`, `:nth-child`).** Name the part it is for.
+  **Why:** 23 Dec 2026, four such rules restyled the whole admin on every added element (`riso/slowSelectors.test.ts` guards it).

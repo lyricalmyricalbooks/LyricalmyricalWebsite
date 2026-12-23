@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @source '../**/*.{js,ts,jsx,tsx}';
+/* Not used by any page, and one of its rules made the browser restyle every page on each change. */
+@source not "../app/components/ui/sidebar.tsx";
 
 @theme {
   --color-on-tertiary-fixed-variant: #2f2ebe;
