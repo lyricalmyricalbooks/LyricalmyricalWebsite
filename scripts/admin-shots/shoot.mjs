@@ -36,7 +36,8 @@ for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : siz
     await page.route("**/createStripeCheckoutSession", (r) => {
       const ask = r.request().postDataJSON?.() || {};
       const row = (key, clicks, impressions, position) => ({ key, clicks, impressions, ctr: (clicks / impressions) * 100, position });
-      const json = ask.action !== "searchConsole" ? { connected: false } : { connected: true, site: "example.com", report: {
+      const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
+      const json = ask.action === "backups" ? { backups: [...Array(14).keys()].map((n) => ({ day: daysAgo(n).slice(0, 10), createdAt: daysAgo(n), documents: 1284 - n * 6, complete: n !== 5, downloadable: true, hasExport: true })) } : ask.action !== "searchConsole" ? { connected: false } : { connected: true, site: "example.com", report: {
         totals: { current: row("", 184, 5210, 11.4), previous: row("", 151, 4630, 12.9) },
         queries: [row("lyricalmyrical books", 68, 140, 1.2), row("photobook toronto", 31, 820, 6.1), row("risograph zine", 19, 640, 9.8), row("small press poetry canada", 14, 505, 11.3), row("signed photobook", 9, 310, 14.2), row("artist book shop", 7, 288, 16)], pages: [row("https://example.com/", 96, 1900, 5.4)] } };
       return r.fulfill({ json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });

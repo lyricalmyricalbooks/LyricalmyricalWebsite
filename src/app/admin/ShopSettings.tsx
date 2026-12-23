@@ -284,13 +284,13 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
         </SettingsAnchor>
         <SettingsAnchor id="gs-holds">
           <SectionCard title="Checkout stock holds" description="Held 30 minutes at checkout. E-books never count.">
-            <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+            <div className="dr-dials">
               {([
                 { key: "perBook", label: "Most copies of one book", hint: "Per shopper. Default 10.", max: 99, placeholder: "10" },
                 { key: "units", label: "Most copies in total", hint: "Default 50.", max: 2000, placeholder: "50" },
                 { key: "orders", label: "Most open checkouts", hint: "Default 3.", max: 50, placeholder: "3" },
               ] as const).map((f) => (
-                <TextField key={f.key} label={f.label} type="number" min={1} max={f.max} hint={f.hint} placeholder={`${f.placeholder} (default)`}
+                <TextField key={f.key} label={f.label} type="number" min={1} max={f.max} hint={f.hint} placeholder={f.placeholder}
                   value={String(settings.stockHolds?.[f.key] ?? "")}
                   onChange={(e) => set("stockHolds", { [f.key]: e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value))) })} />
               ))}

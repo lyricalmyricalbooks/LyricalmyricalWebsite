@@ -88,3 +88,39 @@ export function GhostLine() {
     </svg>
   );
 }
+
+/** One entry of a list inside a card: a picture, what it is, and what can be done about it. */
+export function RowItem({ lead, title, note, actions, children }: { lead: ReactNode; title: ReactNode; note?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+  return (
+    <li className="dr-row">
+      {lead}
+      <span className="dr-row-words"><strong>{title}</strong>{note && <span>{note}</span>}</span>
+      {actions && <span className="dr-row-do">{actions}</span>}
+      {children}
+    </li>
+  );
+}
+
+/** A leaf from a wall calendar. `day` is YYYY-MM-DD. */
+export function DayLeaf({ day, tint = "sky" }: { day: string; tint?: Tint }) {
+  const d = new Date(`${day.slice(0, 10)}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  return (
+    <span className="dr-leaf" data-tint={tint} aria-hidden="true">
+      <small>{d.toLocaleDateString(undefined, { month: "short", timeZone: "UTC" })}</small><b>{d.getUTCDate()}</b>
+    </span>
+  );
+}
+
+/** The slip a shopper is shown at checkout for a pickup or a hand delivery. */
+export function CheckoutSlip({ mark, name, price, lines }: { mark: Mark; name: string; price: string; lines: Array<string | undefined> }) {
+  const shown = lines.map((l) => (l || "").trim()).filter(Boolean);
+  return (
+    <div className="dr-slip" data-tint={mark.tint} aria-hidden="true">
+      <span className="dr-slip-top"><MarkChip mark={mark} /><b>{price}</b></span>
+      <strong>{name}</strong>
+      {shown.map((l, i) => <span key={i}>{l}</span>)}
+      <small>What shoppers see at checkout</small>
+    </div>
+  );
+}

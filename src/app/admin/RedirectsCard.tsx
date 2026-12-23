@@ -60,12 +60,12 @@ export function RedirectsCard() {
       {failed ? <ErrorState title="Couldn't load your redirects" description="Check your connection and try again." onRetry={load} />
         : !items ? <p className="rp-hint">Loading redirects…</p> : (
         <div style={{ display: "grid", gap: 16 }}>
-          <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", alignItems: "start" }}>
+          <div className="rp-field-row">
             <TextField label="Old address" placeholder="/books/old-title" value={from} onChange={e => setFrom(e.target.value)} hint="Everything after the domain." />
             <TextField label="Send visitors to" placeholder="/books/new-title or https://…" value={to} onChange={e => setTo(e.target.value)} />
+            <PrimaryButton onClick={add} disabled={busy || !!problem || !from.trim() || !to.trim()}>Add redirect</PrimaryButton>
           </div>
           {problem && <p className="rp-hint" role="alert" style={{ margin: 0, color: "var(--rp-danger-text, inherit)" }}>{problem}</p>}
-          <div><PrimaryButton onClick={add} disabled={busy || !!problem || !from.trim() || !to.trim()}>Add redirect</PrimaryButton></div>
 
           <DataTable<Redirect>
             caption="URL redirects" rows={items} rowKey={r => r.from}

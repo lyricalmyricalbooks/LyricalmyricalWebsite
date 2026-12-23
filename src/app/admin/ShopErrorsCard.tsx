@@ -3,7 +3,8 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { friendlyError, HowTo } from "./settingsLayout";
 import { KIND_LABELS, shopErrorRows, type ShopErrorRow } from "./shopErrors";
-import { ConfirmDialog, DataTable, EmptyState, ErrorState, GhostButton, LoadingState, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { ConfirmDialog, EmptyState, ErrorState, GhostButton, LoadingState, SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
+import { RowItem } from "./riso/drawn";
 
 const when = (t: number) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
 
@@ -40,32 +41,20 @@ export function ShopErrorsCard() {
         : !rows.length ? <EmptyState inline title="No errors reported" description="Shoppers' pages have drawn without a problem." />
         : (
           <>
-            <DataTable caption="Shop errors" stackOnPhone rows={rows} rowKey={(r) => r.id}
-              columns={[
-                { key: "error", header: "Error", lead: true, render: (r) => (
-                  <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
-                    <span style={{ overflowWrap: "anywhere" }}>{r.message}</span>
-                    {r.stack && (
-                      <GhostButton size="sm" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>
-                        {open === r.id ? "Hide details" : "Details"}
-                      </GhostButton>
-                    )}
-                    {open === r.id && <pre className="rp-mono" style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: 12, maxHeight: 200, overflow: "auto" }}>{r.stack}</pre>}
-                  </div>
-                ) },
-                { key: "where", header: "Where", render: (r) => (
-                  <span className="rp-mono" style={{ overflowWrap: "anywhere" }}>
-                    {KIND_LABELS[r.kind] || "Script"}{r.section ? ` · ${r.section}` : ""} · {r.lastPath}
-                    {r.paths.length > 1 ? ` +${r.paths.length - 1}` : ""}
-                  </span>
-                ) },
-                { key: "count", header: "Times", numeric: true, render: (r) => r.count },
-                { key: "last", header: "Last seen", render: (r) => when(r.lastSeen) },
-                { key: "clear", header: "", render: (r) => <SecondaryButton size="sm" onClick={() => clear([r.id])}>Clear</SecondaryButton> },
-              ]} />
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
-              <SecondaryButton size="sm" onClick={() => setConfirmAll(true)}>Clear all</SecondaryButton>
-            </div>
+            <ul className="dr-rows" aria-label="Shop errors">
+              {rows.map((r) => (
+                <RowItem key={r.id} lead={<span className="dr-count" data-hot={r.count > 9 || undefined}><b>{r.count}</b><small>{r.count === 1 ? "time" : "times"}</small></span>}
+                  title={r.message}
+                  note={<>{r.section || KIND_LABELS[r.kind] || "Script"} · <span className="rp-mono">{r.lastPath}</span>{r.paths.length > 1 ? ` and ${r.paths.length - 1} more` : ""} · last seen {when(r.lastSeen)}</>}
+                  actions={<>
+                    {r.stack && <GhostButton size="sm" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>{open === r.id ? "Hide details" : "Details"}</GhostButton>}
+                    <SecondaryButton size="sm" onClick={() => clear([r.id])}>Clear</SecondaryButton>
+                  </>}>
+                  {open === r.id && <pre className="rp-mono dr-row-more">{r.stack}</pre>}
+                </RowItem>
+              ))}
+            </ul>
+            {rows.length > 1 && <div className="dr-more"><GhostButton size="sm" onClick={() => setConfirmAll(true)}>Clear all</GhostButton></div>}
           </>
         )}
       <div style={{ marginTop: 12 }}>

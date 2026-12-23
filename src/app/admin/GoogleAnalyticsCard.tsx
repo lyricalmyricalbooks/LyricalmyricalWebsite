@@ -116,9 +116,8 @@ export function GoogleAnalyticsCard() {
         </div>
       )}
 
-      <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--rp-border)" }}>
-        <h3 style={{ margin: "0 0 4px", fontSize: "var(--rp-text-base)", fontWeight: 800 }}>Visitor journeys <span className="rp-hint" style={{ fontWeight: 400 }}>· BigQuery, optional</span></h3>
-        <p className="rp-hint" style={{ margin: "0 0 8px" }}>The real paths people take, and where they leave.</p>
+      <div>
+        <div className="dr-sect"><h3>Visitor journeys</h3><p>Optional. The paths people take, and where they leave.</p></div>
         <HowTo summary="Setup steps" open={false}>
           <ol className="rp-hint" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6, listStyle: "decimal" }}>
             <li>In Google Analytics › Admin › Product links › <strong>BigQuery links</strong> › Link, choose this Firebase project (<span className="rp-mono">lyricalmyrical-web-v2</span>), tick <strong>Daily</strong> export and submit. The first day's data appears about a day later.</li>
