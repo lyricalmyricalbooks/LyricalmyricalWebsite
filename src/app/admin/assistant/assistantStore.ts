@@ -2,9 +2,9 @@
 // kept for this browser tab only (sessionStorage), so a reload doesn't lose it.
 import { useSyncExternalStore } from "react";
 import { givenBlock, READ_THIS } from "../../../shared/reading";
-import { assistantApi, AssistantError, type Change, type Entry, type Goal, type Hushed, type JobInput, type Note, type Plan, type PracticeAnswer, type Rule, type Status, type Week } from "./assistantApi";
+import { assistantApi, AssistantError, type Change, type Entry, type Goal, type Hushed, type JobInput, type Note, type Plan, type PracticeAnswer, type Print, type Rule, type Status, type Week } from "./assistantApi";
 
-export type Turn = { role: "user" | "assistant"; text: string; /** What the owner gave it to read with this question, people's details already out. */ given?: { name: string; text: string }; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
+export type Turn = { role: "user" | "assistant"; text: string; /** What the owner gave it to read with this question, people's details already out. */ given?: { name: string; text: string }; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; prints?: Print[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
 export interface AssistantState {
   status: Status | null; loadProblem: string; loading: boolean;
   turns: Turn[]; asking: boolean;
@@ -93,7 +93,7 @@ export async function askAssistant(words: string, given?: { name: string; text: 
     const answer = await assistantApi.ask(text, history, given);
     patchStatus({ meter: answer.meter, changes: prepared(answer.changes, answer.plans) });
     // After "New chat" the changes still wait for a yes; only the words are dropped.
-    if (mine === asked) set({ turns: [...before, { role: "assistant", text: answer.say, sources: answer.sources, changeIds: answer.changes.map((c) => c.id), plans: answer.plans, id: answer.id }], asking: false });
+    if (mine === asked) set({ turns: [...before, { role: "assistant", text: answer.say, sources: answer.sources, changeIds: answer.changes.map((c) => c.id), plans: answer.plans, prints: answer.prints, id: answer.id }], asking: false });
   } catch (err) {
     noticeOff(err);
     if (mine === asked) set({ turns: [...before, { role: "assistant", text: said(err), problem: true }], asking: false });

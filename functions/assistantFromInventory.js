@@ -4,6 +4,8 @@
 //   { op: "website" }                         { on }
 //   { op: "website", look: <tool>, input }    { answer }
 //   { op: "website", change: <tool>, input }  { ready, lines }
+//   { op: "website", ask: "words", mayPrepare }  { answer: { said, ready } }: anything else about the website, handed to its own
+//                                             Assistant (the one line here that asks an AI, on the website's meter)
 //   { op: "website", job: { job, … } }        { plan, changes, there }: a bigger job (assistantJobs.js). The website's parts wait
 //                                             here; `there` = the parts for the inventory app's own Approvals
 //   { op: "website", parts: [ids] }           { changes }: what became of a job's parts here
@@ -13,12 +15,12 @@
 //   { op: "website", addRule: "…" } / { dropRule: id }  { rules }: one list of rules for both apps
 //   { op: "website", keep: { key, … } }       { id }: what was asked there, for the one record of both (assistantRecord.js)
 //   { op: "website", record: { words, kind, before } }  { entries, more, changes }
-// Nothing here asks an AI, so it costs nothing beyond the inventory app's own question.
+// Apart from `ask`, nothing here costs more than the inventory app's own question.
 const { createReads } = require("./assistantReads");
-const { createAssistantActions, Refused } = require("./assistantActions");
+const { createAssistantActions, Refused, linesForAi } = require("./assistantActions");
 const { lookUpsOf, ACTION_OF, requestOf } = require("./assistantAsk");
 const { createRecord } = require("./assistantRecord");
-const { assistantOn, answerGoal, refuse } = require("./assistantHandler");
+const { assistantOn, answerGoal, handleAssistant, refuse } = require("./assistantHandler");
 const { morningNote } = require("./assistantNote");
 const { rulesOf, addRule, dropRule } = require("./assistantRules");
 const { createGoals } = require("./assistantGoals");
@@ -30,7 +32,7 @@ const OFF = "The website's Assistant is switched off, so the link between the tw
 const MAX_WAITING = 20;
 const MAX_PARTS = 40;
 const DESK = ["parts", "note", "addRule", "dropRule", "goal", "hush", "keep", "record"];
-const LOOKS = ["website_books", "website_sales", "book_words", "discount_codes", "open_jobs"];
+const LOOKS = ["website_books", "website_sales", "book_words", "discount_codes", "open_jobs", "book_details", "website_orders", "collections", "reviews", "pages", "page_words"];
 /** Sums over that app's own records, worked out here so both apps give the same answer. */
 const SUMS = ["stock_ahead", "reprint_sums", "money_coming", "odd_things"];
 
@@ -80,12 +82,28 @@ async function planFor(job, { db, deleted, store, by, now }) {
   }
 }
 
-async function handleFromInventory(body, { db, deleted, store = require("./inventoryLinkStore"), by = "", now = () => new Date() }) {
+/** The website's own Assistant takes it from here: it knows every part of the website and has practised on it. */
+async function passOn(body, deps) {
+  const actions = createAssistantActions({ db: deps.db, deleted: deps.deleted, now: deps.now });
+  const mayPrepare = body.mayPrepare === true;
+  if (mayPrepare && await tooMany(actions)) return { status: 409, body: { error: ENOUGH } };
+  const { status, body: out } = await handleAssistant({ op: "ask", words: String(body.ask) }, { ...deps, passedOn: { mayPrepare } });
+  if (status !== 200) return { status, body: out };
+  return { status, body: { answer: {
+    said: out.say,
+    ...(out.changes.length ? { ready: out.changes.map((c) => ({ change: c.summary, lines: linesForAi(c) })), waitingFor: WAITS } : {}),
+  } } };
+}
+const ENOUGH = "There are enough requests waiting on the website. Answer those first.";
+const WAITS = "the owner's yes on the website: Overview, then Assistant";
+const tooMany = async (actions) => (await actions.list()).filter((c) => c.status === "proposed" && c.askedBy === "inventory").length >= MAX_WAITING;
+
+async function handleFromInventory(body, { db, deleted, store = require("./inventoryLinkStore"), by = "", now = () => new Date(), usage, allow, callAi }) {
   const on = await assistantOn(db);
   const look = String(body?.look || ""), change = String(body?.change || "");
   const job = body?.job && typeof body.job === "object" ? body.job : null;
   const desk = DESK.find((op) => body?.[op] !== undefined);
-  if (!look && !change && !desk && !job) return { status: 200, body: { on } };
+  if (!look && !change && !desk && !job && !body?.ask) return { status: 200, body: { on } };
   if (!on) return { status: 409, body: { error: OFF, off: true } };
   if (desk) {
     try { return { status: 200, body: await shared(desk, body, { db, deleted, store, now }) }; } catch (err) {
@@ -93,6 +111,7 @@ async function handleFromInventory(body, { db, deleted, store = require("./inven
       throw err;
     }
   }
+  if (body.ask) return passOn(body, { db, deleted, store, by, now, usage, allow, ...(callAi ? { callAi } : {}) });
   if (job) return planFor(job, { db, deleted, store, by, now });
   const input = body.input && typeof body.input === "object" && !Array.isArray(body.input) ? body.input : {};
   if (look) {
@@ -105,11 +124,10 @@ async function handleFromInventory(body, { db, deleted, store = require("./inven
   if (!Object.hasOwn(ACTION_OF, change) || change === "ask_inventory") return { status: 400, body: { error: "The website can't make that change." } };
   const actions = createAssistantActions({ db, deleted, now });
   try {
-    const waiting = (await actions.list()).filter((c) => c.status === "proposed" && c.askedBy === "inventory");
-    if (waiting.length >= MAX_WAITING) return { status: 409, body: { error: "There are enough requests waiting on the website. Answer those first." } };
+    if (await tooMany(actions)) return { status: 409, body: { error: ENOUGH } };
     const made = await actions.propose(requestOf(change, input), by, { askedBy: "inventory" });
     await createRecord({ db, now }).keep({ kind: "request", from: "inventory", words: made.summary, say: "The inventory app asked for this. It waits for your yes.", changeIds: [made.id] });
-    return { status: 200, body: { ready: made.summary, waitingFor: "the owner's yes on the website: Overview, then Assistant", lines: made.changes.slice(0, 40).map(({ product, label, from, to }) => ({ book: product, label, from, to })) } };
+    return { status: 200, body: { ready: made.summary, waitingFor: WAITS, lines: linesForAi(made) } };
   } catch (err) {
     if (err instanceof Refused) return { status: 409, body: { error: err.message, refused: true } };
     throw err;

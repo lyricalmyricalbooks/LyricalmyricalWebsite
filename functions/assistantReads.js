@@ -9,13 +9,18 @@ const { lasts, reprint, moneyComing } = require("./assistantAhead");
 const { inventoryTrouble, websiteTrouble, together, stillLoud } = require("./assistantTrouble");
 const { rulesOf, numbersFrom } = require("./assistantRules");
 const { websiteOrderNumber } = require("./inventoryLink");
-const { collectionsOf, inCollection, pageWords, reviewWords } = require("./assistantRecords");
+const { queueOf, addressIssues, preorderShipDate, disputeOpen, refundFailed } = require("./shared/orderQueue");
+const { withoutDetails } = require("./assistantReply");
+const { detailsOf } = require("./assistantBookFields");
+const { collectionsOf, inCollection, pageWords, reviewWords, matchOrder } = require("./assistantRecords");
 
 const MAX_BOOKS = 400;
 const MAX_ORDERS = 2000;
 const MAX_FACTS = 200;
 const INVENTORY_PARTS = ["hist", "ledger", "stores"];
 const ORDER_FIELDS = ["paymentStatus", "isTest", "status", "fulfillmentStatus", "createdAt", "total", "items", "refundedAmountMinor", "expectedAmountMinor"];
+/** What tells where an order stands (shared/orderQueue.js). Read here, never passed on: the AI is told the state only. */
+const WORK_FIELDS = [...ORDER_FIELDS, "customer.name", "customer.address", "addressVerified", "addressError", "fulfillmentSelection", "customerRequest", "disputeStatus", "refund", "paymentMismatch", "giftCardConflict", "archivedAt", "trackingCarrier", "trackingNumber", "labelUrl", "shippedAt"];
 const DONE = ["shipped", "out_for_delivery", "delivered", "collected"];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -95,6 +100,16 @@ function createReads({ db, store, now = () => new Date() }) {
     return { id: found[0], title: text(book.title, 200), description: text(book.description, 6000), searchTitle: text(book.metaTitle, 120), searchDescription: text(book.metaDescription, 320), aboutTheArtist: text(book.artistBio, 4000) };
   }
 
+  /** The details of these books, or of every book: what a shopper reads and what only the owner sees (its cost, its shelf). */
+  async function bookDetails({ ids } = {}) {
+    const wanted = Array.isArray(ids) && ids.length ? ids.map(String) : null;
+    const rows = (await rawBooks()).filter(([id, book]) => (wanted ? wanted.includes(id) : book.status !== "archived"));
+    if (!rows.length) return { error: "There's no such book on the website." };
+    const refs = rows.map(([id]) => db.collection("books").doc(id).collection("private").doc("admin"));
+    const [kept, costs] = await Promise.all([db.getAll(...refs), db.getAll(...rows.map(([id]) => db.collection("inventoryCosts").doc(id)))]);
+    return { books: rows.map(([id, book], i) => ({ id, title: text(book.title, 200), ...detailsOf(book, kept[i].exists ? kept[i].data() : {}, costs[i].exists ? costs[i].data().costPrice : null) })), note: "What a book doesn't list isn't filled in." };
+  }
+
   /** The shop's collections and how many books are filed in each. */
   async function collections() {
     const [snap, rows] = await Promise.all([db.collection("settings").doc("website").get(), rawBooks()]);
@@ -128,19 +143,59 @@ function createReads({ db, store, now = () => new Date() }) {
     return { id: found.id, name: text(page.title, 120), status: page.status === "published" ? "on the website" : "hidden draft", words: text(pageWords(page.body), 8000), searchTitle: text(page.seoTitle, 120), searchDescription: text(page.metaDescription, 320) };
   }
 
-  /** Single orders: number, day, money, what was in them and whether they were sent. Never who bought them. */
-  async function orders({ waiting: onlyWaiting, bookId, from, to } = {}) {
-    const [snap, rows] = await Promise.all([db.collection("orders").orderBy("createdAt", "desc").limit(400).select(...ORDER_FIELDS).get(), rawBooks()]);
+  /** Single orders: number, day, money, what was in them and where each one stands. Never who bought them. */
+  async function orders({ waiting: onlyWaiting, bookId, from, to, archived } = {}) {
+    const [snap, rows] = await Promise.all([db.collection("orders").orderBy("createdAt", "desc").limit(400).select(...WORK_FIELDS).get(), rawBooks()]);
     const titles = new Map(rows.map(([id, book]) => [id, text(book.title, 200)]));
     const start = dayOr(from), end = dayOr(to);
-    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((o) => o.isTest !== true && o.paymentStatus === "paid").map((o) => {
+    const paid = snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((o) => o.isTest !== true && o.paymentStatus === "paid").map((o) => {
       const at = Date.parse(o.createdAt || "");
       const items = (Array.isArray(o.items) ? o.items : []).filter((i) => i && titles.has(i.id));
-      const sent = DONE.includes(o.fulfillmentStatus) || o.status === "completed";
-      return { ids: items.map((i) => i.id), order: websiteOrderNumber(o.id), day: Number.isFinite(at) ? shopDate(new Date(at)) : "", totalCAD: cents(Number(o.total) || 0), ...(refunded(o) ? { refundedCAD: cents(refunded(o)) } : {}),
-        books: items.map((i) => `${Number(i.quantity) || 1} x ${titles.get(i.id)}`), state: o.status === "cancelled" ? "cancelled" : sent ? "sent" : "waiting to be sent" };
-    }).filter((o) => (!onlyWaiting || o.state === "waiting to be sent") && (!bookId || o.ids.includes(bookId)) && (!start || o.day >= start) && (!end || o.day <= end));
-    return { orders: list.slice(0, 40).map(({ ids, ...o }) => o), ...(list.length > 40 ? { more: list.length - 40 } : {}), note: "Paid website orders, newest first. Who bought them is never shown to you." };
+      return { raw: o, ids: items.map((i) => i.id), items, day: Number.isFinite(at) ? shopDate(new Date(at)) : "", state: o.status === "cancelled" ? "cancelled" : DONE.includes(o.fulfillmentStatus) || o.status === "completed" ? "sent" : "waiting to be sent" };
+    }).filter((o) => (!onlyWaiting || o.state === "waiting to be sent") && (!bookId || o.ids.includes(bookId)) && (!start || o.day >= start) && (!end || o.day <= end) && (archived === undefined || !!o.raw.archivedAt === archived));
+    const list = paid.slice(0, 40);
+    const open = list.filter((o) => o.state === "waiting to be sent");
+    const ops = open.length ? await db.getAll(...open.map((o) => db.collection("order-operations").doc(o.raw.id))) : [];
+    const own = new Map(open.map((o, i) => [o.raw.id, ops[i].exists ? ops[i].data() || {} : {}]));
+    return { orders: list.map(({ raw, items, day, state }) => ({ order: websiteOrderNumber(raw.id), day, totalCAD: cents(Number(raw.total) || 0), ...(refunded(raw) ? { refundedCAD: cents(refunded(raw)) } : {}),
+      books: items.map((i) => `${Number(i.quantity) || 1} x ${titles.get(i.id)}`), state, ...(own.has(raw.id) ? { next: nextStep({ ...raw, operations: own.get(raw.id) }) } : {}), ...(raw.archivedAt ? { archived: true } : {}),
+      ...(raw.customerRequest?.status === "open" ? { customerAsks: raw.customerRequest.type === "return" ? "to send it back" : "to cancel it" } : {}), ...(raw.trackingNumber ? { tracking: `${text(raw.trackingCarrier, 80)} ${text(raw.trackingNumber, 100)}`.trim() } : {}) })),
+    ...(paid.length > 40 ? { more: paid.length - 40 } : {}), note: "Paid website orders, newest first. Who bought them is never shown to you." };
+  }
+  /** Where an unsent order stands, in the owner's words. */
+  function nextStep(order) {
+    const queue = queueOf(order), ops = order.operations;
+    if (ops.hold) return `on hold: ${withoutDetails(text(ops.hold, 300), order.customer?.name)}`;
+    if (queue === "Awaiting release") return `waits for a book that comes out ${preorderShipDate(order) || "on a day not known yet"}`;
+    if (queue !== "Needs attention") return { "Ready to pack": "to pack", "Ready to ship": "packed, ready to send", "Ready for pickup": "ready to be picked up", "Ready for local delivery": "ready to be delivered" }[queue] || queue.toLowerCase();
+    if (order.customerRequest?.status === "open") return "the customer is waiting for your answer";
+    if (disputeOpen(order)) return "the card payment is disputed";
+    if (refundFailed(order)) return "its refund failed at the bank";
+    return addressIssues(order).length ? "its address has something missing or wrong" : "its address has to be checked";
+  }
+
+  const TO_PRINT = { "to pack": ["Ready to pack"], "to send": ["Ready to ship"], "to pack or send": ["Ready to pack", "Ready to ship", "Ready for pickup", "Ready for local delivery"] };
+  /** Orders to print: named ones, or every one that stands somewhere. The page prints them; only how many is told. */
+  async function printList({ what, orders: named, which } = {}) {
+    const snap = await db.collection("orders").orderBy("createdAt", "desc").limit(400).select(...WORK_FIELDS).get();
+    const all = snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((o) => o.isTest !== true);
+    let picked;
+    if (Array.isArray(named) && named.length) {
+      picked = [];
+      for (const said of named.slice(0, 100)) {
+        const found = matchOrder(all.map((o) => ({ id: o.id, data: o })), said);
+        if (found.length !== 1) return { error: found.length ? `More than one order fits ${text(said, 60)}. Ask which number.` : `There's no order ${text(said, 60)}.` };
+        picked.push(found[0].id);
+      }
+    } else {
+      const queues = TO_PRINT[which] || TO_PRINT["to pack or send"];
+      const paid = all.filter((o) => o.paymentStatus === "paid" && !o.archivedAt && !DONE.includes(o.fulfillmentStatus) && o.status !== "completed" && o.status !== "cancelled");
+      const ops = paid.length ? await db.getAll(...paid.map((o) => db.collection("order-operations").doc(o.id))) : [];
+      picked = paid.filter((o, i) => queues.includes(queueOf({ ...o, operations: ops[i].exists ? ops[i].data() || {} : {} }))).map((o) => o.id);
+      if (!picked.length) return { error: paid.length ? "No order is ready for that yet: the ones waiting still need their address checked, or are on hold." : "No order is waiting to be sent." };
+    }
+    const ids = [...new Set(picked)], pick = what === "pick_list";
+    return { print: { what: pick ? "pick" : "slips", ids }, onScreen: pick ? `a button to print the pick list for ${ids.length} ${ids.length === 1 ? "order" : "orders"}` : `a button to print ${ids.length} packing ${ids.length === 1 ? "slip" : "slips"}` };
   }
 
   async function websiteSales({ from, to } = {}) {
@@ -226,7 +281,7 @@ function createReads({ db, store, now = () => new Date() }) {
     };
   }
 
-  return { books, bookWords, collections, reviews, pages, pageText, orders, websiteSales, codes, inventory, waiting, openJobs, stockAhead, reprintSums, moneyDue, oddThings, linkState, rawBooks };
+  return { books, bookWords, bookDetails, collections, reviews, pages, pageText, orders, printList, websiteSales, codes, inventory, waiting, openJobs, stockAhead, reprintSums, moneyDue, oddThings, linkState, rawBooks };
 }
 
 module.exports = { createReads, salesFrom, bookFacts };

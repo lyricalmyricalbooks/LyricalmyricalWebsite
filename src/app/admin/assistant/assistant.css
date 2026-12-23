@@ -24,6 +24,7 @@
 .as-btn-ink { background: var(--as-ink); color: var(--as-ink-on); }
 .as-btn-sm { min-height: 36px; padding: 6px 16px; font-size: 13px; border-radius: 18px; }
 .as-btn-fit { align-self: flex-start; }
+.as-btn-icon { gap: 8px; }
 .as-round { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--as-well); color: var(--as-ink); cursor: pointer; }
 .as .as-btn-tile { background: var(--as-tile); }
 .as-head-actions { display: flex; gap: 8px; }

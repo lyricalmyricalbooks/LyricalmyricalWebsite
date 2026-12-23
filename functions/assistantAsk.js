@@ -2,7 +2,9 @@
 // asked for, a prepared change the owner can say yes to (assistantActions.js). The AI can only call the tools below;
 // none of them changes the shop. docs/agent-notes/assistant.md.
 const { shopDate } = require("./shared/preorder");
-const { Refused } = require("./assistantActions");
+const { Refused, linesForAi } = require("./assistantActions");
+const { DO } = require("./assistantOrders");
+const { FORMATS } = require("./assistantBookFields");
 const { AI_JOBS, planJob } = require("./assistantJobs");
 const { MAX_GIVEN, READ_THIS, givenBlock, withoutPrivate } = require("./shared/reading");
 
@@ -14,6 +16,7 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 
 const text = (value, max) => String(value ?? "").trim().slice(0, max);
 const STRING = { type: "string" };
+const IDS = { type: "array", items: STRING };
 const DATE = { type: "string", description: "YYYY-MM-DD" };
 const tool = (name, description, properties = {}, required = []) => ({ name, description, input_schema: { type: "object", properties, required } });
 
@@ -23,7 +26,9 @@ const READ_TOOLS = [
     from: DATE, to: DATE, inventoryIds: { type: "array", items: STRING, description: "Only these inventory books. Leave out for all." },
   }),
   tool("book_words", "One website book's description, search title and search description.", { id: STRING }, ["id"]),
-  tool("website_orders", "Single paid website orders, newest first: number, day, total, books and whether each was sent. Not who bought them.", { waiting: { type: "boolean", description: "Only the ones waiting to be sent" }, bookId: STRING, from: DATE, to: DATE }),
+  tool("book_details", "Website books' details beyond the book list: author, ISBN, format, size, weight, pages, language, publisher, publication date, tags, whether it is featured, on pre-order, coming soon or sold when out of stock, customs answers, shelf, what a copy costs the owner, and the books shown beside it. What isn't filled in is left out.", { ids: { type: "array", items: STRING, description: "Only these books. Leave out for all, such as to find which have no ISBN or weight" } }),
+  tool("website_orders", "Single paid website orders, newest first: number, day, total, books, whether each was sent, and what an unsent one needs next (its address checked, packing, on hold and why). Not who bought them.", { waiting: { type: "boolean", description: "Only the ones waiting to be sent" }, bookId: STRING, from: DATE, to: DATE, archived: { type: "boolean", description: "Only the archived ones, or only the others" } }),
+  tool("print_orders", "Put a button under your answer that prints packing slips, or one pick list of every copy to take from the shelves.", { what: { type: "string", enum: ["slips", "pick_list"] }, which: { type: "string", enum: ["to pack", "to send", "to pack or send"] }, orders: { ...IDS, description: "Only these orders. Leave out for every one of which" } }, ["what"]),
   tool("collections", "The website's collections and how many books each has."),
   tool("reviews", "Readers' reviews: stars, words, and whether each waits for the owner, is on the website or is kept off it.", { bookId: { ...STRING, description: "Only this book's" } }),
   tool("pages", "The website's own pages, such as About: name, and whether shoppers can see it."),
@@ -38,10 +43,17 @@ const READ_TOOLS = [
 ];
 
 const CHANGE_TOOLS = [
-  tool("change_books", "Prepare changes to website books: words, price, or stock (the new total). One entry per book or edition.", {
-    items: { type: "array", items: { type: "object", required: ["productId", "set"], properties: {
-      productId: { ...STRING, description: "The website book's id" }, variantId: { ...STRING, description: "The edition's id, when the book has editions and this is a price or stock change" },
-      set: { type: "object", properties: { title: STRING, description: STRING, metaTitle: STRING, metaDescription: STRING, price: { type: "number" }, stock: { type: "integer" } } },
+  tool("change_books", "Prepare changes to website books: words, price, stock (the new total), any detail of the book's page, and its editions. One entry per book or edition. Give only what changes.", {
+    items: { type: "array", items: { type: "object", required: ["productId"], properties: {
+      productId: { ...STRING, description: "The website book's id" }, variantId: { ...STRING, description: "The edition's id, when the book has editions and this is a price, stock, weight, ISBN, shelf, SKU or edition name" },
+      set: { type: "object", properties: { title: STRING, description: STRING, metaTitle: STRING, metaDescription: STRING, price: { type: "number" }, stock: { type: "integer" },
+        author: STRING, isbn: STRING, format: { type: "string", enum: FORMATS }, size: { ...STRING, description: "Such as 6 x 9 in" }, weight: { ...STRING, description: "In grams, such as 450 g" }, pages: { type: "integer" }, language: STRING, publisher: STRING, editionText: { ...STRING, description: "Such as First edition" },
+        publicationDate: { ...STRING, description: "YYYY, or YYYY-MM-DD" }, preorder: { type: "boolean", description: "Sell it before its publication date" }, comingSoon: { type: "boolean", description: "Show it, not for sale yet" }, featured: { type: "boolean" },
+        addTags: IDS, removeTags: IDS, goesWith: { ...IDS, description: "Every book id to show beside it, first one first. Empty lets the shop choose" }, shippingProfile: { ...STRING, description: "The name of the shipping rates it uses" },
+        cost: { type: "number", description: "What a copy costs the owner. Never shown to shoppers" }, shelf: { ...STRING, description: "Where it is kept" }, countStock: { type: "boolean" }, sellWhenSoldOut: { type: "boolean", description: "Keep selling at 0 copies" }, chargeTax: { type: "boolean" },
+        sku: STRING, barcode: STRING, customsDescription: STRING, tariffCode: STRING, printedIn: { ...STRING, description: "2-letter country code" }, editionName: { ...STRING, description: "A new name for this edition" } } },
+      addEditions: { type: "array", description: "New editions of this book, such as Signed", items: { type: "object", required: ["name"], properties: { name: STRING, price: { type: "number" }, stock: { type: "integer" }, weight: STRING, sku: STRING } } },
+      removeEditions: { ...IDS, description: "Ids of editions to take off this book" },
     } } },
   }, ["items"]),
   tool("start_sale", "Prepare a sale on website books that have no editions.", { productIds: { type: "array", items: STRING }, percentOff: { type: "integer" }, startsAt: DATE, endsAt: DATE }, ["productIds", "percentOff"]),
@@ -60,6 +72,16 @@ const CHANGE_TOOLS = [
     reviewId: STRING, status: { type: "string", enum: ["approved", "rejected"] }, reply: { ...STRING, description: "The reply shoppers will read" }, pinned: { type: "boolean" },
   } } } }, ["items"]),
   tool("note_order", "Prepare a private note on a website order. Only the owner ever sees it.", { order: { ...STRING, description: "The order's number, or the buyer's name exactly as the owner wrote it" }, note: STRING }, ["order", "note"]),
+  tool("work_on_orders", "Prepare a step on website orders that can be put back: hold (they wait, for a reason), release (off hold), confirm_address (the owner checked it), packed, not_packed, ready_early (send a pre-order before its release day), archive (put finished orders away) or unarchive. One call for all the orders of one step.", {
+    do: { type: "string", enum: DO }, orders: { ...IDS, description: "Order numbers, or buyers' names exactly as the owner wrote them" }, reason: { ...STRING, description: "hold: why it waits" }, before: { ...DATE, description: "archive: every finished order from before this day, in place of orders" },
+  }, ["do"]),
+  tool("fix_address", "Prepare a correction to the address on a paid order that hasn't been sent. Give only the parts the owner says are wrong. You are never shown the address.", {
+    order: { ...STRING, description: "The order's number, or the buyer's name exactly as the owner wrote it" }, street: STRING, unit: STRING, city: STRING, postalCode: STRING, province: STRING, country: STRING,
+  }, ["order"]),
+  tool("fix_tracking", "Prepare a correction to the tracking of a parcel already on its way.", { order: STRING, carrier: STRING, number: STRING, link: STRING }, ["order"]),
+  tool("note_customer", "Prepare the owner's private note or tags on a customer. Only the owner ever sees them.", {
+    customer: { ...STRING, description: "An order's number, or the customer's name exactly as the owner wrote it" }, note: { ...STRING, description: "Added under what is already there" }, addTags: IDS, removeTags: IDS,
+  }, ["customer"]),
   tool("draft_page", "Prepare the words of a website page as a hidden draft: a new page, or new words for one there is. The owner publishes it.", {
     title: STRING, text: { ...STRING, description: "The whole page. Paragraphs on their own lines, ## before a heading, - before a line in a list" }, pageId: { ...STRING, description: "The page these are new words for" }, searchTitle: STRING, searchDescription: STRING,
   }, ["text"]),
@@ -69,7 +91,6 @@ const CHANGE_TOOLS = [
   tool("tick_step", "Prepare ticking off steps of an open job, or stopping the whole job. Look at open_jobs first for the ids.", { jobId: STRING, done: { type: "array", items: STRING, description: "The ids of the steps that are done" }, stop: { type: "boolean", description: "The owner wants to stop the whole job" } }, ["jobId"]),
   tool("draft_book", "Prepare a new website book, hidden until the owner publishes it.", { title: STRING, description: STRING, price: { type: "number" }, stock: { type: "integer" } }, ["title"]),
 ];
-const IDS = { type: "array", items: STRING };
 /** One tool for every bigger job (assistantJobs.js): the facts, numbers and drafts are worked out by code. */
 const JOB_TOOL = tool("plan_job", "Lay out a whole job across both apps, ready for the owner's yes to each part: restock (which books run out and how many to print, with a note to the printer), orders (paid orders with a problem: waiting too long, an address with something missing, a refund only one app knows), fair (what to pack, a discount code if wanted, and the job kept open until the books are counted back in), fair_back (after a fair: count what came back against what was packed and sold), new_book (a hidden page on the website and the book in the inventory app), shops (shops that owe or have gone quiet, with a draft to each), month (what is missing before a month is closed, and the author statements), match (everything the two apps disagree on, each with its fix), tidy (website book pages with no words or too few: a draft for each, a few books at a time). It works out every number, row and draft itself: pass on only what the owner said.", {
   job: { type: "string", enum: AI_JOBS },
@@ -83,10 +104,10 @@ const JOB_TOOL = tool("plan_job", "Lay out a whole job across both apps, ready f
   side: { type: "string", enum: ["inventory", "website"], description: "match: whose values are right. Leave out for the inventory app's" },
 }, ["job"]);
 const ACTION_OF = { change_books: "product.update", start_sale: "sale.start", end_sale: "sale.end", make_code: "discount.create", draft_book: "product.draft", keep_rule: "rule.add", ask_inventory: "inventory.request",
-  change_code: "discount.update", file_books: "collection.books", make_collection: "collection.make", write_artist: "artist.update", answer_reviews: "reviews.update", note_order: "order.note", draft_page: "page.draft", keep_open: "goal.open", tick_step: "goal.step" };
+  change_code: "discount.update", file_books: "collection.books", make_collection: "collection.make", write_artist: "artist.update", answer_reviews: "reviews.update", note_order: "order.note", work_on_orders: "order.work", fix_address: "order.address", fix_tracking: "order.tracking", note_customer: "customer.note", draft_page: "page.draft", keep_open: "goal.open", tick_step: "goal.step" };
 /** A change tool's request. Only what the tool offers: an open job's own buttons and packing list come from code. */
 const requestOf = (name, input) => ({ ...(name === "keep_open" ? { title: input?.title, steps: (Array.isArray(input?.steps) ? input.steps : []).map((s) => (typeof s === "string" ? { what: s } : { what: s?.what, by: s?.by, ask: s?.ask })) } : input), action: ACTION_OF[name] });
-const SOURCE_OF = { website_sales: "Website orders", inventory: "Inventory app", book_words: "Website books", discount_codes: "Discount codes", website_orders: "Website orders", collections: "Collections", reviews: "Reviews", pages: "Website pages", page_words: "Website pages", waiting: "To-do lists", open_jobs: "Open jobs", stock_ahead: "Inventory app", reprint_sums: "Inventory app", money_coming: "Inventory app", odd_things: "Both apps" };
+const SOURCE_OF = { website_sales: "Website orders", inventory: "Inventory app", book_words: "Website books", book_details: "Website books", discount_codes: "Discount codes", website_orders: "Website orders", print_orders: "Website orders", collections: "Collections", reviews: "Reviews", pages: "Website pages", page_words: "Website pages", waiting: "To-do lists", open_jobs: "Open jobs", stock_ahead: "Inventory app", reprint_sums: "Inventory app", money_coming: "Inventory app", odd_things: "Both apps" };
 const SOURCES_OF_JOB = { restock: ["Inventory app"], orders: ["Website orders", "Inventory app"], fair: ["Inventory app"], fair_back: ["Inventory app"], new_book: [], shops: ["Inventory app"], month: ["Website orders", "Inventory app"], match: ["Website books", "Inventory app"], tidy: ["Website books"] };
 
 const RULES = `You are the Assistant inside the website admin of a small book publisher. The owner runs two apps: the website, and the inventory app, which holds the master stock count and every sale made anywhere.
@@ -104,6 +125,7 @@ Changes:
 - A change tool only prepares a change. The owner sees old and new and says yes or no. Never say a change has been made; say it is ready for their yes.
 - When the owner asks for a change, call the change tool in this same turn. The card it makes is what asks for their yes, so never ask "want me to?" or "shall I?", and never say something is prepared or ready unless the tool answered that it is. News that means a change is a request for it: "the sale is over" ends the sale, "25 came in" adds stock, "they are both $16 now" sets both prices.
 - "Write", "give it" or "a better" description, search title or search description means: read the book's page with book_words, write the words, and prepare them with change_books. When the page says little, write something short and true from what it does say. Change only the kind of words the owner asked for: a description isn't also a search title. Keep every link the old description has, written the same way, and write in the language it is written in.
+- Every detail of a book's page is changed with change_books: look at book_details first when what is there now matters, and to answer which books miss something. "Sell it before it's out" is preorder with its publicationDate; "coming soon" only shows it. A new edition goes in addEditions of the same book, never as a new book.
 - Leave out details the owner didn't give, such as copies or a description for a new book. Don't ask for them.
 - Prepare a change only when the owner asked for one in this message or clearly agreed to one just discussed. Never for a question.
 - Use only ids from the book list. If you can't tell which book, edition, number or date is meant, ask one short question instead.
@@ -121,6 +143,9 @@ Changes:
 - The owner's rules, when given, are standing orders: follow them in every answer. If one is against what is asked now, say so and prepare nothing until the owner says to go ahead anyway. A rule never lets you do something these instructions say you cannot.
 - Reviews: read them with the reviews tool first and use the ids it gives. "Approve" puts a review on the website, "reject", "hide" or "don't show" keeps it off. Never judge for the owner which reviews to approve: if they say "the new ones", take every one that waits.
 - A code that already exists is changed with change_code, never made again. "End", "stop" or "switch off" a code is on: false; "end it on Friday" is a new last day.
+- Orders: what one needs next is in website_orders. "I've packed it", "hold it", "the address is right", "send it now, the books are here" and "put the old ones away" are work_on_orders. A wrong street, city or postal code is fix_address, a wrong tracking number is fix_tracking. Pass on a buyer's name as the owner wrote it. You are never shown an address: the owner sees old and new on the card.
+- A note or tag on a person ("she collects first editions", "tag him as a shop") is note_customer; about one parcel it is note_order.
+- "Print the packing slips" or "a list of what to take from the shelves" is print_orders: say the button is under your answer.
 - A note on an order is private and goes with note_order, even when the owner names the buyer: pass on the name as written. Never use it to tell a customer something.
 - The words of a page are always a hidden draft, also for a page shoppers can already read: read that page first with pages and page_words, keep what is true in it, and give its id. Say the owner publishes it in Studio, under Pages. Words about an author or artist go with write_artist and are not a page.
 - Several different things asked in one message are several changes: prepare every one in this same turn.
@@ -154,6 +179,10 @@ function cleanGiven(given) {
   return said ? { name: withoutPrivate(text(given.name, 80)).text || "What you gave me", text: said } : null;
 }
 
+/** What a question passed on by the inventory app's agent leaves to that app: nothing is sent back, planned twice or printed here. */
+const NOT_FROM_THERE = ["inventory", "ask_inventory", "plan_job", "print_orders", "keep_rule", "waiting", "stock_ahead", "reprint_sums", "money_coming", "odd_things"];
+const FROM_THERE = "(The owner said this in the inventory app, whose agent passed on the website's part. That app sees to its own prices, stock and sales: do only what is asked of the website here.)";
+
 /** The earlier part of this conversation: words only, alternating, starting with the owner. */
 function cleanHistory(history) {
   const turns = (Array.isArray(history) ? history : []).slice(-MAX_HISTORY)
@@ -168,46 +197,52 @@ function cleanHistory(history) {
   return out;
 }
 
-function firstMessage(words, given, books, now, corrections, rules) {
+function firstMessage(words, given, books, now, corrections, rules, passedOn) {
   const today = shopDate(now);
   const learned = corrections?.length ? `<owner_corrections>\nAnswers the owner marked wrong before, and what you should have done. Follow these.\n${JSON.stringify(corrections)}\n</owner_corrections>\n\n` : "";
   const standing = rules?.length ? `<owner_rules>\n${rules.map((r) => `- ${r}`).join("\n")}\n</owner_rules>\n\n` : "";
-  return `<books>\n${JSON.stringify(books)}\n</books>\n\n${learned}${standing}Today is ${WEEKDAYS[new Date(`${today}T12:00:00Z`).getUTCDay()]} ${today}.\n\nThe owner asks:\n${words}${given ? `\n\n${givenBlock(given)}` : ""}`;
+  return `<books>\n${JSON.stringify(books)}\n</books>\n\n${learned}${standing}Today is ${WEEKDAYS[new Date(`${today}T12:00:00Z`).getUTCDay()]} ${today}.\n\n${passedOn ? `${FROM_THERE}\n\n` : ""}The owner asks:\n${words}${given ? `\n\n${givenBlock(given)}` : ""}`;
 }
 
-const lookUpsOf = (reads) => ({
-  website_sales: (input) => reads.websiteSales(input), inventory: (input) => reads.inventory(input), book_words: (input) => reads.bookWords(input),
-  discount_codes: () => reads.codes(), website_orders: (input) => reads.orders(input), collections: () => reads.collections(), reviews: (input) => reads.reviews(input), pages: () => reads.pages(), page_words: (input) => reads.pageText(input), waiting: () => reads.waiting(),
-  open_jobs: () => reads.openJobs(), stock_ahead: (input) => reads.stockAhead(input), reprint_sums: (input) => reads.reprintSums(input), money_coming: () => reads.moneyDue(), odd_things: () => reads.oddThings(),
-});
+/** Each look-up tool and the one of assistantReads.js that answers it. */
+const LOOKS = {
+  website_sales: "websiteSales", inventory: "inventory", book_words: "bookWords", book_details: "bookDetails", discount_codes: "codes", website_orders: "orders", print_orders: "printList", collections: "collections", reviews: "reviews",
+  pages: "pages", page_words: "pageText", waiting: "waiting", open_jobs: "openJobs", stock_ahead: "stockAhead", reprint_sums: "reprintSums", money_coming: "moneyDue", odd_things: "oddThings",
+};
+const lookUpsOf = (reads) => Object.fromEntries(Object.entries(LOOKS).map(([name, method]) => [name, (input) => reads[method](input)]));
 
 /**
  * One question, answered, with what the owner gave it to read (`given` = { name, text }) when there is any. deps: { reads (assistantReads.createReads), propose (assistantActions propose, or null when
  * changes are off), callModel(request) → its message (aiDeepseek.js), model, now }.
  * `jobs` = { build, propose, replace } for the bigger jobs (assistantJobs.planJob); without it there is no such tool.
  * `corrections` = [{ asked, shouldHave }]; `rules` = the owner's standing rules, as words; `onLook(name, input, result)` hears every look-up.
- * Returns { say, changes: [prepared changes], plans: [bigger jobs, whose parts are among the changes], sources: [plain names] }.
+ * `passedOn`: asked in the inventory app, so what belongs to that app isn't offered here.
+ * Returns { say, prints: [{ what, ids }], changes: [prepared changes], plans: [bigger jobs, whose parts are among the changes], sources: [plain names] }.
  */
-async function answer({ words, history, given: handed }, { reads, propose, jobs = null, callModel, model, now = () => new Date(), corrections = [], rules = [], onLook = () => {} }) {
+async function answer({ words, history, given: handed }, { reads, propose, jobs = null, callModel, model, now = () => new Date(), corrections = [], rules = [], passedOn = false, onLook = () => {} }) {
   const given = cleanGiven(handed);
   const asked = text(words, MAX_WORDS) || (given ? READ_THIS : "");
   if (!asked) throw new Refused("Type a question first.");
   const books = await reads.books();
   onLook("books", {}, books);
-  const tools = propose ? [...READ_TOOLS, ...CHANGE_TOOLS, ...(jobs ? [JOB_TOOL] : [])] : READ_TOOLS;
-  const messages = [...cleanHistory(history), { role: "user", content: firstMessage(asked, given, books, now(), corrections, rules) }];
+  const tools = (propose ? [...READ_TOOLS, ...CHANGE_TOOLS, ...(jobs ? [JOB_TOOL] : [])] : READ_TOOLS).filter((t) => !passedOn || !NOT_FROM_THERE.includes(t.name));
+  const offered = new Set(tools.map((t) => t.name));
+  const messages = [...cleanHistory(history), { role: "user", content: firstMessage(asked, given, books, now(), corrections, rules, passedOn) }];
   let changes = [];
   let plans = [];
+  const prints = [];
   const prepared = () => [...changes, ...plans];
   const sources = new Set();
   const lookUps = lookUpsOf(reads);
   let checked = false;
 
   async function run(name, input) {
+    if (!offered.has(name)) return { refused: "There's no such tool." };
     if (Object.hasOwn(lookUps, name)) {
       sources.add(SOURCE_OF[name]);
       const found = await lookUps[name](input || {});
       onLook(name, input || {}, found);
+      if (found?.print) { prints.push(found.print); return { onScreen: found.onScreen }; }
       return found;
     }
     if (propose && Object.hasOwn(ACTION_OF, name)) {
@@ -215,7 +250,7 @@ async function answer({ words, history, given: handed }, { reads, propose, jobs 
       try {
         const change = await propose(requestOf(name, input));
         changes.push(change);
-        return { ready: change.summary, waitingFor: "the owner's yes", lines: change.changes.slice(0, 40).map(({ product, label, from, to }) => ({ book: product, label, from, to })) };
+        return { ready: change.summary, waitingFor: "the owner's yes", lines: linesForAi(change), ...(change.make?.data?.not?.length ? { leftOut: change.make.data.not } : {}) };
       } catch (err) {
         if (err instanceof Refused) return { refused: err.message };
         throw err;
@@ -249,15 +284,15 @@ async function answer({ words, history, given: handed }, { reads, propose, jobs 
     const calls = message?.stop_reason === "tool_use" ? content.filter((block) => block.type === "tool_use") : [];
     if (!calls.length) {
       const say = text(content.filter((block) => block.type === "text").map((block) => block.text).join("\n"), 4000);
-      const again = checked || last ? "" : secondLook(say, { changes: prepared(), looked: sources.size > 0, mayChange: !!propose });
+      const again = checked || last ? "" : secondLook(say, { changes: [...prepared(), ...prints], looked: sources.size > 0, mayChange: !!propose });
       if (again) {
         checked = true;
         messages.push({ role: "assistant", content, reasoning: message.reasoning }, { role: "user", content: `(From the admin, not the owner.) ${again} Don't mention this note.` });
         continue;
       }
       // Never let the owner believe in a card that isn't there.
-      if (propose && !prepared().length && CLAIMS_READY.test(say.replace(/[’‘]/g, "'"))) return { say: "I couldn't get that change ready. Ask again with the book's name and what it should become.", changes, plans, sources: [...sources] };
-      return { say: say || (prepared().length ? "Ready for your yes." : "I couldn't answer that one. Try asking it another way."), changes, plans, sources: [...sources] };
+      if (propose && !prepared().length && !prints.length && CLAIMS_READY.test(say.replace(/[’‘]/g, "'"))) return { say: "I couldn't get that change ready. Ask again with the book's name and what it should become.", changes, plans, prints, sources: [...sources] };
+      return { say: say || (prepared().length ? "Ready for your yes." : "I couldn't answer that one. Try asking it another way."), changes, plans, prints, sources: [...sources] };
     }
     messages.push({ role: "assistant", content, reasoning: message.reasoning });
     const results = [];
@@ -267,7 +302,7 @@ async function answer({ words, history, given: handed }, { reads, propose, jobs 
     }
     messages.push({ role: "user", content: results });
   }
-  return { say: "That needs too many steps for one question. Try a smaller one.", changes, plans, sources: [...sources] };
+  return { say: "That needs too many steps for one question. Try a smaller one.", changes, plans, prints, sources: [...sources] };
 }
 
-module.exports = { answer, secondLook, cleanHistory, cleanGiven, lookUpsOf, ACTION_OF, requestOf, MAX_WORDS, READ_TOOLS, CHANGE_TOOLS, JOB_TOOL };
+module.exports = { answer, secondLook, cleanHistory, cleanGiven, lookUpsOf, LOOKS, ACTION_OF, requestOf, MAX_WORDS, READ_TOOLS, CHANGE_TOOLS, JOB_TOOL };

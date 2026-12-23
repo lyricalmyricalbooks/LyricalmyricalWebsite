@@ -134,6 +134,9 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
           {change.skipped.map((s, i) => <li key={i}>{s.product}, {s.label.toLowerCase()} was left alone. {s.reason}</li>)}
         </ul>
       )}
+      {change.status === "proposed" && change.make?.data.not?.length > 0 && (
+        <ul className="as-skipped">{change.make!.data.not.map((words: string) => <li key={words}>Left out. {words}</li>)}</ul>
+      )}
       {problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
       {change.status === "proposed" && (
         <div className="as-answer">

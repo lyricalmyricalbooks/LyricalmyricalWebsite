@@ -17,6 +17,19 @@ describe("what a change shows before a yes", () => {
   it("puts the old price beside the new one", () => {
     expect(rowsFor(change({ changes: [line("retailPrice", 45, 42.5)] }), NOW)).toEqual([{ label: "Night Walks", from: "$45", to: "$42.50" }]);
   });
+  it("shows a book's details in the words the server chose, and leaves out what follows by itself", () => {
+    const details = change({ changes: [line("weightGrams", 0, 450, { label: "Weight", shown: { from: "Not set", to: "450 g" } }), line("authorId", "", "a1", { quiet: true })] });
+    expect(rowsFor(details, NOW)).toEqual([{ label: "Night Walks, weight", from: "Not set", to: "450 g" }]);
+  });
+  it("shows a step on an order, and only what the card needs of it", () => {
+    const step = (field: string, label: string, from: string, to: string, over = {}) => line(field, null, true, { productId: "", product: "Order WEB-7", label, shown: { from, to }, ...over });
+    const packed = change({ action: "order.work", status: "done", make: { type: "orderWork", data: { act: "packed" } }, changes: [step("order.packed", "Packed", "No", "Yes")] });
+    expect(rowsFor(packed, NOW)).toEqual([{ label: "Order WEB-7, packed", from: "No", to: "Yes" }]);
+    expect(yesLabel(packed)).toBe("Yes, packed");
+    expect(finishLink(packed)).toEqual({ label: "Open Orders", href: "#orders" });
+    const address = change({ action: "order.address", make: { type: "orderAddress", data: {} }, changes: [step("address.street", "Street", "41 Elm Street", "14 Elm Street")] });
+    expect(rowsFor(address, NOW)).toEqual([{ label: "Street", from: "41 Elm Street", to: "14 Elm Street" }]);
+  });
   it("never shows a missing price as $0", () => {
     expect(money(null)).toBe("None");
     expect(money("")).toBe("None");
