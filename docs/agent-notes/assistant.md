@@ -247,3 +247,18 @@ paid and erasing a person's data are prepared like any change, but each has one 
 - **Card and PayPal orders are still only marked paid by the payment itself** (`canMarkManualPaid`).
 - **A new act:** a line in `assistantPress.js`, its line in `presses.ts` (`presses.test.ts` fails without it), the tool in `assistantAsk.js`, a practice question.
 - Practice is `TEST_VERSION` 16. See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "refund"; a press there does nothing real.
+
+## Whole days of work (step 8, 23 December 2026)
+
+`assistantDays.js`: two more bigger jobs, in the same shape as the rest.
+
+- **`send`, "get today's orders out".** Reads the paid orders not sent yet (oldest 40), and sorts them by what each waits for: the
+  shelves list and one ordinary part (`order.work` / `checked_and_packed`, the packing and address ticks together, address
+  `secret`), or a named button for the next step of a packed order (`buy_postage`, `sent`, `ready_for_pickup`…), or why it
+  can't go. It is planned again after the yes (`next.after`: that button only shows once a part was agreed to).
+- **`launch`, "launch this book on March 1".** What the page still misses, the publication date, the inventory request when it
+  isn't there yet, and an open job (`goal.open`, kind `launch`, key `launch|<book>`, so planning again replaces it). The
+  publish button is only put up on the day itself; before that it is a step of the open job.
+- **Both end in named buttons (`WITH_BUTTONS`)**, so they are refused when somebody else's words are in the conversation and when
+  asked from the inventory app. That app's copy of the morning note opens the website for them instead.
+- A plan may carry `prints` (the same papers as `print_orders`). Month end now ends in `send` and in reminder drafts for shops that owe.

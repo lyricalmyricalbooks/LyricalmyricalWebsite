@@ -6,6 +6,7 @@ import { answerAll, answerChange, planAgain, planJob, useAssistant } from "./ass
 import { rowsFor, toInventory, undoLabel, yesLabel } from "./assistantView";
 import { ChangeRows, ChangeTag } from "./AssistantParts";
 import { PressAnswer } from "./AssistantPress";
+import { PrintButtons } from "./AssistantPrints";
 
 const SHORT = 8;
 
@@ -68,6 +69,8 @@ export function PlanCard({ plan, changes, onOpenTab }: { plan: Plan; changes: Ch
     for (const [id, n] of Object.entries(numbers)) copies.set(id, Number(n));
     void planAgain(plan, { ...plan.input, copies: [...copies].map(([id, n]) => ({ id, copies: n })) });
   };
+  // What follows a yes only shows once that yes was given.
+  const next = plan.next && (!plan.next.after || changes.some((c) => c.status === "done" || c.status === "partly")) ? plan.next : null;
   const everything = async () => { setRunning(true); await answerAll(waiting.map((c) => c.id)); setRunning(false); };
   return (
     <section className="as-plan" aria-label={plan.title} aria-busy={busy || undefined}>
@@ -94,6 +97,7 @@ export function PlanCard({ plan, changes, onOpenTab }: { plan: Plan; changes: Ch
           {rows.length > SHORT && <button type="button" className="as-btn as-btn-sm" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${rows.length}`}</button>}
         </div>
       )}
+      {!!plan.prints?.length && <PrintButtons prints={plan.prints} quiet />}
       {Object.keys(numbers).length > 0 && open && (
         <div className="as-answer as-plan-again" role="status">
           <button type="button" className="as-btn as-btn-ink as-btn-sm" disabled={busy || wrong} onClick={again}>{busy ? "Working it out…" : "Use these numbers"}</button>
@@ -113,12 +117,14 @@ export function PlanCard({ plan, changes, onOpenTab }: { plan: Plan; changes: Ch
         <div className="as-drafts"><h4>{plan.texts.length === 1 ? "A draft to send yourself" : "Drafts to send yourself"}</h4>
           <ul>{plan.texts.map((t) => <Draft key={t.title} {...t} open={plan.texts.length === 1} />)}</ul></div>
       )}
-      {plan.links.length > 0 && (
-        <div className="as-answer">{plan.links.map(({ label, tab }) => (tab
-          ? <button key={label} type="button" className="as-btn as-btn-sm" onClick={() => onOpenTab(tab)}>{label}</button>
-          : <a key={label} className="as-btn as-btn-sm" href={INVENTORY_APP_URL} target="_blank" rel="opener" onClick={(e) => { if (openInventoryApp(window)) e.preventDefault(); }}>{label}</a>))}</div>
+      {(plan.links.length > 0 || next) && (
+        <div className="as-answer">
+          {next && <button type="button" className={`as-btn as-btn-sm${next.after ? " as-btn-ink" : ""}`} disabled={asking} onClick={() => void planJob(next.job, next.label)}>{next.label}</button>}
+          {plan.links.map(({ label, tab }) => (tab
+            ? <button key={label} type="button" className="as-btn as-btn-sm" onClick={() => onOpenTab(tab)}>{label}</button>
+            : <a key={label} className="as-btn as-btn-sm" href={INVENTORY_APP_URL} target="_blank" rel="opener" onClick={(e) => { if (openInventoryApp(window)) e.preventDefault(); }}>{label}</a>))}
+        </div>
       )}
-      {plan.next && <button type="button" className="as-btn as-btn-sm as-btn-fit" disabled={asking} onClick={() => void planJob(plan.next!.job, plan.next!.label)}>{plan.next.label}</button>}
     </section>
   );
 }

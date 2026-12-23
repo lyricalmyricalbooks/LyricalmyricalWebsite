@@ -17,7 +17,7 @@ async function print({ what, ids }: Print) {
 }
 
 /** Papers to print, a button each, under the answer that offered them. */
-export function PrintButtons({ prints }: { prints: Print[] }) {
+export function PrintButtons({ prints, quiet = false }: { prints: Print[]; /** Beside a main button of its own. */ quiet?: boolean }) {
   const [busy, setBusy] = useState(-1);
   const [problem, setProblem] = useState(false);
   const press = async (one: Print, i: number) => {
@@ -29,7 +29,7 @@ export function PrintButtons({ prints }: { prints: Print[] }) {
     <>
       <div className="as-answer">
         {prints.map((one, i) => (
-          <button key={i} type="button" className="as-btn as-btn-ink as-btn-icon" disabled={busy >= 0} aria-busy={busy === i || undefined} onClick={() => void press(one, i)}><Printer size={16} aria-hidden />{busy === i ? "One moment…" : label(one)}</button>
+          <button key={i} type="button" className={`as-btn as-btn-icon${quiet ? " as-btn-sm" : " as-btn-ink"}`} disabled={busy >= 0} aria-busy={busy === i || undefined} onClick={() => void press(one, i)}><Printer size={16} aria-hidden />{busy === i ? "One moment…" : label(one)}</button>
         ))}
       </div>
       {problem && <p className="as-problem" role="alert">Those orders couldn't be loaded. Check your internet and try again.</p>}

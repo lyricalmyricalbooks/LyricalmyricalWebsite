@@ -136,7 +136,7 @@ async function morningNote({ db, store, now = () => new Date() }, own) {
     items.push({
       id: "orders", title: `${plural(ordersToSend, "paid order")} to send`,
       sub: oldestOrderToSend ? `${ordersToSend === 1 ? "It is" : "The oldest is"} from ${dayWords(oldestOrderToSend, today)}` : "",
-      action: { label: ordersToSend === 1 ? "See it" : "See them", short: "See", tab: "orders" },
+      action: { label: ordersToSend === 1 ? "Get it out" : "Get them out", short: "Start", ask: "Get today's orders out", job: { job: "send" } },
     });
   }
   items.push(...goalItems(goals, today));

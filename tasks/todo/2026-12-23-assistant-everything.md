@@ -16,7 +16,7 @@
 - [x] 5. The website itself
 - [x] 6. Settings
 - [x] 7. What can't be undone, one named button each (website; the inventory app follows in its own repository)
-- [ ] 8. Whole days of work, and the automatic list of every button
+- [ ] 8. Whole days of work (website: done), and the automatic list of every button (next pull request)
 
 ## Verification
 
@@ -31,3 +31,5 @@ Steps 1 and 2 are unit-tested on a made-up shop. The real AI's practice has to b
 Steps 5 and 6: each kind of change is applied and undone in tests on a made-up shop; the cards were looked at with sample data on phone, desktop and at night. No real setting was changed while testing.
 
 Step 7: every act is put up, pressed and ended in tests on a made-up shop, including a press after something moved, a second press, a dropped connection and a gift card whose answer was lost. The browser side runs the admin's existing calls, so no new payment path was added. The cards were looked at with sample data on phone, desktop and at night. No real refund, email, label or deletion was made.
+
+Step 8, first part: getting the day's orders out and launching a book are planned, agreed to and planned again in tests on a made-up shop; the cards were looked at with sample data on phone, desktop and at night. No real order was packed or sent and no book published.

@@ -2,7 +2,7 @@
 // opened, ticked or stopped by a prepared change like any other (assistantActions.js), so it needs the owner's yes and
 // has an Undo; the owner's own ticks on the page are written straight away. The morning note says what comes next.
 //
-//   assistantGoals/{id} { key, kind: "fair" | "own", title, status: "open" | "done" | "stopped", createdAt, closedAt, from, to,
+//   assistantGoals/{id} { key, kind: "fair" | "launch" | "own", title, status: "open" | "done" | "stopped", createdAt, closedAt, from, to,
 //     pack: [{ id (inventory book), title, copies }], steps: [{ id, title, by ("" or a day), doneAt, do }], replaces }
 //   do = { tab } an admin page | { app: true } the inventory app | { job } a bigger job | { ask } words for the chat | null
 // No rule in firestore.rules: server only.
@@ -55,11 +55,12 @@ function goalActions({ refuse }) {
       return { id: `s${i + 1}`, title: what, by, doneAt: "", do: s?.do || (ask ? { ask } : null) };
     }).filter(Boolean);
     if (!steps.length) refuse("Give the job at least one step.");
-    const fair = request.kind === "fair", key = fair ? text(request.key, 200) : `own|${title.toLowerCase()}`;
+    // A fair's and a launch's come from code (assistantJobs.js): planned again, the newer one takes the older one's place.
+    const fair = request.kind === "fair", planned = fair || request.kind === "launch", key = planned ? text(request.key, 200) : `own|${title.toLowerCase()}`;
     const open = await readOpen(get, db);
-    if (!fair && open.some((g) => g.key === key)) refuse(`${title} is already open.`);
+    if (!planned && open.some((g) => g.key === key)) refuse(`${title} is already open.`);
     if (open.length >= MAX_OPEN) refuse(`${MAX_OPEN} jobs are open already. Finish or stop one first.`);
-    return { lines: [], make: { type: "goal", data: { key, kind: fair ? "fair" : "own", title, from: fair ? request.from || "" : "", to: fair ? request.to || "" : "", pack: fair ? request.pack || [] : [], steps } } };
+    return { lines: [], make: { type: "goal", data: { key, kind: planned ? request.kind : "own", title, from: planned ? request.from || "" : "", to: planned ? request.to || "" : "", pack: fair ? request.pack || [] : [], steps } } };
   }
 
   async function planStep({ db, get }, request) {
