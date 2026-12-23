@@ -33,7 +33,7 @@ import { MENU_LINK_TYPES, newMenuItem, slugify, type MenuItem } from "../../feat
 import {
   commit, duplicateSection, findBlock, getSections, initHistory, insertBlockAfter, insertSection, makeSection, mapBlock, newId, normalizeDesign,
   HISTORY_LIMIT, jumpBy, patchSectionSettings, redo, removeSection, sameDesign, setSections, toggleSection, undo, undoLabel, redoLabel, moveSection,
-  resolveSharedBlocks, withPageText, type Section, type SectionTarget, type SharedBlock,
+  isPageTemplateId, resolveSharedBlocks, withPageText, type Section, type SectionTarget, type SharedBlock,
 } from "./studioModel";
 import { menuLinksTo, redirectsAfterRename, renamePageInMenus } from "./pageRename";
 import { STATIC_SURFACES, STYLE_GROUPS, STYLE_TARGET_FIELDS, applyGlobalStyle, readStyle, regionStyleFields, schemeFieldOptions, type StyleField, type StyleGroup } from "./styleSchema";
@@ -118,6 +118,7 @@ import { StudioBrandKit } from "./StudioBrandKit";
 import { brandKitDesign, type BrandKitChoice } from "./brandKit";
 import { BLOCK_CANDIDATE_ID, blockChoices, canPasteBlock, copyBlock, fitsAfter, pasteBlock, withBlockCandidate, type BlockChoice, type BlockClip } from "./blockLibrary";
 import { StudioTemplateCard } from "./StudioTemplateCard";
+import { StudioPageLayouts } from "./StudioPageLayouts";
 import { isProductTemplate, StudioProductBlocks } from "./StudioProductBlocks";
 import { ALT_BASE_LABELS, ALT_BASES, alternatesFor, altSurface, bookTemplateSurface, categoryTemplateSurface, createAlternate, deleteAlternate, isAltSurface, parseAltSurface, renameAlternate, type AltBase } from "../../features/site/templateAlternates";
 import { DynamicSourcesContext } from "./StudioConnect";
@@ -811,6 +812,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     withoutDefaultParts(partSurface, fn(withParts(partSurface, getSections(d, target)) as Section[]))), meta);
   // Adding to a custom page makes its fixed title/text a movable Page content section first (see withPageText).
   const keepPageText = (l: Section[]) => target.kind === "template" ? withPageText(l, target.id, getSectionMeta("PageContentSection")?.defaults || {}) : l;
+  const pageText = sections.find(s => s.type === "PageContentSection");
+  // Choosing a layout makes the page's fixed text a Page content section when it isn't one yet, then opens its settings.
+  const pickPageLayout = (id: string) => {
+    const own = pageText || makeSection("PageContentSection", getSectionMeta("PageContentSection")?.defaults || {});
+    setList(l => patchSectionSettings(l.some(s => s.id === own.id) ? l : insertSection(l, own, insertPoint(partSurface, l)), own.id, { pageLayout: id }), { label: "Change page layout" });
+    setSelectedId(own.id); setBlockId(null); setMobilePanel("settings");
+  };
   // A named one-off action (a block move) gets its own undo step; typing merges into one.
   const patchSelected = (patch: Record<string, any>, meta?: { label: string }) => selectedId && setList((l) => patchSectionSettings(l, selectedId, patch),
     meta ? { label: meta.label } : { label: `Edit ${selected ? sectionTitle(selected).label : "section"}`, coalesce: `patch:${selectedId}:${Object.keys(patch).sort().join(",")}` });
@@ -2654,6 +2662,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   </button>
                 )}
               </div>
+            )}
+            {structureTab && adding === null && !blockPicker && !showGlobal && isPageTemplateId(template.id) && (pageText || !(design as any)[template.id]?.hidePageBody) && (
+              <div className="studio-template-card"><StudioPageLayouts value={pageText?.settings.pageLayout} onPick={pickPageLayout} /></div>
             )}
             {structureTab && adding === null && !blockPicker && (template.id === "page" || template.id.startsWith("page:")) && !sections.some((s) => s.type === "PageContentSection") && (
               <div className="m-3 p-3 rounded-lg border border-neutral-200 bg-white text-xs space-y-2" data-studio-panel="page-content">

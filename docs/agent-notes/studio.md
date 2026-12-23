@@ -653,3 +653,18 @@ desktop"). The element inspector shows a tools line (`PartTools`, built in `Stud
 **Reset part** (regions: `resetRegion` at the current size; other parts: their changed fields back to default, shop-wide),
 and for regions **Copy look** / **Paste look** (`partLook.ts`: own values at one size, every suffix but `Visible`; paste
 clears what the copy left empty, one undo step). Related links are a quiet list titled Related.
+
+## Page layouts (23 December 2026)
+
+A custom page takes one of six layouts (Classic, Poster, Full-width photo, Side by side, Big title, Index). The choice is one
+setting, `pageLayout`, on the **Page content** section; unset or unknown = Classic, which must keep drawing exactly as it did.
+
+- `features/site/pageLayouts.ts`: the list, `leadPicture` (chosen picture, else the first in the page's text, taken out of the
+  text), `indexRows` (a row per top-level H2, else H3 / H1) and `pageFieldShows` (which settings a layout uses; the inspector
+  hides the rest through `sectionFieldShows`). A new layout goes in `PAGE_LAYOUTS`, `PageLayout.tsx` and `StudioPageLayouts.tsx`.
+- `components/PageLayout.tsx` + `styles/page-layouts.css` draw them. Sizes are container units; titles are sized by their longest
+  word (`--pl-word`) times the owner's Title size. Layouts fill the header's width and ignore the site-wide title size, column
+  and text width; "Style this page on its own" brings column and text width back.
+- Opening line, facts (blocks: `label`, `value`) and button work in Classic too. A button without a link jumps to the page's text.
+- `StudioPageLayouts` is on a custom page's list and first in Page content › Content. Picking a layout makes the fixed page text a
+  Page content section. An empty picture frame shows only in the Studio preview.

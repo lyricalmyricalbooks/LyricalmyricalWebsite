@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlignCenter, AlignLeft, AlignRight, ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Trash2, X } from "lucide-react";
 import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
-import { BlockFieldEditor, BlockListFieldEditor, getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SectionFieldEditor } from "../ThemeEditorExtensions";
+import { StudioPageLayouts } from "./StudioPageLayouts";
+import { BlockFieldEditor, BlockListFieldEditor, getBlockFields, getBlocksKey, getSectionFields, getSectionMeta, SectionFieldEditor, sectionFieldShows } from "../ThemeEditorExtensions";
 import { SECTION_TABS, sectionStyleFields, type SectionTab } from "./sectionStyleSchema";
 import { StudioSectionStyle } from "./StudioSectionStyle";
 import { IconButton, useFocusTrap, usePrompt } from "../riso/components";
@@ -67,7 +68,7 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
   const block = placement ? resolveSharedBlocks([placement], sharedBlocks)[0] : undefined;
   // A selected block always shows its Content; the section's tab is remembered for when the owner goes back.
   const tab: InspectorTab = block ? "content" : sectionTab;
-  const fields = (block ? getBlockFields(section.type) : getSectionFields(section.type)).filter(f => `${f.label} ${f.key}`.toLowerCase().includes(search.toLowerCase()));
+  const fields = (block ? getBlockFields(section.type) : getSectionFields(section.type).filter(f => sectionFieldShows(section.type, f.key, section.settings))).filter(f => `${f.label} ${f.key}`.toLowerCase().includes(search.toLowerCase()));
   const patchBlock = (patch: any) => {
     if (placement?.sharedBlockId && !Object.keys(patch).some(k => k === "grid" || k === "responsive" || k === "hidden")) onPatchShared(placement.sharedBlockId, patch);
     else if (block) onPatch(updateBlocks(section, key, list => mapBlock(list, block.id, b => ({ ...b, ...patch }))));
@@ -179,7 +180,7 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
           </>}
         </div>}
         {!fields.length && <p className="studio-hint">{search ? "No matching settings." : blocks.length ? "This section's words live in its blocks: select one in the outline. Colours and spacing are in the Style and Layout tabs." : "This section has no words to edit here. Use the Style and Layout tabs."}</p>}
-        {fields.map(f => <div key={f.key} className="studio-field">
+        {fields.map(f => !block && section.type === "PageContentSection" && f.key === "pageLayout" ? <StudioPageLayouts key={f.key} value={section.settings.pageLayout} onPick={id => onPatch({ pageLayout: id }, { label: "Change page layout" })} /> : <div key={f.key} className="studio-field">
           {block ? f.kind === "list" ? <BlockListFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} /> :
             <ConnectableField fieldKind={f.kind} label={f.label} aiWhere={`${meta?.label || section.type} › ${meta?.blockLabel || "block"}`} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })}>
               <BlockFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} uploadFile={uploadStudioImage} block={block} onPatchBlock={patchBlock} />

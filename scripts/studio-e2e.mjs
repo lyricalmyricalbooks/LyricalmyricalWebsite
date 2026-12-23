@@ -1803,6 +1803,36 @@ await check("adding a section to a custom page makes its text a movable Page con
   if (await page.locator("[data-studio-panel=page-content]").count()) throw new Error("the fixed-text card is still shown");
 });
 
+await check("a custom page takes a page layout, key facts and a button, and the preview draws them", desktop, async page => {
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.getByRole("combobox", { name: /Find a page/ }).fill("About");
+  await page.keyboard.press("Enter");
+  const layouts = page.locator("[data-studio-panel=page-layouts]");
+  await layouts.first().waitFor({ timeout: 10000 });
+  await layouts.first().getByRole("button", { name: /^Poster/ }).click();
+  const preview = page.frameLocator("iframe").first();
+  await preview.locator('[data-page-layout="poster"] .pl-picture[data-empty]').waitFor({ timeout: 15000 });
+  const settings = page.locator(".studio-inspector");
+  await settings.getByRole("textbox", { name: "Opening line", exact: true }).fill("Send us your book.");
+  await settings.getByRole("textbox", { name: "Button (blank = no button)", exact: true }).fill("How to submit");
+  await preview.locator(".pl-intro").getByText("Send us your book.").waitFor({ timeout: 10000 });
+  await preview.locator('a.pl-btn[href^="#page-text-"]').waitFor({ timeout: 10000 });
+  await settings.getByRole("button", { name: "Add block…" }).click();
+  await page.getByRole("button", { name: /^New fact/ }).click();
+  await preview.locator(".pl-fact dt").first().waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
+  const saved = (await calls(page)).find(c => c.method === "saveDesign").args[0].design["page:about"].sections.find(s => s.type === "PageContentSection").settings;
+  if (saved.pageLayout !== "poster" || saved.layoutIntro !== "Send us your book." || saved.items.length !== 1) throw new Error(`saved page layout is wrong: ${JSON.stringify(saved)}`);
+  await showList(page);
+  await page.locator(".studio-outline").getByText("1. Page content").click();
+  await settings.getByRole("button", { name: /^Index/ }).click();
+  await preview.locator('[data-page-layout="index"]').waitFor({ timeout: 10000 });
+  if (await settings.getByLabel("Picture description (for screen readers)").count()) throw new Error("picture settings are shown for a layout without a picture");
+  await settings.getByRole("button", { name: /^Classic/ }).click();
+  await preview.locator("[data-page-layout]").waitFor({ state: "detached", timeout: 10000 });
+});
+
 await check("mode button names what it does, and the inspector keeps its tab and can move a section", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const toBrowse = page.getByRole("button", { name: "Browse", exact: true });

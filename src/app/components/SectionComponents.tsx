@@ -38,6 +38,8 @@ import { framingStyle } from "../features/site/photoFraming";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { shopInstant } from "../features/site/shopTime";
 import { unwrapEmptyLinks } from "../lib/emptyLinks";
+import { leadPicture, longestWord, pageLayout } from "../features/site/pageLayouts";
+import { PageLayout } from "./PageLayout";
 
 // ──────────────────────────────
 // Animation helper
@@ -2611,6 +2613,82 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
     ...(sizeD || sizeM ? { lineHeight: 0.92 } : {}),
     ...(ruleSpacing != null ? { marginBottom: settings.showRule ? 0 : ruleSpacing } : {}),
   };
+  const layout = pageLayout(settings);
+  const textId = `page-text-${titleId}`;
+  const textClass = `leading-[1.8] ${PAGE_BODY_SIZES[settings.bodySize] || PAGE_BODY_SIZES.md} ${layout.id === "classic" ? align : "text-left"} ${textMax ? "" : "max-w-none"}
+      [&_p]:mb-6 [&_h1]:text-4xl [&_h1]:font-black [&_h1]:mb-8 [&_h1]:mt-12 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mb-5 [&_h2]:mt-10
+      [&_h3]:text-xl [&_h3]:font-bold [&_h3]:mb-4 [&_h3]:mt-8 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-6 [&_li]:mb-2
+      [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-6 [&_strong]:font-bold [&_em]:italic [&_img]:my-8 [&_img]:max-w-full
+      [&_a]:underline [&_a]:underline-offset-4 [&_a]:text-[var(--accent)] [&_a]:hover:opacity-80
+      [&_blockquote]:border-l-4 [&_blockquote]:border-current/20 [&_blockquote]:pl-6 [&_blockquote]:italic [&_blockquote]:opacity-80 [&_blockquote]:my-8
+      [&_h4]:text-lg [&_h4]:font-bold [&_h4]:mb-3 [&_h4]:mt-6 [&_s]:line-through [&_img]:inline-block [&_img]:h-auto
+      [&_.ql-size-small]:text-[0.8em] [&_.ql-size-large]:text-[1.35em] [&_.ql-size-huge]:text-[1.85em]
+      [&_.ql-font-serif]:font-serif [&_.ql-font-monospace]:font-mono
+      [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:bg-current/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded
+      [&_pre]:font-mono [&_pre]:text-sm [&_pre]:bg-current/10 [&_pre]:p-4 [&_pre]:overflow-x-auto [&_pre]:my-6 [&_pre]:rounded
+      [&_sub]:text-[0.75em] [&_sub]:align-sub [&_sup]:text-[0.75em] [&_sup]:align-super
+      [&_ul[data-checked=true]]:list-none [&_ul[data-checked=false]]:list-none
+      [&_.ql-align-center]:text-center [&_.ql-align-right]:text-right [&_.ql-align-justify]:text-justify
+      [&_.ql-indent-1]:pl-8 [&_.ql-indent-2]:pl-16 [&_.ql-indent-3]:pl-24 [&_.ql-indent-4]:pl-32
+      [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:my-8 [&_iframe]:border-0
+      [&_hr]:my-10 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-current/20`;
+  // Extras any layout can hold: an opening line, a table of facts and one button. Nothing filled in = nothing drawn.
+  const facts = visibleBlocks(settings.items).filter((f: any) => f.label || f.value);
+  const intro = settings.layoutIntro ? <p className="pl-intro" style={bStyle(settings)} data-theme-field="layoutIntro">{settings.layoutIntro}</p> : null;
+  const factList = facts.length ? (
+    <dl className="pl-facts" style={bStyle(settings)}>
+      {facts.map((f: any, i: number) => (
+        <div className="pl-fact" key={f.id || i} {...blockEditAttrs(f, i)}>
+          <dt data-theme-field="label">{f.label}</dt>
+          <dd data-theme-field="value">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  ) : null;
+  // No link = the button jumps down to the page's text.
+  const buttonHref = siteHref(settings.layoutButtonUrl) ?? (settings.showBody !== false && body ? `#${textId}` : undefined);
+  const button = settings.layoutButtonText && buttonHref ? (
+    <a href={buttonHref} className="pl-btn fm-btn" style={{ backgroundColor: "var(--btn-bg, #e8402a)", color: "var(--btn-text, #100f0d)", ...btnS(settings) }}>
+      <span data-theme-field="layoutButtonText">{settings.layoutButtonText}</span>
+    </a>
+  ) : null;
+  const rule = settings.showRule ? { "--pl-rule": `${ruleWidth}px solid ${settings.ruleColor || "currentColor"}` } : {};
+  const eyebrow = settings.showEyebrow !== false && settings.eyebrow;
+
+  if (layout.id !== "classic") {
+    const lead = layout.picture ? leadPicture(body, settings.layoutImage) : { src: "", alt: "", body };
+    const wide = layout.id === "wide";
+    // Layouts fill the header's width and keep their text readable, whatever the site-wide page look asks of Classic.
+    const fill = !settings.ownStyle || lineUp;
+    const shape = settings.layoutImageShape || (wide ? "band" : "own");
+    return (
+      <section style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }} data-page-layout={layout.id}>
+        <PageLayout
+          layout={layout.id}
+          frame={{
+            className: `py-16 px-6 mx-auto ${fill ? "" : mw(settings, "max-w-7xl")}`,
+            style: { ...(fill ? { maxWidth: headerWidth } : {}), ...(topSpacing != null ? { paddingTop: topSpacing } : {}), ...spacingStyle(settings) },
+          }}
+          vars={{ "--pl-word": longestWord(title), "--pl-scale": (pageNum(settings.layoutTitleScale, 50, 150) ?? 100) / 100, ...rule }}
+          side={settings.layoutImageSide === "right" ? "right" : "left"}
+          ruled={!!settings.showRule}
+          eyebrow={eyebrow ? <p className="pl-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p> : null}
+          title={settings.showTitle !== false ? (
+            <h1 className={`pl-title ${settings.titleWeight ? "" : "font-black"} ${settings.titleUppercase === false ? "" : "uppercase"}`}
+              style={{ ...titleStyle, fontSize: undefined, lineHeight: undefined, marginBottom: undefined }}>{title}</h1>
+          ) : null}
+          intro={intro} facts={factList} button={button}
+          picture={lead.src ? (
+            <div className="pl-picture" data-shape={shape}>
+              <StyledImage src={lead.src} alt={settings.layoutImageAlt || lead.alt} settings={settings} fieldKey="layoutImage"
+                loading="eager" fetchPriority="high" sizes={wide ? "100vw" : "(min-width: 768px) 42vw, 100vw"} />
+            </div>
+          ) : layout.picture && inStudioPreview() ? <div className="pl-picture" data-shape={wide ? "band" : "portrait"} data-empty="">Your picture goes here. Add one under Picture.</div> : null}
+          text={settings.showBody !== false ? { html: lead.body, className: textClass, style: { ...bStyle(settings), maxWidth: settings.ownStyle && textMax ? textMax : "44em" }, id: textId } : null}
+        />
+      </section>
+    );
+  }
   return (
     <section style={{ ...bgStyle(settings), ...(settings.textColor ? { color: settings.textColor } : {}) }}>
       {titleCss && <style>{titleCss}</style>}
@@ -2644,25 +2722,13 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
               }}
             />
           )}
+          {(intro || factList || button) && (
+            <div className="pl-classic-extras" data-align={settings.align || "left"}>{intro}{factList}{button}</div>
+          )}
           {settings.showBody !== false && (
             <div
-              className={`leading-[1.8] ${PAGE_BODY_SIZES[settings.bodySize] || PAGE_BODY_SIZES.md} ${align} ${textMax ? "" : "max-w-none"}
-                [&_p]:mb-6 [&_h1]:text-4xl [&_h1]:font-black [&_h1]:mb-8 [&_h1]:mt-12 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mb-5 [&_h2]:mt-10
-                [&_h3]:text-xl [&_h3]:font-bold [&_h3]:mb-4 [&_h3]:mt-8 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-6 [&_li]:mb-2
-                [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-6 [&_strong]:font-bold [&_em]:italic [&_img]:my-8 [&_img]:max-w-full
-                [&_a]:underline [&_a]:underline-offset-4 [&_a]:text-[var(--accent)] [&_a]:hover:opacity-80
-                [&_blockquote]:border-l-4 [&_blockquote]:border-current/20 [&_blockquote]:pl-6 [&_blockquote]:italic [&_blockquote]:opacity-80 [&_blockquote]:my-8
-                [&_h4]:text-lg [&_h4]:font-bold [&_h4]:mb-3 [&_h4]:mt-6 [&_s]:line-through [&_img]:inline-block [&_img]:h-auto
-                [&_.ql-size-small]:text-[0.8em] [&_.ql-size-large]:text-[1.35em] [&_.ql-size-huge]:text-[1.85em]
-                [&_.ql-font-serif]:font-serif [&_.ql-font-monospace]:font-mono
-                [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:bg-current/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded
-                [&_pre]:font-mono [&_pre]:text-sm [&_pre]:bg-current/10 [&_pre]:p-4 [&_pre]:overflow-x-auto [&_pre]:my-6 [&_pre]:rounded
-                [&_sub]:text-[0.75em] [&_sub]:align-sub [&_sup]:text-[0.75em] [&_sup]:align-super
-                [&_ul[data-checked=true]]:list-none [&_ul[data-checked=false]]:list-none
-                [&_.ql-align-center]:text-center [&_.ql-align-right]:text-right [&_.ql-align-justify]:text-justify
-                [&_.ql-indent-1]:pl-8 [&_.ql-indent-2]:pl-16 [&_.ql-indent-3]:pl-24 [&_.ql-indent-4]:pl-32
-                [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:my-8 [&_iframe]:border-0
-                [&_hr]:my-10 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-current/20`}
+              id={button ? textId : undefined}
+              className={textClass}
               style={{ ...bStyle(settings), ...(textMax ? { maxWidth: textMax, ...textPlace } : {}) }}
               dangerouslySetInnerHTML={{ __html: body }}
             />
