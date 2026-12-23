@@ -7,7 +7,7 @@ Asked by Julian, 23 December 2026: "do another round please, focus on the things
 - [x] Orders at every step, with a customer's return open
 - [x] Book editor: Book page rows, Crop & edit, the phone menu that opened off the screen
 - [x] Every window width, phone and night mode
-- [x] Tests, typecheck, lint, build, Studio browser checks
+- [x] Tests, typecheck, lint, build, Studio browser checks (first run found the pin covering switches, Publish cut off at 1440 and an old hard box on search results; fixed)
 
 ## Review
 

@@ -79,7 +79,8 @@
   :is(.studio-inspector-head, .studio-settings-head) { padding: 16px 20px 12px; border: 0; } .studio-inspector-head h2 { margin: 0; font: 600 24px/1.15 var(--rp-font-body) !important; letter-spacing: -0.03em; }
   .studio-inspector-head .studio-back { min-height: 26px; margin: 0 0 6px; padding: 0; border: 0; background: none; color: var(--c-muted); font: 500 13px/1 var(--rp-font-body); text-decoration: none; } .studio-inspector-head .studio-back:hover { color: var(--c-text); }
   .studio-scope-chips { flex-wrap: nowrap; padding: 4px 20px 14px; border: 0; } .studio-chip { overflow: hidden; text-overflow: ellipsis; }
-  :is(.studio-settings-search, .studio-search) { width: 100%; } .studio-settings-inspector .studio-settings-search { padding: 4px 20px 8px; }
+  :is(.studio-settings-search, .studio-search) { width: 100%; } .studio-settings-inspector .studio-settings-search { position: relative; padding: 8px 20px; } .studio-search:focus-visible { box-shadow: none !important; }
+  .studio-settings-search > .studio-search:has(+ .studio-search-clear) { padding-right: 116px; } .studio-search-clear { position: absolute; top: 12px; right: 25px; min-height: 34px; padding: 0 12px; border-radius: 999px; background: var(--c-card); color: var(--c-text); font: 500 13px/1 var(--rp-font-body); }
 
   /* Layout: the Home switch, Add section, then the page from top to bottom */
   .studio-home-toggle { margin: 4px 20px 12px; padding: 16px 18px; border-radius: 18px; background: var(--cl-mint); color: var(--cl-on-tile); font-size: 13px; line-height: 1.45; } .studio-home-toggle :is(label, p, button) { color: inherit; } .studio-home-toggle label { font: 600 15px/1.3 var(--rp-font-body); }
@@ -275,6 +276,11 @@
   /* ── Fields fill the panel, never spill out of it ── */
   .studio-subsection-body.studio-subsection-body { grid-template-columns: minmax(0, 1fr); } .studio-polaris-seg { flex-wrap: wrap; border-radius: 20px; } .studio-polaris-seg > * { flex: 1 1 auto; }
   :is(.studio-inspector-body, .studio-settings-body, .studio-element-inspector) :is(.studio-field, .rp-field, .studio-copy-field) select { width: 100%; max-width: none; }
+  /* A switch keeps its own corner: the pin and "back to default" sit beside it, never over it. */
+  .studio-field[data-switch] > .studio-field-actions { top: 50%; right: 44px; transform: translateY(-50%); } .studio-field[data-switch] .studio-pin-btn { background: var(--c-card); } .studio-field[data-switch][data-changed] .studio-toggle-label { padding-right: 36px; }
+  .studio-left-stack > .studio-inspector { margin: 0; }
+  .studio-region-browser { gap: 6px; } .studio-region-browser > .studio-category-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px; padding: 8px 12px 8px 14px; border: 0; border-radius: 13px !important; background: var(--c-card); text-align: left; } .studio-region-browser > .studio-category-link > span { flex: 1; min-width: 0; font: 500 13.5px/1.35 var(--rp-font-body); } .studio-region-browser > .studio-category-link > small { font: 400 12px/1.3 var(--rp-font-body); } .studio-region-browser svg { flex: none; color: var(--c-muted); }
+  .studio-group { margin: 0 20px 10px; border-radius: 18px; background: var(--c-hover); } .studio-group-head { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px; border-radius: 18px; text-align: left; font: 600 14.5px/1.3 var(--rp-font-body); } .studio-group-head > svg { flex: none; } .studio-group-body { padding: 2px 16px 16px; }
   .studio-field { min-width: 0; margin-block: 0 18px; } .studio-subsection-body .studio-field { margin-block: 0; }
   [data-color-field] { display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 5px; border-radius: 14px; background: var(--cl-field); } [data-color-field] > input:not([type="color"]) { flex: 1; min-width: 0; min-height: 32px; padding: 0 !important; background: none !important; font: 500 13.5px/1.2 var(--rp-font-body); } [data-color-field]:focus-within { outline: 2px solid var(--c-text); outline-offset: -1px; } [data-color-field] > input:not([type="color"]):focus-visible { outline: none; }
   .studio-control-card > .studio-link-button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px !important; background: var(--c-panel); color: var(--c-text); font: 500 13.5px/1.2 var(--rp-font-body); text-align: center; text-decoration: none; } .studio-control-card > .studio-link-button:hover { background: var(--c-track); } .studio-control-card { gap: 8px; margin-block: 8px; padding: 16px; border-radius: 18px; background: var(--c-hover); }
@@ -304,8 +310,10 @@
     .studio-canvas-status { overflow-x: auto; scrollbar-width: none; }
   }
   .studio-nav-card { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1440px) and (max-width: 1599px) { .studio-topbar kbd { display: none; } .studio-topbar .studio-picker-trigger { min-width: 180px; max-width: 200px; } .studio-topbar .studio-btn { padding: 0 15px; } }
   @media (min-width: 768px) and (max-width: 1239px) {
     .studio-topbar { gap: 5px; padding-inline: 10px; } .studio-topbar .studio-btn { padding: 0 12px; } .studio-topbar .studio-picker-trigger { min-width: 130px; max-width: 150px; } .studio-topbar > [role="group"]:not(.studio-segmented) > button { width: 32px; min-width: 32px; } .studio-topbar .studio-segmented > button { padding: 0 11px; }
+    .studio-group { margin-inline: 10px; } .studio-group-head { padding-inline: 12px; } .studio-group-body { padding-inline: 12px; } .studio-scope-chips { gap: 4px; padding-inline: 10px; } .studio-scope-chips .studio-chip { padding-inline: 9px; font-size: 12.5px; } .studio-scope-chips .studio-chip svg { display: none; } .studio-settings-inspector .studio-settings-search { padding-inline: 10px; } .studio-search-clear { right: 14px; }
     .studio-undo-chevron, .studio-status > strong ~ span:not(.studio-status-dot) { display: none; } .studio-topbar .studio-undo-history > button { width: 32px; min-width: 32px; }
     .studio-tabs { padding: 3px; } .studio-tabs.studio-tabs > button { flex: 1 1 auto; min-width: 0; padding-inline: 2px; font-size: 12.5px; } .studio-tabs { margin-inline: 12px; } .studio-inspector-actions { gap: 4px; } .studio-inspector-actions > button { width: 36px; min-width: 36px; height: 36px; min-height: 36px; }
   }

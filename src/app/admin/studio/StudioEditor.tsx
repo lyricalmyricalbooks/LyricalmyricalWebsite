@@ -183,14 +183,14 @@ function Group({ id, title, hint, children, open: initial = false }: { id?: stri
   useEffect(() => { setOpen(initial); }, [initial]);
   useEffect(() => { if (id && focus.id === id) setOpen(true); }, [id, focus]);
   return (
-    <section className="border-b border-neutral-200" data-studio-panel={id}>
+    <section className="studio-group" data-studio-panel={id}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="w-full flex items-center justify-between px-4 py-3 text-left text-sm font-bold hover:bg-neutral-50">
+        className="studio-group-head">
         {title}
         {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
       </button>
       {open && (
-        <div className="px-4 pb-4 space-y-4">
+        <div className="studio-group-body space-y-4">
           {hint && <p className="studio-hint">{hint}</p>}
           {children}
         </div>
@@ -1007,7 +1007,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const tuned = region ? null : fineTuneConflict(design, f.key, "productPage");
     const isPinned = pinnedSettings.includes(`${g.id}:${f.key}`);
     return (
-      <div key={f.key} className="studio-field" data-style-key={f.key} data-nested={f.nested ? "true" : undefined}>
+      <div key={f.key} className="studio-field" data-style-key={f.key} data-switch={f.kind === "toggle" ? "true" : undefined} data-changed={differs ? "true" : undefined} data-nested={f.nested ? "true" : undefined}>
         <div className="studio-field-actions">
           <button
             type="button"
@@ -2997,7 +2997,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             {(styleHome || (styleOpen && !styleFocus && styleSearch.trim())) && <div className="studio-settings-search">
               <input className="studio-search" aria-label="Search style settings" placeholder="Search colours, fonts, spacing…" value={styleOpen ? styleSearch : ""}
                 onChange={e => { if (!styleOpen) toSettings("style"); setStyleSearch(e.target.value); if (e.target.value) setStyleFocus(null); }} />
-              {styleOpen && styleSearch && <button className={btn} onClick={() => setStyleSearch("")}>Clear search</button>}
+              {styleOpen && styleSearch && <button type="button" className="studio-search-clear" onClick={() => setStyleSearch("")}>Clear search</button>}
             </div>}
             {styleOpen && !styleFocus && styleSearch.trim() && styleScopeChips}
             {styleHome && <WholeSiteRows rows={wholeSiteRows} onOpen={openStyleCategory} />}
