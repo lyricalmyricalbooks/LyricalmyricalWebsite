@@ -69,7 +69,8 @@ function tradeActs({ refuse, text }) {
   }
 
   async function tradeStep(ctx, request) {
-    const { db, get, now } = ctx, step = TRADE.includes(request.do) ? request.do : refuse("Say what to do with the bookshop.");
+    const { db, get, now } = ctx;
+    let step = TRADE.includes(request.do) ? request.do : refuse("Say what to do with the bookshop.");
     const terms = (t) => [row("Discount", `${t.percent}% off the full price`), row("Pays", payWords(t))];
     if (step === "add") {
       const email = cleanEmail(request.email) || refuse("Give the shop's email address: that is what they sign in with.");
@@ -82,7 +83,10 @@ function tradeActs({ refuse, text }) {
         args: { step, body: { email, details, terms: agreed } }, state: null, again: request,
       };
     }
-    const a = await shopOf(ctx, request), why = REFUSALS[step][a.status];
+    const a = await shopOf(ctx, request);
+    // Terms for a shop that still waits for an answer are a yes with those terms.
+    if (step === "terms" && a.status === "asked") step = "approve";
+    const why = REFUSALS[step][a.status];
     if (why) refuse(why);
     const about = [row("Shop", a.shop), row("Contact", [a.contact, a.email].filter(Boolean).join(", ")), row("Address", addressLine(a.address))];
     const frame = (rest) => ({ act: "trade", args: { step, body: { email: a.email } }, state: [a.status, a.percent ?? null, a.pay || "", a.days ?? null], again: { ...request, account: a.email }, ...rest });

@@ -75,6 +75,9 @@ describe("answering a question", () => {
     const result = await answer({ words: "Fog Zine to $18" }, { reads, propose: actions.propose, callModel: stubborn, model: "m", now });
     expect(result).toMatchObject({ changes: [], say: expect.stringMatching(/couldn't get that change ready/) });
     expect(stubborn.asked).toHaveLength(2);
+    // What stood in the way is said, so the owner knows what to do instead.
+    const refused = model(use("start_sale", { productIds: ["gift"], percentOff: 20 }), words("I've put up a card for it. Press the button on it."));
+    expect((await answer({ words: "Gift card 20% off" }, { reads, propose: actions.propose, callModel: refused, model: "m", now })).say).toMatch(/^I couldn't get that change ready\. (?!Ask again)\S/);
   });
 
   it("sends back a guessed figure or an offer once, and lets a plain answer through", () => {
