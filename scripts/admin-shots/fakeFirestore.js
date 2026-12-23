@@ -56,15 +56,20 @@ const run = (q) => {
   }
   return { docs: rows, size: rows.length, empty: !rows.length, forEach: (f) => rows.forEach(f), docChanges: () => [], metadata: {} };
 };
-const soon = (v) => new Promise((r) => setTimeout(() => r(v), 5));
+// ?lag=150 answers every read after that many ms, like a real connection: reads that wait for each other show up.
+const LAG = Number(new URLSearchParams(location.search).get("lag")) || 5;
+const soon = (v) => new Promise((r) => setTimeout(() => r(v), LAG));
 // ?hold=orders keeps that collection loading for ever; ?fail=orders makes it refuse: the loading and error screens.
 const asked = (k) => (new URLSearchParams(location.search).get(k) || "").split(",");
 const gate = (name) => { if (asked("hold").includes(name) || asked("hold").includes("all")) return new Promise(() => {}); if (asked("fail").includes(name) || asked("fail").includes("all")) return Promise.reject(Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" })); if (asked("empty").includes(name) || asked("empty").includes("all")) col(name).clear(); return soon(); };
-export const getDocs = async (q) => { await gate(q.path); return run(q); };
+// Every read, for perf.mjs: [ms, kind, collection, documents].
+const reads = (globalThis.__reads = []);
+const note = (kind, name, n) => { reads.push([Math.round(performance.now()), kind, name, n]); };
+export const getDocs = async (q) => { const r = run(q); note("query", `${q.path}${(q.parts || []).map((p) => `|${p.t}:${p.field || p.n || ""}`).join("")}`, r.size); await gate(q.path); return r; };
 export const getDocsFromServer = getDocs;
-export const getDoc = async (ref) => { await (ref.col === "settings" ? soon() : gate(ref.col)); return snap(ref); };
+export const getDoc = async (ref) => { note("doc", ref.path, 1); await (ref.col === "settings" ? soon() : gate(ref.col)); return snap(ref); };
 export const getDocFromServer = getDoc;
-export const getCountFromServer = async (q) => { await gate(q.path); return { data: () => ({ count: run(q).size }) }; };
+export const getCountFromServer = async (q) => { note("count", q.path, 0); await gate(q.path); return { data: () => ({ count: run(q).size }) }; };
 export const getCount = getCountFromServer;
 export const getAggregateFromServer = async (q, spec) => {
   await gate(q.path);

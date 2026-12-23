@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { fallbackFiles } from './scripts/spaFallback.mjs'
 import { canonicalHostScript, stampSiteAddress } from './scripts/canonicalHost.mjs'
 
@@ -16,6 +16,23 @@ function figmaAssetResolver() {
         const filename = id.replace('figma:asset/', '')
         return path.resolve(import.meta.dirname, 'src/assets', filename)
       }
+    },
+  }
+}
+
+// `virtual:latest-app-update`: only the newest "What's new" note, for the button every admin page shows. The other
+// hundreds of notes (admin/appUpdates.ts) stay out of the admin's first download and load when the window is opened.
+function latestAppUpdate() {
+  const id = 'virtual:latest-app-update'
+  const dir = path.resolve(import.meta.dirname, 'src/app/admin/updates')
+  return {
+    name: 'latest-app-update',
+    resolveId(source: string) { return source === id ? `\0${id}` : undefined },
+    load(resolved: string) {
+      if (resolved !== `\0${id}`) return
+      // The order of appUpdates.ts › updateOrder: file names start with the date, then the day's number.
+      const newest = readdirSync(dir).filter(f => f.endsWith('.ts')).sort((a, b) => b.localeCompare(a))[0]
+      return newest ? `export { default } from ${JSON.stringify(path.join(dir, newest))}` : 'export default undefined'
     },
   }
 }
@@ -105,6 +122,7 @@ export default defineConfig(({ command }) => ({
   base: command === 'build' ? SITE_BASE : '/',
   plugins: [
     figmaAssetResolver(),
+    latestAppUpdate(),
     react(),
     tailwindcss(),
     spaFallbackBase(SITE_BASE),

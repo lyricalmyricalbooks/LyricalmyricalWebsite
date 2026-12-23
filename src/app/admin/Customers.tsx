@@ -3,7 +3,7 @@ import { Download } from "lucide-react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { copyText } from "./clipboard";
-import { getOrdersCached } from "./ordersCache";
+import { getOrdersCached, ordersComplete, peekOrders } from "./ordersCache";
 import { shopDayKey } from "../lib/shopDay";
 import { booksBought,
   buildCustomers, consentOf, copiesOf, customerCountries, customersToCsv, parseTags, CONSENT_LABELS, SEGMENT_LABELS, SEGMENT_TILES,
@@ -40,8 +40,10 @@ const hashQuery = () => {
 };
 
 export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
-  const [orders, setOrders] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Coming back: the list already read shows straight away, and the fresh one replaces it.
+  const [known] = useState(() => (ordersComplete() ? peekOrders() : null));
+  const [orders, setOrders] = useState<any[]>(known || []);
+  const [loading, setLoading] = useState(!known);
   const [failed, setFailed] = useState(false);
   const [seg, setSeg] = useState<string>("all");
   const [q, setQ] = useState(() => initialQuery || hashQuery());
@@ -64,14 +66,14 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
 
   useEffect(() => { if (initialQuery !== undefined) setQ(initialQuery); }, [initialQuery]);
 
-  const load = async (force = false) => {
-    setFailed(false); setLoading(true);
+  const load = async (force = false, quiet = false) => {
+    setFailed(false); if (!quiet) setLoading(true);
     try { setOrders(await getOrdersCached({ force, scope: "all" })); }
-    catch (e) { console.error(e); setFailed(true); toast.error("Customers could not be loaded"); }
+    catch (e) { console.error(e); if (!quiet) setFailed(true); toast.error(quiet ? "Couldn't refresh customers. Showing the last loaded list." : "Customers could not be loaded"); }
     finally { setLoading(false); }
   };
   useEffect(() => {
-    load();
+    load(false, !!known);
     adminApi.getMarketingConsent().then(setConsent).catch(() => setConsent(null));
     loadNotes();
   }, []);
