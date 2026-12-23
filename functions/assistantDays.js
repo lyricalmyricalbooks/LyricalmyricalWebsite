@@ -10,6 +10,7 @@
 const { shopDate } = require("./shared/preorder");
 const { addressMissing } = require("./shared/addressRules");
 const { queueOf, fulfillmentMethod, addressIssues, physicalItems, preorderShipDate, disputeOpen, refundFailed } = require("./shared/orderQueue");
+const { clearedToShip } = require("./shared/tradeOrder");
 const { websiteOrderNumber } = require("./inventoryLink");
 
 const MAX_ORDERS = 2000;
@@ -41,9 +42,9 @@ function dayJobs({ db, now, refuse, text, plural, copiesOf, listOf, letter, long
   const today = () => shopDate(now());
 
   async function send() {
-    const list = await db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).select("paymentStatus", "isTest", "status", "fulfillmentStatus", "createdAt", "items").get();
+    const list = await db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).select("paymentStatus", "tradeInvoice", "isTest", "status", "fulfillmentStatus", "createdAt", "items").get();
     const open = list.docs.map((d) => ({ id: d.id, ...d.data() }))
-      .filter((o) => o.paymentStatus === "paid" && o.isTest !== true && !GONE.includes(o.fulfillmentStatus) && !["completed", "cancelled"].includes(o.status) && physicalItems(o).length)
+      .filter((o) => clearedToShip(o) && o.isTest !== true && !GONE.includes(o.fulfillmentStatus) && !["completed", "cancelled"].includes(o.status) && physicalItems(o).length)
       .sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
     const orders = (await Promise.all(open.slice(0, AT_ONCE).map(async ({ id }) => {
       const [order, ops] = await Promise.all([db.collection("orders").doc(id).get(), db.collection("order-operations").doc(id).get()]);

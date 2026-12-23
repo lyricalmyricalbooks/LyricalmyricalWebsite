@@ -17,6 +17,7 @@
 //   person.data     { email, do: export|erase, reviews? }
 //   email.waiting   { do: retry|stop }
 //   message.mark    { from, do: archive|inbox|read|unread }
+//   trade.step      the bookshops: assistantTrade.js
 //   design.step · link.step · shop.step · shop.file   every other button of the admin: assistantUpkeep.js
 //
 // An act returns { button, summary, says, act, args, again, … }: `summary` is all the AI ever reads, so it never names a
@@ -33,6 +34,8 @@ const { matchOrder } = require("./assistantRecords");
 const { waitingFor } = require("./assistantBookFields");
 const { labelProblem } = require("./fulfillmentGuard");
 const { upkeepActions } = require("./assistantUpkeep");
+const { tradeActs } = require("./assistantTrade");
+const { clearedToShip, openTradeInvoice } = require("./shared/tradeOrder");
 
 const SIGN = { CAD: "CA$", USD: "US$", EUR: "€", GBP: "£" };
 const cash = (minor, currency = "CAD") => (SIGN[currency] ? `${SIGN[currency]}${(minor / 100).toFixed(2)}` : `${(minor / 100).toFixed(2)} ${currency}`);
@@ -80,7 +83,7 @@ function pressActions({ refuse, text, isId, day }) {
   const buyer = (o) => text(o.customer?.name, 100) || text(o.customer?.email, 200) || "The buyer";
   const booksOf = (o) => (o.items || []).filter(Boolean).map((i) => `${Number(i.quantity) || 1} × ${text(i.title || i.name || i.id, 120)}${i.variantName ? `, ${text(i.variantName, 60)}` : ""}`).join("\n") || "None";
   const copiesOf = (o) => (o.items || []).filter((i) => i && !isDigitalItem(i)).reduce((n, i) => n + (Number(i.quantity) || 0), 0);
-  const active = (o) => { if (o.isTest === true) refuse("It is a test order."); if (o.paymentStatus !== "paid" || terminal(o)) refuse("Only a paid order that hasn't been cancelled or refunded can move on."); };
+  const active = (o) => { if (o.isTest === true) refuse("It is a test order."); if (!clearedToShip(o) || terminal(o)) refuse("Only a paid order that hasn't been cancelled or refunded can move on."); };
   const lineOf = (o, bookId) => { const at = (o.items || []).findIndex((i) => i && (i.id === bookId || i.bookId === bookId)); return at < 0 ? refuse("One of those books isn't on the order.") : at; };
 
   async function refund(ctx, request) {
@@ -124,13 +127,13 @@ function pressActions({ refuse, text, isId, day }) {
     paid: (o) => {
       if (!canMarkManualPaid(o)) refuse(o.paymentStatus === "paid" ? "It is already paid." : ["cancelled", "refunded"].includes(o.status) ? "It was cancelled." : "Card and PayPal orders are only marked paid by the payment itself. This works for orders paid by hand, such as an e-transfer.");
       const amount = cash(Math.round(Number(o.total) * 100));
-      return { act: "markPaid", button: `Yes, I got the ${amount}`, summary: `Mark ${nameOf(o)} as paid, ${amount}`, rows: [row("Paid by", text(o.paymentMethod, 60)), row("Books", booksOf(o))], warn: "The books come off the stock and the buyer gets their confirmation email." };
+      return { act: "markPaid", button: `Yes, I got the ${amount}`, summary: `Mark ${nameOf(o)} as paid, ${amount}`, rows: [row("Paid by", text(o.paymentMethod, 60)), row("Books", booksOf(o))], warn: openTradeInvoice(o) ? "This closes the shop's invoice. Its books were taken off the stock when they ordered, and no email goes out." : "The books come off the stock and the buyer gets their confirmation email." };
     },
     cancel: (o) => {
       const why = cancelRefusal(o);
       if (why) refuse({ paid: "It is paid, so it is refunded, not cancelled.", refunded: "It was already refunded.", already_cancelled: "It is already cancelled.", completed: "It is already finished." }[why] || "It can't be cancelled.");
       if (o.reconciliationPending) refuse("A payment may still be arriving for it. Look at it in Orders first.");
-      return { act: "cancelOrder", button: "Cancel this order", summary: `Cancel ${nameOf(o)}, which was never paid`, rows: [row("Total", cash(Math.round((Number(o.total) || 0) * 100))), row("Books", booksOf(o))], warn: "The buyer can't pay for it any more." };
+      return { act: "cancelOrder", button: "Cancel this order", summary: `Cancel ${nameOf(o)}, which was never paid`, rows: [row("Total", cash(Math.round((Number(o.total) || 0) * 100))), row("Books", booksOf(o))], warn: openTradeInvoice(o) ? "Its books go back in stock and the shop owes nothing for it." : "The buyer can't pay for it any more." };
     },
     sent: (o, r) => {
       const why = dispatchProblem(o);
@@ -427,7 +430,7 @@ function pressActions({ refuse, text, isId, day }) {
     const asked = (await get(db.collection("privacyRequests").where("email", "==", email).limit(20))).docs.find((d) => d.data().status === "open" || d.data().status === "exported");
     const orders = (await get(db.collection("orders").where("customer.email", "==", email).limit(200))).docs.map((d) => d.data());
     const paid = orders.filter((o) => ["paid", "refunded", "refund_pending"].includes(o.paymentStatus)).length;
-    if (erase && orders.some((o) => o.paymentStatus === "paid" && !terminal(o) && !["In transit", "Completed"].includes(queueOf({ ...o, operations: {} })))) refuse("An order of theirs still has to be sent. Send or refund it first.");
+    if (erase && orders.some((o) => clearedToShip(o) && !terminal(o) && !["In transit", "Completed"].includes(queueOf({ ...o, operations: {} })))) refuse("An order of theirs still has to be sent. Send or refund it first.");
     const reviewAction = ["unpublish", "remove-text"].includes(request.reviews) ? request.reviews : "anonymize";
     return {
       act: "personData", button: erase ? `Erase ${email}` : `Download everything about ${email}`, summary: erase ? "Erase what the shop keeps about a person" : "Download what the shop keeps about a person",
@@ -447,7 +450,7 @@ function pressActions({ refuse, text, isId, day }) {
     };
   }
 
-  const ACTS = { "order.refund": [refund, "orders"], "order.step": [orderStep, "orders"], "message.answer": [answerMessage, "messages"], "message.delete": [deleteMessage, "messages"], "message.mark": [markMessage, "messages"], "giftcard": [giftCard, "campaigns"], "shop.publish": [publish, "catalog"], "person.data": [personData, "privacy"], "email.waiting": [waitingEmails, "settings"], ...upkeepActions({ refuse, text, isId, day }) };
+  const ACTS = { "order.refund": [refund, "orders"], "order.step": [orderStep, "orders"], "message.answer": [answerMessage, "messages"], "message.delete": [deleteMessage, "messages"], "message.mark": [markMessage, "messages"], "giftcard": [giftCard, "campaigns"], "shop.publish": [publish, "catalog"], "person.data": [personData, "privacy"], "email.waiting": [waitingEmails, "settings"], ...tradeActs({ refuse, text }), ...upkeepActions({ refuse, text, isId, day }) };
   return Object.fromEntries(Object.entries(ACTS).map(([action, [work, log]]) => [action, {
     log, press: true,
     plan: async (ctx, request) => {

@@ -235,5 +235,5 @@ describe("a person's data, and emails that didn't go", () => {
 });
 
 it("every kind of button is on the list", () => {
-  expect(PRESS_NAMES).toEqual(["order.refund", "order.step", "message.answer", "message.delete", "message.mark", "giftcard", "shop.publish", "person.data", "email.waiting", "design.step", "link.step", "shop.step", "shop.file"]);
+  expect(PRESS_NAMES).toEqual(["order.refund", "order.step", "message.answer", "message.delete", "message.mark", "giftcard", "shop.publish", "person.data", "email.waiting", "trade.step", "design.step", "link.step", "shop.step", "shop.file"]);
 });

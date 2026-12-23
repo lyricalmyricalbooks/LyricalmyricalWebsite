@@ -94,6 +94,15 @@ const orderRow = (id, o) => ({
   fulfillmentStatus: o.fulfillmentStatus || "", dueAt: o.tradeInvoice?.dueAt || "", invoice: !!o.tradeInvoice,
 });
 
+/** Why a step doesn't fit where a shop stands; the Assistant refuses with the same words (assistantTrade.js). */
+const REFUSALS = {
+  approve: { approved: "This shop is already approved.", paused: "This shop is paused. Resume it instead." },
+  decline: { approved: "This shop is approved. Pause it instead.", paused: "This shop is paused already.", declined: "This request is already declined." },
+  pause: { asked: "This shop is still waiting for your answer.", declined: "This shop was declined.", paused: "This shop is already paused." },
+  resume: { asked: "This shop is still waiting for your answer.", declined: "This shop was declined. Approve it instead.", approved: "This shop can already order." },
+  terms: { asked: "Approve this shop first.", declined: "This shop was declined. Approve it first." },
+};
+
 function tradeActions({
   db, crypto, ADMIN_TO, LIMITS, RESEND_API_KEY, StockHoldError, catalogDigital, catalogFormat, catalogUnitPrice,
   claimEmailSend, compileEmailTemplate, escapeHtml, hitLimit, holdOwner, loadNotificationSettings, orderRequestIdentity,
@@ -283,13 +292,6 @@ function tradeActions({
   }
 
   // ── The owner's side: one function per step, shared with the Assistant ────────────────
-  const REFUSALS = {
-    approve: { approved: "This shop is already approved.", paused: "This shop is paused. Resume it instead." },
-    decline: { approved: "This shop is approved. Pause it instead.", paused: "This shop is paused already.", declined: "This request is already declined." },
-    pause: { asked: "This shop is still waiting for your answer.", declined: "This shop was declined.", paused: "This shop is already paused." },
-    resume: { asked: "This shop is still waiting for your answer.", declined: "This shop was declined. Approve it instead.", approved: "This shop can already order." },
-    terms: { asked: "Approve this shop first.", declined: "This shop was declined. Approve it first." },
-  };
   const termsFrom = value => {
     const terms = cleanTradeTerms(value);
     if (!terms) throw new TradeError("Choose a discount from 1% to 70% and 1 to 120 days to pay.", "terms");
@@ -365,4 +367,4 @@ function restockOpenInvoice(tx, db, order, books, now) {
   return { inventoryRestockedAt: now };
 }
 
-module.exports = { tradeActions, tradeRows, cleanLines, TradeError, restockOpenInvoice };
+module.exports = { tradeActions, tradeRows, cleanLines, TradeError, REFUSALS, cleanDetails, cleanEmail, restockOpenInvoice };

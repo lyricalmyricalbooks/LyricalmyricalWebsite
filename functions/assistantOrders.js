@@ -14,6 +14,7 @@ const crypto = require("crypto");
 const { websiteOrderNumber } = require("./inventoryLink");
 const { queueOf, addressIssues, addressKey, packingKey, fulfillmentMethod, preorderShipDate } = require("./shared/orderQueue");
 const { shopDate } = require("./shared/preorder");
+const { clearedToShip, openTradeInvoice } = require("./shared/tradeOrder");
 const { matchOrder } = require("./assistantRecords");
 
 const DO = ["hold", "release", "confirm_address", "packed", "not_packed", "ready_early", "archive", "unarchive"];
@@ -91,7 +92,7 @@ const STEPS = {
   },
   archive: {
     label: "Archived", say: (n) => `Archive ${n}`, done: "Archived through the Assistant", any: true,
-    can: (o) => (o.archivedAt ? "It is already archived." : o.paymentStatus === "paid" && NOT_SENT.includes(queueOf(o)) ? "It still has to be sent." : o.customerRequest?.status === "open" ? "The customer is waiting for an answer about it." : ""),
+    can: (o) => (o.archivedAt ? "It is already archived." : openTradeInvoice(o) ? "Its invoice isn't paid yet." : clearedToShip(o) && NOT_SENT.includes(queueOf(o)) ? "It still has to be sent." : o.customerRequest?.status === "open" ? "The customer is waiting for an answer about it." : ""),
     shown: () => ({ from: "No", to: "Yes" }), set: (_, __, at) => ({ order: { archivedAt: at } }),
   },
   unarchive: {
@@ -122,7 +123,7 @@ function orderActions({ refuse, text, same }) {
   const nameOf = (id) => `Order ${websiteOrderNumber(id)}`;
   const canWork = (order, step) => {
     if (!order) return "It isn't there any more.";
-    if (!step.any && (order.isTest === true || order.paymentStatus !== "paid" || order.status === "cancelled" || ["cancelled", "refunded"].includes(order.fulfillmentStatus))) return "Only a paid order that hasn't been cancelled can be prepared.";
+    if (!step.any && (order.isTest === true || !clearedToShip(order) || order.status === "cancelled" || ["cancelled", "refunded"].includes(order.fulfillmentStatus))) return "Only a paid order that hasn't been cancelled can be prepared.";
     return step.can(order);
   };
 
@@ -136,9 +137,9 @@ function orderActions({ refuse, text, same }) {
     if (before) {
       if (act !== "archive") refuse("Name the orders.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) refuse("Give dates as year-month-day.");
-      const snap = await get(db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).select("createdAt", "archivedAt", "paymentStatus", "status", "fulfillmentStatus", "items", "fulfillmentSelection", "customerRequest", "isTest"));
-      // Only what is finished: sent, cancelled or refunded. An unpaid order may still be paid.
-      ids = snap.docs.filter((d) => { const o = d.data(); return Date.parse(o.createdAt || "") && shopDate(new Date(o.createdAt)) < before && !o.archivedAt && ["Completed", "In transit"].includes(queueOf({ ...o, operations: {} })); }).map((d) => d.id);
+      const snap = await get(db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).select("createdAt", "archivedAt", "paymentStatus", "tradeInvoice", "status", "fulfillmentStatus", "items", "fulfillmentSelection", "customerRequest", "isTest"));
+      // Only what is finished: sent, cancelled or refunded. An unpaid order or invoice may still be paid.
+      ids = snap.docs.filter((d) => { const o = d.data(); return Date.parse(o.createdAt || "") && shopDate(new Date(o.createdAt)) < before && !o.archivedAt && !openTradeInvoice(o) && ["Completed", "In transit"].includes(queueOf({ ...o, operations: {} })); }).map((d) => d.id);
       if (!ids.length) refuse("There are no finished orders from before then.");
       ids = ids.slice(-MAX_AT_ONCE); // the oldest first
     } else if (Array.isArray(request.orderIds)) {
@@ -187,7 +188,7 @@ function orderActions({ refuse, text, same }) {
   function addressProblem(order, next) {
     const method = order.fulfillmentSelection?.method, old = order.customer?.address || {};
     if (method === "pickup") return "It is picked up at the shop, so it has no address to change.";
-    if (order.isTest || order.paymentStatus !== "paid" || ["completed", "cancelled"].includes(order.status) || ["shipped", "out_for_delivery", "delivered", "cancelled", "refunded"].includes(order.fulfillmentStatus)) return "Its address can't change any more: it was sent, cancelled or never paid.";
+    if (order.isTest || !clearedToShip(order) || ["completed", "cancelled"].includes(order.status) || ["shipped", "out_for_delivery", "delivered", "cancelled", "refunded"].includes(order.fulfillmentStatus)) return "Its address can't change any more: it was sent, cancelled or never paid.";
     if (order.labelUrl) return "It already has a label with the old address. Cancel that label first.";
     if (order.operations.labelPurchasePending) return "Its label is being bought right now. Wait until that is settled.";
     const moved = (keys) => keys.some((k) => text(next[k], 200).toLowerCase() !== text(old[k], 200).toLowerCase());

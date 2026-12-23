@@ -183,6 +183,10 @@ export const BY = {
     admin/bookVideoUpload › uploadWithProgress
     admin/mediaApi › save
   `),
+  // approve, decline, pause, resume, terms and add (functions/trade.js › tradeAdminSteps)
+  "trade.step": names(`
+    admin/api › tradeAdmin
+  `),
   giftcard: names(`
     gift card › adjust
     gift card › issue
@@ -256,12 +260,7 @@ export const OWN = {
 };
 
 /** The Assistant can't do these yet. Each one that can't be undone needs a named button of its own (assistantPress.js). */
-export const NOT_YET = {
-  // Wholesale, helper coming: approve, decline, pause, resume, terms and add (functions/trade.js › tradeAdminSteps).
-  Bookshops: names(`
-    admin/api › tradeAdmin
-  `),
-};
+export const NOT_YET = {};
 
 /** Written, but on no screen today, or run by the app itself: nothing to teach until a button uses it. */
 export const UNUSED = names(`
