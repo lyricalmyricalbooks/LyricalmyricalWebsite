@@ -1,13 +1,14 @@
 // The Assistant's one memory for the page, the side chat and the menu's count, so all three always agree. The chat is
 // kept for this browser tab only (sessionStorage), so a reload doesn't lose it.
 import { useSyncExternalStore } from "react";
-import { assistantApi, AssistantError, type Change, type Entry, type Note, type PracticeAnswer, type Rule, type Status } from "./assistantApi";
+import { assistantApi, AssistantError, type Change, type Entry, type JobInput, type Note, type Plan, type PracticeAnswer, type Rule, type Status } from "./assistantApi";
 
-export type Turn = { role: "user" | "assistant"; text: string; sources?: string[]; changeIds?: string[]; problem?: boolean; /** Its entry in the record. */ id?: string };
+export type Turn = { role: "user" | "assistant"; text: string; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
 export interface AssistantState {
   status: Status | null; loadProblem: string; loading: boolean;
   turns: Turn[]; asking: boolean;
   /** Changes being answered right now, and what went wrong with one. */ working: Record<string, true>; problems: Record<string, string>;
+  /** The plan being worked out again (its key), and what went wrong with it. */ replanning: string; planProblem: { key: string; text: string };
   practice: { running: boolean; problem: string; answers: PracticeAnswer[] };
   switching: boolean; switchProblem: string;
   note: Note | null; noteProblem: string; rules: Rule[];
@@ -28,7 +29,7 @@ function readTurns(): Turn[] {
 const NO_REPLY = { text: "", writing: false, problem: "" };
 const NO_RECORD: RecordState = { entries: [], changes: [], more: false, words: "", kind: "", loading: false, loaded: false, problem: "", open: "" };
 const fresh = (): AssistantState => ({
-  status: null, loadProblem: "", loading: false, turns: readTurns(), asking: false, working: {}, problems: {},
+  status: null, loadProblem: "", loading: false, turns: readTurns(), asking: false, working: {}, problems: {}, replanning: "", planProblem: { key: "", text: "" },
   practice: { running: false, problem: "", answers: [] }, switching: false, switchProblem: "",
   note: null, noteProblem: "", rules: [], record: NO_RECORD, marked: {},
   message: null, reply: NO_REPLY,
@@ -65,32 +66,76 @@ export async function loadAssistant() {
   } catch (err) { set({ loading: false, loadProblem: said(err) }); }
 }
 
+/** Newly prepared changes, and the parts a newer plan took the place of. */
+const prepared = (changes: Change[], plans: Plan[] = []) => {
+  const gone = plans.flatMap((p) => p.replaced);
+  return keep((state.status?.changes || []).map((c) => (gone.includes(c.id) && c.status === "proposed" ? { ...c, status: "dismissed" as const } : c)), changes);
+};
+/** A turn as the AI is told it: its words, and what any plan under it was made from. */
+const told = ({ role, text, plans = [] }: Turn) => ({
+  role, text: [text.slice(0, 1500), ...plans.map((p) => `(Plan on screen: ${JSON.stringify(p.input).slice(0, 1200)}${p.edit ? `; ${p.rows.map((r) => `${r.title} ${r.copies ?? "no number"}`).join(", ").slice(0, 900)}` : ""})`)].filter(Boolean).join("\n"),
+});
+
 /** Which question is being answered: "New chat" or a newer question makes an older answer's words stale. */
 let asked = 0;
 export async function askAssistant(words: string) {
   const text = words.trim();
   if (!text || state.asking) return;
-  const history = state.turns.filter((t) => !t.problem).map(({ role, text }) => ({ role, text }));
+  const history = state.turns.filter((t) => !t.problem).map(told);
   set({ turns: [...state.turns, { role: "user", text }], asking: true });
   const before = state.turns;
   const mine = ++asked;
   try {
     const answer = await assistantApi.ask(text, history);
-    patchStatus({ meter: answer.meter, changes: keep(state.status?.changes || [], answer.changes) });
+    patchStatus({ meter: answer.meter, changes: prepared(answer.changes, answer.plans) });
     // After "New chat" the changes still wait for a yes; only the words are dropped.
-    if (mine === asked) set({ turns: [...before, { role: "assistant", text: answer.say, sources: answer.sources, changeIds: answer.changes.map((c) => c.id), id: answer.id }], asking: false });
+    if (mine === asked) set({ turns: [...before, { role: "assistant", text: answer.say, sources: answer.sources, changeIds: answer.changes.map((c) => c.id), plans: answer.plans, id: answer.id }], asking: false });
   } catch (err) {
     noticeOff(err);
     if (mine === asked) set({ turns: [...before, { role: "assistant", text: said(err), problem: true }], asking: false });
   }
 }
+/** A bigger job from a button: planned at once, without the AI. `words` stand in the chat as what was asked. */
+export async function planJob(job: JobInput, words: string) {
+  if (state.asking) return;
+  set({ turns: [...state.turns, { role: "user", text: words, job }], asking: true });
+  const before = state.turns;
+  const mine = ++asked;
+  try {
+    const { plan, changes, id } = await assistantApi.plan(job);
+    patchStatus({ changes: prepared(changes, [plan]) });
+    if (mine === asked) set({ turns: [...before, { role: "assistant", text: "", plans: [plan], changeIds: plan.changeIds, id }], asking: false });
+  } catch (err) {
+    noticeOff(err);
+    if (mine === asked) set({ turns: [...before, { role: "assistant", text: said(err), problem: true }], asking: false });
+  }
+}
+/** The owner changed a number or a choice on a plan: it is worked out again in the same place. */
+export async function planAgain(plan: Plan, input: JobInput) {
+  const turn = state.turns.find((t) => t.plans?.includes(plan));
+  if (!turn || state.replanning) return;
+  set({ replanning: plan.key, planProblem: { key: "", text: "" } });
+  try {
+    const next = await assistantApi.plan(input, turn.plans!.length === 1 ? turn.id : "");
+    patchStatus({ changes: prepared(next.changes, [next.plan]) });
+    set({
+      replanning: "",
+      turns: state.turns.map((t) => (t.plans?.includes(plan)
+        ? { ...t, plans: t.plans.map((p) => (p === plan ? next.plan : p)), changeIds: [...(t.changeIds || []).filter((id) => !plan.changeIds.includes(id)), ...next.plan.changeIds] } : t)),
+    });
+  } catch (err) { noticeOff(err); set({ replanning: "", planProblem: { key: plan.key, text: said(err) } }); }
+}
+/** Every part still waiting, one after the other; one that is refused says why and the rest go on. */
+export async function answerAll(ids: string[]) {
+  for (const id of ids) await answerChange("apply", id);
+}
 /** Ask the last question once more after it failed. */
 export function askAgain() {
   const at = state.turns.findLastIndex((t) => t.role === "user");
   if (at < 0 || state.asking) return;
-  const { text } = state.turns[at];
+  const { text, job } = state.turns[at];
   set({ turns: state.turns.slice(0, at) });
-  void askAssistant(text);
+  void (job ? planJob(job, text) : askAssistant(text));
 }
 export function newChat() { asked += 1; set({ turns: [], asking: false }); }
 

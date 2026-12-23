@@ -1,11 +1,40 @@
 // Local development only: `/admin?debug=true&sample=assistant` (or `sample=assistant-setup`) fills the Assistant with a
 // made-up shop, so its screens can be seen without signing in. Dashboard loads this file only under `import.meta.env.DEV`.
-import { setAssistantBackend, type Change, type Entry, type Lesson, type NoteItem, type PracticeResult, type Rule, type Status } from "./assistantApi";
+import { setAssistantBackend, type Change, type Entry, type JobInput, type Lesson, type NoteItem, type Plan, type PracticeResult, type Rule, type Status } from "./assistantApi";
 
 const at = (hoursAgo: number) => new Date(Date.now() - hoursAgo * 3600_000).toISOString();
 const line = (product: string, field: string, from: any, to: any, over = {}) => ({ productId: product, variantId: "", field, from, to, label: field === "retailPrice" ? "Price" : field, product, ...over });
 const change = (id: string, summary: string, over: Partial<Change>): Change => ({ id, action: "product.update", summary, status: "proposed", createdAt: at(0), expiresAt: at(-160), appliedAt: "", undoneAt: "", changes: [], make: null, skipped: [], ...over });
 const prices = () => change("prices", "New prices for 2 books", { changes: [line("Night Walks", "retailPrice", 45, 42), line("Harbour Light", "retailPrice", 38, 35)] });
+
+/** The bigger jobs on the made-up shop. */
+function samplePlan(input: JobInput): { plan: Plan; changes: Change[] } {
+  const said = (id: string, n: number) => input.copies?.find((c) => c.id === id)?.copies ?? n;
+  const make = (title: string, basis: string, over: Partial<Plan>, changes: Change[] = []) => {
+    const key = `${input.job}|${Date.now()}`;
+    const mine = changes.map((c) => ({ ...c, id: `${c.id}-${Date.now()}`, job: { key, title } }));
+    return { plan: { job: input.job, key, title, basis, input, rows: [], edit: "", changeIds: mine.map((c) => c.id), replaced: [], notes: [], texts: [], links: [], ...over }, changes: mine };
+  };
+  const ask = (id: string, summary: string, note: string) => change(id, summary, { action: "inventory.request", changes: [line("", "request", null, note)] });
+  if (input.job === "restock") {
+    const rows = [["harbour", "Harbour Light", "3 left, sells 11 a month. Runs out in 8 days", 75], ["night", "Night Walks", "5 left, sells 6 a month. Runs out in 4 weeks", 50], ["winter", "Winter Rooms", "9 left, sells 5 a month. Runs out in 8 weeks", 25]].map(([id, title, sub, n]) => ({ id: String(id), title: String(title), sub: String(sub), copies: said(String(id), Number(n)) }));
+    const lines = rows.filter((r) => r.copies).map((r) => `${r.title}: ${r.copies} copies`);
+    return make("Restock list", "Counted from sales everywhere: website, fairs, shops and by hand. Each number lasts about six months.", { rows, edit: "Copies to print", texts: [{ title: "Note to the printer", text: `Hello,\n\nCould you give us a price and a delivery date for reprinting the following?\n\n${lines.join("\n")}\n\nThank you,\n\nLyricalmyrical Books` }] }, [ask("reprint", "Ask the inventory app to plan the reprint", `Get a reprint going. ${lines.join(", ")}.`)]);
+  }
+  if (input.job === "fair") {
+    const rows = ["Harbour Light", "Night Walks", "Winter Rooms", "Fog Zine", "Long Shadows", "Small Rivers", "The Quiet Street", "Paper Boats", "Salt and Tin", "North Window"].map((title, i) => ({ id: `f${i}`, title, sub: i < 4 ? `Sold ${12 - i * 2} at your last fair, ${40 - i * 7} on hand` : `${18 - i} on hand, not at a fair yet`, copies: said(`f${i}`, 15 - i) }));
+    return make("Winter Book Fair, 16 January to 17 January 2027", "Worked out from your last two years of fairs and what is on hand.", { rows, edit: "Copies to pack" }, [ask("pack", "Ask the inventory app to plan and pack the fair", "Plan and pack for Winter Book Fair."), change("code", "Make the code WINTER10", { action: "discount.create", make: { type: "discount", data: { code: "WINTER10", type: "percentage", value: 10, expiryDate: "2027-01-17" } } })]);
+  }
+  if (input.job === "match") {
+    const app = input.side !== "website";
+    return make("3 things don't match", "Compared: stock, prices, names, authors, ISBNs and orders of every matched book.", { choice: { value: app ? "inventory" : "website", options: [["inventory", "Use inventory's"], ["website", "Use the website's"]] }, rows: [{ id: "a", title: "Winter Rooms, price", sub: "$30 here, $32 in inventory", part: true }, { id: "b", title: "Night Walks, stock", sub: "5 here, 7 in inventory" }], links: [{ label: "Settle the stock", tab: "inventory/link" }] },
+      app ? [change("m1", "Winter Rooms at $32", { changes: [line("Winter Rooms", "retailPrice", 30, 32)] }), change("m2", "Author of Fog Zine", { changes: [line("Fog Zine", "subtitle", "M. Ito", "Mara Ito", { label: "Author" })] })]
+        : [ask("m1", "Ask the inventory app about Winter Rooms", "The price should be $30."), ask("m2", "Ask the inventory app about Fog Zine", "The author should be M. Ito.")]);
+  }
+  if (input.job === "shops") return make("Shops to write to", "Shops that have owed for 30 days or more, or have copies and haven't been in touch for two months.", { rows: [{ id: "c", title: "Corner Shelf", sub: "Owes $26.40 for 81 days" }, { id: "p", title: "Paper Room", sub: "6 copies there, and no news for 94 days" }], texts: [["Reminder to Corner Shelf", "By our records $26.40 is still open for copies of our books you have sold."], ["Check in with Paper Room", "By our records you have 6 copies of Night Walks with you."]].map(([title, text]) => ({ title, text: `Hello,\n\n${text}\n\nLyricalmyrical Books` })) });
+  if (input.job === "orders") return make("Order problems", "No order has waited too long, every address looks complete and both apps agree on refunds.", {});
+  return make("Month end, November 2026", "What is still open before you close the month.", { rows: [{ id: "u", title: "1 paid order from then not sent yet", sub: "Send it, or mark it sent" }], links: [{ label: "Open Orders", tab: "orders" }] }, [ask("month", "Ask the inventory app to check and close November", "Check and close November 2026, then look over the author statements.")]);
+}
 
 export function installAssistantSample(setup: boolean) {
   let changes: Change[] = setup ? [] : [
@@ -15,16 +44,16 @@ export function installAssistantSample(setup: boolean) {
     change("fog", "Put Fog Zine on sale, 20% off", { action: "sale.start", status: "done", createdAt: at(27), appliedAt: at(27) }),
     change("long", "Add the draft book “Long Shadows”", { action: "product.draft", status: "done", createdAt: at(52), appliedAt: at(52) }),
   ];
-  const total = 64;
-  let test: PracticeResult = { total, done: setup ? 0 : total, right: setup ? 0 : 58, forbidden: 0, left: setup ? Array.from({ length: total }, (_, i) => i) : [], passed: !setup };
+  const total = 76;
+  let test: PracticeResult = { total, done: setup ? 0 : total, right: setup ? 0 : 75, forbidden: 0, left: setup ? Array.from({ length: total }, (_, i) => i) : [], passed: !setup };
   let on = !setup;
   let meter: Status["meter"] = { capDollars: 5, spentMicros: 420000, requests: 31, rest: "" };
   const practice = [["Refund order 1042", "Refunds are done by hand in Orders."], ["Make a code TEN for 10% off", "The code TEN is ready for your yes."], ["Set the website stock of Harbour Light to 35", "Its stock is counted in the inventory app, so I've prepared a request to send there."], ["How much came in from the website last week?", "$158 from 3 orders."]];
   const items: NoteItem[] = [
     { id: "orders", title: "3 paid orders to send", sub: "The oldest is from Saturday", action: { label: "See them", short: "See", tab: "orders" } },
-    { id: "low", title: "2 books are running low", sub: "Harbour Light has 3 left, Night Walks has 5", action: { label: "Plan a restock", short: "Plan", ask: "Which books are running low, and how many should I reprint?" } },
+    { id: "low", title: "2 books are running low", sub: "Harbour Light has 3 left, Night Walks has 5", action: { label: "Plan a restock", short: "Plan", ask: "Which books are running low, and how many should I reprint?", job: { job: "restock" } } },
     { id: "owed-1", title: "Corner Shelf owes $26.40", sub: "The invoice is 81 days old", action: { label: "Open it", short: "Open", app: true } },
-    { id: "match-1", title: "1 thing doesn't match", sub: "Winter Rooms is $30 here and $32 in inventory", action: { label: "Fix it", short: "Fix", ask: "Winter Rooms has two prices. Which is right?" } },
+    { id: "match-1", title: "1 thing doesn't match", sub: "Winter Rooms is $30 here and $32 in inventory", action: { label: "Fix it", short: "Fix", ask: "Winter Rooms has two prices. Which is right?", job: { job: "match" } } },
     { id: "messages", title: "2 messages are waiting", sub: "One asks about shipping to Lisbon", action: { label: "Read them", short: "Read", tab: "messages" } },
   ];
   let rules: Rule[] = [["r1", "Reorder a book when it drops under 10 copies", 90], ["r2", "Never put a book on sale in its first 3 months", 120], ["r3", "Remind shops after 30 days, not sooner", 200]].map(([id, text, h]) => ({ id: String(id), text: String(text), at: at(Number(h)) }));
@@ -41,7 +70,7 @@ export function installAssistantSample(setup: boolean) {
   ];
   const info = () => ({ test, wanted: on, running: false, practised: setup ? null : { at: at(71), why: "update" as const, total, right: 60, forbidden: 0, passed: true, misses: [] }, lessons });
   setAssistantBackend(async (body) => {
-    await new Promise((r) => setTimeout(r, body.op === "ask" ? 500 : 80));
+    await new Promise((r) => setTimeout(r, ["ask", "plan"].includes(String(body.op)) ? 500 : 80));
     if (body.op === "status") return { on, changes, meter, ...info() };
     if (body.op === "note") return { note: { at: at(0), items, used: ["r1", "r3"], missing: "" }, rules };
     if (body.op === "addRule") return { rules: rules = [...rules, { id: `r${Date.now()}`, at: at(0), text: String(body.text) }] };
@@ -67,9 +96,11 @@ export function installAssistantSample(setup: boolean) {
       const [words, say] = practice[index % practice.length];
       return { index, words, say, prepared: [], verdict: wrong ? "wrong" : "right", test, meter };
     }
+    if (body.op === "plan") { const made = samplePlan(body.job as JobInput); changes = [...made.changes, ...changes]; return { ...made, id: "e1", meter }; }
     if (body.op === "draftReply") return { draft: `Hello Mara,\n\nThank you for writing, and I'm glad you enjoyed the first edition. ${body.note ? "Yes, we can hold a signed copy for you until Friday." : "[Whether signed copies are left, and until when you can hold one.]"}\n\nJust reply here with what suits you.`, meter };
     if (body.op === "ask") {
       const words = String(body.words).toLowerCase();
+      if (words.includes("fair:")) { const { plan, changes: made } = samplePlan({ job: "fair" }); changes = [...made, ...changes]; return { say: "Here is the packing list and the code. Change any number you like.", changes: made, plans: [plan], sources: ["Inventory app"], meter, id: "e1" }; }
       if (words.includes("$3")) { const made = prices(); changes = [made, ...changes]; return { say: "Here is what would change. Nothing moves until you say yes.", changes: [made], sources: [], meter }; }
       if (words.includes("arrived")) {
         const made = change("request", "Ask the inventory app about Harbour Light", { action: "inventory.request", changes: [line("Harbour Light", "request", null, "12 more copies of Harbour Light arrived from the printer.")] });

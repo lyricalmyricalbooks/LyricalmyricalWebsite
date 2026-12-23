@@ -2,9 +2,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AssistantError, setAssistantBackend, type Change, type Entry, type Note, type Status } from "./assistantApi";
+import { AssistantError, setAssistantBackend, type Change, type Entry, type Note, type Plan, type Status } from "./assistantApi";
 import { AssistantPage } from "./AssistantPage";
-import { askAssistant, assistantState, draftReply, loadAssistant, newChat, openMessage, practise, resetAssistant } from "./assistantStore";
+import { askAssistant, assistantState, draftReply, loadAssistant, newChat, openMessage, planJob, practise, resetAssistant } from "./assistantStore";
 
 vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} }));
 
@@ -160,5 +160,54 @@ describe("a drafted reply", () => {
     expect(calls.at(-1)).toEqual({ op: "draftReply", id: "a", note: "Yes, Friday" });
     expect(assistantState().reply).toEqual({ text: "", writing: false, problem: "" });
     expect(use).not.toHaveBeenCalled();
+  });
+});
+
+describe("a bigger job", () => {
+  const job = { key: "restock", title: "Restock list" };
+  const plan = (id: string, over: Partial<Plan> = {}): Plan => ({
+    job: "restock", key: "restock", title: "Restock list", basis: "Counted from sales everywhere.", input: { job: "restock" }, edit: "Copies to print",
+    rows: [{ id: "fog", title: "Fog Zine", sub: "3 left", copies: 50 }], changeIds: [id, `${id}2`], replaced: [], notes: [], links: [{ label: "Open Orders", tab: "orders" }],
+    texts: [{ title: "Note to the printer", text: "Hello, 50 copies please." }], ...over,
+  });
+  const parts = (id: string) => [price({ id, job }), price({ id: `${id}2`, summary: "Ask the inventory app", job })];
+  const answers = { plan: (body: any) => (body.job.copies ? { plan: plan("n", { rows: [{ id: "fog", title: "Fog Zine", sub: "3 left", copies: 80 }], input: body.job, replaced: ["o", "o2"] }), changes: parts("n"), id: "e" } : { plan: plan("o"), changes: parts("o"), id: "e" }) };
+  const number = () => host.querySelector<HTMLInputElement>(".as-plan-rows input")!;
+  const type = (value: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(number(), value); number().dispatchEvent(new Event("input", { bubbles: true })); });
+
+  it("plans from the menu without the AI, and says yes to every part at once", async () => {
+    backend({ ...answers, apply: (body) => ({ change: price({ id: body.id, job, status: "done", appliedAt: new Date().toISOString() }) }) });
+    await page();
+    await press("Bigger jobs");
+    await press("Restock list");
+    expect(calls.at(-1)).toEqual({ op: "plan", job: { job: "restock" }, id: "" });
+    expect(host.textContent).toContain("Hello, 50 copies please.");
+    await press("Yes to both");
+    expect(calls.slice(-2)).toEqual([{ op: "apply", id: "o" }, { op: "apply", id: "o2" }]);
+    expect(number()).toBeNull(); // a sent plan's numbers stay as they were
+  });
+
+  it("works the plan out again with the owner's number, and lets the old parts go", async () => {
+    backend(answers);
+    await page();
+    await act(async () => { await planJob({ job: "restock" }, "Restock list"); });
+    await type("8x");
+    expect(button("Use these numbers")!.disabled).toBe(true);
+    await type("80");
+    expect(button("Yes to both")).toBeFalsy(); // no yes to numbers that are about to change
+    await press("Use these numbers");
+    expect(calls.at(-1)).toEqual({ op: "plan", job: { job: "restock", copies: [{ id: "fog", copies: 80 }] }, id: "e" });
+    expect(host.querySelectorAll(".as-plan")).toHaveLength(1);
+    expect(assistantState().status!.changes.filter((c) => c.status === "proposed").map((c) => c.id).sort()).toEqual(["n", "n2"]);
+    await act(async () => { await askAssistant("make it 90"); });
+    expect(calls.at(-1).history.at(-1).text).toContain('(Plan on screen: {"job":"restock","copies":[{"id":"fog","copies":80}]}; Fog Zine 80)');
+  });
+
+  it("shows the parts under one name in the page's waiting list", async () => {
+    backend({}, { changes: parts("w") });
+    await page();
+    expect(host.textContent).toContain("2 parts.");
+    await press("Restock list");
+    expect(host.querySelectorAll(".as-need-part")).toHaveLength(2);
   });
 });

@@ -4,6 +4,8 @@
 //   { op: "website" }                         { on }
 //   { op: "website", look: <tool>, input }    { answer }
 //   { op: "website", change: <tool>, input }  { ready, lines }
+//   { op: "website", job: { job, … } }        { plan, changes, there }: a bigger job (assistantJobs.js). The website's parts wait
+//                                             here; `there` = the parts for the inventory app's own Approvals
 //   { op: "website", note: true }             { note, rules }: the same morning note (assistantNote.js)
 //   { op: "website", addRule: "…" } / { dropRule: id }  { rules }: one list of rules for both apps
 //   { op: "website", keep: { key, … } }       { id }: what was asked there, for the one record of both (assistantRecord.js)
@@ -16,6 +18,8 @@ const { createRecord } = require("./assistantRecord");
 const { assistantOn } = require("./assistantHandler");
 const { morningNote } = require("./assistantNote");
 const { rulesOf, addRule, dropRule } = require("./assistantRules");
+
+const { createJobs, planJob } = require("./assistantJobs");
 
 const OFF = "The website's Assistant is switched off, so the link between the two is off too. Switch it on in the website: Overview, then Assistant.";
 const MAX_WAITING = 20;
@@ -38,11 +42,33 @@ async function shared(op, body, { db, deleted, store, now }) {
   return { note: await morningNote({ db, store, now }, own), rules: rulesOf(own) };
 }
 
+/** A job asked for over there: planned here, so both apps count the same way. Its inventory parts go back to be prepared there. */
+async function planFor(job, { db, deleted, store, by, now }) {
+  const actions = createAssistantActions({ db, deleted, now, requests: { books: () => store.readCatalog() } });
+  const snap = await db.collection("adminSecrets").doc("assistant").get();
+  const there = [];
+  const propose = async (request, about) => {
+    if (request.action !== "inventory.request") return actions.propose(request, by, { askedBy: "inventory", job: about });
+    const part = await actions.outline(request);
+    there.push(part);
+    return { id: "" };
+  };
+  try {
+    const { plan, changes } = await planJob(job, { jobs: createJobs({ db, store, now, own: snap.exists ? snap.data() || {} : {} }), propose, replace: (key) => actions.replaceJob(key) });
+    const here = changes.filter((c) => c.id);
+    return { status: 200, body: { plan: { ...plan, changeIds: here.map((c) => c.id) }, changes: here, there } };
+  } catch (err) {
+    if (err instanceof Refused) return { status: 409, body: { error: err.message, refused: true } };
+    throw err;
+  }
+}
+
 async function handleFromInventory(body, { db, deleted, store = require("./inventoryLinkStore"), by = "", now = () => new Date() }) {
   const on = await assistantOn(db);
   const look = String(body?.look || ""), change = String(body?.change || "");
+  const job = body?.job && typeof body.job === "object" ? body.job : null;
   const desk = DESK.find((op) => body?.[op] !== undefined);
-  if (!look && !change && !desk) return { status: 200, body: { on } };
+  if (!look && !change && !desk && !job) return { status: 200, body: { on } };
   if (!on) return { status: 409, body: { error: OFF, off: true } };
   if (desk) {
     try { return { status: 200, body: await shared(desk, body, { db, deleted, store, now }) }; } catch (err) {
@@ -50,6 +76,7 @@ async function handleFromInventory(body, { db, deleted, store = require("./inven
       throw err;
     }
   }
+  if (job) return planFor(job, { db, deleted, store, by, now });
   const input = body.input && typeof body.input === "object" && !Array.isArray(body.input) ? body.input : {};
   if (look) {
     if (!LOOKS.includes(look)) return { status: 400, body: { error: "The website can't look that up." } };

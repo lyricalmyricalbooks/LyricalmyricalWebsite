@@ -6,6 +6,7 @@
 //   { op: "switch", on }                   on or off. On needs a passed self test for the AI in use
 //   { op: "limit", dollars }               the month's limit in whole US dollars
 //   { op: "ask", words, history }          an answer, and any prepared changes
+//   { op: "plan", job: { job, … }, id }    a bigger job planned from a button, without the AI (assistantJobs.js)
 //   { op: "draftReply", id, note }        a draft answer to one customer message (assistantReply.js); never sent from here
 //   { op: "apply" | "undo" | "dismiss", id }
 //   { op: "record", words, kind, before }  what it was asked and did, newest first (assistantRecord.js)
@@ -24,6 +25,7 @@ const { draftReply } = require("./assistantReply");
 const { createRecord } = require("./assistantRecord");
 const { rulesOf, addRule, dropRule } = require("./assistantRules");
 const { morningNote } = require("./assistantNote");
+const { createJobs, planJob, planWords } = require("./assistantJobs");
 const { TEST, practiceOf, lessonsOf, correctionsOf, runQuestion, teach, forget, fingerprint } = require("./assistantPractice");
 
 const OFF = "The Assistant is switched off.";
@@ -50,6 +52,8 @@ async function handleAssistant(body, deps) {
     return callAi({ body: request, onCost: (micros) => { costMicros += Number(micros) || 0; return usage.record(micros); } });
   };
   const record = createRecord({ db, now });
+  /** The bigger jobs, with their parts written down as changes waiting for a yes. */
+  const jobsFor = (own) => ({ ...createJobs({ db, store, now, own }), propose: (request, job) => actions.propose(request, by, { job }), replace: (key) => actions.replaceJob(key) });
   /** What the practice settings show: the last practice that ran by itself, and what it is learning from. */
   const practiceInfo = (own) => ({
     test: practiceOf(own), wanted: own.on === true, running: !!own.repeat,
@@ -102,6 +106,15 @@ async function handleAssistant(body, deps) {
       if (!(await isOn())) return { status: 409, body: { error: OFF, off: true } };
       return { status: 200, body: { change: await actions.apply(String(body.id || ""), by) } };
     }
+    if (op === "plan") {
+      const own = await readOwn();
+      if (!onFor(own)) return { status: 409, body: { error: OFF, off: true } };
+      const jobs = jobsFor(own);
+      const { plan, changes } = await planJob(body.job, { jobs, propose: jobs.propose, replace: jobs.replace });
+      const kept = { say: planWords(plan), changeIds: plan.changeIds };
+      const id = (body.id && await record.amend(String(body.id), kept)) || await record.keep({ kind: "question", words: plan.title, ...kept });
+      return { status: 200, body: { plan, changes, id } };
+    }
     if (op === "ask" || op === "draftReply" || op === "selfTest") {
       if (op !== "selfTest" && !(await isOn())) return { status: 409, body: { error: OFF, off: true } };
       if (!(await allow())) return { status: 429, body: { error: "That's a lot of questions at once. Wait a few minutes and try again." } };
@@ -126,8 +139,8 @@ async function handleAssistant(body, deps) {
       const own = await readOwn();
       const results = [];
       const onLook = (name, input, result) => results.push({ name, input, result });
-      const result = await answer({ words: body.words, history: body.history }, { reads, propose: (request) => actions.propose(request, by), callModel, model, now, onLook, corrections: correctionsOf(own), rules: rulesOf(own).map((r) => r.text) });
-      const id = await record.keep({ kind: "question", words: body.words, say: result.say, looked: result.sources, changeIds: result.changes.map((c) => c.id), ai: "DeepSeek", costMicros },
+      const result = await answer({ words: body.words, history: body.history }, { reads, propose: (request) => actions.propose(request, by), jobs: jobsFor(own), callModel, model, now, onLook, corrections: correctionsOf(own), rules: rulesOf(own).map((r) => r.text) });
+      const id = await record.keep({ kind: "question", words: body.words, say: [result.say, ...result.plans.map(planWords)].join("\n\n"), looked: result.sources, changeIds: result.changes.map((c) => c.id), ai: "DeepSeek", costMicros },
         { history: Array.isArray(body.history) ? body.history.slice(-8) : [], results });
       return { status: 200, body: { ...result, id, meter: await meter() } };
     }

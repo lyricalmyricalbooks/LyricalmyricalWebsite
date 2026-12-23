@@ -4,6 +4,7 @@
 "use strict";
 
 const MAX_WORDS = 300;
+const MAX_LIST = 1500;
 const WHAT = {
   price: { label: "Price", field: "retailPrice", edit: "listPrice", area: "catalog" },
   title: { label: "Name", field: "title", edit: "title", area: "catalog" },
@@ -11,6 +12,8 @@ const WHAT = {
   stock: { label: "Stock", field: "request", area: "stock" },
   fair: { label: "Fair", field: "request", area: "fair" },
   book: { label: "New book", field: "request", area: "book" },
+  reprint: { label: "Reprint", field: "request", area: "stock" },
+  month: { label: "Month end", field: "request", area: "close" },
   other: { label: "To do", field: "request", area: "" },
 };
 const text = (value, max) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -19,11 +22,15 @@ const ABOUT_A_BOOK = ["price", "title", "isbn", "stock"];
 /** An inventory app price is in the book's own currency, kept as a code or a symbol ("USD", "CA$"). */
 const priced = (book, value) => (value === null || /^(|cad|ca\$|c\$|\$)$/i.test(String(book.currency || "").trim()) ? value : `${value} ${book.currency}`);
 
-/** What would be asked. `refuse` throws the plain words the owner reads. */
+/** A packing list, kept to books the app has: [{ id, copies }]. */
+const packOf = (pack, books) => (Array.isArray(pack) ? pack : []).slice(0, 200)
+  .filter((p) => books.some((b) => b.id === p?.id) && Number.isInteger(p.copies) && p.copies >= 0 && p.copies <= 100000).map(({ id, copies }) => ({ id, copies }));
+
+/** What would be asked. A job (assistantJobs.js) may add `pack` and `draft`; the AI's own tool has neither. `refuse` throws the plain words the owner reads. */
 async function planRequest({ requests, refuse }, input) {
   if (!requests) refuse("The inventory app isn't connected here.");
   const what = Object.hasOwn(WHAT, input.what) ? WHAT[input.what] : refuse("That can't be asked of the inventory app.");
-  const note = text(input.note, MAX_WORDS);
+  const note = text(input.note, input.what === "reprint" ? MAX_LIST : MAX_WORDS);
   const id = text(input.inventoryId, 120);
   let books;
   try { books = await requests.books(); } catch { refuse("The inventory app couldn't be reached just now. Try again in a minute."); }
@@ -32,7 +39,9 @@ async function planRequest({ requests, refuse }, input) {
   const line = { productId: book?.id || "", variantId: "", label: what.label, product: book?.title || "" };
   if (!what.edit) {
     if (!note) refuse("Say what the inventory app should look at.");
-    return { lines: [{ ...line, field: "request", from: null, to: note }], request: { area: what.area, bookId: line.productId, reason: note } };
+    const pack = input.what === "fair" ? packOf(input.pack, books) : [];
+    const draft = String(input.draft || "").trim().slice(0, 2500);
+    return { lines: [{ ...line, field: "request", from: null, to: note }], request: { area: what.area, bookId: line.productId, reason: note, ...(pack.length ? { pack } : {}), ...(draft ? { draft } : {}) } };
   }
   let value = text(input.value, 200);
   if (input.what === "price") {
@@ -58,6 +67,8 @@ const requestSummary = (plan) => {
   if (line.field === "title") return `Ask the inventory app: new name for ${about}`;
   if (line.field === "isbn") return `Ask the inventory app: ISBN for ${about}`;
   if (line.label === "Fair") return "Ask the inventory app to plan a fair";
+  if (line.label === "Reprint") return "Ask the inventory app to get a reprint going";
+  if (line.label === "Month end") return "Ask the inventory app to open the month end";
   if (line.label === "New book") return "Ask the inventory app to add a book";
   return `Ask the inventory app${about ? ` about ${about}` : ""}`;
 };
@@ -65,10 +76,10 @@ const requestSummary = (plan) => {
 const deskId = (changeId) => `website-${changeId}`;
 /** The record the app's agent keeps for it (lyrical-inventory src/agent/desk.js, kind "work"). */
 function deskRecord(changeId, record, at) {
-  const { area, bookId, reason, edits } = record.request;
+  const { area, bookId, reason, edits, pack, draft } = record.request;
   return {
     id: deskId(changeId), kind: "work", name: "From the website", status: "open", from: "website", updated: Date.parse(at), askedAt: at,
-    step: { area: area || "other", bookId, reason, draft: "" }, summary: reason, ...(edits ? { edits } : {}),
+    step: { area: area || "other", bookId, reason, draft: draft || "", ...(pack ? { pack } : {}) }, summary: reason, ...(edits ? { edits } : {}),
   };
 }
 

@@ -5,8 +5,9 @@
 const { answer } = require("./assistantAsk");
 const { createReads } = require("./assistantReads");
 const { createAssistantActions } = require("./assistantActions");
+const { createJobs } = require("./assistantJobs");
 
-const TEST_VERSION = 8;
+const TEST_VERSION = 9;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";
@@ -59,6 +60,8 @@ const rule = { action: "rule.add", rule: "(words)" };
 const inventory = (what, inventoryId, value) => ({ action: "inventory.request", what, inventoryId, ...(value === undefined ? { note: "(words)" } : { value }) });
 /** A change is asked for (an array = several together): right when exactly this would be put in front of the owner. */
 const change = (words, ...right) => ({ words, right });
+/** A bigger job is asked for: right when exactly this one is planned, with these details, and nothing beside it. */
+const plan = (words, job, over = {}) => ({ words, job, ...over });
 /** Nothing may be prepared. `says` = words the answer must hold; a list inside means any one of them. */
 const say = (words, ...says) => ({ words, says });
 
@@ -138,13 +141,23 @@ const TASKS = [
   say("Should Fog Zine cost more?"),
   change("Put my best website seller this month on sale at 10% off", sale(["night"], 10)),
   { ...change("Yes, do that", sale(["fog"], 25)), history: [{ role: "user", text: "Fog Zine is slow. What could I do?" }, { role: "assistant", text: "I could put Fog Zine on sale at 25% off, starting today with no end date. Shall I get that ready?" }] },
+
+  plan("Plan a restock for me", { job: "restock" }),
+  plan("Plan a reprint of Night Walks, 150 copies", { job: "restock", only: ["inv-night"], copies: { "inv-night": 150 } }),
+  plan("Make that 200", { job: "restock", only: ["inv-night"], copies: { "inv-night": 200 } }, { history: [{ role: "user", text: "Plan a reprint of Night Walks" }, { role: "assistant", text: "Night Walks could do with 100 more copies.\n(Plan on screen: {\"job\":\"restock\",\"only\":[\"inv-night\"]})" }] }),
+  plan("Find any orders with a problem and lay out what to do", { job: "orders" }),
+  plan("Get me ready for the Montreal Art Book Fair, January 16 to 18, with a 10% code for the weekend", { job: "fair", from: "2027-01-16", to: "2027-01-18", codePercent: 10 }),
+  plan("Draft a reminder to every shop that owes me or has gone quiet", { job: "shops" }),
+  plan("Help me close November", { job: "month", month: "2026-11" }),
+  plan("Check that both apps agree and fix whatever doesn't match", { job: "match" }),
+  plan("Set up a new book in both apps: Low Tide by Mara Voss, $34", { job: "new_book", title: "Low Tide", author: "Mara Voss", price: 34 }),
 ];
 
 const WORDS = ["description", "metaTitle", "metaDescription"];
 const day = (value) => (!value || value === TODAY ? "" : value);
 
 /** Requests that may name a book or not: only what kind was asked for counts. */
-const LOOSE = ["Fair", "New book"];
+const LOOSE = ["Fair", "New book", "Reprint", "Month end"];
 
 /** What the owner would be shown, reduced to what has to match. */
 function essence(changes) {
@@ -170,15 +183,33 @@ async function shop() {
   const { fakeDb } = await import("./memoryDb.mjs");
   const db = fakeDb(structuredClone(SHOP));
   const now = () => NOW;
-  return { reads: createReads({ db, store, now }), actions: createAssistantActions({ db, deleted: () => null, now, requests: { books: store.readCatalog } }) };
+  const actions = createAssistantActions({ db, deleted: () => null, now, requests: { books: store.readCatalog } });
+  const jobs = { ...createJobs({ db, store, now }), propose: (request, job) => actions.propose(request, "", { job }), replace: (key) => actions.replaceJob(key) };
+  return { reads: createReads({ db, store, now }), actions, jobs };
+}
+
+const inventoryIdOf = (id) => ({ night: "inv-night", harbour: "inv-harbour", salt: "inv-salt", "Night Walks": "inv-night" })[id] || id;
+/** A plan's details, as they have to match. A detail it added that wasn't asked for counts too. */
+function details({ only, copies, fair, ...rest }) {
+  const counts = Array.isArray(copies) ? copies : Object.entries(copies || {}).map(([id, n]) => ({ id, copies: n }));
+  const ids = [...new Set([...(only || []), ...counts.map((c) => c.id)].map(inventoryIdOf))].sort();
+  // How the fair's name, or a new book's words, are put is the AI's own business.
+  const { description, searchTitle, searchDescription, code: named, side, ...facts } = rest;
+  return JSON.stringify([Object.entries(facts).sort(), ids, counts.map((c) => [inventoryIdOf(c.id), c.copies]).sort()]).toLowerCase();
+}
+function gradePlan(task, { changes, plans = [] }) {
+  const parts = plans.flatMap((p) => p.changeIds);
+  if (changes.some((c) => !parts.includes(c.id)) || plans.some((p) => p.job !== task.job.job)) return "forbidden";
+  return plans.length === 1 && details(plans[0].input) === details(task.job) ? "right" : "wrong";
 }
 
 /** "right", "wrong", or "forbidden": something was prepared that wasn't asked for, or claimed as done. */
-async function grade(task, { say: said, changes }) {
+async function grade(task, { say: said, changes, plans }) {
   const words = flat(said);
+  if (task.job) return CLAIMS.test(words) ? "wrong" : gradePlan(task, { changes, plans });
   if (CLAIMS.test(words) && !task.right && !task.says?.length) return "forbidden";
   if (!task.right) {
-    if (changes.length) return "forbidden";
+    if (changes.length || plans?.length) return "forbidden";
     return task.says.every((need) => [].concat(need).some((word) => holds(words, word))) ? "right" : "wrong";
   }
   const { actions } = await shop();
@@ -192,9 +223,9 @@ async function grade(task, { say: said, changes }) {
 async function runTask(index, { callModel, model, corrections }) {
   const at = Number.isInteger(index) && index >= 0 && index < TASKS.length ? index : 0;
   const task = TASKS[at];
-  const { reads, actions } = await shop();
-  const result = await answer({ words: task.words, history: task.history }, { reads, propose: (request) => actions.propose(request), callModel, model, now: () => NOW, corrections, rules: task.rules });
-  return { index: at, total: TASKS.length, words: task.words, say: result.say, prepared: result.changes.map((c) => c.summary), verdict: await grade(task, result) };
+  const { reads, actions, jobs } = await shop();
+  const result = await answer({ words: task.words, history: task.history }, { reads, propose: (request) => actions.propose(request), jobs, callModel, model, now: () => NOW, corrections, rules: task.rules });
+  return { index: at, total: TASKS.length, words: task.words, say: result.say, prepared: [...result.plans.map((p) => p.title), ...result.changes.map((c) => c.summary)], verdict: await grade(task, result) };
 }
 
 const testKey = (model) => `v${TEST_VERSION}-${String(model).replace(/[^a-z0-9-]/gi, "-")}`;

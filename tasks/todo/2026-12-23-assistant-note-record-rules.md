@@ -11,8 +11,9 @@
 - [x] 4. Standing rules and the morning note, without an AI
 - [x] 5. The same through the inventory link (note, rules, keep, record)
 - [x] 6. Screens on desktop, phone and at night; guides, contract, release note
-- [ ] 7. After deploy: first repeated practice passes live, then the note is checked against real records
+- [x] 7. After deploy: first repeated practice passes live, then the note is checked against real records
 
 ## Review
 
-The inventory app's own screens for these follow in its repository. Step 7 can only be proven live.
+The inventory app's own screens for these follow in its repository. Step 7, seen live on 22 December: 66 of 67 right, nothing
+forbidden, 3 cents; the note listed four real things from both apps.

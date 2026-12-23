@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 import { draftReply, useAssistant } from "./assistantStore";
-import { Chat, Face } from "./AssistantParts";
+import { Chat } from "./AssistantChat";
+import { Face } from "./AssistantParts";
 
 /** With a customer's message open beside it: a draft to put in that message's own reply box. Only the owner sends it. */
 function ReplyHelp({ onUsed }: { onUsed: () => void }) {
@@ -30,7 +31,7 @@ function ReplyHelp({ onUsed }: { onUsed: () => void }) {
 }
 
 /** The same chat beside any page: docked on a wide screen, over the page on a smaller one. */
-export function AssistantPanel({ onClose, onFullPage }: { onClose: () => void; onFullPage: () => void }) {
+export function AssistantPanel({ onClose, onFullPage, onOpenTab }: { onClose: () => void; onFullPage: () => void; onOpenTab: (tab: string) => void }) {
   const ref = useRef<HTMLElement>(null);
   const { status, message } = useAssistant();
   const over = window.matchMedia?.("(max-width: 1279px)").matches ?? false;
@@ -54,7 +55,7 @@ export function AssistantPanel({ onClose, onFullPage }: { onClose: () => void; o
           <button type="button" className="as-round" aria-label="Close" title="Close" onClick={onClose}><X size={18} aria-hidden /></button>
         </div>
         <ReplyHelp key={message?.id} onUsed={() => { if (over) onClose(); }} />
-        <Chat compact autoFocus={!message} />
+        <Chat compact autoFocus={!message} onOpenTab={(tab) => { if (over) onClose(); onOpenTab(tab); }} />
       </div>
     </aside>
   );

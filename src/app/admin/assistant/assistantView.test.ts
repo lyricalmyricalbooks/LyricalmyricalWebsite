@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Change, ChangeLine, Entry } from "./assistantApi";
-import { boldParts, costWords, dayGroup, dayText, didOf, entryTag, entryTitle, greeting, money, noteLine, rowsFor, ruleLine, sayBlocks, tagFor, undoLabel, whenText, yesLabel } from "./assistantView";
+import { boldParts, costWords, dayGroup, dayText, didOf, entryTag, entryTitle, greeting, money, noteLine, rowsFor, ruleLine, sayBlocks, tagFor, undoLabel, waitingGroups, whenText, yesLabel } from "./assistantView";
 
 const NOW = new Date(2026, 11, 22, 12, 0);
 const line = (field: string, from: unknown, to: unknown, over: Partial<ChangeLine> = {}): ChangeLine =>
@@ -9,6 +9,11 @@ const change = (over: Partial<Change>): Change =>
   ({ id: "1", action: "product.update", summary: "", status: "proposed", createdAt: "", expiresAt: "", appliedAt: "", undoneAt: "", changes: [], make: null, skipped: [], ...over });
 
 describe("what a change shows before a yes", () => {
+  it("keeps the parts of one bigger job together", () => {
+    const job = { key: "fair|winter", title: "Winter fair" };
+    const groups = waitingGroups([change({ id: "a", job }), change({ id: "b", summary: "New price" }), change({ id: "c", job })]);
+    expect(groups.map((g) => [g.title, g.changes.map((c) => c.id)])).toEqual([["Winter fair", ["c", "a"]], ["New price", ["b"]]]);
+  });
   it("puts the old price beside the new one", () => {
     expect(rowsFor(change({ changes: [line("retailPrice", 45, 42.5)] }), NOW)).toEqual([{ label: "Night Walks", from: "$45", to: "$42.50" }]);
   });

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Boxes, Mail, Package, Star, Store, Truck, X, EqualNot, type LucideIcon } from "lucide-react";
 import { INVENTORY_APP_URL, openInventoryApp } from "../appSwitch";
 import type { NoteItem, Rule } from "./assistantApi";
-import { addRule, askAssistant, dropRule, loadNote, useAssistant } from "./assistantStore";
+import { addRule, askAssistant, dropRule, loadNote, planJob, useAssistant } from "./assistantStore";
 import { greeting, noteLine, ruleLine } from "./assistantView";
 import { Face } from "./AssistantParts";
 
@@ -12,10 +12,11 @@ const LOOKS: Record<string, [LucideIcon, string]> = {
 const looksOf = (id: string) => LOOKS[id.split("-")[0]] || LOOKS.inventory;
 
 function Go({ item, phone, onOpenTab }: { item: NoteItem; phone: boolean; onOpenTab: (tab: string) => void }) {
-  const { label, short, tab, ask } = item.action;
+  const { label, short, tab, ask, job } = item.action;
   const props = { className: "as-btn as-btn-sm", "aria-label": `${label}: ${item.title}` };
   const words = phone ? short : label;
   if (tab) return <button type="button" {...props} onClick={() => onOpenTab(tab)}>{words}</button>;
+  if (job) return <button type="button" {...props} onClick={() => void planJob(job, `${label}: ${item.title}`)}>{words}</button>;
   if (ask) return <button type="button" {...props} onClick={() => void askAssistant(ask)}>{words}</button>;
   return <a {...props} href={INVENTORY_APP_URL} target="_blank" rel="opener" onClick={(e) => { if (openInventoryApp(window)) e.preventDefault(); }}>{words}</a>;
 }

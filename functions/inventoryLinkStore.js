@@ -186,6 +186,13 @@ async function pendingSummary() {
   return { count, oldestSince: oldest, capped: snap.size >= 500 };
 }
 
+/** Refunded website orders the app hasn't recorded yet: [{ orderId, since }]. */
+async function refundsWaiting() {
+  const snap = await inventoryDb().collection("websiteOrders").where("pending", "==", true).select("web.refundState", "web.test", "pendingSince").limit(500).get();
+  return snap.docs.filter(doc => { const web = doc.get("web") || {}; return !web.test && ["partial", "full"].includes(web.refundState); })
+    .map(doc => ({ orderId: doc.id, since: doc.get("pendingSince") || "" }));
+}
+
 /**
  * The website's side of the shared to-do list and its answers to the app's "Add to the app" requests
  * (`websiteLink/website.todo` / `.linkReplies`). Both fields are replaced whole, leaving the heartbeat alone.
@@ -215,6 +222,6 @@ async function writeCloudCosts(summary, { merge = true } = {}) {
 
 module.exports = {
   INVENTORY_PROJECT, inventoryDb, verifyStockroomToken, serviceAccountEmail, connectionProblem, checkConnection, heartbeat, markPastOrders,
-  writeWebsiteOrder, waitingShipments, replyShipment, readFeeds, readCatalog, readBookRecords, ...createDesk(inventoryDb), pendingSummary, readAppHeartbeat,
+  writeWebsiteOrder, waitingShipments, replyShipment, readFeeds, readCatalog, readBookRecords, ...createDesk(inventoryDb), pendingSummary, refundsWaiting, readAppHeartbeat,
   writeWebsiteSide, writeShopCatalog, writeCloudCosts,
 };

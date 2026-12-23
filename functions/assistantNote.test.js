@@ -105,6 +105,12 @@ describe("what both apps share", () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({ id: "inv-k1", from: "inventory", did: [{ status: "done" }] });
     expect(JSON.stringify(entries)).not.toContain("ada@");
+    // Marked wrong over there, then taken back.
+    const again = { key: "k1", kind: "question", at: "2026-12-22T14:00:00Z", words: "Invoice Hollow Oak", say: "Ready." };
+    await call(db, { keep: { ...again, wrong: { at: "2026-12-22T15:00:00Z", wanted: "Use the old address" } } });
+    expect((await call(db, { record: { kind: "wrong" } })).body.entries[0].wrong).toEqual({ at: "2026-12-22T15:00:00Z", wanted: "Use the old address" });
+    await call(db, { keep: again });
+    expect((await call(db, { record: { kind: "wrong" } })).body.entries).toEqual([]);
     expect((await call(db, { dropRule: rule.id })).body.rules).toEqual([]);
     expect((await call(db, { addRule: "  " })).status).toBe(409);
   });

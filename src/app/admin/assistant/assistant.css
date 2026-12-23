@@ -64,7 +64,7 @@
 .as-hello p { font-size: 15px; line-height: 1.5; color: var(--as-muted); text-wrap: pretty; }
 .as-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 .as-ask { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 20px; border-radius: 28px; background: var(--as-well); }
-.as-ask:focus-within { box-shadow: 0 0 0 2px var(--as-ink); }
+.as-ask:has(textarea:focus) { box-shadow: 0 0 0 2px var(--as-ink); }
 .as .as-ask textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 160px; padding: 11px 0; border: 0; outline: 0; box-shadow: none; resize: none; background: transparent; color: var(--as-ink); font: 400 15px/22px var(--rp-font-body); }
 .as-ask textarea::placeholder { color: var(--as-muted); opacity: 1; }
 .as-send { width: 44px; height: 44px; background: var(--as-ink); color: var(--as-ink-on); }
@@ -90,6 +90,51 @@
 .as-skipped { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--as-muted); }
 .as-answer { display: flex; flex-wrap: wrap; gap: 8px; }
 .as-answer:empty { display: none; }
+
+/* A bigger job: what was found, its parts, the drafts */
+.as-plan { display: flex; flex-direction: column; gap: 16px; padding: 18px; border: 1px solid var(--as-line); border-radius: 18px; }
+.as-plan-head p { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--as-muted); text-wrap: pretty; }
+.as h4 { margin: 0; font: 600 14px/1.35 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: inherit; }
+.as .as-plan-choice { align-self: flex-start; background: var(--as-well); }
+.as-plan-edit { margin-bottom: 6px; text-align: right; font-size: 12px; color: var(--as-muted); }
+.as-plan-rows > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--as-hair); font-size: 14px; line-height: 1.4; }
+.as-plan-rows > li > div { min-width: 0; overflow-wrap: anywhere; }
+.as-plan-rows strong { font-weight: 600; }
+.as .as-plan-rows input { flex: none; width: 76px; min-height: 40px; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--as-line); border-radius: 12px; background: transparent; color: var(--as-ink); text-align: right; font: 600 15px/1.4 var(--rp-font-body); }
+.as .as-plan-rows input:focus-visible { outline: 3px solid var(--as-ink); outline-offset: 2px; }
+.as-plan-rows b { font-size: 15px; }
+.as-plan-rows + .as-btn { margin-top: 8px; }
+.as-plan-again { align-items: center; }
+.as-parts { display: flex; flex-direction: column; gap: 14px; }
+.as-parts > ul, .as-drafts > ul { display: flex; flex-direction: column; gap: 10px; }
+.as-part { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--as-well); --as-hair: var(--as-line); }
+.as-part .as-btn:not(.as-btn-ink) { background: var(--as-tile); }
+.as-part .as-tag[data-tone="plain"] { background: var(--as-tile); }
+.as-drafts { display: flex; flex-direction: column; gap: 10px; }
+.as-draft { border: 1px solid var(--as-line); border-radius: 14px; }
+.as-draft > div { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 4px; }
+.as-draft > p { padding: 4px 14px 14px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.as-draft .as-btn { flex: none; gap: 6px; }
+.as-draft-open { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: inherit; text-align: left; font: 500 14px/1.35 var(--rp-font-body); cursor: pointer; }
+.as-draft-open svg { flex: none; transition: transform .15s; }
+.as-draft-open[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.as-need-part { display: flex; flex-direction: column; gap: 10px; }
+.as-need-part + .as-need-part { padding-top: 14px; border-top: 1px solid var(--as-hair); }
+
+/* Narrow, the plan takes the whole width, under the face. */
+@media (max-width: 899px) { .as-said:has(.as-plan) { flex-direction: column; } .as-said:has(.as-plan) > .as-said-body { align-self: stretch; padding-top: 0; } .as-plan { padding: 16px 14px; } .as .as-plan-rows input { font-size: 16px; } }
+.as-panel .as-said:has(.as-plan) { flex-direction: column; }
+.as-panel .as-said:has(.as-plan) > .as-said-body { align-self: stretch; padding-top: 0; }
+
+/* The bigger jobs, beside the box to type in */
+.as-jobs { position: relative; flex: none; margin-left: -14px; }
+.as-jobs > .as-round { width: 44px; height: 44px; background: var(--as-tile); }
+.as-jobs-list { position: absolute; bottom: calc(100% + 14px); left: -6px; z-index: 5; width: min(340px, calc(100vw - 48px)); max-height: min(480px, 60dvh); overflow-y: auto; box-sizing: border-box; padding: 8px; border-radius: 20px; background: var(--as-tile); box-shadow: 0 12px 40px rgba(16, 15, 13, .22); }
+.rp[data-rp-appearance="dark"] .as-jobs-list { background: #35332f; }
+.as-jobs-list button { display: block; width: 100%; min-height: 44px; padding: 9px 14px; border: 0; border-radius: 14px; background: none; color: var(--as-ink); text-align: left; font: 400 14px/1.35 var(--rp-font-body); cursor: pointer; }
+.as-jobs-list button:is(:hover, :focus-visible) { background: var(--as-well); }
+.rp[data-rp-appearance="dark"] .as-jobs-list button:is(:hover, :focus-visible) { background: #4a4741; }
+.as-jobs-list strong { font-weight: 600; }
 
 /* Beside the chat */
 .as-needs { display: flex; flex-direction: column; gap: 8px; }

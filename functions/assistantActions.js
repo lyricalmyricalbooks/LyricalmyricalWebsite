@@ -11,11 +11,13 @@
 //
 // Actions:
 //   product.update  { items: [{ productId, variantId?, set: { title, description, metaTitle, metaDescription, price, stock } }] }
+//                   `set.subtitle` (the author) and `set.isbn` come only from the match job (assistantMatch.js)
 //   product.draft   { title, description?, price, stock? }
 //   sale.start      { productIds, percentOff, startsAt?, endsAt? }   (books without editions: an edition has no sale price)
 //   sale.end        { productIds }
 //   inventory.request { what: "price"|"title"|"isbn"|"stock"|"fair"|"book"|"other", inventoryId?, value?, note? }
 //                   leaves a card in the inventory app's Approvals and changes nothing there (assistantRequests.js)
+//                   what "reprint" (with `draft`), "month", and a fair's `pack` come only from a bigger job (assistantJobs.js)
 //   discount.create { code, type: "percentage"|"fixed", value, startDate?, expiryDate?, usageLimit? }
 //
 // `assistantChanges` has no rule in firestore.rules: only the server reads or writes it.
@@ -30,8 +32,8 @@ const DAYS_TO_ANSWER = 7;
 const MAX_PRODUCTS = 100;
 const LIST_LIMIT = 30;
 
-const WORDS = { title: ["Name", 200], description: ["Description", 10000], metaTitle: ["Search title", 120], metaDescription: ["Search description", 320] };
-const LABELS = { retailPrice: "Price", price: "Price", stockLevel: "Stock", isOnSale: "On sale", salePrice: "Sale price", saleStartsAt: "Sale starts", saleEndsAt: "Sale ends" };
+const WORDS = { title: ["Name", 200], description: ["Description", 10000], metaTitle: ["Search title", 120], metaDescription: ["Search description", 320], subtitle: ["Author", 200] };
+const LABELS = { isbn: "ISBN", retailPrice: "Price", price: "Price", stockLevel: "Stock", isOnSale: "On sale", salePrice: "Sale price", saleStartsAt: "Sale starts", saleEndsAt: "Sale ends" };
 
 /** Something the owner can read; anything else thrown is a fault and stays a fault. */
 class Refused extends Error {}
@@ -142,6 +144,7 @@ async function planUpdate({ db, get, links }, request) {
       if (field === "title" && !words) refuse(`${label} can't be empty.`);
       push(field, words);
     }
+    if (set.isbn !== undefined) push("isbn", text(set.isbn, 40));
     if (set.price !== undefined) {
       const price = money(set.price);
       if (!price) refuse("Give a price above 0.");
@@ -203,7 +206,8 @@ async function planDraft(_ctx, request) {
     make: {
       type: "product",
       data: {
-        title, description: text(request.description, 10000), retailPrice: draftPrice(request.price),
+        title, ...(request.author ? { subtitle: text(request.author, 200) } : {}), description: text(request.description, 10000),
+        ...Object.fromEntries(["metaTitle", "metaDescription"].filter((f) => text(request[f], WORDS[f][1])).map((f) => [f, text(request[f], WORDS[f][1])])), retailPrice: draftPrice(request.price),
         stockLevel: request.stock === undefined ? 0 : count(request.stock), status: "draft", trackInventory: true, chargeTax: true, format: "Paperback", language: "English", variants: [], tags: [],
       },
     },
@@ -264,7 +268,7 @@ function updateSummary(plan) {
   const fields = new Set(plan.lines.map((l) => (l.field === "retailPrice" ? "price" : l.field)));
   const one = new Set(plan.lines.map((l) => l.product)).size === 1;
   const what = fields.size > 1 ? "Changes to" : fields.has("price") ? (one ? "New price for" : "New prices for")
-    : fields.has("stockLevel") ? "New stock count for" : fields.has("title") ? (one ? "New name for" : "New names for") : "New words for";
+    : fields.has("stockLevel") ? "New stock count for" : fields.has("title") ? (one ? "New name for" : "New names for") : fields.has("subtitle") ? "New author for" : fields.has("isbn") ? "New ISBN for" : "New words for";
   return `${what} ${books_(plan)}`;
 }
 
@@ -278,7 +282,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     id, action: record.action, summary: record.summary, status: record.status, createdAt: record.createdAt, expiresAt: record.expiresAt,
     appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
     changes: record.lines.map(({ guards, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
-    make: record.make || null, skipped: record.skipped || [], askedBy: record.askedBy || "",
+    make: record.make || null, skipped: record.skipped || [], askedBy: record.askedBy || "", ...(record.job ? { job: record.job } : {}),
   });
   const stockLinks = async (get) => {
     const snap = await get(db.collection("systemStatus").doc("inventoryLink"));
@@ -287,14 +291,14 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
   const note = (tx, record, message, at, by) =>
     tx.set(db.collection("audit-log").doc(), { type: record.make?.type === "discount" ? "campaigns" : record.make?.type === "rule" ? "settings" : "catalog", message, by, createdAt: at });
 
-  async function planned(request = {}, by = "", { askedBy = "" } = {}) {
+  async function planned(request = {}, by = "", { askedBy = "", job = null } = {}) {
     const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The Assistant can't make that change.");
     const at = now();
     const get = (ref) => ref.get();
     const plan = await action.plan({ db, get, now: at, links: await stockLinks(get), requests }, request);
     if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
     return {
-      action: request.action, summary: action.summary(plan, request), status: "proposed", by, ...(askedBy ? { askedBy } : {}), ...(plan.request ? { request: plan.request } : {}),
+      action: request.action, summary: action.summary(plan, request), status: "proposed", by, ...(askedBy ? { askedBy } : {}), ...(job ? { job } : {}), ...(plan.request ? { request: plan.request } : {}),
       lines: plan.lines, make: plan.make || null,
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
@@ -305,6 +309,8 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     await ref.set(record);
     return view(ref.id, record);
   }
+  /** A request for the inventory app as that app would prepare it itself, for a job asked from there. Written nowhere. */
+  const outline = async (request) => { const { summary, request: there } = await planned(request); return { summary, ...there }; };
   /** What propose would show, without writing it down (practice). */
   const rehearse = async (request) => view("rehearsal", await planned(request));
 
@@ -450,6 +456,14 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     });
   }
 
+  /** A plan made again takes the place of the one before: its parts still waiting for a yes are let go. Returns their ids. */
+  async function replaceJob(key) {
+    const snap = await records().orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
+    const old = snap.docs.filter((d) => d.data().status === "proposed" && d.data().job?.key === key).map((d) => d.id);
+    for (const id of old) await dismiss(id).catch((err) => { if (!(err instanceof Refused)) throw err; });
+    return old;
+  }
+
   async function list() {
     const snap = await records().orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
     const at = now().toISOString();
@@ -470,7 +484,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     return snaps.filter((s) => s.exists).map((s) => view(s.id, s.data()));
   }
 
-  return { propose, rehearse, apply, undo, dismiss, list, many };
+  return { propose, outline, rehearse, apply, undo, dismiss, replaceJob, list, many };
 }
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "book";
