@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronUp, Copy, ExternalLink, LayoutTemplate, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, ExternalLink, LayoutTemplate, Plus, Sparkles, Trash2 } from "lucide-react";
 import { adminApi } from "../api";
 import { autoSeo, duplicatePage, missingSeo, movePage, seoHints } from "../pageInsights";
 import { dataUrlToFile, firstBodyImage, pageBodyText, pastedImageSources, replaceImageSources } from "../../features/site/pageBody";
@@ -23,15 +23,12 @@ const LINK_PLACEMENTS = [
   { id: "none", label: "Not linked", hint: "(reachable by its web address only)", short: "Not in menus" },
 ] as const;
 const linkPlacement = (p: Partial<Page>) => (p.showInNav ?? true) ? "both" : p.showInFooter ? "footer" : "none";
-import { useConfirm } from "../riso/components";
+import { ActionMenu, EmptyState, StatusBadge, useConfirm } from "../riso/components";
 import { friendlyError } from "./friendlyError";
 
-const btn =
-  "inline-flex items-center gap-1.5 px-3 h-9 text-xs font-bold border border-neutral-300 rounded-lg bg-white hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed";
-const btnPrimary =
-  "inline-flex items-center gap-1.5 px-4 h-9 text-xs font-bold rounded-lg bg-neutral-900 text-white hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed";
-const iconBtn = "inline-flex items-center justify-center w-9 h-9 min-w-[36px] min-h-[36px] rounded-md text-neutral-600 hover:bg-neutral-200 disabled:opacity-30";
-const input = "w-full border border-neutral-200 rounded-lg px-3 h-9 text-xs";
+const btn = "studio-btn inline-flex items-center gap-1.5 px-3 h-9 disabled:opacity-40 disabled:cursor-not-allowed";
+const btnPrimary = "studio-btn studio-btn-primary inline-flex items-center gap-1.5 px-4 h-9 disabled:opacity-40 disabled:cursor-not-allowed";
+const input = "studio-pg-input w-full";
 
 const toSlug = (t: string) => t.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").trim();
 const publicUrl = (slug?: string) => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/page/${slug || ""}`;
@@ -260,34 +257,34 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         </div>
         {error && <p role="alert" className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">{error}</p>}
         <label className="block">
-          <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Page title</span>
+          <span className="studio-pg-label">Page title</span>
           <input className={input} value={editing.title || ""} placeholder="e.g. About the press"
             onChange={(e) => set({ title: e.target.value, slug: slugEdited ? editing.slug : toSlug(e.target.value) })} />
         </label>
         <label className="block">
-          <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Web address</span>
+          <span className="studio-pg-label">Web address</span>
           <input className={`${input} font-mono`} value={editing.slug || ""} placeholder="about-us"
             onChange={(e) => { setSlugEdited(true); set({ slug: toSlug(e.target.value) }); }} />
-          <span className="text-[11px] text-neutral-500 break-all">{publicUrl(editing.slug || "…")}</span>
+          <span className="studio-hint break-all">{publicUrl(editing.slug || "…")}</span>
         </label>
         <div>
-          <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Body</span>
+          <span className="studio-pg-label">Body</span>
           <PageBodyEditor value={editing.body || ""} onChange={(v) => set({ body: v })} onUploading={setUploading} title={editing.title} />
         </div>
-        <div className="space-y-2 border-t border-neutral-200 pt-3">
-          <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={editing.status === "published"} onChange={(e) => set({ status: e.target.checked ? "published" : "draft" })} /> Published <span className="font-normal text-neutral-500">(drafts are hidden from the shop)</span></label>
+        <div className="studio-pg-box space-y-3">
+          <label className="studio-check"><input type="checkbox" checked={editing.status === "published"} onChange={(e) => set({ status: e.target.checked ? "published" : "draft" })} /> Published <span className="font-normal text-neutral-500">(drafts are hidden from the shop)</span></label>
           <fieldset className="space-y-1">
             <legend className="text-xs font-bold">Where the link shows</legend>
             {LINK_PLACEMENTS.map(({ id, label, hint }) => (
               <label key={id} className="flex items-start gap-2 text-xs">
                 <input type="radio" className="mt-0.5" name="page-link-placement" checked={linkPlacement(editing) === id}
                   onChange={() => set({ showInNav: id === "both", showInFooter: id === "footer" })} />
-                <span><span className="font-bold">{label}</span> <span className="text-neutral-500">{hint}</span></span>
+                <span><span className="font-bold">{label}</span> <span className="studio-hint">{hint}</span></span>
               </label>
             ))}
           </fieldset>
         </div>
-        <div className="space-y-2 border-t border-neutral-200 pt-3">
+        <div className="studio-pg-box space-y-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold">Google listing (SEO)</p>
             <div className="flex flex-wrap justify-end gap-2">
@@ -301,17 +298,17 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
               </button>
             </div>
           </div>
-          <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={editing.seoNoindex === true} onChange={(e) => set({ seoNoindex: e.target.checked })} /> Hide from search engines <span className="font-normal text-neutral-500">(stays in the shop)</span></label>
+          <label className="studio-check"><input type="checkbox" checked={editing.seoNoindex === true} onChange={(e) => set({ seoNoindex: e.target.checked })} /> Hide from search engines <span className="font-normal text-neutral-500">(stays in the shop)</span></label>
           <input className={input} value={editing.seoTitle || ""} placeholder={editing.title || "Title on Google"} aria-label="Title on Google" onChange={(e) => set({ seoTitle: e.target.value })} />
-          <textarea className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-xs" rows={3} maxLength={320} aria-label="Description on Google"
+          <textarea className="studio-pg-input w-full" rows={3} maxLength={320} aria-label="Description on Google"
             value={editing.metaDescription || ""} placeholder="A short summary shown under your title on Google…" onChange={(e) => set({ metaDescription: e.target.value })} />
           <div className="space-y-1">
-            <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block">Sharing image</span>
+            <span className="studio-pg-label">Sharing image</span>
             <div className="flex items-start gap-2">
               {(editing.seoImage || firstBodyImage(editing.body || "")) ? (
-                <img src={editing.seoImage || firstBodyImage(editing.body || "")} alt="" className="w-20 h-12 object-cover rounded border border-neutral-200 shrink-0" />
-              ) : <div className="w-20 h-12 rounded border border-dashed border-neutral-300 shrink-0" aria-hidden />}
-              <p className="text-[11px] text-neutral-600">
+                <img src={editing.seoImage || firstBodyImage(editing.body || "")} alt="" className="w-20 h-12 object-cover rounded shrink-0" />
+              ) : <div className="w-20 h-12 rounded shrink-0" aria-hidden />}
+              <p className="studio-hint">
                 {editing.seoImage ? "Shown when this page is shared on social media and in search results."
                   : firstBodyImage(editing.body || "") ? "Using the first picture on the page. Pick another to change it."
                   : "None yet — the shop's share image (Theme settings › Logo & wordmark) is used."}
@@ -332,7 +329,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
           <SearchPreview url={publicUrl(editing.slug || "…")}
             title={formatTitle((editing.seoTitle || editing.title || "").trim() || "Page title")}
             description={(editing.metaDescription || "").trim() || pageBodyText(editing.body || "").substring(0, 160)} />
-          <ul className="text-[11px] text-neutral-600 space-y-0.5">
+          <ul className="studio-hint space-y-0.5">
             {seoHints(editing.title || "", editing.seoTitle || "", editing.metaDescription || "", formatTitle).map((h) => (
               <li key={h.text}>{h.level === "good" ? "✓ " : "⚠ "}{h.text}</li>
             ))}
@@ -386,11 +383,11 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
             </div>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 sticky bottom-0 z-10 bg-white pb-2">
+        <div className="studio-pg-foot">
           <button className={btnPrimary} onClick={save} disabled={saving || uploading || (!dirty && !isNew)}>{saving ? "Saving…" : uploading ? "Uploading pictures…" : isNew ? "Create page" : "Save page"}</button>
           {!isNew && editing.slug && <button className={btn} disabled={saving} onClick={() => onEditSections(editing.slug!)}><LayoutTemplate size={13} /> Design sections</button>}
-          {!isNew && <button className={`${btn} text-red-700`} disabled={saving} onClick={() => remove(editing)}><Trash2 size={13} /> Delete</button>}
-          {dirty && <span className="text-[11px] text-neutral-500">Unsaved changes</span>}
+          {!isNew && <button className={btn} data-danger aria-label="Delete page" title="Delete page" disabled={saving} onClick={() => remove(editing)}><Trash2 size={15} aria-hidden /></button>}
+          {dirty && <span className="studio-pg-unsaved">Unsaved changes</span>}
         </div>
       </div>
     );
@@ -400,10 +397,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
     <div className="p-4 space-y-3">
       {confirmNode}
       {loadError && <div role="alert" className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between gap-3"><span>Pages could not be loaded. Your existing list is preserved.</span><button className={btn} onClick={onRetryLoad}>Retry</button></div>}
-      <div>
-        <p className="text-sm font-bold">Pages</p>
-        <p className="text-xs text-neutral-500">Write About, Shipping or Journal pages. Blank pages and most starters are added to the storefront header and footer; each page chooses under “Where the link shows” (Header and footer, Footer only, or Not linked). Pages save straight away and don't need Publish. Use “Design sections” to lay out a page with banners and galleries.</p>
-      </div>
+      <p className="studio-hint">Write About, Shipping or Journal pages. A page saves straight away; it doesn't wait for Publish.</p>
       <div className="flex flex-wrap items-center gap-2">
         <button className={btnPrimary} onClick={() => setStarters(v => !v)} disabled={filling} aria-expanded={starters} aria-controls="studio-page-starters"><Plus size={14} /> New page</button>
         {needsSeo.length > 0 && (
@@ -413,41 +407,54 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
         )}
       </div>
       {starters && (
-        <section id="studio-page-starters" data-studio-page-starters aria-label="Start a page from" className="border border-neutral-200 rounded-lg p-3 bg-white space-y-2"
+        <section id="studio-page-starters" data-studio-page-starters aria-label="Start a page from" className="studio-pg-starters"
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setStarters(false); } }}>
-          <p className="text-xs font-bold">Start from</p>
-          <p className="text-[11px] text-neutral-500">Each one opens with headings and [prompts] to replace, as a draft shoppers can't see. Nothing is saved until you press Save.</p>
-          <div className="grid grid-cols-2 gap-2">
+          <p className="studio-hint">Each one opens as a draft with headings and [prompts] to replace. Nothing is saved until you press Create page.</p>
+          <div className="studio-pg-starter-grid">
             {PAGE_STARTERS.map((starter, i) => (
-              <button key={starter.id} type="button" autoFocus={i === 0} data-page-starter={starter.id} onClick={() => openStarter(starter)}
-                className="text-left border border-neutral-300 rounded-md p-2 hover:border-neutral-900 focus-visible:border-neutral-900 space-y-1">
-                <span className="block text-xs font-bold">{starter.label}</span>
-                <span className="block text-[11px] text-neutral-500">{starter.summary}</span>
-                {starter.outline.length > 0 && <span className="block text-[10px] font-mono text-neutral-500">{starter.outline.join(" · ")}</span>}
+              <button key={starter.id} type="button" autoFocus={i === 0} data-page-starter={starter.id} onClick={() => openStarter(starter)} className="studio-pg-starter">
+                <PageGlyph lines={starter.outline.length} tint={i} />
+                <strong>{starter.label}</strong>
+                <span>{starter.summary}</span>
               </button>
             ))}
           </div>
         </section>
       )}
-      {ordered.length === 0 && <p className="text-xs text-neutral-500 border border-dashed border-neutral-300 rounded-lg p-4">No pages yet. Create one and it can appear in your storefront menu.</p>}
-      {ordered.map((p, i) => (
-        <div key={p.id} className="border border-neutral-200 rounded-lg p-2 bg-white space-y-1">
-          <div className="flex items-center gap-1">
-            <button className="flex-1 min-w-0 text-left" onClick={() => open({ ...p }, false)} aria-label={`Edit ${p.title}`}>
-              <p className="text-xs font-bold truncate">{p.title}</p>
-              <p className="text-[11px] text-neutral-500 font-mono truncate">/page/{p.slug}</p>
+      {ordered.length === 0 && <EmptyState title="No pages yet" description="Add one and it can appear in your shop's menu." />}
+      <ul className="studio-pg-list">
+        {ordered.map((p, i) => (
+          <li key={p.id} className="studio-pg-row">
+            <button type="button" className="studio-pg-open" onClick={() => open({ ...p }, false)} aria-label={`Edit ${p.title}`}>
+              <PageGlyph image={p.seoImage || firstBodyImage(p.body || "")} lines={i + 2} tint={i} />
+              <span className="studio-pg-words">
+                <strong>{p.title}</strong>
+                <small>/page/{p.slug}</small>
+                <span className="studio-pg-state">
+                  <StatusBadge tone={p.status === "published" ? "success" : "neutral"}>{p.status === "published" ? "Published" : "Draft"}</StatusBadge>
+                  <small>{LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}{p.seoNoindex === true ? " · Hidden from search" : ""}</small>
+                </span>
+              </span>
             </button>
-            <button className={iconBtn} disabled={i === 0} onClick={() => move(p.id, -1)} aria-label={`Move ${p.title} up in menu`}><ChevronUp size={14} /></button>
-            <button className={iconBtn} disabled={i === ordered.length - 1} onClick={() => move(p.id, 1)} aria-label={`Move ${p.title} down in menu`}><ChevronDown size={14} /></button>
-            <button className={iconBtn} onClick={() => open(duplicatePage(p, pages), true)} aria-label={`Duplicate ${p.title}`}><Copy size={14} /></button>
-            <button className={iconBtn} onClick={() => remove(p)} aria-label={`Delete ${p.title}`}><Trash2 size={14} /></button>
-          </div>
-          <p className="text-[11px] text-neutral-600">
-            {p.status === "published" ? "✓ Published" : "○ Draft"} · {LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}{p.seoNoindex === true ? " · Hidden from search" : ""}
-          </p>
-        </div>
-      ))}
+            <ActionMenu label={`More for ${p.title}`} actions={[
+              ...(i > 0 ? [{ label: "Move up in menu", icon: <ArrowUp size={16} aria-hidden />, onSelect: () => move(p.id, -1) }] : []),
+              ...(i < ordered.length - 1 ? [{ label: "Move down in menu", icon: <ArrowDown size={16} aria-hidden />, onSelect: () => move(p.id, 1) }] : []),
+              { label: "Duplicate", icon: <Copy size={16} aria-hidden />, onSelect: () => open(duplicatePage(p, pages), true) },
+              { label: "Delete", icon: <Trash2 size={16} aria-hidden />, tone: "danger", onSelect: () => remove(p) },
+            ]} />
+          </li>
+        ))}
+      </ul>
     </div>
+  );
+}
+
+/** A page as a small sheet of paper: its first picture, or a few lines of text. Decoration only. */
+function PageGlyph({ image, lines, tint }: { image?: string; lines: number; tint: number }) {
+  return (
+    <span className="studio-pg-glyph" data-turn={tint % 4} aria-hidden="true">
+      {image ? <img src={image} alt="" loading="lazy" /> : Array.from({ length: 2 + (lines % 4) }, (_, i) => <i key={i} />)}
+    </span>
   );
 }
 
@@ -456,11 +463,11 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
 export function SearchPreview({ url, title, description }: { url: string; title: string; description: string }) {
   const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
   return (
-    <div className="border border-neutral-200 rounded-lg p-3 bg-white" aria-label="Search result preview">
-      <span className="text-[10px] font-black tracking-widest uppercase text-neutral-500 block mb-1">Search preview · approximate</span>
-      <p className="text-[11px] text-neutral-600 break-all">{url}</p>
-      <p className="text-sm leading-snug text-blue-800">{cut(title, 60)}</p>
-      <p className="text-xs leading-snug text-neutral-700">{description ? cut(description, 160) : "Add a description or some page text."}</p>
+    <div className="studio-pg-google" aria-label="Search result preview">
+      <span className="studio-pg-label">Search preview · approximate</span>
+      <small>{url}</small>
+      <strong>{cut(title, 60)}</strong>
+      <p>{description ? cut(description, 160) : "Add a description or some page text."}</p>
     </div>
   );
 }

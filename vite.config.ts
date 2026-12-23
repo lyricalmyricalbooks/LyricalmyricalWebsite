@@ -153,6 +153,15 @@ export default defineConfig(({ command }) => ({
               priority: 20,
             },
             {
+              // The files that start Firebase, on their own: folded in with small shared pieces, one of them being
+              // wanted by the bag was enough to load the whole SDK on every shop page.
+              name: 'firebase-start',
+              test: /[\\/]src[\\/](app[\\/])?lib[\\/](firebase|firebaseApp|firestoreLite|appCheck)\.ts$/,
+              minShareCount: 2,
+              entriesAware: true,
+              priority: 15,
+            },
+            {
               // Code several lazy pages share, split by which pages use it. One chunk for all of it (or a "firebase"
               // vendor chunk) makes every shop page download the full Firebase SDK that only checkout, account and
               // the admin need. The threshold folds small pieces together, so pages keep few script files.

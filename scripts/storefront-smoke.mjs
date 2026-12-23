@@ -119,18 +119,17 @@ await step("checkout fills in up to Pay (nothing is sent)", async () => {
     await choice.waitFor({ timeout: 30000 });
     await choice.check({ force: true });
   }
-  // The Pay button is on the page from the start; what proves the steps worked is the payment total: a delivery choice
-  // turns its "chosen at the next step" words into an amount. (Pay is never pressed.)
+  // The Pay button is on the page from the start; what proves the steps worked is the amount on it: it shows
+  // only once a delivery choice makes the total final. (Pay is never pressed.)
   await page.locator("button[type=submit].fm-co-paybtn-main").waitFor({ timeout: 10000 });
-  const total = page.locator("[data-studio-label='Payment total'] strong");
-  if (!(await total.count())) throw new Error("no payment total on checkout");
-  await page.waitForFunction(() => /\d/.test(document.querySelector("[data-studio-label='Payment total'] strong")?.textContent || ""), null, { timeout: 15000 });
+  await page.waitForFunction(() => /\d/.test(document.querySelector(".fm-co-paybtn-main")?.textContent || ""), null, { timeout: 15000 });
   await settle();
 });
 for (const [name, path, selector] of [
   ["collection page", "/collections/publications", ".fm-card-title"],
   ["wishlist", "/wishlist", "header"],
   ["order tracking", "/track", "form input"],
+  ["bookshops", "/trade", ".tr-box input"],
   ["account", "/account", "header"],
   ["admin sign-in", "/admin", "button"],
   ["missing page", "/this-page-does-not-exist", "header"],

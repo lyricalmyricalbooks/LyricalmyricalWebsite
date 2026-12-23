@@ -789,3 +789,39 @@ Book `author`/`contributor` Persons with an artist page get `@id: <artist page>#
 no box, so the browser doesn't request them until the main photo (`fetchpriority="high"` in `.fm-pdp-frame`) loads or fails, the page
 loads, a touch or key, or 10 s. The prerender keeps `data-head` scripts in the head (`prerenderHtml.mjs`); all others move to the end of
 the body, which is too late. Tests: `scripts/photoFirst.test.ts`.
+
+## Bookshops' trade page (23 December 2026)
+
+`/trade` (`features/site/trade/`, footer link "Bookshops", on by `design.showFooterBookshops`): a shop signs in with Google or an emailed
+link, asks for access, then orders at its own prices. `Trade.tsx` holds the state and picks the step; `tradeApi.ts` is every call
+(`action: "trade"`); `tradePage.ts` the pure rules; `tradeCopy.ts` every word (Text & labels › Bookshops page). The server decides who may
+order, prices, stock and terms: never show the server's own sentence, map its `code` with `errorKey`. The page is `noindex` and left out of
+the sitemap. Card orders use the inline card form; one `requestId` per unchanged order makes a double click or a retry the same order.
+In Studio (`?preview=true`) `tradePreview.ts` shows every step with a sample shop and nothing is sent. Trade prices never go in public
+settings or book data.
+
+Check your order starts with "How you'll get the books" (ship, pick up, drop-off), shown only when Settings › Shipping has a pickup place on. A new address too far for a drop-off falls back to shipping. Studio's preview shows every choice.
+
+## Checkout tidy-up and thank-you page (23 December 2026)
+
+Replaces the look described in "Checkout order slip" (class names, files and the server's authority over money are unchanged).
+Julian's approved drawing: sentence-case labels, no section letters, "Sign in with Google" with the coloured G (`GoogleMark.tsx`,
+shared with Bookshops), Email and Full name side by side, City / Province / Postal code on one row (`fm-co-row-place`; Canada has
+its own words `coProvince`, `coPostal`). Apartment, phone, discount code, gift card and order note are links (`fm-co-link`) that
+open their box; a saved value opens it by itself. The order note moved from the form into the code boxes, which draw twice, so it
+uses a wrapping label and no id.
+
+**Card form:** when Stripe is the only way to pay, `StripePaymentSection` `only` drops the radio heading and draws `.fm-co-pay-box`
+(Studio: Card payment box background / padding, `checkoutPayBoxBg`, `checkoutPayBoxPadding`). `StripeCardForm` sets every Stripe rule's
+background explicitly. Colours are read with an `!important` probe: until this date a form text colour set in Studio answered for
+every token, which is what painted the live card fields white on the black page (reproduced with a stubbed Stripe.js).
+
+**Muted lines inside the form** (`small`, `div`) avoid `p`/`span` on purpose: a region's own text colour
+(`storefrontRegions.ts` `textSelector`) repaints those tags. `.fm-co-paybtn` colour is `!important` for the same reason: it has its own control.
+
+**New keys instead of old ones** (the live shop's saved values asked for the opposite of the approved drawing): `openCheckoutDiscountBox`
+(was `alwaysShowDiscountBox`), `showCheckoutPaymentTotal` (was `hideCheckoutPaymentTotal`), `checkoutPayBox*` (was `stripeForm*`), and words
+`coYourOrder` (was `coSummary`), `coPayTerms` … `coPayPrivacyLink` (was `coPolicyAgree`). The old keys are ignored.
+
+**Thank-you page:** `CheckoutThanks.tsx`, display only. `confirmationView` decides what may be said: "Paid", the receipt line, packing and
+arrival never show while a payment is unconfirmed; manual orders lead with how to pay; pickup shows the place instead of a parcel.

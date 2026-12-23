@@ -7,7 +7,7 @@
 // refused every guest order, which the text checks in src/app/securityRules.test.ts can't see.
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
-import { doc, setDoc, getDoc, getDocs, collection, collectionGroup, query, where, orderBy, documentId, writeBatch, increment, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, deleteDoc, getDoc, getDocs, collection, collectionGroup, query, where, orderBy, documentId, writeBatch, increment, serverTimestamp } from "firebase/firestore";
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080").split(":");
 const rulesPath = process.env.RULES_FILE || new URL("../firestore.rules", import.meta.url);
@@ -172,6 +172,7 @@ const order = (over = {}) => ({
 });
 await check("normal guest order", assertSucceeds(setDoc(doc(anon, "orders/AB-1"), { ...order(), orderId: "AB-1" })));
 await check("50 good lines ok", assertSucceeds(setDoc(doc(anon, "orders/AB-4"), { ...order({ items: Array.from({ length: 50 }, () => ({ id: "b", quantity: 99 })) }), orderId: "AB-4" })));
+await check("a shopper can't make a bookshop order", assertFails(setDoc(doc(anon, "orders/AB-4T"), { ...order({ trade: { account: "harbour@example.com", percent: 70 } }), orderId: "AB-4T" })));
 await check("bloated metadata refused", assertFails(setDoc(doc(anon, "orders/AB-5"), { ...order({ metadata: { userAgent: "x".repeat(5000), platform: "web" } }), orderId: "AB-5" })));
 await check("bloated customer refused", assertFails(setDoc(doc(anon, "orders/AB-6"), { ...order({ customer: { name: "x".repeat(1000), email: "a@b.co" } }), orderId: "AB-6" })));
 
@@ -283,6 +284,47 @@ await check("anon can't read opt-outs", assertFails(getDoc(doc(anon, "marketing-
   for (const [name, email] of [["comma list", "a@x.com,b@y.com"], ["semicolon list", "a@x.com;b@y.com"], ["space list", "a@x.com b@y.com"], ["angle brackets", "Ada <a@x.com>"]]) {
     await check(`contact form refuses a ${name}`, assertFails(setDoc(doc(anon, `contactMessages/bad-${name.replace(/\W/g, "")}`), message(email))));
   }
+}
+
+// abandoned-carts: only an unguessable id opens or makes a saved bag
+{
+  const cart = (extra = {}) => ({ email: "ada@example.com", items: [], subtotal: 20, customer: { name: "Ada" }, recovered: false, updatedAt: "x", createdAt: "x", ...extra });
+  const byEmail = "abandoned-carts/active_ada@example.com", byToken = "abandoned-carts/2Qb9skW0yTt51gjqjsy2";
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), byEmail), cart()));
+  await check("a bag not saved yet can be looked up", assertSucceeds(getDoc(doc(anon, byToken))));
+  await check("shopper saves a bag", assertSucceeds(setDoc(doc(anon, byToken), cart())));
+  await check("shopper updates the bag", assertSucceeds(setDoc(doc(anon, byToken), { email: "ada@example.com", subtotal: 40 }, { merge: true })));
+  await check("shopper reopens the bag from the email link", assertSucceeds(getDoc(doc(anon, byToken))));
+  await check("a bag can't be read by knowing an email", assertFails(getDoc(doc(anon, byEmail))));
+  await check("a bag can't be changed by knowing an email", assertFails(setDoc(doc(anon, byEmail), { email: "x@example.com" }, { merge: true })));
+  await check("a bag can't be made under a guessable id", assertFails(setDoc(doc(anon, "abandoned-carts/short"), cart())));
+  await check("a bag's customer must be a small map", assertFails(setDoc(doc(anon, "abandoned-carts/3Qb9skW0yTt51gjqjsy2"), cart({ customer: "x".repeat(1000) }))));
+  await check("shoppers can't list bags", assertFails(getDocs(collection(anon, "abandoned-carts"))));
+}
+
+// tradeAccounts: bookshops never reach the records themselves (Functions answer each with only its own); the owner reads them.
+{
+  const admin = env.authenticatedContext("admin", { email: "lyricalmyricalbooks@gmail.com", email_verified: true }).firestore();
+  const shop = (id, verified = true) => env.authenticatedContext(id, { email: `${id}@example.com`, email_verified: verified }).firestore();
+  const harbour = shop("harbour"), atlas = shop("atlas");
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    for (const id of ["harbour", "atlas"]) await setDoc(doc(db, `tradeAccounts/${id}@example.com`), { shop: id, status: "asked", percent: 40, pay: "card", days: 30 });
+    await setDoc(doc(db, "orders/trade-open"), { paymentStatus: "pending", status: "open", trade: { account: "harbour@example.com" }, tradeInvoice: { days: 30, dueAt: "2027-01-20" } });
+  });
+  await check("one bookshop can't read another's record", assertFails(getDoc(doc(harbour, "tradeAccounts/atlas@example.com"))));
+  await check("the other way round is refused too", assertFails(getDoc(doc(atlas, "tradeAccounts/harbour@example.com"))));
+  await check("a bookshop can't list bookshops", assertFails(getDocs(collection(harbour, "tradeAccounts"))));
+  await check("a bookshop can't approve itself", assertFails(setDoc(doc(harbour, "tradeAccounts/harbour@example.com"), { status: "approved" }, { merge: true })));
+  await check("a bookshop can't raise its own discount", assertFails(setDoc(doc(harbour, "tradeAccounts/harbour@example.com"), { percent: 90 }, { merge: true })));
+  await check("a bookshop can't give another one invoices", assertFails(setDoc(doc(atlas, "tradeAccounts/harbour@example.com"), { pay: "invoice" }, { merge: true })));
+  await check("an unproven email can't make a record", assertFails(setDoc(doc(shop("new", false), "tradeAccounts/new@example.com"), { status: "approved", percent: 40 })));
+  await check("anon can't read bookshops", assertFails(getDoc(doc(anon, "tradeAccounts/harbour@example.com"))));
+  await check("a bookshop can't read another's order", assertFails(getDoc(doc(atlas, "orders/trade-open"))));
+  await check("a bookshop can't mark its invoice paid", assertFails(setDoc(doc(harbour, "orders/trade-open"), { paymentStatus: "paid" }, { merge: true })));
+  await check("admin reads bookshops", assertSucceeds(getDocs(collection(admin, "tradeAccounts"))));
+  await check("admin's browser can't write a bookshop", assertFails(setDoc(doc(admin, "tradeAccounts/atlas@example.com"), { status: "approved" }, { merge: true })));
+  await check("an order on an open invoice can't be deleted", assertFails(deleteDoc(doc(admin, "orders/trade-open"))));
 }
 
 // clientErrors: written only by the Functions; shoppers can neither add nor read crash reports

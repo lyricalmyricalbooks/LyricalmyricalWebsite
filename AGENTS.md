@@ -132,6 +132,7 @@ pnpm run build                   # vite build + generate sitemap -> dist/
 pnpm test                        # vitest run (run `npm ci` in functions/ first)
 pnpm run typecheck               # strict TS ratchet (scripts/typecheck-baseline.json is empty)
 pnpm run lint                    # oxlint ratchet (scripts/lint-baseline.json is empty)
+pnpm run build:catalog           # after changing Studio or email controls: the Assistant's list of them
 pnpm run test:year-ahead         # vitest with shifted clock (CLOCK_SHIFT_DAYS / CLOCK_AT)
 pnpm run test:studio             # Studio Chromium e2e against /studio-fixture.html
 pnpm run test:studio-controls    # Studio control audit

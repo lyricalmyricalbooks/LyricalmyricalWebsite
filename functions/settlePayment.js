@@ -72,8 +72,9 @@ function createSettlement({ db, increment }) {
       const update = {
         ...receipt,
         paymentStatus: "paid",
-        fulfillmentStatus: "paid",
-        status: "open",
+        // A bookshop pays its invoice after the books were packed or sent: keep where the parcel is.
+        ...(order.tradeInvoice ? { fulfillmentStatus: order.fulfillmentStatus || "paid", status: order.status || "open" }
+          : { fulfillmentStatus: "paid", status: "open" }),
         reconciliationPending: null,
         ...(test ? { isTest: true, sandboxPayment: true } : {}),
         // Single-use token securing digital download links in emails.

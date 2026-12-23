@@ -10,6 +10,9 @@
 //   { op: "draftReply", id, note }        a draft answer to one customer message (assistantReply.js); never sent from here
 //   { op: "reword", id, productId, field, words }   the owner's own words in a waiting draft; words: null leaves it out
 //   { op: "apply" | "undo" | "dismiss", id }
+//   { op: "press", id, choice, words }     the owner's press on a named button (assistantPress.js): checked again and
+//                                          claimed; answers { change, act, args } for the browser to do, or { change, stopped }
+//   { op: "pressed", id, ok, sure, problem }   how that ended
 //   { op: "record", words, kind, before }  what it was asked and did, newest first (assistantRecord.js)
 //   { op: "wrong", id, wanted }            that answer was wrong: it becomes a practice question (assistantPractice.js)
 //   { op: "forget", id }                   takes such a question out again
@@ -52,14 +55,15 @@ async function answerGoal(deps, body) {
   return open.some((g) => g.id === one.id) ? open : [one, ...open];
 }
 
-/** deps: { db, deleted, store, usage (deepseekUsageStore), allow, callAi, now, by } */
+/** deps: { db, deleted, store, usage (deepseekUsageStore), allow, callAi, now, by, passedOn: { mayPrepare } when the inventory app's agent asks } */
 async function handleAssistant(body, deps) {
-  const { db, deleted, store, usage, allow, callAi = callDeepseek, by = "", now = () => new Date() } = deps;
+  const { db, deleted, store, usage, allow, callAi = callDeepseek, by = "", now = () => new Date(), passedOn = null } = deps;
   const op = String(body?.op || "");
   const settingsRef = db.collection("adminSecrets").doc("assistant");
   const readOwn = () => readOwnFrom(db);
   const isOn = () => assistantOn(db);
-  const actions = createAssistantActions({ db, deleted, now, requests: createRequests({ store, uid: async () => (await readOwn()).inventoryUid || "" }) });
+  const actions = createAssistantActions({ db, deleted, now, requests: createRequests({ store, uid: async () => (await readOwn()).inventoryUid || "" }),
+    draft: async ({ id, note }) => (await draftReply({ id, note }, { db, callModel, model: DEEPSEEK_MODEL, rules: rulesOf(await readOwn()).map((r) => r.text) })).draft });
   const meter = async () => { const [used, own] = await Promise.all([usage.read(), readOwn()]); return meterOf(used, own.capDollars, now().getTime()); };
 
   let costMicros = 0;
@@ -131,6 +135,11 @@ async function handleAssistant(body, deps) {
       if (!(await isOn())) return { status: 409, body: { error: OFF, off: true } };
       return { status: 200, body: { change: await actions.apply(String(body.id || ""), by) } };
     }
+    if (op === "press") {
+      if (!(await isOn())) return { status: 409, body: { error: OFF, off: true } };
+      return { status: 200, body: await actions.press(String(body.id || ""), { choice: body.choice, words: body.words }, by) };
+    }
+    if (op === "pressed") return { status: 200, body: { change: await actions.pressed(String(body.id || ""), body, by) } };
     if (op === "plan") {
       const own = await readOwn();
       if (body.job?.job === "tidy" && !(await allow())) return { status: 429, body: { error: "That's a lot of questions at once. Wait a few minutes and try again." } };
@@ -163,6 +172,13 @@ async function handleAssistant(body, deps) {
       }
       const reads = createReads({ db, store, now });
       const own = await readOwn();
+      if (passedOn) {
+        const propose = passedOn.mayPrepare ? (request) => actions.propose(request, by, { askedBy: "inventory" }) : null;
+        const result = await answer({ words: body.words }, { reads, propose, callModel, model, now, passedOn: true, corrections: correctionsOf(own), rules: rulesOf(own).map((r) => r.text) });
+        // A question alone is kept by that app, with the rest of its answer.
+        if (result.changes.length) await record.keep({ kind: "request", from: "inventory", words: String(body.words), say: result.say, looked: result.sources, changeIds: result.changes.map((c) => c.id), ai: "DeepSeek", costMicros });
+        return { status: 200, body: { say: result.say, changes: result.changes } };
+      }
       const results = [];
       const onLook = (name, input, result) => results.push({ name, input, result });
       const given = cleanGiven(body.given);

@@ -1444,7 +1444,7 @@ await check("an edit while a theme preview is showing ends the preview, and the 
   await panel.locator("[data-theme-card^='preset:']").first().getByRole("button", { name: "Preview" }).click();
   await page.locator("[data-studio-theme-preview]").waitFor({ timeout: 5000 });
   // Undo changes the draft: the canvas must stop showing the previewed look and follow the draft.
-  await page.locator("[data-studio-theme-preview]").click({ position: { x: 4, y: 4 } });
+  await page.locator("[data-studio-theme-preview]").click({ position: { x: 24, y: 6 } }); // inside the strip's rounded corner
   await page.keyboard.press(`${mod}+z`);
   await page.locator("[data-studio-theme-preview]").waitFor({ state: "detached", timeout: 5000 });
   await page.getByRole("button", { name: "Page layout", exact: true }).first().click();

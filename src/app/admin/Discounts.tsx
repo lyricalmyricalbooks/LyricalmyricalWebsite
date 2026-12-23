@@ -184,8 +184,8 @@ function DiscountDialog({ initial, otherCodes = [], books, shopCategories, onClo
             <p className="rp-hint" style={{ margin: "8px 0 0" }}>A spreadsheet (CSV) of the new codes downloads when they are created.</p>
           </div>
         ) : (
-          <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
-            <div className="rp-grow"><TextField label="Code" value={form.code} onChange={e => set("code", e.target.value.toUpperCase())} placeholder="e.g. SUMMER25"
+          <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+            <div style={{ flex: "1 1 auto", minWidth: 0 }}><TextField label="Code" value={form.code} onChange={e => set("code", e.target.value.toUpperCase())} placeholder="e.g. SUMMER25"
               error={errors.code} data-autofocus style={{ fontFamily: "var(--rp-font-mono)", textTransform: "uppercase" }} /></div>
             <SecondaryButton onClick={() => set("code", randomCode())}>Generate</SecondaryButton>
           </div>
@@ -196,7 +196,7 @@ function DiscountDialog({ initial, otherCodes = [], books, shopCategories, onClo
 
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="rp-label" style={{ marginBottom: 8 }}>Discount type</legend>
-          <div role="radiogroup" aria-label="Discount type" style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))" }}>
+          <div role="radiogroup" aria-label="Discount type" className="dr-picks">
             {TYPE_OPTIONS.filter(t => !t.automaticOnly || automatic).map(t => (
               <button key={t.id} type="button" role="radio" aria-checked={form.type === t.id} onClick={() => set("type", t.id)}
                 className="dr-pick">

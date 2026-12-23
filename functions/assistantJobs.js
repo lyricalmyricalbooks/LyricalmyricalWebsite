@@ -6,10 +6,12 @@
 //   build(input) → { job, key, title, basis, rows: [{ id, title, sub, copies?, part? }], edit, choice, requests, texts: [{ title,
 //                    text }], links: [{ label, tab } | { label, app }], input }
 //   A fair's plan also opens a job that stays open until the books are counted back in (assistantGoals.js).
+//   `prints` = papers to print, `next` = the job that follows. Whole days of work (send, launch) are in assistantDays.js.
 //   planJob(input, …) proposes those requests (assistantActions.js) and returns the plan with its change ids.
 const { shopDate } = require("./shared/preorder");
 const { addressMissing } = require("./shared/addressRules");
 const { isPhysicalItem } = require("./shared/localFulfillment");
+const { clearedToShip } = require("./shared/tradeOrder");
 const { websiteOrderNumber } = require("./inventoryLink");
 const { readFacts, label } = require("./assistantInventory");
 const { rulesOf, numbersFrom } = require("./assistantRules");
@@ -19,10 +21,13 @@ const { createGoals, fairSteps } = require("./assistantGoals");
 const { lasts, reprint, moneyComing } = require("./assistantAhead");
 const { inventoryTrouble, websiteTrouble, together, stillLoud } = require("./assistantTrouble");
 const { toTidy, lackWords, draftFor, AT_ONCE, REST } = require("./assistantTidy");
+const { dayJobs } = require("./assistantDays");
 const { Refused } = require("./assistantActions");
 
 /** `check` and `ahead` open from a button or the note only: asked in words, their answers come from the look-ups. */
-const AI_JOBS = ["restock", "orders", "fair", "fair_back", "new_book", "shops", "month", "match", "tidy"];
+const AI_JOBS = ["restock", "orders", "fair", "fair_back", "new_book", "shops", "month", "match", "tidy", "send", "launch"];
+/** These end in buttons that can't be undone, so they are only laid out on the website itself, from the owner's own words. */
+const WITH_BUTTONS = ["send", "launch"];
 const JOBS = [...AI_JOBS, "check", "ahead"];
 const MAX_BOOKS = 200;
 const MAX_ORDERS = 2000;
@@ -32,7 +37,7 @@ const MAX_DRAFTS = 8;
 const WAITED_LONG = 5; // days
 const SIGNED = "Lyricalmyrical Books";
 const DONE = ["shipped", "out_for_delivery", "delivered", "collected"];
-const ORDER_FIELDS = ["paymentStatus", "isTest", "status", "fulfillmentStatus", "createdAt", "items", "customer.address", "fulfillmentSelection.method", "fulfillment.method"];
+const ORDER_FIELDS = ["paymentStatus", "tradeInvoice", "isTest", "status", "fulfillmentStatus", "createdAt", "items", "customer.address", "fulfillmentSelection.method", "fulfillment.method"];
 const BOXES = { street: "the street address", city: "the city", country: "the country", state: "the province or state", zip: "the postal code" };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SIGN = { CAD: "$", USD: "US$", EUR: "€", GBP: "£" };
@@ -60,6 +65,7 @@ function tidy(input) {
     if (Number(input.codePercent) > 0) out.codePercent = Number(input.codePercent);
   }
   if (job === "fair_back") keep(["fair"], 80);
+  if (job === "launch") { keep(["book"], 200); keep(["day"], 10); }
   if (job === "new_book") {
     keep(["title", "author"], 200); keep(["searchTitle"], 120); keep(["searchDescription"], 320);
     if (String(input.description || "").trim()) out.description = String(input.description).trim().slice(0, 10000);
@@ -134,7 +140,7 @@ function createJobs({ db, store, now = () => new Date(), own = {}, ask = null })
     const rows = [], texts = [];
     for (const doc of [...snap.docs].sort((a, b) => String(a.data().createdAt || "").localeCompare(String(b.data().createdAt || "")))) {
       const order = doc.data();
-      if (order.paymentStatus !== "paid" || order.isTest === true || DONE.includes(order.fulfillmentStatus) || ["completed", "cancelled"].includes(order.status)) continue;
+      if (!clearedToShip(order) || order.isTest === true || DONE.includes(order.fulfillmentStatus) || ["completed", "cancelled"].includes(order.status)) continue;
       const at = Date.parse(order.createdAt || ""), number = websiteOrderNumber(doc.id);
       const waited = Number.isFinite(at) ? dayNo(today()) - dayNo(shopDate(new Date(at))) : 0;
       const items = (Array.isArray(order.items) ? order.items : []).filter(Boolean);
@@ -147,7 +153,7 @@ function createJobs({ db, store, now = () => new Date(), own = {}, ask = null })
         rows.push({ id: doc.id, title: number, sub: `Its address is missing ${listOf(boxes)}` });
         texts.push({ title: `Ask about the address on ${number}`, text: letter(`Thank you for your order ${number}. Before we can send it we need ${listOf(boxes)}. Could you reply with your full address?`, "Thank you,") });
       } else if (waited >= WAITED_LONG && !preorder) {
-        rows.push({ id: doc.id, title: number, sub: `Paid ${plural(waited, "day")} ago and not sent yet` });
+        rows.push({ id: doc.id, title: number, sub: `${order.paymentStatus === "paid" ? "Paid" : "Ordered on invoice"} ${plural(waited, "day")} ago and not sent yet` });
         texts.push({ title: `Say sorry for the wait on ${number}`, text: letter(`Your order ${number} is taking a little longer than we planned. We're sorry for the wait. We'll write again as soon as it is on its way.`, "Thank you for your patience,") });
       }
     }
@@ -306,16 +312,16 @@ function createJobs({ db, store, now = () => new Date(), own = {}, ask = null })
     const which = input.month || last.toISOString().slice(0, 7);
     if (which > day.slice(0, 7)) refuse("That month hasn't started yet.");
     const [snap, state, { books, unread }] = await Promise.all([
-      db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).select(...ORDER_FIELDS.slice(0, 5)).get(), linkState(), facts(),
+      db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).select(...ORDER_FIELDS.slice(0, 6)).get(), linkState(), facts(),
     ]);
-    const unsent = snap.docs.map((d) => d.data()).filter((o) => o.paymentStatus === "paid" && o.isTest !== true && !DONE.includes(o.fulfillmentStatus) && !["completed", "cancelled"].includes(o.status)
+    const unsent = snap.docs.map((d) => d.data()).filter((o) => clearedToShip(o) && o.isTest !== true && !DONE.includes(o.fulfillmentStatus) && !["completed", "cancelled"].includes(o.status)
       && Number.isFinite(Date.parse(o.createdAt || "")) && shopDate(new Date(Date.parse(o.createdAt))).slice(0, 7) <= which).length;
     const pending = Number(state.pendingImport?.count) || 0;
     const owing = shopRows(books, { today: day, remind: numbers.remind }).filter((r) => r.late);
     const rows = [
       ...(which === day.slice(0, 7) ? [{ id: "running", title: `${monthName(which)} isn't over yet`, sub: "Sales can still come in until its last day" }] : []),
       ...(pending ? [{ id: "pending", title: `${plural(pending, "website order")} to add to the inventory app`, sub: "It adds them by itself when you open it" }] : []),
-      ...(unsent ? [{ id: "unsent", title: `${plural(unsent, "paid order")} from then not sent yet`, sub: "Send them, or mark them sent" }] : []),
+      ...(unsent ? [{ id: "unsent", title: `${plural(unsent, "paid order")} from then not sent yet`, sub: "Get them out, or mark them sent" }] : []),
       ...(owing.length ? [{ id: "owing", title: `${plural(owing.length, "shop still owes", "shops still owe")} you`, sub: listOf(owing.slice(0, 3).map((r) => r.shop)) + (owing.length > 3 ? ` and ${owing.length - 3} more` : "") }] : []),
       ...(state.app?.todo?.items || []).filter((i) => i?.title && Number(i.count) !== 0).slice(0, 10).map((i, n) => ({ id: `todo-${n}`, title: label(i.title, 200), sub: "In the inventory app" })),
     ];
@@ -323,7 +329,8 @@ function createJobs({ db, store, now = () => new Date(), own = {}, ask = null })
       title: `Month end, ${monthName(which)}`, rows,
       basis: (rows.length ? "What is still open before you close the month." : "Nothing is missing. You can close the month.") + missing(unread),
       requests: [{ action: "inventory.request", what: "month", note: `Check and close ${monthName(which)}, then look over the author statements.` }],
-      texts: [], links: unsent ? [{ label: "Open Orders", tab: "orders" }] : [], month: which,
+      texts: owing.slice(0, MAX_DRAFTS).map(shopWords).map(({ title, text: t }) => ({ title, text: t })), month: which,
+      ...(unsent ? { next: { label: unsent === 1 ? "Get that order out" : "Get those orders out", job: { job: "send" } } } : {}),
     };
   }
 
@@ -342,7 +349,7 @@ function createJobs({ db, store, now = () => new Date(), own = {}, ask = null })
     };
   }
 
-  const MAKE = { restock, orders, fair, fair_back: fairBack, check, ahead, new_book: newBook, shops, month, match, tidy: tidyPages };
+  const MAKE = { ...dayJobs({ db, now, refuse, text, plural, copiesOf, listOf, letter, longDay, isDay: (v) => !!dayOf(v), shopBooks, linkState }), restock, orders, fair, fair_back: fairBack, check, ahead, new_book: newBook, shops, month, match, tidy: tidyPages };
   return {
     async build(raw) {
       const input = tidy(raw);
@@ -380,4 +387,4 @@ async function planJob(raw, { jobs, propose, replace = async () => [] }) {
 /** The plan in words, for the record and for the AI. */
 const planWords = (plan) => [`${plan.title}. ${plan.basis}`, ...plan.rows.map((r) => `- ${r.title}${r.copies === undefined || r.copies === null ? "" : `, ${copiesOf(r.copies)}`}: ${r.sub}`), ...plan.notes].join("\n");
 
-module.exports = { createJobs, planJob, planWords, JOBS, AI_JOBS };
+module.exports = { createJobs, planJob, planWords, JOBS, AI_JOBS, WITH_BUTTONS };

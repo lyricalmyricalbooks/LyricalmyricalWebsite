@@ -49,6 +49,7 @@ const PAGE_CODE = {
   orders: () => import("./OrdersDesk.tsx"),
   inventory: () => import("./Inventory"),
   customers: () => import("./Customers"),
+  bookshops: () => import("./Bookshops"),
   messages: () => import("./Messages"),
   reviews: () => import("./ReviewsModeration"),
   discounts: () => import("./Discounts"),
@@ -62,6 +63,7 @@ const BookEditor = lazy(() => import("./BookEditor").then(m => ({ default: m.Boo
 const Discounts = lazy(() => PAGE_CODE.discounts().then(m => ({ default: m.Discounts })));
 const GiftCards = lazy(() => PAGE_CODE.giftCards().then(m => ({ default: m.GiftCards })));
 const Customers = lazy(() => PAGE_CODE.customers().then(m => ({ default: m.Customers })));
+const Bookshops = lazy(() => PAGE_CODE.bookshops().then(m => ({ default: m.Bookshops })));
 const Inventory = lazy(() => PAGE_CODE.inventory().then(m => ({ default: m.Inventory })));
 const OrdersDesk = lazy(() => PAGE_CODE.orders().then(m => ({ default: m.OrdersDesk })));
 const AnalyticsDashboard = lazy(() => PAGE_CODE.overview().then(m => ({ default: m.AnalyticsDashboard })));
@@ -224,7 +226,7 @@ export function Dashboard() {
   // Unpaid/mismatched/disputed orders etc., shown above every admin page.
   const [alerts, setAlerts] = useState<AdminAlert[]>([]);
   // Pending reviews, unread messages and open privacy requests (cheap server counts).
-  const [otherBadges, setOtherBadges] = useState<{ pendingReviews: number | null; unreadMessages: number | null; openPrivacyRequests: number | null }>({ pendingReviews: null, unreadMessages: null, openPrivacyRequests: null });
+  const [otherBadges, setOtherBadges] = useState<{ pendingReviews: number | null; unreadMessages: number | null; openPrivacyRequests: number | null; askingShops?: number | null }>({ pendingReviews: null, unreadMessages: null, openPrivacyRequests: null });
   const [searchCustomerQuery, setSearchCustomerQuery] = useState<string | undefined>(undefined);
   // What the last check read besides the orders (Stripe webhook, email log, backup, inventory link), so opening or
   // closing an order re-counts the badge and alerts from memory without reading any of it again.
@@ -663,13 +665,14 @@ export function Dashboard() {
   ) : null;
   const headerActions = activeTab === "catalog" ? <PrimaryButton onClick={handleAddBook}>+ New book</PrimaryButton>
     : activeTab === "discounts" ? <PrimaryButton onClick={() => window.dispatchEvent(new Event(NEW_DISCOUNT_EVENT))}>+ New discount</PrimaryButton>
+    : activeTab === "bookshops" ? <PrimaryButton onClick={() => window.dispatchEvent(new Event("lm:add-bookshop"))}>Add a shop</PrimaryButton>
     : activeTab === "design" ? <>
       <SecondaryButton onClick={openSite}>Preview site</SecondaryButton>
       <PrimaryButton onClick={() => openStudio()}>Open page editor</PrimaryButton>
     </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions view={subTab} onView={openSubTab} /></Suspense> : undefined;
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
+  const migrated = activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "bookshops" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
   const content = (() => {
     switch (activeTab) {
       case "overview":
@@ -679,6 +682,7 @@ export function Dashboard() {
         return <AssistantPage view={subTab} onView={openSubTab} onOpenTab={openPage} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} />;
+      case "bookshops": return <Bookshops onChanged={() => { adminApi.getAdminBadgeCounts().then(setOtherBadges).catch(() => {}); }} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} onAddBook={handleAddBookFrom} subTab={subTab} onSubTabChange={openSubTab} />;
       case "discounts": return <Discounts />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
@@ -760,7 +764,7 @@ export function Dashboard() {
               // Orders counts open cancel/return requests too (they sit in Needs attention).
               // Privacy requests are handled in Settings › General.
               const badge = n.id === "orders" ? ordersBadge : n.id === "reviews" ? otherBadges.pendingReviews
-                : n.id === "messages" ? otherBadges.unreadMessages : n.id === "assistant" ? waitingChanges(assistant).length : n.id === "settings" ? otherBadges.openPrivacyRequests : undefined;
+                : n.id === "messages" ? otherBadges.unreadMessages : n.id === "bookshops" ? otherBadges.askingShops : n.id === "assistant" ? waitingChanges(assistant).length : n.id === "settings" ? otherBadges.openPrivacyRequests : undefined;
               return badge === undefined ? n : { ...n, badge: badge || 0 };
             })}
             activeId={showEditor ? "catalog" : navActive}
@@ -898,7 +902,7 @@ export function Dashboard() {
             <li><strong>Payments:</strong> card (Stripe) and PayPal orders are marked paid automatically once the payment is confirmed. Cash and e-Transfer orders wait as pending: open the order › <strong>More order actions</strong> › <strong>Payment received — mark paid</strong> once the money has arrived.</li>
             <li><strong>Shop status</strong> (top bar): shows whether shoppers can buy. Open it to close the shop behind the “under construction” wall, or to open it again.</li>
             <li><strong>Design studio:</strong> changes are saved as a draft first; Publish when you're ready.</li>
-            <li><strong>Bookmarks:</strong> the address bar keeps your place, so pages can be bookmarked or shared: <code>#orders/&lt;id&gt;</code>, <code>#customers?q=&lt;email&gt;</code>, <code>#settings/payments</code>, <code>#gift-cards</code>, <code>#designer</code>. Reload and Back/Forward return to the same page.</li>
+            <li><strong>Bookmarks:</strong> every page, order and customer has its own address, so you can bookmark it. Reload, Back and Forward bring you to the same place.</li>
           </ul>
         </div>
       </Dialog>

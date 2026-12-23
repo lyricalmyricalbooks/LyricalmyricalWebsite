@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import type { Change } from "./assistantApi";
 import { answerChange, markWrong, rewordChange, useAssistant } from "./assistantStore";
 import { boldParts, finishLink, rowsFor, type Row, sayBlocks, tagFor, undoLabel, yesLabel } from "./assistantView";
+import { PressAnswer } from "./AssistantPress";
 import "./assistant.css";
 
 /** The Assistant's face: a mint speech bubble that smiles. */
@@ -60,6 +61,8 @@ function OwnWords({ row, change }: { row: Row; change: Change }) {
   );
 }
 
+const Swatch = ({ colour }: { colour?: string }) => (colour ? <span className="as-swatch" style={{ background: colour }} aria-hidden /> : null);
+
 /** Old beside new, a line each. */
 export function ChangeRows({ rows, change }: { rows: Row[]; /** While it waits for a yes, its words can still be changed. */ change?: Change }) {
   if (!rows.length) return null;
@@ -69,9 +72,9 @@ export function ChangeRows({ rows, change }: { rows: Row[]; /** While it waits f
         <div key={i} className="as-row" data-long={row.long || undefined}>
           <dt>{row.label}</dt>
           <dd>
-            {row.from && <><span className="as-from"><span className="as-sr">Now: </span>{row.from}</span>{!row.long && <ArrowRight size={14} aria-hidden />}</>}
+            {row.from && <><span className="as-from"><span className="as-sr">Now: </span><Swatch colour={row.swatches?.[0]} />{row.from}</span>{!row.long && <ArrowRight size={14} aria-hidden />}</>}
             {row.line && change?.status === "proposed" ? <OwnWords key={row.to} row={row} change={change} />
-              : <strong><span className="as-sr">New: </span>{row.long ? <Folded text={row.to} /> : row.to}</strong>}
+              : <strong><span className="as-sr">New: </span><Swatch colour={row.swatches?.[1]} />{row.long ? <Folded text={row.to} /> : row.to}</strong>}
           </dd>
         </div>
       ))}
@@ -134,8 +137,13 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
           {change.skipped.map((s, i) => <li key={i}>{s.product}, {s.label.toLowerCase()} was left alone. {s.reason}</li>)}
         </ul>
       )}
-      {problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
-      {change.status === "proposed" && (
+      {change.status === "proposed" && change.make?.data.not?.length > 0 && (
+        <ul className="as-skipped">{change.make!.data.not.map((words: string) => <li key={words}>Left out. {words}</li>)}</ul>
+      )}
+      {change.press && <PressAnswer change={change} />}
+      {change.status === "proposed" && !change.press && change.warn && <p className="as-warn">{change.warn}</p>}
+      {!change.press && problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
+      {change.status === "proposed" && !change.press && (
         <div className="as-answer">
           <button type="button" className="as-btn as-btn-ink" disabled={busy || status?.on === false} aria-busy={busy || undefined} onClick={() => void answerChange("apply", change.id)}>{busy ? "One moment…" : yesLabel(change)}</button>
           <button type="button" className="as-btn" disabled={busy} onClick={() => void answerChange("dismiss", change.id)}>No</button>

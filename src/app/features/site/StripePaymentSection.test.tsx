@@ -28,6 +28,11 @@ describe("inline Stripe payment section", () => {
     expect(view.querySelector('a')).toBeNull();
     expect(view.textContent).not.toContain(getCopy({}, "coStripeNote"));
   });
+  it("drops the payment choice when the card form is the only way to pay", () => {
+    const view = render({ only: true });
+    expect(view.querySelector('input[type="radio"]')).toBeNull();
+    expect(view.querySelector(".fm-co-pay-box #provider-field")).not.toBeNull();
+  });
   it("shows editable configuration recovery and no payment fields for an invalid key", () => {
     const view = render({ configured: false });
     expect(view.querySelector('[role="alert"]')?.textContent).toBe(getCopy({}, "coStripeConfigError"));

@@ -62,7 +62,7 @@ Website Cloud Functions open a second Admin SDK app:
   paidAt: "2026-10-11T15:00:00.000Z",
   paidDay: "2026-10-11",              // Toronto calendar day
   paymentMethod: "Stripe",            // "Stripe" | "PayPal" | "Free" | manual method name
-  paymentStatus: "paid",              // "paid" | "refund_pending" | "refunded"
+  paymentStatus: "paid",              // "paid" | "refund_pending" | "refunded" | "invoiced" | "cancelled" (the last two: a bookshop's order on invoice, below)
   refundState: "none",                // "none" | "partial" | "full"
   refund: null,                       // { amountMinor, currency } when refunded (partly or fully)
   stripePaymentIntentId: "pi_…" | null,
@@ -442,6 +442,10 @@ is the website's (Overview › Assistant); off stops both directions, and orders
 - `{ op, look, input }`: `{ answer }`. `look` = `website_books`, `website_sales` (`from`, `to`), `book_words` (`id`), `discount_codes`, `open_jobs`, and the sums the website works out from both apps' books: `stock_ahead` (`inventoryIds`), `reprint_sums` (`inventoryId`, `copies`, `cost`), `money_coming`, `odd_things`. Counts and money only, no customer.
 - `{ op, change, input }`: `{ ready, waitingFor, lines }`. `change` = `change_books`, `start_sale`, `end_sale`, `make_code`,
   `draft_book`. It waits on the website under **Needs your yes**, marked as asked from the inventory app; at most 20 wait at once.
+- `{ op, ask: "words", mayPrepare }`: `{ answer: { said, ready: [{ change, lines }], waitingFor } }`. Anything else about the website, in
+  the owner's words, handed to the website's own Assistant (it asks the AI, on the website's monthly limit, and can take a minute).
+  Its changes wait on the website like the others. It is never offered what belongs to the inventory app, so nothing goes in circles.
+  `mayPrepare` is true only once that app's own practice has passed; without it the question is only looked up.
 - `{ op, job: { job, … } }`: `{ plan, changes, there }`, a bigger job (`functions/assistantJobs.js`). `job.job` = `restock`, `orders`,
   `fair` (`fair`, `from`, `to`, `code`, `codePercent`), `new_book` (`title`, `author`, `price`, `stock`, `description`, `searchTitle`,
   `searchDescription`), `fair_back` (`fair`), `check`, `ahead`, `shops`, `month` (`month: "YYYY-MM"`) or `match` (`side: "inventory" | "website"`); any may carry `only: [ids]` and
@@ -465,3 +469,29 @@ is the website's (Overview › Assistant); off stops both directions, and orders
     `{ id }`. Sending the same `key` again updates that entry. `status` = `waiting`, `done`, `undone` or `no`. Contact details are taken out on arrival.
   - `{ op, record: { words, kind, before } }`: `{ entries, more, changes }`, newest first, from both apps.
 - Switched off: 409 with `off: true`. Refused: 409 with plain words in `error`. The website never passes a request back round.
+
+## Bookshops' orders (23 December 2026)
+
+An approved bookshop orders on the website's Bookshops page at its own price. `web` then also carries (and no other order does):
+
+```js
+trade: {
+  shop, contact, po,                  // po: the shop's own order number, or ""
+  percent: 40,                        // its discount off the full price
+  invoice: { days: 30, dueDay: "2027-01-22" } | null,   // null when it paid by card
+  lines: [{ title, isbn, qty, listCAD, unitCAD, book }] // book: the inventory book, or null when not linked
+}
+```
+
+- **Paid by card:** an ordinary paid order. Nothing else happens.
+- **On invoice:** `paymentStatus: "invoiced"`; `paidAt`/`paidDay` are the day it was placed, because the copies leave then and it
+  counts as a sale from that day. It turns `"paid"` once the owner marks it paid on the website, or `"cancelled"` (every copy
+  back, `net` 0) if it is called off first.
+- **The app** drafts one invoice for it (`src/lib/website-invoice.js`), id `inv-web-<orderId>`, `webOrderId`, number
+  `INV-TRADE-<year>-<nnn>`, total equal to `totals.total` to the cent. It is saved in the same write as the first book's sale and
+  only when that sale is new, so a draft the owner deletes never comes back. The owner checks and sends it; the app never sends it by itself.
+- **The website decides about the money.** `"paid"` settles the invoice, `"cancelled"` withdraws it and switches off its card link.
+  An invoice paid only in the app (its card link, or Mark paid there) never pays the website's order: the app's To-do list
+  asks the owner to mark it paid on the website.
+- An order with no linked book has no sale to hang an invoice on, so none is drafted; the owner writes it by hand.
+- An app older than this puts an `"invoiced"` order under Needs you, so the app goes live before the website.

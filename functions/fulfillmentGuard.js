@@ -1,17 +1,11 @@
 const { isPhysicalItem } = require("./shared/localFulfillment");
 const { waitingPreorderLines, shipDateOf } = require("./shared/preorder");
+const { clearedToShip } = require("./shared/tradeOrder");
+const { addressKey, packingKey, terminal } = require("./shared/orderQueue");
 // Kept in parity with admin/fulfillment.ts; money-spending label operations recheck fresh records.
-// The admin stores these exact strings when the address is reviewed / items are packed.
-const addressKey = order => {
- const address = order.customer?.address || {};
- const fields = ["street", "city", "state", "zip", "country"].map(key => String(address[key] || "").trim());
- const unit = String(address.unit || "").trim();
- return JSON.stringify(unit ? [...fields, unit] : fields);
-};
-const packingKey = order => JSON.stringify((order.items || []).map(i => [i.id || i.bookId || i.title, i.variantId || i.variant || "", i.quantity]));
 function labelProblem(order, operations = {}) {
  if (['pickup', 'local_delivery'].includes(order.fulfillment?.method)) return 'This local fulfillment order does not use a carrier label.';
- if (order.isTest || order.paymentStatus !== "paid" || ["cancelled", "completed"].includes(order.status) || ["shipped", "out_for_delivery", "delivered", "cancelled", "refunded"].includes(order.fulfillmentStatus)) return "Only active paid, undispatched production orders can buy labels.";
+ if (order.isTest || !clearedToShip(order) || ["cancelled", "completed"].includes(order.status) || ["shipped", "out_for_delivery", "delivered", "cancelled", "refunded"].includes(order.fulfillmentStatus)) return "Only active paid, undispatched production orders can buy labels.";
  if (!(order.items || []).some(isPhysicalItem)) return "This order has no physical books to ship.";
  if (order.labelUrl) return "A label already exists. Reprint the existing label.";
  if (order.trackingSource === "inventory-app" && order.trackingNumber) return `A label was already bought in the inventory app (tracking ${order.trackingNumber}). Use that one, or press "Remove the inventory app label" on this order before buying another.`;
@@ -29,14 +23,13 @@ function labelProblem(order, operations = {}) {
 // put its tracking on the order and dispatch it? The same checks as Orders › Dispatch (admin
 // fulfillment.ts dispatchProblem, kept in parity by dispatchGuard.parity.test.ts) except the
 // website's own address-review and packing steps, which the owner did in the inventory app.
-const terminal = order => order.status === "cancelled" || ["refunded", "refund_pending"].includes(order.paymentStatus) || ["cancelled", "refunded"].includes(order.fulfillmentStatus);
 const disputeOpen = order => !!order.disputeStatus && !["won", "lost", "warning_closed", "closed", "charge_refunded"].includes(String(order.disputeStatus));
 const shippingMethod = order => ["pickup", "local_delivery"].includes(order.fulfillmentSelection?.method) ? order.fulfillmentSelection.method : "shipping";
 const alreadyDispatched = order => ["shipped", "out_for_delivery", "delivered", "collected"].includes(order.fulfillmentStatus) || order.status === "completed";
 function externalDispatchProblem(order, operations = {}) {
  if (!order) return "This order no longer exists on the website.";
  if (order.isTest) return "Test orders cannot be fulfilled.";
- if (terminal(order) || order.paymentStatus !== "paid") return "Only active paid orders can be dispatched.";
+ if (terminal(order) || !clearedToShip(order)) return "Only active paid orders can be dispatched.";
  if (!(order.items || []).some(item => item && item.giftCard !== true && isPhysicalItem(item))) return "This order has no physical books to ship.";
  if (shippingMethod(order) !== "shipping") return "Local pickup and delivery orders cannot use carrier dispatch.";
  if (alreadyDispatched(order)) return "This order has already been dispatched.";

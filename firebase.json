@@ -46,7 +46,7 @@
     ],
     "rewrites": [
       {
-        "regex": "^/(?:collections/all/?|(?:account|admin)(?:/.*)?|cart|checkout|track|wishlist)$",
+        "regex": "^/(?:collections/all/?|(?:account|admin)(?:/.*)?|cart|checkout|track|trade|wishlist)$",
         "destination": "/spa.html"
       }
     ],
@@ -70,7 +70,7 @@
         ]
       },
       {
-        "regex": "^/(?:|spa|404|artists(?:/.*)?|(?:books|collections|page)/.*|(?:account|admin)(?:/.*)?|cart|checkout|track|wishlist|[^/]+\\.(?:xml|txt|json)|.*\\.html)$",
+        "regex": "^/(?:|spa|404|artists(?:/.*)?|(?:books|collections|page)/.*|(?:account|admin)(?:/.*)?|cart|checkout|track|trade|wishlist|[^/]+\\.(?:xml|txt|json)|.*\\.html)$",
         "headers": [
           {
             "key": "Cache-Control",
@@ -79,7 +79,7 @@
         ]
       },
       {
-        "regex": "^/(?:spa|404|cart|checkout|track|wishlist|(?:account|admin)(?:/.*)?)(?:\\.html)?$",
+        "regex": "^/(?:spa|404|cart|checkout|track|trade|wishlist|(?:account|admin)(?:/.*)?)(?:\\.html)?$",
         "headers": [
           {
             "key": "X-Robots-Tag",
@@ -101,6 +101,14 @@
           {
             "key": "X-Frame-Options",
             "value": "SAMEORIGIN"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "camera=(), microphone=(), geolocation=()"
           }
         ]
       }

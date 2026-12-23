@@ -2,12 +2,15 @@
 // Screenshots of the real admin on made-up data (nothing reaches the live shop).
 //   node scripts/admin-shots/shoot.mjs --out=/tmp/shots/admin --pages=overview,orders,catalog --sizes=desktop,phone --themes=light
 // --full takes the whole page (the admin scrolls inside the window, so use --tall=3000 for a long page). --query=fail=orders shows an error screen, hold=orders a loading one, empty=orders an empty one.
+// A size can be a window width (--sizes=1280,1600,1920). --squeeze resizes one open page through --sizes and lists boxes that overlap, spill or get too narrow (squeeze.js).
+// --query=board=everything opens the Overview on that ready-made board (every widget there is); also visitors, money, stock, marketing, launch.
 // --css=file.css lays an extra stylesheet over the admin (try a look before building it).
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gaAnswer, journeyAnswer } from "./google.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.join("=") || "true"]; }));
 const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,discounts,giftCards,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
@@ -20,21 +23,27 @@ const base = server.resolvedUrls.local[0].replace(/\/$/, "");
 const exe = process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium";
 const browser = await chromium.launch({ executablePath: existsSync(exe) ? exe : undefined });
 let failed = 0;
-for (const theme of themes) for (const size of sizes) {
+const live = existsSync(join(here, "live.json")) ? JSON.parse(readFileSync(join(here, "live.json"), "utf8")) : {};
+const slugs = (live.books || []).map((b) => b.slug).slice(1);
+const squeeze = args.squeeze ? readFileSync(join(here, "squeeze.js"), "utf8") : "";
+for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : sizes) {
   const phone = size === "phone";
-  const ctx = await browser.newContext({ ...(phone ? { viewport: { width: 390, height: Number(args.tall || 844) }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: Number(args.tall || 900) } }), deviceScaleFactor: Number(args.dpr || 1), locale: "en-CA", timezoneId: "America/Toronto", colorScheme: theme });
+  const ctx = await browser.newContext({ ...(phone ? { viewport: { width: 390, height: Number(args.tall || 844) }, isMobile: true, hasTouch: true } : { viewport: { width: Number(size) || 1440, height: Number(args.tall || 900) } }), deviceScaleFactor: Number(args.dpr || 1), locale: "en-CA", timezoneId: "America/Toronto", colorScheme: theme });
   await ctx.addInitScript((t) => { try { localStorage.setItem("adminThemeReso", t); } catch { /* */ } }, theme);
+  if (/board=/.test(args.query || "")) await ctx.addInitScript(() => { try { localStorage.setItem("lm:overview-widgets-open", "1"); } catch { /* */ } }); // "Your widgets" open
   const queue = [...pages];
   const one = async (name) => {
     const page = await ctx.newPage(); const errs = [];
     page.on("pageerror", (e) => errs.push(e.message));
     // Pictures and fonts may load; every call to the shop's server or Google's APIs is refused.
     await page.route("**/*", (r) => { const u = r.request().url(); return u.startsWith(base) || /^(data|blob):/.test(u) || (r.request().method() === "GET" && /firebasestorage|fonts\.(googleapis|gstatic)/.test(u)) ? r.continue() : r.abort(); });
-    // Google's answers, made up: Search Console is connected, Google Analytics is not.
+    // Google's answers, made up (google.mjs). --query=ga=off shows the Overview before Google Analytics is connected.
     await page.route("**/createStripeCheckoutSession", (r) => {
       const ask = r.request().postDataJSON?.() || {};
       const row = (key, clicks, impressions, position) => ({ key, clicks, impressions, ctr: (clicks / impressions) * 100, position });
-      const json = ask.action !== "searchConsole" ? { connected: false } : { connected: true, site: "example.com", report: {
+      const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
+      const google = !/ga=off/.test(args.query || "");
+      const json = google && ask.action === "ga4Report" ? gaAnswer(ask.range || { startDate: daysAgo(29).slice(0, 10), endDate: daysAgo(0).slice(0, 10), prevStartDate: daysAgo(59).slice(0, 10), prevEndDate: daysAgo(30).slice(0, 10) }, slugs) : google && ask.action === "bigQueryJourneys" ? journeyAnswer({ startDate: ask.startDate, endDate: ask.endDate }, slugs) : ask.action === "backups" ? { backups: [...Array(14).keys()].map((n) => ({ day: daysAgo(n).slice(0, 10), createdAt: daysAgo(n), documents: 1284 - n * 6, complete: n !== 5, downloadable: true, hasExport: true })) } : ask.action !== "searchConsole" ? { connected: false } : { connected: true, site: "example.com", report: {
         totals: { current: row("", 184, 5210, 11.4), previous: row("", 151, 4630, 12.9) },
         queries: [row("lyricalmyrical books", 68, 140, 1.2), row("photobook toronto", 31, 820, 6.1), row("risograph zine", 19, 640, 9.8), row("small press poetry canada", 14, 505, 11.3), row("signed photobook", 9, 310, 14.2), row("artist book shop", 7, 288, 16)], pages: [row("https://example.com/", 96, 1900, 5.4)] } };
       return r.fulfill({ json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
@@ -44,7 +53,16 @@ for (const theme of themes) for (const size of sizes) {
     await page.waitForSelector("main", { timeout: 90000 }).catch(() => {});
     await page.waitForTimeout(Number(args.wait || 2500));
     if (args.css) { await page.addStyleTag({ content: readFileSync(args.css, "utf8") }); await page.waitForTimeout(300); }
-    if (click) { for (const c of click.split(">>")) { await page.getByRole("button", { name: new RegExp(c, "i") }).or(page.getByRole("tab", { name: new RegExp(c, "i") })).or(page.getByRole("menuitem", { name: new RegExp(c, "i") })).locator("visible=true").first().click({ timeout: 5000 }).catch((e) => errs.push(e.message.split("\n")[0])); await page.waitForTimeout(700); } }
+    if (click) { for (const c of click.split(">>")) { const k = /^(press|type):(.*)/.exec(c); /* press:Control+k, type:words */ if (k) { await (k[1] === "press" ? page.keyboard.press(k[2]) : page.keyboard.type(k[2])); await page.waitForTimeout(900); continue; } await page.getByRole("button", { name: new RegExp(c, "i") }).or(page.getByRole("tab", { name: new RegExp(c, "i") })).or(page.getByRole("menuitem", { name: new RegExp(c, "i") })).or(page.getByRole("checkbox", { name: new RegExp(c, "i") })).locator("visible=true").first().click({ timeout: 5000 }).catch((e) => errs.push(e.message.split("\n")[0])); await page.waitForTimeout(700); } }
+    if (squeeze) {
+      for (const w of sizes) {
+        await page.setViewportSize({ width: Number(w), height: Number(args.tall || 1500) }); await page.waitForTimeout(600);
+        for (const line of await page.evaluate(squeeze)) console.log(`${name} @${w}: ${line}`);
+        if (args.keep) await page.screenshot({ path: join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}-${w}.png`) });
+      }
+      if (errs.length) console.log(`${name} ERR ${errs.join(" | ").slice(0, 300)}`);
+      return page.close();
+    }
     const file = join(out, `${name.replace(/[^a-z0-9]+/gi, "-")}-${size}${theme === "dark" ? "-dark" : ""}.png`);
     await page.screenshot({ path: file, fullPage: args.full === "true" });
     if (args.eval) console.log(name, JSON.stringify(await page.evaluate(args.eval)).slice(0, 6000));

@@ -41,6 +41,7 @@ const PARTS: Record<string, PagePart[]> = {
   wishlistPage: only("wishlist", "Wishlist", "copy:Collection & wishlist pages"),
   accountPage: only("account", "Customer account", "style:accounts"),
   trackingPage: only("tracking", "Order tracking", "copy:Order tracking"),
+  tradePage: only("trade", "Bookshops page", "copy:Bookshops page"),
   page404: only("notfound", "Not-found message", "copy:Custom pages & 404"),
 };
 

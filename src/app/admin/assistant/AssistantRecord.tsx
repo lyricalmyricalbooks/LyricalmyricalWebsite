@@ -4,6 +4,7 @@ import type { Entry } from "./assistantApi";
 import { answerChange, loadRecord, openEntry, useAssistant } from "./assistantStore";
 import { clock, costWords, dayGroup, didOf, entryTag, entryTitle, entryWho, undoLabel, whenText, yesLabel, type Did } from "./assistantView";
 import { ChangeRows, MarkWrong, SaidWords } from "./AssistantParts";
+import { PressAnswer } from "./AssistantPress";
 
 const KINDS: Array<[string, string]> = [["", "Everything"], ["question", "What I asked"], ["request", "Inventory's requests"], ["reply", "Drafted replies"], ["practice", "Practice"], ["wrong", "Marked wrong"]];
 
@@ -71,9 +72,11 @@ const Step = ({ title, children }: { title: string; children?: ReactNode }) => <
 function answered(d: Did): Array<[string, string]> {
   const out: Array<[string, string]> = [];
   if (d.status === "dismissed" || d.status === "no") out.push(["You said no", "Nothing was changed."]);
-  if (d.answeredAt && d.status !== "waiting") out.push(["You said yes", `${whenText(d.answeredAt)}.${(d.change?.skipped || []).map((s) => ` ${s.product} was left alone. ${s.reason}`).join("")}`]);
+  if (d.answeredAt && d.status !== "waiting") out.push([d.change?.press ? "You pressed its button" : "You said yes", `${whenText(d.answeredAt)}.${(d.change?.skipped || []).map((s) => ` ${s.product} was left alone. ${s.reason}`).join("")}`]);
   if (d.status === "undone") out.push(["You undid it", d.undoneAt ? `${whenText(d.undoneAt)}. It is back as it was.` : "It is back as it was."]);
-  if (d.status === "proposed" || d.status === "waiting") out.push(["Waiting for your yes", "Nothing has changed yet."]);
+  if (d.status === "proposed" || d.status === "waiting") out.push([d.change?.press ? "Waiting for your press" : "Waiting for your yes", "Nothing has changed yet."]);
+  if (d.status === "unsure") out.push(["You pressed", "The answer never came back, so it may have happened. Its button looks first."]);
+  if (d.status === "pressing") out.push(["You pressed", "It is being done right now."]);
   return out;
 }
 
@@ -99,10 +102,12 @@ export function RecordDetail({ entry }: { entry: Entry }) {
         {entry.wrong && <Step title="You marked it wrong"><p>{entry.wrong.wanted}</p></Step>}
       </ol>
       <div className="as-detail-foot">
-        {own.map((c) => problems[c.id] && <p key={c.id} className="as-problem" role="alert">{problems[c.id]}</p>)}
+        {own.filter((c) => c.press && ["proposed", "unsure"].includes(c.status)).map((c) => <PressAnswer key={c.id} change={c} />)}
+        {own.map((c) => !c.press && problems[c.id] && <p key={c.id} className="as-problem" role="alert">{problems[c.id]}</p>)}
         <div className="as-answer">
           {own.map((c) => {
             const busy = !!working[c.id], undo = undoLabel(c), about = own.length > 1 ? `: ${c.summary}` : "";
+            if (c.press) return null;
             if (c.status === "proposed") return [
               <button key={`${c.id}y`} type="button" className="as-btn as-btn-ink" disabled={busy || status?.on === false} onClick={() => void answerChange("apply", c.id)}>{busy ? "One moment…" : `${yesLabel(c)}${about}`}</button>,
               <button key={`${c.id}n`} type="button" className="as-btn" disabled={busy} aria-label={`No${about}`} onClick={() => void answerChange("dismiss", c.id)}>No</button>];

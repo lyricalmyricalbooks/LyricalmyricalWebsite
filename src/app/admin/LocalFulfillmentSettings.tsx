@@ -5,9 +5,13 @@ import { quoteLocalFulfillment, validateLocalFulfillment } from '../features/sit
 import { SecondaryButton, DestructiveButton, SectionCard, TextField, TextArea, Toggle, SelectField, SaveBar, useConfirm } from './riso/components';
 import { useSettingsDirty } from './settingsDirty';
 import { friendlyError } from './settingsLayout';
+import { Bike, Check, MapPin, Store } from "lucide-react";
 import { Glyph } from "./riso/bento";
+import { CheckoutSlip, StateTile } from "./riso/drawn";
 
-const ROW = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--rp-border)' } as const;
+const money = (n: number) => (n > 0 ? `CA$${n.toFixed(2)}` : "Free");
+
+const ROW = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', paddingTop: 8 } as const;
 const GRID = { display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', alignItems: 'start' } as const;
 
 // Toronto postal codes all begin with M.
@@ -92,9 +96,11 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
   return <div className="rp-stack">
     <fieldset disabled={!loaded || busy} style={{ border: 0, padding: 0, margin: 0 }} className="rp-stack">
     <SectionCard title="Pickup & local delivery" description="Pickup and nearby delivery. Off until you switch it on.">
+      <div className="dr-switches">
       <Toggle label="Free local pickup for Toronto shoppers" checked={pickupOn} onChange={on => void setQuickPickup(on)} />
-      <p className="rp-hint">{pickupOn ? 'Shoppers with a Toronto postal code (starting with M) see free local pickup at checkout. This switch saves by itself. Edits below still need Save.' : 'Off. Switch on to offer free pickup to Toronto shoppers — no other setup needed. You can add your address, hours and instructions below.'}</p>
-      <Toggle label="Enable local fulfillment (pickup and delivery)" checked={config.enabled} onChange={enabled => setConfig({ ...config, enabled })} />
+      <Toggle label="Pickup and delivery at checkout" checked={config.enabled} onChange={enabled => setConfig({ ...config, enabled })} />
+      </div>
+      <p className="rp-hint" style={{ margin: "12px 0 0" }}>{pickupOn ? 'Shoppers whose postal code starts with M see it at checkout. The first switch saves by itself.' : 'Switch on the first one to offer free pickup in Toronto. Nothing else to set up.'}</p>
     </SectionCard>
 
     <SectionCard title="Local pickup" description="Collect in person. Toronto codes start with M." actions={<SecondaryButton onClick={() => setConfig({ ...config, pickupLocations: [...config.pickupLocations, newTorontoPickup()] })}>Add pickup location</SecondaryButton>}>
@@ -104,6 +110,7 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
       const areas = record.postalPrefixes ?? [];
       const area = areaModes[record.id] ?? (!areas.length ? 'everyone' : areas.length === 1 && areas[0].trim().toUpperCase() === 'M' ? 'toronto' : 'custom');
       return <SectionCard key={record.id} title={record.name || 'New pickup location'}>
+        <div className="dr-beside">
         <div className="rp-stack">
           <Toggle label="Show this pickup at checkout" checked={record.enabled} onChange={enabled => patch('pickupLocations', record.id, { enabled })} />
           <TextField label="Name shoppers see" value={record.name} onChange={e => patch('pickupLocations', record.id, { name: e.target.value })} />
@@ -113,13 +120,19 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
             <option value="everyone">Everyone, anywhere</option>
           </SelectField>
           {area === 'custom' && <TextArea label="Pickup postal areas" hint="M = all of Toronto. M6G = one area." value={areas.join(', ')} onChange={e => patch('pickupLocations', record.id, { postalPrefixes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} />}
+          <div style={GRID}>
           <TextField label="Pickup fee (CAD)" hint="Use 0 for free pickup." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('pickupLocations', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
-          <div className="rp-sect" style={{ margin: '8px 0 0' }}>Where shoppers collect it</div>
-          <div style={GRID}>{(['street', 'city', 'state', 'zip', 'country'] as const).map(field => <TextField key={field} label={{ street: 'Street address (optional)', city: 'City', state: 'Province (e.g. ON)', zip: 'Postal code (optional)', country: 'Country' }[field]} value={record.address[field]} onChange={e => patch('pickupLocations', record.id, { address: { ...record.address, [field]: e.target.value } })} />)}</div>
-          <TextArea label="Opening hours" value={record.hours ?? ''} onChange={e => patch('pickupLocations', record.id, { hours: e.target.value })} />
-          <TextArea label="Pickup instructions" hint="E.g. ring the bell, bring your order number." value={record.instructions ?? ''} onChange={e => patch('pickupLocations', record.id, { instructions: e.target.value })} />
           <TextField label="When it's ready" hint="E.g. Ready in 1–2 business days." value={record.estimate ?? ''} onChange={e => patch('pickupLocations', record.id, { estimate: e.target.value })} />
-          <div style={ROW}><SecondaryButton size="sm" disabled={index === 0} onClick={() => move('pickupLocations', index, -1)}>Move up</SecondaryButton><SecondaryButton size="sm" disabled={index === config.pickupLocations.length - 1} onClick={() => move('pickupLocations', index, 1)}>Move down</SecondaryButton><span style={{ flex: 1 }} /><DestructiveButton size="sm" onClick={() => void remove('pickupLocations', record.id, record.name)}>Remove</DestructiveButton></div>
+          </div>
+          <div className="rp-sect" style={{ margin: '8px 0 0' }}>Where shoppers collect it</div>
+          <div style={GRID} className="dr-address">{(['street', 'city', 'state', 'zip', 'country'] as const).map(field => <TextField key={field} label={{ street: 'Street address (optional)', city: 'City', state: 'Province (e.g. ON)', zip: 'Postal code (optional)', country: 'Country' }[field]} value={record.address[field]} onChange={e => patch('pickupLocations', record.id, { address: { ...record.address, [field]: e.target.value } })} />)}</div>
+          <div style={GRID}>
+          <TextArea label="Opening hours" rows={3} value={record.hours ?? ''} onChange={e => patch('pickupLocations', record.id, { hours: e.target.value })} />
+          <TextArea label="Pickup instructions" rows={3} hint="E.g. ring the bell, bring your order number." value={record.instructions ?? ''} onChange={e => patch('pickupLocations', record.id, { instructions: e.target.value })} />
+          </div>
+          <div style={ROW}>{config.pickupLocations.length > 1 && <><SecondaryButton size="sm" disabled={index === 0} onClick={() => move('pickupLocations', index, -1)}>Move up</SecondaryButton><SecondaryButton size="sm" disabled={index === config.pickupLocations.length - 1} onClick={() => move('pickupLocations', index, 1)}>Move down</SecondaryButton></>}<span style={{ flex: 1 }} /><DestructiveButton size="sm" onClick={() => void remove('pickupLocations', record.id, record.name)}>Remove</DestructiveButton></div>
+        </div>
+        <CheckoutSlip mark={{ icon: Store, tint: 'mint' }} name={record.name || 'Local pickup'} price={money(record.price)} lines={[record.estimate, [record.address.street, record.address.city, record.address.zip].filter(Boolean).join(', '), record.hours, record.instructions]} />
         </div>
       </SectionCard>;
     })}
@@ -128,24 +141,30 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
       {!config.deliveryZones.length && <p className="rp-hint">No delivery zones yet. Choose <strong>Add delivery zone</strong>, list the postal areas you deliver to, set a fee, then switch it on.</p>}
     </SectionCard>
     {config.deliveryZones.map((record, index) => <SectionCard key={record.id} title={record.name || 'New delivery zone'}>
+      <div className="dr-beside">
       <div className="rp-stack">
         <Toggle label="Offer this delivery zone at checkout" checked={record.enabled} onChange={enabled => patch('deliveryZones', record.id, { enabled })} />
         <TextField label="Name shoppers see" value={record.name} onChange={e => patch('deliveryZones', record.id, { name: e.target.value })} />
         <div style={GRID}><TextField label="Delivery fee (CAD)" hint="Use 0 for free delivery." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('deliveryZones', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
-        <TextField label="Minimum physical merchandise subtotal (CAD)" hint="Printed books, after discounts. 0 = none." type="number" min={0} step="0.01" value={Number.isFinite(record.minimumSubtotal) ? record.minimumSubtotal : ''} onChange={e => patch('deliveryZones', record.id, { minimumSubtotal: e.target.value === '' ? NaN : Number(e.target.value) })} /></div>
-        <TextArea label="Postal prefixes" rows={2} hint="Three characters each, separated by commas or new lines." value={record.postalPrefixes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalPrefixes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} />
-        <TextArea label="Exact postal codes" rows={2} hint="Comma or line separated." value={record.postalCodes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalCodes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} />
+        <TextField label="Smallest order (CAD)" hint="Printed books, after discounts. 0 = none." type="number" min={0} step="0.01" value={Number.isFinite(record.minimumSubtotal) ? record.minimumSubtotal : ''} onChange={e => patch('deliveryZones', record.id, { minimumSubtotal: e.target.value === '' ? NaN : Number(e.target.value) })} /></div>
+        <div style={GRID}><TextArea label="Postal prefixes" rows={2} hint="Three characters each, separated by commas or new lines." value={record.postalPrefixes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalPrefixes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} />
+        <TextArea label="Exact postal codes" rows={2} hint="Comma or line separated." value={record.postalCodes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalCodes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} /></div>
         <TextArea label="Delivery instructions shoppers see" value={record.instructions ?? ''} onChange={e => patch('deliveryZones', record.id, { instructions: e.target.value })} />
         <TextField label="When it arrives" hint="Shown to shoppers, e.g. Delivered within 2 business days." value={record.estimate ?? ''} onChange={e => patch('deliveryZones', record.id, { estimate: e.target.value })} />
-        <div style={ROW}><SecondaryButton size="sm" disabled={index === 0} onClick={() => move('deliveryZones', index, -1)}>Move up</SecondaryButton><SecondaryButton size="sm" disabled={index === config.deliveryZones.length - 1} onClick={() => move('deliveryZones', index, 1)}>Move down</SecondaryButton><span style={{ flex: 1 }} /><DestructiveButton size="sm" onClick={() => void remove('deliveryZones', record.id, record.name)}>Remove</DestructiveButton></div>
+        <div style={ROW}>{config.deliveryZones.length > 1 && <><SecondaryButton size="sm" disabled={index === 0} onClick={() => move('deliveryZones', index, -1)}>Move up</SecondaryButton><SecondaryButton size="sm" disabled={index === config.deliveryZones.length - 1} onClick={() => move('deliveryZones', index, 1)}>Move down</SecondaryButton></>}<span style={{ flex: 1 }} /><DestructiveButton size="sm" onClick={() => void remove('deliveryZones', record.id, record.name)}>Remove</DestructiveButton></div>
+      </div>
+      <CheckoutSlip mark={{ icon: Bike, tint: 'apricot' }} name={record.name || 'Local delivery'} price={money(record.price)} lines={[record.estimate, record.minimumSubtotal > 0 ? `Orders of ${money(record.minimumSubtotal)} or more` : '', record.instructions]} />
       </div>
     </SectionCard>)}
     <SectionCard title="Try a postal code" description="What a shopper there would see.">
       <div style={GRID}>
         <TextField label="Canadian postal code" placeholder="M6G 3H1" value={postal} onChange={e => setPostal(e.target.value)} />
-        <TextField label="Discounted physical merchandise subtotal (CAD)" type="number" min={0} step="0.01" value={subtotal} onChange={e => setSubtotal(e.target.value)} />
+        <TextField label="Books in the bag (CAD)" type="number" min={0} step="0.01" value={subtotal} onChange={e => setSubtotal(e.target.value)} />
       </div>
-      <p role="status" className="rp-note" data-tone={quotes.length ? "success" : "neutral"} style={{ margin: '12px 0 0' }}>{quotes.length ? <><strong>Offered:</strong> {quotes.map(q => `${q.name}: CAD ${q.price.toFixed(2)}`).join(' · ')}</> : 'No pickup or delivery option for this postal code and subtotal.'}</p>
+      <div role="status" style={{ marginTop: 16 }}>
+        {quotes.length ? <div className="dr-tiles">{quotes.map((q, i) => <StateTile key={i} mark={{ icon: Check, tint: 'mint' }} tint="mint" name={q.name} words={q.price ? `CAD ${q.price.toFixed(2)}` : 'Free'} />)}</div>
+          : <StateTile mark={{ icon: MapPin, tint: 'lilac' }} name={postal.trim() ? 'Nothing local here' : 'Type a postal code'} words={postal.trim() ? 'This shopper sees only your parcel rates.' : 'See the pickup and delivery choices a shopper there gets.'} />}
+      </div>
     </SectionCard>
     {!!errors.length && <SectionCard title="Fix before saving" collapsible={false}><ul className="rp-hint" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6, color: 'var(--rp-danger)' }}>{errors.map(error => <li key={error}><Glyph k="✕" /> {error}</li>)}</ul></SectionCard>}
     <p role="status" className={notice ? "rp-note" : "rp-hint"} data-tone={notice ? (noticeOk ? "success" : "danger") : undefined} style={{ margin: 0 }}>{notice ? <><Glyph k={noticeOk ? '✓' : '✕'} /> {notice}</> : ''}</p>

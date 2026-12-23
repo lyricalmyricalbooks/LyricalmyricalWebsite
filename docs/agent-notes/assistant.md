@@ -10,8 +10,8 @@ shared with any other product.
   still work). It counts as on only while the practice test has passed for the AI in use, so another model (or starting the practice over) rests it until that one passes.
 - **The AI only prepares.** Its tools are look-ups and "prepare a change"; the change happens when the owner says yes,
   through `assistantActions.js`, which re-checks every line against the shop and skips what moved.
-- **What isn't on the list can't happen.** No refund, charge, payment, "mark paid", cancel, delete, publish, email,
-  message, postage, or payment/tax/shipping/sign-in/design setting. Never add one of these as an action.
+- **What isn't on the list can't happen.** Never charge, mark a card or PayPal order paid, touch keys, sign-ins or connected accounts.
+  What can't be undone never happens on an ordinary yes, only on its own button (*Named buttons* below).
 - **No customer details to the AI.** Orders leave `assistantReads.js` as counts and money; inventory records leave
   `assistantInventory.js` as numbers with cleaned channel and shop names. Order item titles are never used (a visitor's
   browser writes them). A record that can't be read whole is reported as unread, never as zero.
@@ -24,7 +24,7 @@ shared with any other product.
 ## Files (functions/)
 
 - `assistantHandler.js`: the ops behind `exports.shopAssistant` (admin only): status, switch, ask, apply, undo, dismiss, selfTest, selfTestReset, limit.
-- `assistantAsk.js`: the rules the AI gets, its tools and the loop (7 rounds at most; the conversation is append-only).
+- `assistantAsk.js`: the rules the AI gets, its tools and the loop (9 rounds at most; the conversation is append-only).
 - `assistantActions.js`: propose / apply / undo / dismiss / list, kept in `assistantChanges/{id}` (server only, no rule).
 - `assistantRecords.js`: the changes that aren't a book's own details (see *The whole website by asking*).
 - `assistantReads.js`, `assistantInventory.js`: look-ups. Inventory numbers mirror lyrical-inventory
@@ -189,3 +189,119 @@ The owner's approved choice B: drafts only, and the owner sends them.
 - It saves and sends nothing. The side chat shows the draft while a message is open in Messages (`openMessage` in the
   store) and puts it in that message's own reply box; Send reply there is the only way out.
 - **Tidy-up once a day (23 December 2026):** `assistantRecord.prune()` forgets month-old look-ups only between 09:00 and 09:20 UTC (`anyTime: true` to force). Kept look-ups (`keep: true`) match its query forever, so running it on every 15-minute practice turn re-read up to 150 of them each time.
+
+## Everything in the apps, steps 1 and 2 (23 December 2026)
+
+Julian approved all eight steps ("Yes, everything, I press each one"). Steps 1 and 2 are undoable changes; what can't be undone comes
+in step 7 (*Named buttons* below), each behind its own named button and never inside "Yes to all".
+
+- **`assistantBookFields.js`**: every detail of a book and its editions (`change_books`, look-up `book_details`). Each field says how
+  it is read from words, checked, shown and written. A change line carries `shown: {from, to}` in plain words and `quiet: true` when it
+  only follows another line (never a row, still re-checked and undone). Switching "coming soon" off while people wait is refused,
+  because that emails them.
+- **`assistantOrders.js`**: hold, release, address confirmed, packed, early release and archive (`order.work`), a corrected address
+  (`order.address`), a tracking number on a parcel already sent (`order.tracking`), a customer's note and tags (`customer.note`).
+  None of them emails anyone. The rules for who may be packed or archived are the Orders screen's own (`src/shared/orderQueue.ts`).
+- **Personal details**: lines that touch them are `secret: true`. The card shows them; `linesForAi` tells the AI only that they changed.
+- **Return steps, "delivered" and "ready for pickup" are left for step 7**: they only move forward, and the buyer sees or is emailed them.
+- **Printing** (`print_orders`): the answer carries `prints: [{what, ids}]`, and the admin prints Orders' own papers
+  (`AssistantPrints.tsx`). Nothing about the buyer goes through the AI.
+- Practice is `TEST_VERSION` 14.
+- **Passed on from the inventory app** (`{ op: "website", ask }`, `assistantFromInventory.js`): that app's agent hands over the owner's words
+  and this Assistant does the website's part, so a new ability here is there at once. It isn't offered `ask_inventory`, `plan_job`,
+  printing or that app's own figures (`NOT_FROM_THERE`), so the two can't pass a request back and forth.
+
+## Everything in the apps, steps 5 and 6 (23 December 2026)
+
+The website itself, its settings and every kind of discount. All of it is prepared, checked again at the yes, and undone.
+
+- **`assistantSiteCatalog.json`** is every word, look, section and email control the website has, made by `pnpm run build:catalog` out
+  of Studio's own lists (`scripts/siteCatalog.ts`). `siteCatalog.test.ts` fails when a control was added without running it, so a new
+  Studio control can be asked for as soon as it exists.
+- **`assistantPaths.js`**: a change is a line `{at: "settings/website", path: [...], from, to}`; `#id` in a path is an item in a list by
+  its id, never its place. Undo puts back only what still holds the change's value. `made` = the line also created its list.
+  A look that also waits unpublished in Studio is refused, and otherwise written to `themes/workspace` too, so publishing can't undo it.
+- **`assistantSite.js`** (`find_setting` then `change_setting`): one thing with a value. **`assistantSetup.js`** (`look_at` then
+  `change_setup`): things made of parts. Each area is `{look, how, plan}`, and `how` is what the AI is told, so keep both in step.
+- **`assistantDiscounts.js`**: every kind and rule the Discounts page has, offers without a code, and sets of single-use codes.
+  `says` on a change = rows of the card that have no old value.
+- **`warn`** stands above the buttons when a yes changes what customers pay or see at checkout.
+- Left out on purpose: code pasted into the shop, keys, sign-ins, who can open the admin, deleting a photo or a code (step 7).
+- Practice is `TEST_VERSION` 15. `loose: true` on a question = the right place counts, not the AI's own words.
+- See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about the "website".
+
+## Named buttons: what can't be undone (step 7, 23 December 2026)
+
+Julian's yes: "Yes, everything, I press each one". A refund, an email, publishing, deleting, postage, gift cards, marking a hand-paid order
+paid and erasing a person's data are prepared like any change, but each has one button of its own that says what it does ("Refund CA$24.00").
+
+- **Three parts.** `functions/assistantPress.js` works out the button, the rows and the details, and changes nothing. `press()` and `pressed()`
+  in `assistantActions.js` keep the card. `src/app/admin/assistant/presses.ts` does it in the owner's browser **through that screen's own admin
+  call**, so every payment, stock and rules check still stands. Never make the server do the act itself, and never add a second refund or paid path.
+- **A press works everything out again.** `held` is a fingerprint of the button, rows, details and state. Moved → the card is redrawn and
+  nothing is done. The same → `pressing`, claimed once, so a second press or tab gets nothing.
+- **How it ends.** `done`; back to `proposed` with what went wrong; or `unsure` when the connection dropped or nobody reported back for three
+  minutes. Never retried by itself. A gift card carries the change's id in its note, so a lost answer never makes a second.
+- **Never in "Yes to all"**, never undone, never from the inventory app's request (`NOT_FROM_THERE`), and never prepared once the owner gave it
+  something to read or it read customers' reviews in this question.
+- **The AI sees only `summary`**, which names no person. The rows, the button and a customer's message are for the card.
+- **Card and PayPal orders are still only marked paid by the payment itself** (`canMarkManualPaid`).
+- **A new act:** a line in `assistantPress.js`, its line in `presses.ts` (`presses.test.ts` fails without it), the tool in `assistantAsk.js`, a practice question.
+- Practice is `TEST_VERSION` 16. See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "refund"; a press there does nothing real.
+
+## Whole days of work (step 8, 23 December 2026)
+
+`assistantDays.js`: two more bigger jobs, in the same shape as the rest.
+
+- **`send`, "get today's orders out".** Reads the paid orders not sent yet (oldest 40), and sorts them by what each waits for: the
+  shelves list and one ordinary part (`order.work` / `checked_and_packed`, the packing and address ticks together, address
+  `secret`), or a named button for the next step of a packed order (`buy_postage`, `sent`, `ready_for_pickup`…), or why it
+  can't go. It is planned again after the yes (`next.after`: that button only shows once a part was agreed to).
+- **`launch`, "launch this book on March 1".** What the page still misses, the publication date, the inventory request when it
+  isn't there yet, and an open job (`goal.open`, kind `launch`, key `launch|<book>`, so planning again replaces it). The
+  publish button is only put up on the day itself; before that it is a step of the open job.
+- **Both end in named buttons (`WITH_BUTTONS`)**, so they are refused when somebody else's words are in the conversation and when
+  asked from the inventory app. That app's copy of the morning note opens the website for them instead.
+- A plan may carry `prints` (the same papers as `print_orders`). Month end now ends in `send` and in reminder drafts for shops that owe.
+
+## Every button (step 8, 23 December 2026)
+
+- `scripts/everyButton.mjs` reads every way to change something out of the admin's code (each write or server call, plus the named steps inside the big ones: orders, returns, gift cards, the inventory link). `scripts/everyButton.map.mjs` says what each is to the Assistant: `BY` an ability, `OWN` the owner's alone (keys, sign-in, connected accounts), `NOT_YET`, `LOOKS` (changes nothing) or `UNUSED`. `scripts/everyButton.test.ts` fails on one that is missing, gone, there twice, or under an ability that doesn't exist.
+- A new admin button that saves, sends or deletes fails that test until it is placed. Teaching the Assistant one = moving its line from `NOT_YET` to `BY`. `node scripts/everyButton.mjs` prints what is left.
+- Practice marking (`grade`): settings lines leave the server with their path joined in `field` ("policies/returns"), never as `path`; `pathIn` reads it back. Questions made with `loosely` compare only which part of the shop changes, because words and new ids differ every time.
+- An old link to a book may name the book's id: `bookAddress` turns it into the address its page has, and refuses one with no book behind it.
+
+## The rest of the admin's buttons (step 9, 23 December 2026)
+
+`node scripts/everyButton.mjs` now says 0 it can't do. What is left out is `OWN`: keys, sign-ins, who may open the admin, connected accounts.
+
+- **`functions/assistantUpkeep.js`** holds four abilities, all named buttons in the frame of `assistantPress.js`: `design.step` (versions, saved
+  themes, planned designs, preview links), `link.step` (the inventory link: matches, details, automatic stock, sales, copying stock), `shop.step`
+  (backups, test orders, parcels, live postage, book details, reviews, visit counts, Google, Overview boards and notes) and `shop.file`.
+  `kept_lists` (`keptList`) reads what there is to name. It never gives a preview link's address: that is the secret.
+- **Its other half is `pressesUpkeep.ts`.** One line for each `act`, through the screen's own call, read afresh first.
+- **A file** (`takes: image | video | ebook`): the owner picks it on the card. The server is told only `{file: true}`; the browser does the upload.
+- **A typed word** (`edit.must`): the button stays off, and the server refuses, until exactly that word is there. Only for putting a backup back.
+- A design is held by Studio's `rev`: changed since it was asked for, nothing is done.
+- `scripts/everyButton.map.mjs` `NOT_YET` is empty. A new button goes under `BY` with its ability, or in `NOT_YET` with a reason until it is taught.
+- See the cards: `/admin?debug=true&sample=assistant#assistant`, ask about a "photo".
+
+## Bookshops (23 December 2026)
+
+`functions/assistantTrade.js`: the look-up `bookshops` (names, terms, open invoices; never a contact, email or address) and `trade.step`,
+one named button for each step of `trade.js` › `tradeAdminSteps`. The refusals are that file's own (`REFUSALS`), and the press is the
+page's own call. An open trade invoice counts as an order to send everywhere (`clearedToShip`), never as money (`salesFrom`), and is
+not archived before it is paid. "They paid their invoice" is `order.step` `paid`. The morning note says who asks and which invoices are late.
+
+## Close, but not what was said (23 December 2026)
+
+`functions/assistantHints.js` (`wrongTool`) refuses a tool when the owner's own words settle that it is another one, and names the
+right one, so the AI corrects itself in the same answer: a rule for "SPRING should only work on…", a refund for "cancel", a fair
+request for copies that came back, an inventory count for an edition only the website has, a launch for "take pre-orders". Each was a
+"Not allowed" in a live practice (167 of 174), and wording in `RULES` alone had not held. Only add one where the words leave no doubt,
+with both sides in the test. `CLAIMS_READY` also catches "ready to change" and "the card shows". Practice was `TEST_VERSION` 20.
+
+Version 21, after 146 of the first 150: terms for a shop that still waits are an approval with those terms (`assistantTrade.js`); "I've
+put up a card" and "press the button" count as `CLAIMS_READY`; when no card came, the owner is told what stood in the way (`whyNot`),
+not only to ask again. The practice (182 questions) no longer runs into the ten-minute limit (`assistant` in `rateLimit.js`, 300); the month's spending limit is
+what guards the money.

@@ -41,7 +41,7 @@ export function launchReadiness({ settings, books, shippingProfiles, emailLog, o
       : payments.testMode
         // Test mode has no fallback key: sandbox checkout cannot work without one.
         ? { id: "stripe-secret", label: "Stripe test secret key is missing", detail: "Sandbox checkout fails without it. Add your sk_test_… key in Payments.", status: "block", tab: "payments", action: "Open Payments" }
-        : { id: "stripe-secret", label: "No Stripe secret key entered here", detail: "Fine only if the STRIPE_SECRET_KEY Functions secret is set — use Payments › Test connection to confirm.", status: "warn", tab: "payments", action: "Open Payments" });
+        : { id: "stripe-secret", label: "No Stripe secret key entered here", detail: "It may be kept on the server instead. Press Test connection in Payments to be sure.", status: "warn", tab: "payments", action: "Open Payments" });
   }
 
   // Catalogue

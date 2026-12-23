@@ -384,14 +384,14 @@ export function DataTable<T>({ columns, rows, rowKey, caption, empty, rowState, 
     <div className="rp-table-wrap" data-sticky={sticky || undefined} data-stack={stackOnPhone ? "phone" : undefined} tabIndex={0} role="region" aria-label={caption}>
       <table className="rp-table">
         <caption className="rp-sr-only">{caption}</caption>
-        <thead><tr>{columns.map((c) => <th key={c.key} scope="col" className={c.numeric ? "rp-num" : undefined}>{c.header}</th>)}</tr></thead>
+        <thead><tr>{columns.map((c) => <th key={c.key} data-col={c.key} scope="col" className={c.numeric ? "rp-num" : undefined}>{c.header}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={rowKey(r)} {...rowProps?.(r)} data-row-state={rowState?.(r)} style={onRowClick ? { cursor: "pointer" } : rowProps?.(r)?.style}
               tabIndex={onRowClick ? 0 : undefined}
               data-clickable={onRowClick ? "true" : undefined}
               onKeyDown={onRowClick ? (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onRowClick(r); } } : undefined}
-              onClick={onRowClick ? (e) => { if (!(e.target as HTMLElement).closest?.("a,button,input,select,textarea,label")) onRowClick(r); } : undefined}>{columns.map((c) => <td key={c.key} data-label={c.header || undefined} className={cx(c.numeric && "rp-num", c.lead && "rp-lead")}>{c.render(r)}</td>)}</tr>
+              onClick={onRowClick ? (e) => { if (!(e.target as HTMLElement).closest?.("a,button,input,select,textarea,label")) onRowClick(r); } : undefined}>{columns.map((c) => <td key={c.key} data-col={c.key} data-label={c.header || undefined} className={cx(c.numeric && "rp-num", c.lead && "rp-lead")}>{c.render(r)}</td>)}</tr>
           ))}
         </tbody>
       </table>
@@ -631,7 +631,9 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
 export const Drawer = (p: Omit<Parameters<typeof Dialog>[0], "variant">) => <Dialog {...p} variant="drawer" />;
 
 /** Compact confirm dialog for destructive actions. */
-export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance }: {
+export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance, safe }: {
+  /** Nothing is lost by saying yes (an email goes again, a note clears): the button is black, not red. */
+  safe?: boolean;
   open: boolean; title: string; message: string; confirmLabel?: string;
   onConfirm: () => void; onCancel: () => void; appearance?: "light" | "dark";
 }) {
@@ -639,7 +641,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", o
     <Dialog open={open} onClose={onCancel} title={title} appearance={appearance}
       footer={<>
         <SecondaryButton data-autofocus onClick={onCancel}>Cancel</SecondaryButton>
-        <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>
+        {safe ? <PrimaryButton onClick={onConfirm}>{confirmLabel}</PrimaryButton> : <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>}
       </>}>
       <p className="rp-card-desc" style={{ margin: 0, fontSize: "var(--rp-text-base)" }}>{message}</p>
     </Dialog>
@@ -899,6 +901,9 @@ export function ActionMenu({ label, actions }: { label: string; actions: MenuAct
   const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
+    // Opens towards the left; a button near the left edge (a phone) opens it to the right instead, so it is never cut off.
+    const menu = wrap.current?.querySelector<HTMLElement>('[role="menu"]');
+    if (menu && menu.getBoundingClientRect().left < 8) { menu.style.right = "auto"; menu.style.left = "0"; }
     wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);

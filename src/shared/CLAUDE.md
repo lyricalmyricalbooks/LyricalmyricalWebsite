@@ -13,14 +13,16 @@ here once, as a TypeScript module, instead of a hand-kept mirror pair with a par
   copy works inside `functions/shared/` too. Types-only TypeScript is fine: the translation drops it.
 - Moving a mirror here: merge both copies into one file (the union of their exports, same behaviour), point the
   storefront file at it, point the Functions' `require`s at `./shared/<name>` and delete the old server file. Keep the
-  old parity test's cases, now run against the generated copy. Done so far: `preorder`, the shipping engine
+  old parity test's cases, now run against the generated copy. Done so far: `preorder`, old links (`redirects`), tax rate edits
+  (`taxRatesEdit`), discount checks (`discountValidation`), rate types (`shippingRates`), the shipping engine
   (`shippingEngine`, `shippingZones`, `weightGrams`) and discount maths (`discountMath`, with `bogoPercent`; the shop's
   `checkoutFulfillment.ts` and the shared `localFulfillment` re-export it), and promotions (`promotions`: sale
   windows, add-ons, box sets, gift-card products; the server now throws the shop's `PromotionProblem`, same messages).
   Address rules (`addressRules`, which also owns the
   checkout form's no-postcode list). Local pickup and delivery (`localFulfillment`: quotes,
   settings check, the server's choice check and physical subtotal; the config types now live here and `types.ts`
-  re-exports them). Discount categories (`discountCategories`: which books a category discount covers, plus the
+  re-exports them). Order queues, address checks and dispatch rules (`orderQueue`; `admin/fulfillment.ts` re-exports it, and
+  `fulfillmentGuard.js` and the Assistant use the copy). Discount categories (`discountCategories`: which books a category discount covers, plus the
   Discounts screen's category choices).
 - `src/app/features/site/merchantFeed.mjs` keeps its own small copy of the pre-order date check because plain Node build
   scripts can't import TypeScript; `features/site/merchantFeed.test.ts` guards it.

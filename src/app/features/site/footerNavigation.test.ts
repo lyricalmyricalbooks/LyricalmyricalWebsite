@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { automaticFooterItems, groupedFooterItems, pageInFooter } from "./footerNavigation";
+import { automaticFooterItems, footerItems, groupedFooterItems, pageInFooter } from "./footerNavigation";
 import { buildNavItems } from "./navItems";
 
 describe("grouped footer navigation", () => {
@@ -26,6 +26,15 @@ describe("grouped footer navigation", () => {
     ]);
     expect(groups.explore[0].children).toHaveLength(1);
     expect(groups.connect.map(i => i.id)).toEqual(["3", "4"]);
+  });
+  it("adds the Bookshops page to the owner's own menu once, and drops it when switched off", () => {
+    const links = (design: any) => footerItems({ design }, []).filter(i => i.value === "/trade").length;
+    const own = [{ id: "a", label: "Shop", type: "home" }];
+    expect(links({})).toBe(1);
+    expect(links({ menus: { footer: own } })).toBe(1);
+    expect(links({ menus: { footer: own }, showFooterBookshops: false })).toBe(0);
+    expect(links({ menus: { footer: [...own, { id: "b", label: "Trade", type: "url", value: "/trade", hidden: true }] } })).toBe(1);
+    expect(footerItems({ design: { menus: { footer: own } } }, []).map(i => i.id)).toEqual(["a", "footer-trade"]);
   });
   it("links footer-only pages from the footer but never the header", () => {
     const pages = [

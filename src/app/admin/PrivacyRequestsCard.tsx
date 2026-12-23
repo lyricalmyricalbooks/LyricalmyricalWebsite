@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { FileDown, UserX } from "lucide-react";
 import { adminApi } from "./api";
 import { friendlyError } from "./settingsLayout";
-import { DestructiveButton, EmptyState, ErrorState, SecondaryButton, SectionCard, SelectField, StatusBadge, TextField, useConfirm } from "./riso/components";
+import { DestructiveButton, EmptyState, ErrorState, GhostButton, SecondaryButton, SectionCard, SelectField, TextField, useConfirm } from "./riso/components";
+import { MarkChip } from "./riso/bento";
+import { RowItem } from "./riso/drawn";
 
 /**
  * Settings › General › Privacy requests. Shoppers ask from the order-tracking page
@@ -83,20 +86,13 @@ export function PrivacyRequestsCard() {
   const open = (requests || []).filter((r) => r.status === "open");
   const done = (requests || []).filter((r) => r.status !== "open").slice(0, 10);
   const row = (r: any) => (
-    <li key={r.id} className="rp-row" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--rp-hairline, currentColor)" }}>
-      <div style={{ minWidth: 0 }}>
-        <strong>{r.email}</strong>{" "}
-        <StatusBadge tone={r.status === "open" ? "warning" : "success"}>{r.status === "open" ? (r.type === "delete" ? "Wants data deleted" : "Wants a copy") : r.status}</StatusBadge>
-        <p className="rp-hint" style={{ margin: "4px 0 0" }}>{new Date(r.createdAt).toLocaleString()}{r.message ? ` · “${r.message}”` : ""}</p>
-      </div>
-      {r.status === "open" && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <SecondaryButton size="sm" disabled={!!busy} onClick={() => exportData(r.email, r.id)}>Download their data</SecondaryButton>
-          {r.type === "delete" && <DestructiveButton size="sm" disabled={!!busy} onClick={() => eraseData(r.email, r.id)}>Delete their data</DestructiveButton>}
-          <SecondaryButton size="sm" disabled={!!busy} onClick={() => closeRequest(r)}>Close without action</SecondaryButton>
-        </div>
-      )}
-    </li>
+    <RowItem key={r.id} lead={<MarkChip mark={r.type === "delete" ? { icon: UserX, tint: "alert" } : { icon: FileDown, tint: "sky" }} />} title={r.email}
+      note={<>{r.status === "open" ? (r.type === "delete" ? "Wants their data deleted" : "Wants a copy of their data") : r.status} · {new Date(r.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}{r.message ? ` · “${r.message}”` : ""}</>}
+      actions={r.status === "open" && <>
+        {r.type === "delete" && <DestructiveButton size="sm" disabled={!!busy} aria-label="Delete their data" onClick={() => eraseData(r.email, r.id)}>Delete</DestructiveButton>}
+        <SecondaryButton size="sm" disabled={!!busy} aria-label="Download their data" onClick={() => exportData(r.email, r.id)}>Download</SecondaryButton>
+        <GhostButton size="sm" disabled={!!busy} aria-label="Close without action" onClick={() => closeRequest(r)}>Close</GhostButton>
+      </>} />
   );
 
   return (
@@ -104,26 +100,25 @@ export function PrivacyRequestsCard() {
       {failed ? <ErrorState title="Couldn't load privacy requests" onRetry={load} />
         : requests === null ? <p className="rp-hint">Loading…</p>
         : open.length === 0 ? <EmptyState title="No open requests" description="New requests also arrive by email." icon="🔒" />
-        : <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{open.map(row)}</ul>}
+        : <ul className="dr-rows">{open.map(row)}</ul>}
       {done.length > 0 && (
         <details style={{ marginTop: 12 }}>
-          <summary>Recent handled requests</summary>
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>{done.map(row)}</ul>
+          <summary className="rp-fold-summary">Handled requests</summary>
+          <ul className="dr-rows" style={{ marginTop: 10 }}>{done.map(row)}</ul>
         </details>
       )}
-      <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap", marginTop: 16 }}>
-        <div style={{ flex: "1 1 240px" }}>
-          <TextField label="Look up an email address" type="email" value={email} placeholder="customer@example.com" onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <SecondaryButton disabled={!email.trim() || !!busy} onClick={() => exportData(email.trim())}>Download data</SecondaryButton>
-        <DestructiveButton disabled={!email.trim() || !!busy} onClick={() => eraseData(email.trim())}>Delete data</DestructiveButton>
-      </div>
-      <div style={{ marginTop: 12, maxWidth: 360 }}>
-        <SelectField label="When deleting, their reviews" hint="Their name is always replaced with “Anonymous”." value={reviewAction} onChange={(e) => setReviewAction(e.target.value as any)}>
+      <div className="dr-sect"><h3>Someone wrote to you instead?</h3><p>Look them up by email.</p></div>
+      <div className="dr-panel">
+        <TextField label="Email address" type="email" value={email} placeholder="customer@example.com" onChange={(e) => setEmail(e.target.value)} />
+        <SelectField label="If you delete, their reviews" hint="Their name is always replaced with “Anonymous”." value={reviewAction} onChange={(e) => setReviewAction(e.target.value as any)}>
           <option value="anonymize">Keep the review text</option>
           <option value="unpublish">Unpublish the reviews</option>
           <option value="remove-text">Blank the title and text</option>
         </SelectField>
+        <div className="dr-panel-do">
+          <SecondaryButton disabled={!email.trim() || !!busy} onClick={() => exportData(email.trim())}>Download data</SecondaryButton>
+          <DestructiveButton disabled={!email.trim() || !!busy} onClick={() => eraseData(email.trim())}>Delete data</DestructiveButton>
+        </div>
       </div>
       {confirmNode}
     </SectionCard>

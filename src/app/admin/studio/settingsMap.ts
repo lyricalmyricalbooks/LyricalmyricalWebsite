@@ -170,7 +170,7 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Footer text & lines", keys: ["footerTextSize", "footerTextColor", "footerHeadingColor", "footerLinkHoverColor", "showFooterDividers", "footerDividerColor"] },
     { title: "Footer accent", keys: ["showFooterAccentLine", "footerAccentLineWidth", "footerAccentColor", "footerGroupHeadingsAccent", "footerSocialBoxes", "footerSocialHoverColor"] },
     { title: "Footer logo & shop name", keys: ["footerLogo", "footerLogoUrl", "footerLogoWidth", "footerNameSize", "footerNameSizeMobile", "footerNameColor"] },
-    { title: "What the footer shows", keys: ["showFooterCollections", "showFooterArtists", "showFooterExplore", "showFooterConnect", "showFooterLegalHeading", "showFooterLocation", "hideNewsletter", "hideRecentlyViewed", "showSocialInFooter", "showPaymentBadges", "footerPaymentIconOpacity", "footerPaymentIconHoverOpacity", "footerPaymentIconColor", "showPoweredBy", "showFooterAdminLink"] },
+    { title: "What the footer shows", keys: ["showFooterCollections", "showFooterArtists", "showFooterBookshops", "showFooterExplore", "showFooterConnect", "showFooterLegalHeading", "showFooterLocation", "hideNewsletter", "hideRecentlyViewed", "showSocialInFooter", "showPaymentBadges", "footerPaymentIconOpacity", "footerPaymentIconHoverOpacity", "footerPaymentIconColor", "showPoweredBy", "showFooterAdminLink"] },
     { title: "Social links", keys: ["social.instagram", "social.twitter", "social.facebook", "social.tiktok"] },
   ],
   products: [
@@ -217,13 +217,13 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Empty bag", keys: ["cartDrawerShowEmptyIcon", "cartDrawerShowEmptyButton", "cartDrawerEmptyLink", "cartDrawerEmptyPicks", "cartDrawerEmptyPicksCount"] },
   ],
   checkout: [
-    { title: "What shoppers see", keys: ["showOrderNote", "hideCheckoutAddressUnit", "hideCheckoutPaymentTotal", "hideCheckoutExpressWallets", "hideAddressSuggestions", "checkoutPinnedCountries", "hideCountryFlags", "checkoutSummaryOpenOnPhones", "hidePayButtonTotal", "showCheckoutDiscountBox", "alwaysShowDiscountBox", "showCheckoutGiftCardBox", "showCheckoutAutoDiscountHint", "hideCheckoutFreeShipNudge", "hideCheckoutLowStock", "hideCheckoutPolicyLinks", "requireCheckoutTerms"] },
+    { title: "What shoppers see", keys: ["showOrderNote", "hideCheckoutAddressUnit", "showCheckoutPaymentTotal", "hideCheckoutExpressWallets", "hideAddressSuggestions", "checkoutPinnedCountries", "hideCountryFlags", "checkoutSummaryOpenOnPhones", "hidePayButtonTotal", "showCheckoutDiscountBox", "openCheckoutDiscountBox", "showCheckoutGiftCardBox", "showCheckoutAutoDiscountHint", "hideCheckoutFreeShipNudge", "hideCheckoutLowStock", "hideCheckoutPolicyLinks", "requireCheckoutTerms"] },
     { title: "Colours", keys: ["checkoutAccentColor", "checkoutBgColor"] },
     { title: "Fonts & form fields", keys: ["checkoutHeadingFont", "checkoutFont", "checkoutFieldFont", "checkoutMetaFont", "checkoutLabelStyle", "checkoutFieldHeight", "checkoutFieldBg", "checkoutFieldText", "checkoutFieldBorder", "checkoutInputRadius"] },
     { title: "Header & sections", keys: ["checkoutBrandAccent", "checkoutHeaderRuleWidth", "checkoutShowPageTitle", "checkoutPageTitleSize", "showCheckoutProgress", "checkoutSectionMarker", "checkoutMarkerColor", "checkoutSectionTitleSize", "checkoutRuleColor", "showCheckoutTrustRow"] },
     { title: "Pay button & payment choices", keys: ["checkoutPayTabs", "checkoutPayBg", "checkoutPayText", "checkoutPayHeight", "checkoutPayShadow", "checkoutPayShadowColor", "checkoutPhonePayBar"] },
     { title: "Order slip", keys: ["checkoutSlipBg", "checkoutSlipOutline", "checkoutSlipOutlineWidth", "checkoutSlipShadowColor", "checkoutSlipShadowOffset", "checkoutSlipTitleSize", "checkoutSlipShowDate", "checkoutSlipNumbers", "checkoutSlipThumbWidth", "checkoutSlipPerforation", "checkoutSlipTotalSize", "showCheckoutReassurance", "checkoutSlipShowFooter", "checkoutSlipFooterBg", "checkoutSlipFooterText"] },
-    { title: "Card payment form", keys: ["stripeFormBg", "stripeFormPadding"] },
+    { title: "Card payment form", keys: ["checkoutPayBoxBg", "checkoutPayBoxPadding"] },
   ],
   customPages: [
     { title: "What custom pages show", keys: ["showPageFooter", "showNotFoundMessage", "showNotFoundBack", "pageShowEyebrow"] },
@@ -286,7 +286,7 @@ export function changedCounts(groups: StyleGroup[], design: any, defaults: any):
 export const TEXT_HEADINGS: { id: string; title: string; groups: string[] }[] = [
   { id: "everywhere", title: "Across the whole shop", groups: ["Site & sharing", "Header", "Footer", "Newsletter", "Cookie banner", "Sections"] },
   { id: "shop", title: "Shop & book pages", groups: ["Catalog & empty states", "Collection & wishlist pages", "Artist pages", "Search & filters", "Product page", "Reviews"] },
-  { id: "buy", title: "Bag, checkout & accounts", groups: ["Cart", "Checkout", "Order tracking", "Customer account"] },
+  { id: "buy", title: "Bag, checkout & accounts", groups: ["Cart", "Checkout", "Order tracking", "Customer account", "Bookshops page"] },
   { id: "special", title: "Special pages & messages", groups: ["Custom pages & 404", "Loading screen", "Under construction", "Maintenance page"] },
 ];
 
@@ -307,6 +307,7 @@ export const TEXT_BLURBS: Record<string, string> = {
   Checkout: "Every checkout step, field, error and the payment area.",
   "Order tracking": "The order-tracking page and its status messages.",
   "Customer account": "Sign-in, account pages and their messages.",
+  "Bookshops page": "Where bookshops sign in, ask for access and order at trade prices.",
   "Custom pages & 404": "Missing-page message and custom-page helper words.",
   "Loading screen": "Words on the loading splash.",
   "Under construction": "The 'coming soon' page.",
@@ -330,13 +331,13 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
   ],
   Checkout: [
     { title: "Steps & headings", match: /^co(Brand|Return|Secure|Progress|Step|PageTitle|Contact$|YourLocation|Delivery$|DeliveryTag|Payment$)/ },
-    { title: "Order slip", match: /^co(Summary|ShowSummary|HideSummary|ItemCount|LineQty|Slip)/ },
-    { title: "Contact & address fields", match: /^co(SignedIn|Google|Email|Name|Address|Country|City|State|Zip|Phone|Bill|EnterAddress)/ },
-    { title: "Shipping, pickup & delivery", match: /^co(Ship|Fulfillment|Rates|ArrivesBy|FreeShip|Packed|Pickup|Carrier|Estimated|Free$|NoShipping|Preorder|TaxLater)/ },
+    { title: "Order slip", match: /^co(YourOrder|Books$|ShowSummary|HideSummary|ItemCount|LineQty|Slip)/ },
+    { title: "Contact & address fields", match: /^co(SignedIn|Google|Email|Name|Address|Country|City|State|Province|Zip|Postal|Or$|Phone|Bill|EnterAddress)/ },
+    { title: "Shipping, pickup & delivery", match: /^co(Ship|Fulfillment|Rates|ArrivesBy|FreeShip|Packed|Pickup|Carrier|Estimated|DaysRange|Free$|NoShipping|Preorder|TaxLater)/ },
     { title: "Payment & the Pay button", match: /^co(Payment|Card|Pay|PayPal|Paypal|PlaceOrder|Processing|Stripe|Trust|Guarantee|TestMode|NoPayment|PrivacyNote|Policy|Terms|OnlyLeft|Express|OrderNote|Rates)/ },
     { title: "Discount codes", match: /^co(HaveCode|Discount|Apply)/ },
     { title: "Gift cards, automatic offers & free gifts", match: /^co(GiftCard|Auto|FreeGift|Line)/ },
-    { title: "After the order", match: /^co(Thanks|Account|Pending|Continue|OrderPlaced|OrderConfirmed|Finalizing|CheckEmail|OrderNumber|ConfirmationSent|Confirming|Success|TrackOrder)/ },
+    { title: "After the order", match: /^co(Thanks|Account|Pending|Continue|OrderPlaced|OrderConfirmed|Finalizing|CheckEmail|OrderNumber|ConfirmationSent|Confirming|Success|TrackOrder|Receipt|Pack(Title)|Arrive(Title|Days|At)|PaidTotal|BackToShop)/ },
     { title: "Empty bag", match: /^coEmpty/ },
     { title: "Error messages", order: -1, match: /^co(Err|ServerRefused|TotalChanged|BelowMinimum|BagUpdated|Catalog|PaymentCanceled|PaymentNotFinished|DiscountInvalid|DiscountExpired|DiscountRejected|CheckoutFailed)|Error$|Failed$/ },
   ],
@@ -347,6 +348,15 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Items & totals", match: /^(track(Items|TotalPayable|Digital|Download|AddOn|GiftCard|FreeGift|BoxSet)|qtyLine|summary)/ },
     { title: "Cancel, return & privacy requests", match: /^track(Req|Return|Privacy)/ },
     { title: "Errors & email links", order: -1, match: /^track(Err|Error|Unsub)/ },
+  ],
+  "Bookshops page": [
+    { title: "Signing in", match: /^trade(Title|Seo|Intro|Google|Or$|Email|NoPassword|Inbox|Confirm|SignOut)/ },
+    { title: "Asking for access", match: /^trade(Ask|SignedIn|ShopName|Contact|Country|Street|Unit|City|State|Zip|Website|Tax$|TaxHint|Send|Wait|Closed)/ },
+    { title: "Order list", match: /^trade(List|Past|Col|Isbn|NoIsbn|InStock|Phone|Fewer|More$|CopiesOf|NoBooks|Search|NoMatch)/ },
+    { title: "Totals", match: /^trade(YourOrder|EmptyOrder|Count|ShippingTo|Sum|Free|TaxLine|Total|Working|Continue)/ },
+    { title: "Check your order & paying", match: /^trade(Check|Change|Get|DropTo|ShipTo|UseAddress|Pay|Po$|Plac)/ },
+    { title: "After ordering", match: /^trade(Done|Next|Orders|InvoiceDue|InvoiceLate|Paid|More)/ },
+    { title: "Error messages", order: -1, match: /^trade(Error|Retry|Loading)/ },
   ],
   "Customer account": [
     { title: "Signing in", match: /^account(Title|Subtitle|SignIn|Email|Magic|CheckInbox|Resend|UseDifferent|Or$|Google|ConfirmEmail|SignedIn|LinkSent|Off)/ },

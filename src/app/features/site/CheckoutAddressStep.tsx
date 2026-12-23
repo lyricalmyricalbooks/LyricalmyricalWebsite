@@ -1,9 +1,10 @@
 // Checkout's first steps: contact (email, name, phone, Google sign-in) and the ship-to address (or, for an
 // e-book-only bag, the shopper's location). Display only: Checkout.tsx owns the details and checks them.
-import type React from "react";
+import React, { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { accountsEnabled } from "./customerAccounts";
 import { CountryField } from "./CountryField";
+import { GoogleMark } from "./GoogleMark";
 import { applySuggestion } from "./addressSuggest";
 import { detailInputId, postalCodeOptional, type DetailField } from "./checkoutDetails";
 import { FIELD_MAX } from "./fieldLimits";
@@ -22,6 +23,21 @@ export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, hand
   customer: CheckoutCustomer; setCustomer: React.Dispatch<React.SetStateAction<CheckoutCustomer>>;
   fieldErrors: Partial<Record<DetailField, string>>; labelsAbove: boolean; pinnedCountryCodes: string[]; showShipTo: boolean; digitalOnly: boolean;
 }) {
+  // The two optional boxes start as links; a saved or picked value opens its box by itself.
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const [unitOpen, setUnitOpen] = useState(false);
+  const showPhone = phoneOpen || Boolean(customer.phone);
+  const unitOn = !checkoutDesign.hideCheckoutAddressUnit;
+  const showUnit = unitOn && (unitOpen || Boolean(customer.address.unit));
+  const offerGoogle = !currentUser && accountsEnabled(checkoutDesign);
+  const canada = customer.address.country === "Canada";
+  const phoneLink = !showPhone && (
+    <button type="button" onClick={() => setPhoneOpen(true)} data-studio-target="copy:Checkout" data-studio-label="Add a phone number link" className="fm-co-link">{c("coPhoneAdd")}</button>
+  );
+  const phoneField = showPhone && (
+    <Field label={c("coPhone")} maxLength={FIELD_MAX.phone} type="tel" value={customer.phone} onChange={v => setCustomer(prev => ({ ...prev, phone: v }))} autoComplete="tel" inputMode="tel" inputProps={{ autoFocus: phoneOpen }} />
+  );
+  const withAddress = showShipTo && !digitalOnly;
   return (
     <>
       <section className="fm-co-section">
@@ -34,19 +50,18 @@ export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, hand
             </div>
             <CheckCircle2 size={20} style={{ color: "var(--success)" }} />
           </div>
-        ) : accountsEnabled(checkoutDesign) && (
-          <button type="button" onClick={handleGoogleLogin} className="fm-co-btn-outline fm-co-mono w-full">
-            {c("coGoogle")}
-          </button>
+        ) : offerGoogle && (
+          <>
+            <button type="button" onClick={handleGoogleLogin} className="fm-co-btn-outline w-full"><GoogleMark />{c("coGoogle")}</button>
+            <div className="fm-co-or" data-studio-target="copy:Checkout" data-studio-label="Word between Google and email">{c("coOr")}</div>
+          </>
         )}
-        <div className="flex flex-col gap-2">
-          <Field label={c("coEmail")} maxLength={FIELD_MAX.email} type="email" value={customer.email} onChange={v => setCustomer({ ...customer, email: v })} autoComplete="email" inputMode="email" required id={detailInputId("email")} error={fieldErrors.email} />
-          {c("coEmailNote") && <p className="fm-co-note">{c("coEmailNote")}</p>}
-        </div>
         <div className="fm-co-row fm-co-row-phone-stack">
+          <Field label={c("coEmail")} maxLength={FIELD_MAX.email} type="email" value={customer.email} onChange={v => setCustomer({ ...customer, email: v })} autoComplete="email" inputMode="email" required id={detailInputId("email")} error={fieldErrors.email} />
           <Field label={c("coName")} maxLength={FIELD_MAX.name} value={customer.name} onChange={v => setCustomer({ ...customer, name: v })} autoComplete="name" required id={detailInputId("name")} error={fieldErrors.name} />
-          <Field label={c("coPhone")} maxLength={FIELD_MAX.phone} type="tel" value={customer.phone} onChange={v => setCustomer({ ...customer, phone: v })} autoComplete="tel" inputMode="tel" />
         </div>
+        {c("coEmailNote") && <p className="fm-co-note">{c("coEmailNote")}</p>}
+        {!withAddress && (phoneField || <div className="fm-co-links">{phoneLink}</div>)}
       </section>
 
       {showShipTo && (
@@ -62,18 +77,25 @@ export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, hand
               listLabel={c("coAddressSuggestions")} attribution={c("coAddressAttribution")} googleAttribution={c("coAddressAttributionGoogle")} enterHint={c("coAddressEnter")}
               onChange={v => setCustomer(prev => ({ ...prev, address: { ...prev.address, street: v } }))}
               onPick={sug => setCustomer(prev => ({ ...prev, address: { ...prev.address, ...applySuggestion(prev.address, sug, { unitField: !checkoutDesign.hideCheckoutAddressUnit }) } }))} />)}
-        {!digitalOnly && (
-          <div className={checkoutDesign.hideCheckoutAddressUnit ? "" : "fm-co-row fm-co-row-phone-stack"}>
-            {!checkoutDesign.hideCheckoutAddressUnit && <div data-studio-target="copy:Checkout|style:checkout" data-studio-label="Apartment or unit"><Field label={c("coAddressUnit")} maxLength={FIELD_MAX.unit} value={customer.address.unit} onChange={v => setCustomer(prev => ({ ...prev, address: { ...prev.address, unit: v } }))} autoComplete="address-line2" /></div>}
-            <Field label={c("coCity")} maxLength={FIELD_MAX.city} value={customer.address.city} onChange={v => setCustomer({ ...customer, address: { ...customer.address, city: v } })} autoComplete="address-level2" required id={detailInputId("city")} error={fieldErrors.city} />
+        <div className={digitalOnly ? "" : "fm-co-row fm-co-row-place"}>
+          {!digitalOnly && <Field label={c("coCity")} maxLength={FIELD_MAX.city} value={customer.address.city} onChange={v => setCustomer({ ...customer, address: { ...customer.address, city: v } })} autoComplete="address-level2" required id={detailInputId("city")} error={fieldErrors.city} />}
+          {regionsFor(customer.address.country)
+            ? <RegionField id={detailInputId("state")} error={fieldErrors.state} label={c(canada ? "coProvince" : "coState")} choose={c("coStateChoose")} regions={regionsFor(customer.address.country)!} value={customer.address.state} onChange={v => setCustomer({ ...customer, address: { ...customer.address, state: v } })} />
+            : <Field label={c("coState")} maxLength={FIELD_MAX.state} value={customer.address.state} onChange={v => setCustomer({ ...customer, address: { ...customer.address, state: v } })} autoComplete="address-level1" id={detailInputId("state")} error={fieldErrors.state} />}
+          {!digitalOnly && <Field label={c(canada ? "coPostal" : "coZip")} maxLength={FIELD_MAX.zip} value={customer.address.zip} onChange={v => setCustomer({ ...customer, address: { ...customer.address, zip: v } })} autoComplete="postal-code" required={!postalCodeOptional(customer.address.country)} id={detailInputId("zip")} error={fieldErrors.zip} />}
+        </div>
+        {withAddress && (showUnit || showPhone) && (
+          <div className={showUnit && showPhone ? "fm-co-row fm-co-row-phone-stack" : ""}>
+            {showUnit && <div data-studio-target="copy:Checkout|style:checkout" data-studio-label="Apartment or unit"><Field label={c("coAddressUnit")} maxLength={FIELD_MAX.unit} value={customer.address.unit} onChange={v => setCustomer(prev => ({ ...prev, address: { ...prev.address, unit: v } }))} autoComplete="address-line2" inputProps={{ autoFocus: unitOpen }} /></div>}
+            {phoneField}
           </div>
         )}
-        <div className={digitalOnly ? "" : "fm-co-row"}>
-          {regionsFor(customer.address.country)
-            ? <RegionField id={detailInputId("state")} error={fieldErrors.state} label={c("coState")} choose={c("coStateChoose")} regions={regionsFor(customer.address.country)!} value={customer.address.state} onChange={v => setCustomer({ ...customer, address: { ...customer.address, state: v } })} />
-            : <Field label={c("coState")} maxLength={FIELD_MAX.state} value={customer.address.state} onChange={v => setCustomer({ ...customer, address: { ...customer.address, state: v } })} autoComplete="address-level1" id={detailInputId("state")} error={fieldErrors.state} />}
-          {!digitalOnly && <Field label={c("coZip")} maxLength={FIELD_MAX.zip} value={customer.address.zip} onChange={v => setCustomer({ ...customer, address: { ...customer.address, zip: v } })} autoComplete="postal-code" required={!postalCodeOptional(customer.address.country)} id={detailInputId("zip")} error={fieldErrors.zip} />}
-        </div>
+        {withAddress && ((unitOn && !showUnit) || !showPhone) && (
+          <div className="fm-co-links">
+            {unitOn && !showUnit && <button type="button" onClick={() => setUnitOpen(true)} data-studio-target="copy:Checkout|style:checkout" data-studio-label="Add an apartment or unit link" className="fm-co-link">{c("coAddressUnitAdd")}</button>}
+            {phoneLink}
+          </div>
+        )}
       </section>
       )}
     </>

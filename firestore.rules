@@ -210,11 +210,18 @@ service cloud.firestore {
         && resource.data.get('reconciliationPending', null) == null
         && resource.data.get('paymentMismatch', null) == null
         && resource.data.get('giftCardConflict', null) == null
+        // A bookshop still owes for this one: cancel it first (its copies then go back).
+        && (resource.data.get('tradeInvoice', null) == null || resource.data.get('status', '') == 'cancelled')
         && resource.data.get('duplicatePayments', []).size() == 0
         && (resource.data.get('status', '') == 'cancelled' || (
           resource.data.get('stripePaymentIntentId', null) == null
           && resource.data.get('stripeCheckoutSessionId', null) == null
           && resource.data.get('paypalOrderId', null) == null))));
+    }
+    // Bookshops that asked to order at a trade discount (functions/trade.js). Only Functions write them.
+    match /tradeAccounts/{email} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
     // Server-only counters for the public-endpoint rate limits (functions/rateLimit.js).
     match /rate-limits/{id} {
@@ -518,18 +525,23 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
     match /abandoned-carts/{cartId} {
-      // Anyone can retrieve their own cart by its secure token; only admin can query/list all carts
-      allow get: if true;
+      // Anyone can retrieve their own cart by its secure token; only admin can query/list all carts.
+      // Only an unguessable id opens one: carts were once saved under the shopper's email, which
+      // anyone who knows the address could have read.
+      allow get: if isAdmin() || cartIdIsToken(cartId);
       // Browsers may only write the cart fields the storefront sends. Server-owned
       // fields (notified, notifiedAt) are off limits, and a recovered cart can't be
       // reopened, so a forged doc can't re-trigger the reminder email.
-      allow create: if cartFieldsValid()
+      allow create: if cartIdIsToken(cartId) && cartFieldsValid()
         && request.resource.data.keys().hasOnly(cartClientKeys())
         && request.resource.data.get("recovered", false) == false;
-      allow update: if cartFieldsValid()
+      allow update: if cartIdIsToken(cartId) && cartFieldsValid()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(cartClientKeys())
         && (resource.data.get("recovered", false) == false || request.resource.data.get("recovered", false) == true);
       allow list, delete: if isAdmin();
+    }
+    function cartIdIsToken(cartId) {
+      return cartId.matches("^[A-Za-z0-9_-]{20,64}$");
     }
     function cartClientKeys() {
       return ["email", "items", "subtotal", "customer", "cartKey", "recovered", "recoveredAt", "updatedAt", "createdAt"];
@@ -537,6 +549,7 @@ service cloud.firestore {
     function cartFieldsValid() {
       return request.resource.data.email is string
         && request.resource.data.email.size() <= 254
+        && (!("customer" in request.resource.data) || (request.resource.data.customer is map && request.resource.data.customer.size() <= 20))
         && (!("items" in request.resource.data) || (request.resource.data.items is list && request.resource.data.items.size() <= 50));
     }
   }

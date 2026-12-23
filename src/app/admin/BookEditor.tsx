@@ -22,7 +22,7 @@ import {
   ListOrdered,
   Quote,
   Minus,
-  Eye,
+  Eye, ChevronUp, ChevronDown,
   GripVertical,
   Sparkles,
   Undo2,
@@ -1396,34 +1396,34 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               )}
               <div role="tabpanel" id="bd-panel-rows" aria-labelledby="rp-tab-bd-rows" className="be-subpanel" hidden={shownDetailsSub !== "bd-rows"}>
               <SectionCard title="Rows on the book page's Details tab" foldKey="book-editor-detail-rows"
-                description="Every row of the book page's Details tab, in the order shown there. Change any label or value, hide a row, move rows with ↑ / ↓, or add your own (Paper, Printing, Design…). A blank value on a standard row uses the matching field in Publishing details.">
-                <div>
+                description="In the order shoppers see them. Grey words come from Publishing details: type over them to say something else, or add your own rows (Paper, Printing, Design).">
+                <div className="be-rows">
                   {(() => {
                     const rows = editorDetailRows(formData);
                     const put = (next: DetailRow[]) => setFormData((prev: any) => ({ ...prev, detailRows: next, extraDetails: [] }));
                     return (
                       <>
+                        <div className="be-rows-head" aria-hidden="true"><span>Label</span><span>What it says</span></div>
                         {rows.map((row, i) => {
                           const builtin = BUILTIN_DETAILS.find((b) => b.key === row.key);
                           const fieldValue = builtin ? builtinDetailValue(formData, row.key) : "";
                           const name = builtin ? builtin.name : `Row ${i + 1}`;
                           return (
                             <div key={row.key} className="be-detail-row" data-hidden={row.hidden || undefined}>
-                              <TextField label={builtin ? `${name} · label` : `${name} · label`} value={row.label || ""} maxLength={60}
+                              <TextField label={`${name} · label`} value={row.label || ""} maxLength={60}
                                 placeholder={builtin ? name : "Paper"}
                                 onChange={(e) => put(rows.map((r, j) => (j === i ? { ...r, label: e.target.value } : r)))} />
-                              <TextArea label={`${name} · value`} value={row.value || ""} rows={2} maxLength={500}
-                                placeholder={builtin ? (fieldValue || "Empty — fill it in Publishing details, or type here") : "Mohawk Digital 80lb"}
-                                hint={builtin && !row.value ? (fieldValue ? "Using what Publishing details says. Type here to show something else." : "Empty rows don't show.") : undefined}
+                              <TextArea label={`${name} · value`} value={row.value || ""} rows={1} maxLength={500}
+                                placeholder={builtin ? (fieldValue || "Empty, so it doesn't show") : "Mohawk Digital 80lb"}
                                 onChange={(e) => put(rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))} />
                               <div className="be-detail-row-tools">
                                 <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" disabled={i === 0} aria-label={`Move ${name} up`}
-                                  onClick={() => { const n = [...rows]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; put(n); }}>↑</button>
+                                  onClick={() => { const n = [...rows]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; put(n); }}><ChevronUp size={16} aria-hidden /></button>
                                 <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" disabled={i === rows.length - 1} aria-label={`Move ${name} down`}
-                                  onClick={() => { const n = [...rows]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; put(n); }}>↓</button>
-                                <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-pressed={!!row.hidden}
-                                  onClick={() => put(rows.map((r, j) => (j === i ? { ...r, hidden: !r.hidden } : r)))}>{row.hidden ? "Show" : "Hide"}</button>
-                                {!builtin && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => put(rows.filter((_, j) => j !== i))}>Remove</button>}
+                                  onClick={() => { const n = [...rows]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; put(n); }}><ChevronDown size={16} aria-hidden /></button>
+                                <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-label={`${row.hidden ? "Show" : "Hide"} ${name}`} title={row.hidden ? "Show on the book page" : "Hide from the book page"}
+                                  onClick={() => put(rows.map((r, j) => (j === i ? { ...r, hidden: !r.hidden } : r)))}>{row.hidden ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}</button>
+                                {!builtin && <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" aria-label={`Remove ${row.label || name}`} title="Remove this row" onClick={() => put(rows.filter((_, j) => j !== i))}><Trash2 size={16} aria-hidden /></button>}
                               </div>
                             </div>
                           );

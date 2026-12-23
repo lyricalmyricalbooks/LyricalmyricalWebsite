@@ -88,3 +88,4 @@ Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-
 - Round-2 security: private book fields, public endpoints, rules (10 October 2026)
 - Round-2 digital downloads (10 October 2026)
 - Live carrier choices (moved from the root guide)
+- Bookshops' trade orders (23 December 2026)

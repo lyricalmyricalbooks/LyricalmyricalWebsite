@@ -1,6 +1,13 @@
 import { Glyph } from "../riso/bento";
 import { Fragment, useId, useState, type ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import "./overviewViz.css";
+import "../riso/colophon-widgets.css";
+
+/** The arrow on a row that opens: it turns down when the row is open. */
+export function DrillMark({ open }: { open: boolean }) {
+  return <span aria-hidden="true" className="rp-ov-drill-mark" data-open={open || undefined}><ChevronRight size={14} strokeWidth={2.4} /></span>;
+}
 
 // The Overview's shared chart look (19 October 2026, "More visual Overview"): the current period in Riso red, the period
 // before hatched behind it, and numbers written on the bars instead of in a separate key. Every piece here draws the
@@ -39,7 +46,7 @@ export function Spark({ values, prev, tone = "up", goodWhen = "up" }: {
 export function CompareKey({ now = "This period", before = "Period before" }: { now?: string; before?: string }) {
   return (
     <span className="rp-viz-key">
-      <span><i className="rp-viz-swatch" style={{ background: "var(--rp-primary)" }} aria-hidden="true" />{now}</span>
+      <span><i className="rp-viz-swatch" data-now="" aria-hidden="true" />{now}</span>
       <span><i className="rp-viz-swatch rp-viz-hatch" aria-hidden="true" />{before}</span>
     </span>
   );
@@ -94,7 +101,7 @@ function RankLine({ row: r, max }: { row: RankRow; max: number }) {
       {(r.cover !== undefined || r.coverText) && <Cover url={r.cover} text={r.coverText || ""} />}
       <span className="rp-viz-rank-main">
         <span className="rp-viz-rank-head">
-          <span className="rp-viz-rank-label">{r.details && <span aria-hidden="true" className="rp-ov-drill-mark">{open ? "▾" : "▸"}</span>}{r.label}</span>
+          <span className="rp-viz-rank-label">{r.details && <DrillMark open={open} />}{r.label}</span>
           <span className="rp-viz-rank-value">{r.valueText}</span>
         </span>
         <span className="rp-viz-track" aria-hidden="true">
@@ -126,7 +133,7 @@ export function Cover({ url, text, size = "md" }: { url?: string | null; text: s
 const initials = (t: string) => t.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 
 export interface StackPart { key: string; label: string; value: number; tone?: string }
-const PALETTE = ["var(--rp-primary)", "var(--rp-text)", "var(--rp-warning)", "var(--rp-info)", "var(--rp-success)", "var(--rp-text-subtle)", "var(--rp-danger)"];
+const PALETTE = [1, 2, 3, 4, 5, 6, 7].map(n => `var(--wv-${n})`);
 export const toneAt = (i: number) => PALETTE[i % PALETTE.length];
 
 /** One 100% bar split into parts (labels written inside when there is room), with the period before as a thin bar under it. */
@@ -144,7 +151,7 @@ export function Stack({ parts, prev, label, unit = (n: number) => n.toLocaleStri
         {parts.map((p, i) => {
           const share = (Math.max(0, p.value) / total) * 100;
           return share > 0 ? (
-            <span key={p.key} className="rp-viz-stack-part" style={{ flexBasis: `${share}%`, background: tone(p, i) }} data-ink={i === 0 || tone(p, i) === "var(--rp-warning)" ? undefined : "light"}>
+            <span key={p.key} className="rp-viz-stack-part" style={{ flexBasis: `${share}%`, background: tone(p, i) }}>
               {share >= 14 && <span>{p.label} {Math.round(share)}%</span>}
             </span>
           ) : null;
@@ -246,7 +253,7 @@ export interface FunnelStep { key: string; label: string; count: number; details
  * Narrowing bars with the share that stopped between each step. Widths use a square root by default so small steps
  * stay readable, and the chart says so; `scale="linear"` draws true widths (with a small minimum).
  */
-export function Funnel({ steps, label, scale = "sqrt" }: { steps: FunnelStep[]; label: string; scale?: "sqrt" | "linear" }) {
+export function Funnel({ steps, label, scale = "sqrt", note = true }: { steps: FunnelStep[]; label: string; scale?: "sqrt" | "linear"; /** Several funnels side by side say how to read them once. */ note?: boolean }) {
   const top = Math.max(1, ...steps.map(s => s.count));
   let biggest = -1, biggestAt = -1;
   steps.forEach((s, i) => {
@@ -270,7 +277,7 @@ export function Funnel({ steps, label, scale = "sqrt" }: { steps: FunnelStep[]; 
         );
       })}
     </ol>
-    <p className="rp-viz-note">{scale === "linear" ? "Bar widths match the counts." : "Bar widths are scaled so small steps stay visible — read the numbers and the % between steps."}</p>
+    {note && <p className="rp-viz-note">{scale === "linear" ? "Bar widths match the counts." : "Small steps are drawn a little wider so they stay visible. Go by the numbers."}</p>}
     </div>
   );
 }
@@ -279,7 +286,7 @@ function FunnelLine({ step, width, last, said }: { step: FunnelStep; width: numb
   const [open, setOpen] = useState(false);
   const bar = (
     <span className="rp-viz-funnel-bar" data-last={last ? "" : undefined} style={{ width: `${width}%` }}>
-      <span>{step.details && <span aria-hidden="true" className="rp-ov-drill-mark">{open ? "▾" : "▸"}</span>}{step.label}</span><strong>{step.count.toLocaleString()}</strong>
+      <span>{step.details && <DrillMark open={open} />}{step.label}</span><strong>{step.count.toLocaleString()}</strong>
     </span>
   );
   return (
@@ -394,7 +401,7 @@ export function ShadeGrid({ head, rows, label }: { head: string[]; rows: Array<{
               {r.cells.map((c, i) => (
                 <td key={i} data-none={c === null ? "" : undefined} data-zero={c === 0 ? "" : undefined}
                   title={c === null ? "Not yet" : undefined}
-                  style={c ? { background: `color-mix(in srgb, var(--rp-primary) ${Math.round(12 + Math.min(1, c / 40) * 78)}%, var(--rp-surface))` } : undefined}>
+                  style={c ? { background: `color-mix(in srgb, var(--wt) ${Math.round(28 + Math.min(1, c / 40) * 72)}%, var(--rp-surface))` } : undefined}>
                   {c === null ? <span className="rp-sr-only">not yet</span> : c === 0 ? "0" : `${Math.round(c)}%`}
                 </td>
               ))}

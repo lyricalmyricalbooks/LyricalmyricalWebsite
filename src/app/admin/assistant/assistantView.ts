@@ -1,7 +1,7 @@
 // How the Assistant's changes, times and to-do list read on screen (pure; tested in assistantView.test.ts).
 import type { Change, ChangeLine, Entry, Goal, Rule } from "./assistantApi";
 
-export type Row = { label: string; from: string; to: string; /** Too long for one line: old and new are stacked. */ long?: boolean; /** Drafted words the owner can put in their own way. */ line?: { productId: string; field: string } };
+export type Row = { label: string; from: string; to: string; /** Too long for one line: old and new are stacked. */ long?: boolean; /** A colour, shown beside its code. */ swatches?: [string, string]; /** Drafted words the owner can put in their own way. */ line?: { productId: string; field: string } };
 
 export function money(value: unknown): string {
   const n = Number(value);
@@ -33,7 +33,9 @@ function reviewRows(lines: ChangeLine[]): Row[] {
     ? { label: `${l.product}: your reply`, from: l.quote || "", to: l.to?.body || "No reply", long: true }
     : { label: verdicts.size > 1 || l.field !== "status" ? `${l.product}: ${l.label.toLowerCase()}` : l.product, from: "", to: l.quote || "No words, only stars", long: true }));
 }
+const saysRows = (change: Change, now: Date): Row[] => (change.says || []).map(({ label, text }) => ({ label, from: "", to: written(text, now), ...(text.length > 40 ? { long: true } : {}) }));
 function codeRow(l: ChangeLine, now: Date): Row {
+  if (l.shown) return { label: l.label, ...l.shown, ...(isLong(l.shown.from, l.shown.to) ? { long: true } : {}) };
   const show = (v: any) => (l.field === "value" ? (l.kind === "percentage" ? `${v}%` : money(v)) : l.field === "isActive" ? (v ? "Yes" : "No")
     : l.field === "usageLimit" ? (v ? `${v} times` : "Any number of times") : v ? dayText(v, now) : l.field === "expiryDate" ? "No end date" : "Straight away");
   return { label: l.label, from: show(l.from), to: show(l.to) };
@@ -44,17 +46,43 @@ export const toInventory = (change: Change) => change.action === "inventory.requ
 /** A value in the inventory app; a price in another currency arrives as "40 USD". */
 const there = (value: unknown, field: string) => (field === "retailPrice" && typeof value === "number" ? money(value) : String(value ?? "") || "None");
 
+/** Steps on orders and customers (functions/assistantOrders.js): their rows say what was and what will be. */
+const OF_ORDERS = ["orderWork", "orderAddress", "orderTracking", "customerNote"];
+
+/** What the server wrote out, with its dates as the owner reads them. */
+const written = (text: string, now: Date) => text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => dayText(d, now));
+const isLong = (from: string, to: string) => from.length + to.length > 40 || /\n/.test(from + to);
+const hex = (v: string) => (/^#[0-9a-f]{3,8}$/i.test(v) ? v : "");
+/** The website itself: each thing by its own name, with where it is when that isn't plain from the rest. */
+function siteRows(lines: ChangeLine[], now: Date): Row[] {
+  const oneplace = lines.length > 1 && new Set(lines.map((l) => l.product)).size === 1;
+  return lines.map((l) => {
+    const to = written(l.shown!.to, now), was = written(l.shown!.from, now), from = was === "Nothing" && l.from === null && typeof l.to === "object" ? "" : was;
+    return { label: oneplace ? l.label : `${l.product}: ${l.label}`, from, to, ...(isLong(from, to) ? { long: true } : {}), ...(hex(from) || hex(to) ? { swatches: [hex(from), hex(to)] as [string, string] } : {}) };
+  });
+}
+
 /** Old beside new, one row per thing the owner would notice. */
 export function rowsFor(change: Change, now = new Date()): Row[] {
-  const { changes: lines, make } = change;
+  const { make } = change, lines = change.changes.filter((l) => !l.quiet);
+  if (change.press) return saysRows(change, now);
   if (make?.type === "discount") {
     const { type, value, startDate, expiryDate, usageLimit } = make.data;
     return [
-      { label: "Takes off", from: "New", to: type === "percentage" ? `${value}%` : money(value) },
+      ...(["percentage", "fixed"].includes(type) ? [{ label: "Takes off", from: "New", to: type === "percentage" ? `${value}%` : money(value) }] : []),
+      ...saysRows(change, now),
       ...(startDate ? [{ label: "Starts", from: "", to: dayText(startDate, now) }] : []),
       { label: "Ends", from: "", to: expiryDate ? dayText(expiryDate, now) : "No end date" },
       ...(usageLimit ? [{ label: "Can be used", from: "", to: `${usageLimit} ${usageLimit === 1 ? "time" : "times"}` }] : []),
     ];
+  }
+  if (make && OF_ORDERS.includes(make.type)) {
+    return lines.map((l) => {
+      const { from, to } = l.shown!;
+      const words = l.field === "customer.note" || l.field === "order.hold" || l.field === "order.release" || l.field === "order.confirm_address" || l.field === "order.checked_and_packed";
+      // One address or parcel at a time: its order is in the title already.
+      return { label: /^(order|customer)\./.test(l.field) ? `${l.product}, ${l.label.toLowerCase()}` : l.label, from, to, ...(words && from.length + to.length > 24 || from.length + to.length > 40 ? { long: true } : {}) };
+    });
   }
   if (make?.type === "orderNote") return [{ label: "Only you see it", from: "", to: String(make.data.note), long: true }];
   if (make?.type === "collection") {
@@ -91,6 +119,8 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
     ];
   }
   if (change.action === "reviews.update") return reviewRows(lines);
+  if (change.action === "discount.create") return [...lines.map((l) => codeRow(l, now)), ...saysRows(change, now)];
+  if (change.action === "site.set" || change.action === "site.setup") return siteRows(lines, now);
   if (change.action === "discount.update") return lines.map((l) => codeRow(l, now));
   if (change.action === "collection.books") return lines.map((l) => ({ label: l.product, from: list(l.from), to: list(l.to), long: list(l.from).length + list(l.to).length > 40 }));
   if (change.action === "page.draft") return lines.map((l) => ({ label: l.label, from: plainPage(l.from) || "Empty", to: plainPage(l.to), long: true }));
@@ -115,6 +145,10 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
   // The name above the rows already says which book it is.
   const named = !!change.job && new Set(lines.map((l) => l.product)).size === 1;
   return lines.map((l) => {
+    if (l.shown) {
+      const what = /^(ISBN|SKU)/.test(l.label) ? l.label : l.label.toLowerCase();
+      return { label: named ? l.label : l.field === "edition" ? l.product : `${l.product}, ${what}`, ...l.shown, ...(l.shown.from.length + l.shown.to.length > 40 ? { long: true } : {}) };
+    }
     const words = WORDS.includes(l.field);
     const show = (v: unknown) => (words ? String(v || "") || "Empty" : l.field === "stockLevel" ? String(v ?? 0) : money(v));
     const row: Row = { ...(words && change.action === "product.update" ? { line: { productId: l.productId, field: l.field } } : {}), label: named && words ? (l.label === "ISBN" ? "ISBN" : l.label) : words || several ? `${l.product}, ${l.label === "ISBN" ? "ISBN" : l.label.toLowerCase()}` : l.product, from: show(l.from), to: show(l.to) };
@@ -125,39 +159,49 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
 type Tone = "wait" | "good" | "plain";
 const TAGS: Record<Change["status"], [string, Tone]> = {
   proposed: ["Needs your yes", "wait"], done: ["Done", "good"], partly: ["Partly done", "wait"], undone: ["Undone", "plain"], dismissed: ["You said no", "plain"],
+  pressing: ["Being done", "wait"], unsure: ["Check this one", "wait"],
 };
 const ANSWERS: Record<NonNullable<Change["answer"]>, [string, Tone]> = {
   waiting: ["Waiting in the inventory app", "wait"], later: ["Put off in the inventory app", "wait"], seen: ["Looked at in the inventory app", "plain"], done: ["Done in the inventory app", "good"], no: ["You said no there", "plain"],
 };
 export function tagFor(change: Change): [string, Tone] {
+  if (change.press && change.status === "proposed") return ["Waits for your press", "wait"];
   if (!toInventory(change)) return TAGS[change.status];
   if (change.status === "undone") return ["Taken back", "plain"];
   return change.status === "done" ? ANSWERS[change.answer || "waiting"] : TAGS[change.status];
 }
 /** What the button that reverses a change says; "" when it can't be reversed any more (a request answered there). */
 export function undoLabel(change: Change): string {
+  if (change.press) return "";
   if (change.status !== "done" && change.status !== "partly") return "";
   if (!toInventory(change)) return "Undo";
   return !change.answer || change.answer === "waiting" || change.answer === "later" ? "Take it back" : "";
 }
-export const yesFoot = (change: Change) => (toInventory(change)
+export const yesFoot = (change: Change) => (change.press ? "Checked once more when you press. There is no Undo after." : toInventory(change)
   ? "It goes to Approvals in the inventory app. Nothing changes there until you say yes there too."
   : "Checked again when you say yes. You can undo it after.");
 
 /** Where the owner finishes something the Assistant only drafts; null when there is nothing left to do. */
 export function finishLink(change: Change): { label: string; href: string } | null {
   if (change.status !== "done") return null;
+  if (change.action === "order.work" && ["confirm_address", "packed", "ready_early"].includes(change.make?.data.act)) return { label: "Open Orders", href: "#orders" };
   if (change.action === "page.draft") return { label: "Read and publish it", href: "#designer?tab=pages" };
   return change.make?.type === "collection" ? { label: "Add it to the menu", href: "#designer?tab=menus" } : null;
 }
 
+const ORDER_YES: Record<string, string> = {
+  hold: "Yes, hold", release: "Yes, take off hold", confirm_address: "Yes, it is right", packed: "Yes, packed", not_packed: "Yes, not packed", ready_early: "Yes, send it early", archive: "Yes, archive", unarchive: "Yes, bring back", checked_and_packed: "Yes, all packed",
+};
 export function yesLabel(change: Change): string {
   if (toInventory(change)) return "Send to inventory";
-  if (change.action === "discount.create") return "Yes, make it";
+  if (change.action === "discount.create") return change.make?.data.method === "automatic" ? "Yes, start it" : change.make ? "Yes, make it" : "Yes, make them";
   if (change.action === "product.draft") return "Yes, add the draft";
   if (change.action === "page.draft") return change.make ? "Yes, keep the draft" : "Yes, change the draft";
   if (change.action === "collection.make") return "Yes, make it";
   if (change.action === "order.note") return "Yes, add the note";
+  if (change.action === "order.work") return ORDER_YES[String(change.make?.data.act)] || "Yes, change it";
+  if (change.action === "order.address") return "Yes, correct it";
+  if (change.action === "customer.note") return "Yes, save it";
   if (change.action === "reviews.update") {
     const says = new Set(change.changes.filter((l) => l.field !== "verified").map((l) => (l.field === "status" ? l.to : l.field)));
     if (says.size === 1) return says.has("approved") ? "Yes, approve" : says.has("rejected") ? "Yes, keep off" : says.has("reply") ? "Yes, post the reply" : "Yes, change it";

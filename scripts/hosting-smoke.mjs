@@ -72,6 +72,8 @@ async function problemsWith({ path, expect }) {
     if (header('x-content-type-options') !== 'nosniff') problems.push('missing X-Content-Type-Options: nosniff');
     if (header('referrer-policy') !== 'strict-origin-when-cross-origin') problems.push('missing Referrer-Policy');
     if (header('x-frame-options') !== 'SAMEORIGIN') problems.push('X-Frame-Options must be SAMEORIGIN (Studio frames the shop)');
+    if (!header('content-security-policy').includes("frame-ancestors 'self'")) problems.push('missing Content-Security-Policy');
+    if (!header('permissions-policy').includes('camera=()')) problems.push('missing Permissions-Policy');
   }
   if (expect.noindex !== undefined) {
     const noindex = header('x-robots-tag').includes('noindex');
@@ -114,7 +116,7 @@ check('/books/zz-hosting-smoke-not-a-book', { status: 404, body: shell, bodyName
 // Same for a collection without a prerendered page (empty, hidden or mistyped): Google must not see an empty 200.
 check('/collections/zz-hosting-smoke-not-a-collection', { status: 404, body: shell, bodyName: 'the app shell (404.html)', security: true });
 // Private app routes get the app shell with 200 and X-Robots-Tag: noindex.
-for (const path of ['/account', '/account/orders', '/admin', '/checkout?cartId=smoke', '/track?orderId=smoke&key=smoke', '/wishlist']) {
+for (const path of ['/account', '/account/orders', '/admin', '/checkout?cartId=smoke', '/track?orderId=smoke&key=smoke', '/trade', '/wishlist']) {
   check(path, { ...appShell, noindex: true });
 }
 // Unknown URLs: a real 404 that still boots the app (editable missing page; Studio previews it too).

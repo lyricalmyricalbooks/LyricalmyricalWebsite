@@ -4,10 +4,11 @@
 import type { ReactNode } from "react";
 import {
   AlertTriangle, Archive, ArrowDown, ArrowRight, ArrowUp, Banknote, BarChart3, BellRing, Bike, BookOpen, Boxes, CalendarClock, Check, CheckCheck, CircleSlash, CircleX, Clock3, Coins,
-  Copy, CreditCard, Crown, DatabaseBackup, Download, FileText, Gift, Globe, Hourglass, ImageIcon, Inbox, KeyRound, Layers,
+  Copy, CreditCard, Crown, DatabaseBackup, Download, FileText, Gift, Globe, Hourglass, ImageIcon, Inbox, KeyRound, Lightbulb, Layers,
   LayoutGrid, Link2, Mail, MailOpen, MapPin, MessageSquare, Package, Palette, Pause, Pencil, Percent, Plus, Receipt, Reply, RotateCcw,
   Eye, EyeOff, Maximize2, Printer, Search, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star, StarOff, Store, Tag, Trash2, Truck, Undo2, Upload, UserPlus, UserRound,
   Users, Wallet, X, Zap, type LucideIcon,
+  Radio, UsersRound, Footprints, Timer, Repeat,
 } from "lucide-react";
 
 export type Tint = "mint" | "apricot" | "sky" | "lilac" | "alert";
@@ -26,6 +27,8 @@ const MARKS: Array<[RegExp, LucideIcon, Tint]> = [
   [/shipping profile|carrier|shippo|label|parcel|dispatch|tracking|^shipping$|shipping zone|\bdelivery zone/i, Truck, "sky"],
   [/pickup|local delivery/i, Bike, "mint"],
   [/customs|international|countr|where (readers|visitors)|domain|google (analytics|search)|found on google|pages google/i, Globe, "sky"],
+  [/^activity/i, RotateCcw, "sky"],
+  [/^help/i, Lightbulb, "lilac"],
   [/address|location|postal/i, MapPin, "apricot"],
   [/^add a tax rate/i, Plus, "mint"],
   [/^tax rates/i, Receipt, "sky"],
@@ -108,6 +111,7 @@ const TILES: Record<string, Mark> = {
   champions: { icon: Crown, tint: "mint" }, repeat: { icon: RotateCcw, tint: "sky" }, new: { icon: UserPlus, tint: "lilac" }, "win back": { icon: UserRound, tint: "apricot" },
   "active cards": { icon: Gift, tint: "lilac" }, "balance outstanding": { icon: Coins, tint: "apricot" }, "sold in the shop": { icon: ShoppingBag, tint: "mint" },
   zones: { icon: MapPin, tint: "sky" }, rates: { icon: Tag, tint: "apricot" }, books: { icon: BookOpen, tint: "mint" }, "needs attention": { icon: BellRing, tint: "apricot" }, "in transit": { icon: Truck, tint: "sky" }, unpaid: { icon: CreditCard, tint: "lilac" },
+  "on the site now": { icon: Radio, tint: "mint" }, visitors: { icon: UsersRound, tint: "sky" }, sessions: { icon: Footprints, tint: "apricot" }, "stayed a while": { icon: Timer, tint: "lilac" }, "returning visitors": { icon: Repeat, tint: "mint" },
   profiles: { icon: Truck, tint: "sky" }, countries: { icon: Globe, tint: "lilac" }, checkout: { icon: ShoppingBag, tint: "mint" },
 };
 const TURNS: Tint[] = ["sky", "lilac", "mint", "apricot"];

@@ -12,7 +12,7 @@ import { GroupedFooterNavigation } from "../../components/GroupedFooterNavigatio
 import { FooterMenu } from "../../components/StoreMenu";
 import { wordmarkSecondaryStyle } from "../../components/LogoMark";
 import { footerLinksAlign, footerStyleCss } from "./footerStyle";
-import { footerCollectionItems, pageInFooter } from "./footerNavigation";
+import { footerCollectionItems, footerItems, pageInFooter } from "./footerNavigation";
 import { elementScheme } from "./colorSchemes";
 import { BackToTop } from "./extras/footer-back-to-top/BackToTop";
 import { FooterCurrency, footerCurrencyOn } from "./extras/footer-currency/FooterCurrency";
@@ -102,12 +102,13 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
         <div className="space-y-3" data-studio-target="menus:footer|copy:Footer|pages" data-studio-label="Footer links">
           <p className="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.4em] mb-4"><span data-studio-copy="footerNavHeading">{getCopy(settings?.design, "footerNavHeading")}</span></p>
           {settings?.design?.menus?.footer?.length > 0 ? (
-            <FooterMenu items={settings.design.menus.footer} />
+            <FooterMenu items={footerItems(settings, navPages)} copyKeys={{ "footer-trade": "footerLinkTrade" }} />
           ) : (
             <>
               <Link to="/" className="block hover:text-white transition-colors"><span data-studio-copy="footerLinkShop">{getCopy(settings?.design, "footerLinkShop")}</span></Link>
               {d.showFooterArtists !== false && <Link to="/artists" className="block hover:text-white transition-colors"><span data-studio-copy="footerLinkArtists">{getCopy(settings?.design, "footerLinkArtists")}</span></Link>}
               <Link to="/track" className="block hover:text-white transition-colors"><span data-studio-copy="footerLinkTrack">{getCopy(settings?.design, "footerLinkTrack")}</span></Link>
+              {d.showFooterBookshops !== false && <Link to="/trade" className="block hover:text-white transition-colors"><span data-studio-copy="footerLinkTrade">{getCopy(settings?.design, "footerLinkTrade")}</span></Link>}
               {navPages.map(page => (
                 <Link
                   key={page.id}

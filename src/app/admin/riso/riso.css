@@ -1001,8 +1001,7 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-wb-band-title { display: flex; align-items: baseline; gap: 10px; margin: 0; font-family: var(--rp-font-display); font-weight: 400; font-size: clamp(24px, 2.6vw, 32px); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
 .rp-wb-band-title button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; text-align: left; }
 .rp-wb-band-count { font-family: var(--rp-font-body); font-size: 12px; letter-spacing: 0.02em; text-transform: none; color: var(--rp-text-subtle); }
-.rp-wb-band-edit { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.rp-wb-band-more { display: none; }
+.rp-wb-band-more { display: inline-flex; }
 .rp-wb-band-blurb { margin: 4px 0 0; font-size: var(--rp-text-sm); color: var(--rp-text-muted); }
 .rp-wb-band-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
 .rp-wb-band[data-folded] .rp-wb-band-head { padding-bottom: 0; }
@@ -1101,13 +1100,13 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
 .rp-wb-figpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 16px; }
 .rp-wb-chart .rp-ov-switch { margin-bottom: 4px; }
 
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
   .rp-wb-widget[data-size="s"], .rp-wb-widget[data-size="m"] { grid-column: span 6; }
   .rp-wb-widget[data-size="l"], .rp-wb-widget[data-size="xl"] { grid-column: span 12; }
 }
 /* The last widget of a row that does not add up to 12 columns grows to fill it (ux1 #3); not while editing. */
-@media (min-width: 1024px) { .rp-wb-widget[data-fill-d] { grid-column: var(--wb-fill-d); } }
-@media (min-width: 768px) and (max-width: 1023px) { .rp-wb-widget[data-fill-t] { grid-column: var(--wb-fill-t); } }
+@media (min-width: 1280px) { .rp-wb-widget[data-fill-d] { grid-column: var(--wb-fill-d); } }
+@media (min-width: 768px) and (max-width: 1279px) { .rp-wb-widget[data-fill-t] { grid-column: var(--wb-fill-t); } }
 @media (max-width: 767px) {
   .rp-wb-widget[data-size] { grid-column: span 12; }
   .rp-wb { --wb-pad: 12px; --wb-gap: 14px; }
@@ -1118,8 +1117,6 @@ html:has(.rp[data-rp-appearance="dark"] .rp-app), body:has(.rp[data-rp-appearanc
   .rp-wb-toolbar-actions { margin-left: 0; }
   /* Editing on a phone: moving and width live in each widget's ⋯ and Settings…; topic moves in the topic's ⋯ (ux1 #20). */
   .rp-wb[data-editing] .rp-wb-sizes, .rp-wb[data-editing] .rp-wb-move { display: none; }
-  .rp-wb-band-edit { display: none; }
-  .rp-wb-band-more { display: inline-flex; }
   .rp-wb-bar { flex-wrap: wrap; }
   .rp-wb-title { flex-basis: 0; }
   .rp-wb-tag { display: none; }

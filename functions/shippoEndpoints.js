@@ -4,6 +4,7 @@
 // Shippo helpers, so the vm-based handler tests' fakes still apply, and keeps each `exports.<name> =` line.
 
 const { checkAddress } = require("./shippoAddress");
+const { clearedToShip } = require("./shared/tradeOrder");
 const { shippoCarrierToken } = require("./shippoTracking");
 
 function shippoEndpoints({
@@ -417,8 +418,8 @@ function shippoEndpoints({
         }
         const order = orderDoc.data();
         const orderId = orderDoc.id;
-        // Only paid orders move to delivered; a refunded or cancelled order stays as it is.
-        if (order.paymentStatus !== "paid") {
+        // Only paid orders (and bookshop orders on invoice) move to delivered; a refunded or cancelled order stays as it is.
+        if (!clearedToShip(order)) {
           res.status(200).json({ success: true, message: "Order is not in a deliverable state" });
           return;
         }
@@ -454,7 +455,7 @@ function shippoEndpoints({
             const fresh = (await tx.get(orderDoc.ref)).data() || {};
             if (!advancesTracking(fresh.fulfillmentStatus, nextFulfillmentStatus)) return false;
             // Refunded or cancelled while Shippo was being asked: leave it as the owner left it.
-            if (fresh.paymentStatus !== "paid" || fresh.status === "cancelled") return false;
+            if (!clearedToShip(fresh) || fresh.status === "cancelled") return false;
             const now = new Date().toISOString();
             const label = trackingSubstatus === "out_for_delivery" ? "out for delivery" : String(trackingStatus).replace(/_/g, " ").toLowerCase();
             const newNote = { type: "event", message: `Shippo tracking update: ${label}.`, createdAt: now };

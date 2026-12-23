@@ -94,7 +94,7 @@ export function OverviewCustomers({ paid, current, startKey, mix, startMs, revie
         <MetricCard label="Lifetime value" value={money(stats.avgLtv)} footer="average spend per customer, all time" />
         <MetricCard label="Revenue from returning" value={percent(split.returningShare, 0)} footer={`${money(split.returning)} returning · ${money(split.fresh)} new this period`} />
         <MetricCard label="Time to come back" value={timing.medianDays === null ? "—" : `${timing.medianDays} days`}
-          footer={timing.within90Rate === null ? "median to a second order" : `median · ${percent(timing.within90Rate, 0)} back within 90 days`} />
+          footer={timing.within90Rate === null ? "typical wait for a second order" : `typical · ${percent(timing.within90Rate, 0)} back within 90 days`} />
         <MetricCard label="Subscribers" value={subs ? subs.total.toLocaleString() : audienceFailed ? "—" : "…"}
           footer={subs ? `+${subs.added} in this period` : audienceFailed ? "Newsletter unavailable" : "Loading…"} />
       </div>}

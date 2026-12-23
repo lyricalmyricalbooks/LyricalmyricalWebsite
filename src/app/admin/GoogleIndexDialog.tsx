@@ -98,19 +98,19 @@ export function GoogleIndexDialog({ open, onClose, books }: { open: boolean; onC
             <StatusBadge tone={onGoogle === counted.length ? "success" : "info"}>{onGoogle} of {counted.length} pages on Google</StatusBadge>
           </div>
         )}
-        <ul className="rp-stack" style={{ listStyle: "none", margin: 0, padding: 0, gap: 10 }} aria-label="Pages and their Google status">
+        <ul className="rp-check-list" aria-label="Pages and their Google status">
           {pages.map(p => {
             const r = byUrl.get(p.url);
             const status = indexStatus(r);
             const other = otherCanonical(r);
             return (
-              <li key={p.id} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "baseline", justifyContent: "space-between", borderBottom: "1px solid var(--rp-border)", paddingBottom: 8 }}>
-                <span style={{ flex: "1 1 260px", minWidth: 0 }}>
-                  <strong>{p.title}</strong>{" "}<StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-                  {r?.coverageState && <span className="rp-hint"> · Google says: {r.coverageState}</span>}
-                  {r?.lastCrawlTime && when(r.lastCrawlTime) && <span className="rp-hint"> · last visited {when(r.lastCrawlTime)}</span>}
-                  {other && <span className="rp-hint" style={{ display: "block", overflowWrap: "anywhere" }}>Google treats {other} as the main copy of this page.</span>}
+              <li key={p.id}>
+                <span className="rp-check-words">
+                  <strong>{p.title}</strong>
+                  {(r?.coverageState || r?.lastCrawlTime) && <small>{[r.coverageState && `Google says: ${r.coverageState}`, when(r.lastCrawlTime) && `last visited ${when(r.lastCrawlTime)}`].filter(Boolean).join(" · ")}</small>}
+                  {other && <small>Google treats {other} as the main copy of this page.</small>}
                 </span>
+                <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
                 {r?.link && (
                   <a className="rp-btn rp-btn-ghost rp-btn-sm" style={{ flexShrink: 0 }} href={r.link} target="_blank" rel="noopener noreferrer">
                     {r.verdict === "PASS" ? "Open in Search Console" : "Request indexing in Search Console"}
@@ -121,8 +121,8 @@ export function GoogleIndexDialog({ open, onClose, books }: { open: boolean; onC
           })}
         </ul>
         <div className="rp-stack" style={{ gap: 6 }}>
-          <strong>Getting a page onto Google</strong>
-          <ol className="rp-hint" style={{ margin: 0, paddingLeft: 18 }}>
+          <strong className="rp-check-head">Getting a page onto Google</strong>
+          <ol className="rp-steps">
             <li>{answer?.sitemapsUrl
               ? <>In <a href={answer.sitemapsUrl} target="_blank" rel="noopener noreferrer">Search Console › Sitemaps</a>, submit <span className="rp-mono">sitemap.xml</span> once (or press <strong>Submit sitemap & ping</strong> above).</>
               : <>In Search Console › Sitemaps, submit <span className="rp-mono">sitemap.xml</span> once (or press <strong>Submit sitemap & ping</strong> above).</>}</li>

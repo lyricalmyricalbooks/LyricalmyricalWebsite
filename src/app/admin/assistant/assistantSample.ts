@@ -7,6 +7,7 @@ const line = (product: string, field: string, from: any, to: any, over = {}) => 
 const change = (id: string, summary: string, over: Partial<Change>): Change => ({ id, action: "product.update", summary, status: "proposed", createdAt: at(0), expiresAt: at(-160), appliedAt: "", undoneAt: "", changes: [], make: null, skipped: [], ...over });
 const prices = () => change("prices", "New prices for 2 books", { changes: [line("Night Walks", "retailPrice", 45, 42), line("Harbour Light", "retailPrice", 38, 35)] });
 
+let packedSample = false;
 /** The bigger jobs on the made-up shop. */
 function samplePlan(input: JobInput): { plan: Plan; changes: Change[] } {
   const said = (id: string, n: number) => input.copies?.find((c) => c.id === id)?.copies ?? n;
@@ -44,6 +45,31 @@ function samplePlan(input: JobInput): { plan: Plan; changes: Change[] } {
   if (input.job === "ahead") return make("Looking ahead", "From the last 90 days of sales everywhere, without the fairs, and what each copy cost to print.", { rows: [{ id: "h", title: "Harbour Light", sub: "3 copies left, gone around 31 December. 200 more cost about $2,400 and are paid back after 61 copies" }, { id: "n", title: "Night Walks", sub: "5 copies left, gone around 17 January. 100 more cost about $1,200 and are paid back after 34 copies" }, { id: "c", title: "Corner Shelf owes $26.40", sub: "For 81 days. Time for a reminder" }, { id: "p", title: "Paper Room owes $112", sub: "Since 2 December. Remind them on 1 January" }], links: [{ label: "Open inventory", app: true }] });
   if (input.job === "fair_back") return make("Back from Toronto zine fair", "Your packing list, less what the inventory app has sold there. Change a number that isn't right.", { rows: [{ id: "h", title: "Harbour Light", sub: "15 packed, 12 sold there", copies: said("h", 3) }, { id: "n", title: "Night Walks", sub: "14 packed, 8 sold there", copies: said("n", 6) }], edit: "Copies that came back" }, [ask("back", "Ask the inventory app to put the books back", "Back from Toronto zine fair: 3 Harbour Light and 6 Night Walks came back.")]);
   if (input.job === "shops") return make("Shops to write to", "Shops that have owed for 30 days or more, or have copies and haven't been in touch for two months.", { rows: [{ id: "c", title: "Corner Shelf", sub: "Owes $26.40 for 81 days" }, { id: "p", title: "Paper Room", sub: "6 copies there, and no news for 94 days" }], texts: [["Reminder to Corner Shelf", "By our records $26.40 is still open for copies of our books you have sold."], ["Check in with Paper Room", "By our records you have 6 copies of Night Walks with you."]].map(([title, text]) => ({ title, text: `Hello,\n\n${text}\n\nLyricalmyrical Books` })) });
+  if (input.job === "send") {
+    if (packedSample) {
+      packedSample = false;
+      const press = (id: string, summary: string, button: string, says: Array<[string, string]>, warn: string, over: Partial<NonNullable<Change["press"]>> = {}) => change(id, summary, { action: "order.step", warn, says: says.map(([label, text]) => ({ label, text })), press: { button, ...over } });
+      const postage = "Looking at the prices costs nothing. Buying one takes the money from your Shippo account.";
+      return make("Today's orders", "3 orders packed and ready for the next step and 1 order that can't go yet, the oldest first.", { rows: [{ id: "w", title: "#WEB-1BXC", sub: "Its address isn't complete" }], links: [{ label: "Open Orders", tab: "orders" }], next: { label: "See what is left", job: { job: "send" } } }, [
+        press("go1", "Buy a label for order #WEB-3FMA", "Show the postage prices", [["Going to", "Toronto, ON, CA"], ["Books", "2 × Night Walks"]], postage, { choose: "postage", orderId: "o1" }),
+        press("go2", "Mark order #WEB-7KQ2 as sent", "Mark as sent and email the buyer", [["Tracking", "Canada Post RN123456789CA"], ["Books", "1 × Harbour Light"]], "The buyer gets the email with the tracking."),
+        press("go3", "Mark order #WEB-9TTR as ready to pick up", "Mark as ready to pick up", [["Books", "1 × Fog Zine"]], "The buyer gets the email for it."),
+      ]);
+    }
+    packedSample = true;
+    const row = (number: string, to: string) => line(`Order ${number}`, "order.checked_and_packed", null, true, { label: "Goes to", shown: { from: "", to } });
+    const ids = ["a", "b", "c"];
+    return make("Today's orders", "3 orders to pack and 1 order that can't go yet, the oldest first. Take the books, pack them, and check each address. Then say yes, and the next step for each comes up.", {
+      rows: [["f", "Fog Zine", "Take 1 copy, for #WEB-9TTR"], ["h", "Harbour Light", "Take 1 copy, for #WEB-7KQ2"], ["n", "Night Walks", "Take 2 copies, for #WEB-3FMA"], ["w", "#WEB-1BXC", "Its address isn't complete"]].map(([id, title, sub]) => ({ id, title, sub })),
+      prints: [{ what: "pick", ids }, { what: "slips", ids }], links: [{ label: "Open Orders", tab: "orders" }], next: { label: "Next step for each", after: true, job: { job: "send" } },
+      texts: [{ title: "Ask about the address on #WEB-1BXC", text: "Hello,\n\nThank you for your order #WEB-1BXC. Before we can send it we need the postal code. Could you reply with your full address?\n\nThank you,\n\nLyricalmyrical Books" }],
+    }, [change("pack", "Mark 3 orders as packed, with the addresses checked", { action: "order.work", changes: [row("#WEB-3FMA", "41 Elm Street, Toronto, ON, M6G 1K8, CA"), row("#WEB-7KQ2", "9 Rue des Lilas, Montréal, QC, H2X 1Y4, CA"), row("#WEB-9TTR", "Picked up at the shop")], make: { type: "orderWork", data: { act: "checked_and_packed" } } })]);
+  }
+  if (input.job === "launch") return make("Launch of Winter Rooms, 1 March 2027", "68 days to go. Its page still misses these 2 things. Say yes to keep the launch open: I'll name each step in the morning note when it is due.", { rows: [{ id: "photo", title: "A photo", sub: "Shoppers decide by the cover" }, { id: "weight", title: "Its weight", sub: "The postage is worked out from it" }], links: [{ label: "Open Books", tab: "catalog" }] }, [
+    change("launch", "Keep this job open: Launch of Winter Rooms", { action: "goal.open", make: { type: "goal", data: { kind: "launch", title: "Launch of Winter Rooms", steps: [["Add its photos", "2027-02-15"], ["Fill in what its page still misses", "2027-02-19"], ["Tell the shops that sell your books", "2027-02-22"], ["Get the newsletter ready", "2027-02-26"], ["Publish Winter Rooms", "2027-03-01"], ["Show it on the home page", "2027-03-01"]].map(([title, by]) => ({ title, by })) } } }),
+    change("date", "New publication date for Winter Rooms", { changes: [line("Winter Rooms", "publishDate", null, "2027-03-01", { label: "Publication date", shown: { from: "None", to: "2027-03-01" } })] }),
+    ask("app", "Ask the inventory app to add Winter Rooms", "Add the new book Winter Rooms. It comes out on 1 March 2027."),
+  ]);
   if (input.job === "orders") return make("Order problems", "No order has waited too long, every address looks complete and both apps agree on refunds.", {});
   return make("Month end, November 2026", "What is still open before you close the month.", { rows: [{ id: "u", title: "1 paid order from then not sent yet", sub: "Send it, or mark it sent" }], links: [{ label: "Open Orders", tab: "orders" }] }, [ask("month", "Ask the inventory app to check and close November", "Check and close November 2026, then look over the author statements.")]);
 }
@@ -151,11 +177,70 @@ export function installAssistantSample(setup: boolean) {
     }
     if (body.op === "plan") { const made = samplePlan(body.job as JobInput); changes = [...made.changes, ...changes]; return { ...made, id: "e1", meter }; }
     if (body.op === "draftReply") return { draft: `Hello Mara,\n\nThank you for writing, and I'm glad you enjoyed the first edition. ${body.note ? "Yes, we can hold a signed copy for you until Friday." : "[Whether signed copies are left, and until when you can hold one.]"}\n\nJust reply here with what suits you.`, meter };
+    // A made-up shop has nothing to refund: the press only shows how its end looks.
+    if (body.op === "press") {
+      const pressed = changes.find((c) => c.id === body.id)!, change: Change = { ...pressed, status: "done", appliedAt: at(0) };
+      changes = changes.map((c) => (c.id === body.id ? change : c));
+      return { change, stopped: "Only a sample." };
+    }
     if (body.op === "ask") {
       const words = String(body.words).toLowerCase();
+      if (words.includes("bookshop")) {
+        const button = (id: string, summary: string, says: Array<[string, string]>, name: string, warn: string) => change(id, summary, { action: "trade.step", says: says.map(([label, text]) => ({ label, text })), press: { button: name }, warn });
+        const made = [
+          button("t-yes", "Approve the bookshop Owl & Page, 40% off", [["Shop", "Owl & Page"], ["Contact", "Remy Clarke, hello@owlandpage.example"], ["Address", "9 Rue des Lilas, Montréal, QC, H2X 1Y4, Canada"], ["Discount", "40% off the full price"], ["Pays", "By card when they order"]], "Approve Owl & Page and email them", "They can order right away, and get an email that says so."),
+          button("t-terms", "Change the terms of Dockside Books: 45% off, invoice, 30 days", [["Shop", "Dockside Books"], ["Discount", "40% now, then 45%"], ["Pays", "On invoice, 30 days to pay"]], "Change the terms of Dockside Books", "It counts from their next order. Orders already placed stay as they are, and no email goes out."),
+        ];
+        changes = [...made, ...changes];
+        return { say: "Owl & Page is waiting for your answer, and Dockside Books can have its new discount. Each has its own button.", changes: made, sources: ["Bookshops"], meter, id: "e1" };
+      }
+      if (words.includes("refund") || words.includes("photo") || words.includes("back up")) {
+        const button = (id: string, summary: string, says: Array<[string, string]>, press: NonNullable<Change["press"]>, over: Partial<Change> = {}) =>
+          change(id, summary, { action: "order.refund", says: says.map(([label, text]) => ({ label, text })), press, ...over });
+        const upkeep = !words.includes("refund");
+        const made = upkeep ? [
+          button("u-photo", "Add a photo to Night Walks", [["Photos now", "3"], ["Goes", "After the ones that are there"]], { button: "Add it to Night Walks", choose: "file", takes: "image" }, { action: "shop.file", warn: "Shoppers see it right away." }),
+          button("u-link", "Make a preview link that works for 14 days", [["Shows", "The design in Studio as it is now"]], { button: "Make the link" }, { action: "design.step", warn: "Anyone who has the link can see the design until it stops." }),
+          button("u-back", "Put the shop back to its backup of December 20, 2026", [["First", "Today's shop is backed up, so this can be taken back"], ["Then", "Every book, order, page and setting in that backup is written over what is there now"], ["Made since then", "Stays, unless the backup has an older copy of it"]], { button: "Put the shop back to December 20, 2026", edit: { label: "Type RESTORE to go ahead", value: "", max: 7, must: "RESTORE" } }, { action: "shop.step", warn: "This changes the whole shop. Keep this page open until it says it is done." }),
+        ] : [
+          button("p-refund", "Refund CA$24.00 on order WEB-7KQ2", [["Buyer", "Ada Lovelace"], ["Goes back to", "The card they paid with"], ["Out of", "CA$62.00"], ["Books", "1 copy back in stock"], ["Reason, kept on the order", "Bent corner"]], { button: "Refund CA$24.00" }, { warn: "The money leaves right away and can't be called back." }),
+          button("p-answer", "Answer a customer's message", [["From", "Priya Shah"], ["They wrote", "Night Walks\n\nIs Night Walks still in print? I'd love a second copy for my sister."], ["Goes to", "priya@example.com"]], { button: "Send to Priya Shah", edit: { label: "Your answer", value: "Hello Priya,\n\nYes, Night Walks is still in print, and a second copy can go out this week.\n\nThank you for giving it to your sister.", max: 5000 } }, { action: "message.answer", warn: "It goes out by email as soon as you press." }),
+          button("p-label", "Buy a label for order WEB-3FMA", [["Buyer", "Tomas Berg"], ["Going to", "Toronto, ON, CA"], ["Buyer chose", "Standard"], ["Books", "1 × Harbour Light"]], { button: "Show the postage prices", choose: "postage", orderId: "sample" }, { action: "order.step", warn: "Looking at the prices costs nothing. Buying one takes the money from your Shippo account." }),
+          button("p-publish", "Publish Winter Rooms", [["Price", "CA$30.00"], ["Copies", "6"]], { button: "Publish Winter Rooms", problem: "The connection to the shop was refused. Sign in again, then press once more." }, { action: "shop.publish", warn: "Shoppers see it right away. Still missing: a description." }),
+          button("p-card", "Make a gift card of CA$50.00", [["For", "Sam Reed"], ["Emailed to", "sam@example.com"], ["Works until", "No end date"]], { button: "Make and email a CA$50.00 gift card" }, { action: "giftcard", status: "unsure" }),
+        ];
+        changes = [...made, ...changes];
+        return { say: "Each one has its own button on its card. Nothing happens until you press it.", changes: made, sources: upkeep ? ["Website settings"] : ["Website orders", "Messages"], meter, id: "e1" };
+      }
       if (body.given) { const made = prices(); changes = [made, ...changes]; return { say: "I matched every row to a book. Harbour Light already has that price, so it isn't in here.", changes: [made], sources: [], meter, id: "e1" }; }
+      if (words.includes("launch this book")) { const { plan, changes: made } = samplePlan({ job: "launch" }); changes = [...made, ...changes]; return { say: "Here is everything up to the day.", changes: made, plans: [plan], sources: ["Website books"], meter, id: "e1" }; }
       if (words.includes("fair:")) { const { plan, changes: made } = samplePlan({ job: "fair" }); changes = [...made, ...changes]; return { say: "Here is the packing list and the code. Change any number you like.", changes: made, plans: [plan], sources: ["Inventory app"], meter, id: "e1" }; }
       if (words.includes("review")) { const made = everything(); changes = [...made, ...changes]; return { say: "All five are ready for your yes.", changes: made, sources: ["Reviews", "Collections"], meter, id: "e1" }; }
+      if (words.includes("website")) {
+        const row = (product: string, label: string, from: string, to: string, value: unknown = to) => line(product, "site", value && typeof value === "object" ? null : from, value, { label, shown: { from, to } });
+        const made = [
+          change("w-ship", "Change shipping: Canada, Standard", { action: "site.setup", warn: "This changes what customers pay from their next order.", changes: [row("Canada, Standard", "Price", "CA$12.00", "CA$14.00")] }),
+          change("w-faq", "Change Home", { action: "site.setup", changes: [row("Home", "Order of the page", "Image Banner, FAQ, Newsletter", "FAQ, Image Banner, Newsletter"), row("Home", "New section", "Nothing", "Newsletter\nLetters from the press · A note when a new book is out, never more than once a month.", { id: "n" })] }),
+          change("w-look", "Change “Page background”", { action: "site.set", changes: [row("Colours", "Page background", "#ffffff", "#faf7f0")] }),
+          change("w-words", "Change 2 things on the website", { action: "site.set", changes: [row("Product page", "Add to bag button", "Add to bag", "Buy this book"), row("Shop details", "Phone number", "416 555 0100", "416 555 0199")] }),
+          change("w-top", "Change the message at the top: New message", { action: "site.setup", changes: [row("Message at the top", "New message", "Nothing", `Closed until the new year · until ${day(12)}`, { id: "a" })] }),
+          change("w-offer", "Start the offer Spend more", { action: "discount.create", says: [{ label: "Gives", text: "10% off from $50, 15% off from $100" }, { label: "Applies", text: "By itself, no code to type" }], make: { type: "discount", data: { type: "tiered", method: "automatic", value: 0, expiryDate: null } } }),
+          change("w-spring", "Change the code SPRING", { action: "discount.update", changes: [line("SPRING", "selectedProducts", [], ["fog", "night"], { label: "For", shown: { from: "Every book", to: "Fog Zine, Night Walks" } })] }),
+        ];
+        changes = [...made, ...changes];
+        return { say: "Seven things are ready for your yes.", changes: made, sources: ["Website settings", "Discount codes"], meter, id: "e1" };
+      }
+      if (words.includes("order")) {
+        const row = (product: string, field: string, label: string, from: string, to: string) => line(product, field, null, true, { label, shown: { from, to } });
+        const made = [
+          change("hold", "Hold order WEB-7KQ2", { action: "order.work", changes: [row("Order WEB-7KQ2", "order.hold", "On hold", "No", "Until the buyer answers about the gift wrap")], make: { type: "orderWork", data: { act: "hold" } } }),
+          change("packed", "Mark 2 orders as packed", { action: "order.work", changes: [row("Order WEB-3FMA", "order.packed", "Packed", "No", "Yes"), row("Order WEB-9TTR", "order.packed", "Packed", "No", "Yes")], make: { type: "orderWork", data: { act: "packed", not: ["Order WEB-1BXC: Its address has to be checked first, or something else about it needs you."] } } }),
+          change("address", "Correct the address of order WEB-3FMA", { action: "order.address", changes: [row("Order WEB-3FMA", "address.street", "Street", "41 Elm Street", "14 Elm Street"), row("Order WEB-3FMA", "address.zip", "Postal code", "M6G 1K8", "M6G 1K9")], make: { type: "orderAddress", data: {} } }),
+          change("customer", "Change a customer's note and tags", { action: "customer.note", changes: [row("Ada Lovelace", "customer.tags", "Tags", "vip", "vip, collector"), row("Ada Lovelace", "customer.note", "Note", "Met at the Toronto fair.", "Met at the Toronto fair.\nCollects first editions.")], make: { type: "customerNote", data: {} } }),
+        ];
+        changes = [...made, ...changes];
+        return { say: "Four things are ready for your yes, and the papers are here to print.", changes: made, prints: [{ what: "slips", ids: ["a", "b"] }, { what: "pick", ids: ["a", "b"] }], sources: ["Website orders"], meter, id: "e1" };
+      }
       if (words.includes("open job")) {
         const made = change("goal", "Keep this job open: Launch party", { action: "goal.open", make: { type: "goal", data: { title: "Launch party", steps: [{ title: "Book the room", by: day(9) }, { title: "Write the invitation", by: day(16) }, { title: "Order the wine", by: "" }] } } });
         changes = [made, ...changes];

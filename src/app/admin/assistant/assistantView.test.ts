@@ -17,6 +17,27 @@ describe("what a change shows before a yes", () => {
   it("puts the old price beside the new one", () => {
     expect(rowsFor(change({ changes: [line("retailPrice", 45, 42.5)] }), NOW)).toEqual([{ label: "Night Walks", from: "$45", to: "$42.50" }]);
   });
+  it("shows a book's details in the words the server chose, and leaves out what follows by itself", () => {
+    const details = change({ changes: [line("weightGrams", 0, 450, { label: "Weight", shown: { from: "Not set", to: "450 g" } }), line("authorId", "", "a1", { quiet: true })] });
+    expect(rowsFor(details, NOW)).toEqual([{ label: "Night Walks, weight", from: "Not set", to: "450 g" }]);
+  });
+  it("shows a step on an order, and only what the card needs of it", () => {
+    const step = (field: string, label: string, from: string, to: string, over = {}) => line(field, null, true, { productId: "", product: "Order WEB-7", label, shown: { from, to }, ...over });
+    const packed = change({ action: "order.work", status: "done", make: { type: "orderWork", data: { act: "packed" } }, changes: [step("order.packed", "Packed", "No", "Yes")] });
+    expect(rowsFor(packed, NOW)).toEqual([{ label: "Order WEB-7, packed", from: "No", to: "Yes" }]);
+    expect(yesLabel(packed)).toBe("Yes, packed");
+    expect(finishLink(packed)).toEqual({ label: "Open Orders", href: "#orders" });
+    const address = change({ action: "order.address", make: { type: "orderAddress", data: {} }, changes: [step("address.street", "Street", "41 Elm Street", "14 Elm Street")] });
+    expect(rowsFor(address, NOW)).toEqual([{ label: "Street", from: "41 Elm Street", to: "14 Elm Street" }]);
+  });
+  it("gives what can't be undone its own words, no Undo, and no yes", () => {
+    const refund = change({ action: "order.refund", says: [{ label: "Buyer", text: "Ada Lovelace" }], press: { button: "Refund CA$24.00" } });
+    expect(tagFor(refund)).toEqual(["Waits for your press", "wait"]);
+    expect(rowsFor(refund, NOW)).toEqual([{ label: "Buyer", from: "", to: "Ada Lovelace" }]);
+    expect(tagFor({ ...refund, status: "unsure" })[0]).toBe("Check this one");
+    expect(undoLabel({ ...refund, status: "done" })).toBe("");
+    expect(finishLink({ ...refund, status: "done" })).toBeNull();
+  });
   it("never shows a missing price as $0", () => {
     expect(money(null)).toBe("None");
     expect(money("")).toBe("None");
@@ -25,6 +46,21 @@ describe("what a change shows before a yes", () => {
   it("shows a sale against the regular price, with its last day", () => {
     const sale = change({ action: "sale.start", changes: [line("salePrice", null, 36, { was: 45 }), line("saleEndsAt", null, "2027-01-02")] });
     expect(rowsFor(sale, NOW)).toEqual([{ label: "Night Walks", from: "$45", to: "$36" }, { label: "Ends", from: "", to: "2 Jan 2027" }]);
+  });
+  it("shows a change to the website itself by its own name, with its colours, dates and new words", () => {
+    const row = (product: string, label: string, from: string, to: string, value: unknown = to) => ({ productId: "", variantId: "", field: "x", product, label, from: typeof value === "object" ? null : from, to: value, shown: { from, to } });
+    const rows = (...changes: ReturnType<typeof row>[]) => rowsFor(change({ action: "site.setup", changes }), NOW);
+    expect(rows(row("Colours", "Page background", "The shop's usual", "#faf7f0"))).toEqual([{ label: "Colours: Page background", from: "The shop's usual", to: "#faf7f0", swatches: ["", "#faf7f0"] }]);
+    expect(rows(row("Message at the top", "New message", "Nothing", "Closed · until 2026-12-31", { id: "a" }))[0]).toMatchObject({ from: "", to: "Closed · until 31 Dec" });
+    expect(rows(row("Home", "Newsletter", "Shown", "Hidden"), row("Home", "FAQ", "Hidden", "Shown")).map((r) => r.label)).toEqual(["Newsletter", "FAQ"]);
+  });
+  it("says what an offer gives when it isn't simply an amount off, and names a set of codes", () => {
+    const offer = change({ action: "discount.create", says: [{ label: "Gives", text: "Buy 2, get 1 free" }], make: { type: "discount", data: { type: "bogo", method: "automatic", value: 0 } } });
+    expect(rowsFor(offer, NOW).map((r) => [r.label, r.to])).toEqual([["Gives", "Buy 2, get 1 free"], ["Ends", "No end date"]]);
+    expect(yesLabel(offer)).toBe("Yes, start it");
+    const several = change({ action: "discount.create", says: [{ label: "Ends", text: "2026-12-31" }], changes: [{ productId: "", variantId: "", field: "d", product: "New", label: "Codes", from: null, to: {}, shown: { from: "Nothing", to: "12 codes" } }] });
+    expect(rowsFor(several, NOW)[1]).toEqual({ label: "Ends", from: "", to: "31 Dec" });
+    expect(yesLabel(several)).toBe("Yes, make them");
   });
   it("says a sale or a code has no end, because that is easy to miss", () => {
     expect(rowsFor(change({ action: "sale.start", changes: [line("salePrice", null, 36, { was: 45 })] }), NOW).at(-1)).toMatchObject({ label: "Ends", to: "No end date" });

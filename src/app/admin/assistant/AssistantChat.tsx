@@ -4,6 +4,7 @@ import type { Change, JobInput } from "./assistantApi";
 import { askAgain, askAssistant, planJob, useAssistant, type Turn } from "./assistantStore";
 import { yesFoot } from "./assistantView";
 import { ChangeBody, ChangeTag, Face, MarkWrong, SaidWords } from "./AssistantParts";
+import { PrintButtons } from "./AssistantPrints";
 import { PlanCard } from "./AssistantPlan";
 import { GivenChip, GivenSent, useGiven } from "./AssistantGiven";
 
@@ -17,7 +18,9 @@ function ChangeCard({ change }: { change: Change }) {
 }
 
 /** The bigger jobs. One that needs a detail first puts its opening words in the box instead. */
-const JOBS: Array<{ title: string; sub: string; job?: JobInput; words?: string }> = [
+const JOBS: Array<{ title: string; sub: string; job?: JobInput; words?: string; /** Asked straight away. */ ask?: string }> = [
+  { title: "Today's orders", sub: "Pack them, then the postage for each", job: { job: "send" } },
+  { title: "Launch a book", sub: "Everything up to the day it comes out", words: "Launch this book, on this day: " },
   { title: "Restock list", sub: "What runs out, and how many to print", job: { job: "restock" } },
   { title: "Order problems", sub: "Waiting too long, or an address that isn't complete", job: { job: "orders" } },
   { title: "Look ahead", sub: "When books run out, what a reprint costs, who owes you", job: { job: "ahead" } },
@@ -51,8 +54,8 @@ function Jobs({ onWords, onFile }: { onWords: (words: string) => void; onFile: (
       {open && (
         <ul id={listId} className="as-jobs-list" aria-label="Add a file or pick a job">
           <li className="as-jobs-file"><button type="button" onClick={() => { setOpen(false); picker.current?.click(); }}><strong>Give it a file</strong><small>A spreadsheet or a saved message. You can also paste one</small></button></li>
-          {JOBS.map(({ title, sub, job, words }) => (
-            <li key={title}><button type="button" onClick={() => { setOpen(false); if (job) void planJob(job, title); else onWords(words!); }}><strong>{title}</strong><small>{sub}</small></button></li>
+          {JOBS.map(({ title, sub, job, words, ask }) => (
+            <li key={title}><button type="button" onClick={() => { setOpen(false); if (job) void planJob(job, title); else if (ask) void askAssistant(ask); else onWords(words!); }}><strong>{title}</strong><small>{sub}</small></button></li>
           ))}
         </ul>
       )}
@@ -70,6 +73,7 @@ function Said({ turn, changes, last, size, onOpenTab }: { turn: Turn; changes: C
       <div className="as-said-body" role={turn.problem ? "alert" : undefined}>
         <SaidWords text={turn.text} />
         {!!turn.sources?.length && <p className="as-small">From: {turn.sources.join(", ")}</p>}
+        {!!turn.prints?.length && <PrintButtons prints={turn.prints} />}
         {plans.map((p) => <PlanCard key={`${p.key}|${p.changeIds[0] || ""}`} plan={p} changes={p.changeIds.flatMap((id) => changes.find((c) => c.id === id) || [])} onOpenTab={onOpenTab} />)}
         {changes.filter((c) => !inPlans.includes(c.id)).map((c) => <ChangeCard key={c.id} change={c} />)}
         {turn.id && turn.text && <MarkWrong id={turn.id} wanted={marked[turn.id] || ""} quiet />}

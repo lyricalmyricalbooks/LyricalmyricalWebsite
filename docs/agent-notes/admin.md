@@ -563,3 +563,29 @@ A `Tabs` tile whose `count` is undefined shows "–". Pass undefined while the l
 `DataTable` rows stack on a phone. The Customers table places its cells by `data-label` in the "On a phone" block of
 `riso/colophon-rooms.css`, so renaming a column header there means renaming it in that block too. `.cu-word` holds the
 word after a number ("10 orders") that only a phone shows.
+
+## Restyle round nine: every window size (23 December 2026)
+
+`node scripts/admin-shots/shoot.mjs --squeeze --sizes=1024,1280,1440,1720,1920,2400 --pages=…` resizes one open page and lists
+boxes that overlap, spill or get too narrow; add `--keep` for pictures. Settings run in two columns from about 900 of free
+width, so a part inside a card must react to the card (flex-wrap, auto-fit), never to the window. Shared list parts
+(`RowItem`, `DayLeaf`, `CheckoutSlip`) live in `riso/drawn.tsx`.
+
+## Restyle round ten: the Overview widgets (23 December 2026)
+
+Widget styles are in `riso/colophon-widgets.css`, loaded only by `overview/OverviewViz.tsx`; its selectors sit one step above
+`colophon-rooms.css`. Each widget's icon and colour come from `overview/widgetIcons.tsx`: add a new widget there. The widgets sit in a closed
+"Your widgets" fold, so photograph them with `shoot.mjs --query=board=everything`, which fills every widget from
+`scripts/admin-shots/google.mjs`; `ga=off` shows them with Google not connected. The picture tool can also press keys and type: `@press:Control+k>>type:mara`.
+
+## Returns, book rows and safe questions (23 December 2026)
+
+- `ReturnWorkbench` takes `books` for its covers. `ConfirmDialog` has `safe`: a black button for a question that loses nothing; leave
+  it off for anything that deletes, refunds or sends money.
+- `ActionMenu` opens rightwards when it would leave the left edge of the screen.
+## Bookshops page (23 December 2026)
+
+`#bookshops` (`Bookshops.tsx`, sums in `tradeShops.ts`): requests first, then every shop with its terms and what it owes, from
+`tradeAccounts` and the orders already loaded. Every change is one `tradeAdmin` server step (`api.ts`). An open trade invoice counts as ready
+to ship but not as revenue; Orders shows it as owed or late. Its buttons are in `scripts/everyButton.map.mjs` › `NOT_YET.Bookshops` until the
+Assistant's side is added.

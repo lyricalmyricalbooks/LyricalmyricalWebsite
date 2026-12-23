@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { DEEPSEEK_MODEL, callDeepseek, capError, meterOf } = require("./aiDeepseek");
-const { answer } = require("./assistantAsk");
+const { answer, LOOKS } = require("./assistantAsk");
 const { createAssistantActions, Refused } = require("./assistantActions");
 const { createReads } = require("./assistantReads");
 const { createRequests } = require("./assistantRequests");
@@ -23,7 +23,7 @@ const TELL = 20;
 const TEST = testKey(DEEPSEEK_MODEL);
 
 /** Changes when the Assistant's own files do, not on every deploy. */
-const FILES = ["assistantAsk", "assistantTasks", "assistantReads", "assistantInventory", "assistantActions", "assistantRecords", "assistantRequests", "assistantJobs", "assistantJobMath", "assistantMatch", "assistantGoals", "assistantAhead", "assistantTrouble", "assistantTidy", "assistantRules", "assistantPractice", "aiDeepseek", "shared/reading"];
+const FILES = ["assistantAsk", "assistantPaths", "assistantSite", "assistantSetup", "assistantDiscounts", "assistantTasks", "assistantReads", "assistantInventory", "assistantActions", "assistantRecords", "assistantOrders", "assistantPress", "assistantUpkeep", "assistantRequests", "assistantJobs", "assistantJobMath", "assistantMatch", "assistantGoals", "assistantAhead", "assistantTrouble", "assistantTidy", "assistantBookFields", "assistantRules", "assistantPractice", "aiDeepseek", "shared/reading"];
 let print = "";
 const fingerprint = () => (print ||= crypto.createHash("sha256").update(FILES.map((f) => fs.readFileSync(path.join(__dirname, `${f}.js`), "utf8")).join("\n")).digest("hex").slice(0, 16));
 
@@ -40,10 +40,7 @@ const wordsOf = (message) => (Array.isArray(message?.content) ? message.content 
 function replay(live, results) {
   const kept = new Map(results.map((r) => [`${r.name}|${JSON.stringify(r.input ?? {})}`, r.result]));
   const say = (name, fn) => async (input = {}) => { const key = `${name}|${JSON.stringify(input)}`; return kept.has(key) ? structuredClone(kept.get(key)) : fn(input); };
-  return {
-    books: say("books", () => live.books()), websiteSales: say("website_sales", (i) => live.websiteSales(i)), inventory: say("inventory", (i) => live.inventory(i)),
-    bookWords: say("book_words", (i) => live.bookWords(i)), codes: say("discount_codes", () => live.codes()), waiting: say("waiting", () => live.waiting()),
-  };
+  return Object.fromEntries([["books", "books"], ...Object.entries(LOOKS)].map(([name, method]) => [method, say(name, (input) => live[method](input))]));
 }
 
 /** One of the owner's own corrections, asked again. Changes are only rehearsed: nothing is written. */

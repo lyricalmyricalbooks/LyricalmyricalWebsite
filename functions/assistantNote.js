@@ -131,14 +131,16 @@ async function morningNote({ db, store, now = () => new Date() }, own) {
   const items = [];
   // Monday only: by Tuesday it is old news, and the Week page keeps it.
   if (app && mondayOf(today) === today) items.push(weekItem(app.week));
-  const { ordersToSend, oldestOrderToSend, reviewsToRead } = waiting.website;
+  const { ordersToSend, oldestOrderToSend, reviewsToRead, bookshopsAsking, bookshopInvoicesLate } = waiting.website;
   if (ordersToSend) {
     items.push({
-      id: "orders", title: `${plural(ordersToSend, "paid order")} to send`,
+      id: "orders", title: `${plural(ordersToSend, "order")} to send`,
       sub: oldestOrderToSend ? `${ordersToSend === 1 ? "It is" : "The oldest is"} from ${dayWords(oldestOrderToSend, today)}` : "",
-      action: { label: ordersToSend === 1 ? "See it" : "See them", short: "See", tab: "orders" },
+      action: { label: ordersToSend === 1 ? "Get it out" : "Get them out", short: "Start", ask: "Get today's orders out", job: { job: "send" } },
     });
   }
+  if (bookshopsAsking.length) items.push({ id: "bookshops", title: bookshopsAsking.length === 1 ? `${bookshopsAsking[0]} asks to order as a bookshop` : `${bookshopsAsking.length} bookshops ask to order`, sub: "They can order once you approve them", action: { label: "Answer them", short: "Answer", tab: "bookshops" } });
+  if (bookshopInvoicesLate.length) items.push({ id: "bookshop-invoices", title: bookshopInvoicesLate.length === 1 ? `${bookshopInvoicesLate[0].shop} is late with an invoice` : `${bookshopInvoicesLate.length} bookshop invoices are late`, sub: listOf(bookshopInvoicesLate.slice(0, 3).map((i) => `${moneyWords(i.totalCAD, "CAD")}, due ${dayWords(i.due, today)}`)), action: { label: "See them", short: "See", tab: "bookshops" } });
   items.push(...goalItems(goals, today));
   const low = app ? lowBooks(app.books, rules.low, at.getTime()) : [];
   if (low.length) items.push(lowItem(low));

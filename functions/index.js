@@ -43,7 +43,7 @@ const { shippoHeaders } = require("./shippoRequest");
 const { checkAddress } = require("./shippoAddress");
 const { trackingToRegister, trackRegistration } = require("./shippoTracking");
 const { addressMissing } = require("./shared/addressRules");
-const { discountedPhysicalSubtotal, resolveLocalSelection, isPhysicalItem } = require("./shared/localFulfillment");
+const { discountedPhysicalSubtotal, resolveLocalSelection, resolveTradeDelivery, isPhysicalItem } = require("./shared/localFulfillment");
 const { catalogUnitPrice } = require("./catalogPrice");
 const { expandDiscountCategories } = require("./shared/discountCategories");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount } = require("./shared/discountMath");
@@ -78,6 +78,8 @@ const { scheduledJobs } = require("./scheduledJobs");
 const { shopEmails } = require("./shopEmails");
 const { digitalDownloadEndpoint } = require("./digitalDownloadEndpoint");
 const { privacyActions } = require("./privacyRequests");
+const { tradeActions } = require("./trade");
+const { tradeUnitPrice } = require("./shared/tradeOrder");
 const { orderRequestActions } = require("./orderRequests");
 const { shippingLabelEndpoints } = require("./shippingLabels");
 const { publicErrorMessage } = require("./publicErrors");
@@ -1008,11 +1010,12 @@ function shippingEstimateOf(days, terms) {
 // charges the one the customer selected (order.shippingMethod), else the
 // cheapest. Profiles without zones keep the legacy flat calculation. Returns
 // { cost, method } or throws when the destination can't be served.
-async function resolveShipping(items, order, profiles, freeShipping, settings, discountedPhysical) {
+async function resolveShipping(items, order, profiles, freeShipping, settings, discountedPhysical, bookshop = false) {
   const address = order.customer && order.customer.address;
   const selection = order.fulfillmentSelection;
   const physicalItems = items.filter(isPhysicalItem);
   if (selection && selection.method !== 'shipping') {
+    if (bookshop) return resolveTradeDelivery(settings.localFulfillment, selection, address);
     return resolveLocalSelection(settings.localFulfillment, selection, address, discountedPhysical, physicalItems, freeShipping);
   }
   if (!physicalItems.length) {
@@ -1122,7 +1125,8 @@ function authoritativeTax(items, discountAmount, discount, booksById, settings, 
     // Pickup limited to an area collects the shopper's address instead of a separate billing location.
     const given = order.customer?.billingAddress;
     const billing = given?.country && given?.state ? given : order.customer?.address;
-    if (!billing || !billing.country || !billing.state) throw new Error('Billing country and province or state are required for pickup.');
+    // A bookshop's order is printed books only, taxed where they are collected; its own country may have no provinces.
+    if (!billing || !billing.country || (!billing.state && !order.trade)) throw new Error('Billing country and province or state are required for pickup.');
     const physicalRate = matchTaxRate(rates, pickup.country, pickup.state);
     const digitalRate = matchTaxRate(rates, billing.country, billing.state);
     return discountedPhysical * (Number(physicalRate?.rate || 0) / 100) + (taxableTotal - discountedPhysical) * (Number(digitalRate?.rate || 0) / 100);
@@ -1193,6 +1197,12 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(order.customer?.email || "").trim())) {
     throw new PricingError("Check the email address: it doesn't look complete.");
   }
+  // A bookshop's order (trade.js): its discount is re-read from its account every time, never from the order.
+  let tradeAccount = null;
+  if (order.trade?.account) {
+    try { tradeAccount = await tradeAccountFor(order.trade.account); }
+    catch (err) { throw new PricingError(err.message, "trade_closed"); }
+  }
   const booksById = {};
   const getBook = async id => {
     if (typeof id !== "string" || !id || id.includes("/")) return null;
@@ -1230,7 +1240,8 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
       const available = variant ? Number(variant.stock || 0) : Number(book.stockLevel || 0);
       if (available < quantity) throw new PricingError(`Insufficient stock for ${book.title || label}${variant?.name ? ` (${variant.name})` : ""}. Only ${available} left.`);
     }
-    const basePrice = catalogUnitPrice(book, variant);
+    const listPrice = variant ? catalogUnitPrice(book, variant) : Number(book.retailPrice);
+    const basePrice = tradeAccount ? tradeUnitPrice(listPrice, catalogUnitPrice(book, variant), tradeAccount.percent) : catalogUnitPrice(book, variant);
     if (!Number.isFinite(basePrice) || basePrice < 0) throw new PricingError(`"${book.title || label}" is temporarily unavailable for purchase (pricing error).`);
     let picked;
     try {
@@ -1249,7 +1260,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
       }
     }
     // Only fields the browser may describe are kept; everything that prices or ships comes from the catalog.
-    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, ...rest } = requested;
+    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, listPrice: _lp, ...rest } = requested;
     // Each part weighs what its chosen edition weighs (falling back to the book).
     const partWeights = components.map(part => {
       const partBook = booksById[part.id] || {};
@@ -1265,6 +1276,10 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
       quantity,
       price: Math.round((basePrice + picked.price) * 100) / 100,
       ...(picked.addOns.length ? { basePrice, addOns: picked.addOns } : {}),
+      ...(tradeAccount ? {
+        listPrice, isbn: variant?.isbn || book.isbn || "",
+        photoUrl: variant?.photoUrl || (book.photos || []).find(p => p && p.hidden !== true && p.url)?.url || "",
+      } : {}),
       ...(components.length ? { bundle: true, components } : {}),
       ...(giftCard ? { giftCard: true, giftCardDetails: giftCardInfo } : {}),
       format: giftCard ? "Gift card" : catalogFormat(book, variant),
@@ -1316,7 +1331,9 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
     if (!(offer.id in giftLines)) giftLines[offer.id] = await giftLineFor(offer);
     giftPrices[offer.id] = giftLines[offer.id] ? giftLines[offer.id].price : NaN;
   };
-  if (order.appliedDiscount?.code) {
+  if (tradeAccount) {
+    // Bookshop prices already carry the shop's discount: no code, automatic offer or free gift on top.
+  } else if (order.appliedDiscount?.code) {
     // Same "Discount code error:" prefix on every path, so checkout can drop the code and explain.
     try {
       const verified = expandDiscountCategories(await fetchValidDiscount(order.appliedDiscount.code), settings.design?.categories);
@@ -1363,9 +1380,9 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
   const discountedPhysical = discountedPhysicalSubtotal(taxable, discount, verifiedDiscount, booksById);
   let shipResult;
   try {
-    shipResult = await resolveShipping(items, order, profiles, freeShipping, settings, discountedPhysical);
+    shipResult = await resolveShipping(items, order, profiles, freeShipping, settings, discountedPhysical, !!tradeAccount);
   } catch (err) {
-    throw new PricingError(err.message, err.code === "shipping_rates_changed" ? err.code : undefined);
+    throw new PricingError(err.message, ["shipping_rates_changed", "delivery"].includes(err.code) ? err.code : undefined);
   }
   const shipping = shipResult.cost;
   let tax;
@@ -1379,7 +1396,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
   // Gift cards (checkout's "Gift card" box) pay what is left, except other gift cards in the bag.
   const giftCardLines = items.filter(item => item.giftCard === true).reduce((sum, item) => sum + item.price * item.quantity, 0);
   const coverableMinor = Math.max(0, Math.round((beforeGiftCards - giftCardLines) * 100));
-  const codes = [...new Set((Array.isArray(order.giftCards) ? order.giftCards : []).map(card => normalizeGiftCardCode(card && card.code)).filter(Boolean))];
+  const codes = [...new Set((Array.isArray(order.giftCards) && !tradeAccount ? order.giftCards : []).map(card => normalizeGiftCardCode(card && card.code)).filter(Boolean))];
   if (codes.length > MAX_CARDS_PER_ORDER) throw new PricingError(`Use up to ${MAX_CARDS_PER_ORDER} gift cards on one order.`, "gift_card_rejected");
   const cardsAvailable = [];
   const nowMs = Date.now();
@@ -1484,7 +1501,7 @@ async function loadHoldLimits() {
 }
 
 async function reserveCheckout(orderId, items, order, giftCardRedemptions, testMode, req = null) {
-  await reserveStock(db, orderId, items, Date.now(), holdOwner(order), { limits: true, ip: req ? clientIpOf(req) : "", holdLimits: await loadHoldLimits() });
+  await reserveStock(db, orderId, items, Date.now(), holdOwner(order), { limits: !order.trade?.account, ip: req ? clientIpOf(req) : "", holdLimits: await loadHoldLimits() });
   if (!(giftCardRedemptions || []).length) return;
   try {
     await reserveGiftCards(db, orderId, giftCardRedemptions, { testMode, owner: holdOwner(order) });
@@ -1798,6 +1815,14 @@ const { handleNewsletterSignup, handleNewsletterConfirm, handlePrivacyRequest, h
   requireAdmin, reviewErasure, sendEmail: lateSendEmail, siteLink, unsubscribeToken,
 });
 
+// The bookshops' trade page and the admin's Bookshops page (trade.js).
+const { handleTrade, handleTradeAdmin, tradeAccountFor } = tradeActions({
+  db, crypto, ADMIN_TO, LIMITS, RESEND_API_KEY, StockHoldError, catalogDigital, catalogFormat, catalogUnitPrice,
+  claimEmailSend, compileEmailTemplate, escapeHtml, hitLimit, holdOwner, loadNotificationSettings, orderRequestIdentity,
+  ownerAlertHtml, priceOrder, publicErrorMessage, purchaseProblem, recalculateOrder, releaseStock, requireAdmin,
+  reserveStock, sendEmail: lateSendEmail, shopDate, siteLink,
+});
+
 // The actions createStripeCheckoutSession answers before its checkout rate limit, by body.action. Payment
 // creation, manual local orders, unsubscribe and free orders (checkoutPayment.js) run below the limit.
 const CHECKOUT_FUNCTION_ACTIONS = {
@@ -1821,6 +1846,8 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   privacyExport: handlePrivacyAdmin,
   privacyErase: handlePrivacyAdmin,
   verifyStripeKeys: handleVerifyStripeKeys,
+  trade: handleTrade,
+  tradeAdmin: handleTradeAdmin,
 };
 
 const { handleManualLocalOrder, handleUnsubscribe, handleCompleteFreeOrder, handleStripeCheckout } = checkoutPaymentActions({
@@ -2936,6 +2963,28 @@ const DEFAULT_NOTIFICATIONS = {
     signoff: "Happy reading,\nThe Lyricalmyrical Team",
     enabled: true
   },
+  // The bookshops' trade page (functions/trade.js).
+  trade_approved: {
+    subject: "You can now order from Lyricalmyrical Books",
+    body: "Hi {{customer_name}},\n\n{{shop_name}} can now order our books at {{discount}} off the full price. Orders are non-returnable.\n\nSign in with this email address, {{email}}. There is no password: use Google, or we email you a link.",
+    buttonText: "Order books",
+    signoff: "Warmly,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
+  trade_declined: {
+    subject: "Your bookshop request",
+    body: "Hi {{customer_name}},\n\nThank you for asking to stock our books at {{shop_name}}. We can't open a bookshop account for you at the moment, but you are welcome to order from our shop at any time.\n\nIf you think we have missed something, just reply to this email.",
+    buttonText: "",
+    signoff: "Best,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
+  trade_order: {
+    subject: "We have your order: {{order_id}}",
+    body: "Hi {{customer_name}},\n\nThank you for the order for {{shop_name}}. We will email you when it ships.\n\nYour invoice for {{total_price}} follows separately and is due {{due_date}}.",
+    buttonText: "View your order",
+    signoff: "Thanks,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
   delivery_update: {
     subject: "Delivery Update: Your order is {{status}}",
     body: "Hi {{customer_name}},\n\nYour package tracking status has been updated: {{status}}.\n\nCarrier: {{tracking_carrier}}\nTracking: {{tracking_number}}",
@@ -3011,6 +3060,16 @@ function deliveryDetails(order) {
   };
 }
 
+// The slip's address part on a pickup or drop-off order: where it is handed over, and no "Ship to" for a pickup.
+const slipHandover = order => {
+  const delivery = deliveryDetails(order);
+  return isLocalOrder(order) && delivery.heading
+    ? { shipTo: localMethodOf(order) !== "pickup", delivery: { heading: delivery.heading, lines: delivery.lines.filter(line => !/^We'll email/.test(line)) } } : {};
+};
+// The bookshop order email promises "when it ships"; a pickup or drop-off order says what happens instead.
+const withoutShipping = (body, order) => !isLocalOrder(order) ? body
+  : String(body).replace(/when it ships/gi, localMethodOf(order) === "pickup" ? "when it is ready to collect" : "on the day we bring it to you");
+
 const isPhysicalAny = order => (order?.items || []).some(item => item && isPhysicalItem(item));
 
 // Public storefront address for links in emails (Firebase Hosting). When the shop gets its own domain, set the
@@ -3033,6 +3092,9 @@ async function orderTrackUrl(orderId, order) {
   } catch (err) { return siteLink(`/track?orderId=${encodeURIComponent(orderId)}`); }
   return siteLink(`/track?orderId=${encodeURIComponent(orderId)}&key=${key}`);
 }
+
+// "January 22, 2027" from "2027-01-22".
+const longDay = day => new Intl.DateTimeFormat("en-CA", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
 function getTrackingUrl(carrier, trackingNum, customUrl) {
   try {
@@ -3072,6 +3134,7 @@ const SLIP_HEADLINES = {
   delivery_update: "Delivery update", order_cancelled: "Order cancelled", order_refunded: "Order refunded",
   abandoned_cart: "Still thinking?", customer_welcome: "Welcome", contact_reply: "Message received",
   gift_card: "A gift for you", review_request: "How's the book?",
+  trade_approved: "You're in", trade_declined: "Your request", trade_order: "Order received",
 };
 const slipStyleOf = brand => (brand?.emailStyle === "slip" ? "slip" : "classic");
 // The order's slip for compileEmailTemplate when the Order slip look is on; null keeps today's look.
@@ -3343,7 +3406,8 @@ async function handleOrderUpdated(event) {
     // Admin "Resend order confirmation" (Order detail › More order actions) stamps
     // confirmationEmailRequestedAt; each stamp sends the customer's confirmation once more.
     const resendConfirmation = !becamePaid && !!after.confirmationEmailRequestedAt && after.confirmationEmailRequestedAt !== before.confirmationEmailRequestedAt;
-    if ((becamePaid || resendConfirmation) && after.paymentStatus === "paid") {
+    // A bookshop paying its invoice already had its order email, and its books may have arrived: nothing to announce.
+    if (((becamePaid && !after.tradeInvoice) || resendConfirmation) && after.paymentStatus === "paid") {
       // The customer's "Order confirmed" and the shop's new-order alert have separate switches:
       // pausing one must never silence the other. A resend never repeats the shop's alert.
       const customerPaidOn = notificationSettings.order_confirmation?.enabled !== false;
@@ -4009,13 +4073,15 @@ exports.onOrderCreated = onDocumentCreated(
         </table>
       `;
 
+      // A bookshop on invoice: the parcel doesn't wait for the money.
+      const invoice = order.tradeInvoice || null;
       const adminHtml = `
         <p>A new order has been placed: <strong>${escapeHtml(order.orderId || orderId)}</strong> · ${moneyFmt(order.total)}</p>
-        <p>It's waiting for a manual payment (${escapeHtml(order.paymentMethod || "manual")}). Once the money arrives, confirm it in the order and ship it.</p>
+        <p>${invoice ? `It's from a bookshop on invoice, due ${escapeHtml(invoice.dueAt)}. You can pack it now. The invoice is drafted in your inventory app.` : `It's waiting for a manual payment (${escapeHtml(order.paymentMethod || "manual")}). Once the money arrives, confirm it in the order and ship it.`}</p>
         ${risoButton(siteLink(`/admin#orders/${encodeURIComponent(orderId)}`), "Open this order &rarr;", notificationSettings.brand?.brandColor, notificationSettings.brand?.emailTheme)}
         <p><strong>Customer:</strong> ${escapeHtml(order.customer.name)} &lt;${escapeHtml(order.customer.email)}&gt;</p>
         <p><strong>Payment Method:</strong> ${escapeHtml(order.paymentMethod || "Stripe")}</p>
-        <p><strong>Shipping Method:</strong> ${escapeHtml(order.shippingMethod || "Standard")}</p>
+        <p><strong>Shipping Method:</strong> ${escapeHtml((isLocalOrder(order) && order.fulfillment?.name) || order.shippingMethod || "Standard")}</p>
         ${itemsTable}
       `;
 
@@ -4026,9 +4092,10 @@ exports.onOrderCreated = onDocumentCreated(
           to: ADMIN_TO,
           subject: `[NEW ORDER] ${order.orderId || orderId}`,
           html: ownerAlertHtml(notificationSettings, {
-            headline: "New order", ref: `No. ${order.orderId || orderId}`,
-            intro: `${order.customer?.name || "A customer"} ordered and will pay ${chargedTotalFmt(order)} by ${order.paymentMethod || "manual payment"}. Confirm the payment in the order once it arrives.`,
-            slip: orderSlip(order, { status: ["Awaiting payment", order.paymentMethod || ""] }),
+            headline: invoice ? "New bookshop order" : "New order", ref: `No. ${order.orderId || orderId}`,
+            intro: invoice ? `${order.customer?.name || "A bookshop"} ordered ${chargedTotalFmt(order)} on invoice, due ${invoice.dueAt}. You can pack it now. The invoice is drafted in your inventory app.`
+              : `${order.customer?.name || "A customer"} ordered and will pay ${chargedTotalFmt(order)} by ${order.paymentMethod || "manual payment"}. Confirm the payment in the order once it arrives.`,
+            slip: orderSlip(order, { ...slipHandover(order), status: invoice ? ["On invoice · Ready to pack", ""] : ["Awaiting payment", order.paymentMethod || ""] }),
             button: [siteLink(`/admin#orders/${encodeURIComponent(orderId)}`), "Open this order"],
             facts: [["Customer", [order.customer?.name, order.customer?.email]]],
           }) || adminHtml,
@@ -4037,6 +4104,28 @@ exports.onOrderCreated = onDocumentCreated(
       } catch (err) {
         console.error("New order admin email notification failed", err);
       }
+    }
+
+    // A bookshop's order on invoice has its own email: it is on its way, and the invoice follows from the inventory app.
+    if (order.tradeInvoice) {
+      if (notificationSettings.trade_order?.enabled === false) return;
+      const url = await orderTrackUrl(orderId, order);
+      const words = { ...notificationSettings, trade_order: { ...notificationSettings.trade_order, body: withoutShipping(notificationSettings.trade_order?.body || DEFAULT_NOTIFICATIONS.trade_order.body, order) } };
+      const handover = slipHandover(order).delivery;
+      // The slip look carries this itself; the classic email gets its own box.
+      const handoverBox = handover && slipStyleOf(notificationSettings.brand) !== "slip"
+        ? `<div style="margin-top:28px;padding:20px 24px;border:2px solid #111;"><h3 style="margin-top:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;">${escapeHtml(handover.heading)}</h3>${handover.lines.map(line => `<p style="font-size:13px;margin:4px 0;line-height:1.6;">${escapeHtml(line)}</p>`).join("")}</div>` : "";
+      const compiled = compileEmailTemplate("trade_order", words, {
+        customer_name: order.trade?.contact || order.customer.name || "there", shop_name: order.customer.name || "",
+        order_id: order.orderId || orderId, total_price: chargedTotalFmt(order), due_date: longDay(order.tradeInvoice.dueAt),
+        order_url: url, button_url: url, items_table: customerTotalsTable(order),
+      }, handoverBox, slipFor(notificationSettings, order, { ...slipHandover(order), status: ["Received · Packing next", "On invoice"] }));
+      try {
+        await sendOrderEmailOnce(orderId, "tradeOrder", { to: order.customer.email, subject: compiled.subject, html: compiled.html, secret: RESEND_API_KEY.value() });
+      } catch (err) {
+        console.error("Bookshop order email failed", err);
+      }
+      return;
     }
 
     // 2. Customer Email: Send "Order Received (Pending Payment)" confirmation email if order was placed via manual payment method (i.e. starts as "pending")
@@ -4284,7 +4373,7 @@ exports.shopAssistant = onBrowserRequest({ timeoutSeconds: 180, memory: "512MiB"
 // Claude for the stockroom (functions/stockroomClaude.js). The stockroom is another Firebase project, so it has no
 // App Check token for this one: the owner's stockroom sign-in (verified against that project, owner email only) is the
 // gate, plus its own origin list and rate limit. The Claude key never leaves adminSecrets/ai.
-exports.stockroomClaude = onRequest({ timeoutSeconds: 60, memory: "512MiB" }, async (req, res) => {
+exports.stockroomClaude = onRequest({ timeoutSeconds: 180, memory: "512MiB" }, async (req, res) => {
   const { STOCKROOM_ORIGINS, handleStockroomClaude } = require("./stockroomClaude");
   const origin = req.headers.origin || "";
   if (STOCKROOM_ORIGINS.includes(origin)) { res.set("Access-Control-Allow-Origin", origin); res.set("Vary", "Origin"); }
@@ -4310,7 +4399,12 @@ exports.stockroomClaude = onRequest({ timeoutSeconds: 60, memory: "512MiB" }, as
     const link = require("./assistantFromInventory");
     await link.rememberInventoryOwner(db, decoded.uid).catch(err => console.warn("stockroomClaude: could not note the sign-in:", err?.message || err));
     if (req.body?.op === "website") {
-      const { status, body } = await link.handleFromInventory(req.body, { db, deleted: () => admin.firestore.FieldValue.delete(), by: decoded.email });
+      const { status, body } = await link.handleFromInventory(req.body, {
+        db, deleted: () => admin.firestore.FieldValue.delete(), by: decoded.email,
+        // For a question passed on to the website's Assistant, which spends the website's own month.
+        allow: () => hitLimit(db, "assistant", req, LIMITS.assistant),
+        usage: require("./aiDeepseek").deepseekUsageStore(db.collection("adminSecrets").doc("deepseekUsage"), admin.firestore.FieldValue),
+      });
       return res.status(status).json(body);
     }
     const { status, body } = await handleStockroomClaude(req.body || {}, {

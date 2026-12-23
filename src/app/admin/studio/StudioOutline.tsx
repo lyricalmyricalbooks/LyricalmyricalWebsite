@@ -11,6 +11,7 @@ import { outlineMatches } from "./studioNavigation";
 import { updateBlocks } from "./studioWorkflow";
 import { sectionPreviewNote } from "./sectionStatus";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
+import { SectionThumb } from "./sectionThumbs";
 
 /** Extra list tools the editor provides (menus, copy/paste, moving, bulk actions). */
 export type OutlineActions = {
@@ -215,7 +216,7 @@ export function StudioOutline({ sections, selectedId, blockId, onSelect, onReord
                 })}><ChevronDown size={14} style={{ transform: open ? undefined : "rotate(-90deg)" }} /></button>}
                 <button className="studio-tree-label" aria-current={selectedId === section.id && !blockId} aria-pressed={actions ? picked.includes(section.id) : undefined}
                   onClick={e => { if (actions && (e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); pick(section.id, e.shiftKey); return; } setPicked([]); onSelect(section.id); }}>
-                  <strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{index + 1}. {(section as any).label || meta?.label || "Section"}</strong>
+                  <SectionThumb type={section.type} /><strong>{picked.includes(section.id) && <Check size={12} className="studio-picked-mark" aria-hidden="true" />}{index + 1}. {(section as any).label || meta?.label || "Section"}</strong>
                   <small>{section.visible === false ? "Hidden · " : sectionPreviewNote(section, device, undefined, templateId) ? `${sectionPreviewNote(section, device, undefined, templateId)} · ` : ""}{(section as any).label ? `${meta?.label || "Section"} · ` : ""}{section.type === "PageContentSection" ? "This page's title and text (written in Pages)" : displayValue(section.settings.title || section.settings.heading) || (supportsBlocks ? `${blocks.length} blocks` : "Section")}</small>
                 </button>
                 <span className="studio-row-quick">

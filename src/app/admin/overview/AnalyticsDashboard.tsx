@@ -31,6 +31,7 @@ import { GOOGLE_PARTS, OverviewMarketing, type GaState } from "./OverviewMarketi
 import { FoundOnGoogleCard } from "./OverviewMarketingExtras";
 import { OverviewCustomers } from "./OverviewCustomers";
 import { OverviewStock } from "./OverviewStock";
+import { smallPhotoUrl } from "../../features/site/photoSources";
 import { OverviewTitles } from "./OverviewTitles";
 import { OverviewChart } from "./OverviewChart";
 import { OverviewNewSales, type NewSalesWidget } from "./OverviewNewSales";
@@ -359,7 +360,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
   );
   const marketing = (only: string) => (only in GOOGLE_PARTS
     // Search Console needs neither orders nor the shop's traffic, so a failure there never holds these up.
-    ? <FoundOnGoogleCard range={{ startDate: range.startKey, endDate: range.endKey, prevStartDate: range.prevStartKey, prevEndDate: range.prevEndKey }}
+    ? <FoundOnGoogleCard books={books} range={{ startDate: range.startKey, endDate: range.endKey, prevStartDate: range.prevStartKey, prevEndDate: range.prevEndKey }}
         setActiveTab={setActiveTab} part={GOOGLE_PARTS[only]} />
     : ordersGate(() => (
     trafficFailed && ga.status !== "loading" && !only.startsWith("google") ? <ErrorState title="Traffic unavailable" description="Visits, searches and sources could not be loaded." onRetry={loadDaily} />
@@ -443,7 +444,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
         return (
           <article className="rp-ov-lead" aria-label="Headline">
             <div className="rp-ov-eyebrow">Lead story · {range.phrase}</div>
-            <p className="rp-ov-headline" style={{ fontSize: full ? undefined : "clamp(22px, 2.4vw, 32px)" }}>
+            <p className="rp-ov-headline">
               {allOrders.error ? "Sales figures unavailable" : story ? story.headline : "Counting this period's sales…"}
             </p>
             <p className="rp-ov-dek">
@@ -476,7 +477,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
       case "titles":
         return ordersGate(() => (
           <OverviewTitles rows={titleRows} startKey={range.startKey} endKey={range.endKey} viewsRecorded={viewsRecorded} addsRecorded={addsRecorded}
-            costsKnown={!!profit && profit.costedUnits > 0} onEditBook={handleEditClick} fetchingBookId={fetchingBookId} />
+            costsKnown={!!profit && profit.costedUnits > 0} onEditBook={handleEditClick} fetchingBookId={fetchingBookId} covers={id => smallPhotoUrl(books.find(b => b.id === id)?.photos?.[0], 64) || null} />
         ));
       case "viewed": return marketing("viewed");
       case "calendar": case "goal": case "shipDays": case "launches": case "bookOfWeek": case "signed":

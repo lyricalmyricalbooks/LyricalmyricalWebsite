@@ -2,14 +2,22 @@
 // three-part progress bar in place of the Paid badge, the queue badge, the step boxes and the checklist ticks,
 // which all said the same thing. Pure, tested.
 import type { BadgeTone } from "./riso/components";
+import { clearedToShip, openTradeInvoice } from "../../shared/tradeOrder";
 import { addressKey, disputeOpen, fulfillmentMethod, packingKey, physicalItems, queueOf, refundFailed, terminal } from "./fulfillment";
 
 /** A paid order waiting only on its address check (no hold, request, dispute or failed refund in the way). */
 export function onlyAddressLeft(o: any): boolean {
-  if (!o || queueOf(o) !== "Needs attention" || o.paymentStatus !== "paid" || o.isTest || o.operations?.hold || !o.items?.length) return false;
+  if (!o || queueOf(o) !== "Needs attention" || !clearedToShip(o) || o.isTest || o.operations?.hold || !o.items?.length) return false;
   if (o.customerRequest?.status === "open" || disputeOpen(o) || refundFailed(o)) return false;
   return fulfillmentMethod(o) !== "pickup" && o.operations?.addressReviewed !== addressKey(o);
 }
+
+/** "Dec 21, 2026" from a "YYYY-MM-DD" day. */
+export const dayWords = (day: string): string => (/^\d{4}-\d{2}-\d{2}/.test(day) ? new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "—");
+
+/** What the header says next to the total: "paid", "on invoice, due Jan 20, 2027", "refund pending"… */
+export const paymentWords = (o: any): string =>
+  openTradeInvoice(o) ? `on invoice, due ${dayWords(String(o.tradeInvoice.dueAt || ""))}` : String(o?.paymentStatus || "unpaid").replace(/_/g, " ");
 
 /** The one status word in the order page's header. */
 export function orderPill(o: any): { tone: BadgeTone; text: string } {
@@ -46,7 +54,7 @@ export type ProgressPart = { key: "address" | "pack" | "ship"; label: string; st
  * Empty when there is nothing to track (unpaid, cancelled, refunded, digital-only).
  */
 export function orderProgress(o: any): ProgressPart[] {
-  if (!o || o.paymentStatus !== "paid" || terminal(o) || !physicalItems(o).length) return [];
+  if (!o || !clearedToShip(o) || terminal(o) || !physicalItems(o).length) return [];
   const q = queueOf(o);
   const method = fulfillmentMethod(o);
   const reviewed = method === "pickup" || o.operations?.addressReviewed === addressKey(o);
@@ -54,7 +62,7 @@ export function orderProgress(o: any): ProgressPart[] {
   const sent = q === "In transit" || q === "Completed";
   const final = method === "pickup" ? (sent ? "Collected" : "Hand over") : method === "local_delivery" ? (sent ? "Delivered" : "Deliver") : sent ? "Shipped" : "Ship";
   const parts: ProgressPart[] = [
-    { key: "address", label: reviewed ? "Address checked" : "Check address", state: reviewed ? "done" : "todo" },
+    { key: "address", label: reviewed ? "Address checked" : sent ? "Address" : "Check address", state: reviewed || sent ? "done" : "todo" },
     { key: "pack", label: packed || sent ? "Packed" : "Pack", state: packed || sent ? "done" : "todo" },
     { key: "ship", label: final, state: sent ? "done" : "todo" },
   ];

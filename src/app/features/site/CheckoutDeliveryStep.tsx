@@ -45,6 +45,7 @@ export function CheckoutDeliveryStep({ c, mark, checkoutDesign, physicalItems, f
           carrierTransit: c("coCarrierTransit"),
           carrierUnavailable: c("coCarrierTimingUnavailable"),
           deliveryDays: c("coEstimated"),
+          daysRange: c("coDaysRange"),
           free: c("coFree"),
         }}
         formatPrice={formatPrice}

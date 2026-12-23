@@ -20,7 +20,8 @@ import {
   DEFAULT_TAB, hashForTab, readSavedTab, saveTab, settleTab, tabForType, tabFromHash, topTabs,
   type OverviewTab, type TopTab,
 } from "./overviewTabs";
-import { Glyph, MarkChip, markFor, withGlyph, type Mark } from "../riso/bento";
+import { Glyph, withGlyph } from "../riso/bento";
+import { WidgetIcon } from "./widgetIcons";
 
 export type SaveState = "loading" | "saving" | "saved" | "local" | "error";
 export type RenderWidget = (w: BoardWidget, opts: { full: boolean; setConfig: (patch: WidgetConfig) => void }) => ReactNode;
@@ -96,7 +97,8 @@ export function useBoardStore() {
 
 
 type Focus = { kind: "widget"; id: string } | { kind: "type"; type: WidgetType } | { kind: "band"; band: BandId } | null;
-const FALLBACK_MARK: Mark = { icon: Plus, tint: "sky" };
+/** Neighbouring widgets take the four Colophon pastels in turn. */
+const TINTS = ["mint", "sky", "apricot", "lilac"] as const;
 const bandMeta = (id: BandId) => BANDS.find(b => b.id === id)!;
 /** A topic tab's name: the first topic is the Daily desk (owner's mockup, 12 November 2026). */
 const tabTitle = (id: BandId) => (id === "today" ? "Daily desk" : bandMeta(id).title);
@@ -592,7 +594,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
     const [fillD, fillT] = opts.fill || [null, null];
     const fillStyle = { ...(fillD ? { "--wb-fill-d": `span ${fillD}` } : {}), ...(fillT ? { "--wb-fill-t": `span ${fillT}` } : {}) } as CSSProperties;
     return (
-      <article key={w.id} id={`wb-${w.id}`} className="rp-wb-widget" data-size={w.size} data-height={w.height} data-folded={folded || undefined}
+      <article key={w.id} id={`wb-${w.id}`} className="rp-wb-widget" data-tint={TINTS[opts.index % TINTS.length]} data-type={w.type} data-size={w.size} data-height={w.height} data-folded={folded || undefined}
         data-live={live || undefined} data-fill-d={fillD || undefined} data-fill-t={fillT || undefined} style={fillStyle}
         data-flash={flash === w.id || undefined} data-dragging={isDragging || undefined} data-drop={dropHere || undefined} aria-labelledby={`wb-title-${w.id}`}
         onDragOver={e => { const d = dragRef.current; if (!d || d.id === w.id || findWidget(board, d.id)?.band.id !== meta.band) return; e.preventDefault(); if (d.over !== w.id) setDrag({ ...d, over: w.id }); }}
@@ -619,8 +621,9 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
               <ChevronRight size={16} aria-hidden style={{ transform: folded ? "none" : "rotate(90deg)" }} />
             </button>
           )}
+          <WidgetIcon type={w.type} band={meta.band} />
           <h3 className="rp-wb-title" id={`wb-title-${w.id}`}>{title}</h3>
-          {meta.google && <span className="rp-wb-tag" title="Counted by Google Analytics, which also counts people who block the shop's own counter.">From Google</span>}
+          {meta.google && !editing && <span className="rp-wb-tag" title="Counted by Google Analytics, which also counts people who block the shop's own counter.">From Google</span>}
           <span className="rp-wb-tools">
             {editing && live && (
               <>
@@ -759,6 +762,8 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
       return onBoardCopy || { ...makeWidget(m.type), id: `explore-${m.type}` };
     });
     const meta = bandMeta(band);
+    const otherSizes = others.map(w => w.size);
+    const otherFill = [rowFills(otherSizes, SPAN_DESK), rowFills(otherSizes, SPAN_TABLET)];
     return (
       <div className="rp-stack rp-ov rp-wb rp-ovb" data-density={board.density}>
         {head}
@@ -771,10 +776,10 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
           <span className="rp-hint rp-wb-esc">Esc goes back</span>
         </nav>
         {main && (
-          <section className="rp-wb-full" aria-labelledby="wb-full-title">
+          <section className="rp-wb-full" data-tint="sky" data-type={main.type} aria-labelledby="wb-full-title">
             <div className="rp-wb-full-head">
-              <div>
-                <div className="rp-ov-eyebrow">{meta.title} · bigger view</div>
+              <WidgetIcon type={main.type} band={band} />
+              <div className="rp-wb-full-words">
                 <h2 id="wb-full-title" className="rp-wb-full-title" tabIndex={-1}>{widgetTitle(main)}</h2>
                 <p className="rp-hint" style={{ margin: "4px 0 0" }}>{widgetMeta(main.type).blurb}</p>
               </div>
@@ -785,7 +790,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
                 {focus.kind === "widget" && <SecondaryButton size="sm" onClick={() => setSettingsFor(main.id)}>Settings…</SecondaryButton>}
               </span>
             </div>
-            <div className="rp-wb-full-body">
+            <div className="rp-wb-full-body rp-wb-body">
               <WidgetBoundary name={widgetTitle(main)}>
                 <CardInWidget.Provider value={true}>{renderWidget({ ...main, ...(mainConfig ? { config: mainConfig } : {}) }, { full: true, setConfig: setMainConfig })}</CardInWidget.Provider>
               </WidgetBoundary>
@@ -799,7 +804,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
               <p className="rp-wb-band-blurb">{meta.blurb}. Widgets already on your board say so; add any other with one click.</p>
             </div>
           </div>
-          <div className="rp-wb-grid">{others.map((w, i, a) => frame(w, { index: i, total: a.length, explore: true }))}</div>
+          <div className="rp-wb-grid">{others.map((w, i, a) => frame(w, { index: i, total: a.length, explore: true, fill: [otherFill[0][i], otherFill[1][i]] }))}</div>
         </section>
         {settingsNode}
         {confirmNode}{promptNode}
@@ -851,7 +856,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
       {/* While editing, one line says how to move widgets (the topic tabs above already jump between topics). */}
       {editing && <div className="rp-wb-toolbar" role="toolbar" aria-label="Board">
         <p className="rp-wb-edit-hint">
-          Editing <strong>{board.name}</strong>: drag a widget by its grip or use ← → to move it within its topic, and pick its width on its bar. Undo is at the top.
+          Editing <strong>{board.name}</strong>: drag a widget by its dots, or use the arrows, to move it. S to XL sets how wide it is.
         </p>
       </div>}
 
@@ -889,20 +894,16 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
                 {!folded && <p className="rp-wb-band-blurb">{meta.blurb}</p>}
               </div>
               <span className="rp-wb-band-actions">
-                {!folded && n > 1 && (
+                {!editing && !folded && n > 1 && (
                   <GhostButton size="sm" onClick={() => commit(b => widgets.reduce((x, w) => updateWidget(x, w.id, { collapsed: !allWidgetsFolded }), b))}>{allWidgetsFolded ? "Unfold widgets" : "Fold widgets"}</GhostButton>
                 )}
-                <GhostButton size="sm" onClick={() => openFocus({ kind: "band", band: band.id })}>Explore all {WIDGETS.filter(w => w.band === band.id).length}</GhostButton>
+                {!editing && <GhostButton size="sm" onClick={() => openFocus({ kind: "band", band: band.id })}>Explore all {WIDGETS.filter(w => w.band === band.id).length}</GhostButton>}
                 {editing && (
                   <>
                     <SecondaryButton size="sm" onClick={() => openTray(band.id)}><Plus size={14} aria-hidden /> Add</SecondaryButton>
-                    <span className="rp-wb-band-edit">
-                      <GhostButton size="sm" aria-label={`Move ${meta.title} up`} disabled={bi === 0} onClick={() => commit(b => moveBand(b, band.id, -1))}>↑ Up</GhostButton>
-                      <GhostButton size="sm" aria-label={`Move ${meta.title} down`} disabled={bi === bands.length - 1} onClick={() => commit(b => moveBand(b, band.id, 1))}>↓ Down</GhostButton>
-                      <GhostButton size="sm" onClick={() => commit(b => updateBand(b, band.id, { hidden: true }))}>Hide topic</GhostButton>
-                    </span>
                     <span className="rp-wb-band-more">
                       <ActionMenu label={`More for ${meta.title}`} actions={[
+                        ...(n > 1 && !folded ? [{ label: allWidgetsFolded ? "Unfold widgets" : "Fold widgets", onSelect: () => commit(b => widgets.reduce((x, w) => updateWidget(x, w.id, { collapsed: !allWidgetsFolded }), b)) }] : []),
                         ...(bi > 0 ? [{ label: "Move topic up", onSelect: () => commit(b => moveBand(b, band.id, -1)) }] : []),
                         ...(bi < bands.length - 1 ? [{ label: "Move topic down", onSelect: () => commit(b => moveBand(b, band.id, 1)) }] : []),
                         { label: "Hide topic", onSelect: () => commit(b => updateBand(b, band.id, { hidden: true })) },
@@ -988,12 +989,13 @@ function AddWidgetTray({ open, band, board, onBand, onClose, onAdd, onShow, onPr
     <Dialog open={open} onClose={onClose} variant="drawer" title="Add widgets" description={`${WIDGETS.length} widgets in ${BANDS.length} topics. Each joins its own topic on the board.`}
       footer={<PrimaryButton onClick={onClose}>Done</PrimaryButton>}>
       <div className="rp-stack" style={{ gap: 12 }}>
-        <SearchField label="Find a widget" placeholder="Try “money”, “reprint”, “instagram”…" value={query} onChange={e => setQuery(e.target.value)} />
-        <div className="rp-wb-chips" role="group" aria-label="Topic">
-          <button type="button" aria-pressed={band === "all"} onClick={() => onBand("all")}>All</button>
-          {BANDS.map(b => <button key={b.id} type="button" aria-pressed={band === b.id} onClick={() => onBand(b.id)}>{b.title}</button>)}
+        <div className="rp-wb-find">
+          <SearchField label="Find a widget" placeholder="Try “money”, “reprint”, “instagram”…" value={query} onChange={e => setQuery(e.target.value)} />
+          <SelectField label="Topic" value={band} onChange={e => onBand(e.target.value as BandId | "all")}>
+            <option value="all">All topics</option>
+            {BANDS.map(b => <option key={b.id} value={b.id}>{b.title}</option>)}
+          </SelectField>
         </div>
-        <p className="rp-hint" style={{ margin: 0 }}>{q ? `${total} widget${total === 1 ? "" : "s"} match` : `${total} widget${total === 1 ? "" : "s"}`}</p>
         <div role="status" aria-live="polite">
           {added && (
             <p className="rp-wb-added">
@@ -1013,14 +1015,14 @@ function AddWidgetTray({ open, band, board, onBand, onClose, onAdd, onShow, onPr
         )}
         {groups.map(g => (
           <section key={g.key} aria-label={g.title}>
-            <h3 className="rp-wb-tray-head">{g.title}</h3>
+            <h3 className="rp-wb-tray-head">{g.title}<span>{g.widgets.length}</span></h3>
             <ul className="rp-wb-tray">
               {g.widgets.map(m => {
                 const n = countOf(board, m.type);
                 const can = canAdd(board, m.type);
                 return (
-                  <li key={m.type}>
-                    <MarkChip mark={markFor(m.title) || markFor(bandMeta(m.band).title) || FALLBACK_MARK} />
+                  <li key={m.type} data-tint={TINTS[BANDS.findIndex(b => b.id === m.band) % TINTS.length]}>
+                    <WidgetIcon type={m.type} band={m.band} />
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div className="rp-wb-tray-title">
                         {m.title}
@@ -1028,10 +1030,9 @@ function AddWidgetTray({ open, band, board, onBand, onClose, onAdd, onShow, onPr
                       </div>
                       <div className="rp-hint">{m.blurb}{g.key === "new" || g.key === "suggested" || g.key === "hits" ? ` · ${bandMeta(m.band).title}` : ""}</div>
                       <div className="rp-wb-tray-badges">
-                        {n > 0 && <StatusBadge tone="success">On your board{n > 1 ? ` ×${n}` : ""}</StatusBadge>}
-                        {m.multi && <StatusBadge tone="neutral">Add as many as you like</StatusBadge>}
-                        {m.google && <StatusBadge tone="neutral">Needs Google Analytics set up</StatusBadge>}
-                        {hiddenBand(m.band) && <StatusBadge tone="warning">Topic hidden — adding shows it</StatusBadge>}
+                        {n > 0 && <span className="rp-wb-has"><Glyph k="✓" /> On your board{n > 1 ? ` ×${n}` : ""}</span>}
+                        {m.google && <span>From Google Analytics</span>}
+                        {hiddenBand(m.band) && <span>Its topic is hidden; adding it shows it again</span>}
                       </div>
                     </div>
                     <span className="rp-wb-tray-actions">
@@ -1061,6 +1062,8 @@ const TEMPLATE_GOOD_FOR: Partial<Record<TemplateId, string>> = {
   launch: "Good for a new book's first week: sales by day, sources, checkout and stock",
 };
 
+const TEMPLATE_PICTURE: Partial<Record<TemplateId, WidgetType>> = { desk: "needs", everything: "gaKpis", money: "money", marketing: "campaigns", visitors: "channels", stock: "low", launch: "readiness" };
+
 function NewBoardDialog({ open, onClose, onCreate, canCopy }: {
   open: boolean; onClose: () => void; canCopy: boolean; onCreate: (template: TemplateId | "copy", name: string) => void;
 }) {
@@ -1069,20 +1072,22 @@ function NewBoardDialog({ open, onClose, onCreate, canCopy }: {
   useEffect(() => { if (open) { setTemplate("desk"); setName(""); } }, [open]);
   const chosen = TEMPLATES.find(t => t.id === template);
   return (
-    <Dialog open={open} onClose={onClose} title="New board" description="Boards are separate arrangements of the same figures — one for the morning, one for money, one for a launch."
+    <Dialog open={open} onClose={onClose} title="New board" description="The same figures, arranged for one job: the morning, the money, a launch."
       footer={<><SecondaryButton onClick={onClose}>Cancel</SecondaryButton><PrimaryButton disabled={!canCopy} onClick={() => onCreate(template, name.trim() || (template === "copy" ? "" : chosen?.name || "My board"))}>Create board</PrimaryButton></>}>
       <div className="rp-stack" style={{ gap: 12 }}>
         {!canCopy && <p className="rp-hint" style={{ margin: 0 }}>You have the most boards there can be ({MAX_BOARDS}). Delete one first.</p>}
-        <fieldset className="rp-wb-templates">
+        <fieldset className="rp-wb-templates rp-wb-starts">
           <legend className="rp-label">Start from</legend>
           {TEMPLATES.map(t => (
             <label key={t.id}>
               <input type="radio" name="wb-template" checked={template === t.id} onChange={() => setTemplate(t.id)} />
+              <WidgetIcon type={TEMPLATE_PICTURE[t.id] || "needs"} band="today" />
               <span><strong>{t.name}</strong><span className="rp-hint" style={{ display: "block" }}>{TEMPLATE_GOOD_FOR[t.id] || t.blurb} · {t.widgets.length} widgets</span></span>
             </label>
           ))}
           <label>
             <input type="radio" name="wb-template" checked={template === "copy"} onChange={() => setTemplate("copy")} />
+            <WidgetIcon type="formats" band="today" />
             <span><strong>A copy of the board on screen</strong><span className="rp-hint" style={{ display: "block" }}>Same widgets, sizes and settings, to change without touching the original</span></span>
           </label>
         </fieldset>
@@ -1167,21 +1172,23 @@ function WidgetSettingsDialog({ widget, onClose, onSave }: {
           <TextField label="A reprint takes (days)" inputMode="numeric" value={lead} onChange={e => setLead(e.target.value)}
             hint="Books that sell out sooner than this are flagged." error={tried ? leadError || undefined : undefined} />
         )}
-        <fieldset className="rp-wb-templates">
+        <fieldset className="rp-wb-templates rp-wb-shapes">
           <legend className="rp-label">Width</legend>
           {SIZES.map(s => (
             <label key={s.id}>
               <input type="radio" name="wb-set-size" checked={size === s.id} onChange={() => setSize(s.id)} />
-              <span><strong>{SIZE_WORDS[s.id].name}</strong> <span className="rp-hint">— {SIZE_WORDS[s.id].hint}</span></span>
+              <span className="rp-wb-pic" data-size={s.id} aria-hidden><i /></span>
+              <span><strong>{SIZE_WORDS[s.id].name}</strong> <span className="rp-hint">{SIZE_WORDS[s.id].hint}</span></span>
             </label>
           ))}
         </fieldset>
-        <fieldset className="rp-wb-templates">
+        <fieldset className="rp-wb-templates rp-wb-shapes">
           <legend className="rp-label">Height</legend>
           {HEIGHTS.map(h => (
             <label key={h.id}>
               <input type="radio" name="wb-set-height" checked={height === h.id} onChange={() => setHeight(h.id)} />
-              <span><strong>{HEIGHT_WORDS[h.id].name}</strong> <span className="rp-hint">— {HEIGHT_WORDS[h.id].hint}</span></span>
+              <span className="rp-wb-pic" data-high={h.id} aria-hidden><i /></span>
+              <span><strong>{HEIGHT_WORDS[h.id].name}</strong> <span className="rp-hint">{HEIGHT_WORDS[h.id].hint}</span></span>
             </label>
           ))}
         </fieldset>

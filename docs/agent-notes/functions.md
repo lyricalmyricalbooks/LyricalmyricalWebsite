@@ -869,3 +869,17 @@ alerts don't already cover. `?debug=true&sample=overview` shows a sample record.
 `{ [name]: { lastOkAt, lastErrorAt, lastError } }` come from the health watch (reliability round 1); missing = skipped.
 `isJanuaryCheckup` = Toronto date in 1–7 January, so exactly one Monday a year; with the summary switched off the
 `weeklySummary` job sends `buildCheckupEmail` alone. The live-shop check is `.github/workflows/weekly-check.yml`.
+
+## Bookshops' trade orders (23 December 2026)
+
+`functions/trade.js`. Collections: requests and shops are one record each in `tradeAccounts/{lowercase email}` (`status` asked / approved /
+declined / paused, `percent`, `pay`, `days`; admin reads, nobody writes from a browser). Orders are ordinary `orders` (`TRADE-…`) with
+`trade { account, shop, contact, percent, po }`. `priceOrder` re-reads the discount from the account every time, never from the order.
+- By card: unpaid until `stripeWebhook`, like any order. Discount codes and gift cards don't apply.
+- On invoice: `tradeInvoice { days, openedAt, dueAt }`, `paymentStatus: "pending"`, copies taken in the transaction that creates the order.
+  The owner confirms the money (Mark as paid); calling the order off puts the copies back (`restockOpenInvoice`). An open one can't be deleted.
+- `shared/tradeOrder` `clearedToShip` (paid, or an open trade invoice) is the packing and label rule. Use it, not `paymentStatus === "paid"`.
+- Owner steps (`action: "tradeAdmin"`: approve, decline, pause, resume, terms, add) are `tradeAdminSteps`, one function each with plain
+  refusals (`TradeError`), for the page and the Assistant. Emails: `trade_approved`, `trade_declined`; the owner's alert claims `tradeNotify`.
+- The inventory app gets `web.trade` and drafts the invoice (`docs/INVENTORY_LINK.md` › Bookshops' orders).
+- Shipping is the shop's choice (`body.delivery`: `ship`, `pickup:<place>` or `dropoff`), stored as the ordinary `fulfillmentSelection` (`pickup` / `local_delivery`), so Orders, tracking and the inventory link need nothing new. `tradeDeliveries` (`src/shared/localFulfillment.ts`) lists the choices for the page and `resolveTradeDelivery` checks them in `priceOrder`: both are free; pickup ignores the place's postal areas; drop-off needs an address in a pickup place's area (or city) or a delivery zone. A pickup keeps the shop's own address for the invoice and never overwrites it.

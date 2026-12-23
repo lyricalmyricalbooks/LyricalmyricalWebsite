@@ -22,7 +22,7 @@ export function StudioPickerProvider({ value, children }: { value: StudioPickerD
 export const useStudioPickerData = () => useContext(PickerData);
 
 function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
-  return <label htmlFor={htmlFor} className="text-[9px] font-black tracking-[0.25em] text-neutral-400 uppercase block mb-1.5">{children}</label>;
+  return <label htmlFor={htmlFor} className="studio-label">{children}</label>;
 }
 
 /** Searchable list shown inside the field (never a floating pop-over the inspector could clip). */

@@ -129,6 +129,42 @@ describe("the inventory app asking the website", () => {
     expect((await from({ change: "make_code", input: { code: "MORE", type: "percentage", value: 10 } })).status).toBe(409);
   });
 
+  describe("a question passed on to the website's Assistant", () => {
+    const usage = { read: async () => ({}), record: async () => {} };
+    const answers = (...list) => { const asked = []; return { asked, callAi: async ({ body }) => { asked.push(structuredClone(body)); return list.shift(); } }; };
+    const say = (words) => ({ stop_reason: "end_turn", content: [{ type: "text", text: words }] });
+    const call = (name, input) => ({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "c1", name, input }] });
+    const pass = (body, callAi, allow = async () => true) => {
+      shop.docs["adminSecrets/assistant"] = { data: { on: true, tests: passed } };
+      return handleFromInventory({ op: "website", ...body }, { db: shop, deleted, by: "owner@example.com", now, usage, allow, callAi, store: { readCatalog: async () => [], readBookRecords: async () => [] } });
+    };
+
+    it("prepares the website's part, waiting there, and never offers what is the inventory app's", async () => {
+      const { asked, callAi } = answers(call("change_books", { items: [{ productId: "fog", set: { price: 18 } }] }), say("Fog Zine's price is ready for your yes."));
+      const out = await pass({ ask: "Make Fog Zine $18 on the website", mayPrepare: true }, callAi);
+      expect(out.body.answer).toMatchObject({ said: "Fog Zine's price is ready for your yes.", ready: [{ change: "New price for Fog Zine", lines: [{ from: 15, to: 18 }] }] });
+      expect((await actions.list())[0]).toMatchObject({ status: "proposed", askedBy: "inventory" });
+      const names = asked[0].tools.map((t) => t.name);
+      expect(names).toContain("work_on_orders");
+      for (const name of ["ask_inventory", "plan_job", "inventory", "print_orders"]) expect(names).not.toContain(name);
+    });
+
+    it("only looks while that app may not prepare changes, whatever the AI tries", async () => {
+      const { asked, callAi } = answers(call("change_books", { items: [{ productId: "fog", set: { price: 18 } }] }), say("I can only look."));
+      const out = await pass({ ask: "Make Fog Zine $18 on the website" }, callAi);
+      expect(out.body.answer.ready).toBeUndefined();
+      expect(asked[0].tools.map((t) => t.name)).not.toContain("change_books");
+      expect(await actions.list()).toEqual([]);
+    });
+
+    it("keeps to the website's own pace and switch", async () => {
+      const { callAi, asked } = answers();
+      expect((await pass({ ask: "Anything", mayPrepare: true }, callAi, async () => false)).status).toBe(429);
+      expect(asked).toEqual([]);
+      expect((await from({ ask: "Anything" }, { on: false })).status).toBe(409);
+    });
+  });
+
   it("remembers whose desk to use, once", async () => {
     const db = fakeDb({ "adminSecrets/assistant": { on: true } });
     await rememberInventoryOwner(db, UID);

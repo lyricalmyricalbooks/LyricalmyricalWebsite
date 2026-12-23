@@ -6,7 +6,8 @@
 
 export type TemplateId =
   | "order_confirmation" | "order_pending_payment" | "shipping_confirmation" | "abandoned_cart" | "order_cancelled"
-  | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request";
+  | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request"
+  | "trade_approved" | "trade_declined" | "trade_order";
 
 /** headline: the big title in the Order slip look (blank = the email's default headline). */
 export type TemplateFields = { subject: string; body: string; buttonText: string; signoff: string; headline?: string; enabled?: boolean };
@@ -23,6 +24,9 @@ export const PLACEHOLDERS: Record<TemplateId, string[]> = {
   contact_reply: ["customer_name", "email"],
   review_request: ["customer_name", "order_id", "book_titles", "items_table"],
   gift_card: ["recipient_name", "sender_name", "amount", "code", "message", "expires", "shop_url"],
+  trade_approved: ["customer_name", "shop_name", "discount", "email"],
+  trade_declined: ["customer_name", "shop_name", "email"],
+  trade_order: ["customer_name", "shop_name", "order_id", "total_price", "due_date", "order_url", "items_table"],
 };
 
 /** A line the server adds back when an edit drops it — without it the email is useless. */
@@ -35,7 +39,7 @@ const SAMPLE: Record<string, string> = {
   total_price: "CA$45.00", payment_method: "Interac e-Transfer", email: "julianne.smith@gmail.com", status: "out for delivery",
   tracking_url: "#", cart_url: "#", order_url: "#", shipping_method: "Canada Post Expedited Parcel",
   delivery_estimate: "2-4 business days after dispatch", recipient_name: "Sam", sender_name: "Julianne", amount: "CA$50.00",
-  code: "ABCD-EFGH-JKMN-PQRS", expires: "It never expires.", shop_url: "#", items_table: "",
+  code: "ABCD-EFGH-JKMN-PQRS", expires: "It never expires.", shop_url: "#", shop_name: "Harbour Books", discount: "40%", due_date: "January 22, 2027", items_table: "",
 };
 
 const TOKEN = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;

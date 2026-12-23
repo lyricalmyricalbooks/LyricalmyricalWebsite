@@ -1,12 +1,14 @@
 import { alternatesFor } from "../../features/site/templateAlternates";
 import { useEffect, useState } from "react";
 import { adminApi } from "../api";
-import { Checkbox, Dialog, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField } from "../riso/components";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ActionMenu, Checkbox, Dialog, EmptyState, PrimaryButton, SecondaryButton, SelectField, TextArea, TextField } from "../riso/components";
 import { CATEGORIES } from "../../features/site/constants";
 import { childCategories, normalizeCategories, parentOf, referenceCategoryLimit, referenceNavCategories, renameCategory, usesReferenceHeader } from "../../features/site/navItems";
 import { ImageUploadButton } from "./ImageUploadButton";
 import { SearchPreview } from "./StudioPages";
 import { getCopy } from "../../features/site/storeCopy";
+import { smallPhotoUrl } from "../../features/site/photoSources";
 import { collectionSlug } from "../../features/site/collectionPath";
 import { deleteCategory, directlyAssigned, validateCategoryName, withSearchListing, type CategoryAction } from "./categoryManager";
 
@@ -130,29 +132,41 @@ export function StudioCategories({ design, published, onChange, onReorder, onBoo
   const refLimit = usesReferenceHeader(design) ? referenceCategoryLimit(design) : 0;
   const refShown = new Set(refLimit ? referenceNavCategories(cats, design).map(c => c.id) : []);
   const menuState = (c: any) => c.showInNav === false ? "Hidden from menu"
-    : refLimit && !parentOf(c, cats) && !refShown.has(c.id) ? "Not in the shop header (over the limit below)" : "Shown in menu";
+    : refLimit && !parentOf(c, cats) && !refShown.has(c.id) ? "Not in the shop header (over the limit)" : "Shown in menu";
   const feedback = <>{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}</>;
-  return <section className="studio-categories rp" data-studio-panel="menus:categories">
+  return <section className="studio-categories" data-studio-panel="menus:categories">
     <h3>Shop categories</h3>
-    <p>Manage category details, menu placement and books. Menu changes stay in Studio until you publish. Book assignments save immediately to the live catalog.</p>
+    <p className="studio-hint">The menu changes when you publish. Which books are in a category changes straight away.</p>
     {!editor && !deleting && feedback}
     {loading ? <p role="status">Loading full catalog…</p> : error && !editor && !deleting && <SecondaryButton onClick={load}>Retry catalog</SecondaryButton>}
-    <TextField label="Find categories" value={search} onChange={e => setSearch(e.target.value)} />
-    <SecondaryButton onClick={() => open({ id: `cat-${crypto.randomUUID()}`, name: "", description: "", imageUrl: "", showInNav: true, parentId: null })}>Add category</SecondaryButton>
-    {refLimit > 0 && <p className="studio-hint" data-reference-limit={refLimit}>Your shop header (Reference layout) shows the first {refLimit === 1 ? "category" : `${refLimit} categories`} in this order. To show more, go to Theme settings › Shop page masthead & covers › Max categories in the nav.</p>}
-    {cats.length === 0 && <p>No categories yet. Add one to organize the shop.</p>}
-    {cats.filter(c => `${c.name} ${c.description || ""}`.toLowerCase().includes(search.toLowerCase())).map(c => <article key={c.id} className="studio-category-row">
-      <div><strong>{c.name}</strong><p>{loading ? "Loading counts…" : !loaded ? "Counts unavailable" : `${books.filter(b => directlyAssigned(b, c)).length} directly assigned books`} · {menuState(c)}</p>
-        {parentOf(c, cats) && <p>Under {cats.find(p => p.id === parentOf(c, cats))?.name}</p>}
-      </div>
-      <div className="studio-category-actions">
-        <SecondaryButton onClick={() => open(c)} aria-label={`Edit ${c.name}`}>Edit</SecondaryButton>
-        <SecondaryButton onClick={() => { setDeleting(c); setDeleteMode("keep"); setDestination(""); setError(""); setNotice(""); }} aria-label={`Delete ${c.name}`}>Delete</SecondaryButton>
-        <SecondaryButton disabled={cats[0].id === c.id} onClick={() => move(c.id, -1)} aria-label={`Move ${c.name} up`}>↑</SecondaryButton>
-        <SecondaryButton disabled={cats[cats.length - 1].id === c.id} onClick={() => move(c.id, 1)} aria-label={`Move ${c.name} down`}>↓</SecondaryButton>
-      </div>
-    </article>)}
-    <Dialog open={!!editor} onClose={() => { if (!busy) setEditor(null); }} title={current ? `Edit ${current.name}` : "Add category"} size="lg" appearance="light"
+    <div className="studio-cg-tools">
+      {cats.length > 6 && <TextField label="Find categories" hideLabel placeholder="Find a category" value={search} onChange={e => setSearch(e.target.value)} />}
+      <SecondaryButton onClick={() => open({ id: `cat-${crypto.randomUUID()}`, name: "", description: "", imageUrl: "", showInNav: true, parentId: null })}><Plus size={14} aria-hidden /> Add category</SecondaryButton>
+    </div>
+    {cats.length === 0 && <EmptyState title="No categories yet" description="Add one to organize the shop." />}
+    <ul className="studio-cg-list">
+      {cats.filter(c => `${c.name} ${c.description || ""}`.toLowerCase().includes(search.toLowerCase())).map(c => {
+        const mine = books.filter(b => directlyAssigned(b, c));
+        const covers = c.imageUrl ? [c.imageUrl] : mine.map(b => smallPhotoUrl(b.photos?.[0], 80)).filter(Boolean).slice(0, 3);
+        return <li key={c.id} className="studio-cg-row" data-child={parentOf(c, cats) ? "" : undefined}>
+          <button type="button" className="studio-cg-open" onClick={() => open(c)} aria-label={`Edit ${c.name}`}>
+            <span className="studio-cg-covers" data-n={covers.length} aria-hidden="true">{covers.length ? covers.map((src, i) => <img key={i} src={src} alt="" loading="lazy" />) : <b>{String(c.name || "?").slice(0, 1)}</b>}</span>
+            <span className="studio-cg-words">
+              <strong>{c.name}</strong>
+              <small>{loading ? "Counting books…" : !loaded ? "Book count unavailable" : `${mine.length} ${mine.length === 1 ? "book" : "books"}`} · {menuState(c)}</small>
+              {parentOf(c, cats) && <small>Under {cats.find(p => p.id === parentOf(c, cats))?.name}</small>}
+            </span>
+          </button>
+          <ActionMenu label={`More for ${c.name}`} actions={[
+            ...(cats[0].id !== c.id ? [{ label: "Move up", onSelect: () => move(c.id, -1), icon: <ArrowUp size={16} aria-hidden /> }] : []),
+            ...(cats[cats.length - 1].id !== c.id ? [{ label: "Move down", onSelect: () => move(c.id, 1), icon: <ArrowDown size={16} aria-hidden /> }] : []),
+            { label: "Delete…", tone: "danger", icon: <Trash2 size={16} aria-hidden />, onSelect: () => { setDeleting(c); setDeleteMode("keep"); setDestination(""); setError(""); setNotice(""); } },
+          ]} />
+        </li>;
+      })}
+    </ul>
+    {refLimit > 0 && <p className="studio-hint" data-reference-limit={refLimit}>Your shop header shows the first {refLimit === 1 ? "category" : `${refLimit} categories`} in this order. To show more, go to Theme settings › Shop page masthead & covers › Max categories in the nav.</p>}
+    <Dialog open={!!editor} onClose={() => { if (!busy) setEditor(null); }} title={current ? `Edit ${current.name}` : "Add category"} size="lg"
       footer={<><SecondaryButton disabled={busy} onClick={() => setEditor(null)}>Cancel</SecondaryButton><PrimaryButton disabled={busy} onClick={saveDetails}>Apply category details</PrimaryButton></>}>
       {editor && <div className="studio-category-form">
         {feedback}
@@ -198,7 +212,7 @@ export function StudioCategories({ design, published, onChange, onReorder, onBoo
         </>}
       </div>}
     </Dialog>
-    <Dialog open={!!deleting} onClose={() => { if (!busy) setDeleting(null); }} title={`Delete ${deleting?.name || "category"}?`} appearance="light"
+    <Dialog open={!!deleting} onClose={() => { if (!busy) setDeleting(null); }} title={`Delete ${deleting?.name || "category"}?`}
       footer={<><SecondaryButton disabled={busy} onClick={() => setDeleting(null)}>Cancel</SecondaryButton><PrimaryButton disabled={busy || (deleteMode !== "keep" && (!loaded || (deleteMode === "move" && !destination)))} onClick={confirmDelete}>{busy ? "Saving…" : "Delete category"}</PrimaryButton></>}>
       {deleting && <div className="studio-category-form">
         {feedback}

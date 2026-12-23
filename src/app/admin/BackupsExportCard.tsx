@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import toast from "react-hot-toast";
-import { auth, db } from "../../lib/firebase";
-import { functionFetch } from "../lib/functionsBase";
+import { BookOpen, CloudUpload, DatabaseBackup, FileUp, Receipt, Users } from "lucide-react";
+import { db } from "../../lib/firebase";
 import { adminApi } from "./api";
 import { catalogToCsv } from "./bulkPricing";
 import { buildCustomers, customersToCsv } from "./customerInsights";
@@ -16,10 +16,10 @@ import {
   type BackupDay,
   type BackupRecord,
 } from "./backupStatus";
+import { backupNow, fetchBackupText, listBackups, restoreBatch, restoreFinish, restoreStart } from "./backupCalls";
 import { chunkRestoreRows, formatBackupDayLabel, parseBackupFile, type ParsedBackup } from "./backupRestore";
 import { friendlyError } from "./settingsLayout";
 import {
-  DataTable,
   DestructiveButton,
   Dialog,
   GhostButton,
@@ -29,45 +29,15 @@ import {
   StatusBadge,
   TextField,
 } from "./riso/components";
+import { MarkChip, type Tint } from "./riso/bento";
+import { DayLeaf, RowItem, StateTile } from "./riso/drawn";
 import { shopDayKey } from "../lib/shopDay";
+
+const TONE_TINT: Record<string, Tint | undefined> & Record<"neutral" | "success" | "warning" | "danger", Tint> = { neutral: "lilac", success: "mint", warning: "apricot", danger: "alert" };
 
 const IAM_URL = "https://console.cloud.google.com/iam-admin/iam?project=lyricalmyrical-web-v2";
 
-// Server calls for this card (createStripeCheckoutSession, admin only): "backupNow" runs the same backup as the
-// nightly job; "backups" lists, downloads, or restores backups.
-async function callServer<T>(body: Record<string, unknown>, fallback: string): Promise<T> {
-  const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error("You must be signed in as admin.");
-  const response = await functionFetch("createStripeCheckoutSession", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify(body),
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || fallback);
-  return result as T;
-}
-
-async function fetchBackupText(day: string): Promise<string> {
-  const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error("You must be signed in as admin.");
-  const response = await functionFetch("createStripeCheckoutSession", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify({ action: "backups", op: "download", day }),
-  });
-  if (!response.ok) {
-    const result = await response.json().catch(() => ({}));
-    throw new Error(result.error || "Couldn't download the backup. Try again in a minute.");
-  }
-  return response.text();
-}
-
-const backupNow = () => callServer<{ ok: boolean; error?: string }>({ action: "backupNow" }, "The backup didn't finish. Try again in a minute.");
-const listBackups = () => callServer<{ backups: BackupDay[] }>({ action: "backups", op: "list" }, "Couldn't read the backups. Try again in a minute.");
-const restoreStart = () => callServer<{ ok: boolean; safetyBackupDay: string; documents: number }>({ action: "backups", op: "restoreStart" }, "Could not save a safety backup before restoring.");
-const restoreBatch = (rows: ParsedBackup["documents"]) => callServer<{ ok: boolean; written: number }>({ action: "backups", op: "restoreBatch", rows }, "Couldn't write a batch of restored documents.");
-const restoreFinish = (restoredOrders: boolean) => callServer<{ ok: boolean }>({ action: "backups", op: "restoreFinish", restoredOrders }, "Couldn't finish the restore.");
+const lastGood = (r: BackupRecord) => new Date(r?.lastSuccessAt || r?.lastAttemptAt || 0).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 const today = () => shopDayKey(Date.now());
 
@@ -107,6 +77,7 @@ export function BackupsExportCard() {
   useEffect(() => { load(); loadDays(); }, []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [allDays, setAllDays] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [fileError, setFileError] = useState("");
   const [restoreTarget, setRestoreTarget] = useState<RestoreTarget | null>(null);
@@ -254,12 +225,14 @@ export function BackupsExportCard() {
   const copyAddress = (text: string) => navigator.clipboard?.writeText(text).then(() => toast.success("Copied."), () => toast.error("Couldn't copy. Select it instead."));
   const isRunningRestore = restoreState.phase === "running";
   return (
-    <SectionCard title="Backups & export" description="Nightly at 3:17 am. 14 days, plus one a month for a year.">
-      <p style={{ margin: "0 0 8px" }}>
-        {loadFailed ? <><StatusBadge tone="warning">Couldn't read the backup status</StatusBadge> <span className="rp-hint">Check your connection and reload this page.</span></>
-          : view ? <><StatusBadge tone={view.tone}>{view.running ? "Backing up…" : view.label}</StatusBadge> <span className="rp-hint">{view.detail}</span></>
-          : <span className="rp-hint">Checking the last backup…</span>}
-      </p>
+    <SectionCard title="Backups & export" description="Nightly at 3:17 am. 14 days, plus one a month for a year."
+      actions={<PrimaryButton size="sm" disabled={!!busy || view?.running} onClick={runBackup}>{busy === "backup" ? "Backing up…" : "Back up now"}</PrimaryButton>}>
+      <div className="dr-tiles" data-pair="" style={{ marginBottom: 16 }}>
+        {loadFailed ? <StateTile mark={{ icon: DatabaseBackup, tint: "alert" }} tint="alert" name="Couldn't read the backup status" words="Check your connection and reload this page." />
+          : view ? <StateTile mark={{ icon: DatabaseBackup, tint: TONE_TINT[view.tone] }} tint={TONE_TINT[view.tone]} name={view.running ? "Backing up…" : view.label} words={view.tone === "success" && record?.copy?.ok ? `${lastGood(record)} · ${(record.copy.documents ?? 0).toLocaleString()} records` : view.detail} />
+          : <StateTile mark={{ icon: DatabaseBackup, tint: "sky" }} name="Last backup" words="Checking…" />}
+        {outside && <StateTile mark={{ icon: CloudUpload, tint: outside.tone === "success" ? "sky" : TONE_TINT[outside.tone] }} tint={outside.tone === "success" ? "sky" : TONE_TINT[outside.tone]} name={outside.label} words={outside.tone === "success" && record?.outside?.photos?.total ? `Kept with the inventory app · ${record.outside.photos.total.toLocaleString()} photos and files` : outside.detail} />}
+      </div>
       {view?.notes.map((note) => <p key={note} className="rp-hint" style={{ margin: "0 0 8px" }}>{note}</p>)}
       {view?.exportNeedsRole && (
         <details style={{ margin: "0 0 12px" }}>
@@ -272,11 +245,6 @@ export function BackupsExportCard() {
           </ol>
         </details>
       )}
-      {outside && (
-        <p style={{ margin: "0 0 8px" }}>
-          <StatusBadge tone={outside.tone}>{outside.label}</StatusBadge> <span className="rp-hint">{outside.detail}</span>
-        </p>
-      )}
       {outside?.needsAccess && (
         <details style={{ margin: "0 0 12px" }} open>
           <summary className="rp-fold-summary">How to let the shop write the outside copy</summary>
@@ -287,69 +255,47 @@ export function BackupsExportCard() {
           </ol>
         </details>
       )}
-      <div style={{ margin: "0 0 16px" }}>
-        <PrimaryButton size="sm" disabled={!!busy || view?.running} onClick={runBackup}>{busy === "backup" ? "Backing up…" : "Back up now"}</PrimaryButton>
-      </div>
-
-      <h3 className="rp-label" style={{ margin: "0 0 8px" }}>Daily backups</h3>
-      <p className="rp-hint" style={{ margin: "0 0 8px" }}>Download saves that day's whole shop as one .json file. Restore brings it back.</p>
+      <div className="dr-sect"><h3>Daily backups</h3><p>One file holds that day's whole shop.</p></div>
       {daysError ? (
         <p style={{ margin: "0 0 16px" }}><StatusBadge tone="warning">List unavailable</StatusBadge> <span className="rp-hint">{daysError}</span> <GhostButton size="sm" onClick={loadDays}>Try again</GhostButton></p>
       ) : days === null ? (
         <p className="rp-hint" style={{ margin: "0 0 16px" }}>Loading the daily backups…</p>
       ) : (
-        <div style={{ margin: "0 0 16px" }}>
-          <DataTable<BackupDay>
-            caption="Daily backups"
-            rows={days}
-            rowKey={(r) => r.day}
-            empty={<p className="rp-hint" style={{ margin: 0 }}>No backups yet. First one tonight, or back up now.</p>}
-            columns={[
-              { key: "day", header: "Day", lead: true, render: (r) => formatBackupDayLabel(r.day, r.createdAt) },
-              { key: "status", header: "Status", render: (r) => { const v = describeBackupDay(r); return <><StatusBadge tone={v.tone}>{v.label}</StatusBadge>{v.detail ? <span className="rp-hint"> {v.detail}</span> : null}</>; } },
-              {
-                key: "actions",
-                header: "Actions",
-                render: (r) => r.downloadable ? (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        <>
+          {!days.length && <p className="rp-hint" style={{ margin: "0 0 16px" }}>No backups yet. First one tonight, or back up now.</p>}
+          <ul className="dr-rows" aria-label="Daily backups">
+            {(allDays ? days : days.slice(0, 4)).map((r) => {
+              const v = describeBackupDay(r);
+              return (
+                <RowItem key={r.day} lead={<DayLeaf day={r.day} tint={v.tone === "success" ? "mint" : TONE_TINT[v.tone]} />} title={formatBackupDayLabel(r.day, r.createdAt)}
+                  note={<>{v.tone !== "success" && <b>{v.label}. </b>}{r.documents !== null ? `${r.documents.toLocaleString()} records` : v.detail}</>}
+                  actions={r.downloadable && <>
                     <SecondaryButton size="sm" disabled={!!busy} aria-label={`Download the backup from ${r.day}`} onClick={() => downloadDay(r.day)}>
                       {busy === `day:${r.day}` ? "Downloading…" : "Download"}
                     </SecondaryButton>
                     <GhostButton size="sm" disabled={!!busy} aria-label={`Restore the backup from ${r.day}`} onClick={() => startRestoreFromDay(r)}>
                       {busy === `restore-load:${r.day}` ? "Loading…" : "Restore"}
                     </GhostButton>
-                  </div>
-                ) : <span className="rp-hint">—</span>,
-              },
-            ]}
-          />
-        </div>
+                  </>} />
+              );
+            })}
+          </ul>
+          {days.length > 4 && <div className="dr-more"><GhostButton size="sm" aria-expanded={allDays} onClick={() => setAllDays(!allDays)}>{allDays ? "Show fewer" : `Show all ${days.length} days`}</GhostButton></div>}
+        </>
       )}
 
-      <h3 className="rp-label" style={{ margin: "0 0 8px" }}>Restore from a backup file</h3>
+      <div className="dr-sect"><h3>Bring the shop back from a file</h3></div>
       <div
         onDragOver={(e) => { e.preventDefault(); if (!dragActive) setDragActive(true); }}
         onDragLeave={() => setDragActive(false)}
         onDrop={onDropFile}
-        style={{
-          border: `1.5px dashed ${dragActive ? "var(--rp-ink)" : "var(--rp-line-strong)"}`,
-          background: dragActive ? "var(--rp-surface-alt)" : "transparent",
-          borderRadius: 6,
-          padding: "14px 16px",
-          margin: "0 0 16px",
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-        }}
+        className="dr-drop" data-over={dragActive || undefined}
       >
-        <div>
-          <p style={{ margin: 0, fontWeight: 500 }}>Drop a downloaded backup .json file here</p>
-          <p className="rp-hint" style={{ margin: "2px 0 0" }}>
-            Overwrites backed-up documents and leaves newer ones untouched. Saves a safety backup first.
-          </p>
-        </div>
+        <MarkChip mark={{ icon: FileUp, tint: "apricot" }} />
+        <span className="dr-row-words">
+          <strong>Drop a downloaded backup here</strong>
+          <span>Replaces what the file holds, keeps anything newer, and saves a safety backup first.</span>
+        </span>
         <input
           ref={fileInputRef}
           type="file"
@@ -367,30 +313,30 @@ export function BackupsExportCard() {
         </SecondaryButton>
       </div>
       {fileError && (
-        <p style={{ margin: "-8px 0 16px" }}>
+        <p style={{ margin: "10px 0 0" }}>
           <StatusBadge tone="danger">Invalid backup file</StatusBadge> <span className="rp-hint">{fileError}</span>
         </p>
       )}
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("books-csv", async () => {
+      <div className="dr-sect"><h3>Take a list with you</h3><p>No test orders. Unpaid and cancelled included.</p></div>
+      <ul className="dr-rows">
+        <RowItem lead={<MarkChip mark={{ icon: BookOpen, tint: "mint" }} />} title="Catalog" note="Every book" actions={<><SecondaryButton size="sm" disabled={!!busy} aria-label="Download the catalog as CSV" onClick={() => run("books-csv", async () => {
           const books = await adminApi.getAllBooks();
           return books.length ? [`catalog-${today()}.csv`, catalogToCsv(books), "text/csv;charset=utf-8"] : null;
-        })}>{busy === "books-csv" ? "Preparing…" : "Catalog (CSV)"}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("books-json", async () => {
+        })}>{busy === "books-csv" ? "Preparing…" : "CSV"}</SecondaryButton>
+        <SecondaryButton size="sm" disabled={!!busy} aria-label="Download the catalog as JSON" onClick={() => run("books-json", async () => {
           const books = await adminApi.getAllBooks();
           return books.length ? [`catalog-${today()}.json`, JSON.stringify(books.map(({ _lastDoc, ...b }: any) => b), null, 2), "application/json"] : null;
-        })}>{busy === "books-json" ? "Preparing…" : "Catalog (JSON)"}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("customers", async () => {
+        })}>{busy === "books-json" ? "Preparing…" : "JSON"}</SecondaryButton></>} />
+        <RowItem lead={<MarkChip mark={{ icon: Users, tint: "lilac" }} />} title="Customers" note="Everyone who ordered" actions={<><SecondaryButton size="sm" disabled={!!busy} aria-label="Download the customers as CSV" onClick={() => run("customers", async () => {
           const rows = buildCustomers(await realOrders());
           return rows.length ? [`customers-${today()}.csv`, customersToCsv(rows), "text/csv;charset=utf-8"] : null;
-        })}>{busy === "customers" ? "Preparing…" : "Customers (CSV)"}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} onClick={() => run("orders", async () => {
+        })}>{busy === "customers" ? "Preparing…" : "CSV"}</SecondaryButton></>} />
+        <RowItem lead={<MarkChip mark={{ icon: Receipt, tint: "sky" }} />} title="Orders" note="Every real order" actions={<><SecondaryButton size="sm" disabled={!!busy} aria-label="Download the orders as CSV" onClick={() => run("orders", async () => {
           const orders = await realOrders();
           return orders.length ? [`orders-${today()}.csv`, exportOrdersCsv(orders, { paidOnly: false }), "text/csv;charset=utf-8"] : null;
-        })}>{busy === "orders" ? "Preparing…" : "Orders (CSV)"}</SecondaryButton>
-      </div>
-      <p className="rp-hint" style={{ margin: "12px 0 0" }}>No test orders. Unpaid and cancelled included.</p>
+        })}>{busy === "orders" ? "Preparing…" : "CSV"}</SecondaryButton></>} />
+      </ul>
 
       <Dialog
         open={!!restoreTarget}

@@ -1,4 +1,5 @@
 import { physicalItems } from "./fulfillment";
+import { clearedToShip } from "../../shared/tradeOrder";
 import { labelRefundProblems } from "./labelRefunds";
 import { currentRows } from "./emailLogDisplay";
 import { describeBackup, describeOutside, type BackupRecord } from "./backupStatus";
@@ -129,11 +130,11 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
   if (oversold.length) out.push(alert("oversold", "warning", `${plural(oversold.length, "paid order was", "paid orders were")} oversold`,
     `More copies were sold than were in stock: ${list(oversold)}. Restock or contact the customer.`, oversold));
 
-  const late = orders.filter((o) => o.paymentStatus === "paid" && !isFinished(o) && !o.isTest && (!o.items?.length || physicalItems(o).length > 0) && !waitingPreorderLines(o, o.operations || {}, new Date(now)).length && shipAge(o, now) >= SHIP_LATE_MS);
+  const late = orders.filter((o) => clearedToShip(o) && !isFinished(o) && !o.isTest && (!o.items?.length || physicalItems(o).length > 0) && !waitingPreorderLines(o, o.operations || {}, new Date(now)).length && shipAge(o, now) >= SHIP_LATE_MS);
   if (late.length) out.push(alert("ship-late", "warning", `${plural(late.length, "paid order has", "paid orders have")} waited over 3 days to ship`,
     `Oldest first: ${list(late.sort((a, b) => shipAge(b, now) - shipAge(a, now)))}.`, late));
 
-  const manual = orders.filter((o) => o.paymentStatus === "pending" && age(o, now) >= MANUAL_LATE_MS && o.status !== "cancelled");
+  const manual = orders.filter((o) => o.paymentStatus === "pending" && !o.tradeInvoice && age(o, now) >= MANUAL_LATE_MS && o.status !== "cancelled");
   if (manual.length) out.push(alert("manual-pending", "info", `${plural(manual.length, "order is", "orders are")} still waiting for a manual payment`,
     `e-Transfer / cash orders with no payment after 2 days: ${list(manual)}. Confirm the payment or cancel the order.`, manual));
 

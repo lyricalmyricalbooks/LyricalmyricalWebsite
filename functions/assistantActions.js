@@ -1,17 +1,21 @@
 // The website Assistant's safe actions: the only changes it may prepare, each shown old beside new before anything
 // happens, checked again when it happens, kept in `assistantChanges/{id}` and undoable. (Plan approved 22 December 2026;
-// docs/agent-notes/assistant.md.) Nothing here refunds, charges, pays, deletes, emails, publishes or touches a setting:
-// those are simply not on the list.
+// docs/agent-notes/assistant.md.) What can't be undone (a refund, an email, publishing, deleting) is prepared here too, but
+// only ever happens on its own named button, one press each: press() and pressed() below, assistantPress.js.
 //
 //   propose({ action, ... })  reads the shop and writes down exactly what would change. Changes nothing.
 //   apply(id)                 makes those changes, leaving out any line whose value moved since it was shown.
 //   undo(id)                  puts the old values back, leaving out any line changed since. A made draft is archived and
 //                             a made code is switched off, never deleted.
+//   press(id, { choice, words })   the owner pressed a named button: worked out again, claimed once, and handed to the
+//                             browser, which runs that screen's own admin call. Moved since? The card shows how it is now.
+//   pressed(id, { ok, sure, problem })   how that ended. Not known (the connection dropped)? The card says so.
 //   dismiss(id), list()
 //
 // Actions:
 //   product.update  { items: [{ productId, variantId?, set: { title, description, metaTitle, metaDescription, price, stock } }] }
-//                   `set.subtitle` (the author) and `set.isbn` come only from the match job (assistantMatch.js)
+//                   and every other detail of a book page, its editions among them (assistantBookFields.js)
+//                   `set.subtitle` (the author) and `asIs` come only from the match job (assistantMatch.js)
 //   product.draft   { title, description?, price, stock? }
 //   sale.start      { productIds, percentOff, startsAt?, endsAt? }   (books without editions: an edition has no sale price)
 //   sale.end        { productIds }
@@ -19,21 +23,32 @@
 //                   leaves a card in the inventory app's Approvals and changes nothing there (assistantRequests.js)
 //                   what "reprint" (with `draft`), "month", and a fair's `pack` come only from a bigger job (assistantJobs.js)
 //   the rest of the website (collections, artist pages, reviews, order notes, existing codes, page drafts): assistantRecords.js
-//   discount.create { code, type: "percentage"|"fixed", value, startDate?, expiryDate?, usageLimit? }
+//   any word, colour, switch, setting or email of the shop: assistantSite.js; what is put together out of parts (a page, the
+//                   menus, messages, collections, shipping, taxes, pickup, photos): assistantSetup.js
+//   orders and customers (hold, packed, address, tracking, archive, private notes): assistantOrders.js
+//   discount.create, discount.update: every kind of code and automatic offer (assistantDiscounts.js)
 //
 // `assistantChanges` has no rule in firestore.rules: only the server reads or writes it.
 "use strict";
 const { shopDate } = require("./shared/preorder");
-const { discountRecord } = require("./shared/discountRecord");
-const { check } = require("./shared/edge");
 const { planRequest, requestSummary } = require("./assistantRequests");
-const { recordActions } = require("./assistantRecords");
+const { collectionsOf, recordActions } = require("./assistantRecords");
+const { discountActions, discountDocument } = require("./assistantDiscounts");
 const { goalActions } = require("./assistantGoals");
+const { orderActions } = require("./assistantOrders");
+const { bookFields, waitingFor } = require("./assistantBookFields");
+const { restampPreorderItems } = require("./shared/preorder");
+const { changeDocument, inStudio } = require("./assistantPaths");
+const { pressActions } = require("./assistantPress");
+const { planSet, setSummary } = require("./assistantSite");
+const { planSetup, setupSummary } = require("./assistantSetup");
 
 const COLLECTION = "assistantChanges";
 const DAYS_TO_ANSWER = 7;
 const MAX_PRODUCTS = 100;
 const LIST_LIMIT = 30;
+/** A press nobody reported back on for this long: its tab was closed or the connection dropped. */
+const PRESS_WAIT_MS = 3 * 60 * 1000;
 
 const WORDS = { title: ["Name", 200], description: ["Description", 10000], metaTitle: ["Search title", 120], metaDescription: ["Search description", 320], subtitle: ["Author", 200] };
 /** Changed only by the actions of assistantRecords.js, never through product.update. */
@@ -48,6 +63,8 @@ const refuse = (message) => { throw new Refused(message); };
 const text = (value, max) => String(value ?? "").trim().slice(0, max);
 const isId = (value) => /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const cents = (value) => Math.round(value * 100) / 100;
+/** Firestore refuses a value left undefined. */
+const plain = (value) => JSON.parse(JSON.stringify(value));
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const variantsOf = (book) => (Array.isArray(book.variants) ? book.variants.filter(Boolean) : []);
 
@@ -79,6 +96,7 @@ function valueAt(book, variantId, field) {
   if (field === "isActive") return (book.isActive ?? book.active) !== false; // older discount codes say `active`
   if (!variantId) return book[field] ?? null;
   const variant = variantsOf(book).find((v) => v.id === variantId);
+  if (field === "edition") return variant ?? null; // a whole edition, added or taken off
   if (!variant) return undefined;
   if (field === "stockLevel") return variant.stockLevel ?? variant.stock ?? null;
   return variant[field] ?? null;
@@ -95,11 +113,20 @@ function patchFor(book, lines, side, clear) {
       continue;
     }
     variants = variants || variantsOf(book).map((v) => ({ ...v }));
+    if (line.field === "edition") {
+      if (value === null) variants = variants.filter((v) => v.id !== line.variantId);
+      else variants.splice(line.place ?? variants.length, 0, value);
+      continue;
+    }
     const variant = variants.find((v) => v.id === line.variantId);
     if (value === null) { delete variant[line.field]; if (line.field === "stockLevel") delete variant.stock; }
     else { variant[line.field] = value; if (line.field === "stockLevel") variant.stock = value; }
   }
-  if (variants) patch.variants = variants;
+  if (variants) {
+    patch.variants = variants;
+    // The book's own count is its editions added up, as the book's page keeps it.
+    if (variants.length && lines.some((l) => l.field === "edition" || l.field === "stockLevel")) patch.stockLevel = variants.reduce((sum, v) => sum + (Number(v.stockLevel ?? v.stock) || 0), 0);
+  }
   return patch;
 }
 
@@ -126,6 +153,20 @@ async function readProduct(get, db, productId) {
   return snap.data();
 }
 
+const refAt = (db, at) => { const parts = at.split("/"); let ref = db.collection(parts[0]).doc(parts[1]); for (let i = 2; i < parts.length; i += 2) ref = ref.collection(parts[i]).doc(parts[i + 1]); return ref; };
+const details = bookFields({ refuse, lineFor, money, count });
+
+/**
+ * Switching "coming soon" off emails everyone who asked to hear about the book, so it isn't done here while anybody
+ * waits. Looked at when it is planned, when it is said yes to, and before an Undo.
+ */
+async function nobodyWaits(get, db, lines, side) {
+  for (const line of lines.filter((l) => l.field === "comingSoon" && l[side] !== true)) {
+    const people = await waitingFor(get, db, line.productId);
+    if (people) refuse(`${people} ${people === 1 ? "person has" : "people have"} asked to hear when ${line.product} is out, and switching off "coming soon" emails them. Do that on the book's page, under Inventory.`);
+  }
+}
+
 async function planUpdate({ db, get, links }, request) {
   const items = Array.isArray(request.items) ? request.items : [];
   if (!items.length || items.length > MAX_PRODUCTS) refuse(`Choose between 1 and ${MAX_PRODUCTS} books.`);
@@ -150,7 +191,14 @@ async function planUpdate({ db, get, links }, request) {
       if (field === "title" && !words) refuse(`${label} can't be empty.`);
       push(field, words);
     }
-    if (set.isbn !== undefined) push("isbn", text(set.isbn, 40));
+    const more = await details.linesFor({ db, get, book, productId, variantId, set, trusted: request.asIs === true, linkedHere: Object.keys(links?.[productId] || {}).length > 0 });
+    more.push(...details.editionLines({ book, productId, links, newId: () => db.collection("books").doc().id }, { add: item?.addEditions, remove: item?.removeEditions }));
+    for (const line of more) {
+      const key = `${line.at || line.productId}|${line.variantId}|${line.field}`;
+      if (seen.has(key)) refuse("The same change is listed twice.");
+      seen.add(key);
+      lines.push(line);
+    }
     if (set.price !== undefined) {
       const price = money(set.price);
       if (!price) refuse("Give a price above 0.");
@@ -168,6 +216,7 @@ async function planUpdate({ db, get, links }, request) {
       push("stockLevel", count(set.stock));
     }
   }
+  await nobodyWaits(get, db, lines, "to");
   return { lines };
 }
 
@@ -222,32 +271,6 @@ async function planDraft(_ctx, request) {
 
 const codeTaken = async ({ db, get }, code) => !(await get(db.collection("discounts").where("code", "==", code))).empty;
 
-async function planDiscount(ctx, request) {
-  const code = text(request.code, 40).toUpperCase();
-  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) refuse("Use 3 to 32 letters, numbers, hyphens or underscores for the code.");
-  const type = request.type === "fixed" ? "fixed" : request.type === "percentage" ? "percentage" : refuse("A code takes a percentage or an amount off.");
-  const value = money(request.value);
-  if (!(value > 0) || (type === "percentage" && value > 100)) refuse("Give a discount above 0, and no more than 100 percent.");
-  const limit = request.usageLimit === undefined || request.usageLimit === null ? null : Number(request.usageLimit);
-  if (limit !== null && !(Number.isInteger(limit) && limit >= 1)) refuse("Use a whole-number limit of at least 1.");
-  const { start, end } = period(request.startDate, request.expiryDate, ctx.now);
-  if (await codeTaken(ctx, code)) refuse(`The code ${code} is already in use.`);
-  return { lines: [], make: { type: "discount", data: { code, type, value, startDate: start || null, expiryDate: end || null, usageLimit: limit } } };
-}
-
-/** A whole discounts/{id} record, the same fields the Discounts screen writes (shared/discountRecord.ts). */
-function discountDocument(data, at) {
-  const record = {
-    ...data, isActive: true, usageCount: 0, minOrderAmount: null, minQuantity: null, maxDiscountAmount: null, onePerCustomer: false,
-    appliesTo: "all", selectedCategories: [], selectedProducts: [],
-    allowedEmailDomains: "", allowedCustomerEmails: "", description: "", buyQuantity: null, getQuantity: null, getDiscountValue: null,
-    tiers: null, method: "code", title: "", giftBookId: null, giftVariantId: null, createdAt: at, updatedAt: at,
-  };
-  const checked = check(discountRecord, record);
-  if (!checked.ok) throw new Error(`discount ${checked.error.path} has the wrong kind of value`);
-  return record;
-}
-
 /** A standing rule the owner stated in the chat ("from now on…"): kept only on their yes, like any change. */
 async function planRule({ db, get, now }, request) {
   const { rulesOf, ruleWords, withRule } = require("./assistantRules");
@@ -257,19 +280,27 @@ async function planRule({ db, get, now }, request) {
 }
 
 const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 70) || "book";
-const others = recordActions({ refuse, text, isId, same, lineFor, readProduct, period, money, slugOf });
+const others = recordActions({ refuse, text, isId, same, lineFor, readProduct, slugOf });
 const goals = goalActions({ refuse });
-const makers = { ...others.makers, ...goals.makers };
+const orders = orderActions({ refuse, text, same });
+const presses = pressActions({ refuse, text, isId, day });
+const makers = { ...others.makers, ...goals.makers, ...orders.makers };
+/** A made thing as the card may see it: a maker that touches a customer says what that is. */
+const shownMake = (make) => (make && makers[make.type]?.shows ? { type: make.type, data: makers[make.type].shows(make.data) } : make || null);
 const ACTIONS = {
   ...others.actions,
   ...goals.actions,
+  ...orders.actions,
+  ...presses,
+  ...discountActions({ refuse, text, isId, period, money, collectionsOf }),
+  "site.set": { plan: planSet, log: "settings", summary: setSummary },
+  "site.setup": { plan: planSetup, log: "settings", together: true, summary: setupSummary },
   "rule.add": { plan: planRule, log: "settings", summary: () => "Follow a new rule" },
   "product.update": { plan: planUpdate, summary: updateSummary },
   "product.draft": { plan: planDraft, summary: (p) => `Add the draft book “${p.make.data.title}”` },
   "sale.start": { plan: (c, r) => planSale(c, r, true), together: true, summary: (p, r) => `Put ${books_(p)} on sale, ${Number(r.percentOff)}% off` },
   "sale.end": { plan: (c, r) => planSale(c, r, false), together: true, summary: (p) => `End the sale on ${books_(p)}` },
   "inventory.request": { plan: (c, r) => planRequest({ ...c, refuse }, r), summary: requestSummary },
-  "discount.create": { plan: planDiscount, log: "campaigns", summary: (p) => `Make the code ${p.make.data.code}` },
 };
 /** The one book (or edition) by name, or how many. */
 function books_({ lines }) {
@@ -277,7 +308,12 @@ function books_({ lines }) {
   return names.size === 1 ? [...names][0] : `${names.size} books`;
 }
 function updateSummary(plan) {
-  const fields = new Set(plan.lines.map((l) => (l.field === "retailPrice" ? "price" : l.field)));
+  const seen = plan.lines.filter((l) => !l.quiet);
+  const fields = new Set(seen.map((l) => (l.field === "retailPrice" ? "price" : l.field)));
+  if (fields.size === 1 && seen.every((l) => l.shown)) {
+    if (fields.has("edition")) return `${seen.every((l) => l.to) ? (seen.length === 1 ? "Add an edition to" : "Add editions to") : seen.every((l) => !l.to) ? "Take an edition off" : "Change the editions of"} ${books_({ lines: seen.map((l) => ({ product: l.product.replace(/, [^,]*$/, "") })) })}`;
+    return `${seen[0].label} for ${books_(plan)}`;
+  }
   const one = new Set(plan.lines.map((l) => l.product)).size === 1;
   const what = fields.size > 1 ? "Changes to" : fields.has("price") ? (one ? "New price for" : "New prices for")
     : fields.has("stockLevel") ? "New stock count for" : fields.has("title") ? (one ? "New name for" : "New names for") : fields.has("subtitle") ? "New author for" : fields.has("isbn") ? "New ISBN for" : "New words for";
@@ -288,13 +324,16 @@ function updateSummary(plan) {
  * `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). `requests` =
  * assistantRequests.createRequests, for asking the inventory app; without it nothing can be asked there.
  */
-function createAssistantActions({ db, deleted, requests = null, now = () => new Date() }) {
+function createAssistantActions({ db, deleted, requests = null, draft = null, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
+  const isPress = (record) => record.make?.type === "press";
+  const standing = (record) => (record.status === "pressing" && now().getTime() - Date.parse(record.pressedAt) > PRESS_WAIT_MS ? "unsure" : record.status);
+  const shownPress = ({ button, choose, takes, edit, args }, record) => ({ button, ...(choose ? { choose, ...(takes ? { takes } : { orderId: args.orderId }) } : {}), ...(edit ? { edit } : {}), ...(record.problem ? { problem: record.problem } : {}) });
   const view = (id, record) => ({
-    id, action: record.action, summary: record.summary, status: record.status, createdAt: record.createdAt, expiresAt: record.expiresAt,
+    id, action: record.action, summary: record.summary, status: standing(record), createdAt: record.createdAt, expiresAt: record.expiresAt,
     appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
-    changes: record.lines.map(({ guards, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
-    make: record.make || null, skipped: record.skipped || [], askedBy: record.askedBy || "", ...(record.job ? { job: record.job } : {}),
+    changes: record.lines.map(({ guards, path, made, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
+    ...(isPress(record) ? { make: null, press: shownPress(record.make.data, record) } : { make: shownMake(record.make) }), skipped: record.skipped || [], askedBy: record.askedBy || "", ...(record.warn ? { warn: record.warn } : {}), ...(record.says ? { says: record.says } : {}), ...(record.job ? { job: record.job } : {}),
   });
   const stockLinks = async (get) => {
     const snap = await get(db.collection("systemStatus").doc("inventoryLink"));
@@ -303,15 +342,15 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
   const note = (tx, record, message, at, by) =>
     tx.set(db.collection("audit-log").doc(), { type: ACTIONS[record.action]?.log || "catalog", message, by, createdAt: at });
 
-  async function planned(request = {}, by = "", { askedBy = "", job = null } = {}) {
+  async function planned(request = {}, by = "", { askedBy = "", job = null, rehearsing = false } = {}) {
     const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The Assistant can't make that change.");
     const at = now();
     const get = (ref) => ref.get();
-    const plan = await action.plan({ db, get, now: at, links: await stockLinks(get), requests }, request);
-    if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
+    const plan = await action.plan({ db, get, now: at, refuse, links: await stockLinks(get), requests, draft: rehearsing ? null : draft }, request);
+    if (!plan.lines.length && !plan.make && !plan.press) refuse("Nothing would change.");
     return {
       action: request.action, summary: action.summary(plan, request), status: "proposed", by, ...(askedBy ? { askedBy } : {}), ...(job ? { job } : {}), ...(plan.request ? { request: plan.request } : {}),
-      lines: plan.lines, make: plan.make || null,
+      lines: plan.lines, make: plan.press ? { type: "press", data: plain(plan.press) } : plan.make || null, ...(plan.warn ? { warn: plan.warn } : {}), ...(plan.says ? { says: plan.says.map(([label, text]) => ({ label, text })) } : {}),
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
   }
@@ -324,7 +363,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
   /** A request for the inventory app as that app would prepare it itself, for a job asked from there. Written nowhere. */
   const outline = async (request) => { const { summary, request: there } = await planned(request); return { summary, ...there }; };
   /** What propose would show, without writing it down (practice). */
-  const rehearse = async (request) => view("rehearsal", await planned(request));
+  const rehearse = async (request) => view("rehearsal", await planned(request, "", { rehearsing: true }));
 
   async function readRecord(tx, id) {
     if (!isId(id)) refuse("That change isn't there.");
@@ -348,13 +387,25 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
       byProduct.get(at).push({ line, index });
     });
     const writes = [], done = [], skipped = [];
+    let workspace = null;
+    if (record.lines.some(inStudio)) { const own = await tx.get(db.collection("themes").doc("workspace")); workspace = own.exists ? own.data() : null; }
     for (const [at, entries] of byProduct) {
       const [collection, productId] = at.split("/");
-      const ref = db.collection(collection).doc(productId);
+      const ref = refAt(db, at);
       const snap = await tx.get(ref);
+      // A document that may not be there yet (a book's private one) is made, as long as its book is.
+      const create = entries.every((e) => e.line.create) && (snap.exists || (await tx.get(db.collection(collection).doc(productId))).exists);
       const skip = (entry, reason) => skipped.push({ product: entry.line.product, label: entry.line.label, reason });
-      if (!snap.exists) { entries.forEach((e) => skip(e, collection === "books" ? "The book is gone." : "It isn't there any more.")); continue; }
-      const book = snap.data();
+      // Lines inside one big document say where they sit; that document may not be there yet (assistantPaths.js).
+      const inside = entries.every((e) => Array.isArray(e.line.path));
+      if (!snap.exists && !create && !(inside && (collection === "settings" || entries.some((e) => !e.line.path.length)))) { entries.forEach((e) => skip(e, collection === "books" ? "The book is gone." : "It isn't there any more.")); continue; }
+      if (inside) {
+        const { reasons, writes: own } = changeDocument(entries, { db, ref, at, doc: snap.exists ? snap.data() : null, workspace, side, expect, together: ACTIONS[record.action].together, deleted, when: now().toISOString() });
+        reasons.forEach((reason, i) => (reason ? skip(entries[i], reason) : done.push(entries[i].index)));
+        writes.push(...own);
+        continue;
+      }
+      const book = snap.exists ? snap.data() : {};
       const movedPrice = side === "to" && entries.some((e) => (e.line.guards || []).some((g) => !same(valueAt(book, g.variantId, g.field), g.value)));
       const problem = ({ line }) => {
         const current = valueAt(book, line.variantId, line.field);
@@ -370,10 +421,37 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
         return !reason;
       });
       if (!good.length) continue;
-      writes.push([ref, { ...patchFor(book, good.map((e) => e.line), side, deleted), ...(collection === "reviews" ? {} : { updatedAt: now().toISOString() }) }]);
+      writes.push([ref, { ...patchFor(book, good.map((e) => e.line), side, deleted), ...(collection === "reviews" ? {} : { updatedAt: now().toISOString() }) }, create]);
       done.push(...good.map((e) => e.index));
     }
     return { writes, done, skipped };
+  }
+
+  const write = (tx, [ref, patch, create]) => (create === "delete" ? tx.delete(ref) : create === "set" ? tx.set(ref, patch) : create === "merge" ? tx.set(ref, patch, { merge: true }) : create ? tx.set(ref, patch, { mergeFields: Object.keys(patch) }) : tx.update(ref, patch));
+
+  /**
+   * A book's pre-order switch or date moved: paid orders still waiting for it follow, as they do when the book's page is
+   * saved. Afterwards and apart from the change itself; what couldn't be moved is said, never hidden.
+   */
+  async function followPreorders(change, record) {
+    const ids = [...new Set((record.applied || []).map((i) => record.lines[i]).filter((l) => l && !l.at && ["preorder", "publishDate"].includes(l.field)).map((l) => l.productId))];
+    for (const id of ids) {
+      try {
+        const book = (await db.collection("books").doc(id).get()).data();
+        const paid = await db.collection("orders").where("paymentStatus", "==", "paid").get();
+        for (const { id: orderId } of paid.docs.filter((d) => restampPreorderItems(d.data(), id, book, now()))) {
+          await db.runTransaction(async (tx) => {
+            const ref = db.collection("orders").doc(orderId);
+            const items = restampPreorderItems((await tx.get(ref)).data(), id, book, now());
+            if (items) tx.update(ref, { items, updatedAt: now().toISOString() });
+          });
+        }
+      } catch (err) {
+        console.error(`assistant: pre-orders of ${id} not moved:`, err.message);
+        change = { ...change, skipped: [...change.skipped, { product: record.lines.find((l) => l.productId === id).product, label: "Pre-orders already paid", reason: "Their release day couldn't be moved. Open the book and press Save." }] };
+      }
+    }
+    return change;
   }
 
   const plainRead = { get: (ref) => ref.get() };
@@ -390,19 +468,25 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
 
   async function apply(id, by = "") {
     const before = (await readRecord(plainRead, id)).record;
+    if (isPress(before)) refuse("That one has its own button.");
     if (before.request) await send(id, before);
-    return db.runTransaction(async (tx) => {
+    if (before.status === "proposed" && before.action === "product.update") await nobodyWaits(plainRead.get, db, before.lines, "to");
+    let written = null;
+    const result = await db.runTransaction(async (tx) => {
+      written = null;
       const { ref, record } = await readRecord(tx, id);
       if (record.status === "done" || record.status === "partly") return view(id, record);
       if (record.status !== "proposed") refuse("That change was already answered.");
       const at = now().toISOString();
       if (at > record.expiresAt) refuse("That plan is more than a week old. Ask again.");
-      let madeId = "";
+      let madeId = "", kept = null;
       let result = { writes: [], done: [], skipped: [] };
       if (record.request) result.done = record.lines.map((_, i) => i);
       else if (makers[record.make?.type]) {
         madeId = `assistant-${id}`;
-        await makers[record.make.type].apply({ db, tx, data: record.make.data, madeId, at });
+        const made = await makers[record.make.type].apply({ db, tx, data: record.make.data, madeId, deleted, at });
+        result.skipped = made?.skipped || [];
+        if (made?.kept) kept = made.kept;
       }
       else if (record.make?.type === "discount") {
         if (await codeTaken({ db, get: (q) => tx.get(q) }, record.make.data.code)) refuse(`The code ${record.make.data.code} is now in use.`);
@@ -418,32 +502,38 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
         tx.set(db.collection("books").doc(madeId), { ...record.make.data, slug: `${slugOf(record.make.data.title)}-${id.slice(0, 5).toLowerCase()}`, categories: [], createdAt: at, updatedAt: at });
       } else {
         result = await writeLines(tx, record, { side: "to", expect: "from" });
-        for (const [ref, patch] of result.writes) tx.update(ref, patch);
+        for (const one of result.writes) write(tx, one);
       }
       const status = !record.make && !result.done.length ? "proposed" : result.skipped.length ? "partly" : "done";
       if (status === "proposed") refuse("Everything on this plan has changed since it was made. Ask again.");
-      const update = { status, appliedAt: at, applied: result.done, madeId, skipped: result.skipped, appliedBy: by };
+      const update = { status, appliedAt: at, applied: result.done, madeId, skipped: result.skipped, appliedBy: by, ...(kept ? { kept } : {}) };
       tx.update(ref, update);
       note(tx, record, `Assistant: ${record.summary}`, at, by);
-      return view(id, { ...record, ...update });
+      written = { ...record, ...update };
+      return view(id, written);
     });
+    return written?.action === "product.update" ? followPreorders(result, written) : result;
   }
 
   async function undo(id, by = "") {
     const before = (await readRecord(plainRead, id)).record;
+    if (isPress(before)) refuse("That can't be undone.");
     if (before.request && before.status === "done") {
       let back;
       try { back = !!requests && await requests.withdraw(id); } catch { refuse("The inventory app couldn't be reached just now. Try again in a minute."); }
       if (!back) refuse("It was already answered in the inventory app. Change it there.");
     }
-    return db.runTransaction(async (tx) => {
+    if (["done", "partly"].includes(before.status) && before.action === "product.update") await nobodyWaits(plainRead.get, db, before.lines.filter((_, i) => before.applied.includes(i)), "from");
+    let written = null;
+    const result = await db.runTransaction(async (tx) => {
+      written = null;
       const { ref, record } = await readRecord(tx, id);
       if (record.status === "undone") return view(id, record);
       if (record.status !== "done" && record.status !== "partly") refuse("There's nothing to undo.");
       const at = now().toISOString();
       let skipped = [];
       if (record.request) { /* taken back above */ } else if (makers[record.make?.type]) {
-        skipped = await makers[record.make.type].undo({ db, tx, data: record.make.data, madeId: record.madeId, at });
+        skipped = await makers[record.make.type].undo({ db, tx, data: record.make.data, madeId: record.madeId, kept: record.kept || {}, deleted, at });
       } else if (record.make?.type === "rule") {
         const { rulesOf } = require("./assistantRules");
         const settingsRef = db.collection("adminSecrets").doc("assistant");
@@ -457,12 +547,74 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
         else if (snap.exists) skipped = [{ product: record.make.data.title, label: "Draft", reason: "It has been published or archived since." }];
       } else {
         const result = await writeLines(tx, record, { side: "from", expect: "to", only: record.applied });
-        for (const [ref, patch] of result.writes) tx.update(ref, patch);
+        for (const one of result.writes) write(tx, one);
         skipped = result.skipped;
       }
       const update = { status: "undone", undoneAt: at, skipped, undoneBy: by };
       tx.update(ref, update);
       note(tx, record, `Assistant, undone: ${record.summary}`, at, by);
+      written = { ...record, ...update };
+      return view(id, written);
+    });
+    return written?.action === "product.update" ? followPreorders(result, written) : result;
+  }
+
+  /** Whether a gift card this change made is already there (a press whose answer never came back). */
+  const alreadyMade = async (id) => (await db.collection("giftCards").limit(1000).get()).docs.some((d) => String(d.data().note || "").includes(id));
+
+  /**
+   * The owner pressed a named button. Everything is worked out again from the shop as it stands: the same → claimed, so a
+   * second press or tab gets nothing, and handed over as { act, args }. Anything moved → the card is redrawn and nothing
+   * happens. Never called for the owner by anything else.
+   */
+  async function press(id, { choice = null, words } = {}, by = "") {
+    const before = (await readRecord(plainRead, id)).record;
+    if (!isPress(before)) refuse("That change has no button of its own.");
+    if (!["proposed", "unsure"].includes(standing(before))) refuse(standing(before) === "done" ? "That was already done." : standing(before) === "pressing" ? "That is being done right now." : "That was already answered.");
+    if (now().toISOString() > before.expiresAt) refuse("That is more than a week old. Ask again.");
+    const data = before.make.data;
+    if (data.once && standing(before) === "unsure" && (await alreadyMade(id))) return { change: await settle(id, { ok: true }, by), stopped: "It had gone through after all, so nothing was done twice." };
+    const get = plainRead.get;
+    const plan = await ACTIONS[before.action].plan({ db, get, now: now(), refuse, links: await stockLinks(get), requests }, data.again);
+    const said = data.edit ? text(words ?? data.edit.value, data.edit.max) : "";
+    if (plan.press.held !== data.held) {
+      const fresh = { make: { type: "press", data: plain({ ...plan.press, ...(data.edit ? { edit: { ...data.edit, value: said || data.edit.value } } : {}) }) }, summary: ACTIONS[before.action].summary(plan), says: plan.says.map(([label, words]) => ({ label, text: words })), warn: plan.warn || "", status: "proposed", problem: "" };
+      const change = await db.runTransaction(async (tx) => {
+        const { ref, record } = await readRecord(tx, id);
+        if (!["proposed", "unsure"].includes(standing(record))) refuse("That was already answered.");
+        tx.update(ref, fresh);
+        return view(id, { ...record, ...fresh });
+      });
+      return { change, stopped: "Something about it changed since this was prepared, so nothing was done. This is how it stands now." };
+    }
+    if (data.edit?.must && said !== data.edit.must) refuse(`Type ${data.edit.must} first.`);
+    if (data.edit && !said) refuse(`Write ${data.edit.label.toLowerCase()} first.`);
+    const gap = said.match(/\[[^[\]\n]{2,80}\]/);
+    if (gap) refuse(`Fill in ${gap[0]} first.`);
+    if (data.takes && choice?.file !== true) refuse("Choose the file first.");
+    const picked = data.choose === "postage" ? { shipmentId: text(choice?.shipmentId, 200), rateId: text(choice?.rateId, 200) } : null;
+    if (picked && !(picked.shipmentId && picked.rateId)) refuse("Pick one of the prices first.");
+    return db.runTransaction(async (tx) => {
+      const { ref, record } = await readRecord(tx, id);
+      if (!["proposed", "unsure"].includes(standing(record))) refuse("That was already answered.");
+      const at = now().toISOString();
+      const update = { status: "pressing", pressedAt: at, pressedBy: by, problem: "", ...(data.edit ? { make: { ...record.make, data: { ...record.make.data, edit: { ...data.edit, value: said } } } } : {}) };
+      tx.update(ref, update);
+      note(tx, record, `Assistant, button pressed: ${record.summary}`, at, by);
+      return { change: view(id, { ...record, ...update }), act: data.act, args: { ...data.args, ...(data.edit ? { words: said } : {}), ...(picked || {}), ...(data.once ? { mark: `From the Assistant (${id})` } : {}) } };
+    });
+  }
+  /** How a press ended, as the browser saw it. */
+  const pressed = (id, { ok, sure, problem }, by) => settle(id, { ok: ok === true, sure: sure === true, problem: text(problem, 400) }, by);
+  async function settle(id, { ok, sure = true, problem = "" }, by) {
+    return db.runTransaction(async (tx) => {
+      const { ref, record } = await readRecord(tx, id);
+      if (!isPress(record)) refuse("That change has no button of its own.");
+      if (record.status === "done" || !["pressing", "unsure"].includes(record.status)) return view(id, record);
+      const at = now().toISOString();
+      const update = ok ? { status: "done", appliedAt: at, appliedBy: by, problem: "" } : { status: sure ? "proposed" : "unsure", problem };
+      tx.update(ref, update);
+      if (!ok) note(tx, record, `Assistant, ${sure ? "not done" : "not known whether it was done"}: ${record.summary}`, at, by);
       return view(id, { ...record, ...update });
     });
   }
@@ -470,7 +622,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
   async function dismiss(id) {
     return db.runTransaction(async (tx) => {
       const { ref, record } = await readRecord(tx, id);
-      if (record.status !== "proposed") refuse("That change was already answered.");
+      if (!["proposed", "unsure"].includes(standing(record))) refuse("That change was already answered.");
       tx.update(ref, { status: "dismissed" });
       return view(id, { ...record, status: "dismissed" });
     });
@@ -525,7 +677,15 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     return snaps.filter((s) => s.exists).map((s) => view(s.id, s.data()));
   }
 
-  return { propose, outline, rehearse, apply, undo, dismiss, reword, replaceJob, list, many };
+  return { propose, outline, rehearse, apply, undo, press, pressed, dismiss, reword, replaceJob, list, many };
 }
 
-module.exports = { createAssistantActions, Refused, ACTION_NAMES: Object.keys(ACTIONS) };
+/**
+ * A prepared change as the AI may read it back: no quiet lines, and of a customer's own details only that they change.
+ * The owner reads those on the card.
+ */
+const linesForAi = (change) => change.changes.filter((l) => !l.quiet).slice(0, 40).map(({ productId, product, label, from, to, shown, secret }) => (secret
+  ? { about: product.startsWith("Order ") ? product : "this customer", label, changes: "shown to the owner on the card, not to you" }
+  : { [productId || !shown ? "book" : "about"]: product, label, from: shown ? shown.from : from, to: shown ? shown.to : to }));
+
+module.exports = { createAssistantActions, linesForAi, Refused, ACTION_NAMES: Object.keys(ACTIONS), PRESS_NAMES: Object.keys(presses) };
