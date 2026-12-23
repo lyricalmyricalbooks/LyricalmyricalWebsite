@@ -15,6 +15,7 @@ const { detailsOf } = require("./assistantBookFields");
 const { discountsForAi } = require("./assistantDiscounts");
 const { findSettings } = require("./assistantSite");
 const { lookAt } = require("./assistantSetup");
+const { keptList } = require("./assistantUpkeep");
 const { collectionsOf, inCollection, pageWords, reviewWords, matchOrder } = require("./assistantRecords");
 
 const MAX_BOOKS = 400;
@@ -252,6 +253,7 @@ function createReads({ db, store, now = () => new Date() }) {
 
   /** The jobs kept open, with what is left of each (assistantGoals.js). */
   const openJobs = () => createGoals({ db, now }).list();
+  const kept = (input) => keptList({ db, get: (ref) => ref.get(), now: now() }, input);
   async function stockAhead({ inventoryIds } = {}) {
     const found = await factsFor(inventoryIds);
     if (found.error) return found;
@@ -286,7 +288,7 @@ function createReads({ db, store, now = () => new Date() }) {
     };
   }
 
-  return { books, bookWords, bookDetails, collections, reviews, pages, pageText, orders, printList, websiteSales, codes, findSetting, lookAtPart, inventory, waiting, openJobs, stockAhead, reprintSums, moneyDue, oddThings, linkState, rawBooks };
+  return { books, bookWords, bookDetails, collections, reviews, pages, pageText, orders, printList, websiteSales, codes, findSetting, lookAtPart, inventory, waiting, openJobs, kept, stockAhead, reprintSums, moneyDue, oddThings, linkState, rawBooks };
 }
 
 module.exports = { createReads, salesFrom, bookFacts };

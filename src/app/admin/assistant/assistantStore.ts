@@ -169,17 +169,17 @@ const keepOne = (change: Change) => {
  * The owner's press on a named button. The server works it out again and claims it, this browser does it through that
  * screen's own admin call, and the server is told how it ended. Never tried twice by itself.
  */
-export async function pressChange(id: string, answer: { words?: string; choice?: { shipmentId: string; rateId: string } } = {}): Promise<boolean> {
+export async function pressChange(id: string, { file, ...answer }: { words?: string; choice?: { shipmentId: string; rateId: string }; file?: File } = {}): Promise<boolean> {
   if (state.working[id]) return false;
   const { [id]: _old, ...problems } = state.problems;
   set({ working: { ...state.working, [id]: true }, problems });
   let problem = "", brought: PressResult | null = null;
   try {
-    const { change, act, args, stopped } = await assistantApi.press(id, answer);
+    const { change, act, args, stopped } = await assistantApi.press(id, file ? { ...answer, choice: { file: true } } : answer);
     keepOne(change);
     if (stopped) problem = change.status === "done" ? "" : stopped;
     else {
-      const end = await doPress(String(act), args || {});
+      const end = await doPress(String(act), args || {}, file);
       if (end.ok) brought = end;
       problem = end.ok ? "" : end.problem;
       try { keepOne((await assistantApi.pressed(id, end)).change); }

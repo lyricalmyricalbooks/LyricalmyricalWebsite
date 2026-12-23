@@ -26,7 +26,8 @@ const PAGES = { "pages/about": { ...SHOP["pages/about"], showInNav: true }, "pag
 
 let db, actions, deps;
 const setUp = (seed = {}) => {
-  db = fakeDb({ ...SHOP, ...PAGES, "settings/website": SITE, "shipping-profiles/general-profile": GENERAL, "shipping-profiles/zines": { ...GENERAL, name: "Zines by letter post", zones: [{ ...GENERAL.zones[0], id: "zca", rates: [{ ...GENERAL.zones[0].rates[0], id: "zstd", base: 4 }] }] }, "media/m1": { name: "shelf.jpg", alt: "The studio shelf", width: 800, height: 600, variants: [{ w: 400, url: "https://example.com/s400.webp" }, { w: 800, url: "https://example.com/s800.webp" }] }, ...seed });
+  const { "themes/workspace": _draft, ...shop } = SHOP; // This shop has a design of its own; tests that need a draft bring it.
+  db = fakeDb({ ...shop, ...PAGES, "settings/website": SITE, "shipping-profiles/general-profile": GENERAL, "shipping-profiles/zines": { ...GENERAL, name: "Zines by letter post", zones: [{ ...GENERAL.zones[0], id: "zca", rates: [{ ...GENERAL.zones[0].rates[0], id: "zstd", base: 4 }] }] }, "media/m1": { name: "shelf.jpg", alt: "The studio shelf", width: 800, height: 600, variants: [{ w: 400, url: "https://example.com/s400.webp" }, { w: 800, url: "https://example.com/s800.webp" }] }, ...seed });
   actions = createAssistantActions({ db, deleted: () => GONE, now: () => NOW });
   deps = { db, get: (ref) => ref.get(), now: NOW };
 };

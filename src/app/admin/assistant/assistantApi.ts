@@ -21,7 +21,7 @@ export interface Change {
   changes: ChangeLine[]; make: { type: "product" | "discount" | "rule" | "orderNote" | "page" | "collection" | "goal" | "goalStep" | "orderWork" | "orderAddress" | "orderTracking" | "customerNote"; data: Record<string, any> } | null;
   skipped: Array<{ product: string; label: string; reason: string }>;
   /** Can't be undone: it has one button of its own that says exactly what it does (functions/assistantPress.js). */
-  press?: { button: string; /** Postage is picked from its prices first. */ choose?: "postage"; orderId?: string; /** Words the owner may still change. */ edit?: { label: string; value: string; max: number }; problem?: string };
+  press?: { button: string; /** Postage is picked from its prices first, a file from this computer. */ choose?: "postage" | "file"; takes?: "image" | "video" | "ebook"; orderId?: string; /** Words the owner may still change, or the one word that must be typed. */ edit?: { label: string; value: string; max: number; must?: string }; problem?: string };
   /** What the owner should know before a yes, such as that it changes what customers pay. */
   warn?: string;
   /** What it will be, when no old value stands beside it. */
@@ -100,7 +100,7 @@ export const assistantApi = {
   plan: (job: JobInput, id = ""): Promise<{ plan: Plan; changes: Change[]; id: string }> => backend({ op: "plan", job, id }),
   draftReply: (id: string, note: string): Promise<{ draft: string; meter: Meter }> => backend({ op: "draftReply", id, note }),
   answerChange: (op: "apply" | "undo" | "dismiss", id: string): Promise<{ change: Change }> => backend({ op, id }),
-  press: (id: string, answer: { words?: string; choice?: { shipmentId: string; rateId: string } }): Promise<Pressed> => backend({ op: "press", id, ...answer }),
+  press: (id: string, answer: { words?: string; choice?: { shipmentId: string; rateId: string } | { file: true } }): Promise<Pressed> => backend({ op: "press", id, ...answer }),
   pressed: (id: string, end: { ok: boolean; sure?: boolean; problem?: string }): Promise<{ change: Change }> => backend({ op: "pressed", id, ...end }),
   /** The owner's own words in a waiting draft; null leaves that one out. */
   reword: (id: string, line: { productId: string; field: string }, words: string | null): Promise<{ change: Change }> => backend({ op: "reword", id, ...line, words }),
