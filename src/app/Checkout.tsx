@@ -2,9 +2,7 @@ import { PartPage } from "./components/PageStack";
 import { readCartDestination, prefillCartAddress } from "./features/site/cartDestination";
 import { orderAcquisition } from "./lib/visitSource";
 import { regionProps } from "./features/site/storefrontRegions";
-import { TRACKING_CSS } from "./features/site/trackingStyle";
 import { consentAllows } from "./lib/consent";
-import { trackLink } from "./features/site/orderStatus";
 import { liveCheckoutRates } from "./features/site/canadaPostRates";
 import { resolveSurfaceDesign } from "./features/site/surfaceDesign";
 import { applyFavicon } from "./features/site/favicon";
@@ -14,11 +12,10 @@ import { useCart, catalogUnitPrice, repriceCart } from "./CartContext";
 import { withBundleStock } from "./features/site/bundleStock";
 import { shippableBagTotal } from "./features/site/freeShipThreshold";
 import { sameOrderLines } from "./features/site/orderLines";
-import { amountIn, orderMoney, orderChargedTotal, totalNeedsConfirming } from "./features/site/orderMoney";
+import { amountIn, totalNeedsConfirming } from "./features/site/orderMoney";
 import { cardAttemptKey, intentIdOf, mayHaveGoneThrough, paymentSettled, reusableCardOrder, type PendingCardOrder } from "./features/site/cardAttempt";
 import { POLICY_KEYS, policySlug, policyTitle } from "./features/site/policyPages";
-import { ChevronLeft, Tag, X, AlertCircle, CreditCard, Package, CheckCircle2, Loader2, Lock, Building } from "lucide-react";
-import { m } from "motion/react";
+import { ChevronLeft, X, AlertCircle, Package, CheckCircle2, Loader2, Lock } from "lucide-react";
 import { adminApi } from "./admin/api";
 import { publicApi } from "./lib/publicApi";
 import { abandonedCartApi, funnelApi } from "./lib/commerce";
@@ -77,6 +74,7 @@ import { CheckoutAddressStep, type CheckoutCustomer } from "./features/site/Chec
 import { CheckoutDeliveryStep } from "./features/site/CheckoutDeliveryStep";
 import { CheckoutPaymentStep } from "./features/site/CheckoutPaymentStep";
 import { CheckoutOrderSummary } from "./features/site/CheckoutOrderSummary";
+import { CheckoutThanks } from "./features/site/CheckoutThanks";
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -136,6 +134,7 @@ export function Checkout() {
   const [discountCode, setDiscountCode]       = useState("");
   // Hidden behind a "Have a code?" link so shoppers without one don't leave to hunt for one.
   const [discountOpen, setDiscountOpen]       = useState(false);
+  const [noteOpen, setNoteOpen]               = useState(false);
   // Order summary on phones starts collapsed unless Studio says otherwise.
   const [summaryOpen, setSummaryOpen]         = useState(false);
   // A payment problem can appear while the shopper is at the phone Pay bar: bring the message into view.
@@ -1016,17 +1015,6 @@ export function Checkout() {
     ? !!pickupQuote && taxAddressKnown(pickupQuote.address) && (physicalSubtotalAfterDiscount >= Math.max(0, cartTotal - discountAmount) || taxAddressKnown(pickupNeedsAddress && !customer.billingAddress.state ? customer.address : customer.billingAddress))
     : taxAddressKnown(customer.address));
 
-  const getActiveShippingDetails = () => {
-    if (fulfillmentSelection.method === "pickup" && selectedLocalQuote) return { serviceName: selectedLocalQuote.name };
-    if (fulfillmentSelection.method === "local_delivery" && selectedLocalQuote) return { serviceName: selectedLocalQuote.name };
-    const current = selectedShippingQuote;
-    if (!current) return null;
-    return {
-      serviceName: current.name,
-      deliveryDays: current.deliveryDays
-    };
-  };
-
   useSEO({ title: c("seoCheckoutTitle"), description: c("seoCheckoutDescription") });
 
   // Track funnel + abandoned cart on email entry
@@ -1686,124 +1674,8 @@ export function Checkout() {
 
   // ── Success screen ──────────────────────────────────────────────────────────
   if (flow.step === "confirming") {
-    const view = confirmationView(flow, successOrder);
-    const isManual = view.manual;
-    const stampState = view.stamp;
-    const orderNumber = flow.orderId;
-    const accountEmail = successOrder?.customer?.email || customer.email;
-    return (
-      <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout className="fm-track min-h-screen fm-surface text-white relative overflow-x-hidden">
-        <StorefrontThemeStyle design={checkoutDesign} />
-        <style>{TRACKING_CSS}</style>
-        <div aria-hidden="true" className="fm-track-strip" />
-        <m.div {...regionProps("checkoutSuccess")} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.35 }}
-          className="relative z-10 mx-auto w-full max-w-2xl px-4 sm:px-6 py-12 sm:py-16 space-y-8">
-          <header {...regionProps("checkoutSuccessHeader")} className="fm-track-card p-6 sm:p-10">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <p className="fm-track-mono" style={{ color: "var(--accent)" }}>
-                {c(view.headline)}
-              </p>
-              <span className="fm-track-stamp" data-state={stampState}>
-                {stampState === "paid" ? <CheckCircle2 size={14} aria-hidden="true" /> : <AlertCircle size={14} aria-hidden="true" />}
-                {orderNumber}
-              </span>
-            </div>
-            <h2 {...regionProps("checkoutSuccessHeading")} className="fm-track-display text-6xl sm:text-8xl mt-6 break-words">{c("coThanks")}</h2>
-            <p className="fm-track-mono mt-5 border-t-2 fm-track-rule pt-4">{c("coOrderNumber", { number: orderNumber })}</p>
-            {flow.previousPaid && <div className="fm-track-notice mt-4" role="status"><p>{c("coPreviousPaid")}</p></div>}
-            {view.status && (
-              <p className="text-sm leading-6 text-white/70 mt-4" role="status">
-                {c(view.status, { email: successOrder?.customer?.email || customer.email || "" })}
-              </p>
-            )}
-          </header>
-
-          {isManual && (
-            <section {...regionProps("checkoutPaymentInstructions")} className="fm-track-card p-6 sm:p-8 space-y-4">
-              <h3 className="fm-track-mono flex items-center gap-2" style={{ color: "var(--accent)" }}>
-                <Building size={14} aria-hidden="true" /> {successOrder?.paymentMethod || c("coPaymentInstructions")}
-              </h3>
-              <p className="text-sm leading-6 text-white/80 whitespace-pre-wrap">
-                {successOrder?.paymentInstructions || c("coCheckEmail")}
-              </p>
-              <div className="fm-track-notice" data-tone="warning"><p><strong aria-hidden="true">! </strong>{c("coPending")}</p></div>
-            </section>
-          )}
-
-          {(successOrder?.fulfillment?.method === "pickup" || successOrder?.fulfillment?.method === "local_delivery") && (
-            <section {...regionProps("checkoutFulfillment")} className="fm-track-card p-6 sm:p-8 space-y-3">
-              <h3 className="fm-track-mono">{c("coShipMethod")}</h3>
-              <p className="fm-track-display text-3xl sm:text-4xl">{successOrder.fulfillment.name}</p>
-              <div className="border-t-2 fm-track-rule pt-3 space-y-2 text-sm leading-6 text-white/70">
-                {successOrder.fulfillment.method === "pickup" && successOrder.fulfillment.address && <address className="not-italic">
-                  {[successOrder.fulfillment.address.street, successOrder.fulfillment.address.city, successOrder.fulfillment.address.state, successOrder.fulfillment.address.zip, successOrder.fulfillment.address.country].filter(Boolean).join(", ")}
-                </address>}
-                {successOrder.fulfillment.hours && <p><span className="fm-track-mono">{c("coFulfillmentHours")}</span> {successOrder.fulfillment.hours}</p>}
-                {successOrder.fulfillment.estimate && <p><span className="fm-track-mono">{c("coFulfillmentEstimate")}</span> {successOrder.fulfillment.estimate}</p>}
-                {successOrder.fulfillment.instructions && <p className="whitespace-pre-wrap"><span className="fm-track-mono">{c("coFulfillmentInstructions")}</span> {successOrder.fulfillment.instructions}</p>}
-              </div>
-            </section>
-          )}
-
-          {successOrder && (successOrder.items || []).length > 0 && (
-            <section {...regionProps("checkoutSuccessSummary")} className="fm-track-card p-6 sm:p-8">
-              <h3 className="fm-track-mono mb-2">{c("coSuccessSummary")}</h3>
-              <ol className="fm-track-ledger text-sm">
-                {successOrder.items.map((item: any, i: number) => (
-                  <li key={`${item.id}-${item.variantId || ""}-${i}`} className="fm-track-row">
-                    <span className="flex gap-3 min-w-0">
-                      <span className="fm-track-mono shrink-0">{String(i + 1).padStart(2, "0")}</span>
-                      <span className="text-white/85 break-words">{item.title}{item.variantName ? ` · ${item.variantName}` : ""} <span className="fm-track-mono">× {item.quantity}</span></span>
-                    </span>
-                    <span className="font-mono text-white/70 shrink-0" translate="no">{orderMoney(Number(item.price || 0) * Number(item.quantity || 0), successOrder, formatPrice)}</span>
-                  </li>
-                ))}
-                <li className="fm-track-total">
-                  <span className="fm-track-display text-2xl">{c("summaryTotal")}</span>
-                  <span className="font-mono text-xl font-bold" translate="no">{orderChargedTotal(successOrder, formatPrice)}</span>
-                </li>
-              </ol>
-              {successOrder.shippingMethod && !["pickup", "local_delivery"].includes(successOrder.fulfillment?.method) && (
-                <div {...regionProps("checkoutSuccessDelivery")} className="mt-5 border-t-2 fm-track-rule pt-4 space-y-1 text-xs leading-5 text-white/60">
-                  <p><span className="fm-track-mono">{c("coSuccessShipping")}</span> {successOrder.shippingMethod}</p>
-                  {successOrder.shippingEstimate?.days ? (
-                    <p>{c("coCarrierTransit", { days: successOrder.shippingEstimate.days })}</p>
-                  ) : successOrder.shippingEstimate?.terms ? (
-                    <p>{successOrder.shippingEstimate.terms}</p>
-                  ) : null}
-                  {successOrder.customer?.address?.street && (
-                    <p><span className="fm-track-mono">{c("coSuccessShipTo")}</span> {[successOrder.customer.address.street, successOrder.customer.address.unit, successOrder.customer.address.city, successOrder.customer.address.state, successOrder.customer.address.zip].filter(Boolean).join(", ")}</p>
-                  )}
-                  <p>{c("coSuccessTrackingNote")}</p>
-                </div>
-              )}
-            </section>
-          )}
-
-          {!currentUser && accountsEnabled(checkoutDesign) && accountEmail && (
-            <section {...regionProps("checkoutAccountOffer")} className="fm-track-notice" style={{ borderColor: "rgba(var(--fg-rgb), 0.35)" }}>
-              <div className="space-y-1 text-left">
-                <h3 className="fm-track-mono">{c("coAccountTitle")}</h3>
-                <p className="text-sm leading-6 text-white/70">{c("coAccountText", { email: accountEmail })}</p>
-              </div>
-              <Link to={`/account?email=${encodeURIComponent(accountEmail)}`} className="fm-track-btn fm-track-btn-ghost">
-                {c("coAccountButton")}
-              </Link>
-            </section>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Link {...regionProps("checkoutTrackOrder")} to={successOrder ? trackLink(successOrder) : `/track?orderId=${encodeURIComponent(orderNumber)}`}
-              className="fm-track-btn w-full">
-              {c("coTrackOrder")}
-            </Link>
-            <Link {...regionProps("checkoutContinue")} to="/" className="fm-track-btn fm-track-btn-ghost w-full">
-              {c("coContinue")}
-            </Link>
-          </div>
-        </m.div>
-      </div>
-    );
+    return <CheckoutThanks c={c} design={checkoutDesign} view={confirmationView(flow, successOrder)} order={successOrder} orderNumber={flow.orderId} previousPaid={flow.previousPaid}
+      email={successOrder?.customer?.email || customer.email || ""} offerAccount={!currentUser && accountsEnabled(checkoutDesign)} booksMap={booksMap} formatPrice={formatPrice} />;
   }
 
   // ── Empty cart ──────────────────────────────────────────────────────────────
@@ -1839,11 +1711,9 @@ export function Checkout() {
   // Physical books with no delivery option chosen yet: the total isn't final, so don't present one.
   const needsDeliveryChoice = physicalItems.length > 0 && !(fulfillmentSelection.method === "shipping" ? selectedShippingQuote : selectedLocalQuote);
   const showTotalOnPay = !checkoutDesign.hidePayButtonTotal && cart.length > 0 && !needsDeliveryChoice;
-  // Pay button: the words on the left, the total on the right (order slip). Read aloud as one phrase.
   const payLabel = selectedPaymentMethod === "stripe" ? c("coPay") : selectedPaymentMethod === "paypal" ? c("coPayPal") : c("coPlaceOrder");
   const payTotal = showTotalOnPay ? formatPrice(finalTotal) : "";
-  const paymentLabel = payTotal ? `${payLabel} ${payTotal}` : payLabel;
-  // The phone bar's words with the live total kept out of page translation (a translated number stops updating).
+  // The Pay button's words with the live total kept out of page translation (a translated number stops updating).
   const TOTAL_SLOT = "\u0000";
   const barWords = selectedPaymentMethod === "stripe" && payTotal ? c("coPayWithTotal", { total: TOTAL_SLOT }) : (payTotal ? `${payLabel} ${TOTAL_SLOT}` : payLabel);
   const barParts = barWords.split(TOTAL_SLOT);
@@ -1855,7 +1725,7 @@ export function Checkout() {
   const labelsAbove = checkoutLabelsAbove(checkoutDesign);
   const payTabs = checkoutPayTabs(checkoutDesign);
   const payBar = checkoutPayBarOn(checkoutDesign);
-  const slipNumbers = checkoutDesign.checkoutSlipNumbers ?? true;
+  const slipNumbers = checkoutDesign.checkoutSlipNumbers ?? false;
   const [brandLead, brandLast] = splitBrand(c("coBrand"));
   const showShipTo = fulfillmentSelection.method !== "pickup" || pickupNeedsAddress;
   const sectionOrder = ["contact", ...(showShipTo ? ["shipTo"] : []), ...(digitalOnly ? [] : ["delivery"]), "pay"];
@@ -1864,6 +1734,7 @@ export function Checkout() {
   const slipDate = new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   const discountBoxOn = checkoutDesign.showCheckoutDiscountBox !== false || Boolean(appliedDiscount) || Boolean(discountCode);
   const giftCardBoxOn = checkoutDesign.showCheckoutGiftCardBox !== false;
+  const noteBoxOn = orderNoteBoxOn(checkoutDesign);
   const policyLinks = checkoutPolicies.map((k, i) => (
     <span key={k}>
       {i > 0 && (i === checkoutPolicies.length - 1 ? ` ${c("coPolicyAnd")} ` : ", ")}
@@ -1871,15 +1742,25 @@ export function Checkout() {
     </span>
   ));
 
-  // The discount and gift card boxes: in the slip on computers, in the Pay section on phones and tablets.
+  // The line under Pay: the terms first, then the other policies the shop has written.
+  const POLICY_WORDS = { terms: "coPayTermsLink", shipping: "coPayShippingLink", returns: "coPayReturnsLink", privacy: "coPayPrivacyLink" } as const;
+  const policyWord = (k: keyof typeof POLICY_WORDS) => <Link to={`/page/${policySlug(k)}`} target="_blank" rel="noopener">{c(POLICY_WORDS[k])}</Link>;
+  const otherPolicies = checkoutPolicies.filter(k => k !== "terms");
+  const payFine = checkoutPolicies.length > 0 && <>
+    {checkoutPolicies.includes("terms") && <>{c("coPayTerms")} {policyWord("terms")}. </>}
+    {otherPolicies.length > 0 && <>{c("coPaySee")}{" "}
+      {otherPolicies.map((k, i) => <React.Fragment key={k}>{i > 0 && (i === otherPolicies.length - 1 ? ` ${c("coPolicyAnd")} ` : ", ")}{policyWord(k)}</React.Fragment>)}.</>}
+  </>;
+
+  // The discount and gift card boxes and the order note: in the order box on computers, in the Pay section on phones and tablets.
   const codeBoxes = (
     <>
       {/* Hidden in Studio, the box still appears for a code already in play (a shared discount link or an applied code), so the shopper can always see and remove it. */}
       {discountBoxOn && (
         <div {...regionProps("checkoutDiscount")}>
-          {!(checkoutDesign.alwaysShowDiscountBox || discountOpen || appliedDiscount || discountCode) ? (
-            <button type="button" onClick={() => setDiscountOpen(true)} data-studio-target="copy:Checkout" data-studio-label="Discount code link" className="fm-co-link fm-co-mono">
-              <Tag size={14} aria-hidden="true" /> {c("coHaveCode")}
+          {!(checkoutDesign.openCheckoutDiscountBox || discountOpen || appliedDiscount || discountCode) ? (
+            <button type="button" onClick={() => setDiscountOpen(true)} data-studio-target="copy:Checkout" data-studio-label="Discount code link" className="fm-co-link">
+              {c("coHaveCode")}
             </button>
           ) : (
             <div className="fm-co-code-row">
@@ -1900,7 +1781,7 @@ export function Checkout() {
               {appliedDiscount ? (
                 <button type="button" onClick={removeDiscount} className="fm-co-btn-outline" aria-label={c("coDiscountRemove")}><X size={16} /></button>
               ) : (
-                <button type="button" onClick={applyDiscount} disabled={isApplying || !discountCode} className="fm-co-btn-outline fm-co-mono">
+                <button type="button" onClick={applyDiscount} disabled={isApplying || !discountCode} className="fm-co-btn-outline">
                   {isApplying ? <Loader2 size={16} className="animate-spin" /> : c("coApply")}
                 </button>
               )}
@@ -1919,8 +1800,8 @@ export function Checkout() {
       {giftCardBoxOn && (
         <div {...regionProps("checkoutGiftCard")}>
           {!(giftCardOpen || giftCards.length || giftCardInput) ? (
-            <button type="button" onClick={() => setGiftCardOpen(true)} className="fm-co-link fm-co-mono">
-              <CreditCard size={14} aria-hidden="true" /> {c("coGiftCardOpen")}
+            <button type="button" onClick={() => setGiftCardOpen(true)} className="fm-co-link">
+              {c("coGiftCardOpen")}
             </button>
           ) : (
             <>
@@ -1938,7 +1819,7 @@ export function Checkout() {
                   spellCheck={false}
                   className="fm-co-input"
                 />
-                <button type="button" onClick={applyGiftCard} disabled={giftCardApplying || !giftCardInput.trim()} className="fm-co-btn-outline fm-co-mono">
+                <button type="button" onClick={applyGiftCard} disabled={giftCardApplying || !giftCardInput.trim()} className="fm-co-btn-outline">
                   {giftCardApplying ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /><span className="sr-only">{c("coGiftCardApplying")}</span></> : c("coGiftCardApply")}
                 </button>
               </div>
@@ -1956,9 +1837,23 @@ export function Checkout() {
           )}
         </div>
       )}
+      {noteBoxOn && (
+        <div data-studio-target="style:checkout|copy:Checkout" data-studio-label="Order note">
+          {!(noteOpen || orderNote) ? (
+            <button type="button" onClick={() => setNoteOpen(true)} className="fm-co-link">{c("coOrderNoteAdd")}</button>
+          ) : (
+            // Drawn twice (order box and, on phones, the Pay section), so the label wraps its box instead of naming an id.
+            <label className="fm-co-field">
+              <span className="fm-co-label fm-co-mono">{c("coOrderNote")}</span>
+              {c("coOrderNoteHelp") && <span className="fm-co-note">{c("coOrderNoteHelp")}</span>}
+              <textarea value={orderNote} onChange={e => setOrderNote(e.target.value.slice(0, 500))} maxLength={500} rows={3} className="fm-co-input" />
+            </label>
+          )}
+        </div>
+      )}
     </>
   );
-  const hasCodeBoxes = discountBoxOn || giftCardBoxOn;
+  const hasCodeBoxes = discountBoxOn || giftCardBoxOn || noteBoxOn;
 
   return (
     <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout data-paybar={payBar ? "on" : "off"} className="fm-co min-h-screen bg-white font-sans text-slate-900 selection:bg-sky-100">
@@ -2016,30 +1911,16 @@ export function Checkout() {
               pickupNeedsAddress={pickupNeedsAddress} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} customer={customer} setCustomer={setCustomer} selectedLocalQuote={selectedLocalQuote} />
             )}
 
-            {orderNoteBoxOn(checkoutDesign) && (
-              <section data-studio-target="style:checkout|copy:Checkout" data-studio-label="Order note" className="fm-co-field">
-                <label htmlFor="checkout-order-note" className="fm-co-label fm-co-mono">{c("coOrderNote")}</label>
-                {c("coOrderNoteHelp") && <p className="fm-co-note">{c("coOrderNoteHelp")}</p>}
-                <textarea
-                  id="checkout-order-note"
-                  value={orderNote}
-                  onChange={e => setOrderNote(e.target.value.slice(0, 500))}
-                  maxLength={500}
-                  rows={3}
-                  className="fm-co-input"
-                />
-              </section>
-            )}
-
             <CheckoutPaymentStep c={c} mark={mark} checkoutDesign={checkoutDesign} needsDeliveryChoice={needsDeliveryChoice} formatPrice={formatPrice} finalTotal={finalTotal}
               payTabs={payTabs} hasStripe={hasStripe} hasPaypal={hasPaypal} isCompleting={isCompleting} selectedPaymentMethod={selectedPaymentMethod} setSelectedPaymentMethod={setSelectedPaymentMethod}
               enabledManualMethods={enabledManualMethods} hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} holdIssues={holdIssues} notice={notice} noticeRef={noticeRef} catalogState={catalogState}
               termsRequired={termsRequired} termsAccepted={termsAccepted} setTermsAccepted={setTermsAccepted} termsError={termsError} policyLinks={policyLinks}
-              payDisabled={payDisabled} paymentLabel={paymentLabel} payLabel={payLabel} payTotal={payTotal} checkoutPolicies={checkoutPolicies}
+              payFine={payFine} payDisabled={payDisabled} payLabel={barLabel}
               stripeOption={hasStripe && (
               <StripePaymentSection
                 design={checkoutDesign}
                 tabs={payTabs}
+                only={!hasPaypal && enabledManualMethods.length === 0}
                 selected={selectedPaymentMethod === "stripe"}
                 configured={useCardForm}
                 canRetry={stripeRoute.canRetry}
@@ -2064,6 +1945,7 @@ export function Checkout() {
                   paymentErrorText={c("coCardPaymentError")}
                   onStateChange={setCardState}
                   expressText={c("coExpressCheckout")}
+                  orText={c("coOr")}
                   showExpress={!checkoutDesign.hideCheckoutExpressWallets}
                   expressEnabled={expressWalletEnabled({ isCompleting, canPay: stripeRoute.canPay, needsDeliveryChoice, catalogReady: catalogState === "ready", total: finalTotal, problems: detailProblems, termsAccepted: !termsRequired || termsAccepted })}
                   onExpressConfirm={async () => { await handleCompletePurchase(); return purchaseNavigating.current; }}
@@ -2073,11 +1955,6 @@ export function Checkout() {
                   fieldBorder={checkoutDesign.checkoutFieldBorder || undefined}
                   accentColor={checkoutDesign.checkoutAccentColor || undefined}
                   fieldRadius={checkoutDesign.checkoutInputRadius}
-                  style={{
-                    background: checkoutDesign.stripeFormBg || undefined,
-                    padding: checkoutDesign.stripeFormPadding != null ? `${checkoutDesign.stripeFormPadding}px` : undefined,
-                    borderRadius: checkoutDesign.checkoutInputRadius != null ? `${checkoutDesign.checkoutInputRadius}px` : undefined,
-                  }}
                 />
               </StripePaymentSection>
               )} />
@@ -2096,20 +1973,16 @@ export function Checkout() {
         <CheckoutOrderSummary c={c} checkoutDesign={checkoutDesign} cart={cart} booksMap={booksMap} summaryOpen={summaryOpen} setSummaryOpen={setSummaryOpen}
           itemCount={itemCount} slipDate={slipDate} slipNumbers={slipNumbers} formatPrice={formatPrice} freeGift={freeGift} preorderShip={preorderShip}
           hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} itemsSubtotal={itemsSubtotal} discountAmount={discountAmount} appliedDiscount={appliedDiscount} autoPick={autoPick}
-          getActiveShippingDetails={getActiveShippingDetails} needsDeliveryChoice={needsDeliveryChoice} isFreeShipping={isFreeShipping} shippingCost={shippingCost}
-          finalShipping={finalShipping} taxCost={taxCost} taxKnown={taxKnown} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} finalTotal={finalTotal} />
+          needsDeliveryChoice={needsDeliveryChoice} isFreeShipping={isFreeShipping} shippingCost={shippingCost}
+          finalShipping={finalShipping} taxCost={taxCost} taxKnown={taxKnown} collectsTax={taxRates.length > 0} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} finalTotal={finalTotal} />
       </div>
       </PartPage>
 
       {payBar && (
         // Outside <main>, so it is its own named landmark (named by its Text & labels line) for screen readers.
         <aside {...regionProps("checkoutPayBar")} aria-label={c("coPayBarLabel")} className="fm-co-paybar">
-          <div className="fm-co-paybar-row fm-co-mono">
-            <span>{c("coPayBarLabel")}</span>
-            <span translate="no">{needsDeliveryChoice ? c("coShipChoose") : formatPrice(finalTotal)}</span>
-          </div>
           <button type="submit" form="fm-checkout-form" disabled={payDisabled} className="fm-co-paybtn">
-            {isCompleting ? <><Loader2 size={20} className="animate-spin" aria-hidden="true" /> {c("coProcessing")}</> : barLabel}
+            {isCompleting ? <><Loader2 size={20} className="animate-spin" aria-hidden="true" /> {c("coProcessing")}</> : <span>{barLabel}</span>}
           </button>
         </aside>
       )}

@@ -23,7 +23,8 @@ export type StripeCardFormHandle = {
 /** Resolves a theme-token colour (e.g. `var(--accent, #hex)`) so Stripe's fields match the Studio design. */
 function tokenColor(el: HTMLElement, cssValue: string) {
   const probe = document.createElement("span");
-  probe.style.color = cssValue;
+  // !important: a text colour the owner gave the form area in Studio is !important too, and would answer for every token.
+  probe.style.setProperty("color", cssValue, "important");
   el.appendChild(probe);
   const resolved = getComputedStyle(probe).color;
   probe.remove();
@@ -44,6 +45,8 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   validationText?: string;
   paymentErrorText?: string;
   expressText?: string;
+  /** The small word between the wallet buttons and the card fields. */
+  orText?: string;
   showExpress?: boolean;
   expressEnabled?: boolean;
   onExpressConfirm?: () => Promise<boolean>;
@@ -56,7 +59,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   accentColor?: string;
   fieldRadius?: number;
   style?: React.CSSProperties;
-}>(function StripeCardForm({ publishableKey, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, showExpress = true, expressEnabled = true, onExpressConfirm, fontName, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style }, ref) {
+}>(function StripeCardForm({ publishableKey, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, orText, showExpress = true, expressEnabled = true, onExpressConfirm, fontName, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const expressHost = useRef<HTMLDivElement>(null);
   const expressCallbacks = useRef({ expressEnabled, onExpressConfirm });
@@ -106,6 +109,10 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
         const fieldBg = tokenColor(el, fieldBackground || style?.background as string || "var(--surface, #ffffff)");
         const surroundingText = getComputedStyle(el).color;
         const paymentText = readablePaymentText(fieldBg, fieldText ? tokenColor(el, fieldText) : surroundingText);
+        // White ink reads on the fields: a dark page, so Stripe's own icons, menus and wallet buttons go light too.
+        const dark = readablePaymentText(fieldBg, fieldBg, "dark", "light") === "light";
+        // Chosen tab and focused field: the page's own text colour, like the other choices on checkout.
+        const ink = tokenColor(el, "rgb(var(--fg-rgb, 0, 0, 0))");
         const initial = pinned.current || screenAmount.current;
         const elements = stripe.elements({
           mode: "payment",
@@ -113,7 +120,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
           currency: initial.currency,
           fonts: fontName ? [{ cssSrc: googleFontHref(fontName) }] : [],
           appearance: {
-            theme: "flat",
+            theme: dark ? "night" : "flat",
             inputs: "spaced",
             labels: "above",
             variables: {
@@ -121,9 +128,15 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
               colorBackground: fieldBg,
               colorText: paymentText,
               labelColorText: surroundingText,
+              labelFontSize: "14px",
+              labelFontWeight: "600",
+              tabLogoColor: dark ? "light" : "dark",
+              tabLogoSelectedColor: dark ? "light" : "dark",
+              tabIconColor: ink,
+              tabIconSelectedColor: ink,
               fontSizeBase: "16px",
-              inputColorBorder: tokenColor(el, fieldBorder || "var(--muted, #777777)"),
-              inputFocusColorBorder: tokenColor(el, accentColor || "var(--accent, #e8402a)"),
+              inputColorBorder: tokenColor(el, fieldBorder || "rgba(var(--fg-rgb, 0, 0, 0), .54)"),
+              inputFocusColorBorder: ink,
               inputBoxShadow: "none",
               inputFocusBoxShadow: "none",
               focusOutline: "none",
@@ -135,12 +148,16 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
               // Windows dropdowns otherwise retain a white system menu beneath light theme text.
               ".DropdownItem": { backgroundColor: "var(--colorBackground)", color: "var(--colorText)" },
               ".DropdownItem--highlight": { backgroundColor: "var(--colorPrimary)", color: "var(--accessibleColorOnColorPrimary)" },
-              ".Input": { border: "1px solid var(--inputColorBorder)", boxShadow: "none" },
-              ".Input:focus": { borderColor: "var(--colorPrimary)", boxShadow: "0 0 0 1px var(--colorPrimary)" },
+              ".Input": { backgroundColor: fieldBg, color: paymentText, border: "1px solid var(--inputColorBorder)", boxShadow: "none", padding: "14px" },
+              ".Input:focus": { borderColor: ink, boxShadow: `0 0 0 1px ${ink}` },
               ".Input--invalid": { borderColor: "var(--colorDanger)", boxShadow: "0 0 0 1px var(--colorDanger)" },
-              ".Tab": { border: "1px solid var(--inputColorBorder)", boxShadow: "none" },
-              ".Tab:hover": { borderColor: "var(--colorText)" },
-              ".Tab--selected": { borderColor: "var(--colorPrimary)", boxShadow: "0 0 0 1px var(--colorPrimary)" },
+              ".Tab": { backgroundColor: fieldBg, color: paymentText, border: "1px solid var(--inputColorBorder)", boxShadow: "none" },
+              ".Tab:hover": { color: paymentText, borderColor: ink },
+              ".Tab:focus": { boxShadow: `0 0 0 2px ${ink}` },
+              ".Tab--selected": { backgroundColor: tokenColor(el, "rgba(var(--fg-rgb, 0, 0, 0), .08)"), color: paymentText, border: `1px solid ${ink}`, boxShadow: `0 0 0 1px ${ink}` },
+              ".Tab--selected:hover": { color: paymentText, border: `1px solid ${ink}` },
+              ".Tab--selected:focus": { boxShadow: `0 0 0 2px ${ink}` },
+              ".TabLabel": { fontWeight: "600" },
               ".Label": { fontWeight: "600" },
             },
           },
@@ -150,7 +167,13 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
         cleanup = releasePayment;
         if (showExpress && expressHost.current) {
           try {
-            const express = elements.create("expressCheckout", { paymentMethods: { applePay: "auto", googlePay: "auto" } });
+            const express = elements.create("expressCheckout", {
+              paymentMethods: { applePay: "auto", googlePay: "auto" },
+              buttonHeight: 50,
+              // `klarna` works but is missing from Stripe's types.
+              buttonTheme: dark ? { applePay: "white", googlePay: "white", ...({ klarna: "light" } as object) } : { applePay: "black", googlePay: "black" },
+              layout: { maxColumns: 2, maxRows: 2, overflow: "auto" },
+            });
             const releaseExpress = createElementCleanup(express);
             cleanup = () => { releaseExpress(); releasePayment(); };
             express.on("ready", event => {
@@ -247,8 +270,9 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
       {state === "loading" && <p role="status" className="py-4 text-center text-sm text-slate-500">{loadingText}</p>}
       {state === "error" && <p role="alert" className="py-4 text-center text-sm" style={{ color: "var(--danger, #b4271a)" }}>{errorText}</p>}
       {showExpress && <div data-studio-target="copy:Checkout|style:checkout" data-studio-label="Express checkout wallets" style={{ display: expressAvailable ? undefined : "none", pointerEvents: expressEnabled ? undefined : "none", opacity: expressEnabled ? 1 : .5 }} aria-disabled={!expressEnabled}>
-        {expressText && <p className="mb-3 text-sm font-semibold">{expressText}</p>}
-        <div ref={expressHost} className="mb-4" />
+        {expressText && <p className="mb-2 text-sm font-semibold">{expressText}</p>}
+        <div ref={expressHost} />
+        {orText && <div className="fm-co-or" aria-hidden="true">{orText}</div>}
       </div>}
       <div ref={host} />
     </div>
