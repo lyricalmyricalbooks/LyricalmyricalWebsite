@@ -4284,7 +4284,7 @@ exports.shopAssistant = onBrowserRequest({ timeoutSeconds: 180, memory: "512MiB"
 // Claude for the stockroom (functions/stockroomClaude.js). The stockroom is another Firebase project, so it has no
 // App Check token for this one: the owner's stockroom sign-in (verified against that project, owner email only) is the
 // gate, plus its own origin list and rate limit. The Claude key never leaves adminSecrets/ai.
-exports.stockroomClaude = onRequest({ timeoutSeconds: 60, memory: "512MiB" }, async (req, res) => {
+exports.stockroomClaude = onRequest({ timeoutSeconds: 180, memory: "512MiB" }, async (req, res) => {
   const { STOCKROOM_ORIGINS, handleStockroomClaude } = require("./stockroomClaude");
   const origin = req.headers.origin || "";
   if (STOCKROOM_ORIGINS.includes(origin)) { res.set("Access-Control-Allow-Origin", origin); res.set("Vary", "Origin"); }
@@ -4310,7 +4310,12 @@ exports.stockroomClaude = onRequest({ timeoutSeconds: 60, memory: "512MiB" }, as
     const link = require("./assistantFromInventory");
     await link.rememberInventoryOwner(db, decoded.uid).catch(err => console.warn("stockroomClaude: could not note the sign-in:", err?.message || err));
     if (req.body?.op === "website") {
-      const { status, body } = await link.handleFromInventory(req.body, { db, deleted: () => admin.firestore.FieldValue.delete(), by: decoded.email });
+      const { status, body } = await link.handleFromInventory(req.body, {
+        db, deleted: () => admin.firestore.FieldValue.delete(), by: decoded.email,
+        // For a question passed on to the website's Assistant, which spends the website's own month.
+        allow: () => hitLimit(db, "assistant", req, LIMITS.assistant),
+        usage: require("./aiDeepseek").deepseekUsageStore(db.collection("adminSecrets").doc("deepseekUsage"), admin.firestore.FieldValue),
+      });
       return res.status(status).json(body);
     }
     const { status, body } = await handleStockroomClaude(req.body || {}, {

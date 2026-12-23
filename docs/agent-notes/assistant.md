@@ -206,3 +206,6 @@ in step 7, each behind its own named button and never inside "Yes to all". Until
 - **Printing** (`print_orders`): the answer carries `prints: [{what, ids}]`, and the admin prints Orders' own papers
   (`AssistantPrints.tsx`). Nothing about the buyer goes through the AI.
 - Practice is `TEST_VERSION` 14.
+- **Passed on from the inventory app** (`{ op: "website", ask }`, `assistantFromInventory.js`): that app's agent hands over the owner's words
+  and this Assistant does the website's part, so a new ability here is there at once. It isn't offered `ask_inventory`, `plan_job`,
+  printing or that app's own figures (`NOT_FROM_THERE`), so the two can't pass a request back and forth.

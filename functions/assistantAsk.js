@@ -179,6 +179,10 @@ function cleanGiven(given) {
   return said ? { name: withoutPrivate(text(given.name, 80)).text || "What you gave me", text: said } : null;
 }
 
+/** What a question passed on by the inventory app's agent leaves to that app: nothing is sent back, planned twice or printed here. */
+const NOT_FROM_THERE = ["inventory", "ask_inventory", "plan_job", "print_orders", "keep_rule", "waiting", "stock_ahead", "reprint_sums", "money_coming", "odd_things"];
+const FROM_THERE = "(The owner said this in the inventory app, whose agent passed on the website's part. That app sees to its own prices, stock and sales: do only what is asked of the website here.)";
+
 /** The earlier part of this conversation: words only, alternating, starting with the owner. */
 function cleanHistory(history) {
   const turns = (Array.isArray(history) ? history : []).slice(-MAX_HISTORY)
@@ -193,11 +197,11 @@ function cleanHistory(history) {
   return out;
 }
 
-function firstMessage(words, given, books, now, corrections, rules) {
+function firstMessage(words, given, books, now, corrections, rules, passedOn) {
   const today = shopDate(now);
   const learned = corrections?.length ? `<owner_corrections>\nAnswers the owner marked wrong before, and what you should have done. Follow these.\n${JSON.stringify(corrections)}\n</owner_corrections>\n\n` : "";
   const standing = rules?.length ? `<owner_rules>\n${rules.map((r) => `- ${r}`).join("\n")}\n</owner_rules>\n\n` : "";
-  return `<books>\n${JSON.stringify(books)}\n</books>\n\n${learned}${standing}Today is ${WEEKDAYS[new Date(`${today}T12:00:00Z`).getUTCDay()]} ${today}.\n\nThe owner asks:\n${words}${given ? `\n\n${givenBlock(given)}` : ""}`;
+  return `<books>\n${JSON.stringify(books)}\n</books>\n\n${learned}${standing}Today is ${WEEKDAYS[new Date(`${today}T12:00:00Z`).getUTCDay()]} ${today}.\n\n${passedOn ? `${FROM_THERE}\n\n` : ""}The owner asks:\n${words}${given ? `\n\n${givenBlock(given)}` : ""}`;
 }
 
 /** Each look-up tool and the one of assistantReads.js that answers it. */
@@ -212,16 +216,18 @@ const lookUpsOf = (reads) => Object.fromEntries(Object.entries(LOOKS).map(([name
  * changes are off), callModel(request) → its message (aiDeepseek.js), model, now }.
  * `jobs` = { build, propose, replace } for the bigger jobs (assistantJobs.planJob); without it there is no such tool.
  * `corrections` = [{ asked, shouldHave }]; `rules` = the owner's standing rules, as words; `onLook(name, input, result)` hears every look-up.
+ * `passedOn`: asked in the inventory app, so what belongs to that app isn't offered here.
  * Returns { say, prints: [{ what, ids }], changes: [prepared changes], plans: [bigger jobs, whose parts are among the changes], sources: [plain names] }.
  */
-async function answer({ words, history, given: handed }, { reads, propose, jobs = null, callModel, model, now = () => new Date(), corrections = [], rules = [], onLook = () => {} }) {
+async function answer({ words, history, given: handed }, { reads, propose, jobs = null, callModel, model, now = () => new Date(), corrections = [], rules = [], passedOn = false, onLook = () => {} }) {
   const given = cleanGiven(handed);
   const asked = text(words, MAX_WORDS) || (given ? READ_THIS : "");
   if (!asked) throw new Refused("Type a question first.");
   const books = await reads.books();
   onLook("books", {}, books);
-  const tools = propose ? [...READ_TOOLS, ...CHANGE_TOOLS, ...(jobs ? [JOB_TOOL] : [])] : READ_TOOLS;
-  const messages = [...cleanHistory(history), { role: "user", content: firstMessage(asked, given, books, now(), corrections, rules) }];
+  const tools = (propose ? [...READ_TOOLS, ...CHANGE_TOOLS, ...(jobs ? [JOB_TOOL] : [])] : READ_TOOLS).filter((t) => !passedOn || !NOT_FROM_THERE.includes(t.name));
+  const offered = new Set(tools.map((t) => t.name));
+  const messages = [...cleanHistory(history), { role: "user", content: firstMessage(asked, given, books, now(), corrections, rules, passedOn) }];
   let changes = [];
   let plans = [];
   const prints = [];
@@ -231,6 +237,7 @@ async function answer({ words, history, given: handed }, { reads, propose, jobs 
   let checked = false;
 
   async function run(name, input) {
+    if (!offered.has(name)) return { refused: "There's no such tool." };
     if (Object.hasOwn(lookUps, name)) {
       sources.add(SOURCE_OF[name]);
       const found = await lookUps[name](input || {});
