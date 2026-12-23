@@ -159,6 +159,8 @@ describe("the record, and \"This was wrong\"", () => {
   it("forgets old look-ups, but not the ones a correction needs", async () => {
     const db = fakeDb({ "assistantLooks/a": { at: "2026-10-01", keep: false }, "assistantLooks/b": { at: "2026-10-01", keep: true }, "assistantLooks/c": { at: "2026-12-20", keep: false } });
     await createRecord({ db, now: () => NOW }).prune();
+    expect(Object.keys(db.docs)).toHaveLength(3); // 15:00 UTC: not the daily tidy-up
+    await createRecord({ db, now: () => new Date("2026-12-22T09:05:00Z") }).prune();
     expect(Object.keys(db.docs)).toEqual(["assistantLooks/b", "assistantLooks/c"]);
   });
 });

@@ -114,8 +114,15 @@ function createRecord({ db, now = () => new Date() }) {
   }
 
   /** Forgets what month-old look-ups answered, apart from the ones a practice question is made of. */
-  async function prune() {
-    const old = new Date(now().getTime() - LOOKS_DAYS * 86400000).toISOString();
+  /**
+   * Forgets look-ups older than a month, once a day (09:00-09:20 UTC; `anyTime` for a tidy-up asked for now). The
+   * practice calls it every 15 minutes, and the look-ups a correction keeps come back in every query, so tidying each
+   * time read the same documents 96 times a day. The window is wider than 15 minutes so a late turn still lands in it.
+   */
+  async function prune({ anyTime = false } = {}) {
+    const at = now();
+    if (!anyTime && !(at.getUTCHours() === 9 && at.getUTCMinutes() < 20)) return;
+    const old = new Date(at.getTime() - LOOKS_DAYS * 86400000).toISOString();
     const snap = await db.collection(LOOKS).where("at", "<", old).limit(150).get();
     await Promise.all(snap.docs.filter((d) => !d.data().keep).map((d) => db.collection(LOOKS).doc(d.id).delete()));
   }

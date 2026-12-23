@@ -188,6 +188,7 @@ The owner's approved choice B: drafts only, and the owner sends them.
   that the owner's note didn't give is blanked.
 - It saves and sends nothing. The side chat shows the draft while a message is open in Messages (`openMessage` in the
   store) and puts it in that message's own reply box; Send reply there is the only way out.
+- **Tidy-up once a day (23 December 2026):** `assistantRecord.prune()` forgets month-old look-ups only between 09:00 and 09:20 UTC (`anyTime: true` to force). Kept look-ups (`keep: true`) match its query forever, so running it on every 15-minute practice turn re-read up to 150 of them each time.
 
 ## Everything in the apps, steps 1 and 2 (23 December 2026)
 
