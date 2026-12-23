@@ -10,6 +10,10 @@ const cents = (value) => Math.round(value * 100) / 100;
 /** A label typed in the app (a channel, a shop's name): one short plain line. Authors can write some of these. */
 const label = (value, max = 60) => String(value ?? "").replace(/[^\p{L}\p{N} &'’.,()/-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
+const SIGNS = { "$": "CAD", "CA$": "CAD", "C$": "CAD", "US$": "USD", "€": "EUR", "£": "GBP" };
+/** A currency kept as a code or a sign ("USD", "CA$"). A book with none is in euros, as the app itself reads it. */
+const codeOf = (value, fallback) => { const raw = String(value || "").trim().toUpperCase(); return SIGNS[raw] || (/^[A-Z]{3}$/.test(raw) ? raw : fallback); };
+
 /** The saved lists of one book: { hist, ledger, stores }. A record that can't be read whole throws, never half-counts. */
 function bookLists(rows) {
   const byId = new Map((rows || []).map((row) => [row.id, row.fields || {}]));
@@ -42,7 +46,7 @@ const inRange = (date, from, to) => {
 /** One book's copies sold and money by where they sold, between two days (inclusive; "" = open). */
 function salesOf({ hist, ledger }, book, from = "", to = "") {
   const channels = new Map();
-  const currencyOf = (row) => label(row.cur, 8).toUpperCase() || label(book.currency, 8).toUpperCase() || "CAD";
+  const currencyOf = (row) => codeOf(row.cur, codeOf(book.currency, "EUR"));
   const add = (channel, copies, money, currency) => {
     const key = `${channel}|${currency}`;
     const row = channels.get(key) || { channel, copies: 0, money: 0, currency };
@@ -71,6 +75,16 @@ function shelves({ stores }) {
     .slice(0, 40);
 }
 
+/** What each shop owes for this book's copies it sold, and the day of its oldest unpaid sale ("" = not known). */
+function owedBy({ stores, ledger }, book) {
+  const currency = codeOf(book.currency, "EUR");
+  return stores.filter((store) => num(store.amountOwed) > 0.004 && label(store.name)).map((store) => {
+    const unpaid = ledger.filter((row) => !row.voided && row.type === "Sale" && row.paid === "pending" && (row.storeId ?? row.storeName) === (row.storeId !== undefined ? store.id : store.name))
+      .map((row) => String(row.date || "").slice(0, 10)).filter((day) => inRange(day));
+    return { store: label(store.name), amount: cents(num(store.amountOwed)), currency, since: unpaid.sort()[0] || "" };
+  });
+}
+
 /**
  * Everything the Assistant may say about these inventory books. `records` = { [bookId]: rows | null } (null = couldn't be
  * read: said as such, never as zero).
@@ -87,4 +101,4 @@ function inventoryReport(catalog, records, { from = "", to = "" } = {}) {
   };
 }
 
-module.exports = { bookLists, salesOf, shelves, inventoryReport, label };
+module.exports = { bookLists, salesOf, shelves, owedBy, inventoryReport, label };

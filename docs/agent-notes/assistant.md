@@ -65,16 +65,34 @@ lyrical-inventory `functions/src/vertex-ai.js`, but each app asks inside its **o
 
 Julian picked layout A, "Chat first", on 22 December 2026: https://claude.ai/artifact/3QXkzffTduhroqWjycqMur.
 
-- `AssistantPage.tsx`: Overview › Assistant. Chat, Needs your yes, Today, Done lately; on a phone, Chat / Your yes / Done.
+- `AssistantPage.tsx`: Overview › Assistant. Chat (it opens with the morning note, `AssistantNote.tsx`), Needs your yes and Your rules
+  beside it, and Record (`AssistantRecord.tsx`); on a phone, Chat / Record / Your rules. Settings are `AssistantSettings.tsx`.
   While it is off the page is its settings: practice, switch, spend and limit. `AssistantPanel.tsx` is the same chat
   beside any other page (`AppShell`'s `aside`), opened by `AssistantButton.tsx` in the top bar.
 - `assistantStore.ts` is the one memory for all of them, so the page, the side chat and the menu's count always agree.
   The conversation is kept for the browser tab only.
-- **Today makes no reads of its own**: it lists counts the admin already loads (orders, reviews, messages) and the
-  inventory app's own to-do list from the link's state. Alerts are not repeated there.
 - Styles hang off `.as`. The chat's height is measured, so the typing box stays in view when an alert opens above it.
 - See it without signing in (dev server only): `/admin?debug=true&sample=assistant#assistant`, or `sample=assistant-setup`
   for the first-time screen.
+
+## Practice that repeats, corrections, the record, rules and the morning note (23 December 2026)
+
+Approved as steps 2 to 4 of https://claude.ai/artifact/CyorhitpGVRUP2MamcY2CJ, drawn in https://claude.ai/artifact/VGtmGiQH8Gxchpw8kdv4bu.
+Rules, note and record are **one of each for both apps** and live in the website's database; the inventory app reads and
+adds to them through `stockroomClaude` op `website` (the contract is in `docs/INVENTORY_LINK.md`).
+
+- **Practice** (`assistantPractice.js`, job `assistantPractice` on the tick): due after a change to the Assistant's own files
+  (a fingerprint of `FILES`; add a new file there), at most every 6 hours, and every week. A failed one is sat again at once;
+  failing twice rests it, and the health watch tells the owner. A busy AI or the month's limit only pauses it. Raising
+  `TEST_VERSION` rests it from the deploy until the next practice passes, usually within half an hour.
+- **"This was wrong"** makes a practice question (`own-<record id>`, `adminSecrets/assistant.lessons`). It is asked again with the
+  look-ups as they answered that day (`assistantLooks`, kept a month, longer for a lesson) and judged by a second request.
+  Its changes are only rehearsed. The last 20 are also told to the AI with every question.
+- **Record** (`assistantRecord.js`): one entry per question, reply draft and practice. `clean()` takes contact details out before
+  anything is written. What became of a change is read from the change itself, never copied, so the record can't disagree.
+- **Rules** (`assistantRules.js`): the owner's words, 20 at most. `numbersFrom` reads two numbers from them for the note without an AI.
+  A rule steers; it can never add something the Assistant can't do. Adding one through the chat waits for a yes.
+- **Morning note** (`assistantNote.js`): made without an AI, so it is free and can't invent. A part that couldn't be read is said to be missing.
 
 ## Requests between the two Assistants
 

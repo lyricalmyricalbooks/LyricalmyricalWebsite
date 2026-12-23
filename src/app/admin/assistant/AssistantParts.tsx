@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import type { Change } from "./assistantApi";
-import { answerChange, askAgain, askAssistant, useAssistant, type Turn } from "./assistantStore";
-import { boldParts, rowsFor, sayBlocks, tagFor, undoLabel, yesFoot, yesLabel } from "./assistantView";
+import { answerChange, askAgain, askAssistant, markWrong, useAssistant, type Turn } from "./assistantStore";
+import { boldParts, rowsFor, type Row, sayBlocks, tagFor, undoLabel, yesFoot, yesLabel } from "./assistantView";
 import "./assistant.css";
 
 /** The Assistant's face: a mint speech bubble that smiles. */
@@ -16,6 +16,65 @@ export function Face({ size = 36, className }: { size?: number; className?: stri
   );
 }
 
+/** Old beside new, a line each. */
+export function ChangeRows({ rows }: { rows: Row[] }) {
+  if (!rows.length) return null;
+  return (
+    <dl className="as-rows">
+      {rows.map((row, i) => (
+        <div key={i} className="as-row" data-long={row.long || undefined}>
+          <dt>{row.label}</dt>
+          <dd>
+            {row.from && <><span className="as-from"><span className="as-sr">Now: </span>{row.from}</span>{!row.long && <ArrowRight size={14} aria-hidden />}</>}
+            <strong><span className="as-sr">New: </span>{row.to}</strong>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** "This was wrong": the owner says what it should have been, and it practises that from then on. */
+export function MarkWrong({ id, wanted, quiet }: { id: string; wanted: string; /** A small button, under an answer in the chat. */ quiet?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const boxId = useId();
+  const send = async (words: string) => {
+    if (busy) return;
+    setBusy(true); setProblem("");
+    const wrong = await markWrong(id, words);
+    setBusy(false);
+    if (wrong) setProblem(wrong); else { setOpen(false); setText(""); }
+  };
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) { setProblem("Say what it should have said or done."); return; }
+    void send(text.trim());
+  };
+  if (wanted) {
+    return (
+      <div className="as-wrong-done" role="status"><span>{quiet ? "Marked wrong. It practises this from now on." : "It practises this from now on."}</span>
+        <button type="button" className="as-btn as-btn-sm" disabled={busy} onClick={() => void send("")}>{busy ? "One moment…" : "Take that back"}</button>
+        {problem && <p className="as-problem" role="alert">{problem}</p>}
+      </div>
+    );
+  }
+  if (!open) return <button type="button" className={quiet ? "as-wrong" : "as-btn"} onClick={() => setOpen(true)}>This was wrong</button>;
+  return (
+    <form className="as-form as-wrong-form" onSubmit={save}>
+      <label htmlFor={boxId}>What should it have said or done?</label>
+      <textarea id={boxId} rows={2} maxLength={500} value={text} autoFocus placeholder="Count the fairs too, not only the website" onChange={(e) => { setText(e.target.value); setProblem(""); }} />
+      {problem && <p className="as-problem" role="alert">{problem}</p>}
+      <div className="as-answer">
+        <button type="submit" className="as-btn as-btn-ink" disabled={busy}>{busy ? "Saving…" : "Teach it"}</button>
+        <button type="button" className="as-btn" onClick={() => { setOpen(false); setProblem(""); }}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 /** What a change does (old beside new) and its answer: Yes / No while it waits, Undo once done. */
 export function ChangeBody({ change, foot }: { change: Change; foot?: string }) {
   const { working, problems, status } = useAssistant();
@@ -24,17 +83,7 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
   const undo = undoLabel(change);
   return (
     <>
-      <dl className="as-rows">
-        {rows.map((row, i) => (
-          <div key={i} className="as-row" data-long={row.long || undefined}>
-            <dt>{row.label}</dt>
-            <dd>
-              {row.from && <><span className="as-from"><span className="as-sr">Now: </span>{row.from}</span>{!row.long && <ArrowRight size={14} aria-hidden />}</>}
-              <strong><span className="as-sr">New: </span>{row.to}</strong>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <ChangeRows rows={rows} />
       {change.skipped.length > 0 && (
         <ul className="as-skipped">
           {change.skipped.map((s, i) => <li key={i}>{s.product}, {s.label.toLowerCase()} was left alone. {s.reason}</li>)}
@@ -68,16 +117,21 @@ function ChangeCard({ change }: { change: Change }) {
 
 const Words = ({ text }: { text: string }) => <>{boldParts(text).map(([part, bold], i) => (bold ? <strong key={i}>{part}</strong> : <span key={i}>{part}</span>))}</>;
 
+/** An answer's paragraphs and lists. */
+export const SaidWords = ({ text }: { text: string }) => <>{sayBlocks(text).map((b, i) => (b.list
+  ? <ul key={i}>{b.items.map((item, n) => <li key={n}><Words text={item} /></li>)}</ul>
+  : <p key={i}><Words text={b.text} /></p>))}</>;
+
 function Said({ turn, changes, last, size }: { turn: Turn; changes: Change[]; last: boolean; size: number }) {
+  const { marked } = useAssistant();
   return (
     <div className="as-said">
       <Face size={size} />
       <div className="as-said-body" role={turn.problem ? "alert" : undefined}>
-        {sayBlocks(turn.text).map((b, i) => (b.list
-          ? <ul key={i}>{b.items.map((item, n) => <li key={n}><Words text={item} /></li>)}</ul>
-          : <p key={i}><Words text={b.text} /></p>))}
+        <SaidWords text={turn.text} />
         {!!turn.sources?.length && <p className="as-small">From: {turn.sources.join(", ")}</p>}
         {changes.map((c) => <ChangeCard key={c.id} change={c} />)}
+        {turn.id && <MarkWrong id={turn.id} wanted={marked[turn.id] || ""} quiet />}
         {turn.problem && last && <button type="button" className="as-btn as-btn-fit" onClick={askAgain}>Try again</button>}
       </div>
     </div>
@@ -87,7 +141,7 @@ function Said({ turn, changes, last, size }: { turn: Turn; changes: Change[]; la
 const STARTERS = ["What needs me today?", "What sold best this month, everywhere?", "Which books are running low?", "Put a book on sale this weekend"];
 
 /** The conversation and the box to type in; the page and the side chat both draw it. */
-export function Chat({ compact, autoFocus }: { compact?: boolean; autoFocus?: boolean }) {
+export function Chat({ compact, autoFocus, start }: { compact?: boolean; autoFocus?: boolean; /** What stands here before anything is asked, in place of the greeting. */ start?: ReactNode }) {
   const { turns, asking, status } = useAssistant();
   const [words, setWords] = useState("");
   const log = useRef<HTMLDivElement>(null);
@@ -102,7 +156,7 @@ export function Chat({ compact, autoFocus }: { compact?: boolean; autoFocus?: bo
   return (
     <div className="as-chat">
       <div className="as-log" ref={log} role="log" aria-label="Chat with the Assistant" aria-busy={asking} tabIndex={0}>
-        {turns.length === 0 && !asking ? (
+        {turns.length === 0 && !asking ? start || (
           <div className="as-hello">
             <Face size={compact ? 56 : 72} />
             <h2>What would you like to know?</h2>

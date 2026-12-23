@@ -32,7 +32,7 @@ import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount } from "
 import { WhatsNew } from "./WhatsNew";
 import { AssistantButton } from "./assistant/AssistantButton";
 import { loadAssistant, useAssistant, waitingChanges } from "./assistant/assistantStore";
-import { todayList } from "./assistant/assistantView";
+import { assistantTitle } from "./assistant/assistantView";
 import { AdminPageBoundary } from "./AdminPageBoundary";
 import { parseStudioLocation, type StudioLocation } from "../lib/studioLocation";
 import { useAdminAppManifest } from "./adminApp";
@@ -111,10 +111,9 @@ export function Dashboard() {
   const [searchRequest, setSearchRequest] = useState<{ q: string; n: number } | null>(null);
   const [appSearch, setAppSearch] = useState<{ books: AppBookEntry[] | null; connected: boolean }>({ books: null, connected: false });
   const openBookById = useRef<(id: string) => void>(() => {});
-  // The Assistant: its side chat (any page but its own) and what the inventory app says is waiting there.
+  // The Assistant's side chat (any page but its own).
   const assistant = useAssistant();
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [appTodo, setAppTodo] = useState<Array<{ title?: string; count?: number }>>([]);
   useEffect(() => { if (user) void loadAssistant(); }, [user]);
   const [bookLinkProblem, setBookLinkProblem] = useState<string | null>(null);
   // Back/Forward must not close the book editor or Studio underneath unsaved work.
@@ -240,7 +239,6 @@ export function Dashboard() {
           // The switcher's count; an unreadable link state keeps the last count rather than inventing one.
           if (linkState) {
             setInventoryLink(inventoryLinkView(linkState));
-            setAppTodo(Array.isArray(linkState.app?.todo?.items) ? linkState.app.todo.items : []);
             setAppSearch({ books: Array.isArray(linkState.appBookIndex?.items) ? linkState.appBookIndex.items : null, connected: linkState.connection?.ok === true });
           }
           showAlerts(data);
@@ -333,7 +331,7 @@ export function Dashboard() {
         import("./assistant/assistantSample").then(m => {
           m.installAssistantSample(setup);
           show();
-          setOrdersBadge(3); setOtherBadges({ pendingReviews: 2, unreadMessages: 0, openPrivacyRequests: 0 }); setAppTodo([{ title: "Receipts to check", count: 4 }]);
+          setOrdersBadge(3); setOtherBadges({ pendingReviews: 2, unreadMessages: 0, openPrivacyRequests: 0 });
         });
       }
       else show();
@@ -637,7 +635,7 @@ export function Dashboard() {
     : activeTab === "design" ? <>
       <SecondaryButton onClick={openSite}>Preview site</SecondaryButton>
       <PrimaryButton onClick={() => openStudio()}>Open page editor</PrimaryButton>
-    </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions settingsOpen={subTab === "as-settings"} onSettings={(open) => openSubTab(open ? "as-settings" : undefined)} /></Suspense> : undefined;
+    </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions view={subTab} onView={openSubTab} /></Suspense> : undefined;
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
   const migrated = activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
@@ -647,9 +645,7 @@ export function Dashboard() {
       case "analytics":
         return <AnalyticsDashboard setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} onEditBook={handleEditBook} />;
       case "assistant":
-        return <AssistantPage settingsOpen={subTab === "as-settings"} onSettings={(open) => openSubTab(open ? "as-settings" : undefined)}
-          today={todayList({ orders: ordersBadge, reviews: otherBadges.pendingReviews, messages: otherBadges.unreadMessages, inventory: appTodo })}
-          onOpenTab={(tab) => { void goTo(tab); }} />;
+        return <AssistantPage view={subTab} onView={openSubTab} onOpenTab={(tab) => { void goTo(tab); }} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} onAddBook={handleAddBookFrom} subTab={subTab} onSubTabChange={openSubTab} />;
@@ -824,7 +820,7 @@ export function Dashboard() {
         {!ownMasthead && !(selectedOrder && activeTab === "orders") && (settingsHeader || <PageHeader
           breadcrumbs={trail.length > 2 ? <Breadcrumbs trail={trail} /> : undefined}
           eyebrow={pageEyebrow(NAV, selectedOrder ? "orders" : activeTab) || undefined}
-          title={selectedOrder && activeTab !== "orders" ? "Order detail" : copy.title}
+          title={selectedOrder && activeTab !== "orders" ? "Order detail" : (activeTab === "assistant" && assistantTitle(subTab)) || copy.title}
           description={selectedOrder ? undefined
             : activeTab === "reviews" && otherBadges.pendingReviews != null ? `${otherBadges.pendingReviews} waiting`
             : activeTab === "messages" && otherBadges.unreadMessages != null ? `${otherBadges.unreadMessages} unread`

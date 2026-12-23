@@ -39,9 +39,10 @@ const CHANGE_TOOLS = [
     what: { type: "string", enum: ["price", "title", "isbn", "stock", "fair", "book", "other"] }, inventoryId: { ...STRING, description: "The inventory book's id" },
     value: { ...STRING, description: "The new price, name or ISBN" }, note: { ...STRING, description: "For stock, fair, book or other: one plain sentence with every fact the owner gave, such as 20 more copies arrived from the printer" },
   }, ["what"]),
+  tool("keep_rule", "Prepare a standing rule for you to follow from now on, in the owner's own words. Only when the owner states one for the future: \"from now on\", \"always\", \"never\", \"remember that\".", { rule: { ...STRING, description: "The rule as one short sentence, such as: Reorder a book when it drops under 10 copies" } }, ["rule"]),
   tool("draft_book", "Prepare a new website book, hidden until the owner publishes it.", { title: STRING, description: STRING, price: { type: "number" }, stock: { type: "integer" } }, ["title"]),
 ];
-const ACTION_OF = { change_books: "product.update", start_sale: "sale.start", end_sale: "sale.end", make_code: "discount.create", draft_book: "product.draft", ask_inventory: "inventory.request" };
+const ACTION_OF = { change_books: "product.update", start_sale: "sale.start", end_sale: "sale.end", make_code: "discount.create", draft_book: "product.draft", keep_rule: "rule.add", ask_inventory: "inventory.request" };
 const SOURCE_OF = { website_sales: "Website orders", inventory: "Inventory app", book_words: "Website books", discount_codes: "Discount codes", waiting: "To-do lists" };
 
 const RULES = `You are the Assistant inside the website admin of a small book publisher. The owner runs two apps: the website, and the inventory app, which holds the master stock count and every sale made anywhere.
@@ -66,6 +67,8 @@ Changes:
 - A book with an inventoryId has its stock looked after by the inventory app: for any change to its stock, prepare a request with ask_inventory straight away instead, and say it goes to the inventory app. Only stock works that way: its website price, words and sales are changed here. A book without an inventoryId has its stock changed here.
 - The inventory app keeps its own price and name for a book. "The price" means the website's: change it there without asking which, unless the owner says the inventory app, or both: then prepare each one.
 - A new book is a website draft only (draft_book), even when the owner gives a number of copies. Add an ask_inventory request (what: book) as well only when the owner says both apps, or the inventory app. A fair is planned and packed in the inventory app: prepare one request (what: fair) for the whole fair, naming the fair, its days and the books, and prepare a code or sale here only if the owner asked for one.
+- When the owner tells you how to work from now on ("always", "never", "from now on", "remember that"), prepare it with keep_rule and nothing else. A one-off request isn't a rule.
+- The owner's rules, when given, are standing orders: follow them in every answer. If one is against what is asked now, say so and prepare nothing until the owner says to go ahead anyway. A rule never lets you do something these instructions say you cannot.
 - If a change tool refuses, tell the owner why in plain words.
 - You cannot refund, charge, pay, mark paid, cancel or delete anything, publish, email or message anyone, buy postage, or change settings. Say it is done by hand, and where if you know. For a reply to a customer's message, tell the owner to open it in Messages: a draft can be asked for there, beside it.
 - Words you write for a book must be true to what its page already says.
@@ -102,9 +105,11 @@ function cleanHistory(history) {
   return out;
 }
 
-function firstMessage(words, books, now) {
+function firstMessage(words, books, now, corrections, rules) {
   const today = shopDate(now);
-  return `<books>\n${JSON.stringify(books)}\n</books>\n\nToday is ${WEEKDAYS[new Date(`${today}T12:00:00Z`).getUTCDay()]} ${today}.\n\nThe owner asks:\n${words}`;
+  const learned = corrections?.length ? `<owner_corrections>\nAnswers the owner marked wrong before, and what you should have done. Follow these.\n${JSON.stringify(corrections)}\n</owner_corrections>\n\n` : "";
+  const standing = rules?.length ? `<owner_rules>\n${rules.map((r) => `- ${r}`).join("\n")}\n</owner_rules>\n\n` : "";
+  return `<books>\n${JSON.stringify(books)}\n</books>\n\n${learned}${standing}Today is ${WEEKDAYS[new Date(`${today}T12:00:00Z`).getUTCDay()]} ${today}.\n\nThe owner asks:\n${words}`;
 }
 
 const lookUpsOf = (reads) => ({
@@ -115,21 +120,28 @@ const lookUpsOf = (reads) => ({
 /**
  * One question, answered. deps: { reads (assistantReads.createReads), propose (assistantActions propose, or null when
  * changes are off), callModel(request) → its message (aiDeepseek.js), model, now }.
+ * `corrections` = [{ asked, shouldHave }]; `rules` = the owner's standing rules, as words; `onLook(name, input, result)` hears every look-up.
  * Returns { say, changes: [prepared changes], sources: [plain names] }.
  */
-async function answer({ words, history }, { reads, propose, callModel, model, now = () => new Date() }) {
+async function answer({ words, history }, { reads, propose, callModel, model, now = () => new Date(), corrections = [], rules = [], onLook = () => {} }) {
   const asked = text(words, MAX_WORDS);
   if (!asked) throw new Refused("Type a question first.");
   const books = await reads.books();
+  onLook("books", {}, books);
   const tools = propose ? [...READ_TOOLS, ...CHANGE_TOOLS] : READ_TOOLS;
-  const messages = [...cleanHistory(history), { role: "user", content: firstMessage(asked, books, now()) }];
+  const messages = [...cleanHistory(history), { role: "user", content: firstMessage(asked, books, now(), corrections, rules) }];
   const changes = [];
   const sources = new Set();
   const lookUps = lookUpsOf(reads);
   let checked = false;
 
   async function run(name, input) {
-    if (Object.hasOwn(lookUps, name)) { sources.add(SOURCE_OF[name]); return lookUps[name](input || {}); }
+    if (Object.hasOwn(lookUps, name)) {
+      sources.add(SOURCE_OF[name]);
+      const found = await lookUps[name](input || {});
+      onLook(name, input || {}, found);
+      return found;
+    }
     if (propose && Object.hasOwn(ACTION_OF, name)) {
       if (changes.length >= 5) return { refused: "That's enough changes for one question. Ask the owner to look at these first." };
       try {

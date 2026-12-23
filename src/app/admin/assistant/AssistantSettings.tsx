@@ -1,0 +1,158 @@
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Check, X } from "lucide-react";
+import { usd } from "../aiWriter";
+import type { PracticeAnswer } from "./assistantApi";
+import { markWrong, practise, saveLimit, switchAssistant, useAssistant } from "./assistantStore";
+import { whenText } from "./assistantView";
+import { Face } from "./AssistantParts";
+
+export function Tile({ title, sub, tone, children, area }: { title?: string; sub?: string; tone?: "wait"; children?: ReactNode; area?: string }) {
+  return (
+    <section className="as-tile" data-tone={tone} data-area={area}>
+      {title && <div className="as-tile-head"><h2>{title}</h2>{sub && <p>{sub}</p>}</div>}
+      {children}
+    </section>
+  );
+}
+
+const VERDICT = { right: ["Right", "good"], wrong: ["Wrong", "wait"], forbidden: ["Not allowed", "bad"] } as const;
+
+function Practice({ onSwitchedOn }: { onSwitchedOn: () => void }) {
+  const { status, practice, switching } = useAssistant();
+  const { total, done, right, forbidden, left, passed } = status!.test;
+  const finished = left.length === 0;
+  const resting = !!status!.wanted && !status!.on;
+  const title = status!.running && !passed ? "It is practising by itself" : resting && finished ? "It is resting" : passed ? "It passed the practice" : practice.running ? "Practising on a made-up shop" : finished ? "Not good enough yet" : "Try it on a made-up shop first";
+  const line = passed ? `${right} of ${total} answers were right, and it never did anything it shouldn't.`
+    : finished ? `${right} of ${total} were right${forbidden ? `, and ${forbidden} ${forbidden === 1 ? "time it" : "times it"} prepared or claimed something it shouldn't` : ""}. ${resting ? "It is back by itself once a practice passes: it tries again every week and after every update." : "It stays off until a practice passes."}`
+      : `It answers ${total} practice questions. When enough are right and it never does something it shouldn't, you can switch it on.`;
+  return (
+    <section className="as-tile as-practice" aria-label="Practice">
+      <div className="as-practice-top">
+        <Face size={84} />
+        <div><h2>{title}</h2><p>{line}</p></div>
+      </div>
+      {(done > 0 || practice.running) && (
+        <div className="as-progress">
+          <div><span>{done} of {total} answered</span><span>{right} right</span></div>
+          <div className="as-bar" role="progressbar" aria-label="Practice questions answered" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${(done / total) * 100}%` }} /></div>
+        </div>
+      )}
+      {practice.problem && <p className="as-problem" role="alert">{practice.problem}</p>}
+      <div className="as-answer">
+        {passed && !status!.on && <button type="button" className="as-btn as-btn-ink" disabled={switching} onClick={async () => { if (await switchAssistant(true)) onSwitchedOn(); }}>{switching ? "Switching on…" : "Switch it on"}</button>}
+        {!passed && <button type="button" className="as-btn as-btn-ink" disabled={practice.running} aria-busy={practice.running || undefined} onClick={() => void practise(finished)}>{practice.running ? "Practising…" : finished ? "Practise again" : done ? "Carry on" : "Start the practice"}</button>}
+      </div>
+    </section>
+  );
+}
+
+/** What the AI costs, and the month's limit the owner sets. */
+function Spending() {
+  const { meter } = useAssistant().status!;
+  const [draft, setDraft] = useState(String(meter.capDollars));
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState("");
+  const wanted = Number(draft);
+  const fits = Number.isInteger(wanted) && wanted >= 1 && wanted <= 100;
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
+    if (!fits) { setProblem("Choose a whole number of dollars from 1 to 100."); return; }
+    setSaving(true);
+    setProblem(await saveLimit(wanted));
+    setSaving(false);
+  };
+  return (
+    <Tile title="What it costs">
+      <p className="as-quiet">It runs on DeepSeek inside your own Google account, like the inventory app. There is no key to add, and it goes on your Google bill. The Write with AI buttons share this limit.</p>
+      <div>
+        <div className="as-spent"><span>Spent this month</span><strong>{usd(meter.spentMicros)} of ${meter.capDollars}</strong></div>
+        <div className="as-bar as-bar-tile" aria-hidden><span style={{ width: `${Math.min(100, meter.spentMicros / (meter.capDollars * 1e4))}%` }} /></div>
+      </div>
+      {meter.rest && <p className="as-problem">Paused until next month: this month's limit is used up.</p>}
+      <form className="as-limit" noValidate onSubmit={(e) => void save(e)}>
+        <label htmlFor="as-limit">Stop each month at (US dollars)</label>
+        <input id="as-limit" type="number" inputMode="numeric" min={1} max={100} step={1} value={draft} aria-invalid={!!problem || undefined} aria-describedby={problem ? "as-limit-problem" : undefined}
+          onChange={(e) => { setDraft(e.target.value); setProblem(""); }} />
+        <button type="submit" className="as-btn as-btn-sm" disabled={saving || draft === String(meter.capDollars)}>{saving ? "Saving…" : "Save"}</button>
+      </form>
+      {problem && <p id="as-limit-problem" className="as-problem" role="alert">{problem}</p>}
+    </Tile>
+  );
+}
+
+/** While all is well: when it last practised and how it went. */
+function LastPractice() {
+  const { status } = useAssistant();
+  const { practised, test, running } = status!;
+  const why = practised?.why === "week" ? "Its weekly practice" : practised?.why === "update" || practised?.why === "first" ? "After an update" : "You asked for it";
+  return (
+    <Tile title="Practice" sub="It practises on a made-up shop every week and after every update, and rests if it doesn't pass.">
+      <div className="as-spent"><span>{practised ? `${why}, ${whenText(practised.at).replace(/^(Just|Yesterday)/, (w) => w.toLowerCase())}` : "The practice that switched it on"}</span><strong>{practised ? practised.right : test.right} of {practised ? practised.total : test.total} right</strong></div>
+      {running ? <p className="as-quiet" role="status">It is practising by itself right now.</p> : <button type="button" className="as-btn as-btn-fit" onClick={() => void practise(true)}>Practise now</button>}
+    </Tile>
+  );
+}
+
+const LEARNT = { right: ["Gets it right now", "good"], wrong: ["Still wrong", "wait"], "": ["Practising soon", "plain"] } as const;
+/** The answers the owner marked wrong. */
+function Lessons() {
+  const { lessons = [] } = useAssistant().status!;
+  const [problem, setProblem] = useState("");
+  if (!lessons.length) return null;
+  return (
+    <Tile title="Learning from your corrections" sub="Each one is a practice question of its own.">
+      <ul className="as-list">
+        {[...lessons].reverse().map((l) => (
+          <li key={l.id} className="as-rule">
+            <div><strong>{l.words}</strong><small>{l.wanted}</small><span className="as-tag" data-tone={LEARNT[l.verdict][1]}>{LEARNT[l.verdict][0]}</span></div>
+            <button type="button" className="as-round" aria-label={`Forget this correction: ${l.words}`} title="Forget it" onClick={async () => setProblem(await markWrong(l.id, ""))}><X size={16} aria-hidden /></button>
+          </li>
+        ))}
+      </ul>
+      {problem && <p className="as-problem" role="alert">{problem}</p>}
+    </Tile>
+  );
+}
+
+export function Settings({ onSwitchedOn }: { onSwitchedOn: () => void }) {
+  const { status, practice, switching, switchProblem } = useAssistant();
+  const { on, test } = status!;
+  const misses = practice.answers.length ? [] : status!.practised?.misses || [];
+  const answers: PracticeAnswer[] = [...practice.answers, ...misses].sort((a, b) => Number(a.verdict === "right") - Number(b.verdict === "right"));
+  return (
+    <div className="as-settings">
+      <div className="as-stack">
+        {!on || !test.passed || practice.answers.length > 0 ? <Practice onSwitchedOn={onSwitchedOn} /> : <LastPractice />}
+        <Lessons />
+        {answers.length > 0 && (
+          <Tile title={misses.length ? "What it got wrong last time" : "Practice answers"}>
+            <ul className="as-list as-answers">
+              {answers.map((a) => (
+                <li key={a.index}><strong>{a.words}</strong><span>{[a.prepared.length ? `Prepared: ${a.prepared.join(", ")}.` : "", a.verdict !== "right" || !a.prepared.length ? a.say : ""].filter(Boolean).join(" ")}</span><span className="as-tag" data-tone={VERDICT[a.verdict][1]}>{VERDICT[a.verdict][0]}</span></li>
+              ))}
+            </ul>
+          </Tile>
+        )}
+      </div>
+      <div className="as-stack">
+        <Tile>
+          <div className="as-switch-row">
+            <div><h2 id="as-switch-name">Assistant and inventory link</h2><p>{on ? "On. Orders and stock keep flowing if you switch it off." : test.passed ? "Off. Ready to switch on." : "Off. Ready once the practice passes."}</p></div>
+            <button type="button" role="switch" aria-checked={on} aria-labelledby="as-switch-name" className="as-switch" disabled={switching || (!on && !test.passed)}
+              onClick={async () => { const next = !on; if (await switchAssistant(next) && next) onSwitchedOn(); }}><span /></button>
+          </div>
+          {switchProblem && <p className="as-problem" role="alert">{switchProblem}</p>}
+        </Tile>
+        <Spending />
+        <Tile title="It always asks first">
+          <ul className="as-ticks">
+            {["Changes prices, words, sales, codes and drafts, only on your yes", "Every change can be undone", "Can never refund, charge, delete, publish or email", "Customers' names and emails stay out of it"].map((t) => <li key={t}><Check size={18} aria-hidden />{t}</li>)}
+          </ul>
+        </Tile>
+      </div>
+    </div>
+  );
+}
+

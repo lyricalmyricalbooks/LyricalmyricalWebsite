@@ -47,10 +47,13 @@ function bookFacts(id, book, links, now) {
 /** Paid website orders between two Toronto days, as counts and money only. */
 function salesFrom(orders, titles, { from = "", to = "" } = {}) {
   const copies = new Map();
-  let count = 0, money = 0, waitingToSend = 0;
+  let count = 0, money = 0, waitingToSend = 0, oldest = Infinity;
   for (const order of orders) {
     if (order.paymentStatus !== "paid" || order.isTest === true) continue;
-    if (!DONE.includes(order.fulfillmentStatus) && !["completed", "cancelled"].includes(order.status)) waitingToSend += 1;
+    if (!DONE.includes(order.fulfillmentStatus) && !["completed", "cancelled"].includes(order.status)) {
+      waitingToSend += 1;
+      oldest = Math.min(oldest, Date.parse(order.createdAt || "") || Infinity);
+    }
     const at = Date.parse(order.createdAt || "");
     if (!Number.isFinite(at)) continue;
     const day = shopDate(new Date(at));
@@ -63,7 +66,7 @@ function salesFrom(orders, titles, { from = "", to = "" } = {}) {
     }
   }
   const books = [...copies].map(([id, sold]) => ({ id, title: titles.get(id), sold })).sort((a, b) => b.sold - a.sold);
-  return { orders: count, moneyCAD: money, books, waitingToSend };
+  return { orders: count, moneyCAD: money, books, waitingToSend, ...(Number.isFinite(oldest) ? { oldestWaiting: shopDate(new Date(oldest)) } : {}) };
 }
 
 /** `store` = inventoryLinkStore (or a stand-in). One look-up set per question, so each thing is read once. */
@@ -124,7 +127,7 @@ function createReads({ db, store, now = () => new Date() }) {
     const [state, sales, reviewsToRead] = await Promise.all([linkState(), websiteSales(), waitingReviews]);
     const app = state.app || {};
     return {
-      website: { ordersToSend: sales.waitingToSend, reviewsToRead, ordersNotInInventoryYet: Number(state.pendingImport?.count) || 0, connectionProblem: state.connection?.ok === false },
+      website: { ordersToSend: sales.waitingToSend, ...(sales.oldestWaiting ? { oldestOrderToSend: sales.oldestWaiting } : {}), reviewsToRead, ordersNotInInventoryYet: Number(state.pendingImport?.count) || 0, connectionProblem: state.connection?.ok === false },
       inventoryApp: { checkedAt: app.todo?.at || null, items: (app.todo?.items || []).map((item) => ({ title: text(item.title, 200), count: item.count })) },
     };
   }

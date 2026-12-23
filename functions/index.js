@@ -4956,6 +4956,15 @@ exports.cloudCostsSync = onSchedule({ schedule: "every day 06:10", name: "cloudC
   console.log("cloudCostsSync:", out.status);
 }));
 
+// The Assistant's practice, repeated after every change to it and once a week (functions/assistantPractice.js).
+exports.assistantPractice = onSchedule({ schedule: "every 15 minutes", name: "assistantPractice", timeoutSeconds: 1500 }, beat("assistantPractice", async () => {
+  const { practiseIfDue, limitedModel } = require("./assistantPractice");
+  const { deepseekUsageStore } = require("./aiDeepseek");
+  const usage = deepseekUsageStore(db.collection("adminSecrets").doc("deepseekUsage"), admin.firestore.FieldValue);
+  const out = await practiseIfDue({ db, deleted: () => admin.firestore.FieldValue.delete(), store: require("./inventoryLinkStore"), callModel: limitedModel({ db, usage }) });
+  if (out !== "off" && out !== "fresh") console.log("assistantPractice:", out);
+}));
+
 exports.tick = onScheduleReal(
   { schedule: `every ${TICK_EVERY_MINUTES} minutes`, timeoutSeconds: TICK_TIMEOUT_SECONDS, secrets: tickRegistry.secrets() },
   async () => {

@@ -1,5 +1,5 @@
 // How the Assistant's changes, times and to-do list read on screen (pure; tested in assistantView.test.ts).
-import type { Change, ChangeLine } from "./assistantApi";
+import type { Change, ChangeLine, Entry, Rule } from "./assistantApi";
 
 export type Row = { label: string; from: string; to: string; /** Too long for one line: old and new are stacked. */ long?: boolean };
 
@@ -38,6 +38,7 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
       ...(usageLimit ? [{ label: "Can be used", from: "", to: `${usageLimit} ${usageLimit === 1 ? "time" : "times"}` }] : []),
     ];
   }
+  if (make?.type === "rule") return [{ label: "It will follow", from: "", to: String(make.data.text), long: true }];
   if (make) {
     const { retailPrice, stockLevel, description } = make.data;
     return [
@@ -98,6 +99,7 @@ export function yesLabel(change: Change): string {
   if (toInventory(change)) return "Send to inventory";
   if (change.action === "discount.create") return "Yes, make it";
   if (change.action === "product.draft") return "Yes, add the draft";
+  if (change.action === "rule.add") return "Yes, follow it";
   if (change.action === "sale.start") return "Yes, start the sale";
   if (change.action === "sale.end") return "Yes, end the sale";
   return change.changes.length === 1 ? "Yes, change it" : "Yes, change them";
@@ -117,22 +119,68 @@ export function whenText(iso: string, now = new Date()): string {
   return dayText(`${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`, now);
 }
 
-export type TodayItem = { id: string; label: string; count: number; /** An admin page, or "" for the inventory app. */ tab: string };
-/**
- * One short list of what waits in both apps, from counts the admin already has (no AI, no extra reads). What the alerts
- * at the top of the page say (payment problems, the link) isn't repeated here.
- */
-export function todayList({ orders, reviews, messages, inventory }: {
-  orders?: number | null; reviews?: number | null; messages?: number | null; inventory?: Array<{ title?: string; count?: number }> | null;
-}): TodayItem[] {
-  const own: TodayItem[] = [
-    { id: "orders", label: "Orders to look at", count: Number(orders) || 0, tab: "orders" },
-    { id: "reviews", label: "Reviews to read", count: Number(reviews) || 0, tab: "reviews" },
-    { id: "messages", label: "Messages to answer", count: Number(messages) || 0, tab: "messages" },
-  ];
-  const app = (Array.isArray(inventory) ? inventory : []).filter((i) => i?.title).slice(0, 6)
-    .map((i, n) => ({ id: `inventory-${n}`, label: String(i.title).slice(0, 80), count: Number(i.count) || 0, tab: "" }));
-  return [...own, ...app].filter((i) => i.count > 0);
+/* ── The morning note and the record ── */
+
+/** One owner, one shop: this admin only ever opens for Julian. */
+const OWNER = "Julian";
+export function greeting(now = new Date()): string {
+  const h = now.getHours();
+  return `Good ${h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}, ${OWNER}`;
+}
+const LONG_DAY = (d: Date) => `${d.toLocaleDateString("en-CA", { weekday: "long" })} ${d.getDate()} ${d.toLocaleDateString("en-CA", { month: "long" })}`;
+export function noteLine(items: number, now = new Date()): string {
+  return `${LONG_DAY(now)}. ${items === 0 ? "Nothing needs you in either app." : `${items} ${items === 1 ? "thing" : "things"} for today, from both apps.`}`;
+}
+/** Under a rule: whether this note went by it, or since when it is followed. */
+export function ruleLine(rule: Rule, used: string[], now = new Date()): string {
+  if (used.includes(rule.id)) return now.getHours() < 12 ? "Used this morning" : "Used today";
+  const at = new Date(rule.at);
+  return Number.isNaN(at.getTime()) ? "" : at.toDateString() === now.toDateString() ? "Told today" : `Told on ${at.getDate()} ${at.toLocaleDateString("en-CA", { month: "long" })}`;
+}
+/** On a phone, a page opened from the Assistant has its own title. */
+export const assistantTitle = (view?: string): string => (view === "as-entry" ? "Record" : view === "as-yes" ? "Needs your yes" : "");
+
+/** "Today", "Yesterday", "Sunday 20 December" */
+export function dayGroup(iso: string, now = new Date()): string {
+  const at = new Date(iso);
+  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime()) / 86400000);
+  return days <= 0 ? "Today" : days === 1 ? "Yesterday" : `${LONG_DAY(at)}${at.getFullYear() === now.getFullYear() ? "" : ` ${at.getFullYear()}`}`;
+}
+export const clock = (iso: string): string => {
+  const at = new Date(iso);
+  return `${at.getHours() % 12 || 12}:${String(at.getMinutes()).padStart(2, "0")} ${at.getHours() < 12 ? "am" : "pm"}`;
+};
+
+/** What an entry prepared: the shop's own changes, or what the inventory app wrote down. */
+export type Did = { id: string; summary: string; tag: [string, Tone]; rows: Row[]; status: string; answeredAt: string; undoneAt: string; change?: Change };
+const THERE: Record<string, [string, Tone]> = { waiting: ["Waiting", "wait"], done: ["Done", "good"], undone: ["Undone", "wait"], no: ["You said no", "plain"] };
+export function didOf(entry: Entry, changes: Change[]): Did[] {
+  const own = entry.changeIds.flatMap((id) => changes.find((c) => c.id === id) || []).map((c): Did => ({
+    id: c.id, summary: c.summary, tag: c.status === "undone" ? [tagFor(c)[0], "wait"] : tagFor(c), rows: rowsFor(c), status: c.status, answeredAt: c.appliedAt, undoneAt: c.undoneAt, change: c,
+  }));
+  return [...own, ...entry.did.map((d, i): Did => ({ id: `${entry.id}-${i}`, summary: d.summary, tag: THERE[d.status] || THERE.waiting, rows: d.rows.map((r) => ({ ...r, long: r.from.length + r.to.length > 40 })), status: d.status, answeredAt: d.answeredAt || "", undoneAt: "" }))];
+}
+export function entryTitle(entry: Entry, did: Did[]): string {
+  if (!did.length) return entry.words;
+  return did.length === 1 ? did[0].summary : `${did[0].summary}, and ${did.length - 1} more`;
+}
+export function entryWho(entry: Entry): string {
+  if (entry.kind === "practice") return /\d+ of \d+/.exec(entry.say)?.[0].concat(" right") || "Practice";
+  if (entry.kind === "request") return entry.from === "inventory" ? "Inventory asked the website" : "The website asked inventory";
+  return entry.from === "inventory" ? "You asked in inventory" : "You asked on the website";
+}
+export function entryTag(entry: Entry, did: Did[]): [string, Tone] {
+  if (entry.wrong) return ["Marked wrong", "wait"];
+  if (entry.kind === "practice") return /rests until/.test(entry.say) ? ["Didn't pass", "wait"] : ["Passed", "good"];
+  if (entry.kind === "reply") return ["Drafted", "plain"];
+  // One that still needs an answer matters more than the ones already settled.
+  return did.find((d) => d.tag[1] === "wait")?.tag || did[0]?.tag || ["Answered", "plain"];
+}
+/** "less than 1 cent", "6 cents", "$1.20" */
+export function costWords(micros: number): string {
+  if (!micros) return "no cost";
+  const cents = Math.round(micros / 1e4);
+  return cents < 1 ? "less than 1 cent" : cents === 1 ? "1 cent" : cents < 100 ? `${cents} cents` : `$${(micros / 1e6).toFixed(2)}`;
 }
 
 export type SayBlock = { list: false; text: string } | { list: true; items: string[] };
