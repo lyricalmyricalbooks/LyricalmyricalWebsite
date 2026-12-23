@@ -182,6 +182,9 @@ describe("messages, collections, order and old links", () => {
   it("forwards an old link", async () => {
     await there(setup("redirects", [{ do: "add", from: "/products/night-walks", to: "/books/night-walks" }]), () => expect(at("settings/redirects").items).toEqual([{ from: "/products/night-walks", to: "/books/night-walks" }]));
     await refusal(setup("redirects", [{ do: "remove", from: "/x" }]), "no old link");
+    // A book named by its id gets the address its page really has; one that isn't there is never saved.
+    await there(setup("redirects", [{ do: "add", from: "/old", to: "/books/night" }]), () => expect(at("settings/redirects").items).toEqual([{ from: "/old", to: "/books/night-walks" }]));
+    await refusal(setup("redirects", [{ do: "add", from: "/old", to: "/books/nowhere" }]), "no book at that new address");
   });
 });
 
