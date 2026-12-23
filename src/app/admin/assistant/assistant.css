@@ -406,3 +406,57 @@
   .as-detail-foot .as-answer > .as-btn { flex: 1; min-height: 50px; border-radius: 25px; }
   .as-rule .as-round { width: 44px; height: 44px; }
 }
+
+/* Drafted words: folded until read, and the owner's own words in their place */
+.as-folded { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.as-word-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.as-word-links:not(:first-child) { margin-top: 4px; }
+.as-row[data-long] strong .as-wrong { min-height: 32px; font-weight: 500; }
+.as-row:not([data-long]) dd strong > span { display: inline-block; }
+.as-row:not([data-long]) .as-word-links { justify-content: flex-end; }
+.as-part .as-rows, .as-need-body .as-rows { max-height: none; overflow: visible; }
+.as-own-words { flex: 1; min-width: min(100%, 260px); text-align: left; white-space: normal; }
+.as-part .as-own-words textarea { background: var(--as-tile); }
+
+/* A look back at the week */
+.as-week { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.as-week-top { display: flex; align-items: center; gap: 8px; }
+.as .as-week-top h2 { flex: 1; font-size: 24px; letter-spacing: -0.6px; }
+.as-week-board { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 16px; grid-template-areas: "sold web" "sold did" "sold ."; grid-template-rows: auto auto 1fr; }
+.as-week-board[data-next] { grid-template-areas: "sold web" "sold next" "did did"; grid-template-rows: auto 1fr auto; }
+.as-week-board > [data-area="sold"] { grid-area: sold; }
+.as-week-board > [data-area="web"] { grid-area: web; }
+.as-week-board > [data-area="next"] { grid-area: next; align-self: stretch; }
+.as-week-board > [data-area="did"] { grid-area: did; }
+.as-tile[data-tone="mint"] { background: var(--as-mint); color: #1f1e1b; --as-ink: #1f1e1b; --as-muted: #2f4b3c; }
+.as-week-board > [data-area="sold"] { align-self: stretch; gap: 18px; }
+.as-week-board > [data-area="sold"]:not(:has(.as-week-big)) { align-self: start; }
+.as-week-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font-size: 15px; line-height: 1.4; }
+.as-week-big strong { font-size: 48px; font-weight: 700; line-height: 1; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+.as-week-line { font-size: 14px; line-height: 1.5; }
+.as-week-books { display: flex; flex-direction: column; gap: 14px; }
+.as-week-books li > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 14px; line-height: 1.4; }
+.as-week-books li > div > span:first-child { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.as-week-books li > div > span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.as .as-week-books small { display: inline; margin: 0 0 0 8px; }
+.as-week-bar { display: block; height: 8px; border-radius: 4px; background: rgba(31, 30, 27, .12); }
+.as-week-bar span { display: block; height: 100%; border-radius: 4px; background: #1f1e1b; }
+.as-week-next { display: flex; align-items: center; gap: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.35; }
+.as-week-next > div { flex: 1; min-width: 0; }
+.as-week-next strong { font-weight: 600; }
+.as-week-did > li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; font-size: 14px; line-height: 1.4; }
+.as-week-did > li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.as-week-did .as-tag { flex: none; }
+.as-week[aria-busy] .as-week-board { opacity: .6; }
+.as-week-wait { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+.as-week-wait span { height: 200px; border-radius: 22px; background: var(--as-tile); }
+.as-week-wait span:first-child { grid-row: span 2; height: auto; }
+@media (min-width: 900px) { .as-week-board[data-next] .as-week-did { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; } }
+@media (max-width: 899px) {
+  .as-week-board, .as-week-board[data-next] { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; grid-template-rows: none; gap: 12px; }
+  .as-week-board > .as-tile { grid-area: auto; }
+  .as-week { gap: 12px; }
+  .as .as-week-top h2 { font-size: 21px; }
+  .as-page > .as-seg button { font-size: 13.5px; padding: 6px 4px; }
+}
+@media (prefers-reduced-motion: no-preference) { .as-week-wait { animation: as-breathe 1.4s ease-in-out infinite; } }

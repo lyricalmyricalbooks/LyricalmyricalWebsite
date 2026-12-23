@@ -27,6 +27,7 @@ const JOBS: Array<{ title: string; sub: string; job?: JobInput; words?: string }
   { title: "New book", sub: "In both apps, hidden until you publish it", words: "Set up a new book in both apps: " },
   { title: "Shops to write to", sub: "Who owes you or has gone quiet, with a draft each", job: { job: "shops" } },
   { title: "Month end", sub: "What is missing before you close the month", job: { job: "month" } },
+  { title: "Tidy book pages", sub: "Drafts for pages with few words or none", job: { job: "tidy" } },
   { title: "Match both apps", sub: "Prices, names, stock and orders that differ", job: { job: "match" } },
 ];
 function Jobs({ onWords, onFile }: { onWords: (words: string) => void; onFile: (file: File | undefined) => void }) {

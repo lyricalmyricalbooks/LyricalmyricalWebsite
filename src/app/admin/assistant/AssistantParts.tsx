@@ -1,7 +1,7 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import type { Change } from "./assistantApi";
-import { answerChange, markWrong, useAssistant } from "./assistantStore";
+import { answerChange, markWrong, rewordChange, useAssistant } from "./assistantStore";
 import { boldParts, finishLink, rowsFor, type Row, sayBlocks, tagFor, undoLabel, yesLabel } from "./assistantView";
 import "./assistant.css";
 
@@ -16,8 +16,52 @@ export function Face({ size = 36, className }: { size?: number; className?: stri
   );
 }
 
+const FOLD = 320;
+/** Long words start folded, so a list of drafts can be looked over. */
+function Folded({ text, children }: { text: string; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > FOLD;
+  return (
+    <>
+      <span className={long && !open ? "as-folded" : undefined}>{text}</span>
+      {(long || children) && <span className="as-word-links">{long && <button type="button" className="as-wrong" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Show less" : "Read it all"}</button>}{children}</span>}
+    </>
+  );
+}
+
+/** Drafted words, which the owner can put in their own way or leave out before saying yes. */
+function OwnWords({ row, change }: { row: Row; change: Change }) {
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const boxId = useId();
+  const what = row.label.toLowerCase();
+  const send = async (words: string | null) => {
+    if (busy) return;
+    setBusy(true); setProblem("");
+    const wrong = await rewordChange(change.id, row.line!, words);
+    setBusy(false);
+    if (wrong) setProblem(wrong); else setText(null);
+  };
+  if (text === null) {
+    return <strong><span className="as-sr">New: </span><Folded text={row.to}><button type="button" className="as-wrong" aria-label={`Change the words: ${what}`} onClick={() => setText(row.to)}>Change the words</button></Folded></strong>;
+  }
+  return (
+    <form className="as-form as-own-words" onSubmit={(e) => { e.preventDefault(); if (text.trim() === row.to) setText(null); else void send(text); }}>
+      <label htmlFor={boxId} className="as-sr">Your words: {what}</label>
+      <textarea id={boxId} value={text} autoFocus rows={text.length > 200 ? 10 : 3} onChange={(e) => { setText(e.target.value); setProblem(""); }} />
+      {problem && <p className="as-problem" role="alert">{problem}</p>}
+      <div className="as-answer">
+        <button type="submit" className="as-btn as-btn-sm as-btn-ink" disabled={busy}>{busy ? "Saving…" : "Use these words"}</button>
+        {change.changes.length > 1 && <button type="button" className="as-btn as-btn-sm" disabled={busy} onClick={() => void send(null)}>Leave it out</button>}
+        <button type="button" className="as-btn as-btn-sm" disabled={busy} onClick={() => { setText(null); setProblem(""); }}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 /** Old beside new, a line each. */
-export function ChangeRows({ rows }: { rows: Row[] }) {
+export function ChangeRows({ rows, change }: { rows: Row[]; /** While it waits for a yes, its words can still be changed. */ change?: Change }) {
   if (!rows.length) return null;
   return (
     <dl className="as-rows">
@@ -26,7 +70,8 @@ export function ChangeRows({ rows }: { rows: Row[] }) {
           <dt>{row.label}</dt>
           <dd>
             {row.from && <><span className="as-from"><span className="as-sr">Now: </span>{row.from}</span>{!row.long && <ArrowRight size={14} aria-hidden />}</>}
-            <strong><span className="as-sr">New: </span>{row.to}</strong>
+            {row.line && change?.status === "proposed" ? <OwnWords key={row.to} row={row} change={change} />
+              : <strong><span className="as-sr">New: </span>{row.long ? <Folded text={row.to} /> : row.to}</strong>}
           </dd>
         </div>
       ))}
@@ -83,7 +128,7 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
   const undo = undoLabel(change), finish = finishLink(change);
   return (
     <>
-      <ChangeRows rows={rows} />
+      <ChangeRows rows={rows} change={change} />
       {change.skipped.length > 0 && (
         <ul className="as-skipped">
           {change.skipped.map((s, i) => <li key={i}>{s.product}, {s.label.toLowerCase()} was left alone. {s.reason}</li>)}

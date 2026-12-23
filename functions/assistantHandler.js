@@ -8,11 +8,13 @@
 //   { op: "ask", words, history, given }   an answer, and any prepared changes; given = { name, text } to read
 //   { op: "plan", job: { job, … }, id }    a bigger job planned from a button, without the AI (assistantJobs.js)
 //   { op: "draftReply", id, note }        a draft answer to one customer message (assistantReply.js); never sent from here
+//   { op: "reword", id, productId, field, words }   the owner's own words in a waiting draft; words: null leaves it out
 //   { op: "apply" | "undo" | "dismiss", id }
 //   { op: "record", words, kind, before }  what it was asked and did, newest first (assistantRecord.js)
 //   { op: "wrong", id, wanted }            that answer was wrong: it becomes a practice question (assistantPractice.js)
 //   { op: "forget", id }                   takes such a question out again
 //   { op: "note" }                         the morning note (assistantNote.js) and the rules it goes by
+//   { op: "week", week }                   the look back at a week (assistantWeek.js); week = any day of it, "" = the last one
 //   { op: "goal", id, step, done } / { op: "goal", id, stop }   a tick on an open job, or stopping it (assistantGoals.js)
 //   { op: "hush", key, title, quiet }      stop mentioning something that looks wrong, or mention it again (assistantTrouble.js)
 //   { op: "addRule", text } / { op: "dropRule", id }   the owner's standing rules (assistantRules.js)
@@ -28,6 +30,7 @@ const { draftReply } = require("./assistantReply");
 const { createRecord } = require("./assistantRecord");
 const { rulesOf, addRule, dropRule } = require("./assistantRules");
 const { morningNote } = require("./assistantNote");
+const { weekBack } = require("./assistantWeek");
 const { createJobs, planJob, planWords } = require("./assistantJobs");
 const { createGoals } = require("./assistantGoals");
 const { hush, hushedOf } = require("./assistantTrouble");
@@ -67,7 +70,7 @@ async function handleAssistant(body, deps) {
   };
   const record = createRecord({ db, now });
   /** The bigger jobs, with their parts written down as changes waiting for a yes. */
-  const jobsFor = (own) => ({ ...createJobs({ db, store, now, own }), propose: (request, job) => actions.propose(request, by, { job }), replace: (key) => actions.replaceJob(key) });
+  const jobsFor = (own) => ({ ...createJobs({ db, store, now, own, ask: callModel }), propose: (request, job) => actions.propose(request, by, { job }), replace: (key) => actions.replaceJob(key) });
   /** What the practice settings show: the last practice that ran by itself, and what it is learning from. */
   const practiceInfo = (own) => ({
     test: practiceOf(own), wanted: own.on === true, running: !!own.repeat,
@@ -113,23 +116,29 @@ async function handleAssistant(body, deps) {
       const [note, goals] = await Promise.all([morningNote({ db, store, now }, own), createGoals({ db, now, refuse }).list()]);
       return { status: 200, body: { note, rules: rulesOf(own), goals, hushed: hushedOf(own) } };
     }
+    if (op === "week") {
+      if (!(await isOn())) return { status: 409, body: { error: OFF, off: true } };
+      return { status: 200, body: { week: await weekBack({ db, store, now }, String(body.week || "")) } };
+    }
     if (op === "goal") return { status: 200, body: { goals: await answerGoal({ db, now }, body) } };
     if (op === "hush") return { status: 200, body: { hushed: await hush({ db, now }, body, body.quiet !== false) } };
     if (op === "addRule") return { status: 200, body: { rules: await addRule({ db, now }, body.text) } };
     if (op === "dropRule") return { status: 200, body: { rules: await dropRule({ db }, String(body.id || "")) } };
     if (op === "undo") return { status: 200, body: { change: await actions.undo(String(body.id || ""), by) } };
     if (op === "dismiss") return { status: 200, body: { change: await actions.dismiss(String(body.id || "")) } };
+    if (op === "reword") return { status: 200, body: { change: await actions.reword(String(body.id || ""), { productId: body.productId, field: body.field, words: body.words === null ? null : String(body.words ?? "") }) } };
     if (op === "apply") {
       if (!(await isOn())) return { status: 409, body: { error: OFF, off: true } };
       return { status: 200, body: { change: await actions.apply(String(body.id || ""), by) } };
     }
     if (op === "plan") {
       const own = await readOwn();
+      if (body.job?.job === "tidy" && !(await allow())) return { status: 429, body: { error: "That's a lot of questions at once. Wait a few minutes and try again." } };
       if (!onFor(own)) return { status: 409, body: { error: OFF, off: true } };
       const jobs = jobsFor(own);
       const { plan, changes } = await planJob(body.job, { jobs, propose: jobs.propose, replace: jobs.replace });
       const kept = { say: planWords(plan), changeIds: plan.changeIds };
-      const id = (body.id && await record.amend(String(body.id), kept)) || await record.keep({ kind: "question", words: plan.title, ...kept });
+      const id = (body.id && await record.amend(String(body.id), kept)) || await record.keep({ kind: "question", words: plan.title, ...kept, ...(costMicros ? { ai: "DeepSeek", costMicros } : {}) });
       return { status: 200, body: { plan, changes, id } };
     }
     if (op === "ask" || op === "draftReply" || op === "selfTest") {

@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AssistantError, setAssistantBackend, type Change, type Entry, type Note, type Plan, type Status } from "./assistantApi";
+import { AssistantError, setAssistantBackend, type Change, type Entry, type Note, type Plan, type Status, type Week } from "./assistantApi";
 import { AssistantPage } from "./AssistantPage";
 import { askAssistant, assistantState, draftReply, loadAssistant, newChat, openMessage, planJob, practise, resetAssistant } from "./assistantStore";
 
@@ -254,5 +254,49 @@ describe("a bigger job", () => {
     expect(host.textContent).toContain("2 parts.");
     await press("Restock list");
     expect(host.querySelectorAll(".as-need-part")).toHaveLength(2);
+  });
+
+  it("puts the owner's own words in a waiting draft, or leaves one out", async () => {
+    const line = (field: string, label: string, to: string) => ({ productId: "fog", variantId: "", field, from: "", to, label, product: "Fog Zine" });
+    const draft = price({ id: "t", job, changes: [line("description", "Description", "A draft."), line("metaTitle", "Search title", "Fog")] });
+    backend({ reword: (body) => ({ change: { ...draft, changes: body.words === null ? [draft.changes[1]] : [{ ...draft.changes[0], to: body.words }, draft.changes[1]] } }) }, { changes: [draft] });
+    await page();
+    await press("Restock list");
+    await press("Change the words: description");
+    const box = host.querySelector<HTMLTextAreaElement>(".as-own-words textarea")!;
+    expect(box.value).toBe("A draft.");
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(box, "Mine."); box.dispatchEvent(new Event("input", { bubbles: true })); });
+    await press("Use these words");
+    expect(calls.at(-1)).toEqual({ op: "reword", id: "t", productId: "fog", field: "description", words: "Mine." });
+    expect(host.querySelector(".as-own-words")).toBeNull();
+    expect(host.textContent).toContain("Mine.");
+    await press("Change the words: description");
+    await press("Leave it out");
+    expect(calls.at(-1).words).toBeNull();
+    expect(button("Change the words: description")).toBeUndefined();
+  });
+});
+
+describe("the look back at the week", () => {
+  const week = (over: Partial<Week> = {}): Week => ({
+    from: "2026-12-14", to: "2026-12-20", earlier: "2026-12-07", later: "", sold: { copies: 8, before: 4, unread: 0, books: [{ title: "Fog Zine", copies: 8, before: 4 }], places: [{ place: "Website", copies: 8 }] },
+    website: { orders: 2, money: 90, before: { orders: 2, money: 80 } }, did: { asked: 1, done: 1, undone: 0, no: 0, waiting: 0, costMicros: 0, changes: [{ id: "c", summary: "New price for Fog Zine", status: "done" }] }, next: [], ...over,
+  });
+  it("shows what sold and what became of each change, and steps to the week before", async () => {
+    backend({ week: (body) => ({ week: body.week ? week({ from: "2026-12-07", to: "2026-12-13", earlier: "", later: "2026-12-14", sold: null }) : week() }) });
+    await page("as-week");
+    expect(host.textContent).toContain("14 to 20 December");
+    expect(host.textContent).toContain("4 more than the week before");
+    expect(host.textContent).toContain("It prepared 1 change: 1 done.");
+    await press("The week before");
+    expect(calls.at(-1)).toEqual({ op: "week", week: "2026-12-07" });
+    expect(host.textContent).toContain("couldn't be reached"); // never shown as nothing sold
+    expect(button("The week before")!.disabled).toBe(true);
+  });
+  it("offers another try when it can't be opened", async () => {
+    backend({ week: () => { throw new AssistantError("The connection dropped."); } });
+    await page("as-week");
+    expect(host.textContent).toContain("The connection dropped.");
+    expect(button("Try again")).toBeTruthy();
   });
 });

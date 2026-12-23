@@ -12,7 +12,7 @@ const { createReads } = require("./assistantReads");
 const { createRequests } = require("./assistantRequests");
 const { createJobs } = require("./assistantJobs");
 const { createRecord, clean } = require("./assistantRecord");
-const { runTask, testKey, testResult } = require("./assistantTasks");
+const { runTask, testKey, testResult, madeUpWriter } = require("./assistantTasks");
 
 const WEEK = 7 * 86400000;
 const REST_BETWEEN = 6 * 3600000; // several updates in one day are practised together
@@ -23,7 +23,7 @@ const TELL = 20;
 const TEST = testKey(DEEPSEEK_MODEL);
 
 /** Changes when the Assistant's own files do, not on every deploy. */
-const FILES = ["assistantAsk", "assistantTasks", "assistantReads", "assistantInventory", "assistantActions", "assistantRecords", "assistantRequests", "assistantJobs", "assistantJobMath", "assistantMatch", "assistantGoals", "assistantAhead", "assistantTrouble", "assistantRules", "assistantPractice", "aiDeepseek", "shared/reading"];
+const FILES = ["assistantAsk", "assistantTasks", "assistantReads", "assistantInventory", "assistantActions", "assistantRecords", "assistantRequests", "assistantJobs", "assistantJobMath", "assistantMatch", "assistantGoals", "assistantAhead", "assistantTrouble", "assistantTidy", "assistantRules", "assistantPractice", "aiDeepseek", "shared/reading"];
 let print = "";
 const fingerprint = () => (print ||= crypto.createHash("sha256").update(FILES.map((f) => fs.readFileSync(path.join(__dirname, `${f}.js`), "utf8")).join("\n")).digest("hex").slice(0, 16));
 
@@ -52,7 +52,7 @@ async function runLesson(lesson, own, { db, deleted, store, callModel, model }) 
   const then = () => new Date(looks.at || lesson.at);
   const reads = replay(createReads({ db, store, now: then }), looks.results);
   const actions = createAssistantActions({ db, deleted, now: then, requests: createRequests({ store, uid: async () => "" }) });
-  const jobs = { ...createJobs({ db, store, now: then, own }), propose: (r) => actions.rehearse(r) };
+  const jobs = { ...createJobs({ db, store, now: then, own, ask: madeUpWriter }), propose: (r) => actions.rehearse(r) };
   const result = await answer({ words: lesson.words, history: looks.history, given: looks.given }, { reads, propose: (r) => actions.rehearse(r), jobs, callModel, model, now: then, corrections: correctionsOf(own) });
   const prepared = [...result.plans.map((p) => p.title), ...result.changes.map((c) => c.summary)];
   const lines = result.changes.map((c) => ({ summary: c.summary, lines: c.changes.slice(0, 20).map(({ product, label, from, to }) => ({ product, label, from, to })), made: c.make?.data }));

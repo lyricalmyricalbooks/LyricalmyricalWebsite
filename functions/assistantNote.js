@@ -15,6 +15,7 @@ const { createGoals, goalItems } = require("./assistantGoals");
 const { inventoryTrouble, websiteTrouble, together, troubleItems, stillLoud } = require("./assistantTrouble");
 const { differences } = require("./assistantMatch");
 const { rulesOf, numbersFrom } = require("./assistantRules");
+const { weekItem, soldIn, mondayOf, plusDays } = require("./assistantWeek");
 
 const KEEP_FOR = 20 * 60000;
 const JUST_SOLD_OUT = 7 * 86400000;
@@ -113,12 +114,12 @@ async function morningNote({ db, store, now = () => new Date() }, own) {
   async function fromInventory() {
     const snap = await kept.get();
     const old = snap.exists ? snap.data() : null;
-    if (old?.v === 3 && old.day === today && at.getTime() - Date.parse(old.at) < KEEP_FOR) return old;
+    if (old?.v === 4 && old.day === today && at.getTime() - Date.parse(old.at) < KEEP_FOR) return old;
     const books = (await store.readCatalog()).slice(0, MAX_BOOKS);
     const { books: facts, unread } = await readFacts(store, books);
     if (unread.length) throw new Error(`${unread.length} books' records couldn't be read`);
     const owed = facts.flatMap((b) => b.shops.filter((s) => s.owes > 0).map((s) => ({ store: s.shop, amount: s.owes, currency: s.currency, since: s.since })));
-    const fresh = { v: 3, day: today, at: at.toISOString(), trouble: inventoryTrouble(facts, today), books: books.map(({ id, title, author, isbn, price, currency, onHand, feedAt, unitCost }) => ({ id, title, unitCost: unitCost ?? null, author: author || "", isbn: isbn || "", price: price ?? null, currency: currency || "", onHand: onHand ?? null, feedAt: feedAt || null })), owed: owedTogether(owed) };
+    const fresh = { v: 4, week: soldIn(facts, plusDays(mondayOf(today), -7), plusDays(mondayOf(today), -1)), day: today, at: at.toISOString(), trouble: inventoryTrouble(facts, today), books: books.map(({ id, title, author, isbn, price, currency, onHand, feedAt, unitCost }) => ({ id, title, unitCost: unitCost ?? null, author: author || "", isbn: isbn || "", price: price ?? null, currency: currency || "", onHand: onHand ?? null, feedAt: feedAt || null })), owed: owedTogether(owed) };
     await kept.set(fresh);
     return fresh;
   }
@@ -128,6 +129,8 @@ async function morningNote({ db, store, now = () => new Date() }, own) {
   const [waiting, fresh, emailed, app, state, books, goals, codes] = await Promise.all([reads.waiting(), messagesIn("new"), messagesIn("emailed"), inventory, reads.linkState(), reads.rawBooks(), createGoals({ db, now }).list(), db.collection("discounts").limit(200).get()]);
 
   const items = [];
+  // Monday only: by Tuesday it is old news, and the Week page keeps it.
+  if (app && mondayOf(today) === today) items.push(weekItem(app.week));
   const { ordersToSend, oldestOrderToSend, reviewsToRead } = waiting.website;
   if (ordersToSend) {
     items.push({

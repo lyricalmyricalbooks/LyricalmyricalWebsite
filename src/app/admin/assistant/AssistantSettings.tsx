@@ -6,7 +6,7 @@ import { hush, loadNote, markWrong, practise, saveLimit, switchAssistant, useAss
 import { whenText } from "./assistantView";
 import { Face } from "./AssistantParts";
 
-export function Tile({ title, sub, tone, children, area }: { title?: string; sub?: string; tone?: "wait"; children?: ReactNode; area?: string }) {
+export function Tile({ title, sub, tone, children, area }: { title?: string; sub?: string; tone?: "wait" | "mint"; children?: ReactNode; area?: string }) {
   return (
     <section className="as-tile" data-tone={tone} data-area={area}>
       {title && <div className="as-tile-head"><h2>{title}</h2>{sub && <p>{sub}</p>}</div>}

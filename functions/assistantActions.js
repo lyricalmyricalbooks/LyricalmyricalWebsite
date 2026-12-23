@@ -476,6 +476,27 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     });
   }
 
+  /**
+   * The owner's own words in place of a draft's, before the yes. `words` = null leaves that one out. Only words can be
+   * changed this way, never a price, a stock count or a request.
+   */
+  async function reword(id, { productId, field, words }) {
+    return db.runTransaction(async (tx) => {
+      const { ref, record } = await readRecord(tx, id);
+      if (record.status !== "proposed") refuse("That change was already answered.");
+      const at = record.action === "product.update" && Object.hasOwn(WORDS, String(field)) ? record.lines.findIndex((l) => l.productId === productId && l.field === field) : -1;
+      if (at < 0) refuse("Those words can't be changed here.");
+      const [label, max] = WORDS[field];
+      const next = words === null ? null : text(words, max);
+      if (next === "") refuse(`Write the ${label.toLowerCase()}, or leave it out.`);
+      const lines = next === null ? record.lines.filter((_, i) => i !== at) : record.lines.map((l, i) => (i === at ? { ...l, to: next } : l));
+      if (!lines.length) refuse("That is all there is in this one. Say No to it instead.");
+      const summary = updateSummary({ lines });
+      tx.update(ref, { lines, summary });
+      return view(id, { ...record, lines, summary });
+    });
+  }
+
   /** A plan made again takes the place of the one before: its parts still waiting for a yes are let go. Returns their ids. */
   async function replaceJob(key) {
     const snap = await records().orderBy("createdAt", "desc").limit(LIST_LIMIT).get();
@@ -504,7 +525,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     return snaps.filter((s) => s.exists).map((s) => view(s.id, s.data()));
   }
 
-  return { propose, outline, rehearse, apply, undo, dismiss, replaceJob, list, many };
+  return { propose, outline, rehearse, apply, undo, dismiss, reword, replaceJob, list, many };
 }
 
 module.exports = { createAssistantActions, Refused, ACTION_NAMES: Object.keys(ACTIONS) };

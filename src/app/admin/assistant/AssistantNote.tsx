@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Boxes, ListTodo, Mail, TriangleAlert, Package, Star, Store, Truck, X, EqualNot, type LucideIcon } from "lucide-react";
+import { Boxes, CalendarDays, ListTodo, Mail, TriangleAlert, Package, Star, Store, Truck, X, EqualNot, type LucideIcon } from "lucide-react";
 import { INVENTORY_APP_URL, openInventoryApp } from "../appSwitch";
 import type { NoteItem, Rule } from "./assistantApi";
 import { addRule, answerGoal, askAssistant, dropRule, hush, loadNote, planJob, useAssistant } from "./assistantStore";
@@ -7,7 +7,7 @@ import { greeting, noteLine, ruleLine } from "./assistantView";
 import { Face } from "./AssistantParts";
 
 const LOOKS: Record<string, [LucideIcon, string]> = {
-  orders: [Truck, "apricot"], low: [Package, "sky"], owed: [Store, "lilac"], match: [EqualNot, "mint"], messages: [Mail, "well"], goal: [ListTodo, "mint"], trouble: [TriangleAlert, "apricot"], reviews: [Star, "well"], inventory: [Boxes, "well"],
+  week: [CalendarDays, "mint"], orders: [Truck, "apricot"], low: [Package, "sky"], owed: [Store, "lilac"], match: [EqualNot, "mint"], messages: [Mail, "well"], goal: [ListTodo, "mint"], trouble: [TriangleAlert, "apricot"], reviews: [Star, "well"], inventory: [Boxes, "well"],
 };
 const looksOf = (id: string) => LOOKS[id.split("-")[0]] || LOOKS.inventory;
 

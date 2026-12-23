@@ -7,7 +7,7 @@ Plan: https://claude.ai/artifact/LM2fmxiwj1X3LE9KWd9WaH, approved 23 December 20
 - [x] Trouble in either app, with "Stop mentioning" and "Put it back"
 - [x] Screens on phone, desktop and dark; practice version 11
 - [ ] Practice passes live after the deploy
-- [ ] The same in the inventory app (its own pull request)
+- [x] The same in the inventory app (its own pull request, #1644)
 
 ## Review
 

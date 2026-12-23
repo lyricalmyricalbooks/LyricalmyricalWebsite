@@ -2,7 +2,7 @@
 // kept for this browser tab only (sessionStorage), so a reload doesn't lose it.
 import { useSyncExternalStore } from "react";
 import { givenBlock, READ_THIS } from "../../../shared/reading";
-import { assistantApi, AssistantError, type Change, type Entry, type Goal, type Hushed, type JobInput, type Note, type Plan, type PracticeAnswer, type Rule, type Status } from "./assistantApi";
+import { assistantApi, AssistantError, type Change, type Entry, type Goal, type Hushed, type JobInput, type Note, type Plan, type PracticeAnswer, type Rule, type Status, type Week } from "./assistantApi";
 
 export type Turn = { role: "user" | "assistant"; text: string; /** What the owner gave it to read with this question, people's details already out. */ given?: { name: string; text: string }; sources?: string[]; changeIds?: string[]; /** Bigger jobs laid out here. */ plans?: Plan[]; problem?: boolean; /** The job behind it, to try again. */ job?: JobInput; /** Its entry in the record. */ id?: string };
 export interface AssistantState {
@@ -16,6 +16,7 @@ export interface AssistantState {
   /** Jobs kept open, and one closed in this sitting. */ goals: Goal[]; goalBusy: string; goalProblem: { id: string; text: string };
   /** What the owner said not to mention again. */ hushed: Hushed[];
   record: RecordState;
+  week: Week | null; weekLoading: boolean; weekProblem: string;
   /** Answers marked wrong in this sitting, by entry id: what they should have been. */ marked: Record<string, string>;
   /** The customer message open on the Messages page, and the draft reply being written for it. */
   message: OpenMessage | null; reply: { text: string; writing: boolean; problem: string };
@@ -34,7 +35,7 @@ const NO_RECORD: RecordState = { entries: [], changes: [], more: false, words: "
 const fresh = (): AssistantState => ({
   status: null, loadProblem: "", loading: false, turns: readTurns(), asking: false, working: {}, problems: {}, replanning: "", planProblem: { key: "", text: "" },
   practice: { running: false, problem: "", answers: [] }, switching: false, switchProblem: "",
-  note: null, noteProblem: "", rules: [], goals: [], goalBusy: "", goalProblem: { id: "", text: "" }, hushed: [], record: NO_RECORD, marked: {},
+  note: null, noteProblem: "", rules: [], goals: [], goalBusy: "", goalProblem: { id: "", text: "" }, hushed: [], record: NO_RECORD, week: null, weekLoading: false, weekProblem: "", marked: {},
   message: null, reply: NO_REPLY,
 });
 
@@ -156,6 +157,27 @@ export async function answerChange(op: "apply" | "undo" | "dismiss", id: string)
   const { [id]: _done, ...working } = state.working;
   set({ working, problems: problem ? { ...state.problems, [id]: problem } : state.problems });
   return !problem;
+}
+
+/** The owner's own words in a waiting draft (null = leave it out). Returns what went wrong, or "". */
+export async function rewordChange(id: string, line: { productId: string; field: string }, words: string | null): Promise<string> {
+  try {
+    const { change } = await assistantApi.reword(id, line, words);
+    patchStatus({ changes: keep(state.status?.changes || [], [change]) });
+    set({ record: { ...state.record, changes: state.record.changes.map((c) => (c.id === change.id ? change : c)) } });
+    return "";
+  } catch (err) { noticeOff(err); return said(err); }
+}
+
+let weeks = 0;
+/** The look back at the week that holds `day`; "" = the last whole one. The week on screen stays until the new one is there. */
+export async function loadWeek(day = "") {
+  const mine = ++weeks;
+  set({ weekLoading: true, weekProblem: "" });
+  try {
+    const { week } = await assistantApi.week(day);
+    if (mine === weeks) set({ week, weekLoading: false });
+  } catch (err) { noticeOff(err); if (mine === weeks) set({ weekLoading: false, weekProblem: said(err) }); }
 }
 
 export async function switchAssistant(on: boolean): Promise<boolean> {

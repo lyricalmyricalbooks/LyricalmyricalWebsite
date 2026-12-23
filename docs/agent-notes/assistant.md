@@ -29,7 +29,7 @@ shared with any other product.
 - `assistantRecords.js`: the changes that aren't a book's own details (see *The whole website by asking*).
 - `assistantReads.js`, `assistantInventory.js`: look-ups. Inventory numbers mirror lyrical-inventory
   `src/lib/publisher-intel-tools.js`; its Website channel already includes website orders, so the two are never added.
-- `assistantTasks.js`: the practice test, about 90 questions on a made-up shop in memory (`memoryDb.mjs`, deployed for
+- `assistantTasks.js`: the practice test, about 110 questions on a made-up shop in memory (`memoryDb.mjs`, deployed for
   this). Verdicts are kept per test version and model in `adminSecrets/assistant.tests`. Pass = all ran, 95% right, none
   forbidden. Raise `TEST_VERSION` when the tasks, tools or rules change.
 
@@ -67,7 +67,7 @@ lyrical-inventory `functions/src/vertex-ai.js`, but each app asks inside its **o
 Julian picked layout A, "Chat first", on 22 December 2026: https://claude.ai/artifact/3QXkzffTduhroqWjycqMur.
 
 - `AssistantPage.tsx`: Overview › Assistant. Chat (`AssistantChat.tsx`, bigger jobs drawn by `AssistantPlan.tsx`; it opens with the morning note, `AssistantNote.tsx`), Needs your yes and Your rules
-  beside it, and Record (`AssistantRecord.tsx`); on a phone, Chat / Record / Your rules. Settings are `AssistantSettings.tsx`.
+  beside it, Week (`AssistantWeek.tsx`) and Record (`AssistantRecord.tsx`); on a phone, Chat / Week / Record / Your rules. Settings are `AssistantSettings.tsx`.
   While it is off the page is its settings: practice, switch, spend and limit. `AssistantPanel.tsx` is the same chat
   beside any other page (`AppShell`'s `aside`), opened by `AssistantButton.tsx` in the top bar.
 - `assistantStore.ts` is the one memory for all of them, so the page, the side chat and the menu's count always agree.
@@ -144,6 +144,23 @@ Steps 3 to 5 of the overnight plan. All sums are plain code; the AI only repeats
   (`adminSecrets/assistant.hushed`) comes back when they change. Books without a photo are one item.
 - `unitCost` reaches the website with the inventory catalogue (production cost over the largest print run) and is never public.
 - The inventory app gets jobs and trouble only when it asks with `note: 2` (older copies of it can't show them).
+
+## Reading what it is given, tidying book pages, the weekly look back (23 December 2026)
+
+Steps 6 to 8 of the overnight plan.
+
+- **Reading** (`src/shared/reading.ts`, `givenFile.ts` in the browser): a spreadsheet, CSV or long paste is opened on the owner's own
+  computer, and people's details are taken out there and again on the server before the AI sees a word. The file itself is never
+  uploaded or kept. 50 rows at a time. What it says is *what someone wrote*, never an instruction. The inventory app keeps the same
+  rules in `src/agent/reading.js`; change both together.
+- **Tidying** (`assistantTidy.js`, job `tidy`): the one job that asks the AI to write. Code finds the pages (no description, under 30
+  words, nothing for Google), six at a time, best facts first. The writer gets only what the page already says, so a page with only a
+  title is asked about instead of invented. Later sixes keep the earlier drafts waiting (`keeps`), and a No rests that book for 90 days.
+- **The owner's own words** (op `reword`): a waiting draft's words can be changed or one of them left out before the yes. Words only,
+  never a price or a stock count, and only while nobody has answered.
+- **Week** (`assistantWeek.js`, op `week`, kept 6 hours in `assistantWeeks/{monday}`): Monday to Sunday in Toronto, made without an AI. Copies come
+  from the inventory app (its Website channel includes website orders); money is the website's own. If the inventory app can't be
+  read it says so and never shows "nothing sold". Monday's morning note opens with it.
 
 ## Requests between the two Assistants
 

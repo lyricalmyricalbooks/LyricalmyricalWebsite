@@ -18,10 +18,11 @@ const { differences, fixFor } = require("./assistantMatch");
 const { createGoals, fairSteps } = require("./assistantGoals");
 const { lasts, reprint, moneyComing } = require("./assistantAhead");
 const { inventoryTrouble, websiteTrouble, together, stillLoud } = require("./assistantTrouble");
+const { toTidy, lackWords, draftFor, AT_ONCE, REST } = require("./assistantTidy");
 const { Refused } = require("./assistantActions");
 
 /** `check` and `ahead` open from a button or the note only: asked in words, their answers come from the look-ups. */
-const AI_JOBS = ["restock", "orders", "fair", "fair_back", "new_book", "shops", "month", "match"];
+const AI_JOBS = ["restock", "orders", "fair", "fair_back", "new_book", "shops", "month", "match", "tidy"];
 const JOBS = [...AI_JOBS, "check", "ahead"];
 const MAX_BOOKS = 200;
 const MAX_ORDERS = 2000;
@@ -69,8 +70,11 @@ function tidy(input) {
   return out;
 }
 
-/** deps: { db, store (inventoryLinkStore), now, own (adminSecrets/assistant, for the owner's rules) } */
-function createJobs({ db, store, now = () => new Date(), own = {} }) {
+/**
+ * deps: { db, store (inventoryLinkStore), now, own (adminSecrets/assistant, for the owner's rules), ask } `ask(request)` =
+ * the AI behind the month's limit; only tidying the book pages writes with it.
+ */
+function createJobs({ db, store, now = () => new Date(), own = {}, ask = null }) {
   const today = () => shopDate(now());
   const numbers = numbersFrom(rulesOf(own));
   const once = (fn) => { let kept; return () => (kept = kept || fn()); };
@@ -235,6 +239,36 @@ function createJobs({ db, store, now = () => new Date(), own = {} }) {
     };
   }
 
+  /** Book pages without words, with a draft for each, a few at a time. A draft made before keeps waiting beside the new ones. */
+  async function tidyPages(input) {
+    const [books, before, settings] = await Promise.all([shopBooks(), db.collection("assistantChanges").where("job.key", "==", "tidy").limit(400).get(), db.collection("adminSecrets").doc("ai").get()]);
+    // How the owner asked the AI writer to sound, in Settings.
+    const voice = settings.exists ? text(settings.data()?.voice, 2000) : "";
+    const at = now().getTime();
+    const left = new Set(before.docs.map((d) => d.data()).filter((c) => (c.status === "proposed" ? Date.parse(c.expiresAt) > at : c.status === "dismissed" && at - Date.parse(c.createdAt) < REST)).flatMap((c) => c.lines.map((l) => l.productId)));
+    const all = toTidy(books, { only: input.only, left });
+    const some = all.filter((r) => !r.mute).slice(0, AT_ONCE), mute = all.filter((r) => r.mute);
+    if (some.length && !ask) refuse("Ask for this in the website's own Assistant.");
+    const deadline = Date.now() + 100000;
+    const drafts = await Promise.all(some.map(async (r) => {
+      try { return { r, set: await draftFor(r, { ask, voice, deadline, now: Date.now }) }; } catch (err) { if (!err?.friendly || err.rest) throw err; return { r, set: null }; }
+    }));
+    const failed = drafts.filter((d) => !d.set).map((d) => d.r);
+    const more = all.length - mute.length - some.length;
+    return {
+      title: some.length ? `Words for ${plural(some.length, "book page")}` : mute.length ? "These pages need a word from you" : "Every book page has its words",
+      basis: (some.length ? "Drafts for the pages that say too little, from what each already says. Change any words you like, then say yes to each." : mute.length ? "There is nothing on them to write from yet." : left.size ? "The ones still waiting for your yes are beside the chat." : "Checked: descriptions, search titles and search descriptions.")
+        + (more > 0 ? ` ${plural(more, "more book")} after these.` : ""),
+      rows: [
+        ...some.filter((r) => !failed.includes(r)).map((r) => ({ id: r.id, title: r.title, sub: lackWords(r.lacks) })),
+        ...failed.map((r) => ({ id: r.id, title: r.title, sub: "The draft didn't come out right. Ask again for this one" })),
+        ...mute.slice(0, 8).map((r) => ({ id: r.id, title: r.title, sub: "Only a title so far. Tell me a sentence or two about it and I'll write the page" })),
+      ],
+      requests: drafts.filter((d) => d.set).map(({ r, set }) => ({ action: "product.update", items: [{ productId: r.id, set }], row: r.id })),
+      texts: [], keeps: true, ...(more > 0 && !input.only ? { next: { label: `Write the next ${Math.min(more, AT_ONCE)}`, job: { job: "tidy" } } } : {}),
+    };
+  }
+
   async function newBook(input) {
     if (!input.title) refuse("Say what the book is called.");
     const said = [input.author && `by ${input.author}`, input.price > 0 && `$${input.price}`, input.stock > 0 && copiesOf(input.stock)].filter(Boolean);
@@ -308,7 +342,7 @@ function createJobs({ db, store, now = () => new Date(), own = {} }) {
     };
   }
 
-  const MAKE = { restock, orders, fair, fair_back: fairBack, check, ahead, new_book: newBook, shops, month, match };
+  const MAKE = { restock, orders, fair, fair_back: fairBack, check, ahead, new_book: newBook, shops, month, match, tidy: tidyPages };
   return {
     async build(raw) {
       const input = tidy(raw);
@@ -325,8 +359,8 @@ function createJobs({ db, store, now = () => new Date(), own = {} }) {
  * is refused is named in `notes` and never stops the others.
  */
 async function planJob(raw, { jobs, propose, replace = async () => [] }) {
-  const { requests, month: _month, ...plan } = await jobs.build(raw);
-  const replaced = await replace(plan.key);
+  const { requests, month: _month, keeps, ...plan } = await jobs.build(raw);
+  const replaced = keeps ? [] : await replace(plan.key);
   const changes = [], notes = [];
   for (const request of requests.slice(0, MAX_STEPS)) {
     const { row, ...change } = request;
