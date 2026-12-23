@@ -27,7 +27,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          for workflow in deploy-pages.yml weekly-check.yml keep-refresh-alive.yml; do
+          for workflow in deploy-pages.yml weekly-check.yml stuck-pulls.yml keep-refresh-alive.yml; do
             state=$(gh api "repos/$REPO/actions/workflows/$workflow" --jq .state)
             echo "$workflow was: $state"
             if [ "$state" = "disabled_inactivity" ] || [ "$state" = "disabled_manually" ]; then
