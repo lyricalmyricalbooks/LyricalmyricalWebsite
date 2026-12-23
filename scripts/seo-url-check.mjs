@@ -85,7 +85,7 @@ const robots = await get(`${base}/robots.txt`);
 console.log(`robots.txt → ${robots.status}`);
 const robotsText = robots.status === 200 ? await (await fetch(`${base}/robots.txt`, { cache: 'no-store' })).text() : '';
 if (!robotsText.split('\n').some(line => line.trim() === `Sitemap: ${base}/sitemap.xml`)) failures.push(`robots.txt does not point to ${base}/sitemap.xml`);
-for (const route of ['admin', 'checkout', 'account', 'wishlist', 'cart', 'track']) {
+for (const route of ['admin', 'checkout', 'account', 'wishlist', 'cart', 'track', 'trade']) {
   if (new RegExp(`^Disallow:\\s*\\/${route}\\b`, 'm').test(robotsText)) {
     failures.push(`robots.txt disallows /${route} (Google could not see its noindex)`);
   }
@@ -118,7 +118,7 @@ for (const path of ['/product/bodies-ilaria-de-benedetto', '/product/as-if-nobod
   '/product/zz-seo-check-unmapped', '/category/zz-seo-check-unmapped']) {
   await checkUrl('old, gone', path, { kind: 'gone' });
 }
-for (const path of ['/cart', '/checkout', '/account', '/wishlist', '/track', '/admin']) {
+for (const path of ['/cart', '/checkout', '/account', '/wishlist', '/track', '/trade', '/admin']) {
   await checkUrl('noindex', path, { kind: 'noindex' });
 }
 await checkUrl('stale link', '/cdn-cgi/l/email-protection', { kind: 'gone', reportOnly: true });

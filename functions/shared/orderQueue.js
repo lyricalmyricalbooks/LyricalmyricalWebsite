@@ -12,6 +12,7 @@ exports.deleteRefusal = deleteRefusal;
 // Where an order stands in the shop's work, and what keeps it from going out: one rule for Orders and for the server's
 // Assistant (functions/assistantOrders.js). `o.operations` is the order's private `order-operations/{id}` record.
 const addressRules_1 = require("./addressRules");
+const tradeOrder_1 = require("./tradeOrder");
 const preorder_1 = require("./preorder");
 // Publisher workflow state is private; public order/payment records remain authoritative.
 exports.WORK_QUEUES = ["Needs attention", "Ready to pack", "Ready to ship", "Ready for pickup", "Ready for local delivery", "Awaiting release", "In transit", "Completed", "Unpaid", "All orders"];
@@ -74,7 +75,8 @@ function queueOf(o, now = Date.now()) {
     // A payment arrived but a gift card could no longer cover its part: the order was not marked paid.
     if (o.giftCardConflict && !o.giftCardConflict.resolvedAt && o.paymentStatus !== "paid")
         return "Needs attention";
-    if (o.paymentStatus !== "paid")
+    // A bookshop's order on invoice is packed before it is paid (tradeOrder.ts).
+    if (!(0, tradeOrder_1.clearedToShip)(o))
         return "Unpaid";
     if (o.items?.length && !(0, exports.physicalItems)(o).length)
         return "Completed";
@@ -134,7 +136,7 @@ exports.booksLeftOutAfterRefund = booksLeftOutAfterRefund;
 function dispatchProblem(o) {
     if (o.isTest)
         return "Test orders cannot be fulfilled.";
-    if ((0, exports.terminal)(o) || o.paymentStatus !== "paid")
+    if ((0, exports.terminal)(o) || !(0, tradeOrder_1.clearedToShip)(o))
         return "Only active paid orders can be dispatched.";
     const q = queueOf(o);
     if ((0, exports.fulfillmentMethod)(o) !== "shipping")
@@ -210,6 +212,8 @@ function deleteRefusal(o) {
         return "it was paid — refund or cancel it instead";
     if (o.partiallyRefunded || Number(o.refundedAmountMinor) > 0)
         return "it has a refund recorded";
+    if ((0, tradeOrder_1.openTradeInvoice)(o))
+        return "a bookshop still owes you for it — cancel it first";
     if (LEFT_THE_SHOP.includes(o.fulfillmentStatus) || o.shippedAt)
         return "it was shipped or handed over";
     if (o.reconciliationPending || o.paymentMismatch || o.giftCardConflict || (Array.isArray(o.duplicatePayments) && o.duplicatePayments.length)) {

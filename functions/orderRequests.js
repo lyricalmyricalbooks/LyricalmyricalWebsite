@@ -4,6 +4,10 @@
 // out of index.js as is (functions/CLAUDE.md › Cloud Functions › Action table): index.js passes in its own db, admin
 // SDK, Stripe helpers and guards, so the vm-based handler tests' fakes still apply.
 
+const { openTradeInvoice } = require("./shared/tradeOrder");
+const { readBooks } = require("./inventory");
+const { restockOpenInvoice } = require("./trade");
+
 function orderRequestActions({
   db, admin, crypto, ADMIN_TO, LIMITS, RESEND_API_KEY, canViewOrder, cancelRefusal, chargedRedemptions,
   checkStripeReversal, claimEmailSend, escapeHtml, getStripeClientForMode, hitLimit, intentAsSession,
@@ -53,8 +57,15 @@ function orderRequestActions({
             : refusal === "refunded" ? "This order is being refunded." : refusal === "missing" ? "Order not found" : "This order is already closed.";
           const err = new Error(message); err.status = refusal === "missing" ? 404 : 409; err.code = refusal; throw err;
         }
+        // A bookshop's order on invoice took its copies when it was placed: they go back, unless the parcel left.
+        if (openTradeInvoice(current) && ["shipped", "out_for_delivery", "delivered"].includes(current.fulfillmentStatus)) {
+          const err = new Error("This order has already been sent, so it can't be cancelled. Mark it paid when the money arrives."); err.status = 409; err.code = "shipped"; throw err;
+        }
+        const books = openTradeInvoice(current) ? await readBooks(tx, db, current.items || []) : null;
         const now = new Date().toISOString();
+        const restocked = books ? restockOpenInvoice(tx, db, current, books, now) : {};
         tx.update(ref, {
+          ...restocked,
           status: "cancelled", cancelledAt: now, cancelledBy: adminUser.email || adminUser.uid, updatedAt: now,
           activity: admin.firestore.FieldValue.arrayUnion({ type: "event", message: `Unpaid order cancelled by ${adminUser.email || "administrator"}.`, createdAt: now }),
         });

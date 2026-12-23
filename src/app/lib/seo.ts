@@ -116,7 +116,7 @@ export function useSEO(seo: SEO) {
     }
     const preview = new URLSearchParams(location.search).get("preview") === "true" || inThemePreview();
     // Large image previews let Google show book covers and spreads full-size in results and Discover.
-    setMeta('meta[name="robots"]', "content", seo.noindex || seo.notFound || preview || /^\/(admin|checkout|account|wishlist|cart|track)(\/|$)/.test(location.pathname) ? "noindex, follow" : "index, follow, max-image-preview:large");
+    setMeta('meta[name="robots"]', "content", seo.noindex || seo.notFound || preview || /^\/(admin|checkout|account|wishlist|cart|track|trade)(\/|$)/.test(location.pathname) ? "noindex, follow" : "index, follow, max-image-preview:large");
     // index.html's static shop markup is only for crawlers that never run scripts; the
     // rendered page supplies its own, so two differing shop descriptions never coexist.
     document.getElementById("seo-jsonld-static")?.remove();

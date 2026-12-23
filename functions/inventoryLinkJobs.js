@@ -98,7 +98,7 @@ async function pushOrder(deps, orderId, state) {
     if (cur && cur.hash === built.hash && cur.delivered === true) return "same";
     tx.set(recordRef, {
       orderId, test: kind === "test", net: built.net, lineLinks: built.lineLinks, hash: built.hash,
-      sourceUpdatedAt: built.web.sourceUpdatedAt, paidAt: order.paidAt || null, unlinkedCount: built.unlinkedCount,
+      sourceUpdatedAt: built.web.sourceUpdatedAt, paidAt: built.web.paidAt || null, unlinkedCount: built.unlinkedCount,
       delivered: false, error: null, createdAt: cur?.createdAt || iso(now), updatedAt: iso(now),
     });
     return "recorded";

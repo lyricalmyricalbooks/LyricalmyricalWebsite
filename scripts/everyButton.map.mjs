@@ -256,7 +256,12 @@ export const OWN = {
 };
 
 /** The Assistant can't do these yet. Each one that can't be undone needs a named button of its own (assistantPress.js). */
-export const NOT_YET = {};
+export const NOT_YET = {
+  // Wholesale, helper coming: approve, decline, pause, resume, terms and add (functions/trade.js › tradeAdminSteps).
+  Bookshops: names(`
+    admin/api › tradeAdmin
+  `),
+};
 
 /** Written, but on no screen today, or run by the app itself: nothing to teach until a button uses it. */
 export const UNUSED = names(`

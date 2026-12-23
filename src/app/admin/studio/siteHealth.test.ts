@@ -17,7 +17,7 @@ describe("which pages Check every page visits", () => {
       "/books/first?template=default", "/books/signed?template=special",
       "/page/about", "/page/policy-shipping",
       "/collections/publications", "/collections/poetry",
-      "/wishlist", "/account", "/track", "/studio-missing-page",
+      "/wishlist", "/account", "/track", "/trade", "/studio-missing-page",
     ]);
     expect(skipped).toBe(0);
     expect(new Set(routes.map(r => r.id)).size).toBe(routes.length);
@@ -25,7 +25,7 @@ describe("which pages Check every page visits", () => {
   it("maps every page Studio can show to its template", () => {
     const { routes } = healthRoutes({ design, books, pages, collections: [{ slug: "poetry", label: "Poetry" }] });
     const ids = routes.map(r => previewRoute(r.path, "/", { showHero: true })?.templateId);
-    expect(ids).toEqual(["heroPage", "storefront", "productPage", "productPage~special", "page:about", "collectionPage", "collectionPage", "wishlistPage", "accountPage", "trackingPage", "page404"]);
+    expect(ids).toEqual(["heroPage", "storefront", "productPage", "productPage~special", "page:about", "collectionPage", "collectionPage", "wishlistPage", "accountPage", "trackingPage", "tradePage", "page404"]);
   });
   it("checks one artist page when a book credits someone, in its own look", () => {
     const { routes } = healthRoutes({ design, books: [...books, { slug: "hound", title: "The Hound", subtitle: "Ian Willms" }], pages });

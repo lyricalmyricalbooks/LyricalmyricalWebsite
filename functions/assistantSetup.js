@@ -190,6 +190,7 @@ function automaticFooter(settings, pages) {
     { id: "footer-shop", label: copyOf(d, "footerLinkShop"), type: "home", footerGroup: "explore" },
     ...(d.showFooterArtists !== false ? [{ id: "footer-artists", label: copyOf(d, "footerLinkArtists"), type: "url", value: "/artists", footerGroup: "explore" }] : []),
     { id: "footer-track", label: copyOf(d, "footerLinkTrack"), type: "url", value: "/track", footerGroup: "connect" },
+    ...(d.showFooterBookshops !== false ? [{ id: "footer-trade", label: copyOf(d, "footerLinkTrade"), type: "url", value: "/trade", footerGroup: "connect" }] : []),
     ...inFooter.map((p) => ({ id: `footer-page-${p.id}`, label: p.title, type: "page", value: p.slug })),
     ...(d.showSocialInFooter !== false && instagram ? [{ id: "footer-instagram", label: copyOf(d, "footerLinkInstagram"), type: "url", value: instagram, footerGroup: "connect" }] : []),
     ...(!inFooter.some((p) => /^(contact|contact-us)$/i.test(p.slug)) && settings.info?.email ? [{ id: "footer-contact", label: copyOf(d, "footerLinkContact"), type: "url", value: `mailto:${settings.info.email}`, footerGroup: "connect" }] : []),
