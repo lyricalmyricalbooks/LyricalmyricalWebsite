@@ -20,6 +20,10 @@ concurrency:
 env:
   FIREBASE_TOOLS_VERSION: 15.38.1
 
+# These jobs only read the repository.
+permissions:
+  contents: read
+
 jobs:
   changes:
     runs-on: ubuntu-latest

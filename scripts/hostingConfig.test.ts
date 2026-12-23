@@ -126,7 +126,10 @@ describe('Firebase Hosting serves every storefront route (firebase.json)', () =>
       expect(headers['X-Content-Type-Options'], path).toBe('nosniff');
       expect(headers['Referrer-Policy'], path).toBe('strict-origin-when-cross-origin');
       expect(headers['X-Frame-Options'], path).toBe('SAMEORIGIN');
-      expect(headers['Content-Security-Policy'], 'a strict CSP would break Studio, custom code and Stripe').toBeUndefined();
+      // Never a script, frame or connection list: it would break Studio, custom code, Stripe and PayPal.
+      expect(headers['Content-Security-Policy'], path).toBe("object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
+      // Never "payment": Apple Pay and Google Pay need it.
+      expect(headers['Permissions-Policy'], path).toBe('camera=(), microphone=(), geolocation=()');
       expect(headers['Cross-Origin-Opener-Policy'], 'Google sign-in uses popups').toBeUndefined();
     }
   });

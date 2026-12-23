@@ -43,6 +43,10 @@ concurrency:
   group: firebase-deploy
   cancel-in-progress: false
 
+# These jobs only read the repository.
+permissions:
+  contents: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
