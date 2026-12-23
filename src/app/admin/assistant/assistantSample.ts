@@ -156,6 +156,17 @@ export function installAssistantSample(setup: boolean) {
       if (body.given) { const made = prices(); changes = [made, ...changes]; return { say: "I matched every row to a book. Harbour Light already has that price, so it isn't in here.", changes: [made], sources: [], meter, id: "e1" }; }
       if (words.includes("fair:")) { const { plan, changes: made } = samplePlan({ job: "fair" }); changes = [...made, ...changes]; return { say: "Here is the packing list and the code. Change any number you like.", changes: made, plans: [plan], sources: ["Inventory app"], meter, id: "e1" }; }
       if (words.includes("review")) { const made = everything(); changes = [...made, ...changes]; return { say: "All five are ready for your yes.", changes: made, sources: ["Reviews", "Collections"], meter, id: "e1" }; }
+      if (words.includes("order")) {
+        const row = (product: string, field: string, label: string, from: string, to: string) => line(product, field, null, true, { label, shown: { from, to } });
+        const made = [
+          change("hold", "Hold order WEB-7KQ2", { action: "order.work", changes: [row("Order WEB-7KQ2", "order.hold", "On hold", "No", "Until the buyer answers about the gift wrap")], make: { type: "orderWork", data: { act: "hold" } } }),
+          change("packed", "Mark 2 orders as packed", { action: "order.work", changes: [row("Order WEB-3FMA", "order.packed", "Packed", "No", "Yes"), row("Order WEB-9TTR", "order.packed", "Packed", "No", "Yes")], make: { type: "orderWork", data: { act: "packed", not: ["Order WEB-1BXC: Its address has to be checked first, or something else about it needs you."] } } }),
+          change("address", "Correct the address of order WEB-3FMA", { action: "order.address", changes: [row("Order WEB-3FMA", "address.street", "Street", "41 Elm Street", "14 Elm Street"), row("Order WEB-3FMA", "address.zip", "Postal code", "M6G 1K8", "M6G 1K9")], make: { type: "orderAddress", data: {} } }),
+          change("customer", "Change a customer's note and tags", { action: "customer.note", changes: [row("Ada Lovelace", "customer.tags", "Tags", "vip", "vip, collector"), row("Ada Lovelace", "customer.note", "Note", "Met at the Toronto fair.", "Met at the Toronto fair.\nCollects first editions.")], make: { type: "customerNote", data: {} } }),
+        ];
+        changes = [...made, ...changes];
+        return { say: "Four things are ready for your yes, and the papers are here to print.", changes: made, prints: [{ what: "slips", ids: ["a", "b"] }, { what: "pick", ids: ["a", "b"] }], sources: ["Website orders"], meter, id: "e1" };
+      }
       if (words.includes("open job")) {
         const made = change("goal", "Keep this job open: Launch party", { action: "goal.open", make: { type: "goal", data: { title: "Launch party", steps: [{ title: "Book the room", by: day(9) }, { title: "Write the invitation", by: day(16) }, { title: "Order the wine", by: "" }] } } });
         changes = [made, ...changes];

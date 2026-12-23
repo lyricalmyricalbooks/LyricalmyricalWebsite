@@ -188,3 +188,24 @@ The owner's approved choice B: drafts only, and the owner sends them.
   that the owner's note didn't give is blanked.
 - It saves and sends nothing. The side chat shows the draft while a message is open in Messages (`openMessage` in the
   store) and puts it in that message's own reply box; Send reply there is the only way out.
+
+## Everything in the apps, steps 1 and 2 (23 December 2026)
+
+Julian approved all eight steps ("Yes, everything, I press each one"). Steps 1 and 2 are undoable changes; what can't be undone comes
+in step 7, each behind its own named button and never inside "Yes to all". Until then the "what isn't on the list" rule above holds.
+
+- **`assistantBookFields.js`**: every detail of a book and its editions (`change_books`, look-up `book_details`). Each field says how
+  it is read from words, checked, shown and written. A change line carries `shown: {from, to}` in plain words and `quiet: true` when it
+  only follows another line (never a row, still re-checked and undone). Switching "coming soon" off while people wait is refused,
+  because that emails them.
+- **`assistantOrders.js`**: hold, release, address confirmed, packed, early release and archive (`order.work`), a corrected address
+  (`order.address`), a tracking number on a parcel already sent (`order.tracking`), a customer's note and tags (`customer.note`).
+  None of them emails anyone. The rules for who may be packed or archived are the Orders screen's own (`src/shared/orderQueue.ts`).
+- **Personal details**: lines that touch them are `secret: true`. The card shows them; `linesForAi` tells the AI only that they changed.
+- **Return steps, "delivered" and "ready for pickup" are left for step 7**: they only move forward, and the buyer sees or is emailed them.
+- **Printing** (`print_orders`): the answer carries `prints: [{what, ids}]`, and the admin prints Orders' own papers
+  (`AssistantPrints.tsx`). Nothing about the buyer goes through the AI.
+- Practice is `TEST_VERSION` 14.
+- **Passed on from the inventory app** (`{ op: "website", ask }`, `assistantFromInventory.js`): that app's agent hands over the owner's words
+  and this Assistant does the website's part, so a new ability here is there at once. It isn't offered `ask_inventory`, `plan_job`,
+  printing or that app's own figures (`NOT_FROM_THERE`), so the two can't pass a request back and forth.
