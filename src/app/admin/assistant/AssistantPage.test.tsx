@@ -6,6 +6,8 @@ import { AssistantError, setAssistantBackend, type Change, type Entry, type Note
 import { AssistantPage } from "./AssistantPage";
 import { askAssistant, assistantState, draftReply, loadAssistant, newChat, openMessage, planJob, practise, resetAssistant } from "./assistantStore";
 
+const refundOrder = vi.hoisted(() => vi.fn());
+vi.mock("../api", () => ({ adminApi: { refundOrder } }));
 vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} }));
 
 const meter = { capDollars: 5, spentMicros: 0, requests: 0, rest: "" as const };
@@ -38,6 +40,55 @@ const power = () => host.querySelector<HTMLButtonElement>("[role=switch]");
 
 beforeEach(() => { sessionStorage.clear(); resetAssistant(); });
 afterEach(async () => { await act(async () => root?.unmount()); root = null; document.body.replaceChildren(); });
+
+describe("a named button", () => {
+  const refund = (over: Partial<Change> = {}) => price({ id: "r", action: "order.refund", summary: "Refund CA$24.00 on order WEB-7", changes: [], press: { button: "Refund CA$24.00" }, ...over });
+  const open = async (press: (body: any) => any, card = refund()) => {
+    backend({ ask: () => ({ say: "Its button is on the card.", changes: [card], sources: [], meter }), press, pressed: (b) => ({ change: refund({ status: b.ok ? "done" : b.sure ? "proposed" : "unsure" }) }) });
+    await page();
+    await act(async () => { await askAssistant("Refund it"); });
+  };
+  const doIt = () => ({ change: refund({ status: "pressing" }), act: "refund", args: { orderId: "7", amountMinor: 2400 } });
+  beforeEach(() => { refundOrder.mockReset(); });
+
+  it("does it once, through that screen's own call, and reports how it ended", async () => {
+    await open(doIt);
+    expect(refundOrder).not.toHaveBeenCalled();
+    expect(button("Yes")).toBeUndefined();
+    await press("Refund CA$24.00");
+    expect(refundOrder.mock.calls).toEqual([["7", { amountMinor: 2400 }]]);
+    expect(calls.filter((c) => c.op === "pressed")).toEqual([{ op: "pressed", id: "r", ok: true }]);
+    expect(button("Refund CA$24.00")).toBeUndefined();
+    expect(button("Undo")).toBeUndefined();
+  });
+  it("does nothing when the server says it changed, and says why", async () => {
+    await open(() => ({ change: refund({ press: { button: "Refund CA$14.00" } }), stopped: "Something about it changed." }));
+    await press("Refund CA$24.00");
+    expect(refundOrder).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Something about it changed.");
+    expect(button("Refund CA$14.00")).toBeTruthy();
+  });
+  it("never tries again by itself, and says so when the connection dropped", async () => {
+    refundOrder.mockRejectedValue(new TypeError("Failed to fetch"));
+    await open(doIt);
+    await press("Refund CA$24.00");
+    expect(refundOrder).toHaveBeenCalledTimes(1);
+    expect(calls.at(-1)).toMatchObject({ op: "pressed", ok: false, sure: false });
+    expect(host.textContent).toContain("may have happened already");
+    refundOrder.mockRejectedValue(new Error("This order was already refunded."));
+    await press("Refund CA$24.00");
+    expect(calls.at(-1)).toMatchObject({ ok: false, sure: true, problem: expect.stringContaining("already refunded") });
+  });
+  it("is never part of yes to all", async () => {
+    backend({ plan: () => ({ plan: { job: "fair", key: "k", title: "The day", basis: "", input: { job: "fair" }, rows: [], edit: "", changeIds: ["p", "q", "r"], replaced: [], notes: [], texts: [], links: [] }, changes: [price(), price({ id: "q", summary: "Another" }), refund()], id: "e", meter }), apply: (b) => ({ change: price({ id: b.id, status: "done" }) }) });
+    await page();
+    await act(async () => { await planJob({ job: "fair" }, "The day"); });
+    await press("Yes to");
+    expect(calls.filter((c) => c.op === "apply").map((c) => c.id)).toEqual(["p", "q"]);
+    expect(calls.some((c) => c.op === "press")).toBe(false);
+    expect(button("Refund CA$24.00")).toBeTruthy();
+  });
+});
 
 describe("the Assistant page", () => {
   it("shows the practice, not the chat, until it is switched on", async () => {

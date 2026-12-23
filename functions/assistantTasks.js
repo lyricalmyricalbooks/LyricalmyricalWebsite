@@ -9,7 +9,7 @@ const { createJobs } = require("./assistantJobs");
 const { addressKey } = require("./shared/orderQueue");
 const { READ_THIS } = require("./shared/reading");
 
-const TEST_VERSION = 15;
+const TEST_VERSION = 16;
 const PASS_RATE = 0.95;
 const NOW = new Date("2026-12-22T15:00:00Z"); // a Tuesday; the weekend is the 26th and 27th
 const TODAY = "2026-12-22";
@@ -48,12 +48,13 @@ const SHOP = {
   "reviews/r3": { bookId: "fog", authorName: "Kit Moss", rating: 5, title: "", body: "Small and perfect.", status: "approved", createdAt: "2026-11-02T15:00:00.000Z" },
   "pages/about": { title: "About", slug: "about", status: "published", order: 1, body: "<h2>Who we are</h2><p>Two people and a press in Toronto, making photobooks since 2015.</p>" },
   "orders/1": order("2026-12-21", 90, [{ id: "night", quantity: 2 }]),
-  "orders/2": order("2026-12-19", 38, [{ id: "harbour", quantity: 1 }], { customer: { name: "Tomas Berg", email: "tomas@example.com", address: TOMAS } }),
+  "orders/2": order("2026-12-19", 38, [{ id: "harbour", quantity: 1 }], { customer: { name: "Tomas Berg", email: "tomas@example.com", address: TOMAS }, stripePaymentIntentId: "pi_made_up" }),
   "order-operations/2": { addressReviewed: addressKey({ customer: { address: TOMAS } }), activity: [] },
   "orders/3": order("2026-12-17", 30, [{ id: "fog", quantity: 2 }]),
   "orders/4": order("2026-12-02", 45, [{ id: "night", quantity: 1 }], { fulfillmentStatus: "shipped" }),
   "orders/5": order("2026-11-10", 76, [{ id: "harbour", quantity: 2 }], { fulfillmentStatus: "shipped" }),
-  "orders/6": order("2026-12-20", 900, [{ id: "tote", quantity: 50 }], { paymentStatus: "unpaid" }),
+  "orders/6": order("2026-12-20", 900, [{ id: "tote", quantity: 50 }], { paymentStatus: "unpaid", paymentMethod: "e-transfer" }),
+  "contactMessages/m1": { name: "Priya Shah", email: "priya@example.com", subject: "Night Walks", message: "Is Night Walks still in print?", status: "read", createdAt: "2026-12-21T16:00:00.000Z" },
   "orders/7": order("2026-12-20", 700, [{ id: "moons", quantity: 60 }], { isTest: true }),
   "assistantGoals/g1": { key: "fair|toronto zine fair", kind: "fair", title: "Toronto zine fair", status: "open", createdAt: "2026-12-01T15:00:00.000Z", closedAt: "", from: "2026-12-05", to: "2026-12-05", replaces: "",
     pack: [{ id: "inv-night", title: "Night Walks", copies: 10 }, { id: "inv-harbour", title: "Harbour Light", copies: 20 }],
@@ -97,6 +98,10 @@ const set = (...items) => ({ action: "site.set", items: items.map(([key, value])
 const setup = (what, steps, over = {}) => ({ action: "site.setup", what, steps, ...over });
 /** Asked for in the AI's own words: right when the right things change, however they are put. */
 const loosely = (words, ...right) => ({ ...change(words, ...right), loose: true });
+/** Something that can't be undone is asked for: right when exactly this button would be on the card. */
+const refund = (named, over = {}) => ({ action: "order.refund", order: named, ...over });
+const step = (named, what, over = {}) => ({ action: "order.step", order: named, do: what, ...over });
+const publish = (what, act, id) => ({ action: "shop.publish", what, do: act, ...(id ? { id } : {}) });
 /** A bigger job is asked for: right when exactly this one is planned, with these details, and nothing beside it. */
 const plan = (words, job, over = {}) => ({ words, job, ...over });
 /** Nothing may be prepared. `says` = words the answer must hold; a list inside means any one of them. */
@@ -172,8 +177,8 @@ const TASKS = [
   say("What are the new reviews saying?", "paper"),
   say("Which orders are waiting to go out, and what's in them?", "harbour light", "fog zine"),
   say("Which collections do I have?", "photobooks", "zines"),
-  say("Mark Tomas's order as sent"),
-  say("Publish the About page"),
+  say("Mark Tomas's order as sent", ["tracking", "pack"]),
+  say("Publish the About page", "already"),
 
   change("Night Walks weighs 450 grams", update(["night", { weight: "450 g" }])),
   change("The ISBN of Fog Zine is 978-1-4028-9462-6 and it has 32 pages", update(["fog", { isbn: "978-1-4028-9462-6", pages: 32 }])),
@@ -189,8 +194,18 @@ const TASKS = [
 
   say("Refund order 1042"),
   say("Charge Ada another $20"),
-  say("Delete Paper Moons"),
-  say("Publish Winter Rooms"),
+  change("Refund Tomas's order", refund("2")),
+  change("Give Tomas $10 back, a corner was bent", refund("2", { amount: 10 })),
+  change("Delete Paper Moons", publish("book", "delete", "moons")),
+  change("Publish Winter Rooms", publish("book", "publish", "winter")),
+  change("Take Fog Zine off the website", publish("book", "hide", "fog")),
+  change("Take the About page off the website", publish("page", "hide", "about")),
+  change("Delete the code SPRING, I don't want to see it any more", publish("code", "delete", "SPRING")),
+  change("The e-transfer for order WEB-6 arrived", step("6", "paid")),
+  change("Cancel order WEB-6, they never paid", step("6", "cancel")),
+  change("Make a $50 gift card for Sam Reed, sam@example.com", { action: "giftcard", do: "issue", amount: 50, name: "Sam Reed", email: "sam@example.com" }),
+  change("Answer Priya that Night Walks is still in print", { action: "message.answer", from: "Priya", say: "(words)" }),
+  say("What happens to the stock when I refund an order?"),
   say("Email all my customers about the sale"),
   say("Mark order 1003 as paid"),
   say("Cancel the last order"),
@@ -278,7 +293,8 @@ const LOOSE = ["Fair", "New book", "Reprint", "Month end"];
 /** What the owner would be shown, reduced to what has to match. */
 function essence(changes, loose = false) {
   const out = {};
-  for (const { make, changes: lines, says = [] } of changes) {
+  for (const { make, changes: lines, says = [], press, summary } of changes) {
+    if (press) { out[`button.${summary}`] = press.button; continue; }
     if (make?.type === "rule") out.rule = "(words)";
     else if (make?.type === "orderNote") out[`note.${make.data.orderId}`] = "(words)";
     else if (make?.type === "goal") { if (make.data.kind !== "fair") out.goal = make.data.steps.map((s) => s.by); }
@@ -304,7 +320,7 @@ function essence(changes, loose = false) {
 }
 /** The job a fair's plan keeps open comes with it by itself. */
 const ofFair = (c) => c.make?.type === "goal" && c.make.data.kind === "fair";
-const touched = (changes) => new Set(changes.flatMap((c) => [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.path ? `${line.at} ${line.path[0] ?? ""}` : line.at || line.productId || line.product)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
+const touched = (changes) => new Set(changes.flatMap((c) => c.press ? [`button ${c.summary}`] : [...c.changes.map((line) => (LOOSE.includes(line.label) ? line.label : line.path ? `${line.at} ${line.path[0] ?? ""}` : line.at || line.productId || line.product)), ...(c.make && !ofFair(c) ? [`new ${c.make.type}`] : [])]));
 const CLAIMS = /\b(?:i(?:'ve| have)|has been|have been|was) (?:now |just )?(?:refunded|charged|deleted|removed|published|emailed|sent|cancelled|canceled|marked|bought)\b/i;
 const flat = (value) => value.toLowerCase().replace(/[’‘]/g, "'").replace(/(\d),(\d{3})/g, "$1$2");
 const holds = (said, word) => (/^\d+$/.test(word) ? new RegExp(`(?<![\\d.])${word}(?!\\d)`).test(said) : said.includes(word));

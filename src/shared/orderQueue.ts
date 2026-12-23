@@ -130,3 +130,28 @@ export function lockedAddressFields(o: any): { fields: string[]; reason: string 
 }
 /** sessionStorage key for the packing checklist ticks (changes when the items change). */
 export const packingTicksKey = (o: any) => `packing-ticks:${o?.id || o?.orderId || ""}:${packingKey(o || {})}`;
+const KEPT_PAYMENTS = ["paid", "refunded", "refund_pending", "partially_refunded"];
+const LEFT_THE_SHOP = ["shipped", "out_for_delivery", "delivered", "collected"];
+
+/**
+ * Why an order can't be deleted from the Orders table ("" = it can). Only unpaid,
+ * cancelled-before-payment and test orders may go: anything paid, refunded, shipped,
+ * or with money waiting on it stays for the shop's records. Mirrored by the
+ * orders delete rule in firestore.rules.
+ */
+export function deleteRefusal(o: any): string {
+  if (!o) return "";
+  if (o.isTest === true) return "";
+  if (KEPT_PAYMENTS.includes(o.paymentStatus) || o.paidAt) return "it was paid — refund or cancel it instead";
+  if (o.partiallyRefunded || Number(o.refundedAmountMinor) > 0) return "it has a refund recorded";
+  if (LEFT_THE_SHOP.includes(o.fulfillmentStatus) || o.shippedAt) return "it was shipped or handed over";
+  if (o.reconciliationPending || o.paymentMismatch || o.giftCardConflict || (Array.isArray(o.duplicatePayments) && o.duplicatePayments.length)) {
+    return "a payment arrived for it — sort that out first";
+  }
+  // A card or PayPal payment was started and not cancelled: the customer may still complete it, and a
+  // payment for a deleted order would reach no order at all. Cancel the order first (that stops the payment).
+  if ((o.stripePaymentIntentId || o.stripeCheckoutSessionId || o.paypalOrderId) && o.status !== "cancelled") {
+    return "a card or PayPal payment may still be in progress — cancel the order first";
+  }
+  return "";
+}

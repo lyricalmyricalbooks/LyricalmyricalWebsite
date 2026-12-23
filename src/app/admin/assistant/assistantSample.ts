@@ -151,8 +151,27 @@ export function installAssistantSample(setup: boolean) {
     }
     if (body.op === "plan") { const made = samplePlan(body.job as JobInput); changes = [...made.changes, ...changes]; return { ...made, id: "e1", meter }; }
     if (body.op === "draftReply") return { draft: `Hello Mara,\n\nThank you for writing, and I'm glad you enjoyed the first edition. ${body.note ? "Yes, we can hold a signed copy for you until Friday." : "[Whether signed copies are left, and until when you can hold one.]"}\n\nJust reply here with what suits you.`, meter };
+    // A made-up shop has nothing to refund: the press only shows how its end looks.
+    if (body.op === "press") {
+      const pressed = changes.find((c) => c.id === body.id)!, change: Change = { ...pressed, status: "done", appliedAt: at(0) };
+      changes = changes.map((c) => (c.id === body.id ? change : c));
+      return { change, stopped: "Only a sample." };
+    }
     if (body.op === "ask") {
       const words = String(body.words).toLowerCase();
+      if (words.includes("refund")) {
+        const button = (id: string, summary: string, says: Array<[string, string]>, press: NonNullable<Change["press"]>, over: Partial<Change> = {}) =>
+          change(id, summary, { action: "order.refund", says: says.map(([label, text]) => ({ label, text })), press, ...over });
+        const made = [
+          button("p-refund", "Refund CA$24.00 on order WEB-7KQ2", [["Buyer", "Ada Lovelace"], ["Goes back to", "The card they paid with"], ["Out of", "CA$62.00"], ["Books", "1 copy back in stock"], ["Reason, kept on the order", "Bent corner"]], { button: "Refund CA$24.00" }, { warn: "The money leaves right away and can't be called back." }),
+          button("p-answer", "Answer a customer's message", [["From", "Priya Shah"], ["They wrote", "Night Walks\n\nIs Night Walks still in print? I'd love a second copy for my sister."], ["Goes to", "priya@example.com"]], { button: "Send to Priya Shah", edit: { label: "Your answer", value: "Hello Priya,\n\nYes, Night Walks is still in print, and a second copy can go out this week.\n\nThank you for giving it to your sister.", max: 5000 } }, { action: "message.answer", warn: "It goes out by email as soon as you press." }),
+          button("p-label", "Buy a label for order WEB-3FMA", [["Buyer", "Tomas Berg"], ["Going to", "Toronto, ON, CA"], ["Buyer chose", "Standard"], ["Books", "1 × Harbour Light"]], { button: "Show the postage prices", choose: "postage", orderId: "sample" }, { action: "order.step", warn: "Looking at the prices costs nothing. Buying one takes the money from your Shippo account." }),
+          button("p-publish", "Publish Winter Rooms", [["Price", "CA$30.00"], ["Copies", "6"]], { button: "Publish Winter Rooms", problem: "The connection to the shop was refused. Sign in again, then press once more." }, { action: "shop.publish", warn: "Shoppers see it right away. Still missing: a description." }),
+          button("p-card", "Make a gift card of CA$50.00", [["For", "Sam Reed"], ["Emailed to", "sam@example.com"], ["Works until", "No end date"]], { button: "Make and email a CA$50.00 gift card" }, { action: "giftcard", status: "unsure" }),
+        ];
+        changes = [...made, ...changes];
+        return { say: "Each one has its own button on its card. Nothing happens until you press it.", changes: made, sources: ["Website orders", "Messages"], meter, id: "e1" };
+      }
       if (body.given) { const made = prices(); changes = [made, ...changes]; return { say: "I matched every row to a book. Harbour Light already has that price, so it isn't in here.", changes: [made], sources: [], meter, id: "e1" }; }
       if (words.includes("fair:")) { const { plan, changes: made } = samplePlan({ job: "fair" }); changes = [...made, ...changes]; return { say: "Here is the packing list and the code. Change any number you like.", changes: made, plans: [plan], sources: ["Inventory app"], meter, id: "e1" }; }
       if (words.includes("review")) { const made = everything(); changes = [...made, ...changes]; return { say: "All five are ready for your yes.", changes: made, sources: ["Reviews", "Collections"], meter, id: "e1" }; }

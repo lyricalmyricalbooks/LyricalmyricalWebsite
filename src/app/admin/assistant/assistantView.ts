@@ -65,6 +65,7 @@ function siteRows(lines: ChangeLine[], now: Date): Row[] {
 /** Old beside new, one row per thing the owner would notice. */
 export function rowsFor(change: Change, now = new Date()): Row[] {
   const { make } = change, lines = change.changes.filter((l) => !l.quiet);
+  if (change.press) return saysRows(change, now);
   if (make?.type === "discount") {
     const { type, value, startDate, expiryDate, usageLimit } = make.data;
     return [
@@ -158,22 +159,25 @@ export function rowsFor(change: Change, now = new Date()): Row[] {
 type Tone = "wait" | "good" | "plain";
 const TAGS: Record<Change["status"], [string, Tone]> = {
   proposed: ["Needs your yes", "wait"], done: ["Done", "good"], partly: ["Partly done", "wait"], undone: ["Undone", "plain"], dismissed: ["You said no", "plain"],
+  pressing: ["Being done", "wait"], unsure: ["Check this one", "wait"],
 };
 const ANSWERS: Record<NonNullable<Change["answer"]>, [string, Tone]> = {
   waiting: ["Waiting in the inventory app", "wait"], later: ["Put off in the inventory app", "wait"], seen: ["Looked at in the inventory app", "plain"], done: ["Done in the inventory app", "good"], no: ["You said no there", "plain"],
 };
 export function tagFor(change: Change): [string, Tone] {
+  if (change.press && change.status === "proposed") return ["Waits for your press", "wait"];
   if (!toInventory(change)) return TAGS[change.status];
   if (change.status === "undone") return ["Taken back", "plain"];
   return change.status === "done" ? ANSWERS[change.answer || "waiting"] : TAGS[change.status];
 }
 /** What the button that reverses a change says; "" when it can't be reversed any more (a request answered there). */
 export function undoLabel(change: Change): string {
+  if (change.press) return "";
   if (change.status !== "done" && change.status !== "partly") return "";
   if (!toInventory(change)) return "Undo";
   return !change.answer || change.answer === "waiting" || change.answer === "later" ? "Take it back" : "";
 }
-export const yesFoot = (change: Change) => (toInventory(change)
+export const yesFoot = (change: Change) => (change.press ? "Checked once more when you press. There is no Undo after." : toInventory(change)
   ? "It goes to Approvals in the inventory app. Nothing changes there until you say yes there too."
   : "Checked again when you say yes. You can undo it after.");
 

@@ -23,7 +23,7 @@ const TELL = 20;
 const TEST = testKey(DEEPSEEK_MODEL);
 
 /** Changes when the Assistant's own files do, not on every deploy. */
-const FILES = ["assistantAsk", "assistantPaths", "assistantSite", "assistantSetup", "assistantDiscounts", "assistantTasks", "assistantReads", "assistantInventory", "assistantActions", "assistantRecords", "assistantOrders", "assistantRequests", "assistantJobs", "assistantJobMath", "assistantMatch", "assistantGoals", "assistantAhead", "assistantTrouble", "assistantTidy", "assistantBookFields", "assistantRules", "assistantPractice", "aiDeepseek", "shared/reading"];
+const FILES = ["assistantAsk", "assistantPaths", "assistantSite", "assistantSetup", "assistantDiscounts", "assistantTasks", "assistantReads", "assistantInventory", "assistantActions", "assistantRecords", "assistantOrders", "assistantPress", "assistantRequests", "assistantJobs", "assistantJobMath", "assistantMatch", "assistantGoals", "assistantAhead", "assistantTrouble", "assistantTidy", "assistantBookFields", "assistantRules", "assistantPractice", "aiDeepseek", "shared/reading"];
 let print = "";
 const fingerprint = () => (print ||= crypto.createHash("sha256").update(FILES.map((f) => fs.readFileSync(path.join(__dirname, `${f}.js`), "utf8")).join("\n")).digest("hex").slice(0, 16));
 

@@ -1,12 +1,15 @@
 // The website Assistant's safe actions: the only changes it may prepare, each shown old beside new before anything
 // happens, checked again when it happens, kept in `assistantChanges/{id}` and undoable. (Plan approved 22 December 2026;
-// docs/agent-notes/assistant.md.) Nothing here refunds, charges, pays, deletes, emails, publishes or touches a setting:
-// those are simply not on the list.
+// docs/agent-notes/assistant.md.) What can't be undone (a refund, an email, publishing, deleting) is prepared here too, but
+// only ever happens on its own named button, one press each: press() and pressed() below, assistantPress.js.
 //
 //   propose({ action, ... })  reads the shop and writes down exactly what would change. Changes nothing.
 //   apply(id)                 makes those changes, leaving out any line whose value moved since it was shown.
 //   undo(id)                  puts the old values back, leaving out any line changed since. A made draft is archived and
 //                             a made code is switched off, never deleted.
+//   press(id, { choice, words })   the owner pressed a named button: worked out again, claimed once, and handed to the
+//                             browser, which runs that screen's own admin call. Moved since? The card shows how it is now.
+//   pressed(id, { ok, sure, problem })   how that ended. Not known (the connection dropped)? The card says so.
 //   dismiss(id), list()
 //
 // Actions:
@@ -36,6 +39,7 @@ const { orderActions } = require("./assistantOrders");
 const { bookFields, waitingFor } = require("./assistantBookFields");
 const { restampPreorderItems } = require("./shared/preorder");
 const { changeDocument, inStudio } = require("./assistantPaths");
+const { pressActions } = require("./assistantPress");
 const { planSet, setSummary } = require("./assistantSite");
 const { planSetup, setupSummary } = require("./assistantSetup");
 
@@ -43,6 +47,8 @@ const COLLECTION = "assistantChanges";
 const DAYS_TO_ANSWER = 7;
 const MAX_PRODUCTS = 100;
 const LIST_LIMIT = 30;
+/** A press nobody reported back on for this long: its tab was closed or the connection dropped. */
+const PRESS_WAIT_MS = 3 * 60 * 1000;
 
 const WORDS = { title: ["Name", 200], description: ["Description", 10000], metaTitle: ["Search title", 120], metaDescription: ["Search description", 320], subtitle: ["Author", 200] };
 /** Changed only by the actions of assistantRecords.js, never through product.update. */
@@ -57,6 +63,8 @@ const refuse = (message) => { throw new Refused(message); };
 const text = (value, max) => String(value ?? "").trim().slice(0, max);
 const isId = (value) => /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const cents = (value) => Math.round(value * 100) / 100;
+/** Firestore refuses a value left undefined. */
+const plain = (value) => JSON.parse(JSON.stringify(value));
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const variantsOf = (book) => (Array.isArray(book.variants) ? book.variants.filter(Boolean) : []);
 
@@ -275,6 +283,7 @@ const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replac
 const others = recordActions({ refuse, text, isId, same, lineFor, readProduct, slugOf });
 const goals = goalActions({ refuse });
 const orders = orderActions({ refuse, text, same });
+const presses = pressActions({ refuse, text, isId, day });
 const makers = { ...others.makers, ...goals.makers, ...orders.makers };
 /** A made thing as the card may see it: a maker that touches a customer says what that is. */
 const shownMake = (make) => (make && makers[make.type]?.shows ? { type: make.type, data: makers[make.type].shows(make.data) } : make || null);
@@ -282,6 +291,7 @@ const ACTIONS = {
   ...others.actions,
   ...goals.actions,
   ...orders.actions,
+  ...presses,
   ...discountActions({ refuse, text, isId, period, money, collectionsOf }),
   "site.set": { plan: planSet, log: "settings", summary: setSummary },
   "site.setup": { plan: planSetup, log: "settings", together: true, summary: setupSummary },
@@ -314,13 +324,16 @@ function updateSummary(plan) {
  * `{ db, deleted }`: the shop's database, and what takes a field away (FieldValue.delete()). `requests` =
  * assistantRequests.createRequests, for asking the inventory app; without it nothing can be asked there.
  */
-function createAssistantActions({ db, deleted, requests = null, now = () => new Date() }) {
+function createAssistantActions({ db, deleted, requests = null, draft = null, now = () => new Date() }) {
   const records = () => db.collection(COLLECTION);
+  const isPress = (record) => record.make?.type === "press";
+  const standing = (record) => (record.status === "pressing" && now().getTime() - Date.parse(record.pressedAt) > PRESS_WAIT_MS ? "unsure" : record.status);
+  const shownPress = ({ button, choose, edit, args }, record) => ({ button, ...(choose ? { choose, orderId: args.orderId } : {}), ...(edit ? { edit } : {}), ...(record.problem ? { problem: record.problem } : {}) });
   const view = (id, record) => ({
-    id, action: record.action, summary: record.summary, status: record.status, createdAt: record.createdAt, expiresAt: record.expiresAt,
+    id, action: record.action, summary: record.summary, status: standing(record), createdAt: record.createdAt, expiresAt: record.expiresAt,
     appliedAt: record.appliedAt || "", undoneAt: record.undoneAt || "",
     changes: record.lines.map(({ guards, path, made, productId, variantId, ...line }) => ({ ...line, productId, variantId })),
-    make: shownMake(record.make), skipped: record.skipped || [], askedBy: record.askedBy || "", ...(record.warn ? { warn: record.warn } : {}), ...(record.says ? { says: record.says } : {}), ...(record.job ? { job: record.job } : {}),
+    ...(isPress(record) ? { make: null, press: shownPress(record.make.data, record) } : { make: shownMake(record.make) }), skipped: record.skipped || [], askedBy: record.askedBy || "", ...(record.warn ? { warn: record.warn } : {}), ...(record.says ? { says: record.says } : {}), ...(record.job ? { job: record.job } : {}),
   });
   const stockLinks = async (get) => {
     const snap = await get(db.collection("systemStatus").doc("inventoryLink"));
@@ -329,15 +342,15 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
   const note = (tx, record, message, at, by) =>
     tx.set(db.collection("audit-log").doc(), { type: ACTIONS[record.action]?.log || "catalog", message, by, createdAt: at });
 
-  async function planned(request = {}, by = "", { askedBy = "", job = null } = {}) {
+  async function planned(request = {}, by = "", { askedBy = "", job = null, rehearsing = false } = {}) {
     const action = Object.hasOwn(ACTIONS, request.action) ? ACTIONS[request.action] : refuse("The Assistant can't make that change.");
     const at = now();
     const get = (ref) => ref.get();
-    const plan = await action.plan({ db, get, now: at, refuse, links: await stockLinks(get), requests }, request);
-    if (!plan.lines.length && !plan.make) refuse("Nothing would change.");
+    const plan = await action.plan({ db, get, now: at, refuse, links: await stockLinks(get), requests, draft: rehearsing ? null : draft }, request);
+    if (!plan.lines.length && !plan.make && !plan.press) refuse("Nothing would change.");
     return {
       action: request.action, summary: action.summary(plan, request), status: "proposed", by, ...(askedBy ? { askedBy } : {}), ...(job ? { job } : {}), ...(plan.request ? { request: plan.request } : {}),
-      lines: plan.lines, make: plan.make || null, ...(plan.warn ? { warn: plan.warn } : {}), ...(plan.says ? { says: plan.says.map(([label, text]) => ({ label, text })) } : {}),
+      lines: plan.lines, make: plan.press ? { type: "press", data: plain(plan.press) } : plan.make || null, ...(plan.warn ? { warn: plan.warn } : {}), ...(plan.says ? { says: plan.says.map(([label, text]) => ({ label, text })) } : {}),
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
     };
   }
@@ -350,7 +363,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
   /** A request for the inventory app as that app would prepare it itself, for a job asked from there. Written nowhere. */
   const outline = async (request) => { const { summary, request: there } = await planned(request); return { summary, ...there }; };
   /** What propose would show, without writing it down (practice). */
-  const rehearse = async (request) => view("rehearsal", await planned(request));
+  const rehearse = async (request) => view("rehearsal", await planned(request, "", { rehearsing: true }));
 
   async function readRecord(tx, id) {
     if (!isId(id)) refuse("That change isn't there.");
@@ -455,6 +468,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
 
   async function apply(id, by = "") {
     const before = (await readRecord(plainRead, id)).record;
+    if (isPress(before)) refuse("That one has its own button.");
     if (before.request) await send(id, before);
     if (before.status === "proposed" && before.action === "product.update") await nobodyWaits(plainRead.get, db, before.lines, "to");
     let written = null;
@@ -503,6 +517,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
 
   async function undo(id, by = "") {
     const before = (await readRecord(plainRead, id)).record;
+    if (isPress(before)) refuse("That can't be undone.");
     if (before.request && before.status === "done") {
       let back;
       try { back = !!requests && await requests.withdraw(id); } catch { refuse("The inventory app couldn't be reached just now. Try again in a minute."); }
@@ -544,10 +559,68 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     return written?.action === "product.update" ? followPreorders(result, written) : result;
   }
 
+  /** Whether a gift card this change made is already there (a press whose answer never came back). */
+  const alreadyMade = async (id) => (await db.collection("giftCards").limit(1000).get()).docs.some((d) => String(d.data().note || "").includes(id));
+
+  /**
+   * The owner pressed a named button. Everything is worked out again from the shop as it stands: the same → claimed, so a
+   * second press or tab gets nothing, and handed over as { act, args }. Anything moved → the card is redrawn and nothing
+   * happens. Never called for the owner by anything else.
+   */
+  async function press(id, { choice = null, words } = {}, by = "") {
+    const before = (await readRecord(plainRead, id)).record;
+    if (!isPress(before)) refuse("That change has no button of its own.");
+    if (!["proposed", "unsure"].includes(standing(before))) refuse(standing(before) === "done" ? "That was already done." : standing(before) === "pressing" ? "That is being done right now." : "That was already answered.");
+    if (now().toISOString() > before.expiresAt) refuse("That is more than a week old. Ask again.");
+    const data = before.make.data;
+    if (data.once && standing(before) === "unsure" && (await alreadyMade(id))) return { change: await settle(id, { ok: true }, by), stopped: "It had gone through after all, so nothing was done twice." };
+    const get = plainRead.get;
+    const plan = await ACTIONS[before.action].plan({ db, get, now: now(), refuse, links: await stockLinks(get), requests }, data.again);
+    const said = data.edit ? text(words ?? data.edit.value, data.edit.max) : "";
+    if (plan.press.held !== data.held) {
+      const fresh = { make: { type: "press", data: plain({ ...plan.press, ...(data.edit ? { edit: { ...data.edit, value: said || data.edit.value } } : {}) }) }, summary: ACTIONS[before.action].summary(plan), says: plan.says.map(([label, words]) => ({ label, text: words })), warn: plan.warn || "", status: "proposed", problem: "" };
+      const change = await db.runTransaction(async (tx) => {
+        const { ref, record } = await readRecord(tx, id);
+        if (!["proposed", "unsure"].includes(standing(record))) refuse("That was already answered.");
+        tx.update(ref, fresh);
+        return view(id, { ...record, ...fresh });
+      });
+      return { change, stopped: "Something about it changed since this was prepared, so nothing was done. This is how it stands now." };
+    }
+    if (data.edit && !said) refuse(`Write ${data.edit.label.toLowerCase()} first.`);
+    const gap = said.match(/\[[^[\]\n]{2,80}\]/);
+    if (gap) refuse(`Fill in ${gap[0]} first.`);
+    const picked = data.choose ? { shipmentId: text(choice?.shipmentId, 200), rateId: text(choice?.rateId, 200) } : null;
+    if (picked && !(picked.shipmentId && picked.rateId)) refuse("Pick one of the prices first.");
+    return db.runTransaction(async (tx) => {
+      const { ref, record } = await readRecord(tx, id);
+      if (!["proposed", "unsure"].includes(standing(record))) refuse("That was already answered.");
+      const at = now().toISOString();
+      const update = { status: "pressing", pressedAt: at, pressedBy: by, problem: "", ...(data.edit ? { make: { ...record.make, data: { ...record.make.data, edit: { ...data.edit, value: said } } } } : {}) };
+      tx.update(ref, update);
+      note(tx, record, `Assistant, button pressed: ${record.summary}`, at, by);
+      return { change: view(id, { ...record, ...update }), act: data.act, args: { ...data.args, ...(data.edit ? { words: said } : {}), ...(picked || {}), ...(data.once ? { mark: `From the Assistant (${id})` } : {}) } };
+    });
+  }
+  /** How a press ended, as the browser saw it. */
+  const pressed = (id, { ok, sure, problem }, by) => settle(id, { ok: ok === true, sure: sure === true, problem: text(problem, 400) }, by);
+  async function settle(id, { ok, sure = true, problem = "" }, by) {
+    return db.runTransaction(async (tx) => {
+      const { ref, record } = await readRecord(tx, id);
+      if (!isPress(record)) refuse("That change has no button of its own.");
+      if (record.status === "done" || !["pressing", "unsure"].includes(record.status)) return view(id, record);
+      const at = now().toISOString();
+      const update = ok ? { status: "done", appliedAt: at, appliedBy: by, problem: "" } : { status: sure ? "proposed" : "unsure", problem };
+      tx.update(ref, update);
+      if (!ok) note(tx, record, `Assistant, ${sure ? "not done" : "not known whether it was done"}: ${record.summary}`, at, by);
+      return view(id, { ...record, ...update });
+    });
+  }
+
   async function dismiss(id) {
     return db.runTransaction(async (tx) => {
       const { ref, record } = await readRecord(tx, id);
-      if (record.status !== "proposed") refuse("That change was already answered.");
+      if (!["proposed", "unsure"].includes(standing(record))) refuse("That change was already answered.");
       tx.update(ref, { status: "dismissed" });
       return view(id, { ...record, status: "dismissed" });
     });
@@ -602,7 +675,7 @@ function createAssistantActions({ db, deleted, requests = null, now = () => new 
     return snaps.filter((s) => s.exists).map((s) => view(s.id, s.data()));
   }
 
-  return { propose, outline, rehearse, apply, undo, dismiss, reword, replaceJob, list, many };
+  return { propose, outline, rehearse, apply, undo, press, pressed, dismiss, reword, replaceJob, list, many };
 }
 
 /**
@@ -613,4 +686,4 @@ const linesForAi = (change) => change.changes.filter((l) => !l.quiet).slice(0, 4
   ? { about: product.startsWith("Order ") ? product : "this customer", label, changes: "shown to the owner on the card, not to you" }
   : { [productId || !shown ? "book" : "about"]: product, label, from: shown ? shown.from : from, to: shown ? shown.to : to }));
 
-module.exports = { createAssistantActions, linesForAi, Refused, ACTION_NAMES: Object.keys(ACTIONS) };
+module.exports = { createAssistantActions, linesForAi, Refused, ACTION_NAMES: Object.keys(ACTIONS), PRESS_NAMES: Object.keys(presses) };
