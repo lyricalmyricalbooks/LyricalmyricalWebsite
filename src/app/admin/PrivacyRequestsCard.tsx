@@ -50,7 +50,7 @@ export function PrivacyRequestsCard() {
   const eraseData = async (address: string, requestId?: string) => {
     const ok = await ask({
       title: `Delete ${address}'s data?`,
-      message: `This deletes their newsletter signup, back-in-stock alerts, saved carts, contact messages, email delivery log, review email and customer account, and removes their name from reviews${reviewAction === "unpublish" ? " (and unpublishes the reviews)" : reviewAction === "remove-text" ? " (and blanks the review title and text)" : " (the review text stays as it is)"}. Gift cards they bought or received lose their names, emails and messages but keep their balance. Orders that were never paid lose the customer's details; paid orders are kept as tax records with private notes blanked. This can't be undone.`,
+      message: `This deletes their newsletter signup, back-in-stock alerts, saved carts, contact messages, email delivery log, review email, your note and tags about them, and customer account, and removes their name from reviews${reviewAction === "unpublish" ? " (and unpublishes the reviews)" : reviewAction === "remove-text" ? " (and blanks the review title and text)" : " (the review text stays as it is)"}. Gift cards they bought or received lose their names, emails and messages but keep their balance. Orders that were never paid lose the customer's details; paid orders are kept as tax records with private notes blanked. This can't be undone.`,
       confirmLabel: "Delete their data",
     });
     if (!ok) return;
