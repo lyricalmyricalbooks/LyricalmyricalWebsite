@@ -1,5 +1,6 @@
 // Voiding (refunding) a Shippo label from Order detail, and following the refund afterwards.
 // Mirrors functions/labelVoid.js (labelVoid.parity.test.ts); the server is authoritative.
+import { terminal } from "../../shared/orderQueue";
 
 const HANDED_OVER = ["shipped", "out_for_delivery", "delivered", "picked_up", "collected"];
 
@@ -109,3 +110,27 @@ export function labelRefundProblems(orders: any[], now = Date.now()) {
   }
   return { rejected, stale };
 }
+
+/** Shippo refunds an unused label for this many days after it was bought. */
+export const REFUND_WINDOW_DAYS = 90;
+/** A label on an order still waiting is ordinary for a while; after this it looks forgotten. */
+export const UNUSED_AFTER_DAYS = 30;
+
+export type UnusedLabel = { order: any; closed: boolean; daysLeft: number; lastDay: string; postage: string };
+
+/**
+ * A label that was bought, never sent and can still be refunded: straight away once its order is closed, else after
+ * 30 days. A label from before the buying day was kept counts from the day of the order, so the time left is never overstated.
+ */
+export function unusedLabel(order: any, now = Date.now()): UnusedLabel | null {
+  if (!labelVoidable(order) || order.operations?.labelTest === true) return null;
+  const from = Date.parse(order.operations?.labelBoughtAt || order.operations?.shippoTransactionAt || order.createdAt || "");
+  if (!Number.isFinite(from)) return null;
+  const days = Math.floor((now - from) / DAY), closed = terminal(order), daysLeft = REFUND_WINDOW_DAYS - days;
+  if (daysLeft <= 0 || (!closed && days < UNUSED_AFTER_DAYS)) return null;
+  return { order, closed, daysLeft, lastDay: dayOf(new Date(from + (REFUND_WINDOW_DAYS - 1) * DAY).toISOString()), postage: postageText({ postage: order.operations?.labelPostage }) };
+}
+
+/** Unused labels, the one that runs out first at the front. */
+export const unusedLabels = (orders: any[], now = Date.now()): UnusedLabel[] =>
+  (orders || []).map(o => unusedLabel(o, now)).filter((u): u is UnusedLabel => !!u).sort((a, b) => a.daysLeft - b.daysLeft);

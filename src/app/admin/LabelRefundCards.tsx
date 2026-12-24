@@ -1,6 +1,6 @@
 import { Copy, ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
-import { businessDaysSince, labelRefunds, REFUND_BUSINESS_DAYS, refundLate, refundMessage, refundWords } from "./labelRefunds";
+import { businessDaysSince, labelRefunds, REFUND_BUSINESS_DAYS, refundLate, refundMessage, refundWords, REFUND_WINDOW_DAYS, unusedLabel } from "./labelRefunds";
 import { SecondaryButton } from "./riso/components";
 
 /** The postage of voided labels on one order. Late ones go above the next step with a message to send Shippo; the rest (waiting, back, turned down) sit below. */
@@ -41,5 +41,38 @@ export function LabelRefunds({ order, show }: { order: any; show: "late" | "rest
         );
       })}
     </ul>
+  );
+}
+
+/** A label that was bought and never sent. Looks forgotten: how long is left to get the postage back. Otherwise a quiet note. */
+export function UnusedLabelCard({ order, closed, busy, onVoid }: { order: any; closed: boolean; busy: boolean; onVoid: () => void }) {
+  const unused = unusedLabel(order), number = order.trackingNumber || "";
+  const button = <SecondaryButton size="sm" disabled={busy} onClick={onVoid}>Void label for a refund</SecondaryButton>;
+  if (!unused) {
+    return (
+      <div className="op-alert" role="status">
+        <strong>Unused label</strong>
+        <p>
+          {closed
+            ? `This order is closed, but label ${number} was never used. Void it to get the postage back from Shippo.`
+            : `Label ${number} hasn't left the shop. If it won't be used, void it to get the postage back.`}
+        </p>
+        <div className="op-alert-actions">{button}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="lr-card" data-state="late" role="status">
+      <div className="lr-words">
+        <strong>{`This ${unused.postage ? `${unused.postage} ` : ""}label ${closed ? "was never used" : "hasn't been used"}`}</strong>
+        <span>{closed ? "The order is closed, so nothing will be sent with it. Void it by" : "If the parcel went, mark it as shipped. If you won't use the label, void it by"} {unused.lastDay} and Shippo gives the postage back.</span>
+        {number && <small>Label {number}</small>}
+      </div>
+      <div className="lr-days">
+        <b>{unused.daysLeft}<small> {unused.daysLeft === 1 ? "day" : "days"} left to void it</small></b>
+        <span className="lr-left" aria-hidden="true"><i style={{ width: `${(unused.daysLeft / REFUND_WINDOW_DAYS) * 100}%` }} /></span>
+      </div>
+      <div className="lr-actions" data-quiet={closed ? undefined : true}>{button}</div>
+    </div>
   );
 }

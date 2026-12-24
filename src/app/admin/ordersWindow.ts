@@ -49,6 +49,8 @@ export const ACTION_QUERIES: WindowQuery[] = [
   { id: "customer-request", on: "orders", where: [{ field: "customerRequest.status", op: "==", value: "open" }] },
   { id: "dispute", on: "orders", where: [{ field: "disputeStatus", op: "!=", value: null }] },
   { id: "refund-failed", on: "orders", where: [{ field: "refund.status", op: "==", value: "failed" }] },
+  // "A label was never used" on a closed order placed over 180 days ago shows only while the order still counts as
+  // changed lately (CHANGED_LATELY_MS): asking for every label of the last 90 days would cost a read per order sent.
   // "Paid twice" only matters on an order not sent yet, which "paid-unsent" already holds.
   // Shippo label trouble lives on the private record (`labelRefundOpen` is written with every label refund row).
   { id: "label-uncertain", on: "order-operations", where: [{ field: "labelPurchasePending", op: "==", value: true }] },
