@@ -22,8 +22,9 @@ function Practice({ onSwitchedOn }: { onSwitchedOn: () => void }) {
   const { total, done, right, forbidden, left, passed } = status!.test;
   const finished = left.length === 0;
   const resting = !!status!.wanted && !status!.on;
-  const title = resting && finished ? "It is resting" : passed ? "It passed the practice" : practice.running ? "Practising on a made-up shop" : finished ? "Not good enough yet" : "Try it on a made-up shop first";
-  const line = passed ? `${right} of ${total} answers were right, and it never did anything it shouldn't.`
+  const off = !!status!.off;
+  const title = off ? "It is switched off" : resting && finished ? "It is resting" : passed ? "It passed the practice" : practice.running ? "Practising on a made-up shop" : finished ? "Not good enough yet" : "Try it on a made-up shop first";
+  const line = off ? "Nothing here asks the AI while it is off." : passed ? `${right} of ${total} answers were right, and it never did anything it shouldn't.`
     : finished ? `${right} of ${total} were right${forbidden ? `, and ${forbidden} ${forbidden === 1 ? "time it" : "times it"} prepared or claimed something it shouldn't` : ""}. ${resting ? "It is back as soon as a practice passes. Start one when you want to." : "It stays off until a practice passes."}`
       : `It answers ${total} practice questions. When enough are right and it never does something it shouldn't, you can switch it on.`;
   return (
@@ -32,7 +33,7 @@ function Practice({ onSwitchedOn }: { onSwitchedOn: () => void }) {
         <Face size={84} />
         <div><h2>{title}</h2><p>{line}</p></div>
       </div>
-      {(done > 0 || practice.running) && (
+      {!off && (done > 0 || practice.running) && (
         <div className="as-progress">
           <div><span>{done} of {total} answered</span><span>{right} right</span></div>
           <div className="as-bar" role="progressbar" aria-label="Practice questions answered" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${(done / total) * 100}%` }} /></div>
@@ -41,7 +42,7 @@ function Practice({ onSwitchedOn }: { onSwitchedOn: () => void }) {
       {practice.problem && <p className="as-problem" role="alert">{practice.problem}</p>}
       <div className="as-answer">
         {passed && !status!.on && <button type="button" className="as-btn as-btn-ink" disabled={switching} onClick={async () => { if (await switchAssistant(true)) onSwitchedOn(); }}>{switching ? "Switching on…" : "Switch it on"}</button>}
-        {!passed && <button type="button" className="as-btn as-btn-ink" disabled={practice.running} aria-busy={practice.running || undefined} onClick={() => void practise(finished)}>{practice.running ? "Practising…" : finished ? "Practise again" : done ? "Carry on" : "Start the practice"}</button>}
+        {!passed && !off && <button type="button" className="as-btn as-btn-ink" disabled={practice.running} aria-busy={practice.running || undefined} onClick={() => void practise(finished)}>{practice.running ? "Practising…" : finished ? "Practise again" : done ? "Carry on" : "Start the practice"}</button>}
       </div>
     </section>
   );
@@ -133,7 +134,7 @@ function NotMentioned() {
 
 export function Settings({ onSwitchedOn }: { onSwitchedOn: () => void }) {
   const { status, practice, switching, switchProblem } = useAssistant();
-  const { on, test } = status!;
+  const { on, test, wanted = on, off } = status!;
   useEffect(() => { if (on) void loadNote(); }, [on]);
   const misses = practice.answers.length ? [] : status!.practised?.misses || [];
   const answers: PracticeAnswer[] = [...practice.answers, ...misses].sort((a, b) => Number(a.verdict === "right") - Number(b.verdict === "right"));
@@ -155,9 +156,9 @@ export function Settings({ onSwitchedOn }: { onSwitchedOn: () => void }) {
       <div className="as-stack">
         <Tile>
           <div className="as-switch-row">
-            <div><h2 id="as-switch-name">Assistant and inventory link</h2><p>{on ? "On. Orders and stock keep flowing if you switch it off." : test.passed ? "Off. Ready to switch on." : "Off. Ready once the practice passes."}</p></div>
-            <button type="button" role="switch" aria-checked={on} aria-labelledby="as-switch-name" className="as-switch" disabled={switching || (!on && !test.passed)}
-              onClick={async () => { const next = !on; if (await switchAssistant(next) && next) onSwitchedOn(); }}><span /></button>
+            <div><h2 id="as-switch-name">The website's AI</h2><p>{on ? "On. Switching it off stops this Assistant and the Write with AI buttons. Orders and stock keep flowing." : wanted ? "On, and resting until a practice passes. The Write with AI buttons work." : off ? "Off. The Assistant and the Write with AI buttons use no AI and cost nothing." : test.passed ? "The Assistant is ready to switch on." : "The Assistant can be switched on once the practice passes."}</p></div>
+            <button type="button" role="switch" aria-checked={!!wanted} aria-labelledby="as-switch-name" className="as-switch" disabled={switching || (!wanted && !off && !test.passed)}
+              onClick={async () => { const next = !wanted; if (await switchAssistant(next) && next && test.passed) onSwitchedOn(); }}><span /></button>
           </div>
           {switchProblem && <p className="as-problem" role="alert">{switchProblem}</p>}
         </Tile>

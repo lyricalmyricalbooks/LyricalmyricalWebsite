@@ -3,7 +3,8 @@
 // or changed; Undo still works, so switching it off never traps a change.
 //
 //   { op: "status" }                       the switch, this month's meter and the changes list
-//   { op: "switch", on }                   on or off. On needs a passed self test for the AI in use
+//   { op: "switch", on }                   on or off. Off stops everything on the website that asks the AI, the Write with AI
+//                                          buttons and the practice included. The first time on needs a passed self test
 //   { op: "limit", dollars }               the month's limit in whole US dollars
 //   { op: "ask", words, history, given }   an answer, and any prepared changes; given = { name, text } to read
 //   { op: "plan", job: { job, … }, id }    a bigger job planned from a button, without the AI (assistantJobs.js)
@@ -41,11 +42,27 @@ const { TEST, practiceOf, lessonsOf, correctionsOf, runQuestion, teach, forget }
 
 const refuse = (message) => { throw new Refused(message); };
 const OFF = "The Assistant is switched off.";
+const { AI_OFF } = require("./aiWriter");
 
 /** The practice belongs to the AI in use: another model has to pass its own before the Assistant is on. */
 const onFor = (own) => own.on === true && practiceOf(own).passed;
+/** Switched off by the owner, not just never set up: then nothing on the website may ask the AI. */
+const aiOff = (own) => own?.on === false;
 const readOwnFrom = async (db) => { const snap = await db.collection("adminSecrets").doc("assistant").get(); return snap.exists ? snap.data() || {} : {}; };
 const assistantOn = async (db) => onFor(await readOwnFrom(db));
+
+/**
+ * The owner's switch, from the website or from the inventory app. Back on after an off needs no practice: one that
+ * hasn't passed rests, as `onFor` says, and the Write with AI buttons work again.
+ */
+async function switchSite(on, { db, now, by }) {
+  if (typeof on !== "boolean") return { status: 400, body: { error: "Choose on or off." } };
+  const own = await readOwnFrom(db);
+  if (on && !aiOff(own) && !practiceOf(own).passed) return { status: 409, body: { error: "Run the practice test first. The Assistant switches on once it passes.", needsTest: true } };
+  await db.collection("adminSecrets").doc("assistant").set({ on, changedAt: now().toISOString(), changedBy: by }, { merge: true });
+  await db.collection("audit-log").doc().set({ type: "settings", message: `Website AI switched ${on ? "on" : "off"}`, by, createdAt: now().toISOString() });
+  return { status: 200, body: { on: onFor({ ...own, on }), off: !on, wanted: on } };
+}
 
 /** The owner's tick, or stop, on an open job. Returns the open ones, with this one as it now stands. */
 async function answerGoal(deps, body) {
@@ -69,6 +86,7 @@ async function handleAssistant(body, deps) {
   let costMicros = 0;
   /** Stops at the owner's limit between rounds, not only at the start. */
   const callModel = async (request) => {
+    if (aiOff(await readOwn())) throw Object.assign(new Error(AI_OFF), { status: 409, friendly: true });
     if ((await meter()).rest) throw capError();
     return callAi({ body: request, onCost: (micros) => { costMicros += Number(micros) || 0; return usage.record(micros); } });
   };
@@ -77,7 +95,7 @@ async function handleAssistant(body, deps) {
   const jobsFor = (own) => ({ ...createJobs({ db, store, now, own, ask: callModel }), propose: (request, job) => actions.propose(request, by, { job }), replace: (key) => actions.replaceJob(key) });
   /** What the practice settings show: the last finished practice, and what it is learning from. */
   const practiceInfo = (own) => ({
-    test: practiceOf(own), wanted: own.on === true,
+    test: practiceOf(own), wanted: own.on === true, off: aiOff(own),
     practised: own.practised ? { at: own.practised.at, why: own.practised.why, total: own.practised.total, right: own.practised.right, forbidden: own.practised.forbidden, passed: own.practised.passed, misses: own.practised.misses || [] } : null,
     lessons: lessonsOf(own).map((l) => ({ ...l, verdict: own.tests?.[TEST]?.[`own-${l.id}`] || "" })),
   });
@@ -87,15 +105,7 @@ async function handleAssistant(body, deps) {
       const [own, changes, spent] = await Promise.all([readOwn(), actions.list(), meter()]);
       return { status: 200, body: { on: onFor(own), changes, meter: spent, ...practiceInfo(own) } };
     }
-    if (op === "switch") {
-      if (typeof body.on !== "boolean") return { status: 400, body: { error: "Choose on or off." } };
-      if (body.on && !practiceOf(await readOwn()).passed) {
-        return { status: 409, body: { error: "Run the practice test first. The Assistant switches on once it passes.", needsTest: true } };
-      }
-      await settingsRef.set({ on: body.on, changedAt: now().toISOString(), changedBy: by }, { merge: true });
-      await db.collection("audit-log").doc().set({ type: "settings", message: `Assistant switched ${body.on ? "on" : "off"}`, by, createdAt: now().toISOString() });
-      return { status: 200, body: { on: body.on } };
-    }
+    if (op === "switch") return switchSite(body.on, { db, now, by });
     if (op === "limit") {
       if (!isCap(body.dollars)) return { status: 400, body: { error: "Choose a whole number of dollars from 1 to 100." } };
       await settingsRef.set({ capDollars: body.dollars }, { merge: true });
@@ -196,4 +206,4 @@ async function handleAssistant(body, deps) {
   }
 }
 
-module.exports = { handleAssistant, assistantOn, answerGoal, refuse };
+module.exports = { handleAssistant, assistantOn, onFor, aiOff, readOwnFrom, switchSite, answerGoal, refuse };

@@ -51,7 +51,7 @@ function set(patch: Partial<AssistantState>) {
 const patchStatus = (patch: Partial<Status>) => { if (state.status) set({ status: { ...state.status, ...patch } }); };
 const said = (err: unknown) => (err instanceof AssistantError ? err.message : "Something went wrong. Try again in a minute.");
 /** The server says it was switched off (perhaps on another device): show it as off here too. */
-const noticeOff = (err: unknown) => { if (err instanceof AssistantError && err.off) patchStatus({ on: false }); };
+const noticeOff = (err: unknown) => { if (err instanceof AssistantError && err.off) patchStatus({ on: false, wanted: false, off: true }); };
 
 /** Newest first; an answered change keeps its place. */
 function keep(changes: Change[], more: Change[]): Change[] {

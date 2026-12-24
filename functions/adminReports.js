@@ -2,6 +2,7 @@
 // Search Console, BigQuery journeys and the traffic-count reset. Every one is admin-only and never touches orders,
 // payments or stock. index.js passes in its own db, admin SDK and guards, so the handler tests' fakes still apply.
 const { handleAiWrite } = require("./aiWriter");
+const { aiOff } = require("./assistantHandler");
 const { deepseekUsageStore } = require("./aiDeepseek");
 const { claudeUsageStore } = require("./aiClaude");
 const { handleStockroomClaude } = require("./stockroomClaude");
@@ -73,13 +74,13 @@ function adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit
       // Settings › General › Claude for the inventory app › Check key / Try again.
       if (req.body?.op === "checkClaude") {
         if (!(await allow())) return res.status(429).json({ error: "That's a lot of AI requests in a short time. Wait a few minutes and try again." });
-        const checked = await handleStockroomClaude({ op: "check" }, { readSettings: () => readAdminSecret("ai"), usage: claudeUsageStore(secrets.doc("claudeUsage"), FieldValue) });
+        const checked = await handleStockroomClaude({ op: "check" }, { readSettings: () => readAdminSecret("ai"), isOff: async () => (await readAdminSecret("assistant")).inventoryOff === true, usage: claudeUsageStore(secrets.doc("claudeUsage"), FieldValue) });
         return res.status(checked.status).json(checked.body);
       }
       const { status, body } = await handleAiWrite(req.body || {}, {
         readSettings: async () => {
           const [ai, assistant] = await Promise.all([readAdminSecret("ai"), readAdminSecret("assistant")]);
-          return { voice: ai.voice, capDollars: assistant.capDollars };
+          return { voice: ai.voice, capDollars: assistant.capDollars, off: aiOff(assistant) };
         },
         allow,
         usage: deepseekUsageStore(secrets.doc("deepseekUsage"), FieldValue),

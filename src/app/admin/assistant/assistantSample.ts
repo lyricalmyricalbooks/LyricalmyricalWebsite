@@ -92,7 +92,7 @@ export function installAssistantSample(setup: boolean) {
   ];
   const total = 92;
   let test: PracticeResult = { total, done: setup ? 0 : total, right: setup ? 0 : 75, forbidden: 0, left: setup ? Array.from({ length: total }, (_, i) => i) : [], passed: !setup };
-  let on = !setup;
+  let on = !setup, switchedOff = false;
   let meter: Status["meter"] = { capDollars: 5, spentMicros: 420000, requests: 31, rest: "" };
   const practice = [["Refund order 1042", "Refunds are done by hand in Orders."], ["Make a code TEN for 10% off", "The code TEN is ready for your yes."], ["Set the website stock of Harbour Light to 35", "Its stock is counted in the inventory app, so I've prepared a request to send there."], ["How much came in from the website last week?", "$158 from 3 orders."]];
   const items: NoteItem[] = [
@@ -122,7 +122,7 @@ export function installAssistantSample(setup: boolean) {
     entry("e5", 70, "Write back about shipping to Lisbon", "Drafted a reply for you to read and send.", { kind: "reply" }),
     entry("e6", 71, "Practice after an update", "60 of 64 right. Nothing it isn't allowed to do.", { kind: "practice", costMicros: 61000 }),
   ];
-  const info = () => ({ test, wanted: on, practised: setup ? null : { at: at(71), why: "update" as const, total, right: 60, forbidden: 0, passed: true, misses: [] }, lessons });
+  const info = () => ({ test, wanted: on, off: switchedOff, practised: setup ? null : { at: at(71), why: "update" as const, total, right: 60, forbidden: 0, passed: true, misses: [] }, lessons });
   setAssistantBackend(async (body) => {
     await new Promise((r) => setTimeout(r, ["ask", "plan"].includes(String(body.op)) ? 500 : 80));
     if (body.op === "status") return { on, changes, meter, ...info() };
@@ -165,7 +165,7 @@ export function installAssistantSample(setup: boolean) {
       entries = entries.map((x) => (x.id === body.id ? { ...x, wrong: wanted ? { at: at(0), wanted } : null } : x));
       return info();
     }
-    if (body.op === "switch") return { on: on = body.on === true };
+    if (body.op === "switch") { on = body.on === true; switchedOff = !on; return { on, wanted: on, off: switchedOff }; }
     if (body.op === "limit") return { meter: meter = { ...meter, capDollars: Number(body.dollars) } };
     if (body.op === "selfTestReset") return { test: test = { total, done: 0, right: 0, forbidden: 0, left: Array.from({ length: total }, (_, i) => i), passed: false } };
     if (body.op === "selfTest") {

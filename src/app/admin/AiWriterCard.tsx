@@ -67,7 +67,8 @@ export function AiWriterCard() {
   return (
     <SectionCard title="AI writing assistant"
       description="Drafts titles, blurbs and photo text. You approve."
-      actions={status && <StatusBadge tone={paused ? "danger" : "success"}>{paused ? "Paused" : "On"}</StatusBadge>}>
+      actions={status && <StatusBadge tone={status.off ? "neutral" : paused ? "danger" : "success"}>{status.off ? "Off" : paused ? "Paused" : "On"}</StatusBadge>}>
+      {status?.off && <p role="status" className="rp-hint" style={{ margin: "0 0 16px" }}>The website's AI is switched off, so the Write with AI buttons don't work. Switch it on in Overview › Assistant.</p>}
       <div className="aw-board">
       {status ? <Spending key={status.meter.capDollars} /> : (
         <p role={loadProblem ? "alert" : "status"} className="rp-hint" style={{ margin: 0, ...(loadProblem ? { color: "var(--rp-danger)" } : {}) }}>

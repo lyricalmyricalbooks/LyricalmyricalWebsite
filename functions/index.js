@@ -4409,6 +4409,7 @@ exports.stockroomClaude = onRequest({ timeoutSeconds: 180, memory: "512MiB" }, a
     }
     const { status, body } = await handleStockroomClaude(req.body || {}, {
       readSettings: () => readAdminSecret("ai"),
+      isOff: async () => (await readAdminSecret("assistant")).inventoryOff === true,
       usage: require("./aiClaude").claudeUsageStore(db.collection("adminSecrets").doc("claudeUsage"), admin.firestore.FieldValue),
     });
     res.status(status).json(body);

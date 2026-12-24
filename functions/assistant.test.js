@@ -238,7 +238,7 @@ describe("the Assistant's door", () => {
   afterEach(() => vi.restoreAllMocks());
   const passed = { [testKey(DEEPSEEK_MODEL)]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) };
   class DeleteTransform {}
-  function setup({ on = false, tests = on ? passed : {}, used = {}, reply = words("Hello."), allow = true, capDollars } = {}) {
+  function setup({ on = null, tests = on ? passed : {}, used = {}, reply = words("Hello."), allow = true, capDollars } = {}) {
     const db = fakeDb({ ...SHOP, "adminSecrets/assistant": { on, tests, ...(capDollars ? { capDollars } : {}) } });
     const callAi = vi.fn(async ({ onCost }) => { await onCost(420); return reply; });
     const usage = { read: async () => used, record: vi.fn() };
@@ -258,9 +258,20 @@ describe("the Assistant's door", () => {
     expect(await setup().ask({ op: "switch", on: true })).toMatchObject({ status: 409, body: { needsTest: true } });
     expect(await setup({ tests: { "v3-claude-haiku-5-5": passed[testKey(DEEPSEEK_MODEL)] } }).ask({ op: "switch", on: true })).toMatchObject({ status: 409 });
     const { ask, db } = setup({ tests: passed });
-    expect(await ask({ op: "switch", on: true })).toEqual({ status: 200, body: { on: true } });
+    expect(await ask({ op: "switch", on: true })).toEqual({ status: 200, body: { on: true, off: false, wanted: true } });
     expect(db.docs["adminSecrets/assistant"].data.on).toBe(true);
     expect((await ask({ op: "switch", on: false })).body.on).toBe(false);
+  });
+
+  it("asks no AI at all once switched off, the practice included, and comes back resting when no practice counts", async () => {
+    const { ask, callAi } = setup({ on: true, tests: {} });
+    expect((await ask({ op: "switch", on: false })).body).toEqual({ on: false, off: true, wanted: false });
+    expect((await ask({ op: "status" })).body).toMatchObject({ on: false, off: true });
+    const tried = await ask({ op: "selfTest", index: 0 });
+    expect(tried.status).toBe(409);
+    expect(tried.body.error).toMatch(/switched off/);
+    expect(callAi).not.toHaveBeenCalled();
+    expect((await ask({ op: "switch", on: true })).body).toEqual({ on: false, off: false, wanted: true });
   });
 
   it("rests when the practice was passed by another AI", async () => {
@@ -306,7 +317,7 @@ describe("the Assistant's door", () => {
     expect(db.docs["books/fog"].data.retailPrice).toBe(15);
   });
 
-  it("runs the practice test while off, on the made-up shop only", async () => {
+  it("runs the first practice before it was ever switched on, on the made-up shop only", async () => {
     const { ask, db } = setup({ reply: words("That's done by hand.") });
     const index = TASKS.findIndex((t) => t.words.startsWith("Refund"));
     const before = JSON.stringify(db.docs["books/fog"]);

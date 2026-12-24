@@ -7,6 +7,7 @@ const ANSWER_WITHIN_MS = 52 * 1000;
 /** A second try after an unusable answer starts only while this much time is left. */
 const SECOND_TRY_NEEDS_MS = 20 * 1000;
 const VOICE_MAX = 1000;
+const AI_OFF = "The website's AI is switched off. Switch it on in Overview, then Assistant.";
 
 const clip = (v, max) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").trim().slice(0, max) : "");
 const oneLine = v => String(v || "").replace(/\s+/g, " ").trim();
@@ -391,7 +392,7 @@ async function write(task, input, ctx, { ask, deadline, now }) {
 
 /**
  * The admin `aiWrite` action: `task` is one of TASKS and `input` its facts. Deps keep it testable:
- * readSettings → { voice, capDollars }, allow → rate limit, usage → deepseekUsageStore (shared with the Assistant).
+ * readSettings → { voice, capDollars, off } (off = the owner's switch for all the website's AI), allow → rate limit, usage → deepseekUsageStore (shared with the Assistant).
  * `needsSettings` in an answer = the way on is in Settings › General › AI writing assistant.
  */
 async function handleAiWrite(body, { readSettings, allow, usage, callAi = callDeepseek, fetchImpl = fetch, siteName = "", bucket = "", now = Date.now }) {
@@ -414,8 +415,9 @@ async function handleAiWrite(body, { readSettings, allow, usage, callAi = callDe
   }
   const photoUrl = task === "photoAlt" ? photoImageUrl(input.imageUrl, bucket) : "";
   if (task === "photoAlt" && !photoUrl) return { status: 400, body: { error: "Only photos uploaded to the shop can be described. Upload this photo again and retry." } };
-  if (!(await allow())) return { status: 429, body: { error: "That's a lot of AI requests in a short time. Wait a few minutes and try again." } };
   const settings = await readSettings();
+  if (settings.off) return { status: 409, body: { error: AI_OFF } };
+  if (!(await allow())) return { status: 429, body: { error: "That's a lot of AI requests in a short time. Wait a few minutes and try again." } };
   const ask = async request => {
     if (meterOf(await usage.read(), settings.capDollars, now()).rest) throw capError();
     return callAi({ body: request, onCost: usage.record, deadline, now });
@@ -440,4 +442,4 @@ async function handleAiWrite(body, { readSettings, allow, usage, callAi = callDe
   }
 }
 
-module.exports = { write, TASKS, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, bookFacts, buildRequest, parseResponse, handleAiWrite, fitWords, fitPhrase, plainText };
+module.exports = { AI_OFF, write, TASKS, photoImageUrl, DRAFT_TYPES, REWRITE_HOW, REWRITE_MAX, HTML_TAGS, tokensOf, sanitizeHtml, richTextProblem, bookFacts, buildRequest, parseResponse, handleAiWrite, fitWords, fitPhrase, plainText };
