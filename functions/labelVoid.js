@@ -37,14 +37,22 @@ function findLabelTransaction(transactions, trackingNumber) {
 }
 
 const REFUND_WINDOW_DAYS = 90;
-const STALE_REFUND_DAYS = 30;
+// Working days (Monday to Friday) a carrier normally takes; the admin reminds the owner once a refund passes it.
+const REFUND_BUSINESS_DAYS = 14;
 const DAY = 24 * 60 * 60 * 1000;
 
+// What a label cost, from the Shippo rate it was bought with ({ amount, currency }); null when Shippo didn't say.
+// Shown to the owner only: it never moves money.
+function ratePostage(rate) {
+  const amount = Math.round(Number(rate?.amount) * 100) / 100;
+  return amount > 0 && Number.isFinite(amount) ? { amount, currency: String(rate.currency || "CAD").toUpperCase() } : null;
+}
+
 // One row per voided label in order-operations.labelRefunds; `labelRefundOpen` marks rows still pending.
-function refundEntry({ transactionId, refundId, trackingNumber, carrier, status, at, by }) {
+function refundEntry({ transactionId, refundId, trackingNumber, carrier, status, at, by, postage }) {
   return { transactionId: transactionId || null, refundId: refundId || null, trackingNumber: trackingNumber || null,
     carrier: carrier || null, state: refundStateOf(status) || "pending", shippoStatus: String(status || "").toUpperCase() || null,
-    requestedAt: at, requestedBy: by || "admin", checkedAt: at };
+    requestedAt: at, requestedBy: by || "admin", checkedAt: at, ...(postage ? { postage } : {}) };
 }
 const openRefunds = (entries = []) => (Array.isArray(entries) ? entries : []).filter(e => e && e.state === "pending" && (e.refundId || e.transactionId));
 
@@ -63,5 +71,5 @@ function applyRefundChecks(entries = [], results = {}, at) {
   return { entries: next, changed, open: openRefunds(next).length > 0 };
 }
 
-module.exports = { labelHandedOver, refundStateOf, transactionRefundState, findLabelTransaction, refundEntry, openRefunds,
-  applyRefundChecks, REFUND_WINDOW_DAYS, STALE_REFUND_DAYS, DAY };
+module.exports = { labelHandedOver, refundStateOf, transactionRefundState, findLabelTransaction, refundEntry, ratePostage, openRefunds,
+  applyRefundChecks, REFUND_WINDOW_DAYS, REFUND_BUSINESS_DAYS, DAY };

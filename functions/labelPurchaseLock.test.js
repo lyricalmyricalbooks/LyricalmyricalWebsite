@@ -201,3 +201,24 @@ test("'I already voided it in Shippo' removes the label without calling Shippo o
   expect(app.shippoCalls).toEqual([]);
   expect(app.ops().labelRefundOpen).toBeUndefined();
 });
+
+test("what a label cost is kept when it is bought, and moves to its refund when it is voided", async () => {
+  const app = harness({ transaction: { status: "SUCCESS", object_id: "tx1", label_url: "https://l", tracking_number: "T1" } });
+  expect((await app.call({ mode: "purchase", shipmentId: "sh_1", rateId: "r1" })).code).toBe(200);
+  expect(app.ops().labelPostage).toEqual({ amount: 12, currency: "CAD" });
+
+  const voided = harness({ orderPatch: LABELLED, opsPatch: { shippoTransactionId: "tx9", labelPostage: { amount: 12, currency: "CAD" } }, shippo: fakeShippo() });
+  expect((await voided.call({ mode: "voidLabel" })).code).toBe(200);
+  expect(voided.ops().labelRefunds[0].postage).toEqual({ amount: 12, currency: "CAD" });
+  expect(voided.ops().labelPostage).toBeUndefined();
+});
+
+test("a label bought before its cost was kept takes it from Shippo, or goes without", async () => {
+  const tx = { object_id: "tx9", tracking_number: "1028972402334300", status: "SUCCESS" };
+  const known = harness({ orderPatch: LABELLED, opsPatch: { shippoTransactionId: "tx9" }, shippo: fakeShippo({ tx: { ...tx, rate: { amount: "9.10", currency: "USD" } } }) });
+  await known.call({ mode: "voidLabel" });
+  expect(known.ops().labelRefunds[0].postage).toEqual({ amount: 9.1, currency: "USD" });
+  const unknown = harness({ orderPatch: LABELLED, opsPatch: { shippoTransactionId: "tx9" }, shippo: fakeShippo({ tx: { ...tx, rate: "rate_1" } }) });
+  expect((await unknown.call({ mode: "voidLabel" })).code).toBe(200);
+  expect(unknown.ops().labelRefunds[0]).not.toHaveProperty("postage");
+});

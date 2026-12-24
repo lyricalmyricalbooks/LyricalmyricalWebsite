@@ -1,6 +1,6 @@
 import { physicalItems } from "./fulfillment";
 import { clearedToShip } from "../../shared/tradeOrder";
-import { labelRefundProblems } from "./labelRefunds";
+import { labelRefundProblems, latePostage, REFUND_BUSINESS_DAYS } from "./labelRefunds";
 import { currentRows } from "./emailLogDisplay";
 import { describeBackup, describeOutside, type BackupRecord } from "./backupStatus";
 import { waitingPreorderLines, preorderClockStart } from "../features/site/preorder";
@@ -144,8 +144,11 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
   const labelRefund = labelRefundProblems(orders, now);
   if (labelRefund.rejected.length) out.push(alert("label-refund-rejected", "warning", `Shippo rejected ${plural(labelRefund.rejected.length, "label refund", "label refunds")}`,
     `The carrier scanned or used the label, so Shippo won't refund it: ${list(labelRefund.rejected)}. Contact Shippo support if the parcel never went out.`, labelRefund.rejected));
-  if (labelRefund.stale.length) out.push(alert("label-refund-stale", "info", `${plural(labelRefund.stale.length, "label refund is", "label refunds are")} still pending after 30 days`,
-    `Check them in Shippo: ${list(labelRefund.stale)}.`, labelRefund.stale));
+  if (labelRefund.stale.length) {
+    const owed = latePostage(labelRefund.stale, now), many = labelRefund.stale.length > 1;
+    out.push(alert("label-refund-stale", "warning", owed ? `Shippo still owes you ${owed} for ${many ? "voided labels" : "a voided label"}` : `The postage for ${many ? `${labelRefund.stale.length} voided labels` : "a voided label"} hasn't come back`,
+      `${list(labelRefund.stale)}: over the usual ${REFUND_BUSINESS_DAYS} working days. The order has a message ready to send Shippo.`, labelRefund.stale));
+  }
   // A queued email's newest row is its outcome: one later sent (or stopped) by the retry queue no longer alarms.
   const current = currentRows(emailLog);
   const queuedEmails = current.filter(e => e.status === "queued");

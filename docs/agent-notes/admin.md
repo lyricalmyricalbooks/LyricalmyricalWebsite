@@ -595,3 +595,10 @@ Assistant's side is added.
 `riso/colophon-post.css` is the last look sheet: the label step (`.ss-*`), void or replace a label (`.dr-void`), Notifications (`.nt-*`) and the AI
 writing assistant (`.aw-*`). `ParcelSketch` and `VoidLabel` are in `riso/drawn.tsx`. Photograph closed sections with `shoot.mjs --folds`; a label
 with no rates is `--query=rates=none`, a paused AI writer `--query=ai=paused`.
+
+## Late postage refunds (24 December 2026)
+
+A voided label's refund is late after 14 working days (`refundLate` in `labelRefunds.ts`; weekends don't count, public holidays do). The alert
+`label-refund-stale` names the money only when every late label's cost is known (`latePostage`). `LabelRefundCards.tsx` draws the rows on the
+order page: late ones above the next step with a message for Shippo support, the rest under the cards. The cost comes from the server:
+`order-operations.labelPostage` when a label is bought, moved to the refund row's `postage` when it is voided (`functions/labelVoid.js` `ratePostage`).

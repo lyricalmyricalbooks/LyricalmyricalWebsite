@@ -41,6 +41,9 @@ const ops = (o) => operations.find((x) => x.id === o?.id) || {};
 if (waiting[0]) ops(waiting[0]).addressReviewed = addressKey(waiting[0]);
 if (waiting[1]) Object.assign(ops(waiting[1]), { addressReviewed: addressKey(waiting[1]), packed: packingKey(waiting[1]) });
 if (waiting[2]) { Object.assign(waiting[2], { labelUrl: "https://example.com/label.pdf", trackingNumber: "7023210039414604", trackingCarrier: "Canada Post" }); Object.assign(ops(waiting[2]), { addressReviewed: addressKey(waiting[2]), packed: packingKey(waiting[2]), labelBoughtAt: day(0, 8) }); }
+// Voided labels: one late (its order still waits for a new label), one still in time.
+if (waiting[0]) Object.assign(ops(waiting[0]), { labelRefundOpen: true, labelRefunds: [{ state: "pending", trackingNumber: "7023210039418822", carrier: "Canada Post", transactionId: "tx_sample_1", refundId: "rf_sample_1", requestedAt: day(24), postage: { amount: 18.4, currency: "CAD" } }] });
+if (waiting[1]) Object.assign(ops(waiting[1]), { labelRefundOpen: true, labelRefunds: [{ state: "refunded", trackingNumber: "7023210039411170", requestedAt: day(30), settledAt: day(12), postage: { amount: 14.05, currency: "CAD" } }, { state: "pending", trackingNumber: "7023210039416641", requestedAt: day(8) }] });
 ["requested", "approved", "received"].forEach((step, i) => { const o = arrived.at(-1 - i); if (!o) return;
   o.customerRequest = { type: "return", status: "open", createdAt: day(1), message: "Two corners were bent when it arrived. Could I send it back?" };
   if (step !== "requested") o.returnProgress = { state: step, instructions: "Post it to 12 Example Street, Toronto within 14 days. Please keep the wrapping." }; });

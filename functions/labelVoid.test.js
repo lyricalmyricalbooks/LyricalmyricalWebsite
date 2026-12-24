@@ -1,7 +1,7 @@
 import { test, expect } from "vitest";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { labelHandedOver, refundStateOf, transactionRefundState, findLabelTransaction, refundEntry, applyRefundChecks, openRefunds } = require("./labelVoid.js");
+const { labelHandedOver, refundStateOf, transactionRefundState, findLabelTransaction, refundEntry, ratePostage, applyRefundChecks, openRefunds } = require("./labelVoid.js");
 
 test("only a parcel that left the shop counts as handed over (cancelled/refunded alone does not)", () => {
   expect(labelHandedOver({ status: "cancelled", fulfillmentStatus: "cancelled" })).toBe(false);
@@ -35,4 +35,13 @@ test("refund rows settle once and stay open only while pending", () => {
   expect(done.open).toBe(false);
   expect(done.entries[0]).toMatchObject({ state: "refunded", settledAt: "2026-10-20T00:00:00Z" });
   expect(applyRefundChecks(done.entries, { r1: "ERROR" }, "2026-10-21T00:00:00Z").changed).toBe(false);
+});
+
+test("a label's cost is read from its Shippo rate, or left out", () => {
+  expect(ratePostage({ amount: "18.40", currency: "cad" })).toEqual({ amount: 18.4, currency: "CAD" });
+  for (const rate of [undefined, null, "rate_id", {}, { amount: "0" }, { amount: "free" }]) expect(ratePostage(rate)).toBe(null);
+  expect(refundEntry({ status: "QUEUED", at: "2026-10-12T00:00:00Z", postage: null })).not.toHaveProperty("postage");
+  // The cost stays on the row once Shippo answers.
+  const row = refundEntry({ refundId: "r1", status: "QUEUED", at: "2026-10-12T00:00:00Z", postage: { amount: 5, currency: "CAD" } });
+  expect(applyRefundChecks([row], { r1: "SUCCESS" }, "2026-10-20T00:00:00Z").entries[0].postage).toEqual({ amount: 5, currency: "CAD" });
 });

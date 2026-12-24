@@ -321,7 +321,7 @@ export function OrderDetail({
       setVoidedElsewhere(false);
       await loadOrder();
       const refundNote = result?.refundState === "refunded" ? "Shippo refunded it."
-        : result?.refundState === "pending" ? "Shippo is checking it with the carrier (up to 14 business days); the order shows the result."
+        : result?.refundState === "pending" ? "Shippo is checking it with the carrier (up to 14 working days). You'll be reminded if it's late."
         : "It was removed from this order.";
       toast.success(`Label voided. ${refundNote}${finished ? "" : " Press Buy Shippo label to get a new one."}`);
     } catch (err: any) {
@@ -1684,7 +1684,7 @@ export function OrderDetail({
           <VoidLabel carrier={order.trackingCarrier} number={order.trackingNumber} />
           <ol className="dr-next">
             <li><b>Now</b> <span>{voidedElsewhere ? "The label comes off this order." : "Shippo voids the label and it comes off this order."}{terminal(order) ? "" : " You can then buy a new one."}</span></li>
-            <li><b>Usually within 14 business days</b> <span>The postage comes back as a credit on your Shippo invoice. This order shows how it's going.</span></li>
+            <li><b>Usually within 14 working days</b> <span>The postage comes back as a credit on your Shippo invoice. This order shows how it's going, and you're reminded if it's late.</span></li>
           </ol>
           <p className="rp-hint" style={{ margin: 0 }}>Shippo refunds unused labels less than 90 days old. Nothing is emailed to the customer.</p>
           <Checkbox
