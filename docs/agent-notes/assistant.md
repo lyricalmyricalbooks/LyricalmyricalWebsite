@@ -305,3 +305,11 @@ Version 21, after 146 of the first 150: terms for a shop that still waits are an
 put up a card" and "press the button" count as `CLAIMS_READY`; when no card came, the owner is told what stood in the way (`whyNot`),
 not only to ask again. The practice (182 questions) no longer runs into the ten-minute limit (`assistant` in `rateLimit.js`, 300); the month's spending limit is
 what guards the money.
+
+## "Ready" is judged by the sentence (24 December 2026)
+
+`claimsReady` (`assistantAsk.js`) adds to the phrase list: any sentence that places a card or button, or puts something before the
+owner's yes, is a claim, unless it denies it, asks, explains how it always goes or speaks of what could be done. "That's ready for your
+yes" had slipped past the list. After a look at `waiting`, "two changes wait for your yes" is a true answer and is shown as written;
+only "I've …" is still a claim there. Add wordings to the test, both sides. The questions and `RULES` are unchanged, so `TEST_VERSION`
+stays 21.

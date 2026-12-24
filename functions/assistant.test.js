@@ -93,6 +93,21 @@ describe("answering a question", () => {
     expect(secondLook("It's ready for your yes.", { ...seen, changes: [{}] })).toBe("");
   });
 
+  it("catches a false ready however it is worded, and leaves true sentences about a yes alone", () => {
+    const seen = { changes: [], looked: true, mayChange: true };
+    for (const say of ["The new price is $24, that's ready for your yes.", "Both changes sit in Approvals.", "I've put the delete button on a card for you.", "The button is below.", "The sale starts Friday. It just needs your yes.", "I've laid it out, waiting on your approval."]) expect(secondLook(say, seen), say).toMatch(/Nothing has been prepared yet/);
+    for (const say of ["Nothing is waiting for your yes.", "A refund always waits for your yes.", "Once you pick a book, it goes on a card for you.", "There isn't a change for your approval.", "Is it for your approval?", "Shoppers pay with the button below the total."]) expect(secondLook(say, seen), say).toBe("");
+  });
+
+  it("reads out what already waits for a yes, but never lets that hide a change it didn't prepare", async () => {
+    const { reads, actions } = await shop();
+    const look = use("waiting", {});
+    const ask = (...said) => answer({ words: "What needs me today?" }, { reads, propose: actions.propose, callModel: model(look, ...said), model: "m", now });
+    const list = "Two changes are waiting for your yes in the inventory app.";
+    expect((await ask(words(list))).say).toBe(list);
+    expect((await ask(words("I've put the new price on a card for you."))).say).toMatch(/couldn't get that change ready/);
+  });
+
   it("reads what the owner gives it as information, with people's details taken out", async () => {
     const { reads } = await shop();
     const callModel = model(words("It is a price list."));
