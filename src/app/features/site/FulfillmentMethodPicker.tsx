@@ -1,11 +1,10 @@
 import type { LocalFulfillmentQuote } from './localFulfillment';
 import { regionProps } from './storefrontRegions';
+import { spokenDays } from './spokenDays';
 
 export type FulfillmentSelection = { method: 'shipping' | 'pickup' | 'local_delivery'; optionId: string };
 type ShippingChoice = { id: string; name: string; price: number; deliveryDays?: string; carrierEstimate?: boolean; durationTerms?: string };
 type Words = { group?: string; shipping: string; pickup: string; local_delivery: string; review: string; free: string; unavailable?: string; addressPrompt?: string; loading?: string; instructions?: string; hours?: string; estimate?: string; carrierTransit?: string; carrierUnavailable?: string; deliveryDays?: string; daysRange?: string };
-/** "3-7" in the shop's own words ("3 to 7"); anything else as it is. */
-export const spokenDays = (days: string, words?: string) => { const range = /^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(days); return range && words ? words.replace("{from}", range[1]).replace("{to}", range[2]) : days; };
 const transitDays = (c: ShippingChoice) => { const n = Number(c.deliveryDays); return c.deliveryDays && Number.isFinite(n) ? n : Infinity; };
 /** Best options first: cheapest, then quickest; an option with no delivery estimate goes after one that has it. */
 export const bestFirst = (a: ShippingChoice, b: ShippingChoice) => (a.price - b.price) || (transitDays(a) - transitDays(b)) || 0;

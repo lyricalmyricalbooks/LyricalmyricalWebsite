@@ -7,7 +7,7 @@ import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { regionProps } from "./storefrontRegions";
 import { trackLink } from "./orderStatus";
 import { orderMoney, orderChargedTotal } from "./orderMoney";
-import { spokenDays } from "./FulfillmentMethodPicker";
+import { spokenDays } from "./spokenDays";
 import { bagPreorder, formatReleaseDate } from "./preorder";
 import { smallPhotoUrl } from "./photoSources";
 import { googleFontHref } from "./fonts";

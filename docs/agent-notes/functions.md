@@ -883,3 +883,15 @@ declined / paused, `percent`, `pay`, `days`; admin reads, nobody writes from a b
   refusals (`TradeError`), for the page and the Assistant. Emails: `trade_approved`, `trade_declined`; the owner's alert claims `tradeNotify`.
 - The inventory app gets `web.trade` and drafts the invoice (`docs/INVENTORY_LINK.md` › Bookshops' orders).
 - Shipping is the shop's choice (`body.delivery`: `ship`, `pickup:<place>` or `dropoff`), stored as the ordinary `fulfillmentSelection` (`pickup` / `local_delivery`), so Orders, tracking and the inventory link need nothing new. `tradeDeliveries` (`src/shared/localFulfillment.ts`) lists the choices for the page and `resolveTradeDelivery` checks them in `priceOrder`: both are free; pickup ignores the place's postal areas; drop-off needs an address in a pickup place's area (or city) or a delivery zone. A pickup keeps the shop's own address for the invoice and never overwrites it.
+
+## Receipt and shipping emails redesign (24 December 2026)
+
+The "Order slip" look (`emailTheme.js` and its mirror `admin/emailTheme.ts`, `emailSlip.js`) now follows the thank-you page: plain
+Archivo headline, one line, a black button, the "Your order" box, then ruled steps. Supersedes the look in "Order slip email look";
+Classic is untouched.
+
+- Default words are `SLIP_WORDS`. `slipWords()` swaps a template that still holds the older default words for the new ones; words the
+  owner wrote stay. New fields (`boxTitle`, `packTitle`, `packText`, `arriveTitle`, `arriveText`, `goingTitle`) are edited in Settings ›
+  Email sender › Words around the order box; `{{first_name}}` and `{{ship_date}}` are new details.
+- `letterSlip()` adapts the steps for pickup, local delivery and e-books. A line with no delivery estimate is left out.
+- Whites are `#fefefe`: `risoize` turns `#ffffff` text into ink. The footer's Returns link is `/page/policy-returns`.

@@ -78,11 +78,19 @@ describe('Order slip look', () => {
     const app = harness(slipSettings);
     await app.exports.onOrderUpdated(updated(order({ paymentStatus: 'unpaid' }), order({ paymentStatus: 'paid' })));
     const [customer, shop] = app.sent;
-    expect(customer.html).toContain('Order confirmed</h1>');
-    expect(customer.html).toContain('Paid · Packing next');
+    expect(customer.html).toContain('Thank you, Reader</h1>');
+    expect(customer.html).toContain('Your order is in.');
+    expect(customer.html).toContain('LM-1, 1 December 2026');
+    expect(customer.html).toContain('We pack your books');
+    // The button is white on black: risoize must not turn its label to ink.
+    expect(customer.html).toMatch(/color:#fefefe;[^"]*">Track your order/);
     expect(customer.html).toContain('Book &lt;b&gt;one&lt;/b&gt;');
     expect(customer.html).toContain('src="https://img.test/cover.png"');
-    expect(customer.html).toContain('Ship to');
+    expect(customer.html).toContain('Going to');
+    expect(customer.html).toContain('Reader, 1 Main St, Toronto ON M1M 1M1');
+    // Nothing quoted at checkout, so no promise about days; and no sign-off or older words.
+    expect(customer.html).not.toContain('They arrive');
+    expect(customer.html).not.toContain('Thanks,');
     expect(customer.html).toContain('CA$25.00');
     // The slip replaces the old order table and the separate delivery box.
     expect(customer.html).not.toContain('>Subtotal</td><td style="text-align:right;">');
@@ -100,11 +108,11 @@ describe('Order slip look', () => {
     await app.exports.onOrderUpdated(updated(paid, { ...paid, fulfillmentStatus: 'shipped', status: 'shipped', trackingCarrier: 'Canada Post', trackingNumber: '7023 4410' }));
     const customer = app.sent.find((m) => m.to === 'reader@example.com');
     const shop = app.sent.find((m) => m.to === 'lyricalmyricalbooks@gmail.com');
-    for (const m of [customer, shop]) {
-      expect(m.html).toContain('Canada Post tracking number');
-      expect(m.html).toContain('7023 4410');
-    }
-    expect(customer.html).toContain('On its way</h1>');
+    expect(shop.html).toContain('Canada Post tracking number');
+    expect(shop.html).toContain('7023 4410');
+    expect(customer.html).toContain('Canada Post, 7023 4410');
+    expect(customer.html).toContain('On its way, Reader</h1>');
+    expect(customer.html).toContain('Your books left us on ');
     expect(customer.html).not.toContain('CA$20.00'); // the shipped slip lists books, not prices
   });
 
@@ -147,10 +155,46 @@ describe('slip pieces', () => {
 
   test('the order slip lists lines, ledger and the charged total', () => {
     const slip = orderSlip(order({ tax: 1.3, discount: 2, appliedDiscount: { code: 'SPRING' } }), { status: ['Paid', ''] });
-    expect(slip.box.lines[0]).toMatchObject({ title: 'Book <b>one</b>', sub: 'Paperback · ×2', price: 'CA$20.00' });
-    expect(slip.box.ledger.map((l) => l[0])).toEqual(['Subtotal', 'Shipping · Canada Post Expedited', 'Tax', 'Discount (SPRING)']);
+    expect(slip.box.lines[0]).toMatchObject({ title: 'Book <b>one</b>', sub: 'Paperback, 2 copies', price: 'CA$20.00' });
+    expect(slip.box.ledger.map((l) => l[0])).toEqual(['Books', 'Shipping', 'Tax', 'Discount (SPRING)']);
     expect(slip.box.total).toEqual(['Total', 'CA$25.00']);
     expect(slip.facts[0]).toEqual(['Ship to', ['Reader', '1 Main St', 'Toronto ON M1M 1M1']]);
-    expect(slipDate('2026-12-01T15:00:00Z')).toBe('1 Dec 2026');
+    expect(slipDate('2026-12-01T15:00:00Z')).toBe('1 December 2026');
+  });
+});
+
+describe('the words of the receipt and "on its way"', () => {
+  const app = harness();
+  const { __defaults: defaults } = app.exports;
+
+  test('older default words, saved or not, give way to the new ones; the owner\'s own words stay', () => {
+    for (const id of ['order_confirmation', 'shipping_confirmation']) {
+      const words = theme.slipWords(id, { ...defaults[id], body: `\n${defaults[id].body}`, signoff: 'Thanks,\nLyricalmyrical Books' });
+      expect(words).toMatchObject({ body: theme.SLIP_WORDS[id].body, buttonText: theme.SLIP_WORDS[id].buttonText, signoff: '' });
+      expect(words.subject).toBe(defaults[id].subject);
+    }
+    const own = { body: 'Hello {{customer_name}}!', buttonText: '', signoff: 'Giulia', packTitle: 'We wrap it' };
+    expect(theme.slipWords('order_confirmation', own)).toMatchObject(own);
+    expect(theme.slipWords('order_refunded', defaults.order_refunded)).toEqual(defaults.order_refunded);
+  });
+
+  test('a headline without a name closes up', () => {
+    expect(theme.slipHeadline('Thank you, ')).toBe('Thank you');
+    expect(theme.slipHeadline('Thank you, !')).toBe('Thank you!');
+  });
+
+  test('delivery days read as words, and pickup, drop-off and downloads get their own rows', () => {
+    const w = theme.slipWords('order_confirmation', {});
+    const titles = (about) => theme.slipSteps('order_confirmation', w, about).map((r) => r[0]);
+    expect(theme.slipSteps('order_confirmation', w, { days: '3-7', address: 'A' })[1]).toEqual(['They arrive', ['Usually 3 to 7 business days after they ship.']]);
+    expect(theme.slipSteps('order_confirmation', w, { days: '1' })[1][1][0]).toContain('1 business day after');
+    expect(titles({ place: { method: 'pickup', name: 'The studio', lines: ['1 Main St'] }, address: 'A' })).toEqual(['We pack your books', 'The studio']);
+    expect(titles({ place: { method: 'local_delivery', name: 'By bike', lines: [] }, address: 'A' })).toEqual(['We pack your books', 'By bike', 'Going to']);
+    expect(titles({ digital: true, address: 'A' })).toEqual([]);
+  });
+
+  test('the classic look keeps the older words', () => {
+    const { html } = app.exports.__compile('order_confirmation', defaults, { customer_name: 'Ann Lee', order_id: 'A1' });
+    expect(html).toContain('Thank you for your purchase!');
   });
 });

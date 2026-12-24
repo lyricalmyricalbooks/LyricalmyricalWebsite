@@ -29,3 +29,11 @@ export function getTrackingUrl(carrier: string, trackingNum: string, customUrl?:
   if (c.includes("canpar")) return `https://www.canpar.com/en/tracking/delivery_options.htm?barcode=${n}`;
   return `https://www.google.com/search?q=${encodeURIComponent(`${carrier || ""} ${trackingNum || ""}`.trim())}`;
 }
+
+/** The carrier's name as people write it: Shippo's "canada_post" and "ups" become "Canada Post" and "UPS". */
+export function carrierLabel(carrier: unknown): string {
+  const text = String(carrier || "").trim().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
+  if (!text || text.toLowerCase() === "other") return "";
+  const known = CARRIERS.find(name => name.toLowerCase() === text.toLowerCase());
+  return known || (text === text.toLowerCase() ? text.replace(/\b[a-z]/g, letter => letter.toUpperCase()) : text);
+}

@@ -39,7 +39,7 @@ export const THEME_HEADINGS: SettingsHeading[] = [
   { id: "shop", title: "Shop & book pages", blurb: "The grid of books, each book card, and each book's own page.",
     groups: ["products", "catalog", "catalogLayout", "labels", "productPage", "productCard"] },
   { id: "buy", title: "Bag, checkout & accounts", blurb: "Everything after a shopper presses Add to bag.",
-    groups: ["cartDrawer", "checkout", "accounts"] },
+    groups: ["cartDrawer", "checkout", "trackingPage", "accounts"] },
   { id: "pages", title: "Custom pages & features", blurb: "Pages like About or Journal, and switching whole features on or off.",
     groups: ["customPages", "elements"] },
   { id: "bottom", title: "Bottom of every page", blurb: "The footer: links, social icons and small print.",
@@ -79,7 +79,7 @@ export const CATEGORY_PAGES: Record<string, { template?: string; overlay?: Studi
   header: {}, logo: {}, navlinks: {}, footer: {}, paymentIcons: {}, popup: { overlay: "popup" },
   products: { template: "storefront" }, catalog: { template: "storefront" }, labels: { template: "productPage" },
   catalogLayout: { template: "storefront" }, productPage: { template: "productPage" }, productCard: { template: "productPage" },
-  cartDrawer: { overlay: "cart" }, checkout: { template: "cartPage" }, accounts: { template: "accountPage" },
+  cartDrawer: { overlay: "cart" }, checkout: { template: "cartPage" }, trackingPage: { template: "trackingPage" }, accounts: { template: "accountPage" },
   customPages: { template: "page" },
 };
 
@@ -87,6 +87,7 @@ export const CATEGORY_PAGES: Record<string, { template?: string; overlay?: Studi
 export const GROUP_BLURBS: Record<string, string> = {
   colors: "The main colours of every page: background, text, buttons and links.",
   schemes: "Ready-made colour pairs you can give to a section, book cards, the buy box or the bag.",
+  trackingPage: "Where shoppers follow an order: the heading, the steps, the buttons and the “Your order” box.",
   toasts: "The little message that pops up after “Added to bag” or “Removed · Undo”: where, how big, what colour.",
   popup: "The window that opens over the page (a welcome or offer): when it opens, how often, where and how wide.",
   type: "The fonts and text sizes used on every page.",
@@ -225,6 +226,11 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Order slip", keys: ["checkoutSlipBg", "checkoutSlipOutline", "checkoutSlipOutlineWidth", "checkoutSlipShadowColor", "checkoutSlipShadowOffset", "checkoutSlipTitleSize", "checkoutSlipShowDate", "checkoutSlipNumbers", "checkoutSlipThumbWidth", "checkoutSlipPerforation", "checkoutSlipTotalSize", "showCheckoutReassurance", "checkoutSlipShowFooter", "checkoutSlipFooterBg", "checkoutSlipFooterText"] },
     { title: "Card payment form", keys: ["checkoutPayBoxBg", "checkoutPayBoxPadding"] },
   ],
+  trackingPage: [
+    { title: "Heading & steps", keys: ["trackingTitleSize", "trackingStepColor", "trackingRuleColor"] },
+    { title: "Buttons", keys: ["trackingButtonBg", "trackingButtonText", "trackingButtonHeight"] },
+    { title: "“Your order” box & look-up form", keys: ["trackingBoxBg", "trackingBoxOutline", "trackingBoxOutlineWidth", "trackingBoxShadowColor", "trackingBoxShadowOffset", "trackingCoverWidth", "trackingTotalSize"] },
+  ],
   customPages: [
     { title: "What custom pages show", keys: ["showPageFooter", "showNotFoundMessage", "showNotFoundBack", "pageShowEyebrow"] },
     { title: "Page title", keys: ["pageTitleSize", "pageTitleUppercase", "pageTitleColor", "pageTitleFont", "pageTitleSizePx", "pageTitleSizePxMobile", "pageTitleWeight", "pageTopSpacing"] },
@@ -342,12 +348,12 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Error messages", order: -1, match: /^co(Err|ServerRefused|TotalChanged|BelowMinimum|BagUpdated|Catalog|PaymentCanceled|PaymentNotFinished|DiscountInvalid|DiscountExpired|DiscountRejected|CheckoutFailed)|Error$|Failed$/ },
   ],
   "Order tracking": [
-    { title: "Find your order", match: /^track(Eyebrow|Title|Subtitle|Order|Email|Submit|Loading|Link|Found|Back|Another|Created|Help)/ },
-    { title: "Order status & timeline", match: /^track(Timeline|Step|InTransit|Shipment|Paid|Unpaid|Awaiting|Cancelled|Refunded|StillUnpaid|Recheck|Preorder)/ },
-    { title: "Delivery & pickup", match: /^track(Fulfillment|Pickup|LocalDelivery|Collected|ReadyFor|OutFor|Logistics|Carrier|Shipping|ShipTo|Expected)/ },
-    { title: "Items & totals", match: /^(track(Items|TotalPayable|Digital|Download|AddOn|GiftCard|FreeGift|BoxSet)|qtyLine|summary)/ },
+    { title: "Find your order", match: /^track(Title|Subtitle|Order|Email|Submit|Loading|Link|Another|Help)/ },
+    { title: "Order status & timeline", match: /^track(Timeline|Head|Lead|Step|Shipment|Carrier|Number|Cop(y|ied)$|Paid|OnInvoice|Unpaid|Awaiting|Cancelled|Refunded|StillUnpaid|Recheck|Preorder)/ },
+    { title: "Delivery & pickup", match: /^track(Fulfillment|Pickup|LocalDelivery|Collected|ReadyFor|OutFor|ShipTo|Expected|Where|OpenMap)/ },
+    { title: "Items & totals", match: /^(track(Found|OneCopy|Copies|Books|Digital|Download|AddOn|GiftCard|FreeGift|BoxSet)|qtyLine|summary)/ },
     { title: "Cancel, return & privacy requests", match: /^track(Req|Return|Privacy)/ },
-    { title: "Errors & email links", order: -1, match: /^track(Err|Error|Unsub)/ },
+    { title: "Errors & email links", order: -1, match: /^track(Err|Error|Unsub|News)/ },
   ],
   "Bookshops page": [
     { title: "Signing in", match: /^trade(Title|Seo|Intro|Google|Or$|Email|NoPassword|Inbox|Confirm|SignOut)/ },

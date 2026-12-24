@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { functionFetch } from "../../lib/functionsBase";
 import { getCopy } from "./storeCopy";
 import { regionProps } from "./storefrontRegions";
+import { dayMonth } from "./trackedOrder";
 
 const SHIPPED = ["shipped", "out_for_delivery", "delivered", "completed", "picked_up", "collected"];
 
@@ -36,12 +37,12 @@ export function OrderRequestBox({ design, order, access, onUpdated }: {
   const options = requestOptions(order);
   const open = order?.customerRequest?.status === "open";
   const progress = order?.returnProgress;
-  if (progress) return <section {...regionProps("trackingRequests")} className="fm-track-card p-6 sm:p-8 space-y-4">
-    <p className="fm-track-mono">{getCopy(design, "trackReturnHeading")}</p>
+  if (progress) return <section {...regionProps("trackingRequests")} className="fm-track-request">
+    <h2 className="fm-track-h2">{getCopy(design, "trackReturnHeading")}</h2>
     <p role="status">{getCopy(design, `trackReturn_${progress.state}`)}</p>
-    {progress.instructions && <p className="whitespace-pre-wrap text-sm leading-6">{progress.instructions}</p>}
-    <ol className="list-none p-0 space-y-2">
-      {["approved", "received", "inspected"].filter(step => progress[`${step}At`]).map(step => <li key={step}>{getCopy(design, `trackReturn_${step}`)} · {new Date(progress[`${step}At`]).toLocaleDateString()}</li>)}
+    {progress.instructions && <p className="whitespace-pre-wrap fm-track-small">{progress.instructions}</p>}
+    <ol className="list-none p-0 m-0 space-y-2 fm-track-small">
+      {["approved", "received", "inspected"].filter(step => progress[`${step}At`]).map(step => <li key={step}>{dayMonth(progress[`${step}At`], "long")}: {getCopy(design, `trackReturn_${step}`)}</li>)}
     </ol>
   </section>;
   if (!open && !options.cancel) return null;
@@ -71,30 +72,23 @@ export function OrderRequestBox({ design, order, access, onUpdated }: {
     }
   };
 
+  if (open) return <p {...regionProps("trackingRequests")} role="status" className="fm-track-notice basis-full my-3">{getCopy(design, order.customerRequest.type === "cancel" ? "trackReqOpenCancel" : "trackReqOpenReturn")}</p>;
+  if (!type) return <button {...regionProps("trackingRequests")} type="button" className="fm-track-link" onClick={() => setType("cancel")}>{getCopy(design, "trackReqCancel")}</button>;
   return (
-    <section {...regionProps("trackingRequests")} className="fm-track-card p-6 sm:p-8 space-y-4">
-      <p className="fm-track-mono">{getCopy(design, "trackReqHeading")}</p>
-      {open ? (
-        <p role="status" className="text-sm leading-6">{getCopy(design, order.customerRequest.type === "cancel" ? "trackReqOpenCancel" : "trackReqOpenReturn")}</p>
-      ) : !type ? (
-        <div className="flex flex-wrap gap-3">
-          <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => setType("cancel")}>{getCopy(design, "trackReqCancel")}</button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <label className="block space-y-2">
-            <span className="fm-track-mono block">{getCopy(design, "trackReqMessageLabel")}</span>
-            <textarea className="fm-track-input py-3" rows={3} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} />
-          </label>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className="fm-track-btn" onClick={send} disabled={busy}>
-              {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {getCopy(design, "trackReqSendCancel")}
-            </button>
-            <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => { setType(""); setError(""); }} disabled={busy}>{getCopy(design, "trackReqBack")}</button>
-          </div>
-        </div>
-      )}
-      {error && <p role="alert" className="text-sm fm-danger-text">{error}</p>}
+    <section {...regionProps("trackingRequests")} className="fm-track-request">
+      <h2 className="fm-track-h2">{getCopy(design, "trackReqCancel")}</h2>
+      <label className="block">
+        <span className="fm-track-label">{getCopy(design, "trackReqMessageLabel")}</span>
+        {/* eslint-disable-next-line jsx-a11y/no-autofocus -- opened by the shopper's own click on the link this replaces */}
+        <textarea autoFocus className="fm-track-input" rows={3} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} />
+      </label>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className="fm-track-btn" onClick={send} disabled={busy}>
+          {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {getCopy(design, "trackReqSendCancel")}
+        </button>
+        <button type="button" className="fm-track-btn fm-track-btn-ghost" onClick={() => { setType(""); setError(""); }} disabled={busy}>{getCopy(design, "trackReqBack")}</button>
+      </div>
+      {error && <p role="alert" className="fm-track-notice" data-tone="danger">{error}</p>}
     </section>
   );
 }
@@ -118,15 +112,15 @@ export function PrivacyRequestBox({ design }: { design: any }) {
     }
   };
   return (
-    <section {...regionProps("trackingPrivacy")} className="max-w-xl mx-auto mt-12 fm-track-card p-6 sm:p-8 space-y-4">
-      <p className="fm-track-mono">{getCopy(design, "trackPrivacyHeading")}</p>
-      <p className="text-sm leading-6 fm-muted">{getCopy(design, "trackPrivacyText")}</p>
+    <section {...regionProps("trackingPrivacy")} className="mt-16 max-w-xl space-y-4">
+      <h2 className="fm-track-h2">{getCopy(design, "trackPrivacyHeading")}</h2>
+      <p className="fm-track-small">{getCopy(design, "trackPrivacyText")}</p>
       {state === "sent" ? (
         <p role="status" className="text-sm leading-6">{getCopy(design, "trackPrivacySent")}</p>
       ) : (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send("export"); }}>
-          <label className="block space-y-2">
-            <span className="fm-track-mono block">{getCopy(design, "trackPrivacyEmail")}</span>
+          <label className="block">
+            <span className="fm-track-label">{getCopy(design, "trackPrivacyEmail")}</span>
             <input type="email" required autoComplete="email" className="fm-track-input" value={email} onChange={(e) => setEmail(e.target.value)} />
           </label>
           <div className="flex flex-wrap gap-3">
