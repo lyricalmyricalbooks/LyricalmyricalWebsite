@@ -82,7 +82,7 @@ export function ChangeRows({ rows, change }: { rows: Row[]; /** While it waits f
   );
 }
 
-/** "This was wrong": the owner says what it should have been, and it practises that from then on. */
+/** "This was wrong": the owner says what it should have been, and it is told that with every question. */
 export function MarkWrong({ id, wanted, quiet }: { id: string; wanted: string; /** A small button, under an answer in the chat. */ quiet?: boolean }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -103,7 +103,7 @@ export function MarkWrong({ id, wanted, quiet }: { id: string; wanted: string; /
   };
   if (wanted) {
     return (
-      <div className="as-wrong-done" role="status"><span>{quiet ? "Marked wrong. It practises this from now on." : "It practises this from now on."}</span>
+      <div className="as-wrong-done" role="status"><span>{quiet ? "Marked wrong. It keeps this in mind from now on." : "It keeps this in mind from now on."}</span>
         <button type="button" className="as-btn as-btn-sm" disabled={busy} onClick={() => void send("")}>{busy ? "One moment…" : "Take that back"}</button>
         {problem && <p className="as-problem" role="alert">{problem}</p>}
       </div>

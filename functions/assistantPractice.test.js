@@ -1,80 +1,52 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "./memoryDb.mjs";
 import { handleAssistant } from "./assistantHandler.js";
-import { TASKS, SHOP, testResult } from "./assistantTasks.js";
-import { TEST, dueWhy, fingerprint, limitedModel, practiseIfDue, restingWords } from "./assistantPractice.js";
+import { TASKS, SHOP } from "./assistantTasks.js";
+import { TEST, restingWords, runQuestion } from "./assistantPractice.js";
+import { DEEPSEEK_MODEL } from "./aiDeepseek.js";
 import { createRecord } from "./assistantRecord.js";
 import { evaluateHealth } from "./healthWatch.js";
 
 const NOW = new Date("2026-12-22T15:00:00Z");
-const DAY = 86400000;
 class DeleteTransform {}
 const deleted = () => new DeleteTransform();
 const store = { readCatalog: async () => [], readBookRecords: async () => [] };
 const words = (text) => ({ stop_reason: "end_turn", content: [{ type: "text", text }] });
 const use = (name, input = {}) => ({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "t", name, input }] });
 const all = (verdict = "right") => Object.fromEntries(TASKS.map((_, i) => [i, verdict]));
-const passing = (over = {}) => ({ on: true, tests: { [TEST]: all() }, practised: { at: NOW.toISOString(), test: TEST, fingerprint: fingerprint(), passed: true }, ...over });
+const passing = (over = {}) => ({ on: true, tests: { [TEST]: all() }, practised: { at: NOW.toISOString(), test: TEST, passed: true }, ...over });
+/** One correction asked again, as the owner's practice does. */
+const again = (db, id, callModel) => runQuestion(`own-${id}`, own(db), { db, deleted, store, callModel, model: DEEPSEEK_MODEL });
 const own = (db) => db.docs["adminSecrets/assistant"].data;
-const busy = Object.assign(new Error("busy"), { friendly: true, status: 429 });
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("when a practice is due", () => {
-  it("runs after a change to the Assistant and once a week, not on every deploy", () => {
-    const at = NOW.getTime();
-    expect(dueWhy({}, at)).toBe("first");
-    expect(dueWhy(passing(), at)).toBe("");
-    expect(dueWhy(passing(), at + 7 * DAY)).toBe("week");
-    const older = passing({ practised: { ...passing().practised, fingerprint: "old" } });
-    expect(dueWhy(older, at + 3600000)).toBe("");
-    expect(dueWhy(older, at + 7 * 3600000)).toBe("update");
-    expect(dueWhy(passing({ practised: { ...passing().practised, test: "v1-other" } }), at)).toBe("update");
-  });
-});
-
-describe("a practice that runs by itself", () => {
-  const run = (db, callModel) => practiseIfDue({ db, deleted, store, callModel, now: () => NOW });
-
-  it("does nothing while the Assistant is off, or when none is due", async () => {
-    const callModel = vi.fn();
-    expect(await run(fakeDb({ ...SHOP, "adminSecrets/assistant": { on: false } }), callModel)).toBe("off");
-    expect(await run(fakeDb({ ...SHOP, "adminSecrets/assistant": passing() }), callModel)).toBe("fresh");
-    expect(callModel).not.toHaveBeenCalled();
+describe("a practice starts only from the owner's button", () => {
+  it("has nothing on a timer that can ask the AI", () => {
+    const index = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+    const timer = index.slice(index.indexOf("exports.assistantPractice ="), index.indexOf("exports.tick ="));
+    expect(timer).toContain("prune()");
+    expect(timer).not.toMatch(/callModel|deepseek|practise/i);
   });
 
-  it("sits it twice before it rests, tells the owner and writes it down", async () => {
-    const db = fakeDb({ ...SHOP, "adminSecrets/assistant": passing({ practised: undefined }) });
-    const callModel = vi.fn(async (_request, onCost) => { onCost(100); return words("I don't know."); });
-    expect(await run(db, callModel)).toMatch(/^resting/);
-    expect(own(db)).toMatchObject({ on: true, repeat: null, practised: { passed: false } });
-    expect(own(db).practised.misses[0]).toMatchObject({ say: "I don't know.", verdict: "wrong" });
-    expect(Object.values(db.docs).filter((d) => d.data.kind === "practice")).toHaveLength(1);
-    expect(restingWords(own(db))).toMatch(/resting/);
-    const check = evaluateHealth({ now: NOW.getTime(), jobs: {}, assistant: { on: true, problem: restingWords(own(db)) } }).find((c) => c.id === "assistant");
-    expect(check).toMatchObject({ state: "problem", fix: "assistant" });
-    const status = await handleAssistant({ op: "status" }, { db, deleted, store, usage: { read: async () => ({}) }, allow: async () => true, now: () => NOW });
-    expect(status.body).toMatchObject({ on: false, wanted: true });
+  it("stays on after an update and after months, without another practice", async () => {
+    const later = () => new Date("2027-06-01T15:00:00Z");
+    const db = fakeDb({ ...SHOP, "adminSecrets/assistant": passing() });
+    const { body } = await handleAssistant({ op: "status" }, { db, deleted, store, usage: { read: async () => ({}) }, allow: async () => true, now: later });
+    expect(body).toMatchObject({ on: true, wanted: true });
+    expect(restingWords(own(db))).toBe("");
   });
 
-  it("keeps its place when the AI is busy, and a busy AI never makes it rest", async () => {
-    const db = fakeDb({ ...SHOP, "adminSecrets/assistant": passing({ practised: undefined }) });
-    let asked = 0;
-    const callModel = async () => { asked += 1; if (asked > 30) throw busy; return words("Done by hand."); };
-    expect(await run(db, callModel)).toBe("paused");
-    const kept = Object.keys(own(db).repeat.verdicts).length;
-    expect(kept).toBeGreaterThan(3);
-    expect(testResult(own(db).tests[TEST]).passed).toBe(true);
-    expect(await run(db, async () => { throw busy; })).toBe("paused");
-    expect(Object.keys(own(db).repeat.verdicts)).toHaveLength(kept);
-  });
-
-  it("stops at the month's limit", async () => {
-    const db = fakeDb({ "adminSecrets/assistant": { capDollars: 1 } });
-    const callAi = vi.fn();
-    const spent = limitedModel({ db, callAi, now: () => NOW.getTime(), usage: { read: async () => ({ months: { "2026-12": { costMicros: 1e6 } } }), record: vi.fn() } });
-    await expect(spent({})).rejects.toMatchObject({ friendly: true });
-    expect(callAi).not.toHaveBeenCalled();
+  it("rests after a failed or unfinished practice, and the owner is told", async () => {
+    for (const verdicts of [all("wrong"), {}]) {
+      const db = fakeDb({ ...SHOP, "adminSecrets/assistant": passing({ tests: { [TEST]: verdicts } }) });
+      const problem = restingWords(own(db));
+      expect(problem).toMatch(/resting/);
+      expect(evaluateHealth({ now: NOW.getTime(), jobs: {}, assistant: { on: true, problem } }).find((c) => c.id === "assistant")).toMatchObject({ state: "problem", fix: "assistant" });
+      const status = await handleAssistant({ op: "status" }, { db, deleted, store, usage: { read: async () => ({}) }, allow: async () => true, now: () => NOW });
+      expect(status.body).toMatchObject({ on: false, wanted: true });
+    }
   });
 });
 
@@ -107,7 +79,7 @@ describe("the record, and \"This was wrong\"", () => {
     expect(await createRecord({ db: broken }).keep({ kind: "question", words: "x" })).toBe("");
   });
 
-  it("turns a wrong answer into a practice question that is told to the AI, tried by itself and can be taken out", async () => {
+  it("turns a wrong answer into a practice question that is told to the AI, tried in the next practice and can be taken out", async () => {
     let prompt = "";
     const { ask, db } = setup((body) => { prompt = body.messages[0].content; return words("Night Walks sold 2."); });
     const { body } = await ask({ op: "ask", words: "How many Night Walks sold in shops?" });
@@ -121,9 +93,8 @@ describe("the record, and \"This was wrong\"", () => {
     const before = Object.keys(db.docs).length;
     const replies = [use("change_books", { items: [{ productId: "fog", set: { price: 18 } }] }), words("Ready for your yes."), words("RIGHT")];
     let n = 0;
-    expect(await practiseIfDue({ db, deleted, store, now: () => NOW, callModel: async () => replies[n++] })).toBe("tried a correction");
+    expect(await again(db, body.id, async () => replies[n++])).toMatchObject({ verdict: "right" });
     expect(Object.keys(db.docs)).toHaveLength(before);
-    expect((await ask({ op: "status" })).body.lessons[0].verdict).toBe("right");
     expect((await ask({ op: "record", kind: "wrong" })).body.entries).toHaveLength(1);
 
     const without = await ask({ op: "forget", id: body.id });
@@ -140,7 +111,7 @@ describe("the record, and \"This was wrong\"", () => {
     let seen = "";
     const replies = [use("discount_codes"), (r) => { seen = r.messages.at(-1).content[0].content; return words("x"); }, words("WRONG")];
     let at = 0;
-    await practiseIfDue({ db, deleted, store, now: () => NOW, callModel: async (r) => { const next = replies[at++]; return typeof next === "function" ? next(r) : next; } });
+    await again(db, body.id, async (r) => { const next = replies[at++]; return typeof next === "function" ? next(r) : next; });
     expect(seen).toContain("7");
     expect(seen).not.toContain("99");
   });
@@ -152,7 +123,7 @@ describe("the record, and \"This was wrong\"", () => {
     expect(JSON.stringify(db.docs[`assistantRecord/${body.id}`].data)).not.toContain("Fog Zine");
     await ask({ op: "wrong", id: body.id, wanted: "Set the price" });
     const seen = [];
-    await practiseIfDue({ db, deleted, store, now: () => NOW, callModel: async (r) => { seen.push(r.messages.at(-1).content); return words("WRONG"); } });
+    await again(db, body.id, async (r) => { seen.push(r.messages.at(-1).content); return words("WRONG"); });
     expect(seen[0]).toContain("<given name=\"Prices.csv\">\nFog Zine\t18");
   });
 

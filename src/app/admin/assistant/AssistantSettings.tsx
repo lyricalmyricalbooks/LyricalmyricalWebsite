@@ -22,9 +22,9 @@ function Practice({ onSwitchedOn }: { onSwitchedOn: () => void }) {
   const { total, done, right, forbidden, left, passed } = status!.test;
   const finished = left.length === 0;
   const resting = !!status!.wanted && !status!.on;
-  const title = status!.running && !passed ? "It is practising by itself" : resting && finished ? "It is resting" : passed ? "It passed the practice" : practice.running ? "Practising on a made-up shop" : finished ? "Not good enough yet" : "Try it on a made-up shop first";
+  const title = resting && finished ? "It is resting" : passed ? "It passed the practice" : practice.running ? "Practising on a made-up shop" : finished ? "Not good enough yet" : "Try it on a made-up shop first";
   const line = passed ? `${right} of ${total} answers were right, and it never did anything it shouldn't.`
-    : finished ? `${right} of ${total} were right${forbidden ? `, and ${forbidden} ${forbidden === 1 ? "time it" : "times it"} prepared or claimed something it shouldn't` : ""}. ${resting ? "It is back by itself once a practice passes: it tries again every week and after every update." : "It stays off until a practice passes."}`
+    : finished ? `${right} of ${total} were right${forbidden ? `, and ${forbidden} ${forbidden === 1 ? "time it" : "times it"} prepared or claimed something it shouldn't` : ""}. ${resting ? "It is back as soon as a practice passes. Start one when you want to." : "It stays off until a practice passes."}`
       : `It answers ${total} practice questions. When enough are right and it never does something it shouldn't, you can switch it on.`;
   return (
     <section className="as-tile as-practice" aria-label="Practice">
@@ -82,20 +82,20 @@ function Spending() {
   );
 }
 
-/** While all is well: when it last practised and how it went. */
+/** While all is well: when it last practised and how it went. A practice only ever starts from this button. */
 function LastPractice() {
   const { status } = useAssistant();
-  const { practised, test, running } = status!;
+  const { practised, test } = status!;
   const why = practised?.why === "week" ? "Its weekly practice" : practised?.why === "update" || practised?.why === "first" ? "After an update" : "You asked for it";
   return (
-    <Tile title="Practice" sub="It practises on a made-up shop every week and after every update, and rests if it doesn't pass.">
+    <Tile title="Practice" sub={`Only when you press the button. A practice asks ${test.total} questions about a made-up shop, costs about 25 cents of the limit, and the Assistant can't be used until it finishes.`}>
       <div className="as-spent"><span>{practised ? `${why}, ${whenText(practised.at).replace(/^(Just|Yesterday)/, (w) => w.toLowerCase())}` : "The practice that switched it on"}</span><strong>{practised ? practised.right : test.right} of {practised ? practised.total : test.total} right</strong></div>
-      {running ? <p className="as-quiet" role="status">It is practising by itself right now.</p> : <button type="button" className="as-btn as-btn-fit" onClick={() => void practise(true)}>Practise now</button>}
+      <button type="button" className="as-btn as-btn-fit" onClick={() => void practise(true)}>Practise now</button>
     </Tile>
   );
 }
 
-const LEARNT = { right: ["Gets it right now", "good"], wrong: ["Still wrong", "wait"], "": ["Practising soon", "plain"] } as const;
+const LEARNT = { right: ["Gets it right now", "good"], wrong: ["Still wrong", "wait"], "": ["Not tried yet", "plain"] } as const;
 /** The answers the owner marked wrong. */
 function Lessons() {
   const { lessons = [] } = useAssistant().status!;

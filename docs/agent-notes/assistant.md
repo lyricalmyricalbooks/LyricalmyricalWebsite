@@ -82,10 +82,10 @@ Approved as steps 2 to 4 of https://claude.ai/artifact/CyorhitpGVRUP2MamcY2CJ, d
 Rules, note and record are **one of each for both apps** and live in the website's database; the inventory app reads and
 adds to them through `stockroomClaude` op `website` (the contract is in `docs/INVENTORY_LINK.md`).
 
-- **Practice** (`assistantPractice.js`, job `assistantPractice` on the tick): due after a change to the Assistant's own files
-  (a fingerprint of `FILES`; add a new file there), at most every 6 hours, and every week. A failed one is sat again at once;
-  failing twice rests it, and the health watch tells the owner. A busy AI or the month's limit only pauses it. Raising
-  `TEST_VERSION` rests it from the deploy until the next practice passes, usually within half an hour.
+- **Practice** (`assistantPractice.js`): **only from the owner's own button** (standing instruction, 24 December 2026: practices used
+  too much AI). Nothing on a timer, in CI or in an agent's hands may run one; prove changes with the made-up tests instead. A pass
+  counts until `TEST_VERSION` is raised, and raising it rests the Assistant until the owner practises (about 25 cents), so ask first.
+  The tick's `assistantPractice` job only clears out old look-ups. A failed or unfinished practice rests it, and the health watch says so.
 - **"This was wrong"** makes a practice question (`own-<record id>`, `adminSecrets/assistant.lessons`). It is asked again with the
   look-ups as they answered that day (`assistantLooks`, kept a month, longer for a lesson) and judged by a second request.
   Its changes are only rehearsed. The last 20 are also told to the AI with every question.

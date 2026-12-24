@@ -41,7 +41,7 @@ export interface PracticeAnswer { /** A number is the made-up shop's question, "
 /** An answer the owner marked wrong: it is practised like any other question. */
 export interface Lesson { id: string; at: string; words: string; wanted: string; verdict: "" | "right" | "wrong" }
 export interface Practised { at: string; why: "first" | "update" | "week" | "you"; total: number; right: number; forbidden: number; passed: boolean; misses: PracticeAnswer[] }
-export interface PracticeInfo { test: PracticeResult; /** Switched on, even while it rests. */ wanted?: boolean; /** Practising by itself right now. */ running?: boolean; practised?: Practised | null; lessons?: Lesson[] }
+export interface PracticeInfo { test: PracticeResult; /** Switched on, even while it rests. */ wanted?: boolean; practised?: Practised | null; lessons?: Lesson[] }
 export interface Status extends PracticeInfo { on: boolean; changes: Change[]; meter: Meter }
 export interface Rule { id: string; at: string; text: string }
 export interface NoteItem { id: string; title: string; sub: string; action: { label: string; short: string; /** An admin page. */ tab?: string; /** Words for the chat. */ ask?: string; /** The bigger job those words stand for. */ job?: JobInput; /** Opens the inventory app. */ app?: boolean; /** Ticks a step of an open job. */ goal?: { id: string; step: string } }; /** Something that looks wrong: the key that stops it being mentioned. */ hush?: string }
