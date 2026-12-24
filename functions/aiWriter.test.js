@@ -25,6 +25,14 @@ describe("AI writing assistant", () => {
     expect(toChat(body)).toMatchObject({ response_format: { type: "json_object" }, messages: [{ role: "system" }, { role: "user", content: body.messages[0].content }] });
   });
 
+  it("writes nothing while the owner has the website's AI switched off", async () => {
+    const callAi = vi.fn();
+    const { status, body } = await ask({ readSettings: async () => ({ off: true }), callAi });
+    expect(status).toBe(409);
+    expect(body.error).toMatch(/switched off/);
+    expect(callAi).not.toHaveBeenCalled();
+  });
+
   it("sends only catalog facts, with HTML and links stripped", () => {
     const facts = bookFacts({ title: "Salt", description: "<p>A <b>bold</b> [link](https://x.y) book.</p>", costPrice: 4, shelfLocation: "B2" });
     expect(facts.description).toBe("A bold link book.");

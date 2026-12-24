@@ -99,7 +99,7 @@ describe("the inventory app asking the website", () => {
   };
 
   it("does nothing while the website's Assistant is off", async () => {
-    expect(await from({}, { on: false })).toEqual({ status: 200, body: { on: false } });
+    expect(await from({}, { on: false })).toEqual({ status: 200, body: { on: false, off: true, inventoryOff: false } });
     expect(await from({ look: "website_sales" }, { on: false })).toMatchObject({ status: 409, body: { off: true } });
     expect(await from({ change: "make_code", input: { code: "TEN", type: "percentage", value: 10 } }, { on: false })).toMatchObject({ status: 409 });
     expect(await actions.list()).toEqual([]);
@@ -163,6 +163,17 @@ describe("the inventory app asking the website", () => {
       expect(asked).toEqual([]);
       expect((await from({ ask: "Anything" }, { on: false })).status).toBe(409);
     });
+  });
+
+  it("turns either app's AI off and on from the owner's switches there", async () => {
+    const db = fakeDb({ "adminSecrets/assistant": { on: true, tests: { [testKey(DEEPSEEK_MODEL)]: Object.fromEntries(TASKS.map((_, i) => [i, "right"])) } } });
+    const send = (body) => handleFromInventory({ op: "website", ...body }, { db, deleted, by: "owner@example.com", now });
+    expect((await send({})).body).toEqual({ on: true, off: false, inventoryOff: false });
+    expect((await send({ switch: { inventory: false } })).body).toEqual({ on: true, off: false, inventoryOff: true });
+    expect((await send({ switch: { site: false } })).body).toEqual({ on: false, off: true, inventoryOff: true });
+    expect((await send({ look: "website_books" })).status).toBe(409);
+    expect((await send({ switch: { site: true, inventory: true } })).body).toEqual({ on: true, off: false, inventoryOff: false });
+    for (const wrong of [null, {}, { site: "off" }]) expect((await send({ switch: wrong })).status).toBe(400);
   });
 
   it("remembers whose desk to use, once", async () => {

@@ -317,3 +317,12 @@ stays 21.
 `waiting` also lists the prepared changes that need a yes (`createReads({ prepared: actions.list })`): asked "what is waiting for my
 yes?" in the live shop, it had said "nothing" beside five waiting parts. And "I can't delete a book" gets one second look
 (`SAYS_IT_CANT`), since it has a button for that; add a verb only when a tool does it.
+
+## One switch for all the website's AI (24 December 2026)
+
+Julian asked for plain on/off switches so nothing can spend while off. `adminSecrets/assistant.on === false` (`aiOff`) now stops
+everything that asks DeepSeek: the Assistant, the link, the practice and Write with AI (`aiWriter.js`, `AI_OFF`). Not set yet
+(`undefined`) still lets Write with AI work. Back on after an off needs no practice, but the Assistant still answers only when a
+practice counts (`onFor`), so it can come back resting. The inventory app has the same switch beside its own, through
+`{ op: "website", switch }`; its own also sets `inventoryOff`, which refuses Claude in `stockroomClaude.js`.
+Any new use of a paid AI must check `aiOff` first.

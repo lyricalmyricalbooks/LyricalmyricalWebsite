@@ -112,6 +112,14 @@ describe("Claude for the stockroom: credits only", () => {
     expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toMatchObject({ model: "claude-sonnet-5-5", max_tokens: 16 });
   });
 
+  it("asks Claude nothing while the owner has the inventory app's AI switched off", async () => {
+    const fetchImpl = vi.fn(), usage = meter();
+    const off = body => handleStockroomClaude(body, { readSettings: async () => ({ claudeKey: KEY }), isOff: async () => true, usage, fetchImpl, now: () => NOW });
+    for (const body of [ask, { op: "check" }]) expect(await off(body)).toMatchObject({ status: 409, body: { aiOff: true } });
+    expect((await off({ op: "status" })).status).toBe(200);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("says where to add a key when none is saved", async () => {
     const usage = meter();
     const out = await run(ask, {}, usage);

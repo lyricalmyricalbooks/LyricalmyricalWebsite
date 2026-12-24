@@ -14,6 +14,7 @@ const MAX_SYSTEM = 100000;
 // Receipt photos arrive as base64; 10 MB of request is a few large photos.
 const MAX_BODY_CHARS = 10 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const SWITCHED_OFF = "The inventory app's AI is switched off. Switch it on in the inventory app: Assistant, then Settings.";
 const NEEDS_KEY = "Claude isn't set up yet. Add a Claude key on the website: Settings › General › AI writing assistant › Claude.";
 
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -93,12 +94,14 @@ function meterFor(settings, usage, ms = Date.now()) {
 /**
  * The stockroom's request, after sign-in was checked. `op`: "status" (meter only), "check" (Try again: clears the
  * pause, then one tiny request) or "message" (one Claude turn). Nothing is sent to Anthropic while Claude rests.
- * deps: { readSettings() → adminSecrets/ai, usage: claudeUsageStore, fetchImpl, now }.
+ * `isOff()` is the owner's switch for the inventory app's AI (assistantFromInventory.js).
+ * deps: { readSettings() → adminSecrets/ai, isOff, usage: claudeUsageStore, fetchImpl, now }.
  */
-async function handleStockroomClaude(body, { readSettings, usage, fetchImpl, now = () => Date.now() }) {
+async function handleStockroomClaude(body, { readSettings, isOff = async () => false, usage, fetchImpl, now = () => Date.now() }) {
   const op = ["status", "check", "message"].includes(body?.op) ? body.op : "message";
   const settings = await readSettings();
   if (!settings.claudeKey) return { status: op === "status" ? 200 : 412, body: op === "status" ? { meter: meterFor(settings, {}, now()) } : { error: NEEDS_KEY, needsKey: true } };
+  if (op !== "status" && await isOff()) return { status: 409, body: { error: SWITCHED_OFF, aiOff: true } };
   if (op === "check") await usage.resume();
   const used = await usage.read();
   const meter = meterFor(settings, used, now());
