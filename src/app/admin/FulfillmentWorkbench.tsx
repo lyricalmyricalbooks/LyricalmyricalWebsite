@@ -16,8 +16,8 @@ import {
   blockingProblem,
   terminal,
 } from "./fulfillment";
-import { labelVoidable } from "./labelRefunds";
-import { LabelRefunds } from "./LabelRefundCards";
+import { labelVoidable, unusedLabel } from "./labelRefunds";
+import { LabelRefunds, UnusedLabelCard } from "./LabelRefundCards";
 import { getTrackingUrl } from "../lib/tracking";
 import { formatReleaseDate } from "../features/site/preorder";
 import { addOnLines, bundlePartsText, giftCardLineText, isFreeGiftLine, isGiftCardLine, linePricing, cad } from "./orderLines";
@@ -406,16 +406,9 @@ export function FulfillmentWorkbench({
           <p>{blockingProblem(order)}</p>
         </div>
       )}
-      {shipping && onReplaceLabel && labelVoidable(order) && !shippingActive && (
-        <div className="op-alert" role="status">
-          <strong>Unused label</strong>
-          <p>
-            {terminal(order)
-              ? `This order is closed, but label ${order.trackingNumber || ""} was never used. Void it to get the postage back from Shippo.`
-              : `Label ${order.trackingNumber || ""} hasn't left the shop. If it won't be used, void it to get the postage back.`}
-          </p>
-          <div className="op-alert-actions"><SecondaryButton size="sm" disabled={busy} onClick={onReplaceLabel}>Void label for a refund</SecondaryButton></div>
-        </div>
+      {/* Ready to ship has its own Replace label button; only a label that looks forgotten needs the card there too. */}
+      {shipping && onReplaceLabel && labelVoidable(order) && (!shippingActive || unusedLabel(order)) && (
+        <UnusedLabelCard order={order} closed={terminal(order)} busy={busy} onVoid={onReplaceLabel} />
       )}
       <LabelRefunds order={order} show="late" />
 

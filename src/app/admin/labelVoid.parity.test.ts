@@ -1,7 +1,7 @@
-import { test, expect } from "vitest";
+import { describe, test, expect } from "vitest";
 import { createRequire } from "node:module";
-import { businessDaysSince, labelHandedOver, labelVoidable, labelRefundProblems, latePostage, REFUND_BUSINESS_DAYS, refundLate, refundMessage, refundWords, type LabelRefund } from "./labelRefunds";
-import { buildAdminAlerts } from "./adminAlerts";
+import { businessDaysSince, labelHandedOver, labelVoidable, labelRefundProblems, latePostage, REFUND_BUSINESS_DAYS, refundLate, refundMessage, refundWords, REFUND_WINDOW_DAYS, unusedLabel, unusedLabels, type LabelRefund } from "./labelRefunds";
+import { alertSignature, buildAdminAlerts } from "./adminAlerts";
 const require = createRequire(import.meta.url);
 const server = require("../../../functions/labelVoid.js");
 
@@ -28,6 +28,7 @@ const order = (id: string, ...labelRefunds: LabelRefund[]) => ({ id, orderId: id
 
 test("the admin and the server agree on how long a refund normally takes", () => {
   expect(REFUND_BUSINESS_DAYS).toBe(server.REFUND_BUSINESS_DAYS);
+  expect(REFUND_WINDOW_DAYS).toBe(server.REFUND_WINDOW_DAYS);
 });
 
 test("working days skip Saturdays and Sundays", () => {
@@ -86,4 +87,49 @@ test("the words and the message to Shippo", () => {
   const message = refundMessage(late, now);
   for (const part of ["December 1", "14 business days", "CA$18.40", "T1", "tx1", "rf1"]) expect(message).toContain(part);
   expect(refundMessage(pending("2026-12-01"), now)).not.toMatch(/undefined|null|Tracking/);
+});
+
+describe("labels bought and never sent", () => {
+  const now = at("2026-12-24");
+  const bought = (daysAgo: number, more: any = {}, operations: any = {}) => ({ id: "a", orderId: "A", labelUrl: "https://l", status: "processing", paymentStatus: "paid", fulfillmentStatus: "processing",
+    createdAt: "2026-01-01T12:00:00.000Z", operations: { labelBoughtAt: new Date(now - daysAgo * 86_400_000).toISOString(), ...operations }, ...more });
+  const refunded = { status: "cancelled", paymentStatus: "refunded" };
+
+  test("a closed order's label is named at once, a waiting order's after 30 days, and neither after 90", () => {
+    expect(unusedLabel(bought(0, refunded), now)).toMatchObject({ closed: true, daysLeft: 90 });
+    expect(unusedLabel(bought(29), now)).toBeNull();
+    expect(unusedLabel(bought(30), now)).toMatchObject({ closed: false, daysLeft: 60 });
+    expect(unusedLabel(bought(89), now)).toMatchObject({ daysLeft: 1, lastDay: "December 24" });
+    expect(unusedLabel(bought(90), now)).toBeNull();
+    expect(unusedLabel(bought(90, refunded), now)).toBeNull();
+  });
+
+  test("a parcel that went, a voided label, a practice label and a purchase being checked are left alone", () => {
+    expect(unusedLabel(bought(40, { ...refunded, shippedAt: "2026-12-01" }), now)).toBeNull();
+    expect(unusedLabel(bought(40, { fulfillmentStatus: "delivered" }), now)).toBeNull();
+    expect(unusedLabel(bought(40, { labelUrl: undefined }), now)).toBeNull();
+    expect(unusedLabel(bought(40, {}, { labelTest: true }), now)).toBeNull();
+    expect(unusedLabel(bought(40, {}, { labelPurchasePending: true }), now)).toBeNull();
+  });
+
+  test("a label from before the buying day was kept counts from the order's day", () => {
+    const old = (createdAt?: string) => bought(0, { ...refunded, createdAt }, { labelBoughtAt: undefined });
+    expect(unusedLabel(old(new Date(now - 10 * 86_400_000).toISOString()), now)).toMatchObject({ daysLeft: 80 });
+    expect(unusedLabel(old("2026-01-01T12:00:00.000Z"), now)).toBeNull();
+    expect(unusedLabel(old(undefined), now)).toBeNull();
+  });
+
+  test("the reminder puts the label that runs out first at the front, and comes back for the last two weeks", () => {
+    const alertFor = (...orders: any[]) => buildAdminAlerts(orders, null, now).find(a => a.id === "label-unused");
+    expect(alertFor(bought(5))).toBeUndefined();
+    const one = alertFor(bought(5, refunded, { labelPostage: { amount: 18.4, currency: "CAD" } }))!;
+    expect(one).toMatchObject({ title: "A CA$18.40 label hasn't been used", action: "order", orderIds: ["a"] });
+    expect(one.detail).not.toMatch(/mark it as shipped/);
+    const later = alertFor(bought(80, refunded, { labelPostage: { amount: 18.4, currency: "CAD" } }))!;
+    expect(alertSignature(later)).not.toBe(alertSignature(one));
+    const two = alertFor(bought(5, refunded), { ...bought(80), id: "b", orderId: "B" })!;
+    expect(two).toMatchObject({ title: "2 labels haven't been used", action: "orders", orderIds: ["b", "a"] });
+    expect(two.detail).toMatch(/^B, A\. Void the first by .*mark it as shipped/);
+    expect(unusedLabels([], now)).toEqual([]);
+  });
 });

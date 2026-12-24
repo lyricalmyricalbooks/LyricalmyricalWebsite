@@ -602,3 +602,9 @@ A voided label's refund is late after 14 working days (`refundLate` in `labelRef
 `label-refund-stale` names the money only when every late label's cost is known (`latePostage`). `LabelRefundCards.tsx` draws the rows on the
 order page: late ones above the next step with a message for Shippo support, the rest under the cards. The cost comes from the server:
 `order-operations.labelPostage` when a label is bought, moved to the refund row's `postage` when it is voided (`functions/labelVoid.js` `ratePostage`).
+
+## Labels bought but never used (24 December 2026)
+
+`unusedLabel` in `labelRefunds.ts`: a label not sent and still inside Shippo's 90 days, on a closed order at once and on a waiting order after 30
+days. It feeds the alert `label-unused` (its `key` brings a hidden one back for the last 14 days) and `UnusedLabelCard` on the order page.
+Labels without a saved buying day count from the order's day. Photograph with `shoot.mjs --query=labels=unused` (orders o1265, o1268).

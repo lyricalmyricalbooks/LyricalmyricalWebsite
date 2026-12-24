@@ -1,6 +1,6 @@
 import { physicalItems } from "./fulfillment";
 import { clearedToShip } from "../../shared/tradeOrder";
-import { labelRefundProblems, latePostage, REFUND_BUSINESS_DAYS } from "./labelRefunds";
+import { labelRefundProblems, latePostage, REFUND_BUSINESS_DAYS, unusedLabels } from "./labelRefunds";
 import { currentRows } from "./emailLogDisplay";
 import { describeBackup, describeOutside, type BackupRecord } from "./backupStatus";
 import { waitingPreorderLines, preorderClockStart } from "../features/site/preorder";
@@ -148,6 +148,14 @@ export function buildAdminAlerts(allOrders: any[], webhook: WebhookStatus = null
     const owed = latePostage(labelRefund.stale, now), many = labelRefund.stale.length > 1;
     out.push(alert("label-refund-stale", "warning", owed ? `Shippo still owes you ${owed} for ${many ? "voided labels" : "a voided label"}` : `The postage for ${many ? `${labelRefund.stale.length} voided labels` : "a voided label"} hasn't come back`,
       `${list(labelRefund.stale)}: over the usual ${REFUND_BUSINESS_DAYS} working days. The order has a message ready to send Shippo.`, labelRefund.stale));
+  }
+  // Labels bought and never sent, while Shippo still refunds them. Hidden once, it comes back for the last two weeks.
+  const unused = unusedLabels(orders, now);
+  if (unused.length) {
+    const [first] = unused, one = unused.length === 1, rows = unused.map(u => u.order);
+    out.push({ ...alert("label-unused", "warning", one ? (first.postage ? `A ${first.postage} label hasn't been used` : "A label hasn't been used") : `${unused.length} labels haven't been used`,
+      `${list(rows)}. Void ${one ? "it" : "the first"} by ${first.lastDay} to get the postage back.${unused.some(u => !u.closed) ? " If the parcel went, mark it as shipped." : ""}`, rows),
+      ...(first.daysLeft <= 14 ? { key: "soon" } : {}) });
   }
   // A queued email's newest row is its outcome: one later sent (or stopped) by the retry queue no longer alarms.
   const current = currentRows(emailLog);
