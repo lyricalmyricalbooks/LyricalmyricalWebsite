@@ -75,6 +75,7 @@ Applies to every task:
 - **Admin access is hard-restricted** to `lyricalmyricalbooks@gmail.com` via Google sign-in + `ADMIN_EMAILS` + `requireAdmin` (`functions/index.js` and `src/app/admin/api.ts`). Never loosen or bypass.
 - **Respect Firestore security rules:** update `firestore.rules` and `firestore.indexes.json` whenever read/write shapes change.
 - **Unpublished design work stays private** in admin-only `themes/workspace` and `savedThemes/*` (`admin/themeStore.ts`). Shoppers read `getPublicSettings()`.
+- **No AI test or practice runs without the owner's yes to that run and its price.** Never give one an automatic start. `scripts/paidAi.test.ts` lists the only files that may reach a paid AI; adding one, or raising a limit, needs that yes too.
 - **Secrets stay out of client-readable data and the repo:** `settings/*` is public; secret keys live only in admin-only `adminSecrets/*` (`admin/privateKeys.ts`) and Firebase Functions secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `SHIPPO_API_TOKEN`).
 - **Mind the base path & CORS:** use router-relative navigation and `import.meta.env.BASE_URL` (`SITE_BASE` support). Every storefront origin must be in `ALLOWED_ORIGINS` (`functions/index.js`, checked by `scripts/siteAddress.test.ts` and `scripts/siteAddressCheck.mjs`). Never add a catch-all rewrite to `firebase.json` (unknown URLs must stay 404s).
 - **SEO & Analytics:** use `src/app/lib/seo.ts`, refresh sitemap via `npm run build:sitemap` (runs in `npm run build`), and preserve referral-source capture in `src/app/App.tsx`.
