@@ -1,30 +1,26 @@
 import { PartPage } from "../../components/PageStack";
-import { orderChargedTotal } from "./orderMoney";
 import { digitalEntries, downloadBookIds, UNREADABLE_BOOK, type DigitalEntry } from "./digitalLine";
 import { publicApi } from "../../lib/publicApi";
-import { orderLineNotes } from "./orderLineNotes";
 import { orderAccessHeaders, rememberOrderAccess, savedOrderAccess } from "../../lib/orderAccessClient";
 import { useSEO } from "../../lib/seo";
 import { regionProps } from "./storefrontRegions";
 import { normalizeOrderNumber } from "./orderNumber";
-import { getTrackingUrl } from "../../lib/tracking";
-import { useState, useEffect } from "react";
-import { Link } from "react-router";
-import { ArrowLeft, Package, Truck, CheckCircle2, MapPin, Loader2, Download, ExternalLink } from "lucide-react";
-import { TRACKING_CSS } from "./trackingStyle";
-import { m, AnimatePresence } from "motion/react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { Loader2 } from "lucide-react";
+import { trackingCss } from "./trackingStyle";
+import { TrackedOrder } from "./TrackedOrder";
+import { inStudioPreview, sampleTrackedOrder } from "./trackingSample";
+import { m } from "motion/react";
 import { functionUrl, functionFetch } from "../../lib/functionsBase";
 import { newsletterLinkAction } from "./newsletterSignup";
 import { useCurrency } from "../../CurrencyContext";
 import { useSiteData } from "./useSiteData";
-import { StoreChrome, useInStoreChrome } from "./StoreChrome";
+import { StoreChrome } from "./StoreChrome";
 import { StorefrontThemeStyle } from "./StorefrontThemeStyle";
 import { getCopy, CopyError, copyErrorText } from "./storeCopy";
 import { GlobalSections } from "../../components/sectionRender";
-import { openTradeInvoice } from "../../../shared/tradeOrder";
-import { orderStage, orderStep, shippingDays, stepDates } from "./orderStatus";
+import { orderStage } from "./orderStatus";
 import { OrderRequestBox, PrivacyRequestBox } from "./OrderRequests";
-import { waitingPreorderLines, shipDateOf, formatReleaseDate, linePreorderNote } from "./preorder";
 
 /** Order tracking, inside the one shop header and footer (Studio 2.0 · 2.1). */
 export default function OrderTracking() {
@@ -32,8 +28,6 @@ export default function OrderTracking() {
 }
 
 function OrderTrackingContent() {
-  // Under the shop header the order slip's heading is a plain block, not a second <header>.
-  const SlipHeader = useInStoreChrome() ? "div" : "header";
   const [orderIdInput, setOrderIdInput] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const [order, setOrder] = useState<any>(null);
@@ -148,6 +142,7 @@ function OrderTrackingContent() {
     setLoading(true);
     setError("");
     setOrder(null);
+    searched.current = true;
 
     setLinkSent(false);
     try {
@@ -223,293 +218,82 @@ function OrderTrackingContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderKey]);
 
-  const fulfillment = order?.fulfillment;
-  const fulfillmentStatus = String(order?.fulfillmentStatus || order?.status || "").toLowerCase();
-  const isPickup = fulfillment?.method === "pickup";
-  const isLocalDelivery = fulfillment?.method === "local_delivery";
-  const currentStep = orderStep(order);
+  const c = (key: string, vars?: Record<string, string | number>) => getCopy(settings?.design, key, vars);
+  const booksMap = useMemo(() => new Map<string, any>((books || []).map((book: any) => [book.id, book])), [books]);
   const stage = orderStage(order);
-  const dates = stepDates(order);
-  const days = shippingDays(order);
-  const shipAddress = order?.customer?.address || {};
+  const paymentMessage = recheckError || (rechecking ? c("trackRechecking")
+    : c(stage === "awaiting_payment" ? (awaitingWebhook ? "trackAwaitingWebhook" : recheckDone && canRecheck ? "trackStillUnpaid" : "trackAwaitingPayment")
+      : stage === "cancelled" ? "trackCancelledBanner" : "trackRefundedBanner"));
 
-  const shippingSteps = [
-    { label: getCopy(settings?.design, "trackStepPaid"), desc: getCopy(settings?.design, "trackStepPaidDesc"), icon: CheckCircle2 },
-    { label: getCopy(settings?.design, "trackStepProcessing"), desc: getCopy(settings?.design, "trackStepProcessingDesc"), icon: Package },
-    { label: getCopy(settings?.design, fulfillmentStatus === "out_for_delivery" ? "trackOutForDelivery" : "trackStepShipped"), desc: getCopy(settings?.design, "trackStepShippedDesc"), icon: Truck },
-    { label: getCopy(settings?.design, "trackStepDelivered"), desc: getCopy(settings?.design, "trackStepDeliveredDesc"), icon: MapPin },
-  ];
-  const localSteps = isPickup ? [
-    shippingSteps[0],
-    shippingSteps[1],
-    { label: getCopy(settings?.design, "trackPickupReady"), desc: fulfillment?.estimate || getCopy(settings?.design, "trackStepProcessingDesc"), icon: MapPin },
-    { label: getCopy(settings?.design, "trackCollected"), desc: getCopy(settings?.design, "trackStepDeliveredDesc"), icon: CheckCircle2 },
-  ] : [
-    shippingSteps[0],
-    { label: getCopy(settings?.design, "trackReadyForDelivery"), desc: fulfillment?.estimate || getCopy(settings?.design, "trackStepProcessingDesc"), icon: Package },
-    { label: getCopy(settings?.design, "trackOutForDelivery"), desc: getCopy(settings?.design, "trackStepShippedDesc"), icon: Truck },
-    shippingSteps[3],
-  ];
-  const steps = isPickup || isLocalDelivery ? localSteps : shippingSteps;
+  // A found order replaces the form, so keyboard and screen-reader users are taken to its heading.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const searched = useRef(false);
+  useEffect(() => { if (orderKey && searched.current) headingRef.current?.focus(); }, [orderKey]);
 
-  // Format order prices using checkout currency if available, else fallback
-  const orderFormatPrice = (priceInCAD: number) => {
-    if (order?.checkoutCurrency && order?.exchangeRate) {
-      const symbols: Record<string, string> = { CAD: "CA$ ", USD: "$ ", EUR: "€ " };
-      const symbol = symbols[order.checkoutCurrency] || "$ ";
-      const converted = priceInCAD * order.exchangeRate;
-      return `${symbol}${converted.toFixed(2)}`;
-    }
-    return formatPrice(priceInCAD);
-  };
+  // In Studio there is no order to look up, so the editor shows a made-up one under the form: every part can be clicked.
+  const sample = useMemo(() => (inStudioPreview() ? sampleTrackedOrder(books || []) : null), [books]);
 
-  const stampState = stage === "refunded" || stage === "cancelled" ? "ended" : order?.paymentStatus === "paid" ? "paid" : "unpaid";
-  const pad2 = (n: number) => String(n).padStart(2, "0");
+  const message = (state: "working" | "done" | "failed", keys: [string, string, string]) => (
+    <div className="fm-track-notice" data-tone={state === "failed" ? "danger" : undefined} role="status" data-studio-target="copy:Order tracking" data-studio-label="Message from an email link">
+      <p>{c(state === "working" ? keys[0] : state === "done" ? keys[1] : keys[2])}</p>
+    </div>
+  );
 
   return (
-    <div data-fm-store data-studio-target="copy:Order tracking|style:colors" data-studio-label="Order tracking page" className="fm-track min-h-screen fm-page text-white font-sans relative pb-24">
+    <div data-fm-store data-studio-target="copy:Order tracking|style:trackingPage" data-studio-label="Order tracking page" className="fm-track min-h-screen fm-page font-sans relative">
       <StorefrontThemeStyle design={settings?.design} />
-      <style>{TRACKING_CSS}</style>
+      <style>{trackingCss(settings?.design)}</style>
       <PartPage design={settings?.design} surface="trackingPage" part="tracking" books={books}>
-      {/* Riso registration strip (Studio region "trackingGlow"). */}
-      <div {...regionProps("trackingGlow")} aria-hidden="true" className="fm-track-strip" />
-
-      {/* Header strip */}
-      <nav {...regionProps("trackingHeader")} className="relative z-10 border-b-2 fm-track-rule">
-        <div className="max-w-5xl mx-auto px-5 sm:px-8 py-5 flex items-center justify-between gap-4">
-          <Link to="/" className="fm-track-link fm-track-mono">
-            <ArrowLeft size={14} aria-hidden="true" /> {getCopy(settings?.design, "trackBack")}
-          </Link>
-          <span className="fm-track-mono">{getCopy(settings?.design, "trackEyebrow")}</span>
-        </div>
-      </nav>
-
-      <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16 relative z-10">
-        <AnimatePresence mode="wait">
+        <div className="fm-track-page">
+          {(unsubscribe || newsConfirm) && (
+            <div className="space-y-4 mb-10">
+              {unsubscribe && message(unsubscribe, ["trackUnsubWorking", "trackUnsubDone", "trackUnsubFailed"])}
+              {newsConfirm && message(newsConfirm, ["trackNewsConfirmWorking", "trackNewsConfirmDone", "trackNewsConfirmFailed"])}
+            </div>
+          )}
           {!order ? (
-            /* Look-up form */
-            <m.div {...regionProps("trackingForm")} key="search-form"
-              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-              className="max-w-xl mx-auto">
-              <div {...regionProps("trackingIntro")} className="mb-8">
-                <p className="fm-track-mono mb-3">{getCopy(settings?.design, "trackEyebrow")}</p>
-                <h1 className="fm-track-display text-5xl sm:text-6xl">{getCopy(settings?.design, "trackTitle")}</h1>
-                <p className="mt-4 text-base leading-7 fm-muted">{getCopy(settings?.design, "trackSubtitle")}</p>
+            <m.div {...regionProps("trackingForm")} key="find" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="fm-track-find">
+              <div {...regionProps("trackingIntro")}>
+                <h1 className="fm-track-title">{c("trackTitle")}</h1>
+                <p className="fm-track-lead">{c("trackSubtitle")}</p>
               </div>
-              {unsubscribe && (
-                <div className="fm-track-notice mb-6" data-tone={unsubscribe === "failed" ? "danger" : undefined} role="status"
-                  data-studio-target="copy:Order tracking" data-studio-label="Unsubscribe message">
-                  <p>{getCopy(settings?.design, unsubscribe === "working" ? "trackUnsubWorking" : unsubscribe === "done" ? "trackUnsubDone" : "trackUnsubFailed")}</p>
-                </div>
-              )}
-              {newsConfirm && (
-                <div className="fm-track-notice mb-6" data-tone={newsConfirm === "failed" ? "danger" : undefined} role="status"
-                  data-studio-target="copy:Order tracking" data-studio-label="Newsletter confirmation message">
-                  <p>{getCopy(settings?.design, newsConfirm === "working" ? "trackNewsConfirmWorking" : newsConfirm === "done" ? "trackNewsConfirmDone" : "trackNewsConfirmFailed")}</p>
-                </div>
-              )}
-              <form onSubmit={handleTrack} className="fm-track-card p-6 sm:p-8 space-y-5">
-                <label className="block space-y-2">
-                  <span className="fm-track-mono block">{getCopy(settings?.design, "trackOrderLabel")}</span>
-                  <input type="text" required placeholder={getCopy(settings?.design, "trackOrderPlaceholder")} value={orderIdInput}
-                    onChange={(e) => setOrderIdInput(e.target.value)} className="fm-track-input font-mono uppercase" />
+              <form onSubmit={handleTrack} className="fm-track-box">
+                <label className="block">
+                  <span className="fm-track-label">{c("trackOrderLabel")}</span>
+                  <input type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder={c("trackOrderPlaceholder")} value={orderIdInput}
+                    onChange={(e) => setOrderIdInput(e.target.value)} className="fm-track-input" />
                 </label>
-                <label className="block space-y-2">
-                  <span className="fm-track-mono block">{getCopy(settings?.design, "trackEmailLabel")}</span>
-                  <input type="email" required placeholder={getCopy(settings?.design, "trackEmailPlaceholder")} value={emailInput}
+                <label className="block">
+                  <span className="fm-track-label">{c("trackEmailLabel")}</span>
+                  <input type="email" required autoComplete="email" placeholder={c("trackEmailPlaceholder")} value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)} className="fm-track-input" />
                 </label>
-                {linkSent && <p role="status" className="text-sm leading-6">{getCopy(settings?.design, "trackLinkSent")}</p>}
-                {error && (
-                  <div className="fm-track-notice" data-tone="danger" role="alert"><p><strong aria-hidden="true">✕ </strong>{error}</p></div>
-                )}
+                {linkSent && <p role="status" className="fm-track-notice">{c("trackLinkSent")}</p>}
+                {error && <div className="fm-track-notice" data-tone="danger" role="alert"><p>{error}</p></div>}
                 <button type="submit" disabled={loading} className="fm-track-btn w-full">
-                  {loading ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /> {getCopy(settings?.design, "trackLoading")}</> : getCopy(settings?.design, "trackSubmit")}
+                  {loading ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /> {c("trackLoading")}</> : c("trackSubmit")}
                 </button>
               </form>
             </m.div>
           ) : (
-            /* The order slip */
-            <m.div key="order-display" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
-              <button type="button" onClick={() => setOrder(null)} className="fm-track-link fm-track-mono bg-transparent border-0 p-0 cursor-pointer">
-                <ArrowLeft size={14} aria-hidden="true" /> {getCopy(settings?.design, "trackAnother")}
-              </button>
-
-              <SlipHeader {...regionProps("trackingSummary")} className="fm-track-card p-6 sm:p-10">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
-                  <div className="min-w-0">
-                    <p className="fm-track-mono mb-3">{getCopy(settings?.design, "trackFound")}</p>
-                    <h1 className="fm-track-display text-4xl sm:text-6xl break-words">{getCopy(settings?.design, "coOrderNumber", { number: order.orderId })}</h1>
-                    <p className="fm-track-mono mt-4">{getCopy(settings?.design, "trackCreated")} {order.createdAt ? new Date(order.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" }) : ""}</p>
-                  </div>
-                  <div className="flex md:flex-col items-end justify-between md:justify-end gap-3 border-t-2 md:border-t-0 fm-track-rule pt-6 md:pt-0">
-                    <div className="text-left md:text-right">
-                      <p className="fm-track-mono">{getCopy(settings?.design, "trackTotalPayable")}</p>
-                      <p className="fm-track-display text-4xl sm:text-5xl mt-1">{orderChargedTotal(order, formatPrice)}</p>
-                    </div>
-                    <span className="fm-track-stamp" data-state={stampState}>
-                      <span aria-hidden="true">{stampState === "paid" ? "✓" : stampState === "ended" ? "✕" : "○"}</span>
-                      {getCopy(settings?.design, stage === "refunded" ? "accountRefunded" : stage === "cancelled" ? "accountCancelled" : order.paymentStatus === "paid" ? "trackPaid" : openTradeInvoice(order) ? "trackOnInvoice" : "trackUnpaid")}
-                    </span>
-                  </div>
-                </div>
-              </SlipHeader>
-
-              {stage !== "active" && (
-                <div {...regionProps("trackingStatusBanner")} role="status" className="fm-track-notice" data-tone={stage === "awaiting_payment" ? "warning" : "danger"}>
-                  <p>
-                    <strong aria-hidden="true">{stage === "awaiting_payment" ? "! " : "✕ "}</strong>
-                    {recheckError || (rechecking ? getCopy(settings?.design, "trackRechecking") : getCopy(settings?.design, stage === "awaiting_payment" ? (awaitingWebhook ? "trackAwaitingWebhook" : recheckDone && canRecheck ? "trackStillUnpaid" : "trackAwaitingPayment") : stage === "cancelled" ? "trackCancelledBanner" : "trackRefundedBanner"))}
-                  </p>
-                  {canRecheck && (
-                    <button type="button" onClick={recheckPayment} disabled={rechecking} className="fm-track-btn fm-track-btn-ghost">
-                      {rechecking && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {getCopy(settings?.design, "trackRecheck")}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {stage === "active" && !["shipped", "out_for_delivery", "delivered", "collected", "ready_for_pickup", "ready_for_delivery"].includes(order.fulfillmentStatus) && waitingPreorderLines(order).length > 0 && (
-                <p {...regionProps("trackingPreorder")} role="note" className="fm-track-notice" data-tone="info">
-                  {shipDateOf(waitingPreorderLines(order))
-                    ? getCopy(settings?.design, "trackPreorder", { date: formatReleaseDate(shipDateOf(waitingPreorderLines(order))) })
-                    : getCopy(settings?.design, "trackPreorderTba")}
-                </p>
-              )}
-
-              {stage === "active" && (
-                <section {...regionProps("trackingTimeline")} aria-label={getCopy(settings?.design, "trackTimeline")}>
-                  <p className="fm-track-mono mb-4">{getCopy(settings?.design, "trackTimeline")}</p>
-                  <ol className="fm-track-steps list-none p-0 m-0">
-                    {steps.map((step, index) => {
-                      const done = index <= currentStep;
-                      const StepIcon = step.icon;
-                      return (
-                        <li key={index} className="fm-track-step" data-done={String(done)} data-current={String(index === currentStep)} aria-current={index === currentStep ? "step" : undefined}>
-                          <div className="fm-track-dot">{done ? <StepIcon size={16} aria-hidden="true" /> : pad2(index + 1)}</div>
-                          <p className="text-sm font-bold uppercase tracking-wide">{step.label}</p>
-                          <p className="text-xs mt-1 fm-muted leading-5">{step.desc}</p>
-                          {done && dates[index] && <p className="fm-track-mono mt-2">{new Date(dates[index] as string).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</p>}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </section>
-              )}
-
-              {!isPickup && !isLocalDelivery && order.shippingMethod && stage === "active" && (
-                <section {...regionProps("trackingShipping")} className="border-t-2 fm-track-rule pt-6">
-                  <p className="fm-track-mono mb-4">{getCopy(settings?.design, "trackShippingHeading")}</p>
-                  <dl className="grid gap-6 sm:grid-cols-3 text-sm m-0">
-                    <div><dt className="fm-track-mono">{getCopy(settings?.design, "trackShippingMethod")}</dt><dd className="mt-2 m-0">{order.shippingMethod}</dd></div>
-                    {(days || order.shippingEstimate?.terms) && (
-                      <div><dt className="fm-track-mono">{getCopy(settings?.design, "trackExpected")}</dt><dd className="mt-2 m-0">{days ? getCopy(settings?.design, "trackExpectedDays", { days }) : order.shippingEstimate.terms}</dd></div>
-                    )}
-                    {shipAddress.street && (
-                      <div><dt className="fm-track-mono">{getCopy(settings?.design, "trackShipTo")}</dt><dd className="mt-2 m-0 fm-muted">{[shipAddress.street, shipAddress.city, shipAddress.state, shipAddress.zip, shipAddress.country].filter(Boolean).join(", ")}</dd></div>
-                    )}
-                  </dl>
-                </section>
-              )}
-
-              {(isPickup || isLocalDelivery) && fulfillment && (
-                <section {...regionProps("trackingFulfillment")} className="fm-track-card p-6 sm:p-8 space-y-3">
-                  <p className="fm-track-mono">{getCopy(settings?.design, "trackFulfillment")}</p>
-                  <p className="fm-track-display text-2xl">{isPickup ? getCopy(settings?.design, "trackPickup") : getCopy(settings?.design, "trackLocalDelivery")} · {fulfillment.name}</p>
-                  {(isPickup ? fulfillment.address : fulfillment.destination) && <address className="not-italic text-sm leading-6 fm-muted">
-                    {(() => { const a = isPickup ? fulfillment.address : fulfillment.destination; return [a.street, a.unit, a.city, a.state, a.zip, a.country].filter(Boolean).join(", "); })()}
-                  </address>}
-                  {fulfillment.hours && <p className="text-sm fm-muted">{getCopy(settings?.design, "trackFulfillmentHours")}: {fulfillment.hours}</p>}
-                  {fulfillment.estimate && <p className="text-sm fm-muted">{getCopy(settings?.design, "trackFulfillmentEstimate")}: {fulfillment.estimate}</p>}
-                  {fulfillment.instructions && <p className="whitespace-pre-wrap text-sm leading-6 fm-muted">{getCopy(settings?.design, "trackFulfillmentInstructions")}: {fulfillment.instructions}</p>}
-                </section>
-              )}
-
-              {order.trackingNumber && (() => {
-                const carrierTrackingUrl = getTrackingUrl(order.trackingCarrier || "", order.trackingNumber, order.trackingUrl);
-                return (
-                  <section {...regionProps("trackingShipment")} className="fm-track-card p-6 sm:p-8 flex flex-col md:flex-row justify-between md:items-center gap-6">
-                    <div>
-                      <p className="fm-track-mono">{getCopy(settings?.design, "trackLogisticsEyebrow")}</p>
-                      <p className="fm-track-display text-2xl mt-2">{getCopy(settings?.design, "trackCarrier")}</p>
-                      <p className="text-sm fm-muted mt-2">{getCopy(settings?.design, "trackInTransit")} <code className="font-mono">{order.trackingNumber}</code>{order.trackingCarrier ? ` (${order.trackingCarrier.toUpperCase()})` : ""}</p>
-                    </div>
-                    <a href={carrierTrackingUrl} target="_blank" rel="noopener noreferrer" className="fm-track-btn shrink-0">
-                      {getCopy(settings?.design, "trackShipment")} <ExternalLink size={14} aria-hidden="true" />
-                    </a>
-                  </section>
-                );
-              })()}
-
-              {digitalItems.length > 0 && order.paymentStatus === "paid" && (
-                <section {...regionProps("trackingDownloads")} className="fm-track-card p-6 sm:p-8 space-y-5">
-                  <div>
-                    <p className="fm-track-display text-2xl">{getCopy(settings?.design, "trackDigitalTitle")}</p>
-                    <p className="text-sm fm-muted mt-2">{getCopy(settings?.design, "trackDigitalText")}</p>
-                  </div>
-                  <ul className="list-none p-0 m-0">
-                    {digitalItems.map((item) => {
-                      return (
-                        <li key={`${item.itemId}|${item.variantId}`} className="flex items-center justify-between gap-4 py-3 border-b fm-track-rule">
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold uppercase truncate">{item.title}</p>
-                            <p className="fm-track-mono mt-1">{getCopy(settings?.design, "trackDigitalFormat")}</p>
-                          </div>
-                          <button type="button" onClick={() => handleDownload(item.itemId, item.variantId)} className="fm-track-btn" aria-label={getCopy(settings?.design, "trackDownload")} title={getCopy(settings?.design, "trackDownload")}>
-                            <Download size={16} aria-hidden="true" />
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {downloadNotice && <div className="fm-track-notice" data-tone="danger" role="alert"><p>{downloadNotice}</p></div>}
-                </section>
-              )}
-
-              <section {...regionProps("trackingItems")} className="fm-track-card p-6 sm:p-10">
-                <p className="fm-track-mono mb-6">{getCopy(settings?.design, "trackItems")}</p>
-                <ol className="list-none p-0 m-0 space-y-5">
-                  {(order.items || []).map((item: any, idx: number) => (
-                    <li key={idx} className="flex gap-4 sm:gap-6 items-center">
-                      <span className="fm-track-mono w-6 shrink-0">{pad2(idx + 1)}</span>
-                      <div className="fm-track-thumb">
-                        {item.photoUrl && <img loading="lazy" decoding="async" src={item.photoUrl} alt={item.title} className="w-full h-full object-cover" />}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm sm:text-base font-bold uppercase tracking-wide truncate">{item.title}</p>
-                        {item.variantName && <p className="fm-track-mono mt-1">{item.variantName}</p>}
-                        {orderLineNotes(item, (k, v) => getCopy(settings?.design, k, v), "track").length > 0 && (
-                          <ul {...regionProps("trackingLineDetails")} className="list-none p-0 m-0 mt-1">
-                            {orderLineNotes(item, (k, v) => getCopy(settings?.design, k, v), "track").map((note, n) => <li key={n} className="fm-track-mono">{note}</li>)}
-                          </ul>
-                        )}
-                        {order.paymentStatus === "paid" && !["shipped", "out_for_delivery", "delivered", "collected"].includes(order.fulfillmentStatus) && linePreorderNote(item, (k, v) => getCopy(settings?.design, k, v)) && <p className="fm-track-mono mt-1">{linePreorderNote(item, (k, v) => getCopy(settings?.design, k, v))}</p>}
-                        <p className="fm-track-mono mt-2">{getCopy(settings?.design, "qtyLine", { qty: item.quantity })} × {orderFormatPrice(item.price)}</p>
-                      </div>
-                      <span className="font-mono text-sm sm:text-base font-bold shrink-0">{orderFormatPrice(item.price * item.quantity)}</span>
-                    </li>
-                  ))}
-                </ol>
-                <div className="fm-track-ledger mt-8">
-                  <div className="fm-track-row"><span className="fm-track-mono">{getCopy(settings?.design, "summarySubtotal")}</span><span className="font-mono">{orderFormatPrice(order.subtotal)}</span></div>
-                  {order.discount > 0 && <div className="fm-track-row fm-success-text"><span className="fm-track-mono">{getCopy(settings?.design, "summaryDiscount")}</span><span className="font-mono">−{orderFormatPrice(order.discount)}</span></div>}
-                  <div className="fm-track-row"><span className="fm-track-mono">{getCopy(settings?.design, "summaryShipping")}</span><span className="font-mono">{order.shipping > 0 ? orderFormatPrice(order.shipping) : getCopy(settings?.design, "coFree")}</span></div>
-                  {order.tax > 0 && <div className="fm-track-row"><span className="fm-track-mono">{getCopy(settings?.design, "summaryTax")}</span><span className="font-mono">{orderFormatPrice(order.tax)}</span></div>}
-                  <div className="fm-track-total"><span className="fm-track-mono">{getCopy(settings?.design, "summaryTotal")}</span><span className="fm-track-display text-3xl sm:text-4xl">{orderChargedTotal(order, formatPrice)}</span></div>
-                </div>
-              </section>
-
-              <OrderRequestBox design={settings?.design} order={order} access={access} onUpdated={setOrder} />
-
-              <p {...regionProps("trackingHelp")} className="text-center text-sm leading-6 fm-muted">{getCopy(settings?.design, "trackHelp")}</p>
+            <m.div key="order" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+              <TrackedOrder order={order} design={settings?.design} policies={(settings as any)?.policies} booksMap={booksMap} formatPrice={formatPrice} headingRef={headingRef}
+                payment={{ message: paymentMessage, canRecheck, checking: rechecking, recheck: recheckPayment }}
+                downloads={{ items: digitalItems, open: handleDownload, notice: downloadNotice }}
+                requests={<OrderRequestBox design={settings?.design} order={order} access={access} onUpdated={setOrder} />}
+                onAnother={() => { setOrder(null); setOrderIdInput(""); setError(""); setLinkSent(false); window.scrollTo(0, 0); }} />
             </m.div>
           )}
-        </AnimatePresence>
-      </div>
-
-      {/* On/off is Theme settings › Customer accounts (showPrivacyRequestForm); the region is `required` so it has no second switch. */}
-      {!order && settings?.design?.showPrivacyRequestForm === true && <div className="px-5 sm:px-8 relative z-10"><PrivacyRequestBox design={settings?.design} /></div>}
-
+          {!order && sample && (
+            <div className="mt-24">
+              <TrackedOrder order={sample} design={settings?.design} policies={(settings as any)?.policies} booksMap={booksMap} formatPrice={formatPrice}
+                payment={{ message: "", canRecheck: false, checking: false, recheck: () => {} }} downloads={{ items: [], open: () => {}, notice: "" }}
+                requests={<OrderRequestBox design={settings?.design} order={sample} access={{}} onUpdated={() => {}} />} onAnother={() => {}} />
+            </div>
+          )}
+          {/* On/off is Theme settings › Customer accounts (showPrivacyRequestForm); the region is `required` so it has no second switch. */}
+          {!order && settings?.design?.showPrivacyRequestForm === true && <PrivacyRequestBox design={settings?.design} />}
+        </div>
       </PartPage>
       <GlobalSections design={settings?.design} books={books} />
     </div>

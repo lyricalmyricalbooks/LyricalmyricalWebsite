@@ -281,7 +281,7 @@ function shopEmails({
         const draft = body.template && typeof body.template === "object" ? body.template : null;
         if (draft) {
           const field = (value, max) => (typeof value === "string" ? value.slice(0, max) : undefined);
-          const fields = { subject: field(draft.subject, 300), body: field(draft.body, 10000), buttonText: field(draft.buttonText, 80), signoff: field(draft.signoff, 500), headline: field(draft.headline, 80) };
+          const fields = { subject: field(draft.subject, 300), body: field(draft.body, 10000), buttonText: field(draft.buttonText, 80), signoff: field(draft.signoff, 500), headline: field(draft.headline, 80), ...Object.fromEntries(["boxTitle", "packTitle", "packText", "arriveTitle", "arriveText", "goingTitle"].map(k => [k, field(draft[k], 200)])) };
           notificationSettings[templateId] = { ...notificationSettings[templateId], ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) };
         }
         const draftBrand = body.brand && typeof body.brand === "object" ? body.brand : null;
@@ -304,6 +304,7 @@ function shopEmails({
           shipping_method: "Canada Post Expedited Parcel",
           delivery_estimate: "2-4 business days after dispatch",
           order_url: siteLink("/track"),
+          ship_date: "18 December",
           email: "julianne.smith@gmail.com",
           status: "out for delivery",
           subject: "Stocking your books",
@@ -361,7 +362,7 @@ function shopEmails({
           `;
         }
 
-        const compiled = compileEmailTemplate(templateId, notificationSettings, mockVars, sampleDownloadSection, sampleSlip(templateId));
+        const compiled = compileEmailTemplate(templateId, notificationSettings, mockVars, sampleDownloadSection, sampleSlip(templateId, notificationSettings[templateId]));
 
         await sendEmail({
           to: email,

@@ -827,3 +827,20 @@ every token, which is what painted the live card fields white on the black page 
 
 **Thank-you page:** `CheckoutThanks.tsx`, display only. `confirmationView` decides what may be said: "Paid", the receipt line, packing and
 arrival never show while a payment is unconfirmed; manual orders lead with how to pay; pickup shows the place instead of a parcel.
+
+## Order tracking page redesign (24 December 2026)
+
+Replaces the "Riso order slip" tracking page. Julian's approved drawing: the heading says where the order is, steps run down the
+left, the carrier button and ruled facts follow, and one outlined "Your order" box sits on the right (last-but-links on phones).
+
+- `trackedOrder.ts` (pure, `trackedOrder.test.ts`) decides heading, lead line, steps and the word beside the total from the order
+  record. "Packed" is only said once the order has moved on; while it is being packed the step reads "Being packed". E-book-only and
+  gift-card-only orders have no steps. Unpaid, cancelled and refunded orders have no steps either.
+- `TrackedOrder.tsx` draws it; `OrderTracking.tsx` keeps the look-up, email links, payment re-check and downloads.
+- Look: `trackingCss(design)` in `trackingStyle.ts`, controls in Theme settings › **Order tracking page** (`tracking*`). The accent falls
+  back to the shop's button colour, then `--accent` (the live `--accent` is grey).
+- Studio has no order to look up, so its preview shows a made-up one under the form (`trackingSample.ts`, only with `?preview=true`).
+- The drawing said "Ask for a return", but the shop takes no returns after shipping (owner, October 2026) and the server refuses them:
+  a sent order links to the Returns policy page instead; before shipping the link is "Ask to cancel this order".
+- "Open the map" needs a street in the pickup place's address (Settings › Shipping).
+- `spokenDays` moved to `spokenDays.ts`; `carrierLabel` (`lib/tracking.ts`) writes "canada_post" as "Canada Post".

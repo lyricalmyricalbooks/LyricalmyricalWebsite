@@ -2,11 +2,11 @@ import { useState, useEffect, type ReactNode, type SyntheticEvent } from "react"
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
-import { placeItemsTable, risoButton, risoLayout, safeLogoUrl, slipBox, slipButton, slipFacts, slipLayout } from "./emailTheme";
+import { placeItemsTable, risoButton, risoLayout, safeLogoUrl, slipBox, slipButton, slipFacts, slipHeadline, slipLayout, SLIP_WORDS, slipWords } from "./emailTheme";
 import { orderPreviewVars, previewItemsTable, previewSlip, SLIP_HEADLINES } from "./emailPreviewData";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { currentRows, emailLogBadge, emailLogDetail, needsAttention } from "./emailLogDisplay";
-import { fillSample, insertAt, PLACEHOLDERS, problemTemplates, templateProblems, withRequiredPlaceholders, type TemplateFields } from "./emailTemplateChecks";
+import { fillSample, insertAt, PLACEHOLDERS, problemTemplates, SLIP_FIELDS, templateProblems, withRequiredPlaceholders, type SlipField, type TemplateFields } from "./emailTemplateChecks";
 import { adminApi } from "./api";
 import { DEFAULT_SETTINGS, TAB_META, type NotificationSettings, type TemplateKey } from "./emailDefaults";
 import { useSettingsDirty } from "./settingsDirty";
@@ -73,23 +73,28 @@ const ALERTS: Array<{ key: "newOrder" | "shipped" | "dailyOrderDigest" | "weekly
   { key: "weeklySummary", title: "Last week's summary", when: "Mondays, 8am", about: "Sales, visits and best sellers against the week before, with a PDF of the highlights.", mark: { icon: BarChart3, tint: "lilac" } },
 ];
 /** {{customer_name}} reads "Customer name" on its button. */
-const PLAIN_NAMES: Record<string, string> = { order_id: "Order number", items_table: "List of books", book_titles: "Book titles", tracking_carrier: "Carrier", code: "Gift card code" };
+const PLAIN_NAMES: Record<string, string> = { order_id: "Order number", ship_date: "Day it left", items_table: "List of books", book_titles: "Book titles", tracking_carrier: "Carrier", code: "Gift card code" };
 const plainName = (name: string) => { const words = PLAIN_NAMES[name] || name.replace(/_url$/, " link").replace(/_/g, " "); return words[0].toUpperCase() + words.slice(1); };
 const isSending = (id: TemplateKey, data: NotificationSettings) => (id === "review_request" ? data[id]?.enabled === true : data[id]?.enabled !== false);
 const GROUP_IDS = [...Object.keys(GROUP_LABELS).filter((g) => TABS.some((t) => t.group === g)), "shopAlerts"];
+
+/** The receipt and "on its way" have their own words in the Order slip look; the other emails share theirs with Classic. */
+const ownSlipWords = (id: TemplateKey): (TemplateFields & Record<string, any>) | null => (SLIP_WORDS as Record<string, any>)[id] || null;
 
 function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null) {
   const brand: Partial<NotificationSettings["brand"]> = data.brand || {};
   const brandColor = brand.brandColor || "#e8402a";
   
-  const template = data[templateId] || DEFAULT_SETTINGS[templateId];
+  const slipLook = brand.emailStyle === "slip";
+  const ownWords = slipLook ? ownSlipWords(templateId) : null;
+  const template: TemplateFields = slipLook ? slipWords(templateId, data[templateId] || DEFAULT_SETTINGS[templateId]) : data[templateId] || DEFAULT_SETTINGS[templateId];
   // Same rules as the server: empty fields fall back to the default, required lines come back,
   // unknown placeholders read as blank.
   const fallback = DEFAULT_SETTINGS[templateId];
-  const body = withRequiredPlaceholders(templateId, template.body || fallback.body);
+  const body = withRequiredPlaceholders(templateId, template.body || ownWords?.body || fallback.body);
   const values = orderPreviewVars(order);
   const buttonText = fillSample(templateId, template.buttonText || "", values);
-  const signoff = fillSample(templateId, template.signoff || fallback.signoff, values);
+  const signoff = fillSample(templateId, ownWords ? template.signoff : template.signoff || fallback.signoff, values);
   // {{items_table}} survives filling so it lands where the owner put it, as the server does.
   const hasTable = (PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("items_table");
   const placed = placeItemsTable(fillSample(templateId, body, hasTable ? { ...values, items_table: "{{items_table}}" } : values).replace(/\n/g, "<br/>"), hasTable ? previewItemsTable(order, brand.emailTheme) : "");
@@ -101,20 +106,20 @@ function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings,
 
   const signoffHtml = signoff.replace(/\n/g, "<br/>");
 
-  if (brand.emailStyle === "slip") {
+  if (slipLook) {
     const theme = brand.emailTheme;
-    const slip = previewSlip(templateId, order);
+    const slip = previewSlip(templateId, order, template);
     // As on the server: the slip replaces the order table; without a slip the table keeps its place.
     const slipPlaced = placeItemsTable(fillSample(templateId, body, hasTable ? { ...values, items_table: "{{items_table}}" } : values).replace(/\n/g, "<br/>"), hasTable && !slip ? previewItemsTable(order, theme) : "");
-    const headline = fillSample(templateId, (template as TemplateFields).headline || SLIP_HEADLINES[templateId] || "", values);
+    const headline = slipHeadline(fillSample(templateId, template.headline || SLIP_HEADLINES[templateId] || "", values));
     return slipLayout(`
-    <p style="margin:0;">${slipPlaced.body}</p>
+    <div class="sl-lead"><p style="margin:0;color:${theme === "dark" ? "#a9a9a9" : "#5c5c5c"};">${slipPlaced.body}</p></div>
     ${slipPlaced.after}
-    ${slip ? slipBox(slip.box, { accent: brandColor, theme }) : ""}
     ${buttonText ? slipButton("#", buttonText, brandColor, theme) : ""}
+    ${slip ? slipBox(slip.box, { accent: brandColor, theme }) : ""}
     ${slip ? slipFacts(slip.facts, { theme }) : ""}
-    <p style="margin:30px 0 0;font-weight:600;">${signoffHtml}</p>
-  `, { headline, ref: values.order_id ? `No. ${values.order_id}` : (PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("order_id") ? "No. LM-98241" : "", logoUrl: brand.logoUrl || "", accent: brandColor, theme, siteUrl: "https://lyricalmyricalbooks.com" });
+    ${signoffHtml ? `<p style="margin:30px 0 0;font-weight:600;">${signoffHtml}</p>` : ""}
+  `, { headline, ref: slip ? "" : values.order_id ? `No. ${values.order_id}` : (PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("order_id") ? "No. LM-98241" : "", logoUrl: brand.logoUrl || "", accent: brandColor, theme, siteUrl: "https://lyricalmyricalbooks.com" });
   }
 
   return risoLayout(`
@@ -362,11 +367,12 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     try {
       // What is on screen, saved or not: the template's words and the email branding.
       const { subject, body, buttonText, signoff, headline } = currentTemplate;
+      const extra = Object.fromEntries((Object.keys(SLIP_FIELDS) as SlipField[]).filter((k) => currentTemplate[k]).map((k) => [k, currentTemplate[k]]));
       const { logoUrl, brandColor, emailTheme, emailStyle } = data.brand || ({} as NotificationSettings["brand"]);
       await emailFunction({
         templateId: activeTab,
         email: testEmail.trim(),
-        template: { subject, body, buttonText, signoff, headline },
+        template: { subject, body, buttonText, signoff, headline, ...extra },
         brand: { logoUrl, brandColor, emailTheme, emailStyle },
       });
 
@@ -391,7 +397,10 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   if (loading) return <LoadingState label="Loading notification templates…" />;
   if (loadFailed) return <ErrorState title="Your email templates couldn't be loaded" description="Nothing has been changed. Saving is switched off until they load, so the defaults can't replace your saved emails." onRetry={() => { void loadSettings(); }} />;
 
-  const currentTemplate = data[activeTab] || DEFAULT_SETTINGS[activeTab];
+  const slipLook = data.brand?.emailStyle === "slip";
+  const ownWords: Partial<Record<SlipField, string>> | null = slipLook ? ownSlipWords(activeTab) : null;
+  // The words the email really sends: in the Order slip look the older default words are swapped for its own.
+  const currentTemplate: TemplateFields = ownWords ? { ...(data[activeTab] || DEFAULT_SETTINGS[activeTab]), ...slipWords(activeTab, data[activeTab]) } : data[activeTab] || DEFAULT_SETTINGS[activeTab];
   const dirty = JSON.stringify(data) !== original;
   const groupTabs = TABS.filter((t) => t.group === group);
   const pickGroup = (g: string) => {
@@ -415,8 +424,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const subjectPreview = fillSample(activeTab, currentTemplate.subject || DEFAULT_SETTINGS[activeTab].subject, orderPreviewVars((recentOrders || []).find((o) => o.id === previewOrderId)));
   const badColor = !!data.brand?.brandColor && !/^#[0-9a-f]{3,8}$/i.test(data.brand.brandColor.trim());
   const problems = templateProblems(activeTab, currentTemplate);
-  const defaults = DEFAULT_SETTINGS[activeTab];
-  const isDefault = (["subject", "body", "buttonText", "signoff", "headline"] as const).every((k) => (currentTemplate[k] || "") === (defaults[k] || ""));
+  const defaults: TemplateFields = ownWords ? { ...DEFAULT_SETTINGS[activeTab], ...ownWords } : DEFAULT_SETTINGS[activeTab];
+  const isDefault = (["subject", "body", "buttonText", "signoff", "headline", ...(ownWords ? Object.keys(SLIP_FIELDS) as SlipField[] : [])] as const).every((k) => (currentTemplate[k] || "") === (defaults[k] || ""));
   const resetTemplate = () => {
     setData((prev) => ({ ...prev, [activeTab]: { ...defaults, enabled: prev[activeTab]?.enabled } }));
     toast.success("Default words restored. Save to keep them, or Discard to undo.");
@@ -672,7 +681,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
                 }} />
             )}
             {data.brand?.emailStyle === "slip" && (
-              <TextField label="Headline" value={currentTemplate.headline || ""} placeholder={SLIP_HEADLINES[activeTab] || "Headline"} maxLength={80}
+              <TextField label="Headline" value={data[activeTab]?.headline || ""} placeholder={SLIP_HEADLINES[activeTab] || "Headline"} maxLength={80}
                 hint="The big title in the Order slip look." onChange={(e) => handleFieldChange("headline", e.target.value)} />
             )}
             <TextField label="Subject line" value={currentTemplate.subject} placeholder="Subject line" onSelect={remember("subject")} onChange={(e) => handleFieldChange("subject", e.target.value)} />
@@ -684,7 +693,19 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
               ))}
             </div>
             <TextField label="Button text" value={currentTemplate.buttonText} placeholder="View details" hint="Leave blank to hide the button." onChange={(e) => handleFieldChange("buttonText", e.target.value)} />
-            <TextArea label="Sign-off" rows={2} value={currentTemplate.signoff} placeholder="Thanks," style={{ minHeight: 64 }} onSelect={remember("signoff")} onChange={(e) => handleFieldChange("signoff", e.target.value)} />
+            {ownWords && (
+              <details>
+                <summary style={{ cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center", fontWeight: 600 }}>Words around the order box</summary>
+                <div className="rp-stack" style={{ gap: 16, paddingTop: 8 }}>
+                  {(Object.keys(SLIP_FIELDS) as SlipField[]).filter((k) => ownWords[k] !== undefined).map((k) => (
+                    <TextField key={k} label={SLIP_FIELDS[k]} value={data[activeTab]?.[k] || ""} placeholder={ownWords[k]} maxLength={200}
+                      hint={k === "arriveText" ? "{{days}} is the delivery time from checkout. Hidden when there is none." : undefined}
+                      onChange={(e) => handleFieldChange(k, e.target.value)} />
+                  ))}
+                </div>
+              </details>
+            )}
+            <TextArea label="Sign-off" rows={2} value={currentTemplate.signoff} placeholder={ownWords ? "None" : "Thanks,"} style={{ minHeight: 64 }} onSelect={remember("signoff")} onChange={(e) => handleFieldChange("signoff", e.target.value)} />
 
             {problems.length > 0 && (
               <div role="status" className="rp-stack" style={{ gap: 8 }}>

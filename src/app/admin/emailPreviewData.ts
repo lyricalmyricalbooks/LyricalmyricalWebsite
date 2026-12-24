@@ -1,7 +1,7 @@
 // Settings › Notifications › Live preview › "Preview with a real order" (pure, tested).
 // Turns a recent order into the placeholder values the server would send, and draws the
 // order table in the chosen email theme (light newsprint / dark Riso Noir).
-import { risoPalette } from "./emailTheme";
+import { risoPalette, SLIP_WORDS, slipFirstName, slipSteps, slipWords } from "./emailTheme";
 
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
@@ -12,6 +12,12 @@ function money(value: unknown, currency = "CAD"): string {
   return `${prefix}${n.toFixed(2)}`;
 }
 
+/** "18 December 2026" in the shop's time zone, as the server writes it (functions/emailSlip.js › slipDate). */
+const longDate = (at: unknown, year = true) => {
+  const d = new Date(at as any);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { timeZone: "America/Toronto", day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}) });
+};
+
 /** Placeholder values from a real order. Missing details stay out, so the sample value shows. */
 export function orderPreviewVars(order: any): Record<string, string> {
   if (!order) return {};
@@ -19,6 +25,8 @@ export function orderPreviewVars(order: any): Record<string, string> {
   const out: Record<string, string> = {};
   const put = (key: string, value: unknown) => { const text = String(value ?? "").trim(); if (text) out[key] = text; };
   put("customer_name", order.customer?.name);
+  put("first_name", slipFirstName(order.customer?.name));
+  put("ship_date", longDate(order.shippedAt || Date.now(), false));
   put("email", order.customer?.email);
   put("order_id", order.orderId || order.id);
   put("total_price", money(order.total, currency));
@@ -53,7 +61,7 @@ export function previewItemsTable(order: any, theme?: string): string {
 // ── Order slip look (Settings › Notifications › Email branding › Email look) ──
 /** The headline each email shows in the Order slip look unless the owner writes one (functions/index.js › SLIP_HEADLINES). */
 export const SLIP_HEADLINES: Record<string, string> = {
-  order_confirmation: "Order confirmed", order_pending_payment: "Payment needed", shipping_confirmation: "On its way",
+  order_confirmation: SLIP_WORDS.order_confirmation.headline, order_pending_payment: "Payment needed", shipping_confirmation: SLIP_WORDS.shipping_confirmation.headline,
   delivery_update: "Delivery update", order_cancelled: "Order cancelled", order_refunded: "Order refunded",
   abandoned_cart: "Still thinking?", customer_welcome: "Welcome", contact_reply: "Message received",
   gift_card: "A gift for you", review_request: "How's the book?",
@@ -61,18 +69,19 @@ export const SLIP_HEADLINES: Record<string, string> = {
 };
 
 /** Which emails carry a slip, and what it shows (functions/emailSlip.js › SLIP_STATUS). */
-const SLIP_STATUS: Record<string, { status: [string, string]; prices?: boolean; shipTo?: boolean; tracking?: boolean; delivery?: boolean; refunded?: boolean }> = {
-  order_confirmation: { status: ["Paid · Packing next", "Thank you"], delivery: true },
-  order_pending_payment: { status: ["Reserved · Awaiting payment", ""] },
-  trade_order: { status: ["Received · Packing next", "On invoice"] },
-  shipping_confirmation: { status: ["Shipped · On its way", ""], prices: false, tracking: true },
+const SLIP_STATUS: Record<string, { status: [string, string]; prices?: boolean; shipTo?: boolean; refunded?: boolean }> = {
+  // The receipt and "on its way" have no status line: their own words and rows say it (emailTheme › SLIP_WORDS).
+  order_confirmation: { status: ["", ""] },
+  order_pending_payment: { status: ["Reserved, awaiting payment", ""] },
+  trade_order: { status: ["Received, packing next", "On invoice"] },
+  shipping_confirmation: { status: ["", ""], prices: false },
   delivery_update: { status: ["Out for delivery", ""], prices: false },
-  order_cancelled: { status: ["Cancelled · Not charged", ""], prices: false, shipTo: false },
+  order_cancelled: { status: ["Cancelled, not charged", ""], prices: false, shipTo: false },
   order_refunded: { status: ["Refunded", ""], prices: false, shipTo: false, refunded: true },
 };
 
 /** The slip the live preview draws for one email: from a real order when one is picked, else a sample. */
-export function previewSlip(templateId: string, order: any = null): { box: any; facts: [string, string[]][] } | null {
+export function previewSlip(templateId: string, order: any = null, template: any = null): { box: any; facts: [string, string[]][] } | null {
   const kind = SLIP_STATUS[templateId];
   if (!kind) return null;
   const currency = String(order?.expectedCurrency || order?.currency || "CAD");
@@ -83,22 +92,33 @@ export function previewSlip(templateId: string, order: any = null): { box: any; 
   const name = order?.customer?.name || (order ? "" : "Julianne Smith");
   const facts: [string, string[]][] = [];
   if (kind.shipTo !== false && a.street) facts.push(["Ship to", [name, [a.street, a.unit].filter(Boolean).join(", "), [a.city, a.state, a.zip].filter(Boolean).join(" ")].filter(Boolean)]);
-  if (kind.delivery) facts.push(["Delivery", [order?.shippingMethod || "Canada Post Expedited"]]);
+  const words = templateId in SLIP_WORDS ? slipWords(templateId, template) : null;
+  const local = ["pickup", "local_delivery"].includes(order?.fulfillment?.method) ? order.fulfillment : null;
+  const country = a.country && !/^ca(nada)?$/i.test(String(a.country)) ? a.country : "";
+  const address = a.street ? [name, [a.street, a.unit].filter(Boolean).join(", "), [a.city, a.state, a.zip].filter(Boolean).join(" "), country].filter(Boolean).join(", ") : "";
+  const place = local?.address || {};
+  const rows: [string, string[]][] | null = words ? slipSteps(templateId, words, {
+    days: order ? order.shippingEstimate?.days : "3-7", terms: order?.shippingEstimate?.terms, address,
+    carrier: order ? order.trackingCarrier || order.shippingMethod : "Canada Post", number: order ? order.trackingNumber : "123456789012",
+    place: local ? { method: local.method, name: local.name || (local.method === "pickup" ? "Pickup" : "Local delivery"), lines: [[place.street, place.city, place.state, place.zip].filter(Boolean).join(", "), local.hours, local.estimate].filter(Boolean) } : null,
+    digital: items.every((i) => i.digital || i.isDigital),
+  }) as [string, string[]][] : null;
+  const shipping = Number(order ? order.shipping : 10);
   return {
     box: {
-      title: kind.tracking ? "Tracking" : "Order slip",
-      date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
-      tracking: kind.tracking ? [`${order?.trackingCarrier || "Canada Post"} tracking number`, order?.trackingNumber || "123456789012"] : null,
+      title: words?.boxTitle || "Your order",
+      number: String(order ? order.orderId || order.id || "" : "LM-98241"),
+      date: longDate(order?.paidAt || order?.createdAt || Date.now()),
       lines: items.map((i) => ({
         title: String(i.title || i.name || "Book"),
-        sub: [i.variantName, `×${Number(i.quantity) || 1}`].filter(Boolean).join(" · "),
+        sub: [i.variantName, Number(i.quantity) > 1 ? `${Number(i.quantity)} copies` : i.variantName ? "" : "1 copy"].filter(Boolean).join(", "),
         price: prices ? money((Number(i.price) || 0) * (Number(i.quantity) || 1), currency) : "",
         image: String(i.photoUrl || ""),
       })),
-      ledger: prices ? [["Subtotal", money(order ? order.subtotal : 35, currency)], ["Shipping", money(order ? order.shipping : 10, currency)], ...(order?.tax ? [["Tax", money(order.tax, currency)]] : [])] : [],
-      total: kind.refunded ? ["Refunded", money(total, currency)] : prices ? ["Total", money(total, currency)] : null,
+      ledger: prices ? [["Books", money(order ? order.subtotal : 35, currency)], [local ? (local.method === "pickup" ? "Pickup" : "Delivery") : "Shipping", shipping > 0 ? money(shipping, currency) : "Free"], ...(order?.tax ? [["Tax", money(order.tax, currency)]] : [])] : [],
+      total: kind.refunded ? ["Refunded", money(total, currency)] : prices ? [words ? "Paid" : "Total", money(total, currency)] : null,
       strip: kind.status,
     },
-    facts,
+    facts: rows || facts,
   };
 }

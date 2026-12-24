@@ -9,13 +9,17 @@ export type TemplateId =
   | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request"
   | "trade_approved" | "trade_declined" | "trade_order";
 
+/** The other words of the receipt and "on its way" emails in the Order slip look (emailTheme › SLIP_WORDS). */
+export const SLIP_FIELDS = { boxTitle: "Box heading", packTitle: "First step", packText: "First step, line under it", arriveTitle: "Second step", arriveText: "Delivery time", goingTitle: "Address heading" } as const;
+export type SlipField = keyof typeof SLIP_FIELDS;
+
 /** headline: the big title in the Order slip look (blank = the email's default headline). */
-export type TemplateFields = { subject: string; body: string; buttonText: string; signoff: string; headline?: string; enabled?: boolean };
+export type TemplateFields = { subject: string; body: string; buttonText: string; signoff: string; headline?: string; enabled?: boolean } & Partial<Record<SlipField, string>>;
 
 export const PLACEHOLDERS: Record<TemplateId, string[]> = {
-  order_confirmation: ["customer_name", "order_id", "order_url", "items_table", "total_price", "shipping_method", "delivery_estimate"],
+  order_confirmation: ["customer_name", "first_name", "order_id", "order_url", "items_table", "total_price", "shipping_method", "delivery_estimate"],
   order_pending_payment: ["customer_name", "order_id", "total_price", "payment_method", "items_table"],
-  shipping_confirmation: ["customer_name", "order_id", "tracking_carrier", "tracking_number", "tracking_url"],
+  shipping_confirmation: ["customer_name", "first_name", "order_id", "ship_date", "tracking_carrier", "tracking_number", "tracking_url"],
   abandoned_cart: ["customer_name", "cart_url", "items_table"],
   order_cancelled: ["customer_name", "order_id"],
   order_refunded: ["customer_name", "order_id", "total_price"],
@@ -35,7 +39,7 @@ export const REQUIRED_PLACEHOLDERS: Partial<Record<TemplateId, Record<string, st
 };
 
 const SAMPLE: Record<string, string> = {
-  book_titles: "Visions of Toronto", customer_name: "Julianne Smith", order_id: "LM-98241", tracking_carrier: "Canada Post", tracking_number: "123456789012",
+  book_titles: "Visions of Toronto", customer_name: "Julianne Smith", first_name: "Julianne", ship_date: "18 December", order_id: "LM-98241", tracking_carrier: "Canada Post", tracking_number: "123456789012",
   total_price: "CA$45.00", payment_method: "Interac e-Transfer", email: "julianne.smith@gmail.com", status: "out for delivery",
   tracking_url: "#", cart_url: "#", order_url: "#", shipping_method: "Canada Post Expedited Parcel",
   delivery_estimate: "2-4 business days after dispatch", recipient_name: "Sam", sender_name: "Julianne", amount: "CA$50.00",

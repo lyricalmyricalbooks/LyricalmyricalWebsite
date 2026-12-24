@@ -1,28 +1,32 @@
 // The Order slip look's order data (Settings › Notifications › Email look › Order slip).
-// Turns an order into the plain-text slip that emailTheme.slipBox draws: numbered lines with
-// covers, the ledger, the charged total and a status strip. Values stay plain text here;
+// Turns an order into the plain-text slip that emailTheme.slipBox draws: the order number and date, lines with
+// covers, the ledger, the charged total and a status line. Values stay plain text here;
 // slipBox escapes them.
 const { orderMoneyFmt, chargedTotalFmt } = require("./emailMoney");
+const { slipWords, slipSteps } = require("./emailTheme");
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-// "1 Dec 2026" in the shop's time zone (Toronto), from an ISO time or a Date.
-function slipDate(at) {
+// "1 December 2026" (or "1 December" without the year) in the shop's time zone (Toronto), from an ISO time or a Date.
+function slipDate(at, { year = true } = {}) {
   const d = at ? new Date(at) : new Date();
   if (Number.isNaN(d.getTime())) return "";
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(d);
   const get = type => Number(parts.find(p => p.type === type)?.value);
-  return `${get("day")} ${MONTHS[get("month") - 1]} ${get("year")}`;
+  return `${get("day")} ${MONTHS[get("month") - 1]}${year ? ` ${get("year")}` : ""}`;
 }
 
 function lineSub(item) {
   const bits = [];
   if (item.variantName) bits.push(String(item.variantName));
-  bits.push(`×${Number(item.quantity) || 1}`);
+  const count = Number(item.quantity) || 1;
+  // "Signed copy" says it already; a plain book says "1 copy".
+  if (item.giftCard) { if (count > 1) bits.push(`${count} cards`); }
+  else if (count > 1 || !bits.length) bits.push(count === 1 ? "1 copy" : `${count} copies`);
   if (item.promoGift) bits.push("Free gift");
   if (item.giftCard && item.giftCardDetails?.recipientEmail) bits.push(`For ${item.giftCardDetails.recipientName || item.giftCardDetails.recipientEmail}`);
   for (const addOn of Array.isArray(item.addOns) ? item.addOns : []) if (addOn?.label) bits.push(String(addOn.label));
-  return bits.join(" · ");
+  return bits.join(", ");
 }
 
 function addressLines(order) {
@@ -34,11 +38,11 @@ function addressLines(order) {
 
 /**
  * The slip for one order email.
- * opts: { status: [left, right], prices (default true), tracking: [label, number], delivery: { heading, lines },
+ * opts: { title (the box's heading), status: [left, right], rows (ruled rows from slipSteps, in place of ship-to and delivery), prices (default true), tracking: [label, number], delivery: { heading, lines },
  *         shipTo (default true when the order has a street), at (slip date), total: [label, amount] override }
  * Returns { box, facts, preheader } for compileEmailTemplate.
  */
-function orderSlip(order, { status = [], prices = true, tracking = null, delivery = null, shipTo = true, at = null, preheader = "", total = null } = {}) {
+function orderSlip(order, { title = "Your order", status = [], rows = null, totalLabel = "Total", prices = true, tracking = null, delivery = null, shipTo = true, at = null, preheader = "", total = null } = {}) {
   const items = (Array.isArray(order?.items) ? order.items : []).filter(Boolean);
   const m = v => orderMoneyFmt(v, order);
   const lines = items.map(item => ({
@@ -47,11 +51,12 @@ function orderSlip(order, { status = [], prices = true, tracking = null, deliver
     price: prices ? m((Number(item.price) || 0) * (Number(item.quantity) || 1)) : "",
     image: String(item.photoUrl || ""),
   }));
+  const local = ["pickup", "local_delivery"].includes(order?.fulfillment?.method) ? order.fulfillment.method : "";
   const applied = order?.appliedDiscount || {};
   const discountName = applied.automatic ? applied.title : applied.code;
   const ledger = prices ? [
-    ["Subtotal", m(order?.subtotal)],
-    [order?.shippingMethod ? `Shipping · ${order.shippingMethod}` : "Shipping", m(order?.shipping)],
+    ["Books", m(order?.subtotal)],
+    ...(order?.shippingMethod || local || Number(order?.shipping) > 0 ? [[local === "pickup" ? "Pickup" : local ? "Delivery" : "Shipping", Number(order?.shipping) > 0 ? m(order.shipping) : "Free"]] : []),
     ...(order?.tax ? [["Tax", m(order.tax)]] : []),
     ...(order?.discount ? [[discountName ? `Discount (${discountName})` : "Discount", `−${m(order.discount)}`]] : []),
     ...(order?.giftCardAmount ? [["Gift card", `−${m(order.giftCardAmount)}`]] : []),
@@ -62,46 +67,59 @@ function orderSlip(order, { status = [], prices = true, tracking = null, deliver
   if (delivery && Array.isArray(delivery.lines) && delivery.lines.length) facts.push([delivery.heading || "Delivery", delivery.lines]);
   return {
     box: {
-      title: tracking ? "Tracking" : "Order slip",
+      title,
+      number: String(order?.orderId || ""),
       date: slipDate(at || order?.paidAt || order?.createdAt),
       tracking,
       lines,
       ledger,
-      total: total || (prices ? ["Total", chargedTotalFmt(order)] : null),
+      total: total || (prices ? [totalLabel, chargedTotalFmt(order)] : null),
       strip: status,
     },
-    facts,
+    facts: rows || facts,
     preheader,
   };
+}
+
+// The two emails with their own words and rows (emailTheme.js › SLIP_WORDS): the receipt and "on its way".
+// about: what slipSteps needs beyond the order itself ({ place, digital, carrier, number }).
+function letterSlip(templateId, order, template, about = {}, extra = {}) {
+  const words = slipWords(templateId, template);
+  const est = order?.shippingEstimate || {};
+  const [name, ...rest] = addressLines(order);
+  return orderSlip(order, {
+    title: words.boxTitle, totalLabel: "Paid", prices: templateId === "order_confirmation",
+    rows: slipSteps(templateId, words, { days: est.days, terms: est.terms, address: order?.customer?.address?.street ? [name, ...rest].join(", ") : "", ...about }),
+    ...extra,
+  });
 }
 
 // The slip each order email carries, by template (status strip, prices or tracking). Used for the
 // test send and kept in step with the admin preview (emailPreviewData.ts › previewSlipOptions).
 const SLIP_STATUS = {
-  order_confirmation: { status: ["Paid · Packing next", "Thank you"], delivery: true },
-  order_pending_payment: { status: ["Reserved · Awaiting payment", ""] },
-  shipping_confirmation: { status: ["Shipped · On its way", ""], prices: false, tracking: true },
+  order_pending_payment: { status: ["Reserved, awaiting payment", ""] },
   delivery_update: { status: ["Out for delivery", ""], prices: false },
-  order_cancelled: { status: ["Cancelled · Not charged", ""], prices: false, shipTo: false },
-  trade_order: { status: ["Received · Packing next", "On invoice"] },
+  order_cancelled: { status: ["Cancelled, not charged", ""], prices: false, shipTo: false },
+  trade_order: { status: ["Received, packing next", "On invoice"] },
   order_refunded: { status: ["Refunded", ""], prices: false, shipTo: false, refunded: true },
 };
 
 // A sample slip for the admin's "Send test" (no real order involved).
-function sampleSlip(templateId) {
+function sampleSlip(templateId, template) {
   const kind = SLIP_STATUS[templateId];
-  if (!kind) return null;
+  const letter = ["order_confirmation", "shipping_confirmation"].includes(templateId);
+  if (!kind && !letter) return null;
   const order = {
+    orderId: "LM-98241", shippingEstimate: { days: "3-7" },
     currency: "CAD", subtotal: 35, shipping: 10, tax: 0, total: 45, shippingMethod: "Canada Post Expedited",
     items: [{ title: "Visions of Toronto", variantName: "Limited Edition", quantity: 1, price: 35 }],
     customer: { name: "Julianne Smith", address: { street: "120 Ossington Ave", city: "Toronto", state: "ON", zip: "M6J 2Z5", country: "CA" } },
   };
+  if (letter) return letterSlip(templateId, order, template, templateId === "shipping_confirmation" ? { carrier: "Canada Post", number: "123456789012" } : {});
   return orderSlip(order, {
     status: kind.status, prices: kind.prices !== false, shipTo: kind.shipTo !== false,
-    tracking: kind.tracking ? ["Canada Post tracking number", "123456789012"] : null,
-    delivery: kind.delivery ? { heading: "Delivery", lines: ["Canada Post Expedited", "2-4 business days after dispatch"] } : null,
     total: kind.refunded ? ["Refunded", "CA$45.00"] : null,
   });
 }
 
-module.exports = { orderSlip, slipDate, addressLines, sampleSlip, SLIP_STATUS };
+module.exports = { orderSlip, letterSlip, slipDate, addressLines, sampleSlip, SLIP_STATUS };
