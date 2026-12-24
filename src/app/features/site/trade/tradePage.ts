@@ -14,6 +14,7 @@ export type TradeBook = {
 export type TradeOrderRow = {
   id: string; createdAt: string; total: number; copies: number; po: string; key: string;
   paymentStatus: string; status: string; fulfillmentStatus: string; dueAt: string; invoice: boolean;
+  lines?: { id: string; variantId: string | null; quantity: number }[];
 };
 export type TradeAccount = {
   state: "none" | "asked" | "approved" | "declined" | "paused"; email: string; shop?: string; contact?: string; address?: TradeAddress;
@@ -46,6 +47,20 @@ export const bagLines = (bag: TradeBag, books: TradeBook[]) =>
   books.filter(b => bag[bookKey(b)] > 0).map(b => ({ book: b, copies: bag[bookKey(b)], total: Math.round(b.price * bag[bookKey(b)] * 100) / 100 }));
 export const bagItems = (bag: TradeBag, books: TradeBook[]) =>
   bagLines(bag, books).map(({ book, copies }) => ({ id: book.id, variantId: book.variantId, quantity: copies }));
+
+/** "Order again": the order's books on top of the bag, as far as today's list and stock allow. */
+export function orderAgain(bag: TradeBag, order: TradeOrderRow, books: TradeBook[]): { bag: TradeBag; added: number; missing: number } {
+  let next = bag, added = 0, wanted = 0;
+  for (const line of order.lines || []) {
+    wanted += line.quantity;
+    const book = books.find(b => bookKey(b) === bookKey(line));
+    if (!book) continue;
+    const had = next[bookKey(book)] || 0;
+    next = setCopies(next, book, had + line.quantity);
+    added += (next[bookKey(book)] || 0) - had;
+  }
+  return { bag: next, added, missing: wanted - added };
+}
 
 export function matchBooks(books: TradeBook[], query: string): TradeBook[] {
   const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

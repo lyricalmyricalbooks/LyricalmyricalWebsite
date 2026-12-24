@@ -10,7 +10,7 @@ import { postalCodeOptional } from "../checkoutDetails";
 import { regionsFor } from "../postalRegion";
 import type { TradeDelivery } from "../../../../shared/localFulfillment";
 import { trackLink } from "../orderStatus";
-import { bookKey, cad, dayWords, orderWords, type AddressField as AddressBox, type TradeAddress, type TradeOrderRow, type TradeQuote } from "./tradePage";
+import { bookKey, cad, dayWords, orderWords, type AddressField as AddressBox, type TradeAddress, type TradeBook, type TradeOrderRow, type TradeQuote } from "./tradePage";
 
 export type Copy = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -85,7 +85,7 @@ export function OrderTotals({ c, copies, subtotal, quote, working, city, deliver
 }
 
 /** The shop's past orders; each opens its own order page. */
-export function OrderList({ c, orders }: { c: Copy; orders: TradeOrderRow[] }) {
+export function OrderList({ c, orders, books, onAgain }: { c: Copy; orders: TradeOrderRow[]; books: TradeBook[]; onAgain: (order: TradeOrderRow) => void }) {
   if (!orders.length) return <p className="tr-muted">{c("tradeOrdersNone")}</p>;
   const today = new Date().toLocaleDateString("en-CA");
   return (
@@ -97,7 +97,8 @@ export function OrderList({ c, orders }: { c: Copy; orders: TradeOrderRow[] }) {
           <span className="tr-num"><span translate="no">{cad(o.total)}</span>
             <span className={words.money === "tradeInvoiceLate" ? "tr-late" : "tr-muted"}>{[c(words.status), words.money && c(words.money, { date: dayWords(o.dueAt) })].filter(Boolean).join(" · ")}</span></span>
         </>;
-        return <li key={o.id}>{o.key ? <a className="tr-order" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${trackLink({ id: o.id, trackingKey: o.key })}`}>{inner}</a> : <div className="tr-order">{inner}</div>}</li>;
+        return <li key={o.id} className="tr-past">{o.key ? <a className="tr-order" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${trackLink({ id: o.id, trackingKey: o.key })}`}>{inner}</a> : <div className="tr-order">{inner}</div>}
+          {o.lines?.some(l => books.some(b => bookKey(b) === bookKey(l))) && <button type="button" className="tr-link" aria-label={`${c("tradeAgain")}: ${o.po || o.id}`} onClick={() => onAgain(o)}>{c("tradeAgain")}</button>}</li>;
       })}
     </ul>
   );

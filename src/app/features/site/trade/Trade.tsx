@@ -17,10 +17,10 @@ import { TradeAsk, TradeWait } from "./TradeAsk";
 import { TradeCheck } from "./TradeCheck";
 import { TradeDone } from "./TradeDone";
 import { TradeList } from "./TradeList";
-import { ActionButton, type Copy } from "./TradeParts";
+import { ActionButton, booksWord, type Copy } from "./TradeParts";
 import { TradeSignIn } from "./TradeSignIn";
 import { tradeApi, TradeApiError } from "./tradeApi";
-import { bagItems, bagLines, EMPTY_ADDRESS, errorKey, fitBag, type TradeAccount, type TradeBag, type TradeQuote, type TradeReceipt } from "./tradePage";
+import { bagItems, bagLines, EMPTY_ADDRESS, errorKey, fitBag, orderAgain, type TradeAccount, type TradeBag, type TradeOrderRow, type TradeQuote, type TradeReceipt } from "./tradePage";
 import { TRADE_CSS } from "./tradeStyle";
 import { PREVIEW_STEPS, sampleAccount, sampleDeliveries, sampleQuote, SAMPLE_BAG_SIZE, type PreviewStep } from "./tradePreview";
 
@@ -67,10 +67,11 @@ function TradeLive({ c, settings }: { c: Copy; settings: any }) {
   const [address, setAddress] = useState(EMPTY_ADDRESS);
   const [way, setWay] = useState("ship");
   const [receipt, setReceipt] = useState<{ order: TradeReceipt; settled: boolean } | null>(null);
+  const [notice, setNotice] = useState("");
   const [backProblem, setBackProblem] = useState("");
   const current = useRef("");
 
-  const show = (next: View) => { setView(next); window.scrollTo(0, 0); };
+  const show = (next: View, note = "") => { setView(next); setNotice(note); window.scrollTo(0, 0); };
   const load = useCallback(async (who: string, first: boolean) => {
     try {
       const data = await tradeApi.me();
@@ -109,6 +110,11 @@ function TradeLive({ c, settings }: { c: Copy; settings: any }) {
     if (account) store.write(local, bagName(account.email), Object.keys(after).length ? after : null);
     return after;
   });
+  const again = (order: TradeOrderRow) => {
+    const { bag: next, added, missing } = orderAgain(bag, order, account?.books || []);
+    changeBag(() => next);
+    show("list", againWords(c, order, added, missing));
+  };
   const placed = (order: TradeReceipt, settled: boolean) => {
     store.write(session, RECEIPT, null);
     changeBag(() => ({}));
@@ -137,11 +143,14 @@ function TradeLive({ c, settings }: { c: Copy; settings: any }) {
         : view === "check" && bagLines(bag, account.books || []).length ? (
           <TradeCheck {...props} design={settings?.design} payments={settings?.payments} address={address} onAddress={setAddress} deliveries={deliveries} delivery={delivery} onDelivery={setWay} quote={quote} working={working} quoteProblem={problem || backProblem}
             preview={false} onBack={() => show("list")} onPlaced={placed} onLeaving={order => store.write(session, RECEIPT, order)} onStale={() => void load(user.uid, false)} />
-        ) : view === "done" || view === "orders" ? <TradeDone c={c} account={account} receipt={view === "done" ? receipt?.order || null : null} settled={!!receipt?.settled} onOrderBooks={() => show("list")} />
-        : <TradeList {...props} city={address.city} delivery={delivery?.method} onBag={changeBag} quote={quote} working={working} problem={problem} onContinue={() => show("check")} onOrders={() => show("orders")} onSignOut={leave} />}
+        ) : view === "done" || view === "orders" ? <TradeDone c={c} account={account} receipt={view === "done" ? receipt?.order || null : null} settled={!!receipt?.settled} onOrderBooks={() => show("list")} onAgain={again} />
+        : <TradeList {...props} notice={notice} city={address.city} delivery={delivery?.method} onBag={changeBag} quote={quote} working={working} problem={problem} onContinue={() => show("check")} onOrders={() => show("orders")} onSignOut={leave} />}
     </div>
   );
 }
+
+const againWords = (c: Copy, order: TradeOrderRow, added: number, missing: number) =>
+  c(!added ? "tradeListAgainNone" : missing ? "tradeListAgainShort" : "tradeListAgain", { books: booksWord(c, added), order: order.po || order.id });
 
 /** Shipping, tax and the total for the bag, from the server, a moment after the last change. */
 function useQuote(c: Copy, account: TradeAccount | null, bag: TradeBag, address: typeof EMPTY_ADDRESS, delivery: TradeDelivery | null) {
@@ -182,8 +191,8 @@ function TradePreview({ c, design, books, local }: { c: Copy; design: any; books
         : step === "wait" || step === "closed" ? <TradeWait c={c} account={{ ...account, state: step === "wait" ? "asked" : "paused" }} shopEmail="" onSignOut={nothing} />
         : step === "check" ? <TradeCheck c={c} design={design} payments={null} account={account} bag={shown} address={account.address || EMPTY_ADDRESS} onAddress={nothing} deliveries={deliveries} delivery={delivery} onDelivery={setWay} quote={quote} working={false} quoteProblem="" preview
             onBack={() => setStep("list")} onPlaced={nothing} onLeaving={nothing} onStale={nothing} />
-        : step === "done" ? <TradeDone c={c} account={account} receipt={receipt} settled onOrderBooks={() => setStep("list")} />
-        : <TradeList c={c} account={account} bag={shown} city={account.address?.city || ""} delivery={delivery?.method} onBag={next => setBag(next(shown))} quote={quote} working={false} problem="" onContinue={() => setStep("check")} onOrders={() => setStep("done")} onSignOut={nothing} />}
+        : step === "done" ? <TradeDone c={c} account={account} receipt={receipt} settled onOrderBooks={() => setStep("list")} onAgain={() => setStep("list")} />
+        : <TradeList c={c} account={account} bag={shown} notice="" city={account.address?.city || ""} delivery={delivery?.method} onBag={next => setBag(next(shown))} quote={quote} working={false} problem="" onContinue={() => setStep("check")} onOrders={() => setStep("done")} onSignOut={nothing} />}
     </div>
   );
 }

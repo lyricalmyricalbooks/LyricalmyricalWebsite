@@ -21,8 +21,8 @@ function Copies({ c, book, copies, onChange }: { c: Copy; book: TradeBook; copie
   );
 }
 
-export function TradeList({ c, account, bag, city, delivery, onBag, quote, working, problem, onContinue, onOrders, onSignOut }: {
-  c: Copy; account: TradeAccount; bag: TradeBag; city: string; delivery?: TradeDelivery["method"]; onBag: (next: (bag: TradeBag) => TradeBag) => void; quote: TradeQuote | null; working: boolean; problem: string;
+export function TradeList({ c, account, bag, city, delivery, notice, onBag, quote, working, problem, onContinue, onOrders, onSignOut }: {
+  c: Copy; account: TradeAccount; bag: TradeBag; city: string; /** What "Order again" just put in the order. */ notice: string; delivery?: TradeDelivery["method"]; onBag: (next: (bag: TradeBag) => TradeBag) => void; quote: TradeQuote | null; working: boolean; problem: string;
   onContinue: () => void; onOrders: () => void; onSignOut: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -40,6 +40,7 @@ export function TradeList({ c, account, bag, city, delivery, onBag, quote, worki
       </PageTop>
       <div className="tr-grid tr-list">
         <div {...regionProps("tradeBooks")}>
+          {notice && <p role="status" className="tr-note">{notice}</p>}
           {books.length >= SEARCH_FROM && <div className="tr-find fm-co-field"><input type="search" className="fm-co-input" aria-label={c("tradeSearch")} placeholder={c("tradeSearch")} value={query} onChange={e => setQuery(e.target.value)} /></div>}
           {!books.length ? <p>{c("tradeNoBooks")}</p> : <>
             <div className="tr-head" aria-hidden="true">

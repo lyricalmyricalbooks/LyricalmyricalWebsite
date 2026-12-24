@@ -92,6 +92,8 @@ const orderRow = (id, o) => ({
   id, createdAt: o.createdAt || "", total: Number(o.total) || 0, copies: (o.items || []).reduce((n, i) => n + (Number(i?.quantity) || 0), 0),
   po: o.trade?.po || "", key: typeof o.trackingKey === "string" ? o.trackingKey : "", paymentStatus: o.paymentStatus || "", status: o.status || "",
   fulfillmentStatus: o.fulfillmentStatus || "", dueAt: o.tradeInvoice?.dueAt || "", invoice: !!o.tradeInvoice,
+  // For "Order again": which books and how many, never a price.
+  lines: (o.items || []).filter(i => i?.id).map(i => ({ id: String(i.id), variantId: i.variantId || null, quantity: Number(i.quantity) || 0 })),
 });
 
 /** Why a step doesn't fit where a shop stands; the Assistant refuses with the same words (assistantTrade.js). */

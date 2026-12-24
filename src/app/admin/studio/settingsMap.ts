@@ -355,7 +355,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
     { title: "Order list", match: /^trade(List|Past|Col|Isbn|NoIsbn|InStock|Phone|Fewer|More$|CopiesOf|NoBooks|Search|NoMatch)/ },
     { title: "Totals", match: /^trade(YourOrder|EmptyOrder|Count|ShippingTo|Sum|Free|TaxLine|Total|Working|Continue)/ },
     { title: "Check your order & paying", match: /^trade(Check|Change|Get|DropTo|ShipTo|UseAddress|Pay|Po$|Plac)/ },
-    { title: "After ordering", match: /^trade(Done|Next|Orders|InvoiceDue|InvoiceLate|Paid|More)/ },
+    { title: "After ordering", match: /^trade(Done|Next|Orders|Again|InvoiceDue|InvoiceLate|Paid|More)/ },
     { title: "Error messages", order: -1, match: /^trade(Error|Retry|Loading)/ },
   ],
   "Customer account": [

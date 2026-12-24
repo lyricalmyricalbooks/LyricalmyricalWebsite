@@ -802,6 +802,8 @@ settings or book data.
 
 Check your order starts with "How you'll get the books" (ship, pick up, drop-off), shown only when Settings › Shipping has a pickup place on. A new address too far for a drop-off falls back to shipping. Studio's preview shows every choice.
 
+"Order again" beside a past order (`orderAgain`) adds its copies to the bag, capped by today's list and stock, and says on the list what was added or is gone. Prices are always today's.
+
 ## Checkout tidy-up and thank-you page (23 December 2026)
 
 Replaces the look described in "Checkout order slip" (class names, files and the server's authority over money are unchanged).
