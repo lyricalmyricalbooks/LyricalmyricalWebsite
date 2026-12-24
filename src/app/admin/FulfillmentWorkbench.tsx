@@ -16,7 +16,8 @@ import {
   blockingProblem,
   terminal,
 } from "./fulfillment";
-import { labelVoidable, labelRefunds, refundWords } from "./labelRefunds";
+import { labelVoidable } from "./labelRefunds";
+import { LabelRefunds } from "./LabelRefundCards";
 import { getTrackingUrl } from "../lib/tracking";
 import { formatReleaseDate } from "../features/site/preorder";
 import { addOnLines, bundlePartsText, giftCardLineText, isFreeGiftLine, isGiftCardLine, linePricing, cad } from "./orderLines";
@@ -416,19 +417,7 @@ export function FulfillmentWorkbench({
           <div className="op-alert-actions"><SecondaryButton size="sm" disabled={busy} onClick={onReplaceLabel}>Void label for a refund</SecondaryButton></div>
         </div>
       )}
-      {labelRefunds(order).length > 0 && (
-        <div className="op-alert" role="status">
-          <strong>Shippo label refunds</strong>
-          {labelRefunds(order).map((entry, index) => (
-            <p key={`${entry.transactionId || entry.trackingNumber}-${index}`}>
-              <StatusBadge tone={entry.state === "refunded" ? "success" : entry.state === "rejected" ? "danger" : "info"}>
-                {entry.state === "refunded" ? "Refunded" : entry.state === "rejected" ? "Rejected" : "Pending"}
-              </StatusBadge>{" "}
-              {refundWords(entry)}
-            </p>
-          ))}
-        </div>
-      )}
+      <LabelRefunds order={order} show="late" />
 
       {next && <section className="op-next" data-tone={next.tone} data-say={next.say} aria-label="Next step">
         <div className="op-next-head">
@@ -553,6 +542,7 @@ export function FulfillmentWorkbench({
           {payment ? <div className="op-payment">{payment}</div> : null}
         </section>
       </div>
+      <LabelRefunds order={order} show="rest" />
     </section>
   );
 }

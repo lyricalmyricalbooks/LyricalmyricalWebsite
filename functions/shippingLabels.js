@@ -1,7 +1,7 @@
 // Admin › Orders › Buy label: createShippingLabel (Shippo rates, purchase, void and refund of a label). Moved out of
 // index.js as is (functions/CLAUDE.md › Cloud Functions › Action table). index.js passes in its own Firebase wrappers,
 // guards and Shippo helpers, so the vm-based handler tests' fakes still reach this code.
-const { labelHandedOver, transactionRefundState, findLabelTransaction, refundEntry, openRefunds, REFUND_WINDOW_DAYS: LABEL_REFUND_WINDOW_DAYS } = require("./labelVoid");
+const { labelHandedOver, transactionRefundState, findLabelTransaction, refundEntry, ratePostage, openRefunds, REFUND_WINDOW_DAYS: LABEL_REFUND_WINDOW_DAYS } = require("./labelVoid");
 const { labelProblem, shippoTransactionOutcome, shippoDefiniteRefusal, terminal: terminalOrder } = require("./fulfillmentGuard");
 const { addressMissing } = require("./shared/addressRules");
 const { isPhysicalItem } = require("./shared/localFulfillment");
@@ -80,6 +80,8 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
           let refundStatus = "VOIDED_IN_SHIPPO";
           let refundId = null;
           let transactionId = operations.shippoTransactionId || null;
+          // What the label cost, kept with the refund so the owner sees how much is owed.
+          let postage = operations.labelPostage || null;
           if (!confirmedElsewhere) {
             const voidToken = await getShippoToken();
             if (!voidToken) { res.status(500).json({ error: "SHIPPO_API_TOKEN is not configured." }); return; }
@@ -106,6 +108,7 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
               res.status(409).json({ error: `The saved Shippo label (${transaction.tracking_number}) doesn't match this order's tracking number (${order.trackingNumber}). Check the order in Shippo. ${keepWords}`, needsConfirmation: true });
               return;
             }
+            postage = postage || ratePostage(transaction?.rate);
             const already = transactionRefundState(transaction);
             if (already === "rejected") { res.status(409).json({ error: `Shippo already refused a refund for this label (the carrier scanned or used it). ${keepWords}`, needsConfirmation: true }); return; }
             if (already) refundStatus = String(transaction.status || "").toUpperCase();
@@ -121,7 +124,7 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
           const nowIso = new Date().toISOString();
           const by = adminUser.email || "admin";
           const old = { trackingNumber: order.trackingNumber || null, trackingCarrier: order.trackingCarrier || null, labelUrl: order.labelUrl, shippoTransactionId: transactionId };
-          const entry = confirmedElsewhere ? null : refundEntry({ transactionId, refundId, trackingNumber: old.trackingNumber, carrier: old.trackingCarrier, status: refundStatus, at: nowIso, by });
+          const entry = confirmedElsewhere ? null : refundEntry({ transactionId, refundId, trackingNumber: old.trackingNumber, carrier: old.trackingCarrier, status: refundStatus, at: nowIso, by, postage });
           const finished = terminalOrder(order);
           const replaced = await db.runTransaction(async tx => {
             const [freshOrder, freshOps] = await Promise.all([tx.get(orderRef), tx.get(operationsRef)]);
@@ -133,7 +136,7 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
             const words = entry ? (entry.state === "refunded" ? "refunded by Shippo" : "refund requested from Shippo") : "voided in Shippo by the owner";
             tx.update(orderRef, { labelUrl: del, trackingNumber: del, trackingCarrier: del, trackingUrl: del, updatedAt: nowIso,
               activity: admin.firestore.FieldValue.arrayUnion({ type: "note", createdAt: nowIso, message: `Label #${old.trackingNumber || ""} voided${finished ? "" : " so a new one can be bought"}.` }) });
-            tx.set(operationsRef, { shippoTransactionId: del, labelTest: del, quotedShipmentId: del, quotedAddress: del, updatedAt: nowIso,
+            tx.set(operationsRef, { shippoTransactionId: del, labelTest: del, labelPostage: del, quotedShipmentId: del, quotedAddress: del, updatedAt: nowIso,
               ...(entry ? { labelRefunds: refunds, labelRefundOpen: openRefunds(refunds).length > 0 } : {}),
               labelHistory: admin.firestore.FieldValue.arrayUnion({ ...old, voidedAt: nowIso, voidedBy: by, refundStatus, refundId }),
               activity: admin.firestore.FieldValue.arrayUnion({ type: "event", createdAt: nowIso, message: `Label #${old.trackingNumber || ""} voided (${words}).` }) }, { merge: true });
@@ -208,7 +211,7 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
           return transaction;
         };
         // Order update + lock release in one transaction, so the label is never half recorded.
-        const recordLabel = async (transaction, carrierFallback) => {
+        const recordLabel = async (transaction, carrierFallback, rate) => {
           const now = new Date().toISOString();
           const trackingNumber = transaction.tracking_number;
           const trackingCarrier = transaction.tracking_provider || carrierFallback || "Carrier";
@@ -217,7 +220,7 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
             tx.update(orderRef, { labelUrl, trackingNumber, trackingCarrier, updatedAt: now,
               activity: admin.firestore.FieldValue.arrayUnion({ type: "note", message: `Shipping Label #${trackingNumber} generated via dashboard. Carrier: ${trackingCarrier}.`, createdAt: now }) });
             // A test-mode key (or Shippo's own test flag) makes a sandbox label: no real postage, tracking never tracks.
-            tx.set(operationsRef, { labelPurchasePending: false, shippoTransactionId: transaction.object_id || null, labelBoughtAt: now, labelTest: transaction.test === true || /^shippo_test_/.test(String(shippoToken || "")) }, { merge: true });
+            tx.set(operationsRef, { labelPurchasePending: false, shippoTransactionId: transaction.object_id || null, labelBoughtAt: now, labelPostage: ratePostage(rate), labelTest: transaction.test === true || /^shippo_test_/.test(String(shippoToken || "")) }, { merge: true });
           });
           return { labelUrl, trackingNumber, trackingCarrier };
         };
@@ -365,7 +368,7 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
           const shippoOrderId = await linkedShippoOrder();
           await claimPurchase();
           const transaction = await buyRate(chosenRate.object_id, shippoOrderId);
-          res.status(200).json(await recordLabel(transaction, chosenRate.provider || "Canada Post"));
+          res.status(200).json(await recordLabel(transaction, chosenRate.provider || "Canada Post", chosenRate));
           return;
         }
 
@@ -469,7 +472,7 @@ function shippingLabelEndpoints({ onBrowserRequest, SHIPPO_API_TOKEN, applyCors,
         // 6. Purchase Rate to create Transaction (Label); its id is saved before the order is updated.
         const transaction = await buyRate(cheapestRate.object_id, shippoOrderId);
         // 7. Update the order and release the lock together
-        res.status(200).json(await recordLabel(transaction, cheapestRate.provider));
+        res.status(200).json(await recordLabel(transaction, cheapestRate.provider, cheapestRate));
 
       } catch (err) {
         console.error("createShippingLabel failed:", err);
