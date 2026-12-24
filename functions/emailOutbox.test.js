@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import fs from "fs";
 import path from "path";
 import vm from "vm";
+import { createHash } from "node:crypto";
 import { createRequire } from "module";
 import { fileURLToPath } from "node:url";
 
@@ -118,7 +119,7 @@ function harness({ docs: extra = {}, gmailFails = true, resendFails = true, patc
   const admin = {
     initializeApp() {},
     firestore: Object.assign(() => db, { FieldValue: { increment: n => n, arrayUnion: (...x) => x } }),
-    auth: () => ({ verifyIdToken: async () => ({ email: "lyricalmyricalbooks@gmail.com", email_verified: true }), getUserByEmail: async () => { throw new Error("none"); } }),
+    auth: () => ({ verifyIdToken: async () => ({ email: "lyricalmyricalbooks@gmail.com", email_verified: true }), getUserByEmail: async () => { throw Object.assign(new Error("none"), { code: state.authError || "auth/user-not-found" }); } }),
   };
   const wrap = (...args) => args.at(-1);
   const nodemailer = { createTransport: () => ({ verify: async () => { if (state.gmailFails) throw new Error("535-5.7.8 Username and Password not accepted"); return true; }, sendMail: async (m) => { if (state.gmailFails) throw new Error("Invalid login"); delivered.push(m); return { messageId: "gmail-1" }; } }) };
@@ -430,6 +431,29 @@ describe("review fixes", () => {
     expect(app.docs["order-operations"].unpaid1).toBeUndefined();
     expect(app.docs["order-operations"].paid1.activity[0].message).not.toContain("difficult");
     expect(app.docs["order-operations"].paid1.activity[1].message).toBe("Packed");
+  });
+
+  test("the shop's own note about them is exported and erased, with the Assistant's copy of it", async () => {
+    const id = createHash("sha256").update("reader@example.com").digest("hex");
+    const change = (who) => ({ action: "customer.note", make: { type: "customerNote", data: { id: who, next: { note: "Moved to 5 Elm St" } } } });
+    const app = harness({ docs: {
+      customerNotes: { [id]: { email: "Reader@example.com", note: "Moved to 5 Elm St", tags: ["vip"] }, other: { email: "other@example.com", note: "stays" } },
+      assistantChanges: { a1: change(id), a2: change("other") },
+    } });
+    const exported = (await app.callFn("createStripeCheckoutSession", { action: "privacyExport", email: "reader@example.com" })).body;
+    expect(exported.customerNotes).toEqual([expect.objectContaining({ note: "Moved to 5 Elm St" })]);
+    const erased = (await app.callFn("createStripeCheckoutSession", { action: "privacyErase", email: "reader@example.com" })).body;
+    expect(erased.deleted.customerNotes).toBe(1);
+    expect(Object.keys(app.docs.customerNotes)).toEqual(["other"]);
+    expect(Object.keys(app.docs.assistantChanges)).toEqual(["a2"]);
+  });
+
+  test("an erase stops, with nothing deleted, when the account lookup fails", async () => {
+    const app = harness({ docs: { contactMessages: { m1: { email: "reader@example.com", message: "hi" } } } });
+    app.state.authError = "auth/internal-error";
+    const res = await app.callFn("createStripeCheckoutSession", { action: "privacyErase", email: "reader@example.com" });
+    expect(res.code).toBe(500);
+    expect(app.docs.contactMessages.m1).toBeTruthy();
   });
 
   test("privacy erase can unpublish the review instead", async () => {
