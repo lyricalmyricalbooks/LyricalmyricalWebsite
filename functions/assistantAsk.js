@@ -48,7 +48,7 @@ const READ_TOOLS = [
   tool("money_coming", "What other shops still owe for copies they sold: each shop, since when, when to remind them, and the total."),
   tool("bookshops", "The bookshops that order on the website at trade prices: which ask for access, which can order, their discount and how they pay, and which of their invoices are open or late."),
   tool("odd_things", "What looks wrong in either app: a price below what the book cost, sales that suddenly stopped, counts or dates that can't be right, a book with no price or photo, a very generous code that never ends."),
-  tool("waiting", "What waits for the owner in the website and in the inventory app."),
+  tool("waiting", "What waits for the owner: changes already prepared that need their yes, and what is open in the website and in the inventory app."),
   tool("kept_lists", "What there is of something the shop keeps: the design's versions, saved themes, plans and preview links; suggested matches, books only the inventory app has, and details that differ between the two apps; the extra book details, saved parcels, backups, shop errors, notes on the sales chart, and the Overview's boards.", { what: { type: "string", enum: LISTS } }, ["what"]),
 ];
 
@@ -265,6 +265,9 @@ function claimsReady(say, listed) {
 }
 const OFFERS = /\b(?:want me to|would you like me to|shall i|should i|do you want me|say the word|just say|i can (?:prepare|look|check|send|get|pull)|i(?:'d| would) need to (?:check|look))\b/i;
 
+/** Says it can't do something it has a button for ("Delete Paper Moons" was answered so in a live practice). */
+const SAYS_IT_CANT = /\bi(?:'m not able to| am not able to|'m unable to| can't| cannot| can not) (?:actually |directly |yet )?(?:delete|refund|cancel|send|email|publish|release|hide|approve)\b/i;
+
 /**
  * What to send back before the owner sees an answer that can't be right as it stands, or "". Asked once per question: a
  * change called ready that no tool prepared, a figure given without one look-up, or an offer in place of the work.
@@ -272,6 +275,7 @@ const OFFERS = /\b(?:want me to|would you like me to|shall i|should i|do you wan
 function secondLook(say, { changes, looked, mayChange, listed = false }) {
   const words = say.replace(/[’‘]/g, "'");
   if (mayChange && !changes.length && claimsReady(say, listed)) return "Nothing has been prepared yet: no change tool was called, or it refused. If the owner asked for a change, call the tool now. If not, answer again without saying anything is prepared, worded as a first reply to them.";
+  if (mayChange && !changes.length && SAYS_IT_CANT.test(words)) return "Look at your tools again before the owner reads that you can't. If one of them does what they asked for, call it now: a button only goes up for them to press, and nothing happens until they do. If none does, or it refused, give your answer again, worded as a first reply.";
   if (!looked && !changes.length && (/\d/.test(words) || OFFERS.test(words))) return "Check this before the owner sees it. If a tool could know the answer or any figure in it, call it now instead of offering or guessing. If the owner asked for a change and it is clear which book, call the change tool now. Never prepare a change for a question or for something you can't do. If your answer already stands, give the same answer again, worded as a first reply, without offers.";
   if (mayChange && !changes.length && OFFERS.test(words)) return "If the owner asked for a change in this message, call the change tool now instead of offering: the card asks for their yes. If they only asked a question, give the answer again, worded as a first reply to them.";
   return "";

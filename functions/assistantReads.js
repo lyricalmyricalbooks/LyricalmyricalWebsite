@@ -89,7 +89,8 @@ function salesFrom(orders, titles, { from = "", to = "" } = {}) {
 }
 
 /** `store` = inventoryLinkStore (or a stand-in). One look-up set per question, so each thing is read once. */
-function createReads({ db, store, now = () => new Date() }) {
+/** `prepared` lists the changes on cards, as the owner sees them (assistantActions.js `list`). */
+function createReads({ db, store, now = () => new Date(), prepared = async () => [] }) {
   const once = (fn) => { let kept; return () => (kept = kept || fn()); };
   const linkState = once(async () => { const snap = await db.collection("systemStatus").doc("inventoryLink").get(); return snap.exists ? snap.data() || {} : {}; });
   const rawBooks = once(async () => (await db.collection("books").limit(MAX_BOOKS).get()).docs.map((doc) => [doc.id, doc.data()]));
@@ -284,9 +285,11 @@ function createReads({ db, store, now = () => new Date() }) {
   const bookshops = () => bookshopsForAi({ db, now: now() });
   async function waiting() {
     const waitingReviews = db.collection("reviews").where("status", "==", "pending").limit(100).get().then((snap) => snap.docs.length);
-    const [state, sales, reviewsToRead, trade] = await Promise.all([linkState(), websiteSales(), waitingReviews, tradeWaiting({ db, now: now() })]);
+    const [state, sales, reviewsToRead, trade, cards] = await Promise.all([linkState(), websiteSales(), waitingReviews, tradeWaiting({ db, now: now() }), prepared()]);
+    const needYes = cards.filter((c) => c.status === "proposed" || c.status === "unsure");
     const app = state.app || {};
     return {
+      waitingForTheOwnersYes: { count: needYes.length, shownUnder: "Needs your yes, beside the chat", changes: needYes.slice(0, 20).map((c) => ({ change: text(c.summary, 200), ...(c.askedBy === "inventory" ? { askedFrom: "the inventory app" } : {}) })) },
       website: { ordersToSend: sales.waitingToSend, ...(sales.oldestWaiting ? { oldestOrderToSend: sales.oldestWaiting } : {}), reviewsToRead, bookshopsAsking: trade.asking, bookshopInvoicesLate: trade.late.map(({ shop, total, due }) => ({ shop, totalCAD: total, due })), ordersNotInInventoryYet: Number(state.pendingImport?.count) || 0, connectionProblem: state.connection?.ok === false },
       inventoryApp: { checkedAt: app.todo?.at || null, items: (app.todo?.items || []).map((item) => ({ title: text(item.title, 200), count: item.count })) },
     };

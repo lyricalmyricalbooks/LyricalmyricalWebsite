@@ -170,7 +170,7 @@ async function handleAssistant(body, deps) {
         }
         return { status: 200, body: { ...result, test, meter: await meter() } };
       }
-      const reads = createReads({ db, store, now });
+      const reads = createReads({ db, store, now, prepared: actions.list });
       const own = await readOwn();
       if (passedOn) {
         const propose = passedOn.mayPrepare ? (request) => actions.propose(request, by, { askedBy: "inventory" }) : null;

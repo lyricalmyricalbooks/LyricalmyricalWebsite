@@ -313,3 +313,7 @@ owner's yes, is a claim, unless it denies it, asks, explains how it always goes 
 yes" had slipped past the list. After a look at `waiting`, "two changes wait for your yes" is a true answer and is shown as written;
 only "I've …" is still a claim there. Add wordings to the test, both sides. The questions and `RULES` are unchanged, so `TEST_VERSION`
 stays 21.
+
+`waiting` also lists the prepared changes that need a yes (`createReads({ prepared: actions.list })`): asked "what is waiting for my
+yes?" in the live shop, it had said "nothing" beside five waiting parts. And "I can't delete a book" gets one second look
+(`SAYS_IT_CANT`), since it has a button for that; add a verb only when a tool does it.
