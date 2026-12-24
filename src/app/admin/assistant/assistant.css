@@ -53,7 +53,7 @@
 
 /* Chat */
 .as-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 20px; }
-.as-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; border-radius: 12px; }
+.as-log { flex: 1; min-height: 0; padding-right: 8px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; border-radius: 12px; }
 .as-turns { margin-top: auto; display: flex; flex-direction: column; gap: 20px; padding: 4px; }
 .as .as-mine { align-self: flex-end; max-width: 78%; padding: 12px 16px; border-radius: 20px 20px 6px 20px; background: var(--as-well); font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .as-said { display: flex; align-items: flex-start; gap: 12px; }
@@ -298,7 +298,7 @@
 .as .as-yes-bar::before { content: ""; position: absolute; z-index: -1; inset: -14px -16px -20px; background: linear-gradient(transparent, var(--as-tile) 14px); }
 .as .as-yes-bar::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--as-wait); }
 
-.as .as-note-hush { width: 36px; height: 36px; margin: 0 -8px 0 -8px; background: none; color: var(--as-muted); }
+.as .as-note-hush { width: 36px; height: 36px; margin: 0 0 0 -8px; background: none; color: var(--as-muted); }
 .as .as-note-hush:hover { background: var(--as-well); color: var(--as-ink); }
 .as-note > .as-gone { margin-bottom: 14px; }
 

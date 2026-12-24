@@ -117,7 +117,17 @@
   color: var(--rp-text);
   background: var(--rp-canvas);
   -webkit-font-smoothing: antialiased;
+
+  /* Scroll bars: one grey that reads on paper, on the black side menu and at night */
+  --rp-scroll: rgba(136, 131, 121, 0.5);
+  --rp-scroll-hover: rgba(136, 131, 121, 0.8);
 }
+
+/* The shop's own scroll bars are navy (styles/index.css); the admin's stay out of the way. */
+.rp::-webkit-scrollbar, .rp ::-webkit-scrollbar { width: 8px; height: 8px; }
+.rp::-webkit-scrollbar-track, .rp ::-webkit-scrollbar-track, .rp ::-webkit-scrollbar-corner { background: transparent; }
+.rp::-webkit-scrollbar-thumb, .rp ::-webkit-scrollbar-thumb { background: var(--rp-scroll); border-radius: 4px; }
+.rp::-webkit-scrollbar-thumb:hover, .rp ::-webkit-scrollbar-thumb:hover { background: var(--rp-scroll-hover); }
 
 /* Night — warm grey (Claude-app-like), outlines quiet, soft shadows */
 .rp[data-rp-appearance="dark"] {
