@@ -1,7 +1,9 @@
 // The inventory app's agent asking the website (docs/INVENTORY_LINK.md › Requests between the Assistants). It arrives on
 // `stockroomClaude` as op "website", with the owner's stockroom sign-in already checked. It can look up the same facts as
 // the website's Assistant, and prepare the same website changes; those wait in the website's "Needs your yes".
-//   { op: "website" }                         { on }
+//   { op: "website" }                         { on, off, inventoryOff }: off = the owner switched the website's AI off
+//   { op: "website", switch: { site?, inventory? } }  the same: the owner's two switches in the inventory app. `site` is the
+//                                             website's own; `inventory` stops Claude being asked for that app (stockroomClaude.js)
 //   { op: "website", look: <tool>, input }    { answer }
 //   { op: "website", change: <tool>, input }  { ready, lines }
 //   { op: "website", ask: "words", mayPrepare }  { answer: { said, ready } }: anything else about the website, handed to its own
@@ -20,7 +22,7 @@ const { createReads } = require("./assistantReads");
 const { createAssistantActions, Refused, linesForAi } = require("./assistantActions");
 const { lookUpsOf, ACTION_OF, requestOf } = require("./assistantAsk");
 const { createRecord } = require("./assistantRecord");
-const { assistantOn, answerGoal, handleAssistant, refuse } = require("./assistantHandler");
+const { onFor, aiOff, readOwnFrom, switchSite, answerGoal, handleAssistant, refuse } = require("./assistantHandler");
 const { morningNote } = require("./assistantNote");
 const { rulesOf, addRule, dropRule } = require("./assistantRules");
 const { createGoals } = require("./assistantGoals");
@@ -103,12 +105,26 @@ const ENOUGH = "There are enough requests waiting on the website. Answer those f
 const WAITS = "the owner's yes on the website: Overview, then Assistant";
 const tooMany = async (actions) => (await actions.list()).filter((c) => c.status === "proposed" && c.askedBy === "inventory").length >= MAX_WAITING;
 
+const switches = (own) => ({ on: onFor(own), off: aiOff(own), inventoryOff: own.inventoryOff === true });
+/** The owner's own press on a switch over there, never its AI's: no tool of that app sends this. */
+async function turn(wanted, { db, by, now }) {
+  const { site, inventory } = wanted && typeof wanted === "object" ? wanted : {};
+  if ([site, inventory].some((v) => v !== undefined && typeof v !== "boolean") || (site === undefined && inventory === undefined)) return { status: 400, body: { error: "Choose on or off." } };
+  if (inventory !== undefined) await db.collection("adminSecrets").doc("assistant").set({ inventoryOff: !inventory }, { merge: true });
+  if (site !== undefined) {
+    const { status, body } = await switchSite(site, { db, by, now });
+    if (status !== 200) return { status, body: { ...body, refused: true } };
+  }
+  return { status: 200, body: switches(await readOwnFrom(db)) };
+}
+
 async function handleFromInventory(body, { db, deleted, store = require("./inventoryLinkStore"), by = "", now = () => new Date(), usage, allow, callAi }) {
-  const on = await assistantOn(db);
+  const own = await readOwnFrom(db), on = onFor(own);
+  if (body?.switch !== undefined) return turn(body.switch, { db, by, now });
   const look = String(body?.look || ""), change = String(body?.change || "");
   const job = body?.job && typeof body.job === "object" ? body.job : null;
   const desk = DESK.find((op) => body?.[op] !== undefined);
-  if (!look && !change && !desk && !job && !body?.ask) return { status: 200, body: { on } };
+  if (!look && !change && !desk && !job && !body?.ask) return { status: 200, body: switches(own) };
   if (!on) return { status: 409, body: { error: OFF, off: true } };
   if (desk) {
     try { return { status: 200, body: await shared(desk, body, { db, deleted, store, now }) }; } catch (err) {

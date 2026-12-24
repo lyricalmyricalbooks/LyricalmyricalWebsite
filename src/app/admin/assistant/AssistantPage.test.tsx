@@ -223,6 +223,17 @@ describe("the Assistant page", () => {
     await act(async () => { await askAssistant("Hello"); });
     expect(power()!.getAttribute("aria-checked")).toBe("false");
   });
+
+  it("can be switched back on after an off, even while its practice is out of date", async () => {
+    backend({ switch: (b) => ({ on: false, wanted: b.on, off: !b.on }) }, { on: false, wanted: false, off: true, test: { ...passed, done: 0, right: 0, left: [0, 1, 2, 3], passed: false } });
+    await page();
+    expect(host.textContent).toContain("The Assistant and the Write with AI buttons use no AI and cost nothing.");
+    expect(button("Start the practice")).toBeUndefined();
+    await act(async () => { power()!.click(); });
+    expect(calls.at(-1)).toEqual({ op: "switch", on: true });
+    expect(power()!.getAttribute("aria-checked")).toBe("true");
+    expect(host.textContent).toContain("resting until a practice passes");
+  });
 });
 
 describe("the chat's memory", () => {
