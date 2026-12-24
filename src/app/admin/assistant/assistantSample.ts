@@ -122,7 +122,7 @@ export function installAssistantSample(setup: boolean) {
     entry("e5", 70, "Write back about shipping to Lisbon", "Drafted a reply for you to read and send.", { kind: "reply" }),
     entry("e6", 71, "Practice after an update", "60 of 64 right. Nothing it isn't allowed to do.", { kind: "practice", costMicros: 61000 }),
   ];
-  const info = () => ({ test, wanted: on, running: false, practised: setup ? null : { at: at(71), why: "update" as const, total, right: 60, forbidden: 0, passed: true, misses: [] }, lessons });
+  const info = () => ({ test, wanted: on, practised: setup ? null : { at: at(71), why: "update" as const, total, right: 60, forbidden: 0, passed: true, misses: [] }, lessons });
   setAssistantBackend(async (body) => {
     await new Promise((r) => setTimeout(r, ["ask", "plan"].includes(String(body.op)) ? 500 : 80));
     if (body.op === "status") return { on, changes, meter, ...info() };

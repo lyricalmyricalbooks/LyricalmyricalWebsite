@@ -39,7 +39,7 @@ const JOB_NAMES = {
   unpaidPaymentSweep: "payment and email check (every 15 minutes)",
   inventoryLinkSweep: "inventory app sync",
   cloudCostsSync: "cloud costs for the stockroom app",
-  assistantPractice: "the Assistant's practice",
+  assistantPractice: "the Assistant's clean-up",
   backInStockSweep: "back-in-stock emails",
   abandonedCartSweep: "bag reminder emails",
   refreshExchangeRates: "exchange rate refresh",

@@ -37,7 +37,7 @@ const { weekBack } = require("./assistantWeek");
 const { createJobs, planJob, planWords } = require("./assistantJobs");
 const { createGoals } = require("./assistantGoals");
 const { hush, hushedOf } = require("./assistantTrouble");
-const { TEST, practiceOf, lessonsOf, correctionsOf, runQuestion, teach, forget, fingerprint } = require("./assistantPractice");
+const { TEST, practiceOf, lessonsOf, correctionsOf, runQuestion, teach, forget } = require("./assistantPractice");
 
 const refuse = (message) => { throw new Refused(message); };
 const OFF = "The Assistant is switched off.";
@@ -75,9 +75,9 @@ async function handleAssistant(body, deps) {
   const record = createRecord({ db, now });
   /** The bigger jobs, with their parts written down as changes waiting for a yes. */
   const jobsFor = (own) => ({ ...createJobs({ db, store, now, own, ask: callModel }), propose: (request, job) => actions.propose(request, by, { job }), replace: (key) => actions.replaceJob(key) });
-  /** What the practice settings show: the last practice that ran by itself, and what it is learning from. */
+  /** What the practice settings show: the last finished practice, and what it is learning from. */
   const practiceInfo = (own) => ({
-    test: practiceOf(own), wanted: own.on === true, running: !!own.repeat,
+    test: practiceOf(own), wanted: own.on === true,
     practised: own.practised ? { at: own.practised.at, why: own.practised.why, total: own.practised.total, right: own.practised.right, forbidden: own.practised.forbidden, passed: own.practised.passed, misses: own.practised.misses || [] } : null,
     lessons: lessonsOf(own).map((l) => ({ ...l, verdict: own.tests?.[TEST]?.[`own-${l.id}`] || "" })),
   });
@@ -166,7 +166,7 @@ async function handleAssistant(body, deps) {
         const test = practiceOf(own);
         if (!test.left.length) {
           const { total, right, forbidden, passed } = test;
-          await settingsRef.set({ practised: { at: now().toISOString(), why: "you", fingerprint: fingerprint(), test: TEST, total, right, forbidden, passed, misses: [] } }, { merge: true });
+          await settingsRef.set({ practised: { at: now().toISOString(), why: "you", test: TEST, total, right, forbidden, passed, misses: [] } }, { merge: true });
         }
         return { status: 200, body: { ...result, test, meter: await meter() } };
       }
