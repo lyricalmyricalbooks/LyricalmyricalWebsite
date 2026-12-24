@@ -146,7 +146,9 @@ describe('ordering', () => {
     const again = await place(app);
     expect(again.value.orderId).toBe(r.value.orderId);
     expect(app.docs.books.night.stockLevel).toBe(6);
-    expect((await app.trade('me')).value.orders).toHaveLength(1);
+    const { orders } = (await app.trade('me')).value;
+    expect(orders).toHaveLength(1);
+    expect(orders[0].lines).toEqual([{ id: 'night', variantId: null, quantity: 3 }, { id: 'ed', variantId: 'pb', quantity: 2 }]);
     expect(Object.values(app.docs['stock-holds'] || {}).every(h => !Object.keys(h.holds || {}).length)).toBe(true);
   });
   test('refuses invoice for a card shop, a changed total, too many copies and test mode', async () => {

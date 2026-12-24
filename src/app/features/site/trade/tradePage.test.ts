@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressProblems, attemptKey, bagItems, bagLines, bookKey, cad, dayWords, EMPTY_ADDRESS, errorKey, fitBag, matchBooks, orderWords, placeLine, setCopies, type TradeBook, type TradeOrderRow } from "./tradePage";
+import { addressProblems, attemptKey, bagItems, bagLines, bookKey, cad, dayWords, EMPTY_ADDRESS, errorKey, fitBag, matchBooks, orderAgain, orderWords, placeLine, setCopies, type TradeBook, type TradeOrderRow } from "./tradePage";
 import { sampleDeliveries } from "./tradePreview";
 import { TRADE_COPY } from "./tradeCopy";
 
@@ -75,4 +75,12 @@ it("says what a pickup place costs, where it is and when, and previews every cho
   expect(placeLine(all[0], "Free")).toBe("Free · Studio · 4 Lane · Ready tomorrow");
   expect(sampleDeliveries(undefined)).toEqual([]);
   expect(sampleDeliveries({ enabled: true, pickupLocations: [{ ...place, enabled: false }], deliveryZones: [] })).toEqual([]);
+});
+
+it("orders again on top of the bag, with what is available today", () => {
+  const order = { lines: [{ id: "night", variantId: null, quantity: 6 }, { id: "ed", variantId: "pb", quantity: 1 }, { id: "gone", variantId: null, quantity: 2 }] } as TradeOrderRow;
+  expect(orderAgain({}, order, books)).toEqual({ bag: { "night|": 6, "ed|pb": 1 }, added: 7, missing: 2 });
+  expect(orderAgain({ "night|": 5 }, order, books)).toEqual({ bag: { "night|": 9, "ed|pb": 1 }, added: 5, missing: 4 });
+  expect(orderAgain({ "night|": 9 }, { lines: [order.lines![0]] } as TradeOrderRow, books)).toMatchObject({ added: 0, missing: 6 });
+  expect(orderAgain({}, {} as TradeOrderRow, books)).toEqual({ bag: {}, added: 0, missing: 0 });
 });

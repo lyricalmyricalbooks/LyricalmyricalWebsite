@@ -1,10 +1,10 @@
 // After ordering: what happens next, and every order the shop has placed. "Past orders" is the same page without a new one.
 import { regionProps } from "../storefrontRegions";
-import { cad, dayWords, type TradeAccount, type TradeReceipt } from "./tradePage";
+import { cad, dayWords, type TradeAccount, type TradeOrderRow, type TradeReceipt } from "./tradePage";
 import { ActionButton, booksWord, OrderList, PageTop, type Copy } from "./TradeParts";
 
-export function TradeDone({ c, account, receipt, settled, onOrderBooks }: {
-  c: Copy; account: TradeAccount; receipt: TradeReceipt | null; settled: boolean; onOrderBooks: () => void;
+export function TradeDone({ c, account, receipt, settled, onOrderBooks, onAgain }: {
+  c: Copy; account: TradeAccount; receipt: TradeReceipt | null; settled: boolean; onOrderBooks: () => void; onAgain: (order: TradeOrderRow) => void;
 }) {
   const total = receipt ? cad(receipt.total) : "";
   return (
@@ -20,7 +20,7 @@ export function TradeDone({ c, account, receipt, settled, onOrderBooks }: {
           </section>}
           <section className="tr-sec">
             <div className="tr-sec-head"><h2 className="tr-h2">{c("tradeOrders")}</h2></div>
-            <OrderList c={c} orders={account.orders || []} />
+            <OrderList c={c} orders={account.orders || []} books={account.books || []} onAgain={onAgain} />
           </section>
         </div>
         <aside className="tr-box tr-side">

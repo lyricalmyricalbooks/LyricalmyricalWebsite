@@ -84,7 +84,9 @@ export const TRADE_CSS = [
   `${S} .tr-pay-row b{display:block;font-size:16px;font-weight:600;}`,
   `${S} .tr-card-form{padding:0 18px 18px;}`,
   `${S} .tr-orders{list-style:none;margin:0;padding:0;}`,
-  `${S} .tr-order{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid ${LINE};color:inherit;text-decoration:none;}`,
+  `${S} .tr-order{display:flex;justify-content:space-between;gap:16px;padding:14px 0;color:inherit;text-decoration:none;flex:1;min-width:0;}`,
+  `${S} .tr-past{display:flex;align-items:center;gap:0 28px;border-bottom:1px solid ${LINE};}`,
+  `${S} .tr-note{margin:0 0 18px;padding:12px 14px;border:1px solid ${LINE};font-size:15px;}`,
   `${S} a.tr-order:hover b{text-decoration:underline;text-underline-offset:4px;}`,
   `${S} .tr-order b{font-weight:600;overflow-wrap:anywhere;}`,
   `${S} .tr-order span{display:block;}`,
@@ -101,7 +103,7 @@ export const TRADE_CSS = [
   `@media (max-width:1140px){${S} .tr-grid{display:block;}${S} .tr-side{position:static;margin-top:32px;}${S} .tr-list .tr-side{display:none;}${S} .tr-list{padding-bottom:70px;}`
     + `${S} .tr-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;align-items:center;justify-content:space-between;gap:16px;padding:12px 40px calc(12px + env(safe-area-inset-bottom, 0px));background:var(--surface);border-top:2px solid ${EDGE};}`
     + `${S} .tr-bar b{display:block;font-size:19px;line-height:1.25;}${S} .tr-bar .tr-btn{width:auto;margin:0;padding:0 26px;}}`,
-  `@media (max-width:700px){${S}{padding:28px 20px 70px;}${S} .tr-h1{font-size:34px;}${S} .tr-top{display:block;margin-bottom:22px;}${S} .tr-top .tr-links{margin-top:6px;}`
+  `@media (max-width:700px){${S}{padding:28px 20px 70px;}${S} .tr-past{display:block;padding-bottom:6px;}${S} .tr-past .tr-order{padding-bottom:4px;}${S} .tr-h1{font-size:34px;}${S} .tr-top{display:block;margin-bottom:22px;}${S} .tr-top .tr-links{margin-top:6px;}`
     + `${S} .tr-card .tr-box{padding:26px 22px;}${S} .tr-find{max-width:none;margin-bottom:18px;}`
     + `${S} .tr-head,${S} .tr-row .tr-full,${S} .tr-row .tr-sumcell,${S} .tr-stock{display:none;}${S} .tr-rows{border-top:3px solid ${EDGE};}`
     + `${S} .tr-row{grid-template-columns:72px minmax(0,1fr) auto;gap:6px 14px;padding:16px 0;}${S} .tr-row .tr-cover{width:72px;height:72px;}${S} .tr-row .tr-pic{grid-row:1/3;align-self:start;}${S} .tr-row .tr-name{grid-column:2/4;}`
