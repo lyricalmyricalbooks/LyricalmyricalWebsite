@@ -47,6 +47,13 @@ describe("what the Assistant can look up", () => {
     expect((await createReads({ db, store: {}, now }).waiting()).website.reviewsToRead).toBe(3);
   });
 
+  it("lists the prepared changes that still need a yes, wherever they were asked for", async () => {
+    const card = (status, over = {}) => ({ status, summary: `A ${status} change`, ...over });
+    const prepared = async () => [card("proposed", { askedBy: "inventory" }), card("unsure"), card("done"), card("pressing")];
+    const { waitingForTheOwnersYes } = await createReads({ db: fakeDb({ ...SHOP }), store: {}, now, prepared }).waiting();
+    expect(waitingForTheOwnersYes).toMatchObject({ count: 2, changes: [{ change: "A proposed change", askedFrom: "the inventory app" }, { change: "A unsure change" }] });
+  });
+
   it("says so when the inventory app can't be reached", async () => {
     const reads = createReads({ db: fakeDb(SHOP), now, store: { readCatalog: async () => { throw new Error("down"); } } });
     expect(await reads.inventory()).toEqual({ error: "The inventory app couldn't be reached just now." });
@@ -97,6 +104,13 @@ describe("answering a question", () => {
     const seen = { changes: [], looked: true, mayChange: true };
     for (const say of ["The new price is $24, that's ready for your yes.", "Both changes sit in Approvals.", "I've put the delete button on a card for you.", "The button is below.", "The sale starts Friday. It just needs your yes.", "I've laid it out, waiting on your approval."]) expect(secondLook(say, seen), say).toMatch(/Nothing has been prepared yet/);
     for (const say of ["Nothing is waiting for your yes.", "A refund always waits for your yes.", "Once you pick a book, it goes on a card for you.", "There isn't a change for your approval.", "Is it for your approval?", "Shoppers pay with the button below the total."]) expect(secondLook(say, seen), say).toBe("");
+  });
+
+  it("has it look at its tools again before it says it can't", () => {
+    const seen = { changes: [], looked: true, mayChange: true };
+    expect(secondLook("I can’t delete a book. You can do that from its page.", seen)).toMatch(/Look at your tools again/);
+    expect(secondLook("I can't change who can sign in.", seen)).toBe("");
+    expect(secondLook("I can't delete that one.", { ...seen, mayChange: false })).toBe("");
   });
 
   it("reads out what already waits for a yes, but never lets that hide a change it didn't prepare", async () => {
