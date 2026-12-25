@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Change, ChangeLine, Entry } from "./assistantApi";
-import { boldParts, costWords, dayGroup, dayText, didOf, entryTag, entryTitle, finishLink, greeting, money, noteLine, plainPage, rowsFor, ruleLine, sayBlocks, tagFor, undoLabel, waitingGroups, whenText, yesLabel, goalLine, stepDay } from "./assistantView";
+import { boldParts, costWords, dayGroup, dayText, didOf, entryTag, entryTitle, finishLink, greeting, money, noteLine, plainPage, rowsFor, ruleLine, tagFor, undoLabel, waitingGroups, whenText, yesLabel, goalLine, stepDay } from "./assistantView";
 
 const NOW = new Date(2026, 11, 22, 12, 0);
 const line = (field: string, from: unknown, to: unknown, over: Partial<ChangeLine> = {}): ChangeLine =>
@@ -168,8 +168,7 @@ describe("the record", () => {
 });
 
 describe("an answer's words", () => {
-  it("keeps paragraphs, dash lists and bold", () => {
-    expect(sayBlocks("Two books:\n- **Fog Zine**\n- Night Walks\n\nThat's all.")).toEqual([{ list: false, text: "Two books:" }, { list: true, items: ["**Fog Zine**", "Night Walks"] }, { list: false, text: "That's all." }]);
+  it("keeps bold", () => {
     expect(boldParts("**Fog Zine**, 3 copies")).toEqual([["Fog Zine", true], [", 3 copies", false]]);
   });
 });

@@ -26,7 +26,7 @@ function Part({ change, only }: { change: Change; /** The plan's one waiting par
       {change.status === "proposed" && !change.press && (
         <div className="as-answer">
           <button type="button" className={`as-btn as-btn-sm${only ? " as-btn-ink" : ""}`} disabled={busy || status?.on === false} aria-label={`${yesLabel(change)}: ${change.summary}`} onClick={() => void answerChange("apply", change.id)}>{busy ? "One moment…" : yesLabel(change)}</button>
-          <button type="button" className="as-btn as-btn-sm" disabled={busy} aria-label={`No: ${change.summary}`} onClick={() => void answerChange("dismiss", change.id)}>No</button>
+          <button type="button" className="as-btn as-btn-sm" disabled={busy} aria-label={`Not now: ${change.summary}`} onClick={() => void answerChange("dismiss", change.id)}>Not now</button>
         </div>
       )}
       {undo && <div className="as-answer"><button type="button" className="as-btn as-btn-sm" disabled={busy} aria-label={`${undo}: ${change.summary}`} onClick={() => void answerChange("undo", change.id)}>{busy ? "One moment…" : undo}</button></div>}
@@ -61,6 +61,8 @@ export function PlanCard({ plan, changes, onOpenTab }: { plan: Plan; changes: Ch
   const busy = replanning === plan.key;
   const rows = plan.rows.filter((r) => !r.part), shown = all ? rows : rows.slice(0, SHORT);
   const waiting = changes.filter((c) => c.status === "proposed" && !c.press);
+  /** Nothing in it waits for an answer. */
+  const settled = !changes.some((c) => ["proposed", "unsure", "pressing"].includes(c.status));
   // Once a part has been sent, new numbers would only make a second one.
   const open = changes.every((c) => c.status === "proposed");
   const wrong = Object.values(numbers).some((n) => !/^\d{1,6}$/.test(n.trim()));
@@ -73,8 +75,9 @@ export function PlanCard({ plan, changes, onOpenTab }: { plan: Plan; changes: Ch
   const next = plan.next && (!plan.next.after || changes.some((c) => c.status === "done" || c.status === "partly")) ? plan.next : null;
   const everything = async () => { setRunning(true); await answerAll(waiting.map((c) => c.id)); setRunning(false); };
   return (
-    <section className="as-plan" aria-label={plan.title} aria-busy={busy || undefined}>
-      <div className="as-plan-head"><h3>{plan.title}</h3><p>{plan.basis}</p></div>
+    <section className="as-card as-plan" data-tone={settled ? "plain" : "apricot"} aria-label={plan.title} aria-busy={busy || undefined}>
+      <div className="as-top"><p className="as-top-label">{settled ? "Your list" : "Needs your yes"}</p><h3 className="as-lead" data-size={plan.title.length <= 52 ? "l" : "m"}>{plan.title}</h3><p className="as-top-note">{plan.basis}</p></div>
+      <div className="as-card-body as-plan-body">
       {plan.choice && open && changes.length > 0 && (
         <div className="as-seg as-plan-choice" role="group" aria-label="Which is right">
           {plan.choice.options.map(([value, label]) => <button key={value} type="button" aria-pressed={plan.choice!.value === value} disabled={busy} onClick={() => { if (plan.choice!.value !== value) void planAgain(plan, { ...plan.input, side: value as "inventory" | "website" }); }}>{label}</button>)}
@@ -125,6 +128,7 @@ export function PlanCard({ plan, changes, onOpenTab }: { plan: Plan; changes: Ch
             : <a key={label} className="as-btn as-btn-sm" href={INVENTORY_APP_URL} target="_blank" rel="opener" onClick={(e) => { if (openInventoryApp(window)) e.preventDefault(); }}>{label}</a>))}
         </div>
       )}
+      </div>
     </section>
   );
 }

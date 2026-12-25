@@ -110,7 +110,7 @@ export function RecordDetail({ entry }: { entry: Entry }) {
             if (c.press) return null;
             if (c.status === "proposed") return [
               <button key={`${c.id}y`} type="button" className="as-btn as-btn-ink" disabled={busy || status?.on === false} onClick={() => void answerChange("apply", c.id)}>{busy ? "One moment…" : `${yesLabel(c)}${about}`}</button>,
-              <button key={`${c.id}n`} type="button" className="as-btn" disabled={busy} aria-label={`No${about}`} onClick={() => void answerChange("dismiss", c.id)}>No</button>];
+              <button key={`${c.id}n`} type="button" className="as-btn" disabled={busy} aria-label={`Not now${about}`} onClick={() => void answerChange("dismiss", c.id)}>Not now</button>];
             return undo && <button key={c.id} type="button" className="as-btn as-btn-ink" disabled={busy} onClick={() => void answerChange("undo", c.id)}>{busy ? "One moment…" : `${undo === "Undo" ? "Undo it" : undo}${about}`}</button>;
           })}
           {entry.kind === "question" && entry.from === "website" && <MarkWrong id={entry.id} wanted={entry.wrong?.wanted || ""} />}

@@ -1,18 +1,42 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, Plus } from "lucide-react";
+import { ArrowUp, Check, Plus } from "lucide-react";
 import type { Change, JobInput } from "./assistantApi";
-import { askAgain, askAssistant, planJob, useAssistant, type Turn } from "./assistantStore";
-import { yesFoot } from "./assistantView";
-import { ChangeBody, ChangeTag, Face, MarkWrong, SaidWords } from "./AssistantParts";
+import { answerChange, askAgain, askAssistant, planJob, useAssistant, type Turn } from "./assistantStore";
+import { finishLink, rowsFor, tagFor, undoLabel, yesFoot } from "./assistantView";
+import { ChangeBody, ChangeRows, Face, Words } from "./AssistantParts";
+import { AnswerCard, AnswerFoot } from "./AssistantAnswer";
+import { PressAnswer } from "./AssistantPress";
 import { PrintButtons } from "./AssistantPrints";
 import { PlanCard } from "./AssistantPlan";
 import { GivenChip, GivenSent, useGiven } from "./AssistantGiven";
 
+/** Something it prepared: a question until it is answered, one line once it is. */
 function ChangeCard({ change }: { change: Change }) {
+  const { working, problems, brought } = useAssistant();
+  const { status, press, summary } = change, [tag] = tagFor(change);
+  if (["proposed", "unsure", "pressing"].includes(status)) {
+    return (
+      <section className="as-card as-change" data-tone={press ? "red" : "apricot"} aria-label={summary}>
+        <div className="as-top"><p className="as-top-label">{tag}</p><h3 className="as-lead" data-size={summary.length <= 52 ? "l" : summary.length <= 96 ? "m" : "s"}>{summary}</h3></div>
+        <div className="as-card-body"><ChangeBody change={change} foot={yesFoot(change)} /></div>
+      </section>
+    );
+  }
+  const undo = undoLabel(change), finish = finishLink(change), got = brought[change.id], rows = status === "dismissed" ? [] : rowsFor(change), busy = !!working[change.id];
+  // A request over in the other app says how it stands there; a plain "Done" is what the tick means.
+  const says = status === "done" && tag === "Done" ? "" : tag;
   return (
-    <section className="as-change" aria-label={change.summary}>
-      <div className="as-change-head"><h3>{change.summary}</h3><ChangeTag change={change} /></div>
-      {change.status !== "dismissed" && <ChangeBody change={change} foot={yesFoot(change)} />}
+    <section className="as-done" data-tone={status === "done" ? "mint" : status === "partly" ? "apricot" : "plain"} aria-label={summary}>
+      <div className="as-done-line">
+        {status === "done" && <Check size={22} aria-hidden />}
+        <h3>{summary}{says ? <small>{says}</small> : <span className="as-sr">: done</span>}</h3>
+        {finish && <a className="as-btn as-btn-ink" href={finish.href}>{finish.label}</a>}
+        {undo && <button type="button" className="as-btn" disabled={busy} aria-busy={busy || undefined} onClick={() => void answerChange("undo", change.id)}>{busy ? "One moment…" : undo}</button>}
+      </div>
+      {problems[change.id] && <p className="as-problem" role="alert">{problems[change.id]}</p>}
+      {got?.text && <PressAnswer change={change} />}
+      {status !== "dismissed" && change.skipped.length > 0 && <ul className="as-skipped">{change.skipped.map((s, i) => <li key={i}>{s.product}, {s.label.toLowerCase()} was left alone. {s.reason}</li>)}</ul>}
+      {rows.length > 0 && <details><summary>What changed</summary><ChangeRows rows={rows} /></details>}
     </section>
   );
 }
@@ -64,21 +88,27 @@ function Jobs({ onWords, onFile }: { onWords: (words: string) => void; onFile: (
   );
 }
 
-function Said({ turn, changes, last, size, onOpenTab }: { turn: Turn; changes: Change[]; last: boolean; size: number; onOpenTab: (tab: string) => void }) {
-  const { marked } = useAssistant();
-  const plans = turn.plans || [], inPlans = plans.flatMap((p) => p.changeIds);
-  return (
-    <div className="as-said">
-      <Face size={size} />
-      <div className="as-said-body" role={turn.problem ? "alert" : undefined}>
-        <SaidWords text={turn.text} />
-        {!!turn.sources?.length && <p className="as-small">From: {turn.sources.join(", ")}</p>}
-        {!!turn.prints?.length && <PrintButtons prints={turn.prints} />}
-        {plans.map((p) => <PlanCard key={`${p.key}|${p.changeIds[0] || ""}`} plan={p} changes={p.changeIds.flatMap((id) => changes.find((c) => c.id === id) || [])} onOpenTab={onOpenTab} />)}
-        {changes.filter((c) => !inPlans.includes(c.id)).map((c) => <ChangeCard key={c.id} change={c} />)}
-        {turn.id && turn.text && <MarkWrong id={turn.id} wanted={marked[turn.id] || ""} quiet />}
-        {turn.problem && last && <button type="button" className="as-btn as-btn-fit" onClick={askAgain}>Try again</button>}
+const By = ({ busy }: { busy?: boolean }) => <div className="as-by"><Face size={28} className={busy ? "as-face-busy" : undefined} /><span>Assistant</span></div>;
+
+function Said({ turn, changes, last, onOpenTab }: { turn: Turn; changes: Change[]; last: boolean; onOpenTab: (tab: string) => void }) {
+  const plans = turn.plans || [], inPlans = plans.flatMap((p) => p.changeIds), own = changes.filter((c) => !inPlans.includes(c.id));
+  if (turn.problem) {
+    return (
+      <div className="as-said"><By />
+        <section className="as-oops" role="alert"><div><h3>{turn.text}</h3><p>Nothing was changed.</p></div>
+          {last && <button type="button" className="as-btn as-btn-ink" onClick={askAgain}>Try again</button>}</section>
       </div>
+    );
+  }
+  // A line that only introduces what it prepared leaves the big type to the card below it.
+  const intro = (plans.length > 0 || own.length > 0 || !!turn.prints?.length) && turn.text.length <= 220 && !turn.text.trim().includes("\n");
+  return (
+    <div className="as-said"><By />
+      {turn.text && (intro ? <p className="as-intro"><Words text={turn.text} /></p> : <AnswerCard turn={turn} last={last} />)}
+      {!!turn.prints?.length && <PrintButtons prints={turn.prints} />}
+      {plans.map((p) => <PlanCard key={`${p.key}|${p.changeIds[0] || ""}`} plan={p} changes={p.changeIds.flatMap((id) => changes.find((c) => c.id === id) || [])} onOpenTab={onOpenTab} />)}
+      {own.map((c) => <ChangeCard key={c.id} change={c} />)}
+      <AnswerFoot turn={turn} intro={intro} />
     </div>
   );
 }
@@ -95,12 +125,12 @@ export function Chat({ compact, autoFocus, start, onOpenTab }: { compact?: boole
   const log = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const boxId = useId();
-  // A plan is taller than the chat: it is shown from its top, not its end.
+  // An answer taller than the chat is shown from its top, not its end.
   useEffect(() => {
     const el = log.current;
     if (!el) return;
-    const plan = turns.at(-1)?.plans?.length && !asking ? el.querySelector<HTMLElement>(".as-turns > :last-child") : null;
-    el.scrollTop = plan && plan.offsetHeight > el.clientHeight ? plan.offsetTop - el.offsetTop - 8 : el.scrollHeight;
+    const answer = turns.at(-1)?.role === "assistant" && !asking ? el.querySelector<HTMLElement>(".as-turns > :last-child") : null;
+    el.scrollTop = answer && answer.offsetHeight > el.clientHeight ? el.scrollTop + answer.getBoundingClientRect().top - el.getBoundingClientRect().top - 8 : el.scrollHeight;
   }, [turns.length, asking]);
   useEffect(() => { if (autoFocus) box.current?.focus({ preventScroll: true }); }, [autoFocus]);
   useEffect(() => { const el = box.current; if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; } }, [words]);
@@ -112,7 +142,6 @@ export function Chat({ compact, autoFocus, start, onOpenTab }: { compact?: boole
     held.sent();
   };
   const byId = new Map((status?.changes || []).map((c) => [c.id, c]));
-  const size = compact ? 32 : 36;
   return (
     <div className="as-chat" data-over={over || undefined}
       onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
@@ -132,8 +161,8 @@ export function Chat({ compact, autoFocus, start, onOpenTab }: { compact?: boole
           <div className="as-turns">
             {turns.map((t, i) => (t.role === "user"
               ? <p key={i} className="as-mine"><span className="as-sr">You: </span>{t.given && <GivenSent given={t.given} />}{t.text}</p>
-              : <Said key={i} turn={t} size={size} onOpenTab={onOpenTab} last={i === turns.length - 1} changes={(t.changeIds || []).flatMap((id) => byId.get(id) || [])} />))}
-            {asking && <div className="as-said"><Face size={size} className="as-face-busy" /><div className="as-said-body"><p className="as-looking">Looking it up…</p></div></div>}
+              : <Said key={i} turn={t} onOpenTab={onOpenTab} last={i === turns.length - 1} changes={(t.changeIds || []).flatMap((id) => byId.get(id) || [])} />))}
+            {asking && <div className="as-said"><By busy /><section className="as-card" data-tone="lilac"><div className="as-top as-looking"><i aria-hidden /><p>Looking it up…</p></div><div className="as-card-body as-faint" aria-hidden><i /><i /><i /></div></section></div>}
           </div>
         )}
       </div>

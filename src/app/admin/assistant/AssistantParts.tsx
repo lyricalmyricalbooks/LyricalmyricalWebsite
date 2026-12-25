@@ -2,7 +2,8 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import type { Change } from "./assistantApi";
 import { answerChange, markWrong, rewordChange, useAssistant } from "./assistantStore";
-import { boldParts, finishLink, rowsFor, type Row, sayBlocks, tagFor, undoLabel, yesLabel } from "./assistantView";
+import { boldParts, finishLink, rowsFor, type Row, tagFor, undoLabel, yesLabel } from "./assistantView";
+import { answerBlocks, type Block } from "./answerShape";
 import { PressAnswer } from "./AssistantPress";
 import "./assistant.css";
 
@@ -109,7 +110,7 @@ export function MarkWrong({ id, wanted, quiet }: { id: string; wanted: string; /
       </div>
     );
   }
-  if (!open) return <button type="button" className={quiet ? "as-wrong" : "as-btn"} onClick={() => setOpen(true)}>This was wrong</button>;
+  if (!open) return <button type="button" className={quiet ? "as-wrong" : "as-btn"} onClick={() => setOpen(true)}>{quiet ? "Not right?" : "This was wrong"}</button>;
   return (
     <form className="as-form as-wrong-form" onSubmit={save}>
       <label htmlFor={boxId}>What should it have said or done?</label>
@@ -146,7 +147,7 @@ export function ChangeBody({ change, foot }: { change: Change; foot?: string }) 
       {change.status === "proposed" && !change.press && (
         <div className="as-answer">
           <button type="button" className="as-btn as-btn-ink" disabled={busy || status?.on === false} aria-busy={busy || undefined} onClick={() => void answerChange("apply", change.id)}>{busy ? "One moment…" : yesLabel(change)}</button>
-          <button type="button" className="as-btn" disabled={busy} onClick={() => void answerChange("dismiss", change.id)}>No</button>
+          <button type="button" className="as-btn" disabled={busy} onClick={() => void answerChange("dismiss", change.id)}>Not now</button>
         </div>
       )}
       {undo && <div className="as-answer">{finish && <a className="as-btn as-btn-ink" href={finish.href}>{finish.label}</a>}<button type="button" className="as-btn" disabled={busy} aria-busy={busy || undefined} onClick={() => void answerChange("undo", change.id)}>{busy ? "One moment…" : undo}</button></div>}
@@ -159,9 +160,21 @@ export function ChangeTag({ change }: { change: Change }) {
   const [label, tone] = tagFor(change);
   return <span className="as-tag" data-tone={tone}>{label}</span>;
 }
-const Words = ({ text }: { text: string }) => <>{boldParts(text).map(([part, bold], i) => (bold ? <strong key={i}>{part}</strong> : <span key={i}>{part}</span>))}</>;
+export const Words = ({ text }: { text: string }) => <>{boldParts(text).map(([part, bold], i) => (bold ? <strong key={i}>{part}</strong> : <span key={i}>{part}</span>))}</>;
 
-/** An answer's paragraphs and lists. */
-export const SaidWords = ({ text }: { text: string }) => <>{sayBlocks(text).map((b, i) => (b.list
-  ? <ul key={i}>{b.items.map((item, n) => <li key={n}><Words text={item} /></li>)}</ul>
-  : <p key={i}><Words text={b.text} /></p>))}</>;
+/** One paragraph, list, set of steps or table of an answer. */
+export function SaidBlock({ block, number, best }: { block: Block; /** Columns of numbers, set to the right. */ number?: boolean[]; /** The row the answer calls the best. */ best?: number }) {
+  if (block.kind === "text") return <p><Words text={block.text} /></p>;
+  if (block.kind === "list") return <ul>{block.items.map((item, n) => <li key={n}><Words text={item} /></li>)}</ul>;
+  if (block.kind === "steps") return <ol className="as-numbered">{block.items.map((item, n) => <li key={n}><div><Words text={item} /></div></li>)}</ol>;
+  return (
+    <div className="as-table" tabIndex={0} role="group" aria-label="Table">
+      <table>
+        <thead><tr>{block.head.map((h, i) => <th key={i} scope="col" data-number={number?.[i] || undefined}><Words text={h} /></th>)}</tr></thead>
+        <tbody>{block.rows.map((r, n) => <tr key={n} data-best={best === n || undefined}>{r.map((c, i) => (i ? <td key={i} data-number={number?.[i] || undefined}><Words text={c} /></td> : <th key={i} scope="row"><Words text={c} /></th>))}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+/** An answer's words as they were said, for the record. */
+export const SaidWords = ({ text }: { text: string }) => <>{answerBlocks(text).map((b, i) => <SaidBlock key={i} block={b} />)}</>;

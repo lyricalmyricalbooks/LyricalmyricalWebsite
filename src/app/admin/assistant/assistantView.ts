@@ -333,21 +333,6 @@ export function costWords(micros: number): string {
   return cents < 1 ? "less than 1 cent" : cents === 1 ? "1 cent" : cents < 100 ? `${cents} cents` : `$${(micros / 1e6).toFixed(2)}`;
 }
 
-export type SayBlock = { list: false; text: string } | { list: true; items: string[] };
-/** An answer's paragraphs and dash lists. */
-export function sayBlocks(say: string): SayBlock[] {
-  const out: SayBlock[] = [];
-  for (const raw of String(say || "").split("\n")) {
-    const line = raw.trim();
-    if (!line) continue;
-    const item = /^(?:[-*•]|\d+[.)])\s+(.+)$/.exec(line);
-    const last = out.at(-1);
-    if (item && last?.list) last.items.push(item[1]);
-    else if (item) out.push({ list: true, items: [item[1]] });
-    else out.push({ list: false, text: line });
-  }
-  return out;
-}
 /** "**Harbour Light**, 15 copies" → [["Harbour Light", true], [", 15 copies", false]] */
 export const boldParts = (text: string): Array<[string, boolean]> =>
   text.split(/\*\*(.+?)\*\*/g).map((part, i): [string, boolean] => [part, i % 2 === 1]).filter(([part]) => part);
