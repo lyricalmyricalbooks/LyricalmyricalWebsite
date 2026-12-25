@@ -54,12 +54,8 @@
 /* Chat */
 .as-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 20px; }
 .as-log { flex: 1; min-height: 0; padding-right: 8px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; border-radius: 12px; }
-.as-turns { margin-top: auto; display: flex; flex-direction: column; gap: 20px; padding: 4px; }
-.as .as-mine { align-self: flex-end; max-width: 78%; padding: 12px 16px; border-radius: 20px 20px 6px 20px; background: var(--as-well); font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-.as-said { display: flex; align-items: flex-start; gap: 12px; }
-.as-said-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-.as .as-said-body > ul { list-style: disc; padding-left: 20px; }
-.as-looking { color: var(--as-muted); }
+.as-turns { margin-top: auto; display: flex; flex-direction: column; gap: 22px; padding: 4px; container: as-turns / inline-size; }
+.as .as-mine { align-self: flex-end; max-width: 78%; padding: 12px 16px; border-radius: 24px 24px 6px 24px; background: var(--as-ink); color: var(--as-ink-on); font-size: 16px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .as-hello { margin: auto; max-width: 520px; padding: 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .as .as-hello h2 { margin-top: 6px; font-size: 24px; letter-spacing: -0.6px; }
 .as-hello p { font-size: 15px; line-height: 1.5; color: var(--as-muted); text-wrap: pretty; }
@@ -71,7 +67,6 @@
 .as-send { width: 44px; height: 44px; background: var(--as-ink); color: var(--as-ink-on); }
 
 /* A change: old beside new, then the answer */
-.as-change { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border: 1px solid var(--as-line); border-radius: 18px; }
 .as-change-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .as .as-change-head h3 { font-size: 15px; }
 .as-tag { flex: none; padding: 4px 10px; border-radius: 12px; background: var(--as-well); font: 600 12px/1.3 var(--rp-font-body); white-space: nowrap; }
@@ -95,10 +90,9 @@
 .as-answer:empty { display: none; }
 
 /* A bigger job: what was found, its parts, the drafts */
-.as-plan { display: flex; flex-direction: column; gap: 16px; padding: 18px; border: 1px solid var(--as-line); border-radius: 18px; }
-.as-plan-head p { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--as-muted); text-wrap: pretty; }
+.as-card .as-plan-body { gap: 18px; padding-top: 18px; }
 .as h4 { margin: 0; font: 600 14px/1.35 var(--rp-font-body); letter-spacing: 0; text-transform: none; color: inherit; }
-.as .as-plan-choice { align-self: flex-start; background: var(--as-well); }
+.as .as-plan-choice { align-self: flex-start; background: var(--as-tile); }
 .as-plan-edit { margin-bottom: 6px; text-align: right; font-size: 12px; color: var(--as-muted); }
 .as-plan-rows > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--as-hair); font-size: 14px; line-height: 1.4; }
 .as-plan-rows > li > div { min-width: 0; overflow-wrap: anywhere; }
@@ -110,9 +104,8 @@
 .as-plan-again { align-items: center; }
 .as-parts { display: flex; flex-direction: column; gap: 14px; }
 .as-parts > ul, .as-drafts > ul { display: flex; flex-direction: column; gap: 10px; }
-.as-part { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--as-well); --as-hair: var(--as-line); }
-.as-part .as-btn:not(.as-btn-ink) { background: var(--as-tile); }
-.as-part .as-tag[data-tone="plain"] { background: var(--as-tile); }
+.as-part { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 20px; background: var(--as-tile); --as-hair: var(--as-line); }
+.as-part .as-btn:not(.as-btn-ink), .as-part .as-tag[data-tone="plain"] { background: var(--as-well); }
 .as-drafts { display: flex; flex-direction: column; gap: 10px; }
 .as-draft { border: 1px solid var(--as-line); border-radius: 14px; }
 .as-draft > div { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 4px; }
@@ -124,10 +117,7 @@
 .as-need-part { display: flex; flex-direction: column; gap: 10px; }
 .as-need-part + .as-need-part { padding-top: 14px; border-top: 1px solid var(--as-hair); }
 
-/* Narrow, the plan takes the whole width, under the face. */
-@media (max-width: 899px) { .as-said:has(.as-plan) { flex-direction: column; } .as-said:has(.as-plan) > .as-said-body { align-self: stretch; padding-top: 0; } .as-plan { padding: 16px 14px; } .as .as-plan-rows input { font-size: 16px; } }
-.as-panel .as-said:has(.as-plan) { flex-direction: column; }
-.as-panel .as-said:has(.as-plan) > .as-said-body { align-self: stretch; padding-top: 0; }
+@media (max-width: 899px) { .as .as-plan-rows input { font-size: 16px; } }
 
 /* The bigger jobs, beside the box to type in */
 .as-jobs { position: relative; flex: none; margin-left: -14px; }
@@ -228,7 +218,7 @@
   .as-tile { padding: 16px; }
   .as .as-chat-tile { flex: 1; min-height: 0; height: auto; padding: 0; background: none; border-radius: 0; }
   .as-chat-tile .as-chat { gap: 12px; }
-  .as-chat-tile .as-log { padding: 16px; border-radius: 22px; background: var(--as-tile); }
+  .as-chat-tile .as-log { padding: 12px 10px; border-radius: 22px; background: var(--as-tile); }
   .as-chat-tile .as-ask { border: 5px solid var(--as-tile); border-radius: 34px; }
   .as-btn { min-height: 44px; border-radius: 22px; }
   .as-round { width: 44px; height: 44px; }
@@ -419,7 +409,8 @@
 .as-row:not([data-long]) .as-word-links { justify-content: flex-end; }
 .as-part .as-rows, .as-need-body .as-rows { max-height: none; overflow: visible; }
 .as-own-words { flex: 1; min-width: min(100%, 260px); text-align: left; white-space: normal; }
-.as-part .as-own-words textarea { background: var(--as-tile); }
+.as-card .as-own-words textarea { background: var(--as-tile); }
+.as-card .as-part .as-own-words textarea { background: var(--as-well); }
 
 /* What can't be undone: words still to change, prices to pick from, what a press brought back */
 .as-press-words { width: 100%; }
@@ -437,7 +428,7 @@
 .as-prices { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
 .as-prices legend { margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 600; }
 .as-prices label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border-radius: 16px; background: var(--as-well); font-size: 14px; line-height: 1.35; cursor: pointer; }
-.as-part .as-prices label, .as-part .as-press-words textarea, .as-part .as-press-words input, .as-part .as-pick, .as-detail-foot .as-brought { background: var(--as-tile); }
+
 .as-prices input { appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border: 2px solid var(--as-muted); border-radius: 50%; }
 .as-prices input:checked { border: 6px solid var(--as-ink); }
 .as-prices input:focus-visible { outline: none; }
@@ -490,3 +481,171 @@
   .as-page > .as-seg button { font-size: 13.5px; padding: 6px 4px; }
 }
 @media (prefers-reduced-motion: no-preference) { .as-week-wait { animation: as-breathe 1.4s ease-in-out infinite; } }
+
+/* An answer, as a card (owner approved 25 December 2026). The top is the answer; what it rests on is below. A colour
+   means one thing: apricot needs you, mint money or done, sky orders and stock, lilac working, red can't be undone. */
+.as { --as-t-mint: #a9e8c6; --as-t-apricot: #ffcca2; --as-t-sky: #b0dcff; --as-t-lilac: #f0c7f9; --as-t-red: #ffd9d1; --as-t-ink: #1f1e1b; --as-faint: rgba(31, 30, 27, .13); --as-card: #efede8; --as-card-hair: #dcd8cf; }
+.rp[data-rp-appearance="dark"] .as { --as-t-mint: #1e402f; --as-t-apricot: #54351a; --as-t-sky: #233a51; --as-t-lilac: #48304e; --as-t-red: #5c2e26; --as-t-ink: #f5f4ee; --as-faint: rgba(239, 237, 232, .2); --as-card: #35332f; --as-card-hair: #4a4741; }
+.as-said { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 720px; overflow-wrap: anywhere; }
+.as-by { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.as .as-intro { font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+.as-card { overflow: hidden; border-radius: 28px; background: var(--as-card); font-size: 16px; line-height: 1.5; --as-hair: var(--as-card-hair); }
+.as-top { padding: 26px 28px; }
+.as-card[data-tone="plain"] > .as-top:not(:last-child) { padding-bottom: 6px; }
+.as-card:not([data-tone="plain"]) > .as-top { color: var(--as-t-ink); --as-muted: var(--as-t-ink); }
+.as-card[data-tone="mint"] > .as-top { background: var(--as-t-mint); }
+.as-card[data-tone="apricot"] > .as-top { background: var(--as-t-apricot); }
+.as-card[data-tone="sky"] > .as-top { background: var(--as-t-sky); }
+.as-card[data-tone="lilac"] > .as-top { background: var(--as-t-lilac); }
+.as-card[data-tone="red"] > .as-top { background: var(--as-t-red); }
+.as .as-top-label { margin-bottom: 8px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.as .as-figure { font-size: 58px; font-weight: 600; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.as .as-lead { font: 600 34px/1.12 var(--rp-font-body); letter-spacing: -.035em; text-wrap: balance; }
+.as .as-lead strong { font-weight: inherit; }
+.as .as-lead[data-size="m"] { font-size: 27px; line-height: 1.18; letter-spacing: -.03em; }
+.as .as-lead[data-size="s"] { font-size: 21px; line-height: 1.3; letter-spacing: -.02em; text-wrap: pretty; }
+.as .as-card[data-tone="plain"] .as-lead[data-size="l"] { font-size: 28px; }
+.as .as-card[data-tone="plain"] .as-lead[data-short] { font-size: 22px; line-height: 1.25; letter-spacing: -.03em; }
+.as .as-top-note { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--as-muted); text-wrap: pretty; }
+.as .as-top-note[data-only] { margin-top: 0; color: inherit; line-height: 1.55; }
+.as-card-body { display: flex; flex-direction: column; gap: 16px; padding: 12px 28px 26px; }
+.as-card-body > p:first-child, .as-card-body > ul:not([class]):first-child { margin-top: 10px; }
+.as .as-card-body > ul:not([class]) { list-style: disc; padding-left: 20px; }
+.as-card-body > ul:not([class]) li + li { margin-top: 6px; }
+.as-card :is(.as-btn:not(.as-btn-ink), .as-tag[data-tone="plain"]) { background: var(--as-tile); }
+.as-card .as-answer { align-items: center; margin-top: 4px; }
+.as-card-body > .as-answer .as-btn, .as-done .as-btn, .as-oops .as-btn { min-height: 44px; border-radius: 22px; font-size: 15px; }
+
+/* Rows: a cover, what it is, and its figure on the right */
+.as-facts > li { display: flex; align-items: center; gap: 14px; padding: 14px 0; }
+.as-facts > li + li { border-top: 1px solid var(--as-hair); }
+.as-facts > li > div { flex: 1; min-width: 0; }
+.as-facts strong { font-weight: 600; letter-spacing: -.012em; }
+.as-facts > li > div > strong { display: block; line-height: 1.3; }
+.as-facts > li > div > span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.4; color: var(--as-muted); }
+.as-facts b { flex: none; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.as-facts em { flex: none; max-width: 52%; padding: 7px 12px; border-radius: 17px; background: #b0dcff; color: #1f1e1b; font-size: 14px; font-style: normal; font-weight: 600; line-height: 1.3; text-align: center; }
+.as-facts em[data-urgent] { background: #ffcca2; }
+.as-cover { flex: none; display: grid; place-items: center; width: 45px; height: 56px; border-radius: 6px; object-fit: cover; background: var(--as-tile); color: var(--as-muted); font-size: 18px; font-weight: 600; }
+
+/* What the figure is made of */
+.as-split > div { display: flex; gap: 4px; height: 14px; margin: 12px 0 8px; }
+.as-split > div i { flex: 1 1 0; min-width: 6px; border-radius: 7px; }
+.as-split li > i { flex: none; align-self: flex-start; width: 12px; height: 12px; margin-top: 5px; border-radius: 4px; }
+.as-split > div i:nth-child(1), .as-split li:nth-child(1) > i { background: #a9e8c6; }
+.as-split > div i:nth-child(2), .as-split li:nth-child(2) > i { background: #b0dcff; }
+.as-split > div i:nth-child(3), .as-split li:nth-child(3) > i { background: #f0c7f9; }
+.as-split > div i:nth-child(n + 4), .as-split li:nth-child(n + 4) > i { background: #b9b4a8; }
+
+/* Side by side */
+.as-table { overflow-x: auto; }
+.as-card .as-table { margin: 0 -12px; }
+.as-table:focus-visible { outline: 3px solid var(--as-ink); outline-offset: 2px; border-radius: 14px; }
+.as-table table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 16px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.as-table :is(th, td) { padding: 15px 12px; border: 0; text-align: left; font-weight: 500; overflow-wrap: normal; }
+.as-table thead th { padding-block: 8px; font-size: 13px; color: var(--as-muted); }
+.as-table tbody :is(th, td:last-child) { font-weight: 600; }
+.as-table [data-number] { text-align: right; white-space: nowrap; }
+.as-table tr[data-best] > * { background: #a9e8c6; color: #1f1e1b; }
+.as-table tr[data-best] > :first-child { border-radius: 14px 0 0 14px; }
+.as-table tr[data-best] > :last-child { border-radius: 0 14px 14px 0; }
+
+/* Steps, one after the other */
+.as .as-numbered { margin: 0; padding: 0; list-style: none; counter-reset: as-step; }
+.as-numbered > li { counter-increment: as-step; display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; line-height: 1.45; }
+.as-numbered > li + li { border-top: 1px solid var(--as-hair); }
+.as-numbered > li > div { flex: 1; min-width: 0; padding-top: 5px; }
+.as-numbered > li::before { content: counter(as-step); flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: #f0c7f9; color: #1f1e1b; font-size: 15px; font-weight: 600; }
+
+/* Where an order stands */
+.as .as-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 20px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.35; }
+.as-track i { display: block; height: 10px; margin-bottom: 9px; border-radius: 5px; background: var(--as-faint); }
+.as-track li[data-state="done"] i { background: var(--as-t-ink); opacity: .45; }
+.as-track li[data-state="now"] i { background: var(--as-t-ink); }
+.as-track strong { display: block; font-weight: 600; overflow-wrap: normal; }
+.as-track span { display: block; margin-top: 3px; font-size: 13px; }
+
+/* Which one? */
+.as-choices { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.as-choices button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 12px 18px; border: 0; border-radius: 18px; background: var(--as-tile); color: inherit; text-align: left; font: 600 16px/1.35 var(--rp-font-body); cursor: pointer; }
+.as-choices button:hover:not(:disabled) { opacity: .82; }
+.as-choices svg { flex: none; }
+
+/* Something to say yes to */
+.as-change .as-rows { max-height: 420px; }
+.as-change .as-row { padding: 14px 0; border-top: 0; font-size: 16px; }
+.as-change .as-row + .as-row { border-top: 1px solid var(--as-hair); }
+.as-change .as-row dt { font-weight: 600; }
+.as-change .as-row:not([data-long]) dd > svg { display: none; }
+.as-change .as-row:not([data-long]) .as-from { font-size: 15px; text-decoration: line-through; }
+.as-change .as-row:not([data-long]) dd > strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.as-change[data-tone="red"] .as-row dt { font-weight: 400; color: var(--as-muted); }
+.as-change[data-tone="red"] .as-row:not([data-long]) dd > strong { font-size: 16px; }
+.as-change .as-warn { padding: 14px 18px; border-radius: 16px; background: var(--as-tile); color: inherit; font-size: 15px; font-weight: 500; }
+.as-change .as-small { font-size: 14px; }
+.as-card :is(.as-press-words textarea, .as-press-words input, .as-pick, .as-prices label, .as-brought) { background: var(--as-tile); }
+.as-card :is(.as-pick-mark, .as-part .as-press-words textarea, .as-part .as-press-words input, .as-part .as-pick, .as-part .as-prices label, .as-part .as-brought) { background: var(--as-well); }
+
+/* Answered: one line, with its Undo */
+.as-done { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 14px 24px; border-radius: 28px; background: var(--as-card); --as-hair: var(--as-faint); }
+.as-done[data-tone="mint"] { background: var(--as-t-mint); color: var(--as-t-ink); --as-muted: var(--as-t-ink); }
+.as-done[data-tone="apricot"] { background: var(--as-t-apricot); color: var(--as-t-ink); --as-muted: var(--as-t-ink); }
+.as-done-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; min-height: 44px; }
+.as-done-line svg { flex: none; }
+.as .as-done h3 { flex: 1 1 130px; font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
+.as .as-done h3 small { font-weight: 500; letter-spacing: 0; }
+.as-done .as-btn:not(.as-btn-ink), .as-done .as-brought { background: var(--as-tile); color: var(--as-ink); }
+.as-done :is(details, .as-skipped, .as-problem) { padding-right: 10px; }
+.as-done summary { width: fit-content; min-height: 28px; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.as-done summary:focus-visible { outline: 3px solid var(--as-ink); outline-offset: 2px; }
+
+/* It couldn't answer */
+.as-oops { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 22px 24px 22px 28px; border-radius: 28px; background: var(--as-t-red); color: var(--as-t-ink); }
+.as-oops > div { flex: 1 1 220px; }
+.as .as-oops h3 { font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
+.as-oops p { margin-top: 5px; font-size: 15px; }
+
+/* Looking it up */
+.as .as-looking { display: flex; align-items: center; gap: 12px; padding-block: 22px; font-weight: 600; }
+.as-looking i { flex: none; width: 18px; height: 18px; box-sizing: border-box; border: 3px solid color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; border-radius: 50%; }
+@keyframes as-spin { to { transform: rotate(1turn); } }
+.as-faint { gap: 16px; padding-block: 26px; }
+.as-faint i { width: 72%; height: 14px; border-radius: 7px; background: var(--as-faint); }
+.as-faint i:nth-child(2) { width: 88%; }
+.as-faint i:nth-child(3) { width: 54%; }
+@media (prefers-reduced-motion: no-preference) { .as-looking i { animation: as-spin .9s linear infinite; } .as-faint { animation: as-breathe 1.4s ease-in-out infinite; } }
+
+/* Under an answer */
+.as-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; min-height: 44px; padding: 0 10px 0 28px; font-size: 13px; line-height: 1.4; color: var(--as-muted); }
+.as-foot > p { flex: 1 1 0; min-width: 0; }
+.as-foot .as-wrong { align-self: auto; min-height: 44px; padding: 0 10px; text-decoration: none; }
+.as-foot .as-wrong:hover { text-decoration: underline; }
+.as-foot :is(.as-wrong-form, .as-wrong-done) { order: 1; flex: 1 1 100%; margin: 4px 0 8px -18px; color: var(--as-ink); }
+.as-foot-copy { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.as-foot-copy:hover { background: var(--as-well); color: var(--as-ink); }
+
+/* A phone, and the chat beside another page: the card takes the whole width and the face steps aside. */
+@container as-turns (max-width: 560px) {
+  .as-by { display: none; }
+  .as-top { padding: 22px 20px; }
+  .as-card-body { padding: 10px 20px 20px; }
+  .as .as-figure { font-size: 50px; }
+  .as .as-lead { font-size: 28px; }
+  .as .as-lead[data-size="m"] { font-size: 23px; }
+  .as .as-lead[data-size="s"] { font-size: 19px; }
+  .as .as-card[data-tone="plain"] .as-lead[data-size="l"] { font-size: 26px; }
+  .as-card-body > .as-answer .as-btn-ink { flex: 1 1 auto; }
+  .as-table table { font-size: 14px; }
+  .as-card .as-table { margin-inline: -10px; }
+  .as-table :is(th, td) { padding-inline: 5px; }
+  .as-table :is(th, td):first-child { padding-left: 10px; }
+  .as-table :is(th, td):last-child { padding-right: 10px; }
+  .as-facts > li { gap: 12px; }
+  .as-facts em { padding: 6px 10px; font-size: 13px; }
+  .as-cover { width: 40px; height: 50px; }
+  .as-foot { padding: 0 0 0 20px; }
+  .as-foot :is(.as-wrong-form, .as-wrong-done) { margin-left: -20px; }
+  .as-oops { padding: 20px; }
+}
+/* The record keeps the words as they were said. */
+.as-steps .as-numbered > li { padding: 6px 0; border: 0; }

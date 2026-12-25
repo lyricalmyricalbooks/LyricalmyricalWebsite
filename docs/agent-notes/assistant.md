@@ -326,3 +326,15 @@ everything that asks DeepSeek: the Assistant, the link, the practice and Write w
 practice counts (`onFor`), so it can come back resting. The inventory app has the same switch beside its own, through
 `{ op: "website", switch }`; its own also sets `inventoryOff`, which refuses Claude in `stockroomClaude.js`.
 Any new use of a paid AI must check `aiOff` first.
+
+## Answers as cards (25 December 2026)
+
+Approved by Julian for all three helpers: https://claude.ai/artifact/BgT1o2otN4vrN8J8C7QsbH. No prompt changed and no AI is asked for it.
+
+- `answerShape.ts` reads the shape of the words the Assistant already writes: a figure, a list of books, a table, steps, a "which one?".
+  What it doesn't recognise stays plain words; a test fails when a word is lost. The inventory app has the same rules in
+  `src/agent/answer-shape.js`: change both.
+- A figure is only made big when it reads on its own ("You took CA$2,840"). The bar is only drawn when its parts add up to that figure.
+- `AssistantAnswer.tsx` draws it. `answerRecords.ts` adds real covers and where an order stands, read from the shop itself; without them the card still reads.
+- One colour, one meaning: apricot needs you, mint money or done, sky orders and stock, lilac working, red can't be undone or failed.
+- "Make the restock list" and "Open the order" ask no AI. Pressing a "which one?" choice does: it is the owner's next question.

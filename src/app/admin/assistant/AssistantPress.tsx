@@ -76,7 +76,7 @@ export function PressAnswer({ change, small }: { change: Change; /** Inside a bi
         {postage && !prices?.length
           ? <button type="button" className={`as-btn as-btn-ink${size}`} disabled={looking || off} aria-busy={looking || undefined} onClick={() => void look()}>{looking ? "Asking the carriers…" : press.button}</button>
           : <button type="button" className={`as-btn as-btn-ink${size}`} disabled={busy || off || !typed || (postage && !price) || (!!takes && !file)} aria-busy={busy || undefined} onClick={go}>{busy ? (takes ? "Sending the file…" : "One moment…") : price ? `Buy label · ${price.price}` : press.button}</button>}
-        <button type="button" className={`as-btn${size}`} disabled={busy} aria-label={`No: ${change.summary}`} onClick={() => void answerChange("dismiss", change.id)}>{change.status === "unsure" ? "Put it away" : "No"}</button>
+        <button type="button" className={`as-btn${size}`} disabled={busy} aria-label={`${change.status === "unsure" ? "Put it away" : "Not now"}: ${change.summary}`} onClick={() => void answerChange("dismiss", change.id)}>{change.status === "unsure" ? "Put it away" : "Not now"}</button>
       </div>
     </>
   );

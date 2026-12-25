@@ -166,7 +166,7 @@ describe("the Assistant page", () => {
     expect(button("See them: 3 paid orders to send")).toBeTruthy();
     await act(async () => { await askAssistant("How many?"); });
     expect(button("See them")).toBeUndefined();
-    expect(button("This was wrong")).toBeTruthy();
+    expect(button("Not right?")).toBeTruthy();
   });
 
   it("ticks an open job's step and lets a slip be put right", async () => {
