@@ -75,7 +75,8 @@ function renderAll(): Record<string, string[]> {
     out[`page:${name}`] = hooks(render(h(StoreHeader, { design, pages, books } as any), "/page/about"));
     out[`footer:${name}`] = hooks(render(h(StoreFooter, { settings, pages })));
     for (const showCatalog of [false, true]) out[`main:${name}:${showCatalog}`] = hooks(render(h(MainSite, { showCatalog, setShowCatalog: () => {} })));
-    out[`maincoll:${name}`] = hooks(render(h(Routes, null, h(Route, { path: "/collections/:slug", element: h(MainSite, { showCatalog: true, setShowCatalog: () => {} }) })), "/collections/books"));
+    // A design without categories only has the built-in All collection. Books would test the 404 page.
+    out[`maincoll:${name}`] = hooks(render(h(Routes, null, h(Route, { path: "/collections/:slug", element: h(MainSite, { showCatalog: true, setShowCatalog: () => {} }) })), design.categories?.length ? "/collections/books" : "/collections/all"));
   }
   return out;
 }
