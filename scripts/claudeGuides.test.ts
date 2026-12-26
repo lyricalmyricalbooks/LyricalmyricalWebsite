@@ -2,24 +2,21 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// The root AGENTS.md is read by every session, so it stays a short index; each area's notes live in the CLAUDE.md
+// The root CLAUDE.md is read by every session, so it stays a short index; each area's notes live in the CLAUDE.md
 // next to its code (loaded automatically by Claude Code, explicitly by other agents). New notes go in the area guide, not the root.
 const root = join(__dirname, '..');
-const guide = readFileSync(join(root, 'AGENTS.md'), 'utf8');
+const guide = readFileSync(join(root, 'CLAUDE.md'), 'utf8');
 const index = guide.slice(guide.indexOf('## Where the rest lives'), guide.indexOf('## Commands'));
 
 describe('agent guides', () => {
-  it('keeps the canonical root AGENTS.md under its size budget', () => {
+  it('keeps the root CLAUDE.md under its size budget', () => {
     expect(guide.length, 'Move area notes into that folder\'s CLAUDE.md').toBeLessThan(20_000);
   });
-  it('keeps CLAUDE.md and GEMINI.md as thin wrappers referencing AGENTS.md', () => {
-    for (const file of ['CLAUDE.md', 'GEMINI.md']) {
-      const fullPath = join(root, file);
-      expect(existsSync(fullPath), `${file} must exist`).toBe(true);
-      const body = readFileSync(fullPath, 'utf8');
-      expect(body.length, `${file} should stay a thin wrapper`).toBeLessThan(3_000);
-      expect(body, `${file} must import/reference @AGENTS.md`).toContain('@AGENTS.md');
-    }
+  it('keeps one full guide: GEMINI.md only loads CLAUDE.md, and AGENTS.md stays gone (owner, 25 December 2026)', () => {
+    const gemini = readFileSync(join(root, 'GEMINI.md'), 'utf8');
+    expect(gemini.length, 'Put rules in CLAUDE.md').toBeLessThan(3_000);
+    expect(gemini).toContain('@CLAUDE.md');
+    expect(existsSync(join(root, 'AGENTS.md')), 'Put rules in CLAUDE.md').toBe(false);
   });
   it('keeps every area guide short (feature detail goes in docs/agent-notes/)', () => {
     // An area guide is loaded in full whenever work happens in its folder, so it holds standing rules only.

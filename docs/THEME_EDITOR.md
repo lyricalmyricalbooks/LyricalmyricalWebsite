@@ -1264,7 +1264,7 @@ Our renderers must stay shallow.
   affected section, then **load the live storefront** and confirm it renders,
   toggles visibility, and survives save → publish.
 - `npm run build` should succeed; run `npm test` (Vitest) for any touched logic.
-- Respect existing guardrails in `CLAUDE.md` / `AGENTS.md` (sub-path routing,
+- Respect existing guardrails in `CLAUDE.md` (sub-path routing,
   Firestore rules, accessibility).
 
 ## Riso chrome (Phase 5 complete)
