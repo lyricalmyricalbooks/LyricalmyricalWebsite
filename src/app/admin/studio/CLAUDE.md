@@ -1,6 +1,6 @@
 # Studio (the theme editor)
 
-Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architecture map", "The section/block contract" and "Persistence model", then `grep` it for the feature you are changing (don't load it whole). For rich-text, link, popover or sidebar work, follow `.agent/skills/studio-editor-verification/SKILL.md`. The repo-wide rules are in the root `AGENTS.md`.
+Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architecture map", "The section/block contract" and "Persistence model", then `grep` it for the feature you are changing (don't load it whole). For rich-text, link, popover or sidebar work, follow `.agent/skills/studio-editor-verification/SKILL.md`. The repo-wide rules are in the root `CLAUDE.md`.
 
 ## Standing rules
 

@@ -16,7 +16,7 @@ describe("checks a pull request runs", () => {
   });
 
   it("guides, plans and release notes run no browser check", () => {
-    expect(on("docs/agent-notes/admin.md", "tasks/lessons.md", "AGENTS.md", "src/app/admin/updates/2026-12-22-01-x.ts")).toEqual([]);
+    expect(on("docs/agent-notes/admin.md", "tasks/lessons.md", "CLAUDE.md", "src/app/admin/updates/2026-12-22-01-x.ts")).toEqual([]);
   });
 
   it("a storefront or checkout change runs every browser check", () => {

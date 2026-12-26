@@ -1,6 +1,6 @@
 # Deployment and CI workflows
 
-How the storefront and Firebase deploy, their order, and the CI rules. Workflow changes only verify on their first real run. The repo-wide rules are in the root `AGENTS.md`.
+How the storefront and Firebase deploy, their order, and the CI rules. Workflow changes only verify on their first real run. The repo-wide rules are in the root `CLAUDE.md`.
 
 ## Deployment
 

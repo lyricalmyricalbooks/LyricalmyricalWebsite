@@ -13,7 +13,7 @@ template unchanged.
 
 ## Before starting
 
-- [ ] Reviewed `AGENTS.md` and `tasks/lessons.md` (relevant lessons: …)
+- [ ] Reviewed `CLAUDE.md` and `tasks/lessons.md` (relevant lessons: …)
 - [ ] Read the area guide(s): <`…/CLAUDE.md` sections>
 
 ## Plan
