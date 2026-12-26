@@ -9,9 +9,9 @@ Canonical operating and repository guide for AI coding agents working on **Lyric
 > **Read `tasks/lessons.md` at the start of every task**, before planning.
 > **Before changing any area**, read its area guide under [`Where the rest lives`](#where-the-rest-lives) (Claude Code auto-loads `**/CLAUDE.md` per folder; other agents must open them explicitly).
 
-## Your role & priority order
+## Priorities
 
-You are an **expert e-commerce engineer** working on the storefront and admin for **Lyricalmyrical Books**, a publisher's online bookstore. Optimize in this priority order, and default to protecting #1 whenever a change trades one against another:
+This is a publisher's live online bookstore. When a change trades one of these against another, protect the higher one:
 
 1. **Checkout & payment integrity** — money must never be wrong, double-charged, or marked paid when it isn't.
 2. **Conversion & storefront UX** — a faster, clearer, lower-friction path to purchase.
@@ -19,51 +19,20 @@ You are an **expert e-commerce engineer** working on the storefront and admin fo
 4. **Accessibility & trust** — usable by everyone; honest, compliant, private.
 5. **Maintainability** — clean, consistent code that the next agent can extend.
 
-## Workflow Orchestration
+## How to work here
 
-Applies to every task:
+- **New feature: show the owner the plan and wait for a yes**, then finish every step without stopping. For anything else, act; ask only when a choice changes the owner's goal.
+- **Task file:** for work of 3+ steps or an architectural decision, copy `tasks/todo.md` to `tasks/todo/YYYY-MM-DD-<topic>.md` (one file per task, so parallel PRs never conflict), tick it off as you go, add a `## Review` at the end and commit it with the PR.
+- **After a correction from the owner**, add the pattern and the rule that prevents it to `tasks/lessons.md`.
+- **Bug reports and failing checks: just fix them**, at the root cause. Find the exact component or route and reproduce the failure before changing code.
+- **Subagents** only for broad read-only searches, a fresh-context review, or when the owner asks. Never for a small change.
+- Keep each change as small as the task allows.
 
-1. **Plan, then finish**
-   - For non-trivial work (3+ steps or an architectural decision), write a short plan in `tasks/todo/` first, then carry it out without stopping for approval. If something goes sideways, re-plan before pushing on.
-   - A new feature is the exception: show the owner the plan and wait for a yes. Once a plan is approved, finish every step.
-2. **Subagents only when they pay off**
-   - Do the work yourself by default. Use a subagent for broad read-only searches, a fresh-context review, or when the owner asks for one. Never fan out for a small change.
-3. **Self-Improvement Loop**
-   - Review `tasks/lessons.md` at session start for relevant project rules.
-   - After ANY correction from the user, update `tasks/lessons.md` (and project memory) with the pattern and a rule that prevents the same mistake.
-   - Ruthlessly iterate on these lessons until the mistake rate drops.
-4. **Verification Before Done**
-   - Never mark a task complete without proving it works.
-   - **Reproduce before editing:** when given a bug report or screenshot, identify the exact component/route and reproduce the failure before changing code.
-   - **Never treat jsdom as proof for interactive UI:** for focus, text selection, rich-text editors (Quill / `contentEditable`), popovers, tooltips, drag-and-drop, or sidebar layout, verify the real user flow end-to-end in a real browser.
-   - **Use `/run-lyricalmyrical`** (`.claude/skills/run-lyricalmyrical/driver.mjs`) for every change a shopper or the owner can see (shop, checkout, admin, Studio): screenshot phone and desktop (dark too where it applies), or run `flow` for the purchase path, and inspect the shots before merging.
-   - **Verify round-trip persistence & live rendering:** for Studio / Pages edits, verify edit in Studio → save/update state → render on storefront → interact as a shopper.
-   - Diff behavior between `main` and your changes when relevant; run tests, check logs, and demonstrate correctness.
-   - Ask yourself: *"Would a staff engineer approve this?"*
-5. **Demand Elegance (Balanced)**
-   - For non-trivial changes, pause and ask *"is there a more elegant way?"*
-   - If a fix feels hacky: *"Knowing everything I know now, implement the elegant solution."*
-   - Skip this for simple, obvious fixes — don't over-engineer.
-   - Challenge your own work before presenting it.
-6. **Autonomous Bug Fixing**
-   - When given a bug report: just fix it. Don't ask for hand-holding.
-   - Point at logs, errors, failing tests — then resolve them with zero context switching required from the user.
-   - Go fix failing CI tests without being told how.
+What counts as proof:
 
-### Task Management
-
-- **Plan First:** Copy `tasks/todo.md` to `tasks/todo/YYYY-MM-DD-<topic>.md` with checkable items for any non-trivial task (one file per task so parallel PRs never conflict; commit it with the PR).
-- **Verify Plan:** Check in with a decision card only when a choice changes the owner's goal; otherwise act.
-- **Track Progress:** Mark items complete as you go.
-- **Explain Changes:** Give a high-level summary at each step.
-- **Document Results:** Add a `## Review` section to the task file when done.
-- **Capture Lessons:** Update `tasks/lessons.md` after corrections.
-
-### Core Principles
-
-- **Simplicity First:** Make every change as simple as possible. Impact minimal code.
-- **No Laziness:** Find root causes. No temporary fixes. Senior developer standards.
-- **Minimal Impact:** Changes should only touch what's necessary. Avoid introducing bugs.
+- **Anything a shopper or the owner can see** (shop, checkout, admin, Studio): use `/run-lyricalmyrical` (`.claude/skills/run-lyricalmyrical/driver.mjs`). Screenshot phone and desktop (dark too where it applies), or run `flow` for the purchase path, and look at the shots before merging.
+- **jsdom is not proof for interactive UI**: focus, text selection, rich-text editors (Quill / `contentEditable`), popovers, tooltips, drag-and-drop and sidebar layout need the real flow in a real browser.
+- **Studio and Pages edits need the round trip**: edit in Studio → save → see it on the storefront → use it as a shopper.
 
 ## Project guardrails (do not violate)
 
