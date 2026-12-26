@@ -10,7 +10,7 @@ const index = guide.slice(guide.indexOf('## Where the rest lives'), guide.indexO
 
 describe('agent guides', () => {
   it('keeps the root CLAUDE.md under its size budget', () => {
-    expect(guide.length, 'Move area notes into that folder\'s CLAUDE.md').toBeLessThan(20_000);
+    expect(guide.length, 'Move area notes into that folder\'s CLAUDE.md').toBeLessThan(16_000);
   });
   it('keeps one full guide: GEMINI.md only loads CLAUDE.md, and AGENTS.md stays gone (owner, 25 December 2026)', () => {
     const gemini = readFileSync(join(root, 'GEMINI.md'), 'utf8');
