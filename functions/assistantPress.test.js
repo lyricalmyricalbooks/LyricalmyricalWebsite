@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAssistantActions, linesForAi, PRESS_NAMES } from "./assistantActions.js";
 import { fakeDb } from "./memoryDb.mjs";
@@ -150,6 +151,8 @@ describe("a customer's message", () => {
   it("shows what they wrote and a draft to change, and never sends a gap", async () => {
     const card = await actions.propose({ action: "message.answer", from: "Priya" });
     expect(card.press).toMatchObject({ button: "Send to Priya Shah" });
+    expect(db.docs["assistantChanges/" + card.id].data.people).toEqual([createHash("sha256").update("priya@example.com").digest("hex")]);
+    expect(card).not.toHaveProperty("people");
     expect(told(card)["They wrote"]).toContain("still in print");
     await expect(actions.press(card.id)).rejects.toThrow("Fill in [Whether it is still in print.] first.");
     const { act, args } = await actions.press(card.id, { words: "Yes, it is." });

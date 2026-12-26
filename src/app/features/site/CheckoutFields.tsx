@@ -163,7 +163,7 @@ export function AddressField({ label, value, country, state, onChange, onPick, l
     const ctrl = new AbortController();
     const t = setTimeout(() => {
       searchAddresses(value, country, ctrl.signal, { state, sessionToken: session.current })
-        .then(list => { if (ctrl.signal.aborted) return; setItems(list); setActive(-1); setOpen(list.length > 0); })
+        .then(list => { if (ctrl.signal.aborted || !typed.current) return; setItems(list); setActive(-1); setOpen(list.length > 0); })
         .catch(() => {});
     }, 250);
     return () => { clearTimeout(t); ctrl.abort(); };
@@ -185,16 +185,15 @@ export function AddressField({ label, value, country, state, onChange, onPick, l
   return (
     <div className="relative"
       onKeyDown={e => {
+        if (e.key === "Escape") { typed.current = false; setOpen(false); return; }
         if (!open || items.length === 0) return;
         if (e.key === "ArrowDown") { e.preventDefault(); setActive(a => (a + 1) % items.length); }
         else if (e.key === "ArrowUp") { e.preventDefault(); setActive(a => (a <= 0 ? items.length - 1 : a - 1)); }
         // Enter with the list open never submits the checkout form; it picks the highlighted address, if any.
         else if (e.key === "Enter") { e.preventDefault(); if (active >= 0) void pick(items[active]); }
-        else if (e.key === "Escape") setOpen(false);
       }}
-      onFocus={() => { if (typed.current && items.length) setOpen(true); }}
-      onBlur={() => setTimeout(() => setOpen(false), 150)}>
-      <Field label={label} value={value} onChange={v => { typed.current = true; onChange(v); }} autoComplete="address-line1" required maxLength={maxLength} id={id} error={error}
+      onBlur={() => { typed.current = false; setOpen(false); }}>
+      <Field label={label} value={value} onChange={v => { picking.current++; typed.current = true; onChange(v); }} autoComplete="address-line1" required maxLength={maxLength} id={id} error={error}
         inputProps={comboboxInputProps({ open: open && items.length > 0, listId, activeIndex: active, count: items.length })} />
       {open && (
         <ul id={listId} role="listbox" aria-label={listLabel} data-studio-target="style:checkout" data-studio-label="Address suggestions"

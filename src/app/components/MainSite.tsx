@@ -10,6 +10,7 @@ import { subscribePreview } from "../features/site/previewTab";
 import { aspectRatioValue } from "../features/site/imageAspect";
 import { getFilteredItems, getPublishedBooks, resolveLogoDesign, resolveLogoPosition } from "../features/site/selectors";
 import type { Book } from "../features/site/types";
+import NotFoundPage from "../features/site/NotFoundPage";
 import { useSiteData } from "../features/site/useSiteData";
 import { BootSplash } from "./BootSplash";
 import { buildStorefrontTokenVars, RISO_STOREFRONT_CSS, risoGrainCss, STOREFRONT_TOKEN_CSS } from "../features/site/themeTokens";
@@ -23,7 +24,7 @@ import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerN
 import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, showShopFilterBar } from "../features/site/shopFilterBar";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { StorefrontOverrides } from "../features/site/StorefrontOverrides";
-import { schemeButtonColors } from "../features/site/colorSchemes";
+import { accessibleText, schemeButtonColors } from "../features/site/colorSchemes";
 import { googleFontHref } from "../features/site/fonts";
 import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
@@ -147,7 +148,7 @@ function Newsletter({ design }: { design?: any }) {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
 
   const buttonBg = design?.buttonColor || design?.primaryColor || "#ffffff";
-  const buttonText = design?.buttonTextColor || "#100f0d";
+  const buttonText = accessibleText(design?.buttonTextColor || "#100f0d", buttonBg);
   const buttonRadius = Math.max(0, Math.min(999, design?.buttonRadius ?? 999));
   const buttonStyle = design?.buttonStyle || "solid";
   const buttonUppercase = design?.buttonUppercase ?? true;
@@ -282,7 +283,7 @@ function TypographyTokens({ design }: { design: any }) {
   // Global button colors — every CTA reads these vars unless a section
   // overrides its own accent.
   const btnBg = design?.buttonColor || design?.primaryColor || "#e8402a";
-  const btnText = design?.buttonTextColor || "#100f0d";
+  const btnText = accessibleText(design?.buttonTextColor || "#100f0d", btnBg);
   let css = `
 [data-fm-store]{
   font-family:'${t.body}',sans-serif;
@@ -297,7 +298,7 @@ function TypographyTokens({ design }: { design: any }) {
   --link-hover-color:${design?.linkColorHover || "#ff6b55"};
   --border-color:${design?.borderColor || "rgba(255,255,255,0.05)"};
   --btn-hover-bg:${design?.buttonHoverBgColor || "#C1BBBB"};
-  --btn-hover-text:${design?.buttonHoverTextColor || "#FFFFFF"};
+  --btn-hover-text:${accessibleText(design?.buttonHoverTextColor || "#FFFFFF", design?.buttonHoverBgColor || "#C1BBBB")};
   --badge-text-primary:${design?.badgeTextPrimary || "#000000"};
   --badge-bg-primary:${design?.badgeBgPrimary || "#F63737"};
   --badge-text-secondary:${design?.badgeTextSecondary || "#000000"};
@@ -385,7 +386,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const location = useLocation();
   const { formatBookPrice, convertPrice } = useCurrency();
   const { addToCart } = useCart();
-  const { books, settings, pages, loading, loadError, retry } = useSiteData();
+  const { books, settings, pages, loading, fresh, loadError, retry } = useSiteData();
 
   // Auto-open catalog view when the editor previews the shop tab
   const isCatalogPreview = window.location.search.includes("catalog=true");
@@ -605,10 +606,14 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     (book as any).slug || book.title?.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
   const routeCategory = collectionSlug === "all" ? { name: getCopy(activeDesign, "catalogAllCategories") } : categories.find((category: any) => categoryNames(category).some(name => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") === collectionSlug));
+  // The cache may predate a new category. Only a successful fresh read can confirm a missing route.
+  const unknownCollection = onCollectionRoute && !routeCategory && !isCatalogPreview && !window.location.search.includes("preview=true");
+  const missingCollection = unknownCollection && fresh && !loadError && !loading;
   const routeCategoryName = routeCategory?.name || "";
   const routeParentId = collectionSlug !== "all" && routeCategory ? parentOf(routeCategory, categories) : null;
   const routeParent = routeParentId ? categories.find((c: any) => c?.id === routeParentId) : null;
   useSEO({
+    keep: missingCollection, // NotFoundPage owns the head for this route.
     // Use category membership before shopper search/stock filters.
     noindex: !!urlQuery || onCollectionRoute && (!routeCategory || (collectionSlug === "all"
       ? publishedBooks.length === 0
@@ -661,7 +666,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const storefrontText = storefrontDesign?.textColor || "#ffffff";
   const storefrontAccent = storefrontDesign?.primaryColor || "#e8402a";
   const storefrontButtonBg = storefrontDesign?.buttonColor || storefrontAccent;
-  const storefrontButtonText = storefrontDesign?.buttonTextColor || "#100f0d";
+  const storefrontButtonText = accessibleText(storefrontDesign?.buttonTextColor || "#100f0d", storefrontButtonBg);
   // Book cards following a colour scheme use its button roles (Theme settings › Colour schemes).
   const cardButton = schemeButtonColors(storefrontDesign, "cards", { bg: storefrontButtonBg, text: storefrontButtonText });
   const storefrontMaxWidth = contentMaxWidth(storefrontDesign);
@@ -737,7 +742,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       ? "lg:grid-cols-6"
       : "lg:grid-cols-4";
 
-  if (loading) {
+  if (loading || (unknownCollection && !fresh && !loadError)) {
     return (
       <BootSplash />
     );
@@ -747,6 +752,8 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   if (settings?.maintenance?.enabled) {
     return <MaintenancePage message={settings.maintenance.message} design={activeDesign} />;
   }
+
+  if (missingCollection) return <NotFoundPage />;
 
   // One storefront shell (Riso header, footer) for every view. "Home" swaps the catalog
   // grid for the Home template's sections; with no Home sections it shows the catalog.

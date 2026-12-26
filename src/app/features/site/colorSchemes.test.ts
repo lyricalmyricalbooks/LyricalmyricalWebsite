@@ -7,7 +7,7 @@ import { join } from "node:path";
 import live from "./__fixtures__/liveDesign.json";
 import { layerDesign, STATIC_SURFACES, surfaceChain } from "./designModel";
 import {
-  contrastLevel, contrastRatio, DEFAULT_COLOR_SCHEMES, ELEMENT_SCHEME_TARGETS, mixColors, parseColor, resolveScheme, schemeContrast,
+  accessibleText, contrastLevel, contrastRatio, DEFAULT_COLOR_SCHEMES, ELEMENT_SCHEME_TARGETS, mixColors, parseColor, resolveScheme, schemeContrast,
   schemeButtonColors, schemeCss, schemeList, schemeVars, upgradeScheme, usesAllRoles, SCHEME_ROLES,
 } from "./colorSchemes";
 import { storefrontOverridesCss } from "./StorefrontOverrides";
@@ -217,4 +217,12 @@ describe("parts of the shop that can follow a scheme carry its class", () => {
     expect(read("features/site/BookDetail.tsx")).toContain('className="fm-pdp-card"');
     expect(read("components/CartDrawer.tsx")).toMatch(/className=\{`fm-bag /);
   });
+});
+
+it("keeps readable colours and lifts the storefront's low-contrast pairs to AA", () => {
+  for (const [text, bg] of [["#100f0d", "#eb1919"], ["#e21d1d", "#312b2b"], ["#878787", "#312b2b"]]) {
+    expect(contrastRatio(accessibleText(text, bg), bg)).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(accessibleText("#ddd", "#000")).toBe("#ddd");
+  expect(accessibleText("var(--text)", "#000")).toBe("var(--text)");
 });

@@ -151,16 +151,17 @@ function orderActions({ refuse, text, same }) {
       for (const one of said) ids.push(await find(ctx, one));
       ids = [...new Set(ids)];
     }
-    const lines = [], orders = [], not = [];
+    const lines = [], orders = [], not = [], people = new Set();
     for (const id of ids) {
       const order = await read(get, db, id);
       const why = canWork(order, step);
       if (why) { not.push(`${nameOf(id)}: ${why}`); continue; }
+      if (order.customer?.email) people.add(noteId(order.customer.email));
       orders.push({ id, ...(step.holdsTo ? { held: noteId(step.holdsTo(order)) } : {}) });
       lines.push({ productId: "", variantId: "", field: `order.${act}`, from: null, to: true, label: step.label, product: nameOf(id), shown: step.shown(order, { reason }, now), ...(step.secret || order.operations.hold ? { secret: true } : {}) });
     }
     if (!orders.length) refuse(not.slice(0, 5).join(" "));
-    return { lines, make: { type: "orderWork", data: { act, reason, orders, ...(not.length ? { not: not.slice(0, 20) } : {}) } } };
+    return { lines, people: [...people], make: { type: "orderWork", data: { act, reason, orders, ...(not.length ? { not: not.slice(0, 20) } : {}) } } };
   }
   const workSummary = ({ make }) => {
     const { act, orders } = make.data;
@@ -182,7 +183,7 @@ function orderActions({ refuse, text, same }) {
       productId: "", variantId: "", field: `address.${field}`, from: null, to: true, label, product: nameOf(id), secret: true, shown: { from: text(old[field], 200) || "Empty", to: next[field] || "Empty" },
     }));
     if (!lines.length) refuse("Its address already says that.");
-    return { lines, make: { type: "orderAddress", data: { orderId: id, number: websiteOrderNumber(id), address: next, held: noteId(addressKey(order)) } } };
+    return { lines, people: order.customer?.email ? [noteId(order.customer.email)] : [], make: { type: "orderAddress", data: { orderId: id, number: websiteOrderNumber(id), address: next, held: noteId(addressKey(order)) } } };
   }
   /** The same limits as Orders › Correct the address: what was charged for can't move. */
   function addressProblem(order, next) {
@@ -214,7 +215,7 @@ function orderActions({ refuse, text, same }) {
     push("trackingNumber", request.number === undefined ? undefined : text(request.number, 100) || refuse("Give the tracking number."), "Tracking number");
     push("trackingUrl", request.link === undefined ? undefined : text(request.link, 500) ? cleanLink(text(request.link, 500)) || refuse("The tracking link must start with https://") : "", "Tracking link");
     if (!lines.length) refuse("Its tracking already says that.");
-    return { lines, make: { type: "orderTracking", data: { orderId: id, number: websiteOrderNumber(id), next, was: Object.fromEntries(Object.keys(next).map((k) => [k, order[k] ?? null])) } } };
+    return { lines, people: order.customer?.email ? [noteId(order.customer.email)] : [], make: { type: "orderTracking", data: { orderId: id, number: websiteOrderNumber(id), next, was: Object.fromEntries(Object.keys(next).map((k) => [k, order[k] ?? null])) } } };
   }
   const trackingProblem = (order) => (!order ? "It isn't there any more." : fulfillmentMethod(order) !== "shipping" || queueOf(order) !== "In transit" ? "Tracking can only be corrected while the parcel is on its way." : "");
 
@@ -253,7 +254,7 @@ function orderActions({ refuse, text, same }) {
     row("customer.tags", tags, nextTags, "Tags", { from: tags.join(", ") || "None", to: nextTags.join(", ") || "None" });
     row("customer.note", old, note, "Note", { from: old, to: note });
     if (!lines.length) refuse("Nothing would change for that customer.");
-    return { lines, make: { type: "customerNote", data: { id, email, next: { note, tags: nextTags }, was: { note: old, tags } } } };
+    return { lines, people: [id], make: { type: "customerNote", data: { id, email, next: { note, tags: nextTags }, was: { note: old, tags } } } };
   }
 
   const LEFT = "It has changed since.";

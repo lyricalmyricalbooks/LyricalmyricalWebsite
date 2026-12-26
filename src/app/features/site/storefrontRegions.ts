@@ -1,3 +1,4 @@
+import { accessibleText } from "./colorSchemes";
 import { DEVICE_MEDIA, UP_TO } from "./breakpoints";
 import { withFeatureRegions } from "./extras/featureKit";
 import { STOREFRONT_FEATURES } from "./extras/registry";
@@ -254,7 +255,11 @@ export function storefrontRegionCss(design: any): string {
       if (size != null && size > 0) add("font-size", size, "px", text);
       add("line-height", numeric(value("LineHeight"), 3, 0.5), "", text);
       add("letter-spacing", numeric(value("LetterSpacing"), 20, -5), "px", text);
-      add("color", safe(value("Color")), "", text);
+      const color = safe(value("Color"));
+      // A region colour overrides the footer's own text colour, including on each link.
+      const background = region.id === "footerBottom" && color
+        ? safe(regionValue(values, region.id, "Background", device)) || safe(design.footerBg) : "";
+      add("color", background ? accessibleText(color, background) : color, "", text);
       if (safe(value("Font"))) add("font-family", "'" + safe(value("Font")).replace(/'/g, "") + "',sans-serif", "", text);
       if (["300", "400", "500", "600", "700", "800", "900"].includes(String(value("Weight")))) add("font-weight", value("Weight"), "", text);
       if (["inherit", "none", "uppercase", "lowercase", "capitalize"].includes(value("Case"))) add("text-transform", value("Case"), "", text);

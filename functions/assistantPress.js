@@ -112,7 +112,7 @@ function pressActions({ refuse, text, isId, day }) {
       : full ? (restock ? `${plural(copiesOf(o), "copy", "copies")} back in stock` : "None go back in stock") : lines.length ? `${plural(lines.reduce((n, l) => n + l.quantity, 0), "copy", "copies")} back in stock` : "None go back in stock";
     const manual = provider === "manual";
     return {
-      act: "refund", button: manual ? `Record a refund of ${amount}` : `Refund ${amount}`,
+      person: o.customer?.email, act: "refund", button: manual ? `Record a refund of ${amount}` : `Refund ${amount}`,
       summary: `${manual ? "Record a refund of" : "Refund"} ${amount} on ${nameOf(o)}`,
       says: [row("Buyer", buyer(o)), row("Goes back to", manual ? "Nobody yet: you send it yourself" : provider === "paypal" ? "Their PayPal" : "The card they paid with"), row("Out of", `${cash(total.minor, total.currency)}${plan.already ? `, ${cash(plan.already, plan.currency)} already refunded` : ""}`),
         ...(full && Number(o.giftCardAmount) > 0 ? [row("Gift card part", "Goes back on the gift card")] : []), ...(shelves ? [row("Books", shelves)] : []), ...(reason ? [row("Reason, kept on the order", reason)] : [])],
@@ -241,7 +241,7 @@ function pressActions({ refuse, text, isId, day }) {
     const o = await orderOf(ctx, request);
     const { rows, step, ...rest } = STEPS[request.do](o, request);
     return {
-      ...rest, says: [row("Buyer", buyer(o)), ...rows.filter((r) => r.text.trim())],
+      ...rest, person: o.customer?.email, says: [row("Buyer", buyer(o)), ...rows.filter((r) => r.text.trim())],
       args: { orderId: o.id, ...(step ? { step: step[0], details: step[1] } : {}) },
       state: [o.paymentStatus, o.status || "", o.fulfillmentStatus || "", o.trackingNumber || "", o.labelUrl || "", o.operations.returnCase?.state || "", o.customerRequest?.status || ""], again: { ...request, orderId: o.id },
     };
@@ -276,12 +276,12 @@ function pressActions({ refuse, text, isId, day }) {
     return {
       act: "answerMessage", button: `Send to ${text(m.name, 60) || text(m.email, 100)}`, summary: "Answer a customer's message", says: [...wrote(m), row("Goes to", text(m.email, 320))],
       edit: { label: "Your answer", value: words, max: 5000 }, warn: "It goes out by email as soon as you press.",
-      args: { messageId: m.id }, state: (m.replies || []).length, again: { messageId: m.id, say: said, words },
+      person: m.email, args: { messageId: m.id }, state: (m.replies || []).length, again: { messageId: m.id, say: said, words },
     };
   }
   async function deleteMessage(ctx, request) {
     const m = await messageOf(ctx, request);
-    return { act: "deleteMessage", button: "Delete this message", summary: "Delete a customer's message", says: [...wrote(m), row("Sent", dayOf(m))], warn: "It is gone for good.", args: { messageId: m.id }, state: (m.replies || []).length, again: { messageId: m.id } };
+    return { act: "deleteMessage", button: "Delete this message", summary: "Delete a customer's message", says: [...wrote(m), row("Sent", dayOf(m))], warn: "It is gone for good.", person: m.email, args: { messageId: m.id }, state: (m.replies || []).length, again: { messageId: m.id } };
   }
 
   async function markMessage(ctx, request) {
@@ -291,7 +291,7 @@ function pressActions({ refuse, text, isId, day }) {
     if (request.do === "inbox" && m.status !== "archived") refuse("It is already in the inbox.");
     if (m.status === status || (request.do === "read" && m.status === "archived")) refuse("It already is.");
     const [button, summary] = { archive: ["Put it in the archive", "Archive a customer's message"], inbox: ["Move it to the inbox", "Move a customer's message back to the inbox"], read: ["Mark it as read", "Mark a customer's message as read"], unread: ["Mark it as unread", "Mark a customer's message as unread"] }[request.do];
-    return { act: "markMessage", button, summary, says: [...wrote(m), row("Sent", dayOf(m))], args: { messageId: m.id, status }, state: m.status || "", again: { messageId: m.id, do: request.do } };
+    return { act: "markMessage", button, summary, says: [...wrote(m), row("Sent", dayOf(m))], person: m.email, args: { messageId: m.id, status }, state: m.status || "", again: { messageId: m.id, do: request.do } };
   }
 
   /* ── Gift cards ── */
@@ -315,7 +315,7 @@ function pressActions({ refuse, text, isId, day }) {
       if (recipientEmail && !EMAIL.test(recipientEmail)) refuse("That email address doesn't look right.");
       const name = text(request.name, 100), message = text(request.message, 300);
       return {
-        act: "giftCard", once: true, button: `Make${recipientEmail ? " and email" : ""} a ${cash(amountMinor)} gift card`, summary: `Make a gift card of ${cash(amountMinor)}`,
+        person: recipientEmail, act: "giftCard", once: true, button: `Make${recipientEmail ? " and email" : ""} a ${cash(amountMinor)} gift card`, summary: `Make a gift card of ${cash(amountMinor)}`,
         says: [...(name ? [row("For", name)] : []), row("Emailed to", recipientEmail || "Nobody: you pass the code on yourself"), ...(message ? [row("Message on it", message)] : []), row("Works until", expiresOn || "No end date")],
         warn: "It can be spent in the shop like money, and nobody has paid for it.",
         args: { op: "issue", payload: { amountMinor, recipientEmail, recipientName: name, message, expiresOn, sendEmail: !!recipientEmail } }, again: request,
@@ -323,7 +323,7 @@ function pressActions({ refuse, text, isId, day }) {
     }
     const card = await cardOf(ctx, request), left = Number(card.balanceMinor) || 0, named = `the gift card ending in ${card.last4}`;
     const about = [...(card.recipientName || card.recipientEmail ? [row("For", card.recipientName || card.recipientEmail)] : []), row("Left on it", cash(left))];
-    const frame = (rest) => ({ act: "giftCard", state: [left, card.enabled !== false, card.expiresOn || ""], again: { ...request, cardId: card.id }, ...rest });
+    const frame = (rest) => ({ person: [card.recipientEmail, card.purchaserEmail, rest.args.payload.to], act: "giftCard", state: [left, card.enabled !== false, card.expiresOn || ""], again: { ...request, cardId: card.id }, ...rest });
     if (what === "add" || what === "take_off") {
       const amount = minorOf(request.amount), reason = text(request.reason, 300) || "Changed by the owner";
       if (what === "take_off" && amount > left) refuse(`There is only ${cash(left)} left on it.`);
@@ -433,7 +433,7 @@ function pressActions({ refuse, text, isId, day }) {
     if (erase && orders.some((o) => clearedToShip(o) && !terminal(o) && !["In transit", "Completed"].includes(queueOf({ ...o, operations: {} })))) refuse("An order of theirs still has to be sent. Send or refund it first.");
     const reviewAction = ["unpublish", "remove-text"].includes(request.reviews) ? request.reviews : "anonymize";
     return {
-      act: "personData", button: erase ? `Erase ${email}` : `Download everything about ${email}`, summary: erase ? "Erase what the shop keeps about a person" : "Download what the shop keeps about a person",
+      person: email, act: "personData", button: erase ? `Erase ${email}` : `Download everything about ${email}`, summary: erase ? "Erase what the shop keeps about a person" : "Download what the shop keeps about a person",
       says: [row("They asked for it", asked ? `Yes, on ${dayOf(asked.data())}` : "Not through the website"), row("Paid orders", erase && paid ? `${paid}, kept for your taxes` : paid), ...(erase ? [row("Account, messages, alerts and notes", "Gone for good"), row("Their reviews", { anonymize: "Stay, without the name", unpublish: "Come off the website", "remove-text": "Lose their words and name" }[reviewAction])] : [])],
       warn: erase ? "This can't be brought back, not even from Studio or a backup you can open." : "The file holds private details. Send it only to them.",
       args: { email, erase, requestId: asked?.id || "", reviewAction }, state: orders.length, again: { ...request, email },
@@ -454,8 +454,10 @@ function pressActions({ refuse, text, isId, day }) {
   return Object.fromEntries(Object.entries(ACTS).map(([action, [work, log]]) => [action, {
     log, press: true,
     plan: async (ctx, request) => {
-      const { summary, says = [], warn = "", again = request, ...press } = await work(ctx, request);
-      return { lines: [], says: says.map((s) => [s.label, s.text]), warn, summary, press: { ...press, says, held: markOf({ ...press, says, warn }), again } };
+      const { person, summary, says = [], warn = "", again = request, ...press } = await work(ctx, request);
+      const emails = [person].flat().filter(Boolean).map(value => String(value).trim().toLowerCase());
+      const people = [...new Set(emails)].map(email => crypto.createHash("sha256").update(email).digest("hex"));
+      return { people, lines: [], says: says.map((s) => [s.label, s.text]), warn, summary, press: { ...press, says, held: markOf({ ...press, says, warn }), again } };
     },
     summary: (p) => p.summary,
   }]));

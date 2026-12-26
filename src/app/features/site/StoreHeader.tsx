@@ -27,7 +27,7 @@ import { useStudioOverlay } from "./studioOverlay";
 import { activeAnnouncements } from "./sectionGroups";
 import { announcementCountdownOn, announcementCountdownText } from "./announcementCountdown";
 import { announcementDismissOn, announcementSignature, useAnnouncementClosed, useCloseAnnouncement } from "./announcementDismiss";
-import { elementScheme } from "./colorSchemes";
+import { accessibleText, elementScheme } from "./colorSchemes";
 import { GroupSections } from "../../components/sectionRender";
 import { PopupSections } from "./PopupSections";
 import type { Book, Page } from "./types";
@@ -414,6 +414,7 @@ function PageHeader({ design, pages, onSearch }: { design: any; pages: Page[]; o
   const location = useLocation();
   const { cartCount, setIsCartOpen } = useCart();
   const storefront = layerDesign(design, design?.storefront);
+  const cartText = accessibleText(storefront.buttonTextColor || "#100f0d", storefront.buttonColor || storefront.primaryColor || "#e8402a");
   const categories = storefront.categories || design?.categories || [];
   const navItems = useMemo(
     () => buildNavItems(categories, pages, storefront.navOrder),
@@ -487,11 +488,11 @@ function PageHeader({ design, pages, onSearch }: { design: any; pages: Page[]; o
                   onClick={() => setIsCartOpen(true)}
                   aria-label={cartButtonName(design, cartCount)}
                   className="fm-hdr-cart store-btn-primary group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02]"
-                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: storefront.buttonTextColor || "var(--on-accent)" }}
+                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: cartText }}
                 >
                   <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{storefront.cartLabel || getCopy(design, "cartLabel")}</span>{" "}
                   {cartCount > 0 && (
-                    <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ backgroundColor: storefront.buttonTextColor || "var(--on-accent)", color: storefront.buttonColor || "var(--accent)" }}>{cartCount}</span>
+                    <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ backgroundColor: cartText, color: storefront.buttonColor || "var(--accent)" }}>{cartCount}</span>
                   )}
                 </button>
               )}
@@ -544,7 +545,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const storefrontText = sf?.textColor || "#ffffff";
   const storefrontAccent = sf?.primaryColor || "#e8402a";
   const buttonBg = sf?.buttonColor || storefrontAccent;
-  const buttonText = sf?.buttonTextColor || "#100f0d";
+  const buttonText = accessibleText(sf?.buttonTextColor || "#100f0d", buttonBg);
   const maxWidth = contentMaxWidth(sf);
   // Default legacy storefronts into the "reference" masthead layout unless the catalog is "modern".
   const isReferenceCatalog = usesReferenceHeader(sf);

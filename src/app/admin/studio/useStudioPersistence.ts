@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { auth } from "../../../lib/firebase";
 import { discardDraft, publishDesign, saveDraft, studioTabId, ThemeConflictError, watchWorkspace, type RemoteWorkspace, type Workspace } from "../themeStore";
+import { withLogoSources, type MediaItem } from "./mediaLibrary";
 import { sameDesign } from "./studioModel";
 import { designSize } from "./studioChecks";
 import { friendlyError } from "./friendlyError";
@@ -19,6 +20,7 @@ export type SaveConflict = {
 export type IncomingChange = { remote: RemoteWorkspace; merged: any; paths: string[] };
 
 export function useStudioPersistence(props: {
+  media?: MediaItem[];
   design: any; savedDraft: any; published: any; workspace: Workspace;
   setSavedDraft: (design: any) => void; setPublished: (design: any) => void;
   onPersisted?: (design: any, published: boolean) => void;
@@ -107,7 +109,7 @@ export function useStudioPersistence(props: {
       const snapshot = await writer.current.run(source, async captured => {
         const ws = p.workspace;
         rev.current = kind === "discard" ? await discardDraft(ws, captured, rev.current)
-          : kind === "publish" ? await publishDesign(ws, captured, rev.current)
+          : kind === "publish" ? await publishDesign(ws, withLogoSources(captured, p.media || []), rev.current)
           : await saveDraft(ws, captured, rev.current);
       });
       if (!snapshot) return;

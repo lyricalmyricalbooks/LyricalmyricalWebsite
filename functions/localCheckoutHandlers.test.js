@@ -194,3 +194,13 @@ test('a released pre-order (publication date passed) checks out as an ordinary b
   expect((await app.call('createStripeCheckoutSession')).code).toBe(200);
   expect(app.order.items[0]).toMatchObject({ preorder: false, releaseDate: null });
 });
+
+test.each(['createStripeCheckoutSession', 'createPayPalOrder'])('%s leaves an open invoice payable at its agreed total', async handler => {
+  const app = harness({ paymentStatus: 'pending' });
+  Object.assign(app.order, { tradeInvoice: { dueAt: '2027-01-01' }, total: 116.90, paymentMethod: 'Invoice' });
+  const before = structuredClone(app.order);
+  expect(await app.call(handler)).toMatchObject({ code: 409, value: { code: 'trade_invoice' } });
+  expect(app.order).toEqual(before);
+  expect([...app.updates, ...app.stripeCalls, ...app.paypalCalls]).toEqual([]);
+  expect(realRequire('./paymentGuards').manualPaidRefusal(app.order)).toBeNull();
+});

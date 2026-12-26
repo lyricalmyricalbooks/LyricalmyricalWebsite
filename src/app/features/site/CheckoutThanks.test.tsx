@@ -20,6 +20,13 @@ const page = (order: any, state: Record<string, unknown> = {}) => {
 };
 
 describe("thank-you page", () => {
+  it("uses one business day and keeps custom Studio wording", () => {
+    const html = page({ ...base, paymentStatus: "paid", shippingEstimate: { days: "1" } }, { paid: true });
+    expect(html).toContain("1 business day after");
+    const design = { copy: { coEstimated: "Allow {days} business days for delivery" } };
+    expect(getCopy(design, "coEstimated", { days: 1 })).toBe("Allow 1 business day for delivery");
+    expect(getCopy(design, "coEstimated", { days: 2 })).toBe("Allow 2 business days for delivery");
+  });
   it("thanks by first name and says what happens next once paid", () => {
     const html = page({ ...base, paymentStatus: "paid" }, { paid: true });
     for (const words of ["Thank you, Dana", "Your receipt is on its way", "Sent to dana@example.com", "We pack your books", "3 to 7 business days", "1 Test St, Toronto, ON M1M 1M1", ">Paid<"]) expect(html).toContain(words);

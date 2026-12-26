@@ -4,7 +4,7 @@
 import { act, createElement as h } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const site = vi.hoisted(() => ({ data: {} as any }));
@@ -135,4 +135,20 @@ describe("MainSite book card heading level", () => {
     expect(titles.length).toBe(1);
     expect(titles[0]).not.toContain("aria-level");
   });
+});
+
+it("waits for fresh categories before showing a missing collection and keeps /all available", () => {
+  const collection = (slug: string) => renderToStaticMarkup(
+    <MemoryRouter initialEntries={["/collections/" + slug]}>
+      <CurrencyProvider><Routes><Route path="/collections/:slug" element={<MainSite showCatalog setShowCatalog={() => {}} />} /></Routes></CurrencyProvider>
+    </MemoryRouter>,
+  );
+  site.data = { ...dataFor([]), fresh: false };
+  expect(collection("new")).not.toContain('data-store-region="notFoundPanel"');
+  site.data = dataFor([{ id: "b", name: "Books" }]);
+  const missing = collection("missing");
+  expect(missing).toContain('data-store-region="notFoundPanel"');
+  expect(missing).not.toContain("First Title");
+  expect(collection("books")).toContain("First Title");
+  expect(collection("all")).toContain("Second Title");
 });

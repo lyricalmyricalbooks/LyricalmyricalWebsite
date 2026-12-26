@@ -43,6 +43,8 @@ export function captureDocument({ template, publicUrl, localOrigin }) {
     throw new Error('Cannot snapshot an unfinished artists directory');
   }
   const clone = document.documentElement.cloneNode(true);
+  // Stripe injects private frames outside React. Never replay the build browser's session.
+  clone.querySelectorAll('iframe[name^="__privateStripe"], iframe[src^="https://js.stripe.com/"]').forEach(frame => frame.remove());
   clone.classList.remove('lm-photo-first'); // set and cleared by index.html's own script
   const original = new DOMParser().parseFromString(template, 'text/html');
   // Runtime scripts are not data. Reuse only scripts shipped in the app shell, and
@@ -73,7 +75,7 @@ export function captureDocument({ template, publicUrl, localOrigin }) {
   });
   // Google Fonts stylesheets must not hold up the first paint of the snapshot (each is a round trip to
   // fonts.googleapis.com before anything shows). They are fetched at once and applied when they arrive;
-  // display=swap already shows the text in the fallback font until then. Duplicates are dropped.
+  // The house fonts use optional to avoid late layout shifts. Duplicates are dropped.
   const fontLinks = new Map();
   clone.querySelectorAll('link[href^="https://fonts.googleapis.com/"]').forEach(link => {
     if (!/stylesheet|preload/.test(link.getAttribute('rel') || '')) return;

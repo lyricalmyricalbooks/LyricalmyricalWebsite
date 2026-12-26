@@ -120,6 +120,7 @@ function checkoutRefusal(order) {
   if (!order) return "missing";
   if (order.paymentStatus === "paid" || order.status === "completed") return "paid";
   if (order.status === "cancelled" || order.status === "refunded" || String(order.paymentStatus || "").startsWith("refund")) return "closed";
+  if (order.tradeInvoice) return "trade_invoice";
   return null;
 }
 

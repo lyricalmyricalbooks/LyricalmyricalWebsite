@@ -1611,6 +1611,7 @@ exports.createPayPalOrder = onBrowserRequest(
       const order = orderDoc.data();
       if (!canViewOrder(order, { key: orderRequestKey(req), identity: await orderRequestIdentity(req) })) return res.status(403).json({ error: "access_required" });
       const refusal = checkoutRefusal(order);
+      if (refusal === "trade_invoice") return res.status(409).json({ error: "Please pay this order using the instructions on your invoice.", code: refusal });
       if (refusal === "paid") return res.status(409).json({ error: "Order is already paid" });
       if (refusal) return res.status(409).json({ error: "This order was cancelled. Please start a new order from your bag.", code: "order_closed" });
       // Before anything is re-priced or held: the shopper's earlier attempt may already be paid.
@@ -1690,6 +1691,7 @@ exports.capturePayPalOrder = onBrowserRequest(
       // Capturing can only complete the shop's own order; it reveals nothing about it.
       if (orderDoc.data().paymentStatus === "paid") return res.json({ paid: true });
       // A cancelled or refunded order must not take the shopper's money.
+      if (orderDoc.data()?.tradeInvoice) return res.status(409).json({ error: "Please pay this order using the instructions on your invoice.", code: "trade_invoice" });
       if (checkoutRefusal(orderDoc.data()) === "closed") return res.status(409).json({ error: "This order was cancelled. Your payment was not taken.", code: "order_closed" });
       if (!await reserveForConfirmedPayment(orderId, "PayPal", paypalOrderId)) return res.status(409).json({ error: "Stock is no longer available. Your payment was not taken.", code: "stock_unavailable" });
       const config = await getPayPalConfig();

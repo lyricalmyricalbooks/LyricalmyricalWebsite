@@ -25,7 +25,7 @@ describe('public HTML snapshots', () => {
     }
   });
   it('captures real rendered content, public URLs and metadata without browser caches or runtime scripts', () => {
-    document.documentElement.innerHTML = '<head><title>Book</title><link rel="canonical" href="http://localhost/shop/"><meta property="og:url" content="http://localhost/shop/"><script type="application/ld+json" id="seo-jsonld-page">{"url":"http://localhost/shop/books/a"}</script></head><body><div id="root"><h1>Saved book title</h1><a href="/shop/books/b">Next book</a><script>privateRuntime()</script><button onclick="danger()">Bag</button></div></body>';
+    document.documentElement.innerHTML = '<head><title>Book</title><link rel="canonical" href="http://localhost/shop/"><meta property="og:url" content="http://localhost/shop/"><script type="application/ld+json" id="seo-jsonld-page">{"url":"http://localhost/shop/books/a"}</script></head><body><div id="root"><h1>Saved book title</h1><a href="/shop/books/b">Next book</a><script>privateRuntime()</script><iframe name="__privateStripeMetricsController123"></iframe><iframe src="https://video.example/embed"></iframe><button onclick="danger()">Bag</button></div></body>';
     sessionStorage.setItem('private-cache', 'DO-NOT-EMBED');
     const template = '<html><head></head><body><script type="module" src="/shop/assets/app.js"></script><script>window.history.replaceState(null,null,"/")</script></body></html>';
     const html = captureDocument({ template, publicUrl: base + '/books/a', localOrigin: 'http://localhost' });
@@ -34,6 +34,8 @@ describe('public HTML snapshots', () => {
     expect(html).toContain('"url":"https://example.com/shop/books/a"');
     expect(html).toContain('/shop/assets/app.js');
     expect(html).toContain('window.history.replaceState');
+    expect(html).not.toContain('__privateStripe');
+    expect(html).toContain('https://video.example/embed');
     expect(html).not.toContain('privateRuntime');
     expect(html).not.toContain('DO-NOT-EMBED');
     expect(html).not.toContain('onclick');

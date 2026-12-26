@@ -1,5 +1,5 @@
 import { DEVICE_MEDIA } from "./breakpoints";
-import { elementScheme } from "./colorSchemes";
+import { accessibleText, elementScheme } from "./colorSchemes";
 
 // Studio › Style › Footer & social links → CSS for the one storefront footer (StoreFooter.tsx).
 // Spacing always has a value (the defaults are the footer's own look); colours are emitted only
@@ -73,9 +73,10 @@ export function footerStyleCss(d: any = {}): string {
   if (nameSizePhone > 0) css += `@media${DEVICE_MEDIA.mobile}{${s} .fm-footer-name{font-size:${nameSizePhone}px !important;}}`;
   const nameColour = colour(d.footerNameColor);
   if (nameColour) css += `${s} .fm-footer-name{color:${nameColour} !important;}`;
-  const text = colour(d.footerTextColor);
-  const heading = colour(d.footerHeadingColor);
-  const hover = colour(d.footerLinkHoverColor);
+  const readable = (value: string) => accessibleText(value, colour(d.footerBg));
+  const text = readable(colour(d.footerTextColor));
+  const heading = readable(colour(d.footerHeadingColor));
+  const hover = readable(colour(d.footerLinkHoverColor));
   const divider = colour(d.footerDividerColor);
   if (text) css += `${s} .fm-footer-text,${s} .fm-footer-text a,${s} .fm-footer-icon{color:${text} !important;}`;
   if (heading) css += `${s} .fm-footer-heading{color:${heading} !important;}`;
@@ -97,7 +98,7 @@ export function footerStyleCss(d: any = {}): string {
   if (d.showFooterAccentLine !== false) {
     css += `${s}{border-top:${num(d.footerAccentLineWidth, 3, 1, 12)}px solid ${accent} !important;}`;
   }
-  if (d.footerGroupHeadingsAccent !== false && !heading) css += `${s} .fm-footer-groups .fm-footer-heading{color:${accent} !important;}`;
+  if (d.footerGroupHeadingsAccent !== false && !heading) css += `${s} .fm-footer-groups .fm-footer-heading{color:${readable(accent)} !important;}`;
   if (footerBrandAlign(d) === "center") {
     const vAlign = d.footerBrandVAlign === "top" ? "flex-start" : "center";
     const centred = `${s} .fm-footer-brand{max-width:none;justify-self:stretch;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:${vAlign};text-align:center;}`
