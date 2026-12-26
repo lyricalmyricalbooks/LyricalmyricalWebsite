@@ -100,6 +100,18 @@ export function contrastRatio(fg: string, bg: string): number | null {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Keep a readable Studio colour. Otherwise move it towards black or white just enough for small text. */
+export function accessibleText(text: string, background: string): string {
+  const ratio = contrastRatio(text, background);
+  if (ratio == null || ratio >= 4.5) return text;
+  const target = readableOn(background);
+  for (let step = 1; step < 20; step++) {
+    const candidate = mixColors(target, text, step / 20);
+    if ((contrastRatio(candidate, background) ?? 0) >= 4.5) return candidate;
+  }
+  return target;
+}
+
 export type ContrastLevel = "AAA" | "AA" | "AA large" | "Low";
 /** WCAG level for body text: 7 AAA, 4.5 AA, 3 large text only, else too low. */
 export function contrastLevel(ratio: number | null): ContrastLevel | null {

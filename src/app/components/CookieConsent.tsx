@@ -89,7 +89,7 @@ export function CookieConsent() {
           role="dialog"
           aria-label={c("cookieAria")}
           aria-modal="false"
-          className="fixed bottom-3 left-2 right-2 z-[150] overflow-hidden border-2 border-[var(--rp-outline)] bg-[var(--bg-color)] p-4 text-[rgb(var(--fg-rgb))] shadow-[6px_6px_0_var(--rp-shadow-color)] md:bottom-7 md:left-auto md:right-8 md:max-w-[30rem] md:p-6"
+          className="fixed bottom-3 left-2 right-2 z-[150] overflow-hidden border-2 border-[var(--rp-outline)] bg-[var(--bg-color)] p-4 text-[rgb(var(--fg-rgb))] shadow-[6px_6px_0_var(--rp-shadow-color)] md:bottom-7 md:left-8 md:right-auto md:w-[min(30rem,44vw)] max-h-[85dvh] overflow-y-auto md:p-6"
         >
           <StorefrontThemeStyle design={design} />
           <p {...regionProps("cookieTag")} className="mb-2 inline-flex -rotate-1 border-2 border-[var(--rp-outline)] bg-[var(--warning)] px-2.5 py-1 text-[9px] md:mb-3 md:px-3 md:py-1.5 font-black uppercase tracking-[0.28em] text-[var(--on-accent,#100f0d)] shadow-[3px_3px_0_var(--rp-shadow-color)]">

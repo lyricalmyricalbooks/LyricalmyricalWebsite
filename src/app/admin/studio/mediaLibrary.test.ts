@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { mediaWidthsFor } from "../prepareImage";
 import {
   applyMediaChange, budgetFor, collectStrings, describeUsage, filterMedia, formatBytes, isOverBudget, mainUrl, mediaRefOf,
-  missingAlt, pickPatch, snapshotUses, thumbUrl, usagePaths, usagePlaces, type MediaItem,
+  missingAlt, pickPatch, snapshotUses, thumbUrl, usagePaths, usagePlaces, withLogoSources, type MediaItem,
 } from "./mediaLibrary";
 import { responsiveSource } from "../../features/site/mediaRef";
 import { uploadIntoField } from "./mediaPicker";
@@ -173,4 +173,12 @@ describe("firestore.rules", () => {
     const body = block![1].replace(/\/\/.*$/gm, "").trim();
     expect(body).toBe("allow read, write: if isAdmin();");
   });
+});
+
+it("publishes the library sizes for a footer logo without changing plain URLs or the draft", () => {
+  const draft = { footerLogoUrl: mainUrl(item()), logoUrl: "https://example.com/custom.png" };
+  const result = withLogoSources(draft, [item()]);
+  expect(responsiveSource(result.footerLogoUrl, result.footerLogoUrl__media)?.srcSet).toContain("480w");
+  expect(result.logoUrl__media).toBeUndefined();
+  expect(draft).not.toHaveProperty("footerLogoUrl__media");
 });

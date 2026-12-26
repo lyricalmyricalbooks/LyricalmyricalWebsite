@@ -1,3 +1,4 @@
+import { deliveryTemplate } from "./spokenDays";
 import { AppVerificationError } from "../../../lib/appVerification";
 import { withFeatureCopy } from "./extras/featureKit";
 import { TRADE_COPY } from "./trade/tradeCopy";
@@ -1138,7 +1139,8 @@ export function getCopyTemplate(design: any, key: string): string {
  * Supports {year} token replacement and optional extra vars.
  */
 export function getCopy(design: any, key: string, vars?: Record<string, string | number>): string {
-  const raw = getCopyTemplate(design, key);
+  const template = getCopyTemplate(design, key);
+  const raw = vars?.days == null ? template : deliveryTemplate(template, vars.days);
   const all: Record<string, string | number> = { year: new Date().getFullYear(), ...(vars || {}) };
   // {name} is the site name (Text & labels › Site & sharing) in every string that mentions it.
   if (!("name" in all) && key !== "siteName" && raw.includes("{name}")) all.name = getCopy(design, "siteName");

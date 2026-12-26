@@ -79,7 +79,7 @@ import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold";
 import { googleFontHref } from "./fonts";
 import { photoShadow, productPageCss, productPageFontNames, titleFitSize } from "./productPageStyle";
-import { schemeButtonColors } from "./colorSchemes";
+import { accessibleText, schemeButtonColors } from "./colorSchemes";
 
 import { findProduct } from "./productRoutes";
 import { artistDirectory, artistSlug, creditParts } from "./artistPages.mjs";
@@ -293,7 +293,7 @@ export default function BookDetail() {
   const storefrontText     = settings?.design?.textColor || "#ffffff";
 
   const btnHoverBg = settings?.design?.buttonHoverBgColor || "#C1BBBB";
-  const btnHoverText = settings?.design?.buttonHoverTextColor || "#FFFFFF";
+  const btnHoverText = accessibleText(settings?.design?.buttonHoverTextColor || "#FFFFFF", btnHoverBg);
   const badgeTextPrimary = settings?.design?.badgeTextPrimary || "#000000";
   const badgeBgPrimary = settings?.design?.badgeBgPrimary || "#F63737";
   const badgeTextSecondary = settings?.design?.badgeTextSecondary || "#000000";
@@ -310,7 +310,8 @@ export default function BookDetail() {
   const inPreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "true";
   // Add to bag sits in the buy card: when the buy card follows a colour scheme, it uses the scheme's
   // button roles (the inline --btn-* would otherwise override the variables schemeCss puts on the card).
-  const buyButton = schemeButtonColors(tokenSource, "buyCard", { bg: buttonBg, text: buttonText });
+  const buyColors = schemeButtonColors(tokenSource, "buyCard", { bg: buttonBg, text: buttonText });
+  const buyButton = { ...buyColors, text: accessibleText(buyColors.text, buyColors.bg) };
   // Same column as the header (Style › Layout › Content width) so the page lines up with the logo.
   const pageMaxWidth = contentMaxWidth(tokenSource);
 
@@ -1437,7 +1438,7 @@ export default function BookDetail() {
               onClick={(e) => { if (location.key === "default" || !plainClick(e)) return; e.preventDefault(); navigate(-1); }}
               aria-label={getCopy(settings?.design, "backToCatalog")}
               data-studio-target="style:productCard|copy:Product page" data-studio-label="Back link"
-              className="fm-pdp-meta mt-4 mb-2 inline-flex items-center gap-2 opacity-70 hover:opacity-100 transition-opacity"
+              className="fm-pdp-meta mt-4 mb-2 inline-flex items-center gap-2 hover:underline"
             >
               {pdpShowBackArrow && <ArrowLeft size={13} aria-hidden="true" />}
               {getCopy(settings?.design, "backToCatalog")}

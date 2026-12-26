@@ -8,7 +8,7 @@ const fake = vi.hoisted(() => {
   const create = vi.fn((type: string) => ({ on: (event: string, cb: Function) => { (handlers[type] ||= {})[event] = cb; }, mount: vi.fn(), destroy: vi.fn() }));
   return { handlers, create, options: vi.fn(), update: vi.fn(), submit: vi.fn(async () => ({})), confirmPayment: vi.fn(async () => ({ paymentIntent: { id: "pi_test", status: "succeeded" } })) };
 });
-vi.mock("@stripe/stripe-js", () => ({ loadStripe: async () => ({ elements: (options: unknown) => { fake.options(options); return { create: fake.create, update: fake.update, submit: fake.submit }; }, confirmPayment: fake.confirmPayment }) }));
+vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: async () => ({ elements: (options: unknown) => { fake.options(options); return { create: fake.create, update: fake.update, submit: fake.submit }; }, confirmPayment: fake.confirmPayment }) }));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: ReturnType<typeof createRoot>;
 let host: HTMLDivElement;

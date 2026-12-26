@@ -28,6 +28,10 @@ export const FONT_SELECT_OPTIONS = FONT_CHOICES.map(f => ({ value: f.name, label
 
 /** Google Fonts CSS URL for a family; unknown (typed-in) families get the safe common set. */
 export function googleFontHref(name: string): string {
+  // Reuse the shell's preloaded stylesheet. A slow first visit keeps the fallback until navigation.
+  if (["Anton", "Archivo", "DM Mono"].includes(name)) {
+    return "https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=optional";
+  }
   const known = FONT_CHOICES.find(f => f.name === name);
   const weights = known ? known.weights : [400, 700];
   const fam = name.trim().replace(/\s+/g, "+");

@@ -152,6 +152,7 @@ function checkoutPaymentActions({
         return;
       }
       const refusal = checkoutRefusal(order);
+      if (refusal === "trade_invoice") return res.status(409).json({ error: "Please pay this order using the instructions on your invoice.", code: refusal });
       if (refusal === "paid") {
         res.status(400).json({ error: "Order has already been paid" });
         return;

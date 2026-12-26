@@ -349,6 +349,7 @@ function createAssistantActions({ db, deleted, requests = null, draft = null, no
     const plan = await action.plan({ db, get, now: at, refuse, links: await stockLinks(get), requests, draft: rehearsing ? null : draft }, request);
     if (!plan.lines.length && !plan.make && !plan.press) refuse("Nothing would change.");
     return {
+      ...(plan.people?.length ? { people: plan.people } : {}),
       action: request.action, summary: action.summary(plan, request), status: "proposed", by, ...(askedBy ? { askedBy } : {}), ...(job ? { job } : {}), ...(plan.request ? { request: plan.request } : {}),
       lines: plan.lines, make: plan.press ? { type: "press", data: plain(plan.press) } : plan.make || null, ...(plan.warn ? { warn: plan.warn } : {}), ...(plan.says ? { says: plan.says.map(([label, text]) => ({ label, text })) } : {}),
       createdAt: at.toISOString(), expiresAt: new Date(at.getTime() + DAYS_TO_ANSWER * 86400000).toISOString(),
@@ -578,7 +579,7 @@ function createAssistantActions({ db, deleted, requests = null, draft = null, no
     const plan = await ACTIONS[before.action].plan({ db, get, now: now(), refuse, links: await stockLinks(get), requests }, data.again);
     const said = data.edit ? text(words ?? data.edit.value, data.edit.max) : "";
     if (plan.press.held !== data.held) {
-      const fresh = { make: { type: "press", data: plain({ ...plan.press, ...(data.edit ? { edit: { ...data.edit, value: said || data.edit.value } } : {}) }) }, summary: ACTIONS[before.action].summary(plan), says: plan.says.map(([label, words]) => ({ label, text: words })), warn: plan.warn || "", status: "proposed", problem: "" };
+      const fresh = { people: plan.people || [], make: { type: "press", data: plain({ ...plan.press, ...(data.edit ? { edit: { ...data.edit, value: said || data.edit.value } } : {}) }) }, summary: ACTIONS[before.action].summary(plan), says: plan.says.map(([label, words]) => ({ label, text: words })), warn: plan.warn || "", status: "proposed", problem: "" };
       const change = await db.runTransaction(async (tx) => {
         const { ref, record } = await readRecord(tx, id);
         if (!["proposed", "unsure"].includes(standing(record))) refuse("That was already answered.");

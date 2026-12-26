@@ -54,6 +54,18 @@ export const overBudgetVariants = (item: MediaItem) => (item.variants || []).fil
 export const isOverBudget = (item: MediaItem) => overBudgetVariants(item).length > 0;
 export const missingAlt = (item: MediaItem) => !String(item.alt || "").trim();
 
+/** Supply responsive logo sizes when an existing or newly selected library URL is published. */
+export function withLogoSources(design: any, items: MediaItem[]) {
+  let result = design;
+  for (const key of ["footerLogoUrl", "logoUrl"]) {
+    const src = design?.[key];
+    if (!src) continue;
+    const item = items.find(i => mainUrl(i) === src);
+    if (item) result = { ...result, [mediaKey(key)]: mediaRefOf(item) };
+  }
+  return result;
+}
+
 /** The public record placed beside an image field. */
 export function mediaRefOf(item: MediaItem): MediaRef {
   return {

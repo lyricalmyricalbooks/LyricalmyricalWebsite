@@ -1,6 +1,6 @@
 import type { LocalFulfillmentQuote } from './localFulfillment';
 import { regionProps } from './storefrontRegions';
-import { spokenDays } from './spokenDays';
+import { deliveryTemplate, spokenDays } from './spokenDays';
 
 export type FulfillmentSelection = { method: 'shipping' | 'pickup' | 'local_delivery'; optionId: string };
 type ShippingChoice = { id: string; name: string; price: number; deliveryDays?: string; carrierEstimate?: boolean; durationTerms?: string };
@@ -41,7 +41,7 @@ export function FulfillmentMethodPicker({ method, optionId, onSelect, shippingQu
             {!('method' in choice) && (() => {
               const days = (choice as ShippingChoice).deliveryDays;
               const template = (choice as ShippingChoice).carrierEstimate ? words.carrierTransit : words.deliveryDays;
-              if (days) return template ? <small className="fm-co-choice-meta" data-delivery-estimate>{template.replace('{days}', spokenDays(days, words.daysRange))}</small> : null;
+              if (days) return template ? <small className="fm-co-choice-meta" data-delivery-estimate>{deliveryTemplate(template, days).replace('{days}', spokenDays(days, words.daysRange))}</small> : null;
               return (choice as ShippingChoice).carrierEstimate && !(choice as ShippingChoice).durationTerms && words.carrierUnavailable
                 ? <small className="fm-co-choice-meta" data-delivery-estimate>{words.carrierUnavailable}</small> : null;
             })()}

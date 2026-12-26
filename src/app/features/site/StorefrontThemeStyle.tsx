@@ -1,3 +1,4 @@
+import { accessibleText } from "./colorSchemes";
 import { googleFontHref } from "./fonts";
 import { storefrontOverridesCss, storefrontOverridesFontNames } from "./StorefrontOverrides";
 import { buildStorefrontTokenVars, RISO_STOREFRONT_CSS, RISO_CHECKOUT_DARK_CSS, risoGrainCss, STOREFRONT_TOKEN_CSS, hexToRgbTriplet } from "./themeTokens";
@@ -27,9 +28,9 @@ export function StorefrontThemeStyle({ design }: { design?: any }) {
       --link-hover-color:${d.linkColorHover || "#ff6b55"};
       --border-color:${d.borderColor || "rgba(255,255,255,0.22)"};
       --btn-bg:${d.buttonColor || d.primaryColor || "#e8402a"};
-      --btn-text:${d.buttonTextColor || "#100f0d"};
+      --btn-text:${accessibleText(d.buttonTextColor || "#100f0d", d.buttonColor || d.primaryColor || "#e8402a")};
       --btn-hover-bg:${d.buttonHoverBgColor || "#ff6b55"};
-      --btn-hover-text:${d.buttonHoverTextColor || "#100f0d"};
+      --btn-hover-text:${accessibleText(d.buttonHoverTextColor || "#100f0d", d.buttonHoverBgColor || "#ff6b55")};
       --badge-text-primary:${d.badgeTextPrimary || "#100f0d"};
       --badge-bg-primary:${d.badgeBgPrimary || "#e8402a"};
       --badge-text-secondary:${d.badgeTextSecondary || "#000000"};

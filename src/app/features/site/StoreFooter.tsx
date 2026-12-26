@@ -13,6 +13,7 @@ import { FooterMenu } from "../../components/StoreMenu";
 import { wordmarkSecondaryStyle } from "../../components/LogoMark";
 import { footerLinksAlign, footerStyleCss } from "./footerStyle";
 import { footerCollectionItems, footerItems, pageInFooter } from "./footerNavigation";
+import { responsiveSource } from "./mediaRef";
 import { elementScheme } from "./colorSchemes";
 import { BackToTop } from "./extras/footer-back-to-top/BackToTop";
 import { FooterCurrency, footerCurrencyOn } from "./extras/footer-currency/FooterCurrency";
@@ -45,6 +46,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   // Footer logo picture: "image" (instead of the name) or "both" (above it); empty = the name only, as before.
   const footerLogoMode: string = d.footerLogo === "image" || d.footerLogo === "both" ? d.footerLogo : "";
   const footerLogoSrc: string = footerLogoMode ? String(d.footerLogoUrl || d.logoUrl || "").trim() : "";
+  const logo = responsiveSource(footerLogoSrc, d.footerLogoUrl ? d.footerLogoUrl__media : d.logoUrl__media);
   const footerLogoWidth = Math.min(320, Math.max(40, Number(d.footerLogoWidth) || 120));
   const linksAlign = footerLinksAlign(d);
   const groupedGrid = linksAlign === "spread" ? "md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
@@ -74,6 +76,10 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
             <img
               loading="lazy"
               src={footerLogoSrc}
+              srcSet={logo?.srcSet}
+              sizes={logo ? `${footerLogoWidth}px` : undefined}
+              width={logo?.width}
+              height={logo?.height}
               alt={getCopy(d, "logoAlt")}
               decoding="async"
               className="block h-auto object-contain"
@@ -164,7 +170,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       {/* Bottom bar: copyright on the left; payment icons, social icons and the Admin link on the right. */}
       <div {...regionProps("footerBottom")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer bottom bar"
         className="fm-footer-rule fm-footer-bar border-t border-white/20 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-        <p className="text-[9px] tracking-widest text-white/55 uppercase">
+        <p className="text-[9px] tracking-widest text-white/70 uppercase">
           <span data-studio-copy="footerCopyright">{getCopy(settings?.design, "footerCopyright")}</span>
         </p>
 
@@ -215,7 +221,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
           {/* Style › Footer & social links › Show “Admin” link; words in Text & labels › Footer. */}
           {d.showFooterAdminLink !== false && (
             <Link to="/admin" rel="nofollow" {...regionProps("footerAdmin")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer admin link"
-              className="fm-footer-icon text-[9px] uppercase tracking-[0.3em] text-white/55 hover:text-white transition-colors">
+              className="fm-footer-icon text-[9px] uppercase tracking-[0.3em] text-white/70 hover:text-white transition-colors">
               <span data-studio-copy="footerAdmin">{getCopy(d, "footerAdmin")}</span>
             </Link>
           )}

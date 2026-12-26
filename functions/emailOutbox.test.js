@@ -438,14 +438,33 @@ describe("review fixes", () => {
     const change = (who) => ({ action: "customer.note", make: { type: "customerNote", data: { id: who, next: { note: "Moved to 5 Elm St" } } } });
     const app = harness({ docs: {
       customerNotes: { [id]: { email: "Reader@example.com", note: "Moved to 5 Elm St", tags: ["vip"] }, other: { email: "other@example.com", note: "stays" } },
-      assistantChanges: { a1: change(id), a2: change("other") },
+      orders: { sale: { customer: { email: "reader@example.com" }, paymentStatus: "paid" } },
+      contactMessages: { msg: { email: "reader@example.com" } },
+      assistantChanges: {
+        a1: change(id), a2: change("other"),
+        reply: { make: { data: { args: { messageId: "msg" } } } },
+        refund: { make: { data: { args: { orderId: "sale" } } } },
+        address: { make: { data: { orderId: "sale" } }, kept: { address: "Private address" } },
+        detached: { says: [{ text: "To <Reader@example.com>" }] },
+        indexed: { people: [id] },
+        erasing: { action: "person.data", status: "pressing", createdAt: "then", expiresAt: "later",
+          make: { type: "press", data: { args: { erase: true, email: "reader@example.com" } } } },
+        unrelated: { says: [{ text: "anotherreader@example.com" }] },
+      },
+      assistantLooks: { upload: { given: { text: "Reader@example.com" } }, other: { given: { text: "other@example.com" } } },
     } });
     const exported = (await app.callFn("createStripeCheckoutSession", { action: "privacyExport", email: "reader@example.com" })).body;
     expect(exported.customerNotes).toEqual([expect.objectContaining({ note: "Moved to 5 Elm St" })]);
     const erased = (await app.callFn("createStripeCheckoutSession", { action: "privacyErase", email: "reader@example.com" })).body;
     expect(erased.deleted.customerNotes).toBe(1);
     expect(Object.keys(app.docs.customerNotes)).toEqual(["other"]);
-    expect(Object.keys(app.docs.assistantChanges)).toEqual(["a2"]);
+    expect(exported.assistantChanges).toHaveLength(7);
+    expect(JSON.stringify(exported)).not.toContain("Private address");
+    expect(exported.assistantLooks).toHaveLength(1);
+    expect(Object.keys(app.docs.assistantChanges)).toEqual(["a2", "erasing", "unrelated"]);
+    expect(app.docs.assistantChanges.erasing.status).toBe("done");
+    expect(JSON.stringify(app.docs.assistantChanges.erasing)).not.toContain("reader@example.com");
+    expect(Object.keys(app.docs.assistantLooks)).toEqual(["other"]);
   });
 
   test("an erase stops, with nothing deleted, when the account lookup fails", async () => {

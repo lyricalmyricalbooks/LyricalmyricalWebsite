@@ -1793,7 +1793,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [templates, selectedId, sendPreviewState, sendCopyMap, highlight, change, mode]);
 
   const { busy, lastSaved, liveSyncPaused, saveDraft, publish, discard, recovery, recover, dismissRecovery, conflict, resolveConflict, incoming, resolveIncoming } = useStudioPersistence({
-    design, savedDraft, published, setSavedDraft, setPublished, onPersisted, workspace,
+    design, savedDraft, published, setSavedDraft, setPublished, onPersisted, workspace, media: mediaLib.items,
     reset: (next) => { setHist(initHistory(next)); setSelectedId(null); setBlockId(null); },
     restore: next => change(() => normalizeDesign(next, defaults)), say,
     normalize: next => normalizeDesign(next, defaults),
