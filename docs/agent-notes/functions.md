@@ -895,3 +895,16 @@ Classic is untouched.
   Email sender › Words around the order box; `{{first_name}}` and `{{ship_date}}` are new details.
 - `letterSlip()` adapts the steps for pickup, local delivery and e-books. A line with no delivery estimate is left out.
 - Whites are `#fefefe`: `risoize` turns `#ffffff` text into ink. The footer's Returns link is `/page/policy-returns`.
+
+## Checkout rehearsal (29 December 2026)
+
+- `pnpm run test:checkout` (CI job `checkout-rehearsal`, `scripts/checkout-rehearsal/`): a shopper in Chromium buys from a small
+  made-up catalogue (`fixture.mjs`) on the real pages, the real Functions code and the real `firestore.rules` on the Firestore
+  emulator. Stripe and Resend are stand-ins (`shop.cjs`), and any request that leaves the machine is refused. Every case ends in
+  `bought()`: one paid order, one charge equal to the price on the Pay button, the right stock and one confirmation email.
+- `CASES="gift,lost"` runs matching cases, `REHEARSAL_SHOTS=dir` saves a picture of each failure. A new way to pay, or a payment bug,
+  gets a case in `run.mjs` first. Not covered: a real card, Safari, PayPal, wallets.
+- It found two faults on its first run. (1) The card step priced the order before `releaseSupersededAttempt`, so a gift card held
+  under a mistyped email counted as in use and the retry asked for the full price; it now releases first, as PayPal and free orders
+  did. (2) After "Your total changed", Pay and the order box kept the old total while the next press charged the new one
+  (`serverTotal` in `Checkout.tsx`).

@@ -1029,6 +1029,11 @@ export function Checkout() {
   }, [giftCards, beforeGiftCards, giftCardLinesTotal]);
   const giftCardAmount = giftCardUse.reduce((sum, card) => sum + card.minor, 0) / 100;
   const finalTotal      = Math.round((beforeGiftCards - giftCardAmount) * 100) / 100;
+  // The server priced the order differently (a price moved while the page was open) and the next Pay charges its amount:
+  // Pay and the total show that amount until the shopper changes something that is priced again.
+  const [serverTotal, setServerTotal] = useState<{ minor: number; currency: string } | null>(null);
+  useEffect(() => { setServerTotal(null); }, [finalTotal, currency, cart]);
+  const totalText = serverTotal ? amountIn(serverTotal.minor / 100, serverTotal.currency) : formatPrice(finalTotal);
   // Tax is a real figure (even CA$0.00) once the tax rules are loaded and the address it
   // depends on names a country and, where it has a list, a recognised province/state.
   const taxAddressKnown = (address: any) => {
@@ -1493,6 +1498,7 @@ export function Checkout() {
           if (totalNeedsConfirming(Number(intentData.amount), shownMinor, String(intentData.currency || currency))) {
             pendingCardOrder.current = madeAttempt;
             setInlineAttemptStarted(false);
+            setServerTotal({ minor: Number(intentData.amount), currency: madeAttempt.currency || currency });
             setNotice({ tone: "error", text: c("coTotalChanged", { amount: amountIn(Number(intentData.amount) / 100, intentData.currency) }) });
             return;
           }
@@ -1756,7 +1762,7 @@ export function Checkout() {
   const showTotalOnPay = !checkoutDesign.hidePayButtonTotal && cart.length > 0 && !needsDeliveryChoice;
   const nothingToPay = finalTotal <= 0 && cart.length > 0 && !needsDeliveryChoice && catalogState === "ready";
   const payLabel = nothingToPay ? c("coPlaceOrder") : selectedPaymentMethod === "stripe" ? c("coPay") : selectedPaymentMethod === "paypal" ? c("coPayPal") : c("coPlaceOrder");
-  const payTotal = showTotalOnPay && !nothingToPay ? formatPrice(finalTotal) : "";
+  const payTotal = showTotalOnPay && !nothingToPay ? totalText : "";
   // The Pay button's words with the live total kept out of page translation (a translated number stops updating).
   const TOTAL_SLOT = "\u0000";
   // A greyed button with an old price looks broken: say what it waits for.
@@ -2025,7 +2031,7 @@ export function Checkout() {
           itemCount={itemCount} slipDate={slipDate} slipNumbers={slipNumbers} formatPrice={formatPrice} freeGift={freeGift} preorderShip={preorderShip}
           hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} itemsSubtotal={itemsSubtotal} discountAmount={discountAmount} appliedDiscount={appliedDiscount} autoPick={autoPick}
           needsDeliveryChoice={needsDeliveryChoice} isFreeShipping={isFreeShipping} shippingCost={shippingCost}
-          finalShipping={finalShipping} taxCost={taxCost} taxKnown={taxKnown} collectsTax={taxRates.length > 0} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} finalTotal={finalTotal} />
+          finalShipping={finalShipping} taxCost={taxCost} taxKnown={taxKnown} collectsTax={taxRates.length > 0} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} totalText={totalText} />
       </div>
       </PartPage>
 
