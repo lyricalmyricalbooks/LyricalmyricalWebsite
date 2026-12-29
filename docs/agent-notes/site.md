@@ -863,3 +863,17 @@ Usability fixes across the shop inside the owner's existing look (checkout exclu
 - **Footer**: small print is 11px; link groups flow in two columns on phones; the logo sits above the links on tablets (it was squeezed to nothing).
   Contrast is checked against the footer panel's own click-to-edit background when there is one. With Back to top on, the footer keeps 64px free below its last row.
 - **Card hover button**: an outline button has the page colour behind it, so it reads on any photo.
+## Checkout: easier to fill in (29 December 2026)
+
+Look unchanged; prices, orders, payment calls and the webhook untouched.
+
+- `checkoutHelp.ts` and `checkoutDraft.ts`: `emailSuggestion` offers a fix for a mistyped address after the box is left (never applies it);
+  `tidyPostal` writes a complete Canadian code as "M5H 2N2"; `restoreDetails` / `keepDetails` keep typed details in `sessionStorage`
+  (`fm_checkout_details`, this tab only, gone once the bag is empty, wherever it was emptied (`CartContext`); never card details). A destination picked later in the bag beats the saved address.
+- `checkoutDetailProblems` refuses half a Canadian or U.S. postal code (`coErrFieldZipFormat`). Other countries are not checked.
+- Notices carry `about` ("fields", "card", "terms", "delivery") and leave by themselves once that problem is fixed (`clearNotice`).
+- `.fm-co-error` / `.fm-co-good` colours are `!important`: a form text colour set in Studio repaints every line in the form, which had turned field errors white.
+- Greyed Apple Pay / Google Pay buttons say why (`coExpressWait`), and pressing one marks and focuses what is missing.
+- Apartment or unit is a box of its own right under Street address (Julian, 29 December 2026); the phone number stays a link.
+- Pay says "Updating total…" (`coPayWait`) while delivery prices load.
+- Total of zero: no card form, "Nothing to pay" and a Place order button. The free order still goes through `completeFreeOrder` on the server.

@@ -40,6 +40,7 @@ import { StripePaymentSection } from "./features/site/StripePaymentSection";
 import { isStripePublishableKey, stripeCheckoutState, createCheckoutSubmission, onPageRestored } from "./features/site/stripeLifecycle";
 import { checkoutFlow, confirmationView, initialFlow, readReturn, stripeTookPayment } from "./features/site/checkoutFlow";
 import { checkoutDetailProblems, detailInputId, expressWalletEnabled, type DetailField } from "./features/site/checkoutDetails";
+import { keepDetails, restoreDetails } from "./features/site/checkoutDraft";
 import { createLatestGuard, signalWithTimeout, RATES_TIMEOUT_MS } from "./features/site/latestRequest";
 import { liveRatesAddressReady, shouldRefetchRates } from "./features/site/liveRateRequest";
 import { holdLimitsFrom, holdWarnings } from "./features/site/holdLimits";
@@ -129,7 +130,9 @@ export function Checkout() {
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<DetailField, string>>>({});
   const ratesGuard = useRef(createLatestGuard());
   // Announced inline message (replaces alert()); tone drives colour, glyph + words carry the meaning.
-  const [notice, setNotice] = useState<null | { tone: "error" | "info"; text: string }>(null);
+  const [notice, setNotice] = useState<null | { tone: "error" | "info"; text: string; about?: "fields" | "card" | "terms" | "delivery" }>(null);
+  // Once the problem is fixed its message goes too, so a red box never sits above a form that is right.
+  const clearNotice = (about: "fields" | "card" | "terms" | "delivery") => setNotice(prev => (prev?.about === about ? null : prev));
 
   const [discountCode, setDiscountCode]       = useState("");
   // Hidden behind a "Have a code?" link so shoppers without one don't leave to hunt for one.
@@ -162,11 +165,13 @@ export function Checkout() {
 
   const cartDestination = useRef(readCartDestination());
   const initialCountry = useRef(cartDestination.current?.country || guessCountryName() || "Canada");
-  const [customer, setCustomer] = useState<CheckoutCustomer>({
+  const [customer, setCustomer] = useState<CheckoutCustomer>(() => restoreDetails({
     name: "", email: "", phone: "",
     address: { street: "", unit: "", city: "", state: "", zip: cartDestination.current?.postalCode || "", country: initialCountry.current },
     billingAddress: { state: "", country: "Canada" }
-  });
+  }, cartDestination.current, safeSession));
+  // Typed earlier in this tab: a signed-in shopper's saved profile only fills what is still empty.
+  const detailsRestored = useRef(Boolean(customer.name || customer.address.street));
 
   const [taxCost, setTaxCost] = useState(0);
   const [shippingProfiles, setShippingProfiles] = useState<any[]>([]);
@@ -195,7 +200,9 @@ export function Checkout() {
   const checkoutPolicies = POLICY_KEYS.filter(k => Boolean(String((settings as any)?.policies?.[k] || "").trim()));
   // Only with a policy to agree to; a ticked box needs no reminder.
   const termsRequired = Boolean(checkoutDesign.requireCheckoutTerms) && checkoutPolicies.length > 0;
-  useEffect(() => { if (termsAccepted) setTermsError(false); }, [termsAccepted]);
+  useEffect(() => { if (termsAccepted) { setTermsError(false); clearNotice("terms"); } }, [termsAccepted]);
+  // Going back to the bag or reloading must not empty the form (this tab only; never card details).
+  useEffect(() => { if (!previewSample.length) keepDetails(customer, cartDestination.current, cart.length > 0, safeSession); }, [customer, cart.length, previewSample.length]);
   useEffect(() => { if (settings?.design?.checkoutSummaryOpenOnPhones) setSummaryOpen(true); }, [settings?.design?.checkoutSummaryOpenOnPhones]);
   const c = (key: string, vars?: Record<string, string | number>) => getCopy(checkoutDesign, key, vars);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>("stripe");
@@ -239,7 +246,13 @@ export function Checkout() {
           const profSnap = await getDoc(profRef);
           if (profSnap.exists()) {
             const data = profSnap.data();
-            setCustomer(prev => ({
+            setCustomer(prev => detailsRestored.current ? ({
+              ...prev,
+              name: prev.name || data.name || u.displayName || "",
+              email: u.email || prev.email,
+              phone: prev.phone || data.phone || "",
+              address: prev.address.street ? prev.address : prefillCartAddress(prev.address, { ...data.defaultAddress, state: cleanRegion(data.defaultAddress?.state) }, cartDestination.current)
+            }) : ({
               name: data.name || u.displayName || prev.name,
               email: u.email || prev.email,
               phone: data.phone || prev.phone,
@@ -1134,7 +1147,23 @@ export function Checkout() {
       const kept = keys.filter(key => open.has(key));
       return kept.length === keys.length ? prev : Object.fromEntries(kept.map(key => [key, prev[key]]));
     });
+    if (!detailProblems.length) clearNotice("fields");
   }, [detailProblems]);
+  useEffect(() => { if (fulfillmentSelection.optionId) clearNotice("delivery"); }, [fulfillmentSelection.optionId]);
+  // Leaving a box that is filled in wrongly says so there and then; an empty one waits for Pay.
+  const checkField = (field: DetailField) => {
+    const problem = detailProblems.find(p => p.field === field);
+    const value = field === "email" ? customer.email : customer.address.zip;
+    if (problem && value.trim()) setFieldErrors(prev => ({ ...prev, [field]: c(problem.copyKey) }));
+  };
+  // Names every field that needs fixing next to its box, then moves to the first (a mistyped
+  // email means no confirmation and no e-book link).
+  const showDetailProblems = () => {
+    setFieldErrors(Object.fromEntries(detailProblems.map(problem => [problem.field, c(problem.copyKey)])));
+    setNotice({ tone: "error", text: c("coErrShippingFields"), about: "fields" });
+    const first = detailProblems[0].field;
+    setTimeout(() => document.getElementById(detailInputId(first))?.focus(), 0);
+  };
 
   // Overview › Marketing & traffic › "Where checkout loses people": how far each shopper got (once per step and session).
   const emailTyped = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customer.email || "").trim());
@@ -1168,20 +1197,15 @@ export function Checkout() {
     const selectedOptionExists = !physicalItems.length || (fulfillmentSelection.method === "shipping"
       ? availableRates.some(rate => rate.id === fulfillmentSelection.optionId || rate.name === fulfillmentSelection.optionId)
       : localQuotes.some(quote => quote.id === fulfillmentSelection.optionId && quote.method === fulfillmentSelection.method));
-    // Name every field that needs fixing next to its box, then move to the first (a mistyped
-    // email means no confirmation and no e-book link).
     if (detailProblems.length) {
       void funnelApi.trackCheckoutStep("fields");
-      setFieldErrors(Object.fromEntries(detailProblems.map(problem => [problem.field, c(problem.copyKey)])));
-      setNotice({ tone: "error", text: c("coErrShippingFields") });
-      const first = detailProblems[0].field;
-      setTimeout(() => document.getElementById(detailInputId(first))?.focus(), 0);
+      showDetailProblems();
       return;
     }
     setFieldErrors({});
     if (termsRequired && !termsAccepted) {
       setTermsError(true);
-      setNotice({ tone: "error", text: c("coErrTerms") });
+      setNotice({ tone: "error", text: c("coErrTerms"), about: "terms" });
       setTimeout(() => document.getElementById("checkout-terms")?.focus(), 0);
       return;
     }
@@ -1190,7 +1214,7 @@ export function Checkout() {
       return;
     }
     if (!selectedOptionExists) {
-      setNotice({ tone: "error", text: c("coFulfillmentReview") });
+      setNotice({ tone: "error", text: c("coFulfillmentReview"), about: "delivery" });
       return;
     }
     setNotice(null);
@@ -1198,7 +1222,7 @@ export function Checkout() {
     if (payingByCardForm) {
       const cardError = (await cardFormRef.current?.validate()) ?? (cardFormRef.current ? null : c("coStripeLoadError"));
       if (cardError) {
-        setNotice({ tone: "error", text: cardError });
+        setNotice({ tone: "error", text: cardError, about: "card" });
         return;
       }
     }
@@ -1488,7 +1512,7 @@ export function Checkout() {
           // Not confirmed: the kept order/intent is reused by the next Pay, so a failed form may be reloaded.
           setInlineAttemptStarted(false);
           void funnelApi.trackCheckoutStep("declined");
-          setNotice({ tone: "error", text: result.error });
+          setNotice({ tone: "error", text: result.error, about: "card" });
           return;
         }
         pendingCardOrder.current = null;
@@ -1711,17 +1735,20 @@ export function Checkout() {
   // Physical books with no delivery option chosen yet: the total isn't final, so don't present one.
   const needsDeliveryChoice = physicalItems.length > 0 && !(fulfillmentSelection.method === "shipping" ? selectedShippingQuote : selectedLocalQuote);
   const showTotalOnPay = !checkoutDesign.hidePayButtonTotal && cart.length > 0 && !needsDeliveryChoice;
-  const payLabel = selectedPaymentMethod === "stripe" ? c("coPay") : selectedPaymentMethod === "paypal" ? c("coPayPal") : c("coPlaceOrder");
-  const payTotal = showTotalOnPay ? formatPrice(finalTotal) : "";
+  const nothingToPay = finalTotal <= 0 && cart.length > 0 && !needsDeliveryChoice && catalogState === "ready";
+  const payLabel = nothingToPay ? c("coPlaceOrder") : selectedPaymentMethod === "stripe" ? c("coPay") : selectedPaymentMethod === "paypal" ? c("coPayPal") : c("coPlaceOrder");
+  const payTotal = showTotalOnPay && !nothingToPay ? formatPrice(finalTotal) : "";
   // The Pay button's words with the live total kept out of page translation (a translated number stops updating).
   const TOTAL_SLOT = "\u0000";
-  const barWords = selectedPaymentMethod === "stripe" && payTotal ? c("coPayWithTotal", { total: TOTAL_SLOT }) : (payTotal ? `${payLabel} ${TOTAL_SLOT}` : payLabel);
+  // A greyed button with an old price looks broken: say what it waits for.
+  const ratesPending = shippoRatesLoading && !digitalOnly && physicalItems.length > 0 && fulfillmentSelection.method === "shipping";
+  const barWords = ratesPending ? c("coPayWait") : selectedPaymentMethod === "stripe" && payTotal ? c("coPayWithTotal", { total: TOTAL_SLOT }) : (payTotal ? `${payLabel} ${TOTAL_SLOT}` : payLabel);
   const barParts = barWords.split(TOTAL_SLOT);
   const barLabel = barParts.length > 1
     ? <>{barParts[0]}<span translate="no">{payTotal}</span>{barParts.slice(1).join(payTotal)}</>
     : barWords;
   // Also waits while carrier rates load (the picker shows the loading words), instead of "choose an option".
-  const payDisabled = isCompleting || catalogState !== "ready" || (shippoRatesLoading && !digitalOnly && physicalItems.length > 0 && fulfillmentSelection.method === "shipping") || (finalTotal > 0 && selectedPaymentMethod === "stripe" && !stripeRoute.canPay) || (finalTotal > 0 && !hasStripe && !hasPaypal && enabledManualMethods.length === 0);
+  const payDisabled = isCompleting || catalogState !== "ready" || ratesPending || (finalTotal > 0 && selectedPaymentMethod === "stripe" && !stripeRoute.canPay) || (finalTotal > 0 && !hasStripe && !hasPaypal && enabledManualMethods.length === 0);
   const labelsAbove = checkoutLabelsAbove(checkoutDesign);
   const payTabs = checkoutPayTabs(checkoutDesign);
   const payBar = checkoutPayBarOn(checkoutDesign);
@@ -1767,6 +1794,7 @@ export function Checkout() {
               <input
                 type="text"
                 value={discountCode}
+                autoFocus={discountOpen && !discountCode}
                 onChange={e => setDiscountCode(e.target.value.toUpperCase())}
                 onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyDiscount(); } }}
                 placeholder={c("coDiscount")}
@@ -1787,8 +1815,8 @@ export function Checkout() {
               )}
             </div>
           )}
-          {discountError && <p className="mt-2 flex items-center gap-1.5 text-xs text-red-600"><AlertCircle size={13} />{discountError}</p>}
-          {appliedDiscount && <p className="mt-2 flex items-center gap-1.5 text-xs font-medium" style={{ color: "var(--success)" }}><CheckCircle2 size={13} />{c("coDiscountApplied", { code: appliedDiscount.code })}</p>}
+          {discountError && <p role="alert" className="fm-co-error flex items-center gap-1.5"><AlertCircle size={14} className="shrink-0" />{discountError}</p>}
+          {appliedDiscount && <p className="fm-co-good mt-2 flex items-center gap-1.5 text-sm font-medium"><CheckCircle2 size={13} />{c("coDiscountApplied", { code: appliedDiscount.code })}</p>}
         </div>
       )}
       {autoBeatsCode && checkoutDesign.showCheckoutAutoDiscountHint !== false && (
@@ -1809,6 +1837,7 @@ export function Checkout() {
                 <input
                   type="text"
                   value={giftCardInput}
+                  autoFocus={giftCardOpen && !giftCardInput}
                   onChange={e => setGiftCardInput(e.target.value.toUpperCase())}
                   onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyGiftCard(); } }}
                   readOnly={giftCardApplying}
@@ -1823,7 +1852,7 @@ export function Checkout() {
                   {giftCardApplying ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /><span className="sr-only">{c("coGiftCardApplying")}</span></> : c("coGiftCardApply")}
                 </button>
               </div>
-              {giftCardError && <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs text-red-600"><AlertCircle size={13} />{giftCardError}</p>}
+              {giftCardError && <p role="alert" className="fm-co-error flex items-center gap-1.5"><AlertCircle size={14} className="shrink-0" />{giftCardError}</p>}
               {giftCards.map(card => (
                 <p key={card.code} className="mt-2 flex items-center justify-between gap-2 text-xs font-medium" style={{ color: "var(--success)" }}>
                   <span className="flex items-center gap-1.5"><CheckCircle2 size={13} />{c("coGiftCardApplied", { last4: card.last4, balance: formatPrice(card.balanceMinor / 100) })}</span>
@@ -1846,7 +1875,7 @@ export function Checkout() {
             <label className="fm-co-field">
               <span className="fm-co-label fm-co-mono">{c("coOrderNote")}</span>
               {c("coOrderNoteHelp") && <span className="fm-co-note">{c("coOrderNoteHelp")}</span>}
-              <textarea value={orderNote} onChange={e => setOrderNote(e.target.value.slice(0, 500))} maxLength={500} rows={3} className="fm-co-input" />
+              <textarea autoFocus={noteOpen && !orderNote} value={orderNote} onChange={e => setOrderNote(e.target.value.slice(0, 500))} maxLength={500} rows={3} className="fm-co-input" />
             </label>
           )}
         </div>
@@ -1903,7 +1932,7 @@ export function Checkout() {
             )}
 
             <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} handleGoogleLogin={handleGoogleLogin} customer={customer} setCustomer={setCustomer}
-              fieldErrors={fieldErrors} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly} />
+              fieldErrors={fieldErrors} checkField={checkField} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly} />
 
             {!digitalOnly && (
             <CheckoutDeliveryStep c={c} mark={mark} checkoutDesign={checkoutDesign} physicalItems={physicalItems} fulfillmentSelection={fulfillmentSelection} selectFulfillment={selectFulfillment}
@@ -1913,9 +1942,9 @@ export function Checkout() {
 
             <CheckoutPaymentStep c={c} mark={mark} checkoutDesign={checkoutDesign} needsDeliveryChoice={needsDeliveryChoice} formatPrice={formatPrice} finalTotal={finalTotal}
               payTabs={payTabs} hasStripe={hasStripe} hasPaypal={hasPaypal} isCompleting={isCompleting} selectedPaymentMethod={selectedPaymentMethod} setSelectedPaymentMethod={setSelectedPaymentMethod}
-              enabledManualMethods={enabledManualMethods} hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} holdIssues={holdIssues} notice={notice} noticeRef={noticeRef} catalogState={catalogState}
+              enabledManualMethods={enabledManualMethods} hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} holdIssues={holdIssues} notice={nothingToPay && notice?.about === "card" ? null : notice} noticeRef={noticeRef} catalogState={catalogState}
               termsRequired={termsRequired} termsAccepted={termsAccepted} setTermsAccepted={setTermsAccepted} termsError={termsError} policyLinks={policyLinks}
-              payFine={payFine} payDisabled={payDisabled} payLabel={barLabel}
+              payFine={payFine} payDisabled={payDisabled} payLabel={barLabel} nothingToPay={nothingToPay}
               stripeOption={hasStripe && (
               <StripePaymentSection
                 design={checkoutDesign}
@@ -1946,6 +1975,9 @@ export function Checkout() {
                   onStateChange={setCardState}
                   expressText={c("coExpressCheckout")}
                   orText={c("coOr")}
+                  expressWaitText={detailProblems.length > 0 ? c("coExpressWait") : ""}
+                  onExpressBlocked={() => { if (detailProblems.length > 0 && !isCompleting) showDetailProblems(); }}
+                  onEdit={() => clearNotice("card")}
                   showExpress={!checkoutDesign.hideCheckoutExpressWallets}
                   expressEnabled={expressWalletEnabled({ isCompleting, canPay: stripeRoute.canPay, needsDeliveryChoice, catalogReady: catalogState === "ready", total: finalTotal, problems: detailProblems, termsAccepted: !termsRequired || termsAccepted })}
                   onExpressConfirm={async () => { await handleCompletePurchase(); return purchaseNavigating.current; }}

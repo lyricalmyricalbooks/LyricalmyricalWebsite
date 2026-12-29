@@ -51,6 +51,11 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   showExpress?: boolean;
   expressEnabled?: boolean;
   onExpressConfirm?: () => Promise<boolean>;
+  /** Why the wallet buttons are waiting, shown under them; pressing one then goes to what is missing. */
+  expressWaitText?: string;
+  onExpressBlocked?: () => void;
+  /** The shopper changed something in the card form (an old card message no longer applies). */
+  onEdit?: () => void;
   onStateChange?: (state: "loading" | "ready" | "error") => void;
   /** Google Font used inside Stripe's fields (Studio › Checkout form field font). */
   fontName?: string;
@@ -60,11 +65,11 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   accentColor?: string;
   fieldRadius?: number;
   style?: React.CSSProperties;
-}>(function StripeCardForm({ publishableKey, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, orText, showExpress = true, expressEnabled = true, onExpressConfirm, fontName, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style }, ref) {
+}>(function StripeCardForm({ publishableKey, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, orText, showExpress = true, expressEnabled = true, onExpressConfirm, expressWaitText, onExpressBlocked, onEdit, fontName, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const expressHost = useRef<HTMLDivElement>(null);
-  const expressCallbacks = useRef({ expressEnabled, onExpressConfirm });
-  expressCallbacks.current = { expressEnabled, onExpressConfirm };
+  const expressCallbacks = useRef({ expressEnabled, onExpressConfirm, onExpressBlocked, onEdit });
+  expressCallbacks.current = { expressEnabled, onExpressConfirm, onExpressBlocked, onEdit };
   const [expressAvailable, setExpressAvailable] = useState(false);
   const stripeRef = useRef<Stripe | null>(null);
   const elementsRef = useRef<StripeElements | null>(null);
@@ -183,7 +188,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
             express.on("loaderror", () => { if (!cancelled) setExpressAvailable(false); });
             express.on("click", event => {
               if (expressCallbacks.current.expressEnabled) event.resolve();
-              else event.reject();
+              else { event.reject(); expressCallbacks.current.onExpressBlocked?.(); }
             });
             express.on("confirm", async event => {
               try {
@@ -198,6 +203,7 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
           if (!cancelled && !failed) setState("ready");
         });
         payment.on("loaderror", fail);
+        payment.on("change", () => { if (!cancelled) expressCallbacks.current.onEdit?.(); });
         payment.mount(el);
         stripeRef.current = stripe;
         elementsRef.current = elements;
@@ -270,9 +276,13 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
     <div className="fm-stripe-card-form" style={style} data-studio-target="style:checkout" data-studio-label="Card payment form">
       {state === "loading" && <p role="status" className="py-4 text-center text-sm text-slate-500">{loadingText}</p>}
       {state === "error" && <p role="alert" className="py-4 text-center text-sm" style={{ color: "var(--danger, #b4271a)" }}>{errorText}</p>}
-      {showExpress && <div data-studio-target="copy:Checkout|style:checkout" data-studio-label="Express checkout wallets" style={{ display: expressAvailable ? undefined : "none", pointerEvents: expressEnabled ? undefined : "none", opacity: expressEnabled ? 1 : .5 }} aria-disabled={!expressEnabled}>
+      {showExpress && <div data-studio-target="copy:Checkout|style:checkout" data-studio-label="Express checkout wallets" style={{ display: expressAvailable ? undefined : "none" }}>
         {expressText && <p className="mb-2 text-sm font-semibold">{expressText}</p>}
-        <div ref={expressHost} />
+        {/* Not ready yet: the press lands on this box instead of the wallet, and moves to what is missing. */}
+        <div onClick={expressEnabled ? undefined : onExpressBlocked} style={{ cursor: expressEnabled ? undefined : "pointer" }} aria-disabled={!expressEnabled}>
+          <div ref={expressHost} style={{ pointerEvents: expressEnabled ? undefined : "none", opacity: expressEnabled ? 1 : .5 }} />
+        </div>
+        {!expressEnabled && expressWaitText && <small className="fm-co-wait">{expressWaitText}</small>}
         {orText && <div className="fm-co-or" aria-hidden="true">{orText}</div>}
       </div>}
       <div ref={host} />

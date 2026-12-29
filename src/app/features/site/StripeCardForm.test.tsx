@@ -91,3 +91,20 @@ it("reports the Stripe error type so checkout can tell a decline from a lost con
   const result = await ref.current!.confirm("pi_1_secret_x", "https://shop.test/checkout");
   expect(result).toMatchObject({ error: "Failed", errorType: "api_connection_error" });
 });
+
+it("says why the wallets are waiting, and a press goes to what is missing", async () => {
+  const blocked = vi.fn();
+  const view = await render({ expressEnabled: false, expressWaitText: "Fill in your details", onExpressBlocked: blocked });
+  expect(view.querySelector(".fm-co-wait")?.textContent).toBe("Fill in your details");
+  act(() => (view.querySelector('[aria-disabled="true"]') as HTMLElement).click());
+  expect(blocked).toHaveBeenCalledOnce();
+  act(() => root.unmount()); host.remove();
+  const ready = await render({ expressEnabled: true, expressWaitText: "Fill in your details", onExpressBlocked: blocked });
+  expect(ready.querySelector(".fm-co-wait")).toBeNull();
+});
+
+it("tells checkout when the shopper edits the card", async () => {
+  const edited = vi.fn(); await render({ onEdit: edited });
+  act(() => fake.handlers.payment.change({}));
+  expect(edited).toHaveBeenCalledOnce();
+});

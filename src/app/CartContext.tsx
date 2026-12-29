@@ -5,6 +5,7 @@ import { createContext, useContext, useState, useEffect, useMemo, useRef, ReactN
 import { preorderActive, releaseDateOf } from "./features/site/preorder";
 import { comingSoonActive } from "./features/site/comingSoon";
 import { clearBagNote } from "./features/site/bagNote";
+import { forgetDetails } from "./features/site/checkoutDraft";
 import { addOnSelection, bundleComponents, giftCardDetails, isGiftCardProduct, saleActive, type GiftCardDetails } from "./features/site/promotions";
 import { smallPhotoUrl } from "./features/site/photoSources";
 
@@ -276,6 +277,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Save to local storage
+  useEffect(() => { if (!cart.length) forgetDetails(); }, [cart.length]);
   useEffect(() => {
     try {
       const next = JSON.stringify(cart);
