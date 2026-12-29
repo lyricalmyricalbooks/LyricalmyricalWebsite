@@ -6,6 +6,7 @@
 - [x] A lost answer from Stripe on the first try is checked with the server at once
 - [x] A picked delivery option survives a discount code or address fix at the same price
 - [x] Chrome autofill: country and state filled, no suggestions list over the form
+- [x] Autofilled text was black on the black page: use the page's own colours
 - [x] Focus the next empty box after picking a suggestion
 - [ ] A real order with a real card (owner)
 

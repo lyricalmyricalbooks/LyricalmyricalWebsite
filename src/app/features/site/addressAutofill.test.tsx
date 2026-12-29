@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // What a browser's saved address does to checkout's boxes (Chrome skips text boxes that already hold a value, and
 // fills drop-downs; it sends no typing event).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
@@ -14,6 +16,7 @@ import { exactCountry } from "./countryPicker";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root, host: HTMLElement;
+Element.prototype.scrollIntoView = () => {}; // jsdom has none
 beforeEach(() => { vi.useFakeTimers(); searchAddresses.mockClear(); host = document.body.appendChild(document.createElement("div")); root = createRoot(host); });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers(); });
 const render = (node: ReactNode) => act(() => root.render(node));
@@ -63,4 +66,12 @@ it("suggests addresses while the shopper types, not after the browser filled the
   await wait();
   expect(searchAddresses).toHaveBeenCalledOnce();
   expect(host.querySelector("[role=listbox]")).toBeTruthy();
+});
+
+it("colours filled boxes itself: the browser forces black text on them, unreadable on a dark page", () => {
+  const css = readFileSync(join(process.cwd(), "src/app/features/site/StorefrontThemeStyle.tsx"), "utf8");
+  const rule = css.slice(css.indexOf(":-webkit-autofill, "), css.indexOf("transition: background-color 9999s"));
+  expect(rule).toContain("-webkit-text-fill-color: ${filledText} !important");
+  expect(rule).not.toContain("currentColor");
+  expect(css).toContain('d.checkoutFieldText || "var(--co-fg, rgb(var(--fg-rgb)))"');
 });

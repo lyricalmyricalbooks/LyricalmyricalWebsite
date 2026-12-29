@@ -904,3 +904,4 @@ Look unchanged; prices, orders, payment calls and the webhook untouched.
   `<select autocomplete="country">` for the browser to fill; the visible box is `autocomplete="off"`. Test with CDP `Autofill.trigger` (`address`) in real Chromium.
 - `stillTyping` (`CheckoutFields.tsx`): no address lookups after autofill or once the shopper left the box.
 - `chosenFrom` / `stillOffered` (`checkoutFulfillment.ts`): a picked delivery option stays while its price is the same.
+- Autofilled boxes (`StorefrontThemeStyle.tsx`): never `currentColor` for `-webkit-text-fill-color`; browsers force black text on a filled box.
