@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { stuckHeaderBottom } from "./headerOffset";
 
@@ -14,5 +15,15 @@ describe("stuckHeaderBottom", () => {
   });
   it("treats an auto top as 0", () => {
     expect(stuckHeaderBottom("sticky", "auto", 90)).toBe(90);
+  });
+});
+
+describe("shop layout", () => {
+  // `overflow-y: auto` on the page wrapper makes it the scroll container, so the header inside never sticks.
+  it("keeps the home and collection page wrapper out of the way of the sticky header", () => {
+    const source = readFileSync(new URL("../../components/MainSite.tsx", import.meta.url), "utf8");
+    const wrapper = source.match(/className="(flex min-h-screen flex-col[^"]*)"/)?.[1];
+    expect(wrapper).toBeTruthy();
+    expect(wrapper).not.toMatch(/overflow-/);
   });
 });
