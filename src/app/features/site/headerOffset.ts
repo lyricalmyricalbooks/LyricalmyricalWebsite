@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect } from "react";
+import { useLayoutEffect, useState, type RefObject } from "react";
 
 /** The CSS variable holding how far down the stuck header reaches (0px when it scrolls away). */
 export const HEADER_OFFSET_VAR = "--fm-header-offset";
@@ -37,4 +37,23 @@ export function useHeaderOffset(ref: RefObject<HTMLElement | null>, layoutKey: s
       root.style.removeProperty(HEADER_OFFSET_VAR);
     };
   }, [ref, layoutKey]);
+}
+
+/**
+ * Height of the announcement bar stuck above the shop header, so the header sticks right under it whether the
+ * message takes one line or three. 0 until measured (the prerendered page keeps its 40px default).
+ */
+export function useAnnouncementHeight(ref: RefObject<HTMLElement | null>, shown: boolean): number {
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const bar = shown ? ref.current?.parentElement?.querySelector<HTMLElement>(':scope > [data-section="announcements"]') : null;
+    if (!bar) { setHeight(0); return; }
+    const measure = () => setHeight(Math.floor(bar.getBoundingClientRect().height));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [ref, shown]);
+  return height;
 }

@@ -859,7 +859,8 @@ Usability fixes across the shop inside the owner's existing look (checkout exclu
 - **Bag button**: `bagButtonLook` (StoreHeader) draws it from Style › Buttons on every page; standalone pages used to ignore "outline".
   They now show the wishlist count too.
 - **Header on tablets**: `tabletHeaderCss` caps a two-part wordmark at 4.4vw and tightens the icon gap from 768 to 1023px (search sat on top of the logo).
-- **Announcement**: wraps in full on phones (tighter letter spacing) and always balances its lines.
+- **Announcement**: wraps in full on phones (tighter letter spacing) and always balances its lines. The sticky shop header sticks at the bar's measured height
+  (`useAnnouncementHeight`), so a two or three line message never covers it.
 - **Footer**: small print is 11px; link groups flow in two columns on phones; the logo sits above the links on tablets (it was squeezed to nothing).
   Contrast is checked against the footer panel's own click-to-edit background when there is one. With Back to top on, the footer keeps 64px free below its last row.
 - **Card hover button**: an outline button has the page colour behind it, so it reads on any photo.

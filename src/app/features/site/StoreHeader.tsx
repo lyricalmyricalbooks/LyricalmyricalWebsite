@@ -21,7 +21,7 @@ import { SecondaryStorefrontNav } from "./SecondaryStorefrontNav";
 import { getPublishedBooks } from "./selectors";
 import { getCopy } from "./storeCopy";
 import { HOME_LINK_STATE } from "./homeLink";
-import { useHeaderOffset } from "./headerOffset";
+import { useAnnouncementHeight, useHeaderOffset } from "./headerOffset";
 import { HEADER_REVEAL_CSS, useHeaderReveal } from "./headerReveal";
 import { useStudioOverlay } from "./studioOverlay";
 import { activeAnnouncements } from "./sectionGroups";
@@ -584,7 +584,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const announcementClosed = useAnnouncementClosed(announcementDismissOn(sf), announcementDismissOn(sf) ? announcementSignature(shownMessages) : "");
   const announcementShown = shownMessages.length > 0 && !announcementClosed;
   const headerRef = useRef<HTMLElement>(null);
-  useHeaderOffset(headerRef, `${sf?.stickyHeader ?? true}|${announcementShown}`);
+  const barHeight = useAnnouncementHeight(headerRef, announcementShown);
+  useHeaderOffset(headerRef, `${sf?.stickyHeader ?? true}|${announcementShown}|${barHeight}`);
   const revealOnScrollUp = (sf?.stickyHeader ?? true) && sf?.stickyHeaderHideOnScroll === true;
   useHeaderReveal(headerRef, revealOnScrollUp);
 
@@ -631,7 +632,12 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         ref={headerRef}
         data-fm-header=""
         className={`${sf?.stickyHeader ?? true ? "sticky" : "relative"} ${announcementShown ? "top-10" : "top-0"} z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : "backdrop-blur-xl border-b"}`}
-        style={{ backgroundColor: headerBgColor, borderColor: headerBorderColor }}
+        // `top` follows the announcement's real height and never slides (the stuck edge is measured from it).
+        style={{
+          backgroundColor: headerBgColor, borderColor: headerBorderColor,
+          transitionProperty: "background-color, border-color, color, box-shadow, backdrop-filter, transform",
+          ...(announcementShown && barHeight ? { top: barHeight } : {}),
+        }}
       >
         {isReferenceCatalog ? (
           <div className="mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
