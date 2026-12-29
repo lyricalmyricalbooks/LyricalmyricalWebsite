@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { COUNTRIES } from "./shippingZones";
-import { flagEmoji, matchCountries, orderedCountries } from "./countryPicker";
+import { exactCountry, flagEmoji, matchCountries, orderedCountries } from "./countryPicker";
 import { comboboxInputProps, optionId } from "./comboboxAria";
 
 // ─── Country picker: pinned favourites, type-to-search, keyboard friendly ─────
@@ -50,16 +50,17 @@ export function CountryField({ value, onChange, label = "Country", pinnedCodes, 
         aria-invalid={error ? true : undefined}
         aria-describedby={error && id ? `${id}-error` : undefined}
         aria-label={stacked ? undefined : label}
-        autoComplete="country-name"
+        autoComplete="off"
         value={open ? query : `${selected ? flag(selected.code) : ""}${value}`}
         placeholder={open ? words.search : ""}
         onFocus={openList}
         onClick={() => { if (!open) openList(); }}
         onChange={e => {
-          // Browser autofill types the whole name in one go: take an exact match straight away.
-          const exact = COUNTRIES.find(c => c.name.toLowerCase() === e.target.value.trim().toLowerCase());
-          const inputType = (e.nativeEvent as InputEvent).inputType;
-          if (exact && inputType !== "insertText" && !String(inputType || "").startsWith("delete")) { choose(exact.name); return; }
+          // A filled-in or pasted name arrives in one go: take it straight away. Typed letters never do ("Niger" may
+          // be on its way to "Nigeria", and phone keyboards report words they are still composing).
+          const typing = /^(insertText|insertComposition|delete)/.test(String((e.nativeEvent as InputEvent).inputType || ""));
+          const exact = typing ? null : exactCountry(e.target.value);
+          if (exact) { choose(exact.name); return; }
           setQuery(e.target.value); setActive(0); if (!open) setOpen(true);
         }}
         onKeyDown={e => {
@@ -73,6 +74,13 @@ export function CountryField({ value, onChange, label = "Country", pinnedCodes, 
         }}
         className={stacked ? "fm-co-input" : "peer w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 pb-2 pt-6 text-sm text-slate-900 outline-none transition focus:border-[color:var(--accent)] focus:ring-1 focus:ring-[color:var(--accent)]"}
       />
+      {/* What the browser's saved address fills. It skips a text box that already has a value, and this one always does
+          (the guessed country), so a saved U.S. address kept "Canada" and lost its state. A drop-down is always filled. */}
+      <select className="sr-only" tabIndex={-1} aria-hidden="true" autoComplete="country" value={selected?.code || ""}
+        onChange={e => { const picked = COUNTRIES.find(c => c.code === e.target.value); if (picked) choose(picked.name); }}>
+        <option value="" />
+        {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+      </select>
       {stacked
         ? <svg className="fm-co-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
         : <><label className="absolute left-3.5 top-2 text-xs text-slate-500 pointer-events-none">{label}</label>

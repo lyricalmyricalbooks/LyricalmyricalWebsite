@@ -46,7 +46,7 @@ it("asks a pickup order for its billing province and keeps the pick", () => {
   pickPickup();
   expect(el.textContent).toContain("coBillingTitle");
   expect(el.textContent).toContain("coFulfillmentTaxLocation Toronto, ON");
-  const province = el.querySelector("select") as HTMLSelectElement;
+  const province = el.querySelector("select[required]") as HTMLSelectElement;
   expect(province.required).toBe(true);
   act(() => { province.value = "QC"; province.dispatchEvent(new Event("change", { bubbles: true })); });
   expect(seen.customer.billingAddress).toEqual({ state: "QC", country: "Canada" });

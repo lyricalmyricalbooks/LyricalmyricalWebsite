@@ -114,6 +114,19 @@ test('an unpaid earlier attempt, or someone else\'s order, does not block the re
   expect((await other.call('createStripeCheckoutSession', { paymentElement: true })).code).toBe(200);
 });
 
+test('a shopper who corrected their email is still the same shopper: their browser holds the earlier order\'s key', async () => {
+  const prev = () => prevOrder({ customer: { email: 'reader@example.con' }, trackingKey: 'b'.repeat(64), stripePaymentIntentId: 'pi_prev' });
+  const intents = { pi_prev: { status: 'succeeded' } };
+  const app = harness({ prev: prev(), intents });
+  refusedFor(await app.call('createStripeCheckoutSession', { paymentElement: true, previousOrderKey: 'b'.repeat(64) }));
+  expect(app.stripeCalls).toHaveLength(0);
+  // An order number alone says nothing: no key, or a wrong one, is somebody else's order.
+  for (const previousOrderKey of [undefined, '', 'c'.repeat(64), { length: 64 }]) {
+    const stranger = harness({ prev: prev(), intents });
+    expect((await stranger.call('createStripeCheckoutSession', { paymentElement: true, previousOrderKey })).code).toBe(200);
+  }
+});
+
 test('a retry refused because this order\'s own payment is in progress leaves its pricing and gift cards untouched', async () => {
   const charged = [{ id: 'gc1', minor: 500, last4: 'PQRS' }];
   const app = harness({ order: { stripePaymentIntentId: 'pi_live', giftCardRedemptions: charged, chargedGiftCards: charged, giftCardAmount: 5 }, intents: { pi_live: { status: 'processing' } } });

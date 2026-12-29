@@ -892,3 +892,14 @@ Look unchanged; prices, orders, payment calls and the webhook untouched.
 - Apartment or unit is a box of its own right under Street address (Julian, 29 December 2026); the phone number stays a link.
 - Pay says "Updating total…" (`coPayWait`) while delivery prices load.
 - Total of zero: no card form, "Nothing to pay" and a Place order button. The free order still goes through `completeFreeOrder` on the server.
+
+## Checkout: safer retries and saved addresses (29 December 2026)
+
+- **A retry proves itself with the earlier order's key:** `previousAttemptFields` (`Checkout.tsx`) sends `previousOrderId` + `previousOrderKey`; the server's
+  `releaseSupersededAttempt` accepts the same email **or** that key (`canViewOrder`). Matching on email alone charged a shopper twice, and held the last copy
+  against them, once they corrected a mistyped email. Never accept an order number on its own.
+- Any confirm error that may have gone through (`mayHaveGoneThrough`) is checked with `action: "status"`, on the first try too.
+- **Country autofill:** Chrome never overwrites a text box that has a value, and the country box always has one. `CountryField` holds an `sr-only`
+  `<select autocomplete="country">` for the browser to fill; the visible box is `autocomplete="off"`. Test with CDP `Autofill.trigger` (`address`) in real Chromium.
+- `stillTyping` (`CheckoutFields.tsx`): no address lookups after autofill or once the shopper left the box.
+- `chosenFrom` / `stillOffered` (`checkoutFulfillment.ts`): a picked delivery option stays while its price is the same.

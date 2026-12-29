@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { catalogFulfillmentItems, discountedPhysicalSubtotal, selectionAfterChange } from './checkoutFulfillment';
+import { catalogFulfillmentItems, chosenFrom, discountedPhysicalSubtotal, selectionAfterChange, stillOffered } from './checkoutFulfillment';
 
 const books = new Map<string, any>([['print', { format: 'Paperback' }], ['mixed', { format: 'Paperback', variants: [{ id: 'epub', name: 'E-book', price: 10, format: 'EPUB' }] }]]);
 it('classifies a digital variant from the complete catalog and allocates a cart-wide discount in cents', () => {
@@ -33,4 +33,15 @@ it('mirrors the server for a free gift: only a physical gift line is paid for by
   const digitalGift = items.map(item => item.promoGift ? { ...item, physical: false } : item);
   expect(discountedPhysicalSubtotal(digitalGift, 8, discount, catalog)).toBe(server.discountedPhysicalSubtotal(digitalGift.map(item => ({ ...item, digital: !item.physical })), 8, discount, {}));
   expect(discountedPhysicalSubtotal(digitalGift, 8, discount, catalog)).toBe(20);
+});
+
+it('keeps the option a shopper picked only while it costs what they saw', () => {
+  const rates = [{ id: 'Regular', name: 'Regular', price: 14.2 }, { id: 'Xpresspost', name: 'Xpresspost', price: 21.65 }];
+  const picked = chosenFrom({ method: 'shipping', optionId: 'Xpresspost' }, rates);
+  expect(stillOffered(picked, 'shipping', rates)).toBe('Xpresspost');
+  expect(stillOffered(picked, 'shipping', [{ id: 'Xpresspost', price: 30 }])).toBe('');
+  expect(stillOffered(picked, 'shipping', [rates[0]])).toBe('');
+  expect(stillOffered(picked, 'pickup', rates)).toBe('');
+  expect(chosenFrom({ method: 'shipping', optionId: '' }, rates)).toBeNull();
+  expect(chosenFrom({ method: 'shipping', optionId: 'gone' }, rates)).toBeNull();
 });

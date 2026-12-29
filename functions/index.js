@@ -1454,7 +1454,10 @@ async function releaseSupersededAttempt(req, email, currentOrderId, currentItems
     const snap = await db.collection("orders").doc(prevId).get();
     if (!snap.exists) return {};
     const prev = snap.data();
-    const same = String(prev.customer?.email || "").trim().toLowerCase() === String(email || "").trim().toLowerCase();
+    // The shopper's own attempt: the same email, or the private key only their browser holds for it (they may have
+    // corrected a mistyped email before trying again).
+    const same = String(prev.customer?.email || "").trim().toLowerCase() === String(email || "").trim().toLowerCase()
+      || canViewOrder(prev, { key: req.body.previousOrderKey });
     if (!same) return {};
     // Paid, or a payment that may have gone through (webhook not here yet): keep its hold and
     // stop this retry, so the shopper isn't charged twice and the last copy isn't sold twice.

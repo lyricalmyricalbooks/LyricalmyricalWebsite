@@ -145,6 +145,13 @@ export function Field({
   );
 }
 
+/** False when the browser filled the box from a saved address, or the shopper has moved on: the address is complete,
+ *  and a list opening now would cover the boxes below it. */
+function stillTyping(input: HTMLInputElement | null | undefined): boolean {
+  if (!input || document.activeElement !== input) return false;
+  try { return !input.matches(":autofill"); } catch { return true; /* a browser without :autofill */ }
+}
+
 // ─── Street address with suggestions while typing ────────────────────────────
 export function AddressField({ label, value, country, state, onChange, onPick, listLabel, attribution, googleAttribution, enterHint, maxLength, id, error }: {
   label: string; value: string; country: string; state: string;
@@ -158,11 +165,13 @@ export function AddressField({ label, value, country, state, onChange, onPick, l
   const typed = useRef(false);
   const session = useRef(newAddressSession());
   const picking = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!typed.current || value.trim().length < 4) { setItems([]); setOpen(false); return; }
     const ctrl = new AbortController();
     const t = setTimeout(() => {
+      if (!stillTyping(box.current?.querySelector("input"))) { typed.current = false; return; }
       searchAddresses(value, country, ctrl.signal, { state, sessionToken: session.current })
         .then(list => { if (ctrl.signal.aborted || !typed.current) return; setItems(list); setActive(-1); setOpen(list.length > 0); })
         .catch(() => {});
@@ -184,7 +193,7 @@ export function AddressField({ label, value, country, state, onChange, onPick, l
   const stacked = React.useContext(LabelsAbove);
 
   return (
-    <div className="relative"
+    <div className="relative" ref={box}
       onKeyDown={e => {
         if (e.key === "Escape") { typed.current = false; setOpen(false); return; }
         if (!open || items.length === 0) return;
