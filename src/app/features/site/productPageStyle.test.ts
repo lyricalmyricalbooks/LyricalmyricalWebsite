@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extraFieldsCss, phoneThumbsCss, photoShadow, photoViewerCss, productPageCss, productPageFontNames, signupBoxCss, titleFitSize } from "./productPageStyle";
+import { extraFieldsCss, phoneThumbsCss, phoneThumbsPlaceCss, photoShadow, photoViewerCss, productPageCss, productPageFontNames, signupBoxCss, titleFitSize } from "./productPageStyle";
 import { STYLE_GROUPS } from "../../admin/studio/styleSchema";
 
 describe("product page (catalogue card) CSS", () => {
@@ -31,6 +31,16 @@ describe("product page (catalogue card) CSS", () => {
     const control = STYLE_GROUPS.flatMap((g: any) => g.fields || []).find((f: any) => f.key === "pdpThumbsPhone");
     expect(control?.defaultValue).toBe("");
     expect(control?.options.map((o: any) => o.value)).toEqual(["", "row", "hidden"]);
+  });
+
+  it("Thumbnails on phones sit: under the buy card by default, under the photo on request", () => {
+    const css = phoneThumbsPlaceCss({});
+    expect(css.startsWith("@media (max-width:767px){")).toBe(true);
+    expect(css).toContain(":not(.fm-pdp-media-after) > .fm-pdp-rail{display:none !important;}");
+    expect(productPageCss({})).toContain(css);
+    expect(phoneThumbsPlaceCss({ pdpThumbsPhonePlace: "photo" })).toBe("");
+    const control = STYLE_GROUPS.flatMap((g: any) => g.fields || []).find((f: any) => f.key === "pdpThumbsPhonePlace");
+    expect(control?.options.map((o: any) => o.value)).toEqual(["", "photo"]);
   });
 
   it("puts Add to bag, wishlist and share on one line on phones only", () => {

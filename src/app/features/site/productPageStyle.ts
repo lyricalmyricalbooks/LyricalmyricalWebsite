@@ -365,6 +365,7 @@ export function productPageCss(design: any): string {
     css += `@media (max-width:${PHONE_MAX}px){${S} .fm-pdp-media[data-thumbs="side"] .fm-pdp-rail{${grid}}${S} .fm-pdp-media[data-thumbs="side"] .fm-pdp-thumb{${cell}}}`;
   }
   css += phoneThumbsCss(d, thumbSize, thumbGap);
+  css += phoneThumbsPlaceCss(d);
   // Smallest text on phones (Style › Small print › Smallest text on phones): the book page's small labels
   // (tabs, tag, meta lines, chips, detail names, buy-now) never go below it, with tighter tracking so they still fit.
   const floor = phoneMinText(d);
@@ -424,6 +425,18 @@ export function phoneThumbsCss(d: any, thumbSize = 64, thumbGap = 10): string {
     + `${rail} .fm-pdp-thumb{flex:none;width:${thumbSize}px;}`
     + `${rail}[data-fill][data-fill] .fm-pdp-thumb{flex:0 0 ${share};width:auto;max-width:none;}`
     + `}`;
+}
+
+/** Style › Book page · photos & layout › Thumbnails on phones sit (`pdpThumbsPhonePlace`): under the buy card unless "photo". */
+export const phoneThumbsAfterBuy = (d: any): boolean => d?.pdpThumbsPhonePlace !== "photo";
+
+/**
+ * BookDetail draws the strip under the buy card once it knows it is on a phone. The prerendered page still has it
+ * under the photo, so hide that copy from the first paint: the buy card never jumps up when the app takes over.
+ */
+export function phoneThumbsPlaceCss(d: any): string {
+  if (!phoneThumbsAfterBuy(d)) return "";
+  return `@media (max-width:${PHONE_MAX}px){${S} .fm-pdp-media:not(.fm-pdp-media-after) > .fm-pdp-rail{display:none !important;}}`;
 }
 
 /** Google Fonts the product-page controls may ask for. */

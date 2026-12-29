@@ -79,7 +79,7 @@ import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold";
 import { googleFontHref } from "./fonts";
 import { breakableTitle } from "./titleBreaks";
-import { photoShadow, productPageCss, productPageFontNames, titleFitSize } from "./productPageStyle";
+import { photoShadow, phoneThumbsAfterBuy, productPageCss, productPageFontNames, titleFitSize } from "./productPageStyle";
 import { accessibleText, schemeButtonColors } from "./colorSchemes";
 
 import { findProduct } from "./productRoutes";
@@ -88,7 +88,7 @@ import { bookAddOns, bundleWeightGrams, isBundle, isGiftCardProduct, saleActive,
 import { displayPrice, salePercentOff } from "./displayPrice";
 import { ga4Once, ga4PageNotFound, ga4PdpInteract, pdpTabName } from "../../lib/ga4";
 import { prerenderedHtml } from "../../lib/prerenderedPage";
-import { SoldOutBadge, SoldOutVeil } from "./SoldOutBadge";
+import { SoldOutBadge, SoldOutVeil, soldOutHeartStyle } from "./SoldOutBadge";
 import { AddOnPicker, BoxSetContents, GiftCardForm, addOnRequest, giftFormValid, missingWording, type AddOnPicks } from "./ProductOptions";
 import { gridPhotoSizes, THUMB_PHOTO_SIZES, pdpPhotoSizes, photoSrcSet, smallPhotoUrl } from "./photoSources";
 import { adjustStyle, framingStyle, motionFraming } from "./photoFraming";
@@ -335,15 +335,18 @@ export default function BookDetail() {
   // Style › Thumbnails on phones (pdpThumbsPhone): "row" keeps one sideways line on phones even when
   // "Thumbnails on several rows" is on (CSS in productPageStyle.ts `phoneThumbsCss`; ThumbStrip then sizes a line).
   const thumbsPhoneRow    = tokenSource.pdpThumbsPhone === "row";
+  // Style › Thumbnails on phones sit (pdpThumbsPhonePlace): under the buy card by default, so the price and
+  // Add to bag come right after the photo; "photo" keeps them under the photo.
+  const thumbsPhoneAfterBuy = phoneThumbsAfterBuy(tokenSource);
   const [onPhone, setOnPhone] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(`(max-width:${PHONE_MAX}px)`).matches);
   useEffect(() => {
-    if (!thumbsPhoneRow || typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
     const query = window.matchMedia(`(max-width:${PHONE_MAX}px)`);
     const sync = () => setOnPhone(query.matches);
     sync();
     query.addEventListener?.("change", sync);
     return () => query.removeEventListener?.("change", sync);
-  }, [thumbsPhoneRow]);
+  }, []);
   const pdpDetailsBelow   = (tokenSource.pdpDetailsPlacement || "below") === "below";
   const pdpSpecsRecord    = (tokenSource.pdpSpecsStyle || "record") === "record";
   const headingFontName   = tokenSource.headingFont || tokenSource.font || tokenSource.bodyFont;
@@ -738,6 +741,45 @@ export default function BookDetail() {
 
   const alignCls      = productAlignment === "center" ? "items-center text-center" : "items-start text-left";
   const showThumbRail = photos.length > 1 && pdpThumbPosition !== "hidden";
+  const thumbsAfterBuy = showThumbRail && productImageLayout === "slider" && onPhone && thumbsPhoneAfterBuy;
+  // Under the buy card the photo is off screen, so a tap opens the photo there and then (or brings the page
+  // back up to it when the enlarged viewer is off).
+  const pickThumb = (i: number) => {
+    pickPhoto(i);
+    if (!thumbsAfterBuy) return;
+    if (storefrontDesign.showPhotoLightbox !== false) { setLightboxOpen(true); ga4PdpInteract("photo_enlarge"); }
+    else document.querySelector(".fm-pdp-frame")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  const thumbStrip = showThumbRail && (
+    <ThumbStrip
+      count={photos.length}
+      position={pdpThumbPosition}
+      fill={tokenSource.pdpThumbFill !== false}
+      wrap={tokenSource.pdpThumbWrap === true && !(thumbsPhoneRow && onPhone)}
+      size={Math.min(160, Math.max(40, Number(tokenSource.pdpThumbSize) || 64))}
+      gap={thumbGap}
+      perRow={Math.min(12, Math.max(0, Number(tokenSource.pdpThumbPerRow) || 0))}
+      ratio={aspectNumber(thumbAspect) || 0.75}
+      lastRow={tokenSource.pdpThumbLastRow}
+      ariaLabel={getCopy(settings?.design, "pdpPhotosAria")}
+    >
+      {photos.map((photo: any, i: number) => (
+        <button
+          key={i}
+          type="button"
+          onClick={() => pickThumb(i)}
+          aria-current={shownIndex === i}
+          aria-label={getCopy(settings?.design, isVideoItem(photo) ? "ariaGoToVideo" : "ariaGoToPhoto", { n: i + 1 })}
+          className="fm-pdp-thumb relative"
+          style={{ aspectRatio: thumbAspect }}
+        >
+          <img loading="lazy" fetchPriority="low" src={photo.url} {...photoSrcSet(photo, THUMB_PHOTO_SIZES)} alt={mediaName(photo, i)} decoding="async" className="w-full h-full" style={{ objectFit: productImageFit, ...framingStyle(photo) }} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} />
+          <PhotoToneDefs photo={photo} />
+          {isVideoItem(photo) && <span className="fm-video-mark absolute inset-0 m-auto w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center pointer-events-none" aria-hidden="true"><Play size={12} fill="currentColor" /></span>}
+        </button>
+      ))}
+    </ThumbStrip>
+  );
   // Dots under the photo: "" = only when the thumbnails are hidden (as before), "always", "never".
   const photoDotsMode = storefrontDesign.pdpPhotoDots || "";
   const showPhotoDots = photos.length > 1 && photos.length <= 20 && (photoDotsMode === "always" || (photoDotsMode === "" && !showThumbRail));
@@ -1464,7 +1506,7 @@ export default function BookDetail() {
             </nav>
           )}
 
-          <div className={`mt-8 lg:mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-10 xl:gap-14 items-start ${
+          <div className={`mt-8 lg:mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-8 md:gap-10 xl:gap-14 items-start ${
             productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
           }`}>
 
@@ -1478,37 +1520,8 @@ export default function BookDetail() {
             >
               {productImageLayout === "slider" ? (
                 <div className="fm-pdp-media" data-thumbs={showThumbRail ? pdpThumbPosition : "none"}>
-                  {/* Thumbnail rail */}
-                  {showThumbRail && (
-                    <ThumbStrip
-                      count={photos.length}
-                      position={pdpThumbPosition}
-                      fill={tokenSource.pdpThumbFill !== false}
-                      wrap={tokenSource.pdpThumbWrap === true && !(thumbsPhoneRow && onPhone)}
-                      size={Math.min(160, Math.max(40, Number(tokenSource.pdpThumbSize) || 64))}
-                      gap={thumbGap}
-                      perRow={Math.min(12, Math.max(0, Number(tokenSource.pdpThumbPerRow) || 0))}
-                      ratio={aspectNumber(thumbAspect) || 0.75}
-                      lastRow={tokenSource.pdpThumbLastRow}
-                      ariaLabel={getCopy(settings?.design, "pdpPhotosAria")}
-                    >
-                      {photos.map((photo: any, i: number) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => pickPhoto(i)}
-                          aria-current={shownIndex === i}
-                          aria-label={getCopy(settings?.design, isVideoItem(photo) ? "ariaGoToVideo" : "ariaGoToPhoto", { n: i + 1 })}
-                          className="fm-pdp-thumb relative"
-                          style={{ aspectRatio: thumbAspect }}
-                        >
-                          <img loading="lazy" fetchPriority="low" src={photo.url} {...photoSrcSet(photo, THUMB_PHOTO_SIZES)} alt={mediaName(photo, i)} decoding="async" className="w-full h-full" style={{ objectFit: productImageFit, ...framingStyle(photo) }} onLoad={(e) => notePhotoSize(photo.url, e.currentTarget)} />
-                          <PhotoToneDefs photo={photo} />
-                          {isVideoItem(photo) && <span className="fm-video-mark absolute inset-0 m-auto w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center pointer-events-none" aria-hidden="true"><Play size={12} fill="currentColor" /></span>}
-                        </button>
-                      ))}
-                    </ThumbStrip>
-                  )}
+                  {/* Thumbnail rail (on phones it sits under the buy card unless Studio says otherwise) */}
+                  {showThumbRail && !thumbsAfterBuy && thumbStrip}
 
                   <figure className="m-0 min-w-0">
                     {/* Main image */}
@@ -1610,6 +1623,8 @@ export default function BookDetail() {
                           aria-label={getCopy(settings?.design, "ariaEnlargePhoto")}
                           aria-haspopup="dialog"
                           data-fm-enlarge
+                          // A sold-out badge in the same corner sends it to the left one (free: no sale badge when sold out).
+                          style={isOutOfStock && !shownVideo && soldOutHeartStyle(settings?.design) ? { right: "auto", left: 16 } : undefined}
                           className="fm-lightbox-btn absolute top-4 right-4 z-10 w-10 h-10 bg-black/50 backdrop-blur-md rounded-full flex items-center justify-center border border-white/10 text-white hover:bg-black/80 hover:border-white/20 transition-all"
                         >
                           <Maximize2 size={15} />
@@ -1759,6 +1774,12 @@ export default function BookDetail() {
                 })}
               </div>
 
+              {thumbsAfterBuy && (
+                <div className="fm-pdp-media fm-pdp-media-after" data-thumbs={pdpThumbPosition} data-studio-target="style:productCard" data-studio-label="Photo thumbnails">
+                  {thumbStrip}
+                </div>
+              )}
+
               {!pdpDetailsBelow && detailsBlock}
 
               {/* Frequently Bought Together Widget */}
@@ -1867,7 +1888,7 @@ export default function BookDetail() {
                           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                         </div>
                         <p className="fm-card-title text-[10px] font-black tracking-wider text-white/50 group-hover:text-white transition-colors uppercase leading-tight mb-1" data-studio-target="style:products" data-studio-label="Card title & price">
-                          {rel.title}
+                          {breakableTitle(rel.title)}
                         </p>
                         {relPrice > 0 && (
                           <p className="fm-card-price-wrap fm-card-price text-[11px] font-medium text-white/25 group-hover:text-white/50 transition-colors" data-studio-target="style:products" data-studio-label="Card title & price">
