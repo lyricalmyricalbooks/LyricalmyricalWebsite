@@ -24,7 +24,7 @@ import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerN
 import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, showShopFilterBar } from "../features/site/shopFilterBar";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { StorefrontOverrides } from "../features/site/StorefrontOverrides";
-import { accessibleText, schemeButtonColors } from "../features/site/colorSchemes";
+import { accessibleText, readableOn, schemeButtonColors } from "../features/site/colorSchemes";
 import { googleFontHref } from "../features/site/fonts";
 import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
@@ -53,7 +53,8 @@ import { composeParts } from "../features/site/pageParts";
 import { PageStack, storedSections } from "./PageStack";
 import { regionProps } from "../features/site/storefrontRegions";
 import { collectionIntro, collectionSearchListing } from "../features/site/collectionIntro";
-import { SoldOutBadge, soldOutPhotoStyle } from "../features/site/SoldOutBadge";
+import { SoldOutBadge, soldOutPhotoStyle, soldOutHeartStyle } from "../features/site/SoldOutBadge";
+import { breakableTitle } from "../features/site/titleBreaks";
 import { gridPhotoSizes, photoSrcSet } from "../features/site/photoSources";
 import CardHoverPhoto from "../features/site/CardHoverPhoto";
 import { cardHoverPhoto } from "../features/site/cardHoverPhoto";
@@ -1035,6 +1036,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                   <button
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWish(item.id); }}
                     aria-label={getCopy(activeDesign, wished ? "wishlistRemoveAria" : "wishlistAddAria")}
+                    style={isOutOfStock && showSoldOutBadge ? soldOutHeartStyle(storefrontDesign) : undefined}
                     className={`absolute top-3 right-3 z-10 w-9 h-9 max-md:before:absolute max-md:before:-inset-1.5 max-md:before:content-[''] rounded-full backdrop-blur-md flex items-center justify-center transition-colors ${
                       wished
                         ? "fm-favorite-active border"
@@ -1123,7 +1125,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
                         <span
                           style={{
-                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : "transparent",
+                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : readableOn(cardButton.bg),
                             color: storefrontButtonStyle === "solid" ? cardButton.text : cardButton.bg,
                             border: storefrontButtonStyle !== "solid" ? `1px solid ${cardButton.bg}` : "none",
                             borderRadius: storefrontButtonRadius,
@@ -1146,7 +1148,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                           className={`fm-card-title ${isReferenceCatalog ? "text-lg md:text-xl font-black tracking-tight" : "text-sm tracking-wider font-medium"} leading-tight min-w-0 break-words`}
                           style={{ color: storefrontDesign?.productTitleColor || storefrontText, textTransform: storefrontTitleTransform }}
                         >
-                          {item.title}
+                          {breakableTitle(item.title, storefrontTitleTransform)}
                         </h3>
                         {displayPrice > 0 && (
                           <span

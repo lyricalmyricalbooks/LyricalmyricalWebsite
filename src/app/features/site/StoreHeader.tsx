@@ -21,7 +21,7 @@ import { SecondaryStorefrontNav } from "./SecondaryStorefrontNav";
 import { getPublishedBooks } from "./selectors";
 import { getCopy } from "./storeCopy";
 import { HOME_LINK_STATE } from "./homeLink";
-import { useHeaderOffset } from "./headerOffset";
+import { useAnnouncementHeight, useHeaderOffset } from "./headerOffset";
 import { HEADER_REVEAL_CSS, useHeaderReveal } from "./headerReveal";
 import { useStudioOverlay } from "./studioOverlay";
 import { activeAnnouncements } from "./sectionGroups";
@@ -267,7 +267,7 @@ function AnnouncementBar({ design, copyDesign, show, fallback, shop }: { design:
         aria-label={getCopy(copyDesign, "announceLabel")}
         data-studio-target="style:header"
         data-studio-label="Announcement bar"
-        className={`fm-announce ${sidePad} py-2.5 text-center uppercase`}
+        className={`fm-announce ${sidePad} py-2.5 text-center text-balance uppercase`}
         style={{ backgroundColor: design.announcementBg || "var(--accent)", color: design.announcementColor || "var(--on-accent)", ...announceText(design) }}
         {...pause}
       >
@@ -305,7 +305,7 @@ function AnnouncementBar({ design, copyDesign, show, fallback, shop }: { design:
     );
   }
   return (
-    <div data-section="announcements" role="region" aria-label={getCopy(copyDesign, "announceLabel")} data-studio-target="style:header" data-studio-label="Announcement bar" className={`fm-announce text-center py-2.5 ${dismissible ? "px-10" : "px-6"} uppercase sticky top-0 z-[60]`} style={{ ...colors, ...announceText(design) }} {...pause}>
+    <div data-section="announcements" role="region" aria-label={getCopy(copyDesign, "announceLabel")} data-studio-target="style:header" data-studio-label="Announcement bar" className={`fm-announce text-center text-balance py-2.5 ${dismissible ? "px-10" : "px-6"} uppercase sticky top-0 z-[60]`} style={{ ...colors, ...announceText(design) }} {...pause}>
       <AnnouncementMessage key={index} text={current.text} link={current.link} editable={single} countdown={countdownOf(current)} />
       {dismissible && <AnnouncementClose copyDesign={copyDesign} onClose={onClose} />}
     </div>
@@ -337,9 +337,9 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
         </button>
       )}
       {!flags?.hideHeaderWishlist && (
-        <Link to="/wishlist" aria-label={getCopy(copyDesign, "ariaWishlist")} style={tint} className={`${shop ? "relative " : ""}hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
+        <Link to="/wishlist" aria-label={getCopy(copyDesign, "ariaWishlist")} style={tint} className={`relative hidden h-9 w-9 items-center justify-center rounded-full opacity-50 transition-all hover:opacity-100 sm:flex${hoverBg}`}>
           <Heart size={14} />
-          {shop && wishlistCount > 0 && (
+          {wishlistCount > 0 && (
             <span className="absolute -top-1 -right-1 text-[8px] font-bold text-white rounded-full px-1.5 py-0.5" style={{ backgroundColor: "var(--accent)" }}>
               {wishlistCount}
             </span>
@@ -367,6 +367,22 @@ function HeaderActions({ flags, copyDesign, color, shop, onSearch, wishlistCount
       {cartButton}
     </>
   );
+}
+
+/** The bag button follows Style › Buttons (solid or outline, colour, corners) the same way on every page. */
+function bagButtonLook(sf: any) {
+  const bg = sf?.buttonColor || sf?.primaryColor || "#e8402a";
+  const text = accessibleText(sf?.buttonTextColor || "#100f0d", bg);
+  const solid = (sf?.buttonStyle || "solid") === "solid";
+  return {
+    button: {
+      backgroundColor: solid ? bg : "transparent",
+      color: solid ? text : bg,
+      border: solid ? "none" : `1px solid ${bg}`,
+      borderRadius: Math.max(0, Math.min(999, sf?.buttonRadius ?? 999)),
+    },
+    count: { backgroundColor: solid ? text : bg, color: solid ? bg : text },
+  };
 }
 
 /** The header everywhere except checkout. Without `shop` it is the standalone-page header. */
@@ -400,7 +416,7 @@ export function StoreHeader({ design, pages, books, shop }: { design: any; pages
     <>
       {shop
         ? <ShopHeader design={design} pages={pages} books={books} shop={shop} onSearch={openSearch} />
-        : <PageHeader design={design} pages={pages} onSearch={openSearch} />}
+        : <PageHeader design={design} pages={pages} books={books} onSearch={openSearch} />}
       {searchUsed.current && <Suspense fallback={null}><SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} books={searchBooks} design={shop ? shop.surface : design} categories={searchCategories} /></Suspense>}
       {/* Section groups shown on every page: under the header, and the pop-up (Studio › Page layout). */}
       <GroupSections design={design} group="headerSections" books={searchBooks} />
@@ -410,11 +426,13 @@ export function StoreHeader({ design, pages, books, shop }: { design: any; pages
 }
 
 /** Product, custom-page, wishlist, account, tracking and 404 header: routed category links. */
-function PageHeader({ design, pages, onSearch }: { design: any; pages: Page[]; onSearch: () => void }) {
+function PageHeader({ design, pages, books, onSearch }: { design: any; pages: Page[]; books: Book[]; onSearch: () => void }) {
   const location = useLocation();
   const { cartCount, setIsCartOpen } = useCart();
   const storefront = layerDesign(design, design?.storefront);
-  const cartText = accessibleText(storefront.buttonTextColor || "#100f0d", storefront.buttonColor || storefront.primaryColor || "#e8402a");
+  const bag = bagButtonLook(storefront);
+  const { ids: wishedIds } = useWishlist();
+  const wishlistCount = liveWishlistCount(wishedIds, books, isLiveBook);
   const categories = storefront.categories || design?.categories || [];
   const navItems = useMemo(
     () => buildNavItems(categories, pages, storefront.navOrder),
@@ -481,18 +499,18 @@ function PageHeader({ design, pages, onSearch }: { design: any; pages: Page[]; o
               color={headerColor}
               shop={false}
               onSearch={onSearch}
-              wishlistCount={0}
+              wishlistCount={wishlistCount}
               showAdmin={showAdmin}
               cartButton={!storefront.hideCartButton && (
                 <button
                   onClick={() => setIsCartOpen(true)}
                   aria-label={cartButtonName(design, cartCount)}
-                  className="fm-hdr-cart store-btn-primary group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02]"
-                  style={{ backgroundColor: storefront.buttonColor || "var(--accent)", color: cartText }}
+                  className={`fm-hdr-cart store-btn-primary group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] ${storefront.buttonShadow ?? true ? "shadow-lg" : ""}`}
+                  style={bag.button}
                 >
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{storefront.cartLabel || getCopy(design, "cartLabel")}</span>{" "}
+                  <span className={`text-[10px] font-semibold tracking-[0.2em] ${storefront.buttonUppercase ?? true ? "uppercase" : ""}`}>{storefront.cartLabel || getCopy(design, "cartLabel")}</span>{" "}
                   {cartCount > 0 && (
-                    <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ backgroundColor: cartText, color: storefront.buttonColor || "var(--accent)" }}>{cartCount}</span>
+                    <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={bag.count}>{cartCount}</span>
                   )}
                 </button>
               )}
@@ -543,9 +561,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const showSys = !design?.hideAdminLink && (headerLinks.showSys ?? true);
   const storefrontBg = sf?.backgroundColor || "#000000";
   const storefrontText = sf?.textColor || "#ffffff";
-  const storefrontAccent = sf?.primaryColor || "#e8402a";
-  const buttonBg = sf?.buttonColor || storefrontAccent;
-  const buttonText = accessibleText(sf?.buttonTextColor || "#100f0d", buttonBg);
+  const bag = bagButtonLook(sf);
   const maxWidth = contentMaxWidth(sf);
   // Default legacy storefronts into the "reference" masthead layout unless the catalog is "modern".
   const isReferenceCatalog = usesReferenceHeader(sf);
@@ -559,8 +575,6 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const cartPlacement = sf?.catalogCartPlacement || "top-right";
   // Logo & wordmark › "Text logo" and "Logo / wordmark color" reach the Reference masthead too.
   const mastheadText = sf?.catalogMastheadText ?? (sf?.logoText || shop.siteName || getCopy(design, "siteName"));
-  const buttonRadius = Math.max(0, Math.min(999, sf?.buttonRadius ?? 999));
-  const buttonStyle = sf?.buttonStyle || "solid";
   const buttonUppercase = sf?.buttonUppercase ?? true;
   const buttonShadow = sf?.buttonShadow ?? true;
   const bagLabel = sf?.cartLabel || getCopy(design, "cartLabel");
@@ -570,7 +584,8 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const announcementClosed = useAnnouncementClosed(announcementDismissOn(sf), announcementDismissOn(sf) ? announcementSignature(shownMessages) : "");
   const announcementShown = shownMessages.length > 0 && !announcementClosed;
   const headerRef = useRef<HTMLElement>(null);
-  useHeaderOffset(headerRef, `${sf?.stickyHeader ?? true}|${announcementShown}`);
+  const barHeight = useAnnouncementHeight(headerRef, announcementShown);
+  useHeaderOffset(headerRef, `${sf?.stickyHeader ?? true}|${announcementShown}|${barHeight}`);
   const revealOnScrollUp = (sf?.stickyHeader ?? true) && sf?.stickyHeaderHideOnScroll === true;
   useHeaderReveal(headerRef, revealOnScrollUp);
 
@@ -617,7 +632,12 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
         ref={headerRef}
         data-fm-header=""
         className={`${sf?.stickyHeader ?? true ? "sticky" : "relative"} ${announcementShown ? "top-10" : "top-0"} z-50 transition-all duration-500 ${isHeaderTransparent ? "border-transparent" : isReferenceCatalog ? "" : "backdrop-blur-xl border-b"}`}
-        style={{ backgroundColor: headerBgColor, borderColor: headerBorderColor }}
+        // `top` follows the announcement's real height and never slides (the stuck edge is measured from it).
+        style={{
+          backgroundColor: headerBgColor, borderColor: headerBorderColor,
+          transitionProperty: "background-color, border-color, color, box-shadow, backdrop-filter, transform",
+          ...(announcementShown && barHeight ? { top: barHeight } : {}),
+        }}
       >
         {isReferenceCatalog ? (
           <div className="mx-auto px-6 py-6" style={{ maxWidth: headerMaxWidth, color: headerTextColor }}>
@@ -718,20 +738,14 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
                     aria-label={cartButtonName(design, cartCount)}
                     className={`fm-hdr-cart group flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 transition-all hover:scale-[1.02] store-btn-primary ${buttonShadow ? "shadow-lg" : ""} ${stickers ? "fm-sticker-pill" : ""}`}
                     style={{
-                      backgroundColor: buttonStyle === "solid" ? buttonBg : "transparent",
-                      color: buttonStyle === "solid" ? buttonText : buttonBg,
-                      border: buttonStyle !== "solid" ? `1px solid ${buttonBg}` : "none",
-                      borderRadius: buttonRadius,
+                      ...bag.button,
                       ...(stickers ? { borderRadius: pillRadius(sf?.navPillRadius), transform: "rotate(2deg)" } : {}),
                     }}
                   >
                     <span className={`text-[10px] tracking-[0.2em] font-semibold ${buttonUppercase ? "uppercase" : ""}`}>{bagLabel}</span>{" "}
                     {cartCount > 0 && (
                       <span
-                        style={{
-                          backgroundColor: buttonStyle === "solid" ? buttonText : buttonBg,
-                          color: buttonStyle === "solid" ? buttonBg : buttonText,
-                        }}
+                        style={bag.count}
                         className="text-[9px] font-bold px-1.5 py-0.5 rounded-full transition-colors"
                       >
                         {cartCount}

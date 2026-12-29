@@ -11,6 +11,7 @@ import { useSEO } from "../../lib/seo";
 import { artistsDirectoryStructuredData, breadcrumbData } from "../../lib/bookSeo";
 import { getCopy } from "./storeCopy";
 import { sitePageStyle } from "./PageView";
+import { phoneTitleFitCss } from "./titleBreaks";
 import { regionProps } from "./storefrontRegions";
 import { placeholderImage } from "./constants";
 import { gridPhotoSizes, photoSrcSet } from "./photoSources";
@@ -128,6 +129,8 @@ export function ArtistsDirectoryContent({ design, artists }: { design: any; arti
   const textMax = textWidthPx ? `${textWidthPx}px` : TEXT_MEASURES[look.textMeasure] || TEXT_MEASURES.readable;
   const sizeD = clampNum(look.titleSizePx, 0, 200) || 0;
   const sizeM = clampNum(look.titleSizePxMobile, 0, 120) || sizeD;
+  const title = getCopy(design, "artistsDirectoryTitle");
+  const titleFit = phoneTitleFitCss("[data-artist-title]", title, look.titleSize, sizeM);
   const separator = getCopy(design, "breadcrumbSeparator");
   const aspect = aspectRatioValue(d.imageAspectRatio || "3:4");
   const fit = d.catalogImageFit === "contain" ? "object-contain" : "object-cover";
@@ -142,7 +145,7 @@ export function ArtistsDirectoryContent({ design, artists }: { design: any; arti
         <span aria-current="page" className="min-w-0 truncate text-white/80">{getCopy(design, "artistPageCrumbArtists")}</span>
       </nav>
 
-      {(sizeD || sizeM) ? <style>{`${sizeM ? `@media (max-width:767px){[data-artist-title]{font-size:${sizeM}px !important;}}` : ""}${sizeD ? `@media (min-width:768px){[data-artist-title]{font-size:${sizeD}px !important;}}` : ""}`}</style> : null}
+      {(sizeD || sizeM || titleFit) ? <style>{`${sizeM ? `@media (max-width:767px){[data-artist-title]{font-size:${sizeM}px !important;}}` : ""}${sizeD ? `@media (min-width:768px){[data-artist-title]{font-size:${sizeD}px !important;}}` : ""}${titleFit}`}</style> : null}
       <h1 {...regionProps("artistHeading")} data-artist-title=""
         className={`mt-10 md:mt-14 ${TITLE_SIZES[look.titleSize] || TITLE_SIZES.md} ${look.titleWeight ? "" : "font-black"} tracking-tight leading-[0.95] break-words ${look.titleUppercase === false ? "" : "uppercase"}`}
         style={{
@@ -151,7 +154,7 @@ export function ArtistsDirectoryContent({ design, artists }: { design: any; arti
           ...(look.titleWeight ? { fontWeight: Number(look.titleWeight) || undefined } : {}),
           ...(look.showRule ? {} : { marginBottom: ruleSpacing }),
         }}>
-        {getCopy(design, "artistsDirectoryTitle")}
+        {title}
       </h1>
       {look.showRule && <hr aria-hidden="true" style={{ border: 0, borderTop: `${ruleWidth}px solid ${look.ruleColor || "rgb(var(--fg-rgb, 255, 255, 255))"}`, marginBlock: `${ruleSpacing}px` }} />}
 

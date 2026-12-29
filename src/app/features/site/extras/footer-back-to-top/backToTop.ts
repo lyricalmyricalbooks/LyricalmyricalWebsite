@@ -26,5 +26,6 @@ cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:
 .fm-back-to-top:focus-visible{outline:2px solid var(--accent-color,Highlight);outline-offset:2px}
 body:has(.fm-pdp-sticky) .fm-back-to-top{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 @media (max-width:767px){.fm-back-to-top .fm-back-to-top-word{display:none}}
+@media (min-width:768px){[data-fm-footer]:has(> .fm-back-to-top){padding-bottom:64px}}
 @media (prefers-reduced-motion:reduce){.fm-back-to-top{transform:none;transition:none}}
 `;

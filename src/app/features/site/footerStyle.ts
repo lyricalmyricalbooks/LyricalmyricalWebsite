@@ -47,6 +47,16 @@ function phoneTapTargetsCss(linkGap: number): string {
     + `}`;
 }
 
+// Phones: the link groups flow down two columns, so a short group has the next one right under it
+// instead of a hole beside the longest group.
+const PHONE_GROUPS_CSS = `@media${DEVICE_MEDIA.mobile}{${FOOTER_SCOPE} .fm-footer-groups{display:block;columns:2;}`
+  + `${FOOTER_SCOPE} .fm-footer-groups>nav{display:block;break-inside:avoid;padding-bottom:28px;}}`;
+
+// Tablets: the logo sits above the link groups. Side by side, the links took the whole width and the logo vanished.
+const TABLET_STACK_CSS = `@media${DEVICE_MEDIA.tablet}{${FOOTER_SCOPE} .fm-footer-main:has(> .fm-footer-groups){grid-template-columns:minmax(0,1fr);}`
+  + `${FOOTER_SCOPE} .fm-footer-main:has(> .fm-footer-groups) .fm-footer-brand{border-right:0;padding-right:0;}`
+  + `${FOOTER_SCOPE} .fm-footer-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));row-gap:0;justify-self:stretch;}}`;
+
 export function footerStyleCss(d: any = {}): string {
   const s = FOOTER_SCOPE;
   const padY = num(d.footerPaddingY, 32, 16, 160);
@@ -64,6 +74,7 @@ export function footerStyleCss(d: any = {}): string {
     + `${s} .fm-footer-text{font-size:${size}px !important;}`
     + `${s} .fm-footer-brand>[data-empty]{display:none !important;}`
     + `${s} .fm-footer-bar{padding-top:${barPad}px;padding-bottom:${barPad}px;}`
+    + PHONE_GROUPS_CSS
     + phoneTapTargetsCss(linkGap);
   // Shop name in the footer brand (Style › Footer & social links › Footer logo & shop name): 0 = the name's own size
   // (20px for the two-part name, 12px for the plain one); a phone size of 0 follows the desktop one.
@@ -73,7 +84,9 @@ export function footerStyleCss(d: any = {}): string {
   if (nameSizePhone > 0) css += `@media${DEVICE_MEDIA.mobile}{${s} .fm-footer-name{font-size:${nameSizePhone}px !important;}}`;
   const nameColour = colour(d.footerNameColor);
   if (nameColour) css += `${s} .fm-footer-name{color:${nameColour} !important;}`;
-  const readable = (value: string) => accessibleText(value, colour(d.footerBg));
+  // The footer's real ground: a Background set on the footer panel (click-to-edit) sits over Footer background.
+  const ground = colour(d.regions?.footerPanelBackground) || colour(d.footerBg);
+  const readable = (value: string) => accessibleText(value, ground);
   const text = readable(colour(d.footerTextColor));
   const heading = readable(colour(d.footerHeadingColor));
   const hover = readable(colour(d.footerLinkHoverColor));
@@ -114,5 +127,5 @@ export function footerStyleCss(d: any = {}): string {
     css += `${s} .fm-footer-icon-box{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid ${rule};transition:border-color .15s,color .15s;}`
       + `${s} .fm-footer-icon-box:hover,${s} .fm-footer-icon-box:focus-visible{border-color:${hoverBox} !important;color:${hoverBox} !important;}`;
   }
-  return css;
+  return css + TABLET_STACK_CSS;
 }

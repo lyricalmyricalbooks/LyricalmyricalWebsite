@@ -78,6 +78,7 @@ import { orderTabs } from "./pdpTabOrder";
 import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold";
 import { googleFontHref } from "./fonts";
+import { breakableTitle } from "./titleBreaks";
 import { photoShadow, productPageCss, productPageFontNames, titleFitSize } from "./productPageStyle";
 import { accessibleText, schemeButtonColors } from "./colorSchemes";
 
@@ -1055,7 +1056,7 @@ export default function BookDetail() {
                       data-studio-target="style:productCard" data-studio-label="Product title & price"
                       style={titleStyle(titleAutoSize, book.title)}
                     >
-                      {book.title}
+                      {breakableTitle(book.title)}
                     </h1>
                     {bk.subtitle && (
                       <p className={`text-white/40 text-xl leading-snug ${

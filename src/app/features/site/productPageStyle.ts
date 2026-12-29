@@ -11,6 +11,7 @@
 //   fm-pdp-qty          quantity stepper           fm-pdp-sq           square icon buttons
 //   fm-pdp-tabs / -tab / -panel  details tabs     fm-pdp-record       catalogue-record specs
 
+import { longestTitlePiece } from "./titleBreaks";
 import { phoneMinText } from "./smallPrint";
 import { elementScheme } from "./colorSchemes";
 
@@ -64,7 +65,7 @@ const WIDE_LETTER_EM = 0.72;
  * ("COLLECTION / S") because the title allows breaking anywhere rather than overflowing.
  */
 export function titleFitSize(title: unknown): string {
-  const longest = String(title ?? "").split(/\s+/).reduce((n, w) => Math.max(n, Array.from(w).length), 0);
+  const longest = longestTitlePiece(title);
   if (longest < 6) return "";
   const em = Math.round(longest * WIDE_LETTER_EM * 100) / 100;
   return `calc(100cqi / ${em})`;

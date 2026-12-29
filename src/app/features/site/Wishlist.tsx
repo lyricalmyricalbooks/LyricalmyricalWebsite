@@ -22,6 +22,8 @@ import { gridPhotoSizes, photoSrcSet } from "./photoSources";
 import { framingStyle } from "./photoFraming";
 import { PhotoToneDefs } from "./PhotoToneDefs";
 import { layerDesign } from "./designModel";
+import { breakableTitle } from "./titleBreaks";
+import { contentMaxWidth } from "./headerNav";
 import { idsToMerge, sharedWishlistIds, wishlistShareUrl } from "./wishlistShare";
 
 /** The wishlist, inside the one shop header and footer (Studio 2.0 · 2.1). */
@@ -40,6 +42,8 @@ function WishlistContent() {
   // Studio › Style › Book cards in the shop grid › Wishlist share button (off by default). While it
   // is off a ?shared= link opens the shopper's own list, as before.
   const surface = "wishlistPage";
+  // The bar, share row and grid line up with the shop header.
+  const pageWidth = contentMaxWidth(layerDesign(settings?.design || {}, settings?.design?.storefront));
   const shareOn = layerDesign(settings?.design || {}, (settings?.design || {})[surface]).showWishlistShare === true;
   const sharedIds = useMemo(() => (shareOn ? sharedWishlistIds(search) : null), [shareOn, search]);
   const viewingShared = sharedIds !== null;
@@ -104,16 +108,18 @@ function WishlistContent() {
     <div data-fm-store data-studio-target="copy:Collection & wishlist pages" data-studio-label="Wishlist page" className="min-h-screen fm-page text-white">
       <StorefrontThemeStyle design={settings?.design} />
       <PartPage design={settings?.design} surface="wishlistPage" part="wishlist" books={books}>
-      <TitleBar {...regionProps("wishlistHeader")} className="border-b border-white/10 px-6 py-5 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 text-[10px] tracking-[0.3em] text-white/50 hover:text-white uppercase">
+      <TitleBar {...regionProps("wishlistHeader")} className="border-b border-white/10">
+        <div className="mx-auto px-6 py-5 flex items-center justify-between gap-4" style={{ maxWidth: pageWidth }}>
+        <Link to="/" className="flex items-center gap-2 text-[11px] tracking-[0.2em] text-white/70 hover:text-white uppercase">
           <ArrowLeft size={14} /> {getCopy(settings?.design, "backToCatalog")}
         </Link>
-        <span {...regionProps("wishlistTitle")} className="text-[10px] tracking-[0.4em] text-white/40 uppercase">{getCopy(settings?.design, viewingShared ? "wishlistSharedTitle" : "wishlistTitle")}</span>
-        <span {...regionProps("wishlistCount")} className="text-[10px] tracking-[0.4em] text-white/40 uppercase">{getCopy(settings?.design, "wishlistCount", { count: items.length })}</span>
+        <span {...regionProps("wishlistTitle")} role="heading" aria-level={1} className="text-[11px] tracking-[0.3em] text-white uppercase">{getCopy(settings?.design, viewingShared ? "wishlistSharedTitle" : "wishlistTitle")}</span>
+        <span {...regionProps("wishlistCount")} className="text-[11px] tracking-[0.2em] text-white/70 uppercase">{getCopy(settings?.design, "wishlistCount", { count: items.length })}</span>
+        </div>
       </TitleBar>
 
       {shareOn && items.length > 0 && (
-        <div {...regionProps("wishlistShareBar")} className="max-w-6xl mx-auto px-6 pt-8 flex flex-wrap items-center justify-between gap-3">
+        <div {...regionProps("wishlistShareBar")} style={{ maxWidth: pageWidth }} className="mx-auto px-6 pt-8 flex flex-wrap items-center justify-between gap-3">
           <p className="text-[10px] tracking-[0.3em] text-white/50 uppercase">
             {getCopy(design, viewingShared ? "wishlistSharedNote" : "wishlistShareNote")}
           </p>
@@ -153,16 +159,16 @@ function WishlistContent() {
           <div className="w-16 h-16 rounded-full border border-white/10 flex items-center justify-center">
             <Heart size={20} strokeWidth={1.4} className="text-white/40" />
           </div>
-          <p className="text-white/50 text-xs tracking-[0.3em] uppercase">{getCopy(settings?.design, "wishlistEmpty")}</p>
+          <p className="text-white/80 text-sm tracking-[0.2em] uppercase">{getCopy(settings?.design, "wishlistEmpty")}</p>
           <Link
             to="/"
-            className="border border-white/20 px-8 py-3 rounded-full text-[10px] tracking-[0.4em] uppercase hover:bg-white/5 transition-all"
+            className="border border-white/40 px-8 py-3 rounded-full text-xs tracking-[0.2em] uppercase hover:bg-white/5 transition-all"
           >
             {getCopy(settings?.design, "wishlistBrowse")}
           </Link>
         </div>
       ) : (
-        <div {...regionProps("wishlistGrid")} data-ga-list="Wishlist" className="max-w-6xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
+        <div {...regionProps("wishlistGrid")} data-ga-list="Wishlist" style={{ maxWidth: pageWidth }} className="mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
           {items.map(book => {
             // No saved slug: link by id, which the product page also resolves.
             const slug = (book as any).slug || book.id;
@@ -192,7 +198,7 @@ function WishlistContent() {
                     )}
                   </div>
                   <div data-studio-target="style:products" data-studio-label="Card title & price">
-                    <h3 className="fm-card-title text-[11px] tracking-widest uppercase text-white/80">{book.title}</h3>
+                    <h3 className="fm-card-title text-[11px] tracking-widest uppercase text-white/80">{breakableTitle(book.title)}</h3>
                     {displayPrice(book) > 0 ? (
                       <p className="fm-card-price-wrap fm-card-price text-[10px] text-white/40 mt-1">{formatBookPrice(book)}</p>
                     ) : null}

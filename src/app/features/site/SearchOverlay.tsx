@@ -150,7 +150,7 @@ export function SearchOverlay({
   const browse = trimmed ? [] : allCategories;
   const newIn = useMemo(() => (open && !trimmed ? newestBooks(liveBooks, limitOf(design, "searchNewInCount", 4)) : []), [open, trimmed, liveBooks, design]);
   const nothingFound = !!trimmed && !results.length && !artists.length && !catMatches.length;
-  const showSeeAll = design?.showSearchSeeAll !== false && totalMatches > 0;
+  const showSeeAll = design?.showSearchSeeAll !== false && totalMatches > 1;
   // A catalog refresh can shorten the list without a new query: keep the highlighted row inside it.
   useEffect(() => { setActive(i => (i >= results.length ? Math.max(0, results.length - 1) : i)); }, [results.length]);
 
