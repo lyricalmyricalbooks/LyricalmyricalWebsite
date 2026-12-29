@@ -145,6 +145,12 @@ export function checkoutSlipCss(design: any): string {
     `${P} .fm-co-input::placeholder{color:rgba(var(--fg-rgb), .4);}`,
     `${P} .fm-co-input:not(#fm-studio):focus{border-color:${fg} !important;box-shadow:inset 0 0 0 1px ${fg};outline:none;}`,
     `${P} .fm-co-input:not(#fm-studio)[aria-invalid="true"]{border-color:var(--danger, #e8402a) !important;}`,
+    // !important: a form text colour set in Studio repaints every line in the form, and a problem must stay red.
+    `${P} .fm-co-error:not(#fm-studio){margin:4px 0 0;font-size:14px;line-height:20px;color:var(--danger, #e8402a) !important;}`,
+    `${P} .fm-co-error:not(#fm-studio) *{color:inherit !important;}`,
+    `${P} .fm-co-good:not(#fm-studio){color:var(--success) !important;}`,
+    `${P} .fm-co-wait{display:block;margin-top:10px;font-size:14px;line-height:20px;color:var(--co-muted);}`,
+    `${P} .fm-co-meant{text-align:left;overflow-wrap:anywhere;}`,
     `${P} .fm-co-select{position:relative;}`,
     `${P} .fm-co-select .fm-co-input{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer;}`,
     `${P} .fm-co-chevron{position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;color:${fg};}`,

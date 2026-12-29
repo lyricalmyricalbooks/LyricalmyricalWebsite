@@ -8,7 +8,7 @@ describe("checkout field problems", () => {
   test("#22 a Dutch address without a province is complete; Canada still needs one", () => {
     expect(checkoutDetailProblems({ ...base, address: addr({}) })).toEqual([]);
     expect(checkoutDetailProblems({ ...base, address: addr({ country: "Canada", city: "Toronto", zip: "M5V 2T6" }) }).map(p => p.field)).toEqual(["state"]);
-    expect(checkoutDetailProblems({ ...base, address: addr({ country: "United States" }) }).map(p => p.field)).toEqual(["state"]);
+    expect(checkoutDetailProblems({ ...base, address: addr({ country: "United States", zip: "10001" }) }).map(p => p.field)).toEqual(["state"]);
   });
 
   test("#22 countries without postal codes may leave it empty; others may not", () => {

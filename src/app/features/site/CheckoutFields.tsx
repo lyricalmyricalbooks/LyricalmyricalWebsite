@@ -66,7 +66,7 @@ export function RegionField({ value, onChange, label, choose, regions, id, error
 export function FieldError({ id, error }: { id?: string; error?: string }) {
   if (!error || !id) return null;
   return (
-    <p id={`${id}-error`} data-studio-target="copy:Checkout" data-studio-label="Field error" className="mt-1 text-xs leading-5" style={{ color: "var(--danger, #b4271a)" }}>
+    <p id={`${id}-error`} data-studio-target="copy:Checkout" data-studio-label="Field error" className="fm-co-error">
       <span aria-hidden="true">✕ </span>{error}
     </p>
   );
@@ -75,10 +75,10 @@ export function FieldError({ id, error }: { id?: string; error?: string }) {
 
 // ─── Reusable input ───────────────────────────────────────────────────────────
 export function Field({
-  label, type = "text", value, onChange, placeholder, autoComplete, inputMode, required, maxLength, id, error, inputProps
+  label, type = "text", value, onChange, onBlur, placeholder, autoComplete, inputMode, required, maxLength, id, error, inputProps
 }: {
   label: string; type?: string; value: string;
-  onChange: (v: string) => void; placeholder?: string;
+  onChange: (v: string) => void; onBlur?: () => void; placeholder?: string;
   autoComplete?: string; inputMode?: any; required?: boolean; maxLength?: number;
   id?: string; error?: string; inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }) {
@@ -97,6 +97,7 @@ export function Field({
           type={type}
           value={value}
           onChange={e => onChange(e.target.value)}
+          onBlur={onBlur}
           placeholder={placeholder}
           autoComplete={autoComplete}
           inputMode={inputMode}
@@ -120,7 +121,7 @@ export function Field({
         value={value}
         onChange={e => onChange(e.target.value)}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={() => { setFocused(false); onBlur?.(); }}
         placeholder=" "
         autoComplete={autoComplete}
         inputMode={inputMode}

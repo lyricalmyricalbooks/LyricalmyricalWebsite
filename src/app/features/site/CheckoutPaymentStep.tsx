@@ -9,7 +9,7 @@ import { SectionHead } from "./CheckoutFields";
 
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
 
-export function CheckoutPaymentStep({ c, mark, checkoutDesign, needsDeliveryChoice, formatPrice, finalTotal, payTabs, stripeOption, hasStripe, hasPaypal, isCompleting, selectedPaymentMethod, setSelectedPaymentMethod, enabledManualMethods, hasCodeBoxes, codeBoxes, holdIssues, notice, noticeRef, catalogState, termsRequired, termsAccepted, setTermsAccepted, termsError, policyLinks, payFine, payDisabled, payLabel }: {
+export function CheckoutPaymentStep({ c, mark, checkoutDesign, needsDeliveryChoice, formatPrice, finalTotal, payTabs, stripeOption, hasStripe, hasPaypal, isCompleting, selectedPaymentMethod, setSelectedPaymentMethod, enabledManualMethods, hasCodeBoxes, codeBoxes, holdIssues, notice, noticeRef, catalogState, termsRequired, termsAccepted, setTermsAccepted, termsError, policyLinks, payFine, payDisabled, payLabel, nothingToPay }: {
   c: Copy; mark: (key: string) => string | null; checkoutDesign: any; needsDeliveryChoice: boolean;
   formatPrice: (priceInCAD: number) => string; finalTotal: number; payTabs: boolean; stripeOption: React.ReactNode;
   hasStripe: boolean; hasPaypal: boolean; isCompleting: boolean; selectedPaymentMethod: string; setSelectedPaymentMethod: (method: string) => void;
@@ -17,13 +17,15 @@ export function CheckoutPaymentStep({ c, mark, checkoutDesign, needsDeliveryChoi
   notice: null | { tone: "error" | "info"; text: string }; noticeRef: React.RefObject<HTMLDivElement | null>;
   catalogState: "loading" | "ready" | "failed"; termsRequired: boolean; termsAccepted: boolean; setTermsAccepted: (accepted: boolean) => void;
   termsError: boolean; policyLinks: React.ReactNode; payFine: React.ReactNode; payDisabled: boolean; payLabel: React.ReactNode;
+  /** A code or gift card covers the whole order: no card is asked for. */
+  nothingToPay: boolean;
 }) {
   return (
     <section className="fm-co-section">
       <SectionHead marker={mark("pay")} title={c("coPayment")} />
       {c("coPaymentNote") && <p className="fm-co-note">{c("coPaymentNote")}</p>}
       {checkoutDesign.showCheckoutPaymentTotal && <div data-studio-target="copy:Checkout|style:checkout" data-studio-label="Payment total" className="fm-co-mono flex items-baseline justify-between gap-4" aria-live="polite"><span className="fm-co-muted">{c("summaryTotal")}</span><strong className="font-normal" translate="no">{needsDeliveryChoice ? c("coPaymentTotalPending") : formatPrice(finalTotal)}</strong></div>}
-      <div className="fm-co-pay" data-pay-tabs={payTabs ? "tabs" : "list"}>
+      {nothingToPay ? <p className="fm-co-box" role="status" data-studio-target="copy:Checkout" data-studio-label="Nothing to pay line">{c("coNothingToPay")}</p> : <div className="fm-co-pay" data-pay-tabs={payTabs ? "tabs" : "list"}>
         {stripeOption}
         {hasPaypal && (
           <label className="fm-co-pay-tab fm-co-mono" data-studio-target="copy:Checkout" data-studio-label="PayPal option">
@@ -43,7 +45,7 @@ export function CheckoutPaymentStep({ c, mark, checkoutDesign, needsDeliveryChoi
             {c("coNoPayment")}
           </div>
         )}
-      </div>
+      </div>}
       {hasCodeBoxes && <div className="fm-co-codes fm-co-pay-codes">{codeBoxes}</div>}
 
       {holdIssues.length > 0 && (
@@ -72,7 +74,7 @@ export function CheckoutPaymentStep({ c, mark, checkoutDesign, needsDeliveryChoi
               className="mt-1 h-4 w-4 shrink-0 accent-[color:var(--accent)]" />
             <span>{c("coTermsAgree")}{" "}{policyLinks}</span>
           </label>
-          {termsError && <p id="checkout-terms-error" className="mt-1 text-xs" style={{ color: "var(--danger, #b4271a)" }}>{c("coErrTerms")}</p>}
+          {termsError && <p id="checkout-terms-error" className="fm-co-error">{c("coErrTerms")}</p>}
         </div>
       )}
       <button type="submit" disabled={payDisabled}
