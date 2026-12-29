@@ -1028,7 +1028,7 @@ export function Checkout() {
     ? !!pickupQuote && taxAddressKnown(pickupQuote.address) && (physicalSubtotalAfterDiscount >= Math.max(0, cartTotal - discountAmount) || taxAddressKnown(pickupNeedsAddress && !customer.billingAddress.state ? customer.address : customer.billingAddress))
     : taxAddressKnown(customer.address));
 
-  useSEO({ title: c("seoCheckoutTitle"), description: c("seoCheckoutDescription") });
+  useSEO({ title: flow.step === "confirming" ? c("coOrderNumber", { number: flow.orderId }) : c("seoCheckoutTitle"), description: c("seoCheckoutDescription") });
 
   // Track funnel + abandoned cart on email entry
   // Google Analytics checkout steps share one shape: the bag's CAD value and its books (CartContext prices are CAD).
@@ -1699,7 +1699,7 @@ export function Checkout() {
   // ── Success screen ──────────────────────────────────────────────────────────
   if (flow.step === "confirming") {
     return <CheckoutThanks c={c} design={checkoutDesign} view={confirmationView(flow, successOrder)} order={successOrder} orderNumber={flow.orderId} previousPaid={flow.previousPaid}
-      email={successOrder?.customer?.email || customer.email || ""} offerAccount={!currentUser && accountsEnabled(checkoutDesign)} booksMap={booksMap} formatPrice={formatPrice} />;
+      email={successOrder?.customer?.email || customer.email || ""} offerAccount={!currentUser && accountsEnabled(checkoutDesign)} booksMap={booksMap} formatPrice={formatPrice} shopEmail={settings?.info?.email || ""} />;
   }
 
   // ── Empty cart ──────────────────────────────────────────────────────────────

@@ -120,6 +120,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "checkoutSuccessHeader", label: "Order confirmation: thank-you heading area", required: true, copy: "Checkout" },
     { id: "checkoutSuccessHeading", label: "Order confirmation: Thank you heading", copy: "Checkout" },
     { id: "checkoutSuccessDelivery", label: "Order confirmation: what happens next (packing, delivery)", copy: "Checkout" },
+    { id: "checkoutSuccessHelp", label: "Order confirmation: email us line", copy: "Checkout" },
     { id: "checkoutPaymentInstructions", label: "Order confirmation: payment instructions", required: true, copy: "Checkout" },
     { id: "checkoutContinue", label: "Order confirmation: continue shopping button", copy: "Checkout" },
     { id: "checkoutEmpty", label: "Empty cart", required: true },

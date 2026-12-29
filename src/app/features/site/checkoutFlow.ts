@@ -86,7 +86,8 @@ export function confirmationView(state: Confirming, order: { paymentStatus?: str
           : state.slow
             // "Went through" only when Stripe itself said so; otherwise ask them to check.
             ? (state.stripe === "complete" ? "coConfirmingSlow" : "coConfirmingUnverified")
-            : "coConfirming",
+            // Stripe has the money; only the shop's own record is still on its way.
+            : state.stripe === "complete" ? "coReceiptSoon" : "coConfirming",
   };
 }
 

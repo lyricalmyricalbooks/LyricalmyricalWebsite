@@ -17,9 +17,11 @@ import type { confirmationView } from "./checkoutFlow";
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
 const join = (parts: unknown[]) => parts.filter(Boolean).join(", ");
 
-export function CheckoutThanks({ c, design, view, order, orderNumber, previousPaid, email, offerAccount, booksMap, formatPrice }: {
+export function CheckoutThanks({ c, design, view, order, orderNumber, previousPaid, email, offerAccount, booksMap, formatPrice, shopEmail = "" }: {
   c: Copy; design: any; view: ReturnType<typeof confirmationView>; order: any; orderNumber: string; previousPaid: boolean;
   email: string; offerAccount: boolean; booksMap: Map<string, any>; formatPrice: (priceInCAD: number) => string;
+  /** Where a buyer who spots a mistake writes to; no line without it. */
+  shopEmail?: string;
 }) {
   const paid = view.stamp === "paid";
   const items: any[] = order?.items || [];
@@ -50,10 +52,12 @@ export function CheckoutThanks({ c, design, view, order, orderNumber, previousPa
         <div {...regionProps("checkoutSuccessHeader")} className="fm-co-thanks-top">
           <h1 {...regionProps("checkoutSuccessHeading")} className="fm-co-thanks-title">{firstName ? c("coThanksName", { name: firstName }) : c("coThanks")}</h1>
           <p className="fm-co-thanks-lead" role="status">{c(view.headline)}</p>
+          {/* Phones and tablets: the order box is far below, so its number and total sit here too. */}
+          <p className="fm-co-thanks-ref"><span>{c("coOrderNumber", { number: orderNumber })}</span>{items.length > 0 && <span translate="no">{orderChargedTotal(order, formatPrice)}</span>}</p>
           {previousPaid && <p className="fm-co-box" role="status">{c("coPreviousPaid")}</p>}
         </div>
         <div className="fm-co-thanks-grid">
-          <div>
+          <div className="fm-co-thanks-main">
             <div className="fm-co-steps">
               {view.manual && (
                 <section {...regionProps("checkoutPaymentInstructions")} className="fm-co-step">
@@ -79,7 +83,7 @@ export function CheckoutThanks({ c, design, view, order, orderNumber, previousPa
                   <section className="fm-co-step">
                     <h2>{c("coArriveTitle")}</h2>
                     {days ? <p>{c("coArriveDays", { days: spokenDays(String(days), c("coDaysRange")) })}</p> : order.shippingEstimate?.terms ? <p>{order.shippingEstimate.terms}</p> : null}
-                    {address?.street && <p>{c("coArriveAt", { address: join([address.street, address.unit, address.city, [address.state, address.zip].filter(Boolean).join(" ")]) })}</p>}
+                    {address?.street && <p>{c("coArriveAt", { address: join([address.street, address.unit, address.city, [address.state, String(address.zip || "").trim().replace(/\s+/g, "\u00a0")].filter(Boolean).join(" ")]) })}</p>}
                   </section>
                 </div>
               )}
@@ -97,12 +101,10 @@ export function CheckoutThanks({ c, design, view, order, orderNumber, previousPa
               <Link {...regionProps("checkoutTrackOrder")} to={order ? trackLink(order) : `/track?orderId=${encodeURIComponent(orderNumber)}`} className="fm-co-act">{c("coTrackOrder")}</Link>
               <Link {...regionProps("checkoutContinue")} to="/" className="fm-co-act fm-co-act-ghost">{c("coContinue")}</Link>
             </div>
-            {offerAccount && email && (
-              <section {...regionProps("checkoutAccountOffer")} className="fm-co-account">
-                <h2 className="fm-co-line-title">{c("coAccountTitle")}</h2>
-                <p className="fm-co-note">{c("coAccountText", { email })}</p>
-                <Link to={`/account?email=${encodeURIComponent(email)}`} className="fm-co-link">{c("coAccountButton")}</Link>
-              </section>
+            {shopEmail && (
+              <p {...regionProps("checkoutSuccessHelp")} className="fm-co-thanks-help">
+                {c("coThanksHelp")} <a href={`mailto:${shopEmail}?subject=${encodeURIComponent(c("coOrderNumber", { number: orderNumber }))}`} className="fm-co-link">{shopEmail}</a>
+              </p>
             )}
           </div>
 
@@ -139,6 +141,13 @@ export function CheckoutThanks({ c, design, view, order, orderNumber, previousPa
               </>
             )}
           </aside>
+          {offerAccount && email && (
+            <section {...regionProps("checkoutAccountOffer")} className="fm-co-account">
+              <h2 className="fm-co-line-title">{c("coAccountTitle")}</h2>
+              <p className="fm-co-note">{c("coAccountText", { email })}</p>
+              <Link to={`/account?email=${encodeURIComponent(email)}`} className="fm-co-link">{c("coAccountButton")}</Link>
+            </section>
+          )}
         </div>
       </m.main>
     </div>
