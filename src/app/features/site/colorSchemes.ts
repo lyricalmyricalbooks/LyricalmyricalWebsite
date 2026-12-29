@@ -124,6 +124,15 @@ export function readableOn(bg: string, dark = "#000000", light = "#ffffff"): str
   return (contrastRatio(dark, bg) ?? 0) >= (contrastRatio(light, bg) ?? 0) ? dark : light;
 }
 
+/** A solid sheet of ink and the lettering on it: black where the ink can carry it (the ink lifted just enough
+ *  to stay readable), else white (`light`). */
+export function inkLettering(ink: string): { fill: string; on: string; light: boolean } {
+  const ratio = contrastRatio("#000000", ink);
+  const light = ratio != null && ratio < 4.2;
+  const on = light ? "#ffffff" : "#000000";
+  return { fill: accessibleText(ink, on), on, light };
+}
+
 // ── Defaults (from the Riso Noir tokens: black, white, one flare ink) ────────
 
 const NOIR = { black: "#000000", white: "#ffffff", flare: "#e8402a", ink: "#100f0d", flareHover: "#ff6b55", pressBlue: "#3d5bff", panel: "#0d0d0d" };

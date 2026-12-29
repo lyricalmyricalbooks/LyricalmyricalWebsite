@@ -1,5 +1,5 @@
 import { DEVICE_MEDIA } from "./breakpoints";
-import { accessibleText, elementScheme } from "./colorSchemes";
+import { accessibleText, elementScheme, inkLettering } from "./colorSchemes";
 
 // Studio › Style › Footer & social links → CSS for the one storefront footer (StoreFooter.tsx).
 // Spacing always has a value (the defaults are the footer's own look); colours are emitted only
@@ -57,6 +57,42 @@ const TABLET_STACK_CSS = `@media${DEVICE_MEDIA.tablet}{${FOOTER_SCOPE} .fm-foote
   + `${FOOTER_SCOPE} .fm-footer-main:has(> .fm-footer-groups) .fm-footer-brand{border-right:0;padding-right:0;}`
   + `${FOOTER_SCOPE} .fm-footer-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));row-gap:0;justify-self:stretch;}}`;
 
+// Rising dots into a solid ink footer (a Riso halftone): one 14px tile, seven rows of dots that grow until they
+// close up. Used as a mask, so the ink can be any colour. Unquoted url: no quotes, spaces or brackets in it.
+export const HALFTONE_HEIGHT = 56;
+const HALFTONE_MASK = (() => {
+  let dots = "";
+  for (let row = 0; row < 7; row++) {
+    const r = Math.round((row + 1) / 7 * 78) / 10;
+    for (const x of row % 2 ? [0, 14] : [7]) dots += `<circle cx="${x}" cy="${row * 7 + 7}" r="${r}"/>`;
+  }
+  return `url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="${HALFTONE_HEIGHT}">${dots}<rect y="49" width="14" height="7"/></svg>`)})`;
+})();
+
+// Unset follows the theme: on for Riso Noir, off elsewhere, so other looks draw exactly as before.
+export const footerHalftoneOn = (d: any) => d?.footerHalftone === "on"
+  || (d?.footerHalftone !== "off" && d?.themeLibraryPreset === "lyricalmyrical-riso-noir");
+
+function halftoneCss(d: any, schemed: boolean): string {
+  // Twice-over attribute selectors: this has to sit above the click-to-edit region colours.
+  const k = `html ${FOOTER_SCOPE}${FOOTER_SCOPE}${FOOTER_SCOPE}`;
+  const chosen = ownColour(d.footerHalftoneColor) || ownColour(d.footerAccentColor) || ownColour(d.accentColor) || "var(--accent, currentColor)";
+  const { fill, on, light } = schemed ? { fill: "var(--bg-color)", on: "var(--text-color)", light: false } : inkLettering(chosen);
+  const rule = `color-mix(in srgb, ${on} 40%, transparent)`;
+  const parts = `${k} :is(.fm-footer-main,.fm-footer-legal,.fm-footer-bar)`;
+  const edge = HALFTONE_HEIGHT - 1;
+  return `${k}{border-top:0 !important;background:linear-gradient(to bottom,transparent ${edge}px,${fill} ${edge}px) !important;}`
+    + `${k}::before{content:"";display:block;height:${HALFTONE_HEIGHT}px;background:${fill};-webkit-mask:${HALFTONE_MASK} repeat-x left bottom;mask:${HALFTONE_MASK} repeat-x left bottom;}`
+    + `${parts},${parts} :not(select,option){color:${on} !important;}`
+    + `${k} :is(.fm-footer-rule,.fm-footer-brand,.fm-footer-icon-box){border-color:${rule} !important;}`
+    + `${k} :is(.fm-footer-main,.fm-footer-legal,.fm-footer-bar) a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px;}`
+    + `${k} .fm-footer-icon-box:is(:hover,:focus-visible){border-color:${on} !important;}`
+    + `${k} :focus-visible{outline-color:${on};}`
+    + `${k} .fm-footer-pay-icon{opacity:.8 !important;}${k} .fm-footer-pay-icon:hover{opacity:1 !important;}`
+    // The logo picture is printed in the lettering colour, like everything else on the sheet.
+    + (schemed ? "" : `${k} .fm-footer-brand img{filter:brightness(0)${light ? " invert(1)" : ""};}`);
+}
+
 export function footerStyleCss(d: any = {}): string {
   const s = FOOTER_SCOPE;
   const padY = num(d.footerPaddingY, 32, 16, 160);
@@ -108,7 +144,8 @@ export function footerStyleCss(d: any = {}): string {
   if (d.showFooterDividers === false) css += `${s} .fm-footer-rule{border-top-width:0 !important;}`;
   const accent = colour(d.footerAccentColor) || "var(--accent, currentColor)";
   const rule = divider || RULE;
-  if (d.showFooterAccentLine !== false) {
+  const halftone = footerHalftoneOn(d);
+  if (d.showFooterAccentLine !== false && !halftone) {
     css += `${s}{border-top:${num(d.footerAccentLineWidth, 3, 1, 12)}px solid ${accent} !important;}`;
   }
   if (d.footerGroupHeadingsAccent !== false && !heading) css += `${s} .fm-footer-groups .fm-footer-heading{color:${readable(accent)} !important;}`;
@@ -127,5 +164,5 @@ export function footerStyleCss(d: any = {}): string {
     css += `${s} .fm-footer-icon-box{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid ${rule};transition:border-color .15s,color .15s;}`
       + `${s} .fm-footer-icon-box:hover,${s} .fm-footer-icon-box:focus-visible{border-color:${hoverBox} !important;color:${hoverBox} !important;}`;
   }
-  return css + TABLET_STACK_CSS;
+  return css + TABLET_STACK_CSS + (halftone ? halftoneCss(d, schemed) : "");
 }

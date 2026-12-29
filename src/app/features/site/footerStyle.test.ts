@@ -1,5 +1,6 @@
+import { contrastRatio, inkLettering } from "./colorSchemes";
 import { describe, it, expect } from "vitest";
-import { footerBrandAlign, footerLinksAlign, footerStyleCss } from "./footerStyle";
+import { footerBrandAlign, footerHalftoneOn, footerLinksAlign, footerStyleCss } from "./footerStyle";
 
 describe("footer style controls", () => {
   it("uses the footer's own spacing when nothing is set and no colour overrides", () => {
@@ -93,5 +94,35 @@ describe("footer style controls", () => {
     expect(footerStyleCss({ footerPaymentIconColor: "#ff6fae" })).toContain(".fm-footer-pay-icons{color:#ff6fae !important;}");
     // A footer that follows a colour scheme takes the scheme's colours instead.
     expect(footerStyleCss({ footerPaymentIconColor: "#ff6fae", colorSchemes: [{ id: "s", v: 2, background: "#000" }], elementSchemes: { footer: "s" } })).not.toContain("#ff6fae");
+  });
+});
+
+describe("rising dots into the footer", () => {
+  const riso = { themeLibraryPreset: "lyricalmyrical-riso-noir", footerAccentColor: "#e21d1d" };
+
+  it("follows the theme until switched, and takes the place of the top line", () => {
+    expect(footerHalftoneOn({})).toBe(false);
+    expect(footerHalftoneOn(riso)).toBe(true);
+    expect(footerHalftoneOn({ ...riso, footerHalftone: "off" })).toBe(false);
+    expect(footerHalftoneOn({ footerHalftone: "on" })).toBe(true);
+    const on = footerStyleCss(riso);
+    expect(on).toContain("::before");
+    expect(on).toContain("border-top:0 !important");
+    expect(on).not.toContain("solid #e21d1d !important");
+    expect(footerStyleCss({ ...riso, footerHalftone: "off" })).toContain("solid #e21d1d !important");
+  });
+
+  it("keeps the lettering readable on any ink", () => {
+    for (const ink of ["#e21d1d", "#eb1919", "#3d5bff", "#111111", "#f3efe4"]) {
+      const { fill, on } = inkLettering(ink);
+      expect(contrastRatio(on, fill)!).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(inkLettering("#e21d1d").on).toBe("#000000");
+  });
+
+  it("builds an unquoted mask and drops unsafe colours", () => {
+    const css = footerStyleCss({ footerHalftone: "on", footerHalftoneColor: "red;}x{" });
+    expect(css).not.toContain("red;}x{");
+    expect(css).toMatch(/url\(data:image\/svg\+xml,[^)\s"']+\)/);
   });
 });
