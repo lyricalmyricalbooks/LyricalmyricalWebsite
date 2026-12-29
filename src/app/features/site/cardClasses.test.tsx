@@ -88,7 +88,7 @@ describe("every book card opts into the Studio card controls", () => {
     const src = (f: string) => readFileSync(join(__dirname, f), "utf8");
     expect(src("RecentlyViewedRow.tsx")).toMatch(/fm-card-title/);
     const detail = src("BookDetail.tsx");
-    expect(detail).toMatch(/fm-card-title[^"]*"[^>]*>\s*\{rel\.title\}/);
+    expect(detail).toMatch(/fm-card-title[^"]*"[^>]*>\s*\{breakableTitle\(rel\.title\)\}/);
     expect(detail).toMatch(/fm-card-price-wrap/);
   });
 });
