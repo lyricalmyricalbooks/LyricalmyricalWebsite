@@ -844,3 +844,7 @@ left, the carrier button and ruled facts follow, and one outlined "Your order" b
   a sent order links to the Returns policy page instead; before shipping the link is "Ask to cancel this order".
 - "Open the map" needs a street in the pickup place's address (Settings › Shipping).
 - `spokenDays` moved to `spokenDays.ts`; `carrierLabel` (`lib/tracking.ts`) writes "canada_post" as "Canada Post".
+
+## Phone speed guard (29 Dec 2026)
+
+- `scripts/speed-guard.mjs` (CI `storefront-smoke`, `pnpm run test:speed`) times Home and the first book on a 4x-throttled phone, best of 3, against ceilings about twice normal (1.5 s / 4 s). Raise a ceiling only with a measured reason; the download budget stays in `shopPageScripts.test.ts`.

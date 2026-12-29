@@ -18,7 +18,7 @@ const ADMIN = ["src/app/admin/Dashboard.tsx"];
 export const BROWSER = {
   studio_browser: { entries: ["studio-fixture.html", "index.html", "scripts/studio-e2e.mjs"], cut: ADMIN },
   studio_controls: { entries: ["studio-fixture.html", "index.html", "scripts/studio-control-audit.mjs"], cut: ADMIN, extra: ["scripts/studio-control-baseline/"] },
-  storefront: { entries: ["index.html", "scripts/storefront-smoke.mjs"] },
+  storefront: { entries: ["index.html", "scripts/storefront-smoke.mjs", "scripts/speed-guard.mjs"] },
 };
 const graphs = {};
 export const graphOf = (name) => (graphs[name] ??= importGraph({ root: ROOT, alias: { "@": "src" }, entries: BROWSER[name].entries, cut: BROWSER[name].cut }));

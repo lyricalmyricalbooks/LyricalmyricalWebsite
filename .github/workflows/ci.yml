@@ -189,6 +189,9 @@ jobs:
       - name: Shopper click-through
         run: pnpm run test:storefront
 
+      - name: Phone speed guard
+        run: pnpm run test:speed
+
   studio-browser-shard:
     # Drives the real Design studio in Chromium against the local fixture (studio-fixture.html):
     # in-memory data, no sign-in, nothing written to Firestore. Each machine runs half of them, four at a time.
