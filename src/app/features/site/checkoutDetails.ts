@@ -36,6 +36,7 @@ export const DETAIL_COPY = {
   state: "coErrFieldState",
   stateDigital: "coErrFieldStateDigital",
   zip: "coErrFieldZip",
+  zipFormat: "coErrFieldZipFormat",
 } as const;
 
 export type DetailsInput = {
@@ -46,6 +47,15 @@ export type DetailsInput = {
   /** A delivery address is collected (shipping, local delivery, or pickup that asks for one). */
   needsDeliveryAddress: boolean;
 };
+
+/** Canadian and U.S. codes have one shape; carriers can't price or deliver to half of one. Other countries pass. */
+export function postalLooksRight(country: string, zip: string): boolean {
+  const code = countryCodeOf(country);
+  const v = String(zip || "").trim();
+  if (code === "CA") return /^[A-Z]\d[A-Z][ -]?\d[A-Z]\d$/i.test(v);
+  if (code === "US") return /^\d{5}([ -]?\d{4})?$/.test(v);
+  return true;
+}
 
 const blank = (v: unknown) => !String(v ?? "").trim();
 
@@ -69,6 +79,7 @@ export function checkoutDetailProblems(input: DetailsInput): DetailProblem[] {
   // A state or province is required only where the shopper picks from a list (Canada, United States).
   if (hasRegionList && blank(a.state)) out.push({ field: "state", copyKey: DETAIL_COPY.state });
   if (blank(a.zip) && !postalCodeOptional(a.country)) out.push({ field: "zip", copyKey: DETAIL_COPY.zip });
+  else if (!blank(a.zip) && !postalLooksRight(a.country, a.zip)) out.push({ field: "zip", copyKey: DETAIL_COPY.zipFormat });
   return out;
 }
 
