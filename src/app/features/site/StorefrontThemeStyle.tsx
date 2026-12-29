@@ -62,7 +62,10 @@ export function StorefrontThemeStyle({ design }: { design?: any }) {
   // Checkout fonts + field colours (Studio › Style › Checkout & cart drawer). The autofill rule
   // keeps the browser's own tint (a navy box in Chrome) from overriding the field colour.
   const fieldBg = d.checkoutFieldBg || "var(--surface, #0a0a0a)";
-  const fieldText = d.checkoutFieldText || "inherit";
+  // Never currentColor: the browser forces its own (black) text colour on a filled box, which made a saved address
+  // unreadable on the dark page. The --co-* values are the checkout page's own; the bag drawer has none.
+  const filledText = d.checkoutFieldText || "var(--co-fg, rgb(var(--fg-rgb)))";
+  const filledBg = d.checkoutFieldBg || "var(--co-field-bg, var(--surface, #0a0a0a))";
   const checkoutTypeCss = `
     [data-fm-checkout] select option {
       background-color:${fieldBg} !important;
@@ -75,10 +78,10 @@ export function StorefrontThemeStyle({ design }: { design?: any }) {
     ${d.checkoutFieldText ? `[data-fm-checkout] input, [data-fm-checkout] select, [data-fm-checkout] textarea { color:${d.checkoutFieldText} !important; }` : ''}
     ${/* :not(#fm-studio) lifts specificity above the Riso field outline (themeTokens), so the Studio colour wins; focus keeps its ring. */ ""}
     ${d.checkoutFieldBorder ? `[data-fm-checkout] :is(input,select,textarea):not(#fm-studio):not(:focus-visible) { border-color:${d.checkoutFieldBorder} !important; }` : ''}
-    [data-fm-checkout] input:-webkit-autofill, [data-fm-checkout] input:-webkit-autofill:hover, [data-fm-checkout] input:-webkit-autofill:focus {
-      -webkit-box-shadow: 0 0 0 1000px ${fieldBg} inset !important;
-      -webkit-text-fill-color: ${fieldText === "inherit" ? "currentColor" : fieldText} !important;
-      caret-color: currentColor;
+    [data-fm-checkout] :is(input,select):-webkit-autofill, [data-fm-checkout] :is(input,select):-webkit-autofill:hover, [data-fm-checkout] :is(input,select):-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px ${filledBg} inset !important;
+      -webkit-text-fill-color: ${filledText} !important;
+      caret-color: ${filledText};
       transition: background-color 9999s ease-out 0s;
     }
   `;

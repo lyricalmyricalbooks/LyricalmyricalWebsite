@@ -59,6 +59,13 @@ export function matchCountries(query: string, pinnedCodes: string[] = []): Count
     .map(s => s.c);
 }
 
+/** The country a whole name, code or other name stands for ("USA", "ca", "Holland"), or null. */
+export function exactCountry(text: string): Country | null {
+  const q = fold(text);
+  if (!q) return null;
+  return COUNTRIES.find(c => fold(c.name) === q || c.code.toLowerCase() === q || (ALIASES[c.code] || []).some(a => fold(a) === q)) || null;
+}
+
 /** Flag emoji from a two-letter code (shown beside names; easier to spot than text). */
 export function flagEmoji(code: string): string {
   if (!/^[A-Z]{2}$/i.test(code)) return "";

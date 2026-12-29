@@ -34,7 +34,7 @@ import { accountsEnabled } from "./features/site/customerAccounts";
 import { getCopy, CopyError, copyErrorText } from "./features/site/storeCopy";
 import { DEFAULT_SETTINGS } from "./features/site/constants";
 import { subscribePreview } from "./features/site/previewTab";
-import { CHECKOUT_ATTEMPT_KEY, orderAccessHeaders, rememberOrderAccess } from "./lib/orderAccessClient";
+import { CHECKOUT_ATTEMPT_KEY, orderAccessHeaders, rememberOrderAccess, savedOrderAccess } from "./lib/orderAccessClient";
 import { StripeCardForm, type StripeCardFormHandle } from "./features/site/StripeCardForm";
 import { StripePaymentSection } from "./features/site/StripePaymentSection";
 import { isStripePublishableKey, stripeCheckoutState, createCheckoutSubmission, onPageRestored } from "./features/site/stripeLifecycle";
@@ -53,7 +53,7 @@ import { loadCatalog } from "./features/site/loadCatalog";
 import { withShownPhotos } from "./features/site/shownPhotos.mjs";
 import { currentStorefrontData, fetchStorefrontDataFile, shippingProfilesFrom } from "./features/site/storefrontDataFile";
 import { quoteLocalFulfillment } from "./features/site/localFulfillment";
-import { catalogFulfillmentItems, discountedPhysicalSubtotal } from "./features/site/checkoutFulfillment";
+import { catalogFulfillmentItems, discountedPhysicalSubtotal, chosenFrom, stillOffered, type ChosenOption } from "./features/site/checkoutFulfillment";
 import { bagPreorder } from "./features/site/preorder";
 import { discountAmountFor, discountableItems, pickAutomaticDiscount } from "./features/site/discountMath";
 import { expandDiscountCategories } from "./features/site/discountCategories";
@@ -85,10 +85,14 @@ const MIN_CARD_CHARGE = 0.5;
 
 
 // This tab's last unpaid checkout attempt. Sent with the next attempt so the server can free
-// the stock that attempt was holding (only if it is still unpaid and has the same email).
+// the stock that attempt was holding (only if it is still unpaid), or refuse when it was already paid. The order's
+// private key goes with it, so a shopper who corrected their email is still recognised as the same one.
 const ATTEMPT_KEY = CHECKOUT_ATTEMPT_KEY;
 function previousAttempt(): string | undefined {
   try { return sessionStorage.getItem(ATTEMPT_KEY) || undefined; } catch { return undefined; }
+}
+function previousAttemptFields(orderId = previousAttempt()) {
+  return orderId ? { previousOrderId: orderId, previousOrderKey: savedOrderAccess(orderId) } : {};
 }
 function rememberAttempt(orderId: string) {
   try { sessionStorage.setItem(ATTEMPT_KEY, orderId); } catch { /* storage blocked */ }
@@ -864,15 +868,20 @@ export function Checkout() {
   const quoteContext = JSON.stringify([
     cart.map(item => [item.id, item.variantId, item.quantity, item.price]),
     fulfillmentSelection.method === "pickup" ? null : [customer.address.street, customer.address.unit, customer.address.city, customer.address.state, customer.address.zip, customer.address.country],
-    discountAmount,
+    // A discount can change what local delivery costs, never a shipping rate (a free gift can: it travels too).
+    fulfillmentSelection.method === "shipping" ? freeGift?.id : discountAmount,
     settings?.localFulfillment,
   ]);
   // Remembered with the method it was computed for: switching between pickup and shipping is
   // the shopper making a choice, not a price change, so it must not clear the option just picked.
   const previousQuoteContext = useRef<{ method: string; context: string } | null>(null);
+  // What the shopper picked and the price they saw. Offered again at that price, it stays picked; at any other price
+  // they choose again.
+  const chosenOption = useRef<ChosenOption | null>(null);
   useEffect(() => {
     const prev = previousQuoteContext.current;
-    if (prev && prev.method === fulfillmentSelection.method && prev.context !== quoteContext && fulfillmentSelection.optionId) {
+    if (prev && prev.method === fulfillmentSelection.method && prev.context !== quoteContext && fulfillmentSelection.optionId
+      && !(fulfillmentSelection.method !== "shipping" && stillOffered(chosenOption.current, fulfillmentSelection.method, localQuotes))) {
       setFulfillmentSelection(current => ({ ...current, optionId: "" }));
     }
     previousQuoteContext.current = { method: fulfillmentSelection.method, context: quoteContext };
@@ -886,6 +895,8 @@ export function Checkout() {
   const selectFulfillment = (value: FulfillmentSelection) => {
     // Only a picked shipping rate counts; switching tabs (e.g. to local delivery) is not a choice.
     if (value.method === "shipping" && value.optionId) shopperChoseShipping.current = true;
+    const offered = value.method === "shipping" ? availableRates : localQuotes.filter(quote => quote.method === value.method);
+    chosenOption.current = chosenFrom(value, offered);
     setFulfillmentSelection(value);
   };
   useEffect(() => {
@@ -894,6 +905,12 @@ export function Checkout() {
       setFulfillmentSelection(current => ({ ...current, optionId: cheapest.id || cheapest.name }));
     }
   }, [availableRates, fulfillmentSelection]);
+  // New rates for a corrected address: the shopper's own pick comes back when it still costs the same.
+  useEffect(() => {
+    if (fulfillmentSelection.method !== "shipping" || fulfillmentSelection.optionId || shippoRatesLoading) return;
+    const kept = stillOffered(chosenOption.current, "shipping", availableRates);
+    if (kept) setFulfillmentSelection({ method: "shipping", optionId: kept });
+  }, [availableRates, fulfillmentSelection, shippoRatesLoading]);
 
   useEffect(() => {
     // Same matching as the server's charge, so the tax shown is the tax paid.
@@ -1118,6 +1135,7 @@ export function Checkout() {
     // The shown rates were profile rates (the browser's carrier request failed or timed out) or old
     // carrier rates: fetch the carrier's rates again and make the shopper pick from them.
     if (shouldRefetchRates(data)) {
+      chosenOption.current = null;
       setFulfillmentSelection(current => (current.method === "shipping" ? { ...current, optionId: "" } : current));
       setRatesRefresh(n => n + 1);
     }
@@ -1339,7 +1357,7 @@ export function Checkout() {
         const response = await functionFetch("createStripeCheckoutSession", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "completeFreeOrder", orderId: freeOrderId, previousOrderId: previousAttempt(), currency: currency.toLowerCase() }),
+          body: JSON.stringify({ action: "completeFreeOrder", orderId: freeOrderId, ...previousAttemptFields(), currency: currency.toLowerCase() }),
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw discountRejection(result) || serverRefusal(response, result) || new CopyError(checkoutDesign, "coFreeOrderError");
@@ -1357,7 +1375,7 @@ export function Checkout() {
           body: JSON.stringify({
             action: "createManualLocalOrder",
             manualMethodId: manualMethod?.id,
-            previousOrderId: previousAttempt(),
+            ...previousAttemptFields(),
             currency: currency.toLowerCase(),
             orderDraft: {
               customer,
@@ -1396,7 +1414,7 @@ export function Checkout() {
         const paypalResponse = await functionFetch("createPayPalOrder", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderId, currency: currency.toLowerCase(), returnUrl, previousOrderId: supersededOrderId }),
+          body: JSON.stringify({ orderId, currency: currency.toLowerCase(), returnUrl, ...previousAttemptFields(supersededOrderId || "") }),
         });
         const paypalData = await paypalResponse.json();
         if (!paypalResponse.ok) throw discountRejection(paypalData) || serverRefusal(paypalResponse, paypalData) || new CopyError(checkoutDesign, "coPaypalError");
@@ -1457,7 +1475,7 @@ export function Checkout() {
           const intentResponse = await functionFetch("createStripeCheckoutSession", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ orderId, currency: currency.toLowerCase(), returnUrl, paymentElement: true, previousOrderId: supersededOrderId }),
+            body: JSON.stringify({ orderId, currency: currency.toLowerCase(), returnUrl, paymentElement: true, ...previousAttemptFields(supersededOrderId || "") }),
           });
           const intentData = await intentResponse.json();
           if (!intentResponse.ok || !intentData.clientSecret) {
@@ -1493,9 +1511,9 @@ export function Checkout() {
         const result = await cardFormRef.current!.confirm(clientSecret, successUrl);
         if (result.error) {
           cardFormRef.current?.releaseAmount();
-          // A reused payment that fails for a reason other than the card (already paid in another
-          // tab, a lost connection) may have gone through: ask the server before inviting another try.
-          if (reuse?.clientSecret && mayHaveGoneThrough(result.errorType)) {
+          // A payment that fails for a reason other than the card (already paid in another tab, a lost
+          // connection) may have gone through: ask the server before inviting another try.
+          if (mayHaveGoneThrough(result.errorType)) {
             const statusRes = await functionFetch("createStripeCheckoutSession", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -1525,6 +1543,7 @@ export function Checkout() {
       // No payment was confirmed on this path (pendingCardOrder still remembers the order for the retry),
       // so "Reload payment form" may be offered again if the card form fails.
       setInlineAttemptStarted(false);
+      cardFormRef.current?.releaseAmount();
       if (err?.previousPaidOrderId) {
         // Never charge twice: open the earlier, paid order's confirmation instead.
         pendingCardOrder.current = null;

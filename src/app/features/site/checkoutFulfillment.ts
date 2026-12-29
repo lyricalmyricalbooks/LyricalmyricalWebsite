@@ -57,3 +57,18 @@ export function selectionAfterChange(selection: FulfillmentSelection, previousKe
   return previousKey === nextKey ? selection : { ...selection, optionId: '' };
 }
 
+
+export type ChosenOption = { method: string; optionId: string; price: number };
+type Offered = { id?: string; name?: string; price: number };
+const optionOf = (offered: Offered[], optionId: string) => offered.find(option => option.id === optionId || option.name === optionId);
+/** The option a shopper picked, with the price they saw; null when nothing (or nothing on offer) was picked. */
+export function chosenFrom(selection: FulfillmentSelection, offered: Offered[]): ChosenOption | null {
+  const option = selection.optionId ? optionOf(offered, selection.optionId) : undefined;
+  return option ? { method: selection.method, optionId: selection.optionId, price: option.price } : null;
+}
+/** Their option's id when it is still offered at exactly that price, else "": a new price is never swapped in quietly. */
+export function stillOffered(chosen: ChosenOption | null, method: string, offered: Offered[]): string {
+  if (!chosen || chosen.method !== method) return '';
+  const option = optionOf(offered, chosen.optionId);
+  return option && cents(option.price) === cents(chosen.price) ? chosen.optionId : '';
+}
