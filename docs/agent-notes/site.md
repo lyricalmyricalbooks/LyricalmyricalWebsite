@@ -827,6 +827,9 @@ every token, which is what painted the live card fields white on the black page 
 
 **Thank-you page:** `CheckoutThanks.tsx`, display only. `confirmationView` decides what may be said: "Paid", the receipt line, packing and
 arrival never show while a payment is unconfirmed; manual orders lead with how to pay; pickup shows the place instead of a parcel.
+29 December 2026: `.fm-co-thanks-ref` repeats the order number and total under the heading below the desktop width; the account offer comes
+after the order box (desktop puts it back in the left column); `coReceiptSoon` shows once Stripe has the money but the order record has
+not said paid; `checkoutSuccessHelp` shows Settings › General's email, or nothing without one.
 
 ## Order tracking page redesign (24 December 2026)
 

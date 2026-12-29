@@ -43,6 +43,7 @@ describe("confirming", () => {
   it("Stripe saying complete shows it went through, and only then says so when checking stops", () => {
     const state = confirming({ type: "stripeStatus", status: "complete" });
     expect(confirmationView(state, null).headline).toBe("coOrderConfirmed");
+    expect(confirmationView(state, null).status).toBe("coReceiptSoon");
     expect(confirmationView(confirming({ type: "stripeStatus", status: "complete" }, { type: "gaveUp" }), null).status).toBe("coConfirmingSlow");
     expect(confirmationView(confirming({ type: "gaveUp" }), null)).toMatchObject({ stamp: "unpaid", status: "coConfirmingUnverified" });
   });
