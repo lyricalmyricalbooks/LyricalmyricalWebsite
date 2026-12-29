@@ -853,9 +853,9 @@ left, the carrier button and ruled facts follow, and one outlined "Your order" b
 
 Look unchanged; prices, orders, payment calls and the webhook untouched.
 
-- `checkoutHelp.ts` (pure / storage only): `emailSuggestion` offers a fix for a mistyped address after the box is left (never applies it);
+- `checkoutHelp.ts` and `checkoutDraft.ts`: `emailSuggestion` offers a fix for a mistyped address after the box is left (never applies it);
   `tidyPostal` writes a complete Canadian code as "M5H 2N2"; `restoreDetails` / `keepDetails` keep typed details in `sessionStorage`
-  (`fm_checkout_details`, this tab only, gone once the bag is empty; never card details). A destination picked later in the bag beats the saved address.
+  (`fm_checkout_details`, this tab only, gone once the bag is empty, wherever it was emptied (`CartContext`); never card details). A destination picked later in the bag beats the saved address.
 - `checkoutDetailProblems` refuses half a Canadian or U.S. postal code (`coErrFieldZipFormat`). Other countries are not checked.
 - Notices carry `about` ("fields", "card", "terms", "delivery") and leave by themselves once that problem is fixed (`clearNotice`).
 - `.fm-co-error` / `.fm-co-good` colours are `!important`: a form text colour set in Studio repaints every line in the form, which had turned field errors white.

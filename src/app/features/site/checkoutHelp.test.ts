@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { emailSuggestion, keepDetails, restoreDetails, tidyPostal } from "./checkoutHelp";
+import { emailSuggestion, tidyPostal } from "./checkoutHelp";
+import { keepDetails, restoreDetails } from "./checkoutDraft";
 import { checkoutDetailProblems, postalLooksRight } from "./checkoutDetails";
 
 describe("mistyped email", () => {
