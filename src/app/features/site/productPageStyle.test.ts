@@ -37,6 +37,8 @@ describe("product page (catalogue card) CSS", () => {
     const css = phoneThumbsPlaceCss({});
     expect(css.startsWith("@media (max-width:767px){")).toBe(true);
     expect(css).toContain(":not(.fm-pdp-media-after) > .fm-pdp-rail{display:none !important;}");
+    // Upright tablets too, but only a strip under the photo: one beside it does not push the buy card down.
+    expect(css).toContain('@media (max-width:1023px){[data-fm-store] .fm-pdp-media:not(.fm-pdp-media-after)[data-thumbs="below"] > .fm-pdp-rail{display:none');
     expect(productPageCss({})).toContain(css);
     expect(phoneThumbsPlaceCss({ pdpThumbsPhonePlace: "photo" })).toBe("");
     const control = STYLE_GROUPS.flatMap((g: any) => g.fields || []).find((f: any) => f.key === "pdpThumbsPhonePlace");

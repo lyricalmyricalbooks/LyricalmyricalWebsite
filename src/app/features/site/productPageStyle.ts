@@ -14,6 +14,7 @@
 import { longestTitlePiece } from "./titleBreaks";
 import { phoneMinText } from "./smallPrint";
 import { elementScheme } from "./colorSchemes";
+import { UP_TO } from "./breakpoints";
 
 const S = "[data-fm-store]";
 const clean = (v: any) => String(v).replace(/[;{}<>]/g, "");
@@ -427,16 +428,18 @@ export function phoneThumbsCss(d: any, thumbSize = 64, thumbGap = 10): string {
     + `}`;
 }
 
-/** Style › Book page · photos & layout › Thumbnails on phones sit (`pdpThumbsPhonePlace`): under the buy card unless "photo". */
+/** Style › Book page · photos & layout › Thumbnails on phones sit (`pdpThumbsPhonePlace`; also upright tablets): under the buy card unless "photo". */
 export const phoneThumbsAfterBuy = (d: any): boolean => d?.pdpThumbsPhonePlace !== "photo";
 
 /**
- * BookDetail draws the strip under the buy card once it knows it is on a phone. The prerendered page still has it
+ * BookDetail draws the strip under the buy card once it knows the page is stacked (phones; tablets when the strip is under the photo). The prerendered page still has it
  * under the photo, so hide that copy from the first paint: the buy card never jumps up when the app takes over.
  */
 export function phoneThumbsPlaceCss(d: any): string {
   if (!phoneThumbsAfterBuy(d)) return "";
-  return `@media (max-width:${PHONE_MAX}px){${S} .fm-pdp-media:not(.fm-pdp-media-after) > .fm-pdp-rail{display:none !important;}}`;
+  const own = `${S} .fm-pdp-media:not(.fm-pdp-media-after)`;
+  return `@media (max-width:${PHONE_MAX}px){${own} > .fm-pdp-rail{display:none !important;}}`
+    + `@media ${UP_TO.tablet}{${own}[data-thumbs="below"] > .fm-pdp-rail{display:none !important;}}`;
 }
 
 /** Google Fonts the product-page controls may ask for. */
