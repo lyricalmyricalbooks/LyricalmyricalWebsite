@@ -1572,7 +1572,7 @@
 {"key":"pdpThumbPosition","label":"Photo thumbnails","kind":"select","options":[["side","Beside the photo"],["below","Under the photo"],["hidden","Hidden"]],"group":"Book page · buy box & details"},
 {"key":"pdpThumbWrap","label":"Thumbnails on several rows (instead of one line you scroll sideways) — under the photo, and on phones","kind":"toggle","value":false,"group":"Book page · buy box & details"},
 {"key":"pdpThumbsPhone","label":"Thumbnails on phones","kind":"select","options":[["","Same as computer"],["row","One line you scroll sideways"],["hidden","Hidden (shoppers swipe the photo)"]],"value":"","group":"Book page · buy box & details"},
-{"key":"pdpThumbsPhonePlace","label":"Thumbnails on phones sit","kind":"select","options":[["","Under Add to bag (buying comes first)"],["photo","Under the photo"]],"value":"","group":"Book page · buy box & details"},
+{"key":"pdpThumbsPhonePlace","label":"Thumbnails on phones & upright tablets sit","kind":"select","options":[["","Under Add to bag (buying comes first)"],["photo","Under the photo"]],"value":"","group":"Book page · buy box & details"},
 {"key":"pdpThumbFill","label":"Stretch thumbnails to fill the width (no empty space at the right edge)","kind":"toggle","value":true,"group":"Book page · buy box & details"},
 {"key":"pdpThumbPerRow","label":"Thumbnails per row (0 = automatic, from Thumbnail size)","kind":"range","min":0,"max":12,"value":0,"group":"Book page · buy box & details"},
 {"key":"pdpThumbLastRow","label":"Short last row of thumbnails","kind":"select","options":[["stretch","Stretch to the edges"],["left","Same size, on the left"],["center","Same size, centred"]],"value":"stretch","group":"Book page · buy box & details"},

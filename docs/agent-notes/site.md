@@ -873,8 +873,9 @@ Usability fixes across the shop inside the owner's existing look (checkout exclu
 ## Buy box first on phone book pages (29 December 2026)
 
 Julian picked "Buy button higher on phones". Below 768px `BookDetail` draws the one `thumbStrip` under the buy card (`.fm-pdp-media-after`) instead of
-under the photo. Style › Book page · photos & layout › "Thumbnails on phones sit" (`pdpThumbsPhonePlace`: "" = under Add to bag, "photo" = under the photo).
+under the photo. Style › Book page · photos & layout › "Thumbnails on phones & upright tablets sit" (`pdpThumbsPhonePlace`: "" = under Add to bag, "photo" = under the photo).
 - The prerendered page still carries the strip under the photo; `phoneThumbsPlaceCss` hides that copy so nothing jumps when the app takes over.
+- From 768 to 1023px (stacked too) the strip moves the same way when it sits under the photo; a strip beside the photo stays there.
 - A tap on a thumbnail there opens the enlarged viewer at that photo (or scrolls up to the photo when the viewer is off), because the photo is off screen.
 - The enlarge button moves to the top-left corner when the sold-out badge sits top-right. Related titles break at underscores (`breakableTitle`).
 

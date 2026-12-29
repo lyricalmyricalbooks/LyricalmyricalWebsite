@@ -30,7 +30,8 @@ firebase deploy --only functions
 ```
 
 Configure the PayPal app webhook URL as the deployed `paypalWebhook` function
-and subscribe it to `PAYMENT.CAPTURE.COMPLETED`. Use sandbox credentials while
+and subscribe it to `PAYMENT.CAPTURE.COMPLETED`, `.DENIED`, `.REFUNDED` and `.REVERSED`.
+Live credentials and the webhook ID can instead be saved in Settings › Payments › PayPal, which win over these secrets. Use sandbox credentials while
 the website payment settings are in test mode and live credentials otherwise.
 
 `functions/index.js` uses [Resend](https://resend.com) for delivery. Swap to SendGrid or Postmark if preferred — the helper at the bottom of the file is the only place to change.
