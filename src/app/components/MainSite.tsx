@@ -785,7 +785,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
     return (
       <div
         data-seo-collection={!loading && onCollectionRoute && routeCategory && (collectionSlug === "all" ? activeCategory === "ALL" : catNameForSEO(activeCategory) === routeCategoryName) ? collectionSlug : undefined} data-fm-store data-studio-target="style:colors|style:type|style:layout" data-studio-label="Page background, colours & fonts"
-        className="flex min-h-screen flex-col overflow-y-auto selection:bg-white selection:text-black"
+        className="flex min-h-screen flex-col selection:bg-white selection:text-black"
         style={{ fontFamily: `'${resolveTypography(storefrontDesign).body}', sans-serif`, backgroundColor: storefrontBg, color: storefrontText }}
       >
         <TypographyTokens design={storefrontDesign} />

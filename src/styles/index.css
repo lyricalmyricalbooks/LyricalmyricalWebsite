@@ -24,6 +24,14 @@
   }
 }
 
+/* A phone held sideways: a header that stays put would cover nearly half the screen, so there it scrolls away. */
+@media (max-height: 500px) {
+  [data-fm-store] :is(header.sticky, .fm-announce) {
+    position: relative !important;
+    top: 0 !important;
+  }
+}
+
 /* Marquee / scrolling text — used by the announcement bar and Scrolling Text section */
 @keyframes marquee {
   0% { transform: translateX(0); }
