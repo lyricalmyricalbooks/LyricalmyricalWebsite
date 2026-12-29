@@ -1740,13 +1740,15 @@ export function Checkout() {
   const payTotal = showTotalOnPay && !nothingToPay ? formatPrice(finalTotal) : "";
   // The Pay button's words with the live total kept out of page translation (a translated number stops updating).
   const TOTAL_SLOT = "\u0000";
-  const barWords = selectedPaymentMethod === "stripe" && payTotal ? c("coPayWithTotal", { total: TOTAL_SLOT }) : (payTotal ? `${payLabel} ${TOTAL_SLOT}` : payLabel);
+  // A greyed button with an old price looks broken: say what it waits for.
+  const ratesPending = shippoRatesLoading && !digitalOnly && physicalItems.length > 0 && fulfillmentSelection.method === "shipping";
+  const barWords = ratesPending ? c("coPayWait") : selectedPaymentMethod === "stripe" && payTotal ? c("coPayWithTotal", { total: TOTAL_SLOT }) : (payTotal ? `${payLabel} ${TOTAL_SLOT}` : payLabel);
   const barParts = barWords.split(TOTAL_SLOT);
   const barLabel = barParts.length > 1
     ? <>{barParts[0]}<span translate="no">{payTotal}</span>{barParts.slice(1).join(payTotal)}</>
     : barWords;
   // Also waits while carrier rates load (the picker shows the loading words), instead of "choose an option".
-  const payDisabled = isCompleting || catalogState !== "ready" || (shippoRatesLoading && !digitalOnly && physicalItems.length > 0 && fulfillmentSelection.method === "shipping") || (finalTotal > 0 && selectedPaymentMethod === "stripe" && !stripeRoute.canPay) || (finalTotal > 0 && !hasStripe && !hasPaypal && enabledManualMethods.length === 0);
+  const payDisabled = isCompleting || catalogState !== "ready" || ratesPending || (finalTotal > 0 && selectedPaymentMethod === "stripe" && !stripeRoute.canPay) || (finalTotal > 0 && !hasStripe && !hasPaypal && enabledManualMethods.length === 0);
   const labelsAbove = checkoutLabelsAbove(checkoutDesign);
   const payTabs = checkoutPayTabs(checkoutDesign);
   const payBar = checkoutPayBarOn(checkoutDesign);

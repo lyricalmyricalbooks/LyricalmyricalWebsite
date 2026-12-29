@@ -26,12 +26,10 @@ export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, hand
   /** Says what is wrong with a filled-in box as the shopper leaves it, not only at Pay. */
   checkField: (field: DetailField) => void; labelsAbove: boolean; pinnedCountryCodes: string[]; showShipTo: boolean; digitalOnly: boolean;
 }) {
-  // The two optional boxes start as links; a saved or picked value opens its box by itself.
+  // The optional phone box starts as a link; a saved value opens it by itself.
   const [phoneOpen, setPhoneOpen] = useState(false);
-  const [unitOpen, setUnitOpen] = useState(false);
   const showPhone = phoneOpen || Boolean(customer.phone);
   const unitOn = !checkoutDesign.hideCheckoutAddressUnit;
-  const showUnit = unitOn && (unitOpen || Boolean(customer.address.unit));
   const offerGoogle = !currentUser && accountsEnabled(checkoutDesign);
   const canada = customer.address.country === "Canada";
   const phoneLink = !showPhone && (
@@ -88,6 +86,7 @@ export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, hand
               listLabel={c("coAddressSuggestions")} attribution={c("coAddressAttribution")} googleAttribution={c("coAddressAttributionGoogle")} enterHint={c("coAddressEnter")}
               onChange={v => setCustomer(prev => ({ ...prev, address: { ...prev.address, street: v } }))}
               onPick={sug => setCustomer(prev => ({ ...prev, address: { ...prev.address, ...applySuggestion(prev.address, sug, { unitField: !checkoutDesign.hideCheckoutAddressUnit }) } }))} />)}
+        {withAddress && unitOn && <div data-studio-target="copy:Checkout|style:checkout" data-studio-label="Apartment or unit"><Field label={c("coAddressUnit")} maxLength={FIELD_MAX.unit} value={customer.address.unit} onChange={v => setCustomer(prev => ({ ...prev, address: { ...prev.address, unit: v } }))} autoComplete="address-line2" /></div>}
         <div className={digitalOnly ? "" : "fm-co-row fm-co-row-place"}>
           {!digitalOnly && <Field label={c("coCity")} maxLength={FIELD_MAX.city} value={customer.address.city} onChange={v => setCustomer({ ...customer, address: { ...customer.address, city: v } })} autoComplete="address-level2" required id={detailInputId("city")} error={fieldErrors.city} />}
           {regionsFor(customer.address.country)
@@ -95,18 +94,7 @@ export function CheckoutAddressStep({ c, mark, checkoutDesign, currentUser, hand
             : <Field label={c("coState")} maxLength={FIELD_MAX.state} value={customer.address.state} onChange={v => setCustomer({ ...customer, address: { ...customer.address, state: v } })} autoComplete="address-level1" id={detailInputId("state")} error={fieldErrors.state} />}
           {!digitalOnly && <Field label={c(canada ? "coPostal" : "coZip")} maxLength={FIELD_MAX.zip} value={customer.address.zip} onChange={v => setCustomer({ ...customer, address: { ...customer.address, zip: tidyPostal(customer.address.country, v) } })} onBlur={() => checkField("zip")} inputProps={{ autoCapitalize: "characters", spellCheck: false }} autoComplete="postal-code" required={!postalCodeOptional(customer.address.country)} id={detailInputId("zip")} error={fieldErrors.zip} />}
         </div>
-        {withAddress && (showUnit || showPhone) && (
-          <div className={showUnit && showPhone ? "fm-co-row fm-co-row-phone-stack" : ""}>
-            {showUnit && <div data-studio-target="copy:Checkout|style:checkout" data-studio-label="Apartment or unit"><Field label={c("coAddressUnit")} maxLength={FIELD_MAX.unit} value={customer.address.unit} onChange={v => setCustomer(prev => ({ ...prev, address: { ...prev.address, unit: v } }))} autoComplete="address-line2" inputProps={{ autoFocus: unitOpen }} /></div>}
-            {phoneField}
-          </div>
-        )}
-        {withAddress && ((unitOn && !showUnit) || !showPhone) && (
-          <div className="fm-co-links">
-            {unitOn && !showUnit && <button type="button" onClick={() => setUnitOpen(true)} data-studio-target="copy:Checkout|style:checkout" data-studio-label="Add an apartment or unit link" className="fm-co-link">{c("coAddressUnitAdd")}</button>}
-            {phoneLink}
-          </div>
-        )}
+        {withAddress && (phoneField || <div className="fm-co-links">{phoneLink}</div>)}
       </section>
       )}
     </>

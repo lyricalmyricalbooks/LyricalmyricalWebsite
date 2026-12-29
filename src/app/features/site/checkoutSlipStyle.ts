@@ -142,6 +142,8 @@ export function checkoutSlipCss(design: any): string {
     `${P} .fm-co-links{display:flex;flex-wrap:wrap;column-gap:24px;}`,
     `${P} .fm-co-input:not(#fm-studio){box-sizing:border-box;width:100%;height:${fieldH}px;padding:0 16px;background:${fieldBg} !important;color:${fieldText};border:1px solid ${fieldBorder} !important;border-radius:${radius} !important;font-family:var(--body-font, inherit);font-weight:400;font-size:16px;line-height:24px;outline:none;box-shadow:none;transition:border-color .12s, box-shadow .12s;}`,
     `${P} textarea.fm-co-input:not(#fm-studio){height:auto;padding:12px 16px;}`,
+    // Moving to a box with the keyboard never leaves it behind the pinned Pay bar.
+    `${phone}{${P} .fm-co-input{scroll-margin:24px 0 128px;} ${P} .fm-co-brand{display:inline-flex;align-items:center;justify-content:center;min-height:44px;}}`,
     `${P} .fm-co-input::placeholder{color:rgba(var(--fg-rgb), .4);}`,
     `${P} .fm-co-input:not(#fm-studio):focus{border-color:${fg} !important;box-shadow:inset 0 0 0 1px ${fg};outline:none;}`,
     `${P} .fm-co-input:not(#fm-studio)[aria-invalid="true"]{border-color:var(--danger, #e8402a) !important;}`,
@@ -200,7 +202,8 @@ export function checkoutSlipCss(design: any): string {
     `${P} .fm-co-paybtn span{color:inherit !important;}`,
     `${P} .fm-co-paybtn:hover:not(:disabled){filter:brightness(1.06);}`,
     `${P} .fm-co-paybtn:active:not(:disabled){transform:translate(2px, 2px);box-shadow:none;}`,
-    `${P} .fm-co-paybtn:disabled{opacity:.5;cursor:not-allowed;}`,
+    // Waiting (prices loading, paying): plain and readable; it turns to the button colour when it can be pressed.
+    `${P} .fm-co-paybtn:disabled{background:rgba(var(--fg-rgb), .14);color:${fg} !important;box-shadow:none;cursor:not-allowed;}`,
     `${P} .fm-co-paybtn-busy{justify-content:center;}`,
     `${P} .fm-co-fine{margin:0;color:var(--co-muted);font-size:13px;line-height:20px;}`,
     `${P} .fm-co-fine a{color:${fg};text-decoration:underline;text-underline-offset:3px;}`,

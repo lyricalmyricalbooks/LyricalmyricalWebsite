@@ -860,4 +860,6 @@ Look unchanged; prices, orders, payment calls and the webhook untouched.
 - Notices carry `about` ("fields", "card", "terms", "delivery") and leave by themselves once that problem is fixed (`clearNotice`).
 - `.fm-co-error` / `.fm-co-good` colours are `!important`: a form text colour set in Studio repaints every line in the form, which had turned field errors white.
 - Greyed Apple Pay / Google Pay buttons say why (`coExpressWait`), and pressing one marks and focuses what is missing.
+- Apartment or unit is a box of its own right under Street address (Julian, 29 December 2026); the phone number stays a link.
+- Pay says "Updating total…" (`coPayWait`) while delivery prices load.
 - Total of zero: no card form, "Nothing to pay" and a Place order button. The free order still goes through `completeFreeOrder` on the server.
