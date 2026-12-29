@@ -107,3 +107,4 @@ Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/ag
 - Checkout fields, custom pages and footer (moved from the root guide)
 - Public site refinements (29 December 2026)
 - Buy box first on phone book pages (29 December 2026)
+- Rising dots into the footer (29 December 2026)

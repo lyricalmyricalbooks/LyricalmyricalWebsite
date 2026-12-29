@@ -905,3 +905,8 @@ Look unchanged; prices, orders, payment calls and the webhook untouched.
 - `stillTyping` (`CheckoutFields.tsx`): no address lookups after autofill or once the shopper left the box.
 - `chosenFrom` / `stillOffered` (`checkoutFulfillment.ts`): a picked delivery option stays while its price is the same.
 - Autofilled boxes (`StorefrontThemeStyle.tsx`): never `currentColor` for `-webkit-text-fill-color`; browsers force black text on a filled box.
+
+## Rising dots into the footer (29 December 2026)
+
+`footerStyle.ts` draws it: a masked `::before` halftone over a solid ink footer. `footerHalftone` unset follows the theme (Riso Noir only).
+While on it beats the footer colour controls, which Design hides. Julian picked option A of six (LGpeoLRYFeXN7rMNFnPZ2i).
