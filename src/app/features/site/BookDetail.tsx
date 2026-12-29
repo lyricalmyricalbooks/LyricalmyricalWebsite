@@ -94,7 +94,7 @@ import { gridPhotoSizes, THUMB_PHOTO_SIZES, pdpPhotoSizes, photoSrcSet, smallPho
 import { adjustStyle, framingStyle, motionFraming } from "./photoFraming";
 import { PhotoToneDefs } from "./PhotoToneDefs";
 import { ThumbStrip } from "./ThumbStrip";
-import { PHONE_MAX } from "./breakpoints";
+import { PHONE_MAX, UP_TO } from "./breakpoints";
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
 /** The title's inline variables: Studio's "Title size" preset and the phone cap that keeps its longest word whole. */
@@ -337,15 +337,19 @@ export default function BookDetail() {
   const thumbsPhoneRow    = tokenSource.pdpThumbsPhone === "row";
   // Style › Thumbnails on phones sit (pdpThumbsPhonePlace): under the buy card by default, so the price and
   // Add to bag come right after the photo; "photo" keeps them under the photo.
+  // Upright tablets stack the page too, so a strip under the photo moves there as well (one beside it stays).
   const thumbsPhoneAfterBuy = phoneThumbsAfterBuy(tokenSource);
+  const [stacked, setStacked] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(UP_TO.tablet).matches);
   const [onPhone, setOnPhone] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(`(max-width:${PHONE_MAX}px)`).matches);
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(`(max-width:${PHONE_MAX}px)`);
-    const sync = () => setOnPhone(query.matches);
+    const phone = window.matchMedia(`(max-width:${PHONE_MAX}px)`);
+    const upright = window.matchMedia(UP_TO.tablet);
+    const sync = () => { setOnPhone(phone.matches); setStacked(upright.matches); };
     sync();
-    query.addEventListener?.("change", sync);
-    return () => query.removeEventListener?.("change", sync);
+    phone.addEventListener?.("change", sync);
+    upright.addEventListener?.("change", sync);
+    return () => { phone.removeEventListener?.("change", sync); upright.removeEventListener?.("change", sync); };
   }, []);
   const pdpDetailsBelow   = (tokenSource.pdpDetailsPlacement || "below") === "below";
   const pdpSpecsRecord    = (tokenSource.pdpSpecsStyle || "record") === "record";
@@ -741,7 +745,7 @@ export default function BookDetail() {
 
   const alignCls      = productAlignment === "center" ? "items-center text-center" : "items-start text-left";
   const showThumbRail = photos.length > 1 && pdpThumbPosition !== "hidden";
-  const thumbsAfterBuy = showThumbRail && productImageLayout === "slider" && onPhone && thumbsPhoneAfterBuy;
+  const thumbsAfterBuy = showThumbRail && productImageLayout === "slider" && thumbsPhoneAfterBuy && (onPhone || (stacked && pdpThumbPosition === "below"));
   // Under the buy card the photo is off screen, so a tap opens the photo there and then (or brings the page
   // back up to it when the enlarged viewer is off).
   const pickThumb = (i: number) => {
@@ -1506,7 +1510,7 @@ export default function BookDetail() {
             </nav>
           )}
 
-          <div className={`mt-8 lg:mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-8 md:gap-10 xl:gap-14 items-start ${
+          <div className={`mt-8 lg:mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-8 lg:gap-10 xl:gap-14 items-start ${
             productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
           }`}>
 
@@ -1520,7 +1524,7 @@ export default function BookDetail() {
             >
               {productImageLayout === "slider" ? (
                 <div className="fm-pdp-media" data-thumbs={showThumbRail ? pdpThumbPosition : "none"}>
-                  {/* Thumbnail rail (on phones it sits under the buy card unless Studio says otherwise) */}
+                  {/* Thumbnail rail (on phones and upright tablets it sits under the buy card unless Studio says otherwise) */}
                   {showThumbRail && !thumbsAfterBuy && thumbStrip}
 
                   <figure className="m-0 min-w-0">
