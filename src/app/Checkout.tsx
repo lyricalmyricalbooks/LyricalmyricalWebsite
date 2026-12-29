@@ -1489,19 +1489,6 @@ export function Checkout() {
             throw discountRejection(intentData) || serverRefusal(intentResponse, intentData) || new CopyError(checkoutDesign, "coStripeError");
           }
           const madeAttempt: PendingCardOrder = { key: cardKey, orderId, clientSecret: intentData.clientSecret, createdAt: Date.now(), amount: Number(intentData.amount), currency: String(intentData.currency || currency).toLowerCase() };
-          // The server prices from the live catalog. If that differs from the total on screen,
-          // stop before charging so the shopper confirms the real amount.
-          // Small gaps are rounding (the server rounds per line) or today's exchange rate; only a real
-          // difference stops here. The order and payment are kept, so pressing Pay again confirms the
-          // amount shown in the message instead of starting over.
-          const shownMinor = serverTotal?.minor ?? Math.round(convertPrice(finalTotal) * 100);
-          if (totalNeedsConfirming(Number(intentData.amount), shownMinor, String(intentData.currency || currency))) {
-            pendingCardOrder.current = madeAttempt;
-            setInlineAttemptStarted(false);
-            setServerTotal({ minor: Number(intentData.amount), currency: madeAttempt.currency || currency });
-            setNotice({ tone: "error", text: c("coTotalChanged", { amount: amountIn(Number(intentData.amount) / 100, intentData.currency) }) });
-            return;
-          }
           // The shop switched test/live mode after this page loaded: the card form's key
           // can't confirm the server's payment. Stop before charging; a reload fixes it.
           const formMode = /^pk_live_/.test(String(stripePublicKey || "")) ? "live" : /^pk_test_/.test(String(stripePublicKey || "")) ? "test" : null;
@@ -1510,6 +1497,18 @@ export function Checkout() {
           intentAmount = madeAttempt.amount;
           intentCurrency = madeAttempt.currency;
           pendingCardOrder.current = madeAttempt;
+        }
+        // The server prices from the live catalog. If its amount differs from the total on Pay, a kept payment's too, stop
+        // before charging so the shopper confirms the real amount. Small gaps are rounding (the server rounds per line) or
+        // today's exchange rate; only a real difference stops here. The order and payment are kept, so pressing Pay again
+        // confirms the amount shown in the message instead of starting over.
+        const shownMinor = serverTotal?.minor ?? Math.round(convertPrice(finalTotal) * 100);
+        const dueCurrency = intentCurrency || currency;
+        if (Number(intentAmount) > 0 && totalNeedsConfirming(Number(intentAmount), shownMinor, dueCurrency)) {
+          setInlineAttemptStarted(false);
+          setServerTotal({ minor: Number(intentAmount), currency: dueCurrency });
+          setNotice({ tone: "error", text: c("coTotalChanged", { amount: amountIn(Number(intentAmount) / 100, dueCurrency) }) });
+          return;
         }
         // Stripe confirms only when the card form's amount is exactly the PaymentIntent's (the
         // server rounds per line, so the screen total can be a few cents off).

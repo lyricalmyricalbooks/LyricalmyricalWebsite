@@ -119,6 +119,14 @@ const CASES = {
     same("the price before the second try", await me.pay(), TOTAL - 5); await me.says(/total changed to CA\$ ?89/i); same("charges above the price shown", charged().length, 0);
     await bought(me, { shown: await me.pay(), email: "other@example.com" });
   },
+  async "the price goes up, delivery is changed and changed back"(me) {
+    await me.bag(); await me.fill(); await me.price();
+    await db.doc("books/rehearsal-book").update({ variants: fixture()["books/rehearsal-book"].variants.map((v) => ({ ...v, price: v.price + 5 })) });
+    await me.pay(); await me.says(/total changed to CA\$ ?94/i); await me.pick("Local pickup"); await me.price(); await me.pick("Standard Shipping");
+    const shown = await me.pay(); await until("a charge or a warning", async () => charged().length || /total changed/i.test(await me.notice()));
+    if (shown !== TOTAL + 5) { same("charges above the price shown", charged().length, 0); await me.pay(); }
+    await bought(me, { total: TOTAL + 5 });
+  },
   async "in US dollars"(me) {
     await me.bag(undefined, { currency: "USD" }); await me.fill({ country: "United States", state: "NY", city: "New York", zip: "10001" });
     await bought(me, { total: Math.round((SIGNED + POSTAGE.us) * RATES.usd * 100) / 100, currency: "usd", shown: await me.pay() });
