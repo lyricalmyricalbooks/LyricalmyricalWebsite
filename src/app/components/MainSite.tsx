@@ -24,7 +24,7 @@ import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerN
 import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, showShopFilterBar } from "../features/site/shopFilterBar";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { StorefrontOverrides } from "../features/site/StorefrontOverrides";
-import { accessibleText, schemeButtonColors } from "../features/site/colorSchemes";
+import { accessibleText, readableOn, schemeButtonColors } from "../features/site/colorSchemes";
 import { googleFontHref } from "../features/site/fonts";
 import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
@@ -1125,7 +1125,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
                         <span
                           style={{
-                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : "var(--bg-color, #000000)",
+                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : readableOn(cardButton.bg),
                             color: storefrontButtonStyle === "solid" ? cardButton.text : cardButton.bg,
                             border: storefrontButtonStyle !== "solid" ? `1px solid ${cardButton.bg}` : "none",
                             borderRadius: storefrontButtonRadius,

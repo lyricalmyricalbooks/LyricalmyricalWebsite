@@ -863,7 +863,7 @@ Usability fixes across the shop inside the owner's existing look (checkout exclu
   (`useAnnouncementHeight`), so a two or three line message never covers it.
 - **Footer**: small print is 11px; link groups flow in two columns on phones; the logo sits above the links on tablets (it was squeezed to nothing).
   Contrast is checked against the footer panel's own click-to-edit background when there is one. With Back to top on, the footer keeps 64px free below its last row.
-- **Card hover button**: an outline button has the page colour behind it, so it reads on any photo.
+- **Card hover button**: an outline button has black or white behind it, whichever its colour reads best on, so it reads on any photo.
 ## Checkout: easier to fill in (29 December 2026)
 
 Look unchanged; prices, orders, payment calls and the webhook untouched.

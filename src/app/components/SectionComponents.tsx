@@ -9,7 +9,7 @@ import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
 import { useWishlist } from "../lib/wishlist";
 import { RADIUS_SCALES } from "../features/site/designTokens";
-import { schemeButtonColors } from "../features/site/colorSchemes";
+import { readableOn, schemeButtonColors } from "../features/site/colorSchemes";
 import { preorderActive } from "../features/site/preorder";
 import { comingSoonActive } from "../features/site/comingSoon";
 import { placeholderImage } from "../features/site/constants";
@@ -3588,7 +3588,7 @@ export function PublicationsGridSection({ settings, books, onProductClick, enabl
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
                         <span
                           style={{
-                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : "var(--bg-color, #000000)",
+                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : readableOn(cardButton.bg),
                             color: storefrontButtonStyle === "solid" ? cardButton.text : cardButton.bg,
                             border: storefrontButtonStyle !== "solid" ? `1px solid ${cardButton.bg}` : "none",
                             borderRadius: storefrontButtonRadius,
