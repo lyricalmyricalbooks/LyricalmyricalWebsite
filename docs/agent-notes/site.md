@@ -848,3 +848,18 @@ left, the carrier button and ruled facts follow, and one outlined "Your order" b
 ## Phone speed guard (29 Dec 2026)
 
 - `scripts/speed-guard.mjs` (CI `storefront-smoke`, `pnpm run test:speed`) times Home and the first book on a 4x-throttled phone, best of 3, against ceilings about twice normal (1.5 s / 4 s). Raise a ceiling only with a measured reason; the download budget stays in `shopPageScripts.test.ts`.
+
+## Public site refinements (29 December 2026)
+
+Usability fixes across the shop inside the owner's existing look (checkout excluded, it had its own pull request). No new controls.
+- **Long titles** (`features/site/titleBreaks.tsx`): `breakableTitle(title, transform)` puts a `<wbr>` after each underscore or slash on cards, the
+  wishlist, artist pages and the book page. A break point counts as a new word for `text-transform: capitalize`, so pass the card's letter case.
+  `phoneTitleFitCss` shrinks an artist page title on phones until its longest word stays whole. `titleFitSize` counts the same pieces.
+- **Heart and Sold out badge**: `soldOutHeartStyle` drops the wishlist heart below a tag or classic badge that sits top-right.
+- **Bag button**: `bagButtonLook` (StoreHeader) draws it from Style › Buttons on every page; standalone pages used to ignore "outline".
+  They now show the wishlist count too.
+- **Header on tablets**: `tabletHeaderCss` caps a two-part wordmark at 4.4vw and tightens the icon gap from 768 to 1023px (search sat on top of the logo).
+- **Announcement**: wraps in full on phones (tighter letter spacing) and always balances its lines.
+- **Footer**: small print is 11px; link groups flow in two columns on phones; the logo sits above the links on tablets (it was squeezed to nothing).
+  Contrast is checked against the footer panel's own click-to-edit background when there is one. With Back to top on, the footer keeps 64px free below its last row.
+- **Card hover button**: an outline button has the page colour behind it, so it reads on any photo.

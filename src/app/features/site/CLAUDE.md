@@ -105,3 +105,4 @@ Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/ag
 - Heading above the description (25 November 2026)
 - Artist pages (25 November 2026)
 - Checkout fields, custom pages and footer (moved from the root guide)
+- Public site refinements (29 December 2026)

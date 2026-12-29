@@ -16,7 +16,7 @@ export function GroupedFooterNavigation({ settings, pages }: { settings: any; pa
       if (!visible || !groups[group].length) return null;
       return <nav key={group} aria-label={getCopy(d, copyKey)} className="min-w-0 sm:min-w-[10rem] grid grid-rows-subgrid row-span-2 content-start"
         data-studio-target={group === "collections" ? "menus:categories|copy:Footer|style:footer" : "menus:footer|copy:Footer|style:footer"} data-studio-label={group === "collections" ? "Footer collections" : "Footer navigation groups"}>
-        <p className="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.3em] mb-5"><span data-studio-copy={copyKey}>{getCopy(d, copyKey)}</span></p>
+        <p className="fm-footer-heading text-white/75 text-[11px] uppercase tracking-[0.2em] mb-5"><span data-studio-copy={copyKey}>{getCopy(d, copyKey)}</span></p>
         <div className="fm-footer-list break-words"><FooterMenu items={groups[group]} copyKeys={group === "collections" ? {} : copyKeys} /></div>
       </nav>;
     })}

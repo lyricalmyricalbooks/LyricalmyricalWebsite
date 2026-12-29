@@ -16,6 +16,7 @@ import { useSEO } from "../../lib/seo";
 import { artistStructuredData, breadcrumbData, leadSentences, searchText, snippet, splitPress } from "../../lib/bookSeo";
 import { getCopy } from "./storeCopy";
 import { sitePageStyle } from "./PageView";
+import { breakableTitle, phoneTitleFitCss } from "./titleBreaks";
 import { regionProps } from "./storefrontRegions";
 import { DescriptionText } from "./DescriptionText";
 import { descriptionPlainText } from "./descriptionLinks";
@@ -186,6 +187,8 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
   const textMax = textWidthPx ? `${textWidthPx}px` : TEXT_MEASURES[look.textMeasure] || TEXT_MEASURES.readable;
   const sizeD = clampNum(look.titleSizePx, 0, 200) || 0;
   const sizeM = clampNum(look.titleSizePxMobile, 0, 120) || sizeD;
+  const title = getCopy(design, "artistPageTitle", { name: artist.name });
+  const titleFit = phoneTitleFitCss("[data-artist-title]", title, look.titleSize, sizeM);
   const separator = getCopy(design, "breadcrumbSeparator");
   const aspect = aspectRatioValue(d.imageAspectRatio || "3:4");
   const fit = d.catalogImageFit === "contain" ? "object-contain" : "object-cover";
@@ -202,7 +205,7 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
         <span aria-current="page" className="min-w-0 truncate text-white/80">{artist.name}</span>
       </nav>
 
-      {(sizeD || sizeM) ? <style>{`${sizeM ? `@media (max-width:767px){[data-artist-title]{font-size:${sizeM}px !important;}}` : ""}${sizeD ? `@media (min-width:768px){[data-artist-title]{font-size:${sizeD}px !important;}}` : ""}`}</style> : null}
+      {(sizeD || sizeM || titleFit) ? <style>{`${sizeM ? `@media (max-width:767px){[data-artist-title]{font-size:${sizeM}px !important;}}` : ""}${sizeD ? `@media (min-width:768px){[data-artist-title]{font-size:${sizeD}px !important;}}` : ""}${titleFit}`}</style> : null}
       <h1 {...regionProps("artistHeading")} data-artist-title=""
         className={`mt-10 md:mt-14 ${TITLE_SIZES[look.titleSize] || TITLE_SIZES.md} ${look.titleWeight ? "" : "font-black"} tracking-tight leading-[0.95] break-words ${look.titleUppercase === false ? "" : "uppercase"}`}
         style={{
@@ -211,7 +214,7 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
           ...(look.titleWeight ? { fontWeight: Number(look.titleWeight) || undefined } : {}),
           ...(look.showRule ? {} : { marginBottom: ruleSpacing }),
         }}>
-        {getCopy(design, "artistPageTitle", { name: artist.name })}
+        {title}
       </h1>
       {look.showRule && <hr aria-hidden="true" style={{ border: 0, borderTop: `${ruleWidth}px solid ${look.ruleColor || "rgb(var(--fg-rgb, 255, 255, 255))"}`, marginBlock: `${ruleSpacing}px` }} />}
 
@@ -277,7 +280,7 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
                     {out && <><SoldOutVeil design={design} /><SoldOutBadge design={design} label={getCopy(design, "soldOutLabel")} /></>}
                   </div>
                   <div data-studio-target="style:products" data-studio-label="Card title & price" className="fm-card-meta flex items-start justify-between gap-3">
-                    <h3 className="fm-card-title text-sm tracking-wider font-medium leading-tight min-w-0 break-words">{book.title}</h3>
+                    <h3 className="fm-card-title text-sm tracking-wider font-medium leading-tight min-w-0 break-words">{breakableTitle(book.title)}</h3>
                     {displayPrice(book) > 0 && (
                       <span {...regionProps("artistPrice")} translate="no" className="fm-card-price-wrap shrink-0 font-mono tabular-nums">
                         <span className="fm-card-price text-sm font-bold whitespace-nowrap">{formatBookPrice(book)}</span>

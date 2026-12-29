@@ -14,7 +14,8 @@ import { preorderActive } from "../features/site/preorder";
 import { comingSoonActive } from "../features/site/comingSoon";
 import { placeholderImage } from "../features/site/constants";
 import { designNumber } from "../features/site/designNumber";
-import { SoldOutBadge, soldOutPhotoStyle } from "../features/site/SoldOutBadge";
+import { SoldOutBadge, soldOutPhotoStyle, soldOutHeartStyle } from "../features/site/SoldOutBadge";
+import { breakableTitle } from "../features/site/titleBreaks";
 import { cardFormats } from "../features/site/cardFormats";
 import { cardCreator } from "../features/site/cardCreator";
 import CardRatingStars from "../features/site/CardRatingStars";
@@ -3480,7 +3481,8 @@ export function PublicationsGridSection({ settings, books, onProductClick, enabl
                       type="button"
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWish(item.id); }}
                       aria-label={sc(wished ? "wishlistRemoveAria" : "wishlistAddAria")}
-                      className={`absolute top-3 right-3 z-10 w-9 h-9 max-md:before:absolute max-md:before:-inset-1.5 max-md:before:content-[''] rounded-full backdrop-blur-md flex items-center justify-center transition-colors ${
+                      style={isOutOfStock && showSoldOutBadge ? soldOutHeartStyle(storefrontDesign) : undefined}
+                    className={`absolute top-3 right-3 z-10 w-9 h-9 max-md:before:absolute max-md:before:-inset-1.5 max-md:before:content-[''] rounded-full backdrop-blur-md flex items-center justify-center transition-colors ${
                         wished
                           ? "fm-favorite-active border"
                           : "bg-black/40 text-white/70 border border-white/10 hover:text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
@@ -3586,7 +3588,7 @@ export function PublicationsGridSection({ settings, books, onProductClick, enabl
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
                         <span
                           style={{
-                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : "transparent",
+                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : "var(--bg-color, #000000)",
                             color: storefrontButtonStyle === "solid" ? cardButton.text : cardButton.bg,
                             border: storefrontButtonStyle !== "solid" ? `1px solid ${cardButton.bg}` : "none",
                             borderRadius: storefrontButtonRadius,
@@ -3609,7 +3611,7 @@ export function PublicationsGridSection({ settings, books, onProductClick, enabl
                           className={`fm-card-title ${isReferenceCatalog ? "text-lg md:text-xl font-black tracking-tight" : "text-sm tracking-wider font-medium"} leading-tight min-w-0 break-words`}
                           style={{ color: storefrontDesign?.productTitleColor || storefrontText, textTransform: storefrontTitleTransform }}
                         >
-                          {item.title}
+                          {breakableTitle(item.title, storefrontTitleTransform)}
                         </h3>
                         {price > 0 && (
                           <span

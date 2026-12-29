@@ -106,7 +106,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
         </div> : <>
         {/* Col 2: Navigation */}
         <div className="space-y-3" data-studio-target="menus:footer|copy:Footer|pages" data-studio-label="Footer links">
-          <p className="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.4em] mb-4"><span data-studio-copy="footerNavHeading">{getCopy(settings?.design, "footerNavHeading")}</span></p>
+          <p className="fm-footer-heading text-white/75 text-[11px] uppercase tracking-[0.25em] mb-4"><span data-studio-copy="footerNavHeading">{getCopy(settings?.design, "footerNavHeading")}</span></p>
           {settings?.design?.menus?.footer?.length > 0 ? (
             <FooterMenu items={footerItems(settings, navPages)} copyKeys={{ "footer-trade": "footerLinkTrade" }} />
           ) : (
@@ -138,7 +138,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
 
         {/* Col 3: Policies / Info */}
         <div className="space-y-3" data-studio-target="copy:Footer|style:footer" data-studio-label="Footer legal & location">
-          {d.showFooterLegalHeading !== false && <p className="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.4em] mb-4"><span data-studio-copy="footerLegalHeading">{getCopy(settings?.design, "footerLegalHeading")}</span></p>}
+          {d.showFooterLegalHeading !== false && <p className="fm-footer-heading text-white/75 text-[11px] uppercase tracking-[0.25em] mb-4"><span data-studio-copy="footerLegalHeading">{getCopy(settings?.design, "footerLegalHeading")}</span></p>}
           {POLICY_KEYS.filter((k) => (settings?.policies as any)?.[k]?.trim()).map((k) => (
             <p key={k}><Link to={`/page/${policySlug(k)}`} className="hover:text-white transition-colors">{policyTitle(settings?.design, k)}</Link></p>
           ))}
@@ -148,7 +148,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
         {/* Col 4: Location (4-column layout only) */}
         {fourCol && d.showFooterLocation !== false && (
           <div className="space-y-3" data-studio-target="copy:Footer|style:footer" data-studio-label="Footer location">
-            <p className="fm-footer-heading text-white/55 text-[9px] uppercase tracking-[0.4em] mb-4"><span data-studio-copy="footerLocationHeading">{getCopy(settings?.design, "footerLocationHeading")}</span></p>
+            <p className="fm-footer-heading text-white/75 text-[11px] uppercase tracking-[0.25em] mb-4"><span data-studio-copy="footerLocationHeading">{getCopy(settings?.design, "footerLocationHeading")}</span></p>
             <p><span data-studio-copy="footerLocation">{getCopy(settings?.design, "footerLocation")}</span></p>
             <a
               href={`mailto:${settings?.info?.email || "lyricalmyricalbooks@gmail.com"}`}
@@ -163,14 +163,14 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
 
       {/* No policies written yet → no lone "Legal" heading or empty ruled strip. */}
       {grouped && policyKeys.length > 0 && <div {...regionProps("footerLegal")} className="fm-footer-legal fm-footer-rule fm-footer-text fm-footer-bar border-t border-white/20 flex flex-wrap items-baseline gap-x-6 gap-y-3 text-[11px] text-white/70" data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer legal links">
-        {d.showFooterLegalHeading !== false && <span className="fm-footer-heading text-[9px] uppercase tracking-[0.3em] text-white/55" data-studio-copy="footerLegalHeading">{getCopy(d, "footerLegalHeading")}</span>}
+        {d.showFooterLegalHeading !== false && <span className="fm-footer-heading text-[11px] uppercase tracking-[0.2em] text-white/75" data-studio-copy="footerLegalHeading">{getCopy(d, "footerLegalHeading")}</span>}
         {policyKeys.map(k => <Link key={k} to={"/page/" + policySlug(k)} className="hover:text-white transition-colors">{policyTitle(d, k)}</Link>)}
       </div>}
 
       {/* Bottom bar: copyright on the left; payment icons, social icons and the Admin link on the right. */}
       <div {...regionProps("footerBottom")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer bottom bar"
         className="fm-footer-rule fm-footer-bar border-t border-white/20 flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-        <p className="text-[9px] tracking-widest text-white/70 uppercase">
+        <p className="text-[11px] tracking-wider text-white/75 uppercase">
           <span data-studio-copy="footerCopyright">{getCopy(settings?.design, "footerCopyright")}</span>
         </p>
 
@@ -221,7 +221,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
           {/* Style › Footer & social links › Show “Admin” link; words in Text & labels › Footer. */}
           {d.showFooterAdminLink !== false && (
             <Link to="/admin" rel="nofollow" {...regionProps("footerAdmin")} data-studio-target="copy:Footer|style:footer|style:catalogElements" data-studio-label="Footer admin link"
-              className="fm-footer-icon text-[9px] uppercase tracking-[0.3em] text-white/70 hover:text-white transition-colors">
+              className="fm-footer-icon text-[11px] uppercase tracking-[0.2em] text-white/75 hover:text-white transition-colors">
               <span data-studio-copy="footerAdmin">{getCopy(d, "footerAdmin")}</span>
             </Link>
           )}

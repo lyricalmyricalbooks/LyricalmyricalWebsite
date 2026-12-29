@@ -49,6 +49,18 @@ const size = (design: any, auto: number, scale = 1) => {
 };
 
 /**
+ * Shop cards: the wishlist heart shares the photo's top-right corner with the badge, so while the badge sits
+ * there the heart drops just below it. Undefined when they don't meet.
+ */
+export function soldOutHeartStyle(design: any): CSSProperties | undefined {
+  const look = soldOutLook(design);
+  if ((look !== "tag" && look !== "classic") || design?.soldOutBadgePosition !== "top-right") return undefined;
+  // tag: one line plus its padding (0.65em + 0.58em) and drop shadow; classic: 12px margin, 8px padding.
+  const badge = look === "tag" ? size(design, 14) * 2.23 + 4 : size(design, 8) * 1.5 + 22;
+  return { top: Math.ceil(badge) + 8 };
+}
+
+/**
  * Absolutely positioned sold-out mark; place it inside the (relative) photo frame.
  * `scale` lets a big product-page photo carry a bigger mark than a grid card.
  */
