@@ -30,4 +30,10 @@ function paypalCredentials({ testMode, settingsPaypal, privateSecrets, fallback 
   return { ok: false, error: "PayPal credentials are not configured." };
 }
 
-module.exports = { paypalCredentials };
+// The webhook PayPal signs its payment messages for. It belongs to one PayPal app, so new live credentials need their
+// own: the Live webhook ID saved beside them wins over the PAYPAL_WEBHOOK_ID Functions secret. Test mode keeps the secret.
+function paypalWebhookId({ testMode, settingsPaypal, fallback }) {
+  return (!testMode && text(settingsPaypal && settingsPaypal.webhookId)) || text(fallback);
+}
+
+module.exports = { paypalCredentials, paypalWebhookId };

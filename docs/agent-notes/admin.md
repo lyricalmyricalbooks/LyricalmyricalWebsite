@@ -459,7 +459,9 @@ Keep one main button per state; put new order states into `next`, not a new card
 - **PayPal:** `functions/paypalCredentials.js` picks the credentials per request mode. Live = Settings › Payments › PayPal Live client ID +
   private Live client secret (`adminSecrets/paypal`) when both exist, else the `PAYPAL_CLIENT_*` Functions secrets. Test = Test client ID +
   Test client secret only, never the live pair (PayPal refuses live credentials on the sandbox). Secrets use `SecretField` and
-  `adminApi.removePaypalSecret`. The webhook still verifies with the one `PAYPAL_WEBHOOK_ID` secret (a sandbox webhook id is not separate yet).
+  `adminApi.removePaypalSecret`. The live webhook verifies with the saved Live webhook ID (`paypalWebhookId`), else
+  the `PAYPAL_WEBHOOK_ID` secret; test mode always uses the secret. The boxes show while PayPal is off, so new keys can be saved and
+  checked (General › Upkeep › Connections › Check now) before shoppers see PayPal.
 - **Resend key:** `resendKeyProblem` (`privateKeys.ts`) is enforced in `writePrivateKeys`; Notifications › Advanced has **Remove stored key**
   (`adminApi.removeResendKey`), after which sending uses the `RESEND_API_KEY` Functions secret again.
 - **Email sender:** Settings › **Email sender** (`#settings/communications`) is a card at the top of the Notifications page

@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
 import { createRequire } from 'node:module';
-const { paypalCredentials } = createRequire(import.meta.url)('./paypalCredentials');
+const { paypalCredentials, paypalWebhookId } = createRequire(import.meta.url)('./paypalCredentials');
 
 const fallback = { clientId: 'live-fn-id', clientSecret: 'live-fn-secret' };
 
@@ -25,4 +25,11 @@ test('live mode uses the saved pair only when both halves are saved, otherwise t
 
 test('live mode with nothing configured is refused', () => {
   expect(paypalCredentials({ testMode: false, settingsPaypal: {}, privateSecrets: {}, fallback: { clientId: '', clientSecret: '' } }).ok).toBe(false);
+});
+
+test('the saved live webhook ID wins; blank or test mode keeps the Functions secret', () => {
+  expect(paypalWebhookId({ testMode: false, settingsPaypal: { webhookId: ' WH-new ' }, fallback: 'WH-old' })).toBe('WH-new');
+  expect(paypalWebhookId({ testMode: false, settingsPaypal: { webhookId: ' ' }, fallback: 'WH-old' })).toBe('WH-old');
+  expect(paypalWebhookId({ testMode: false, settingsPaypal: undefined, fallback: 'WH-old' })).toBe('WH-old');
+  expect(paypalWebhookId({ testMode: true, settingsPaypal: { webhookId: 'WH-new' }, fallback: 'WH-old' })).toBe('WH-old');
 });
