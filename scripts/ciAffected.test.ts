@@ -37,10 +37,12 @@ describe("checks a pull request runs", () => {
     }
   });
 
-  it("rules and functions run the rules and backup checks; packages run the advisory check", () => {
-    expect(on("firestore.rules")).toEqual(["rules"]);
-    expect(on("functions/index.js")).toEqual(["rules"]);
-    expect(on("functions/package-lock.json")).toEqual(["packages", "rules"]);
+  it("rules and functions run the rules, backup and checkout checks; packages run the advisory check", () => {
+    expect(on("firestore.rules")).toEqual(["checkout", "rules"]);
+    expect(on("functions/index.js")).toEqual(["checkout", "rules"]);
+    expect(on("functions/giftCards.test.js")).toEqual(["rules"]);
+    expect(on("functions/package-lock.json")).toEqual(["checkout", "packages", "rules"]);
+    expect(on("scripts/checkout-rehearsal/shop.cjs")).toEqual(["checkout"]);
   });
 
   it("a deleted page file counts while files beside it are drawn", () => {

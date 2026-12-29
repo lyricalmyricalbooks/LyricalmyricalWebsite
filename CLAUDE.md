@@ -107,6 +107,7 @@ pnpm run test:year-ahead         # vitest with shifted clock (CLOCK_SHIFT_DAYS /
 pnpm run test:studio             # Studio Chromium e2e against /studio-fixture.html
 pnpm run test:studio-controls    # Studio control audit
 pnpm run test:storefront         # shopper smoke test against built dist/
+pnpm run test:checkout           # buys books in a private copy of the shop, stand-in Stripe (needs Java)
 ```
 
 Cloud Functions (`functions/`): `npm ci`, `npm run serve` (emulators), `npm run deploy`, `npm run logs`.
@@ -114,7 +115,7 @@ Cloud Functions (`functions/`): `npm ci`, `npm run serve` (emulators), `npm run 
 ## Verification & CI gates
 
 - **Check `.github/workflows/` before pushing** (e.g., `ci.yml`, `app-release-notes.yml`, `deploy-firebase.yml`).
-- **CI (`ci.yml`)**: every PR runs `test` (Functions load, `pnpm test`, typecheck, lint, `vite build`, Hosting check). `changes` then turns on only the checks the changed files can affect (`.github/scripts/affected.mjs`, which follows page imports): `studio-browser` (`STUDIO_SHARD=k/2`), `studio-controls` (`AUDIT_SHARD=k/6`), `storefront-smoke`, `firestore-rules`, `dependency-audit`. A changed workflow runs everything.
+- **CI (`ci.yml`)**: every PR runs `test` (Functions load, `pnpm test`, typecheck, lint, `vite build`, Hosting check). `changes` then turns on only the checks the changed files can affect (`.github/scripts/affected.mjs`, which follows page imports): `studio-browser` (`STUDIO_SHARD=k/2`), `studio-controls` (`AUDIT_SHARD=k/6`), `storefront-smoke`, `checkout-rehearsal`, `firestore-rules`, `dependency-audit`. A changed workflow runs everything.
 - **Typecheck & lint ratchets:** both baselines are empty — any new TS error or oxlint issue fails CI. Functions named `use…` are treated as React hooks by oxlint.
 - **Studio fixture:** `pnpm dev` → `/studio-fixture.html` (in-memory `fakeStudioApi.ts`, writes logged to `window.__studioFixture.calls`).
 - **`/run-lyricalmyrical`:** `.claude/skills/run-lyricalmyrical/SKILL.md` (`shot <path>`, `flow`, `eval`, `--phone`, `--dark`; admin via `/admin?debug=true#<tab>`).

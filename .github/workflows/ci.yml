@@ -192,6 +192,50 @@ jobs:
       - name: Phone speed guard
         run: pnpm run test:speed
 
+  checkout-rehearsal:
+    # A shopper buys books in a private copy of the shop: the real pages, Cloud Functions and Firestore rules on the local
+    # emulator, with stand-ins for Stripe and the email service (scripts/checkout-rehearsal/). Declined cards, lost
+    # connections, currencies, codes and gift cards must each end with one paid order, one charge and the right stock.
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' checkout ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: npm ci
+        working-directory: functions
+
+      - uses: ./.github/actions/chromium
+
+      - name: Every way to pay still ends in the right order
+        run: pnpm run test:checkout
+        env:
+          REHEARSAL_SHOTS: checkout-shots
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: checkout-rehearsal-screenshots
+          path: checkout-shots
+          if-no-files-found: ignore
+
   studio-browser-shard:
     # Drives the real Design studio in Chromium against the local fixture (studio-fixture.html):
     # in-memory data, no sign-in, nothing written to Firestore. Each machine runs half of them, four at a time.
@@ -290,7 +334,7 @@ jobs:
   ready:
     name: ready to merge
     if: always() && github.event_name == 'pull_request'
-    needs: [changes, test, firestore-rules, dependency-audit, storefront-smoke, studio-browser-shard, studio-controls-shard]
+    needs: [changes, test, firestore-rules, dependency-audit, storefront-smoke, checkout-rehearsal, studio-browser-shard, studio-controls-shard]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

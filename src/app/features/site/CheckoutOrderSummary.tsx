@@ -14,14 +14,14 @@ import { designNumber } from "./designNumber";
 
 type Copy = (key: string, vars?: Record<string, string | number>) => string;
 
-export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summaryOpen, setSummaryOpen, itemCount, slipDate, slipNumbers, formatPrice, freeGift, preorderShip, hasCodeBoxes, codeBoxes, itemsSubtotal, discountAmount, appliedDiscount, autoPick, needsDeliveryChoice, isFreeShipping, shippingCost, finalShipping, taxCost, taxKnown, collectsTax, giftCardUse, freeShipNudge, cartTotal, finalTotal }: {
+export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summaryOpen, setSummaryOpen, itemCount, slipDate, slipNumbers, formatPrice, freeGift, preorderShip, hasCodeBoxes, codeBoxes, itemsSubtotal, discountAmount, appliedDiscount, autoPick, needsDeliveryChoice, isFreeShipping, shippingCost, finalShipping, taxCost, taxKnown, collectsTax, giftCardUse, freeShipNudge, cartTotal, totalText }: {
   c: Copy; checkoutDesign: any; cart: CartItem[]; booksMap: Map<string, any>;
   summaryOpen: boolean; setSummaryOpen: React.Dispatch<React.SetStateAction<boolean>>; itemCount: string; slipDate: string; slipNumbers: boolean;
   formatPrice: (priceInCAD: number) => string; freeGift: { title: string; photoUrl?: string; variantName?: string } | null | undefined;
   preorderShip: ReturnType<typeof bagPreorder>; hasCodeBoxes: boolean; codeBoxes: React.ReactNode;
   itemsSubtotal: number; discountAmount: number; appliedDiscount: any; autoPick: any;
   needsDeliveryChoice: boolean; isFreeShipping: boolean; shippingCost: number; finalShipping: number; taxCost: number; taxKnown: boolean; collectsTax: boolean;
-  giftCardUse: { code: string; last4: string; minor: number }[]; freeShipNudge: { gap: number; threshold: number } | null | undefined; cartTotal: number; finalTotal: number;
+  giftCardUse: { code: string; last4: string; minor: number }[]; freeShipNudge: { gap: number; threshold: number } | null | undefined; cartTotal: number; totalText: string;
 }) {
   return (
     <aside {...regionProps("checkoutSummary")} className="fm-co-aside min-w-0" data-open={summaryOpen ? "true" : "false"}>
@@ -113,7 +113,7 @@ export function CheckoutOrderSummary({ c, checkoutDesign, cart, booksMap, summar
 
         <div className="fm-co-total">
           <span className="fm-co-total-label">{c("summaryTotal")}</span>
-          <m.p key={finalTotal} initial={{ opacity: 0.5 }} animate={{ opacity: 1 }} className="fm-co-total-amount" translate="no">{formatPrice(finalTotal)}</m.p>
+          <m.p key={totalText} initial={{ opacity: 0.5 }} animate={{ opacity: 1 }} className="fm-co-total-amount" translate="no">{totalText}</m.p>
         </div>
 
         {checkoutDesign.showCheckoutReassurance && (

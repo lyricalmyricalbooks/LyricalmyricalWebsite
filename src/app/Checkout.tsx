@@ -1029,6 +1029,11 @@ export function Checkout() {
   }, [giftCards, beforeGiftCards, giftCardLinesTotal]);
   const giftCardAmount = giftCardUse.reduce((sum, card) => sum + card.minor, 0) / 100;
   const finalTotal      = Math.round((beforeGiftCards - giftCardAmount) * 100) / 100;
+  // The server priced the order differently (a price moved while the page was open) and the next Pay charges its amount:
+  // Pay and the total show that amount until the shopper changes something that is priced again.
+  const [serverTotal, setServerTotal] = useState<{ minor: number; currency: string } | null>(null);
+  useEffect(() => { setServerTotal(null); }, [finalTotal, currency, cart, selectedPaymentMethod]);
+  const totalText = serverTotal ? amountIn(serverTotal.minor / 100, serverTotal.currency) : formatPrice(finalTotal);
   // Tax is a real figure (even CA$0.00) once the tax rules are loaded and the address it
   // depends on names a country and, where it has a list, a recognised province/state.
   const taxAddressKnown = (address: any) => {
@@ -1484,18 +1489,6 @@ export function Checkout() {
             throw discountRejection(intentData) || serverRefusal(intentResponse, intentData) || new CopyError(checkoutDesign, "coStripeError");
           }
           const madeAttempt: PendingCardOrder = { key: cardKey, orderId, clientSecret: intentData.clientSecret, createdAt: Date.now(), amount: Number(intentData.amount), currency: String(intentData.currency || currency).toLowerCase() };
-          // The server prices from the live catalog. If that differs from the total on screen,
-          // stop before charging so the shopper confirms the real amount.
-          // Small gaps are rounding (the server rounds per line) or today's exchange rate; only a real
-          // difference stops here. The order and payment are kept, so pressing Pay again confirms the
-          // amount shown in the message instead of starting over.
-          const shownMinor = Math.round(convertPrice(finalTotal) * 100);
-          if (totalNeedsConfirming(Number(intentData.amount), shownMinor, String(intentData.currency || currency))) {
-            pendingCardOrder.current = madeAttempt;
-            setInlineAttemptStarted(false);
-            setNotice({ tone: "error", text: c("coTotalChanged", { amount: amountIn(Number(intentData.amount) / 100, intentData.currency) }) });
-            return;
-          }
           // The shop switched test/live mode after this page loaded: the card form's key
           // can't confirm the server's payment. Stop before charging; a reload fixes it.
           const formMode = /^pk_live_/.test(String(stripePublicKey || "")) ? "live" : /^pk_test_/.test(String(stripePublicKey || "")) ? "test" : null;
@@ -1504,6 +1497,18 @@ export function Checkout() {
           intentAmount = madeAttempt.amount;
           intentCurrency = madeAttempt.currency;
           pendingCardOrder.current = madeAttempt;
+        }
+        // The server prices from the live catalog. If its amount differs from the total on Pay, a kept payment's too, stop
+        // before charging so the shopper confirms the real amount. Small gaps are rounding (the server rounds per line) or
+        // today's exchange rate; only a real difference stops here. The order and payment are kept, so pressing Pay again
+        // confirms the amount shown in the message instead of starting over.
+        const shownMinor = serverTotal?.minor ?? Math.round(convertPrice(finalTotal) * 100);
+        const dueCurrency = intentCurrency || currency;
+        if (Number(intentAmount) > 0 && totalNeedsConfirming(Number(intentAmount), shownMinor, dueCurrency)) {
+          setInlineAttemptStarted(false);
+          setServerTotal({ minor: Number(intentAmount), currency: dueCurrency });
+          setNotice({ tone: "error", text: c("coTotalChanged", { amount: amountIn(Number(intentAmount) / 100, dueCurrency) }) });
+          return;
         }
         // Stripe confirms only when the card form's amount is exactly the PaymentIntent's (the
         // server rounds per line, so the screen total can be a few cents off).
@@ -1756,7 +1761,7 @@ export function Checkout() {
   const showTotalOnPay = !checkoutDesign.hidePayButtonTotal && cart.length > 0 && !needsDeliveryChoice;
   const nothingToPay = finalTotal <= 0 && cart.length > 0 && !needsDeliveryChoice && catalogState === "ready";
   const payLabel = nothingToPay ? c("coPlaceOrder") : selectedPaymentMethod === "stripe" ? c("coPay") : selectedPaymentMethod === "paypal" ? c("coPayPal") : c("coPlaceOrder");
-  const payTotal = showTotalOnPay && !nothingToPay ? formatPrice(finalTotal) : "";
+  const payTotal = showTotalOnPay && !nothingToPay ? totalText : "";
   // The Pay button's words with the live total kept out of page translation (a translated number stops updating).
   const TOTAL_SLOT = "\u0000";
   // A greyed button with an old price looks broken: say what it waits for.
@@ -2025,7 +2030,7 @@ export function Checkout() {
           itemCount={itemCount} slipDate={slipDate} slipNumbers={slipNumbers} formatPrice={formatPrice} freeGift={freeGift} preorderShip={preorderShip}
           hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} itemsSubtotal={itemsSubtotal} discountAmount={discountAmount} appliedDiscount={appliedDiscount} autoPick={autoPick}
           needsDeliveryChoice={needsDeliveryChoice} isFreeShipping={isFreeShipping} shippingCost={shippingCost}
-          finalShipping={finalShipping} taxCost={taxCost} taxKnown={taxKnown} collectsTax={taxRates.length > 0} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} finalTotal={finalTotal} />
+          finalShipping={finalShipping} taxCost={taxCost} taxKnown={taxKnown} collectsTax={taxRates.length > 0} giftCardUse={giftCardUse} freeShipNudge={freeShipNudge} cartTotal={cartTotal} totalText={totalText} />
       </div>
       </PartPage>
 

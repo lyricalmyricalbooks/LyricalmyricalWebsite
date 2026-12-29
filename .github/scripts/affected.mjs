@@ -19,6 +19,7 @@ export const BROWSER = {
   studio_browser: { entries: ["studio-fixture.html", "index.html", "scripts/studio-e2e.mjs"], cut: ADMIN },
   studio_controls: { entries: ["studio-fixture.html", "index.html", "scripts/studio-control-audit.mjs"], cut: ADMIN, extra: ["scripts/studio-control-baseline/"] },
   storefront: { entries: ["index.html", "scripts/storefront-smoke.mjs", "scripts/speed-guard.mjs"] },
+  checkout: { entries: ["index.html", "scripts/checkout-rehearsal/run.mjs"], cut: ADMIN },
 };
 const graphs = {};
 export const graphOf = (name) => (graphs[name] ??= importGraph({ root: ROOT, alias: { "@": "src" }, entries: BROWSER[name].entries, cut: BROWSER[name].cut }));
@@ -41,6 +42,8 @@ export const CHECKS = {
   studio_browser: browserHit("studio_browser"),
   studio_controls: browserHit("studio_controls"),
   storefront: browserHit("storefront"),
+  // Buys books through the real Functions and Firestore rules, so those count as well as the pages.
+  checkout: (f, removed) => browserHit("checkout")(f, removed) || under(f, "firestore.rules", "scripts/checkout-rehearsal/") || (f.startsWith("functions/") && !/\.test\.[jt]s$|\.md$/.test(f)),
   rules: (f) => under(f, "firestore.rules", "storage.rules", "firebase.json", "functions/") || graphFrom("scripts/firestore-rules-emulator.mjs", "scripts/backup-rehearsal.mjs", "scripts/restore-json-backup.mjs").has(f),
   // Package advisories are checked on main after every merge; on a pull request only when packages change, so a new
   // advisory about a package already in use doesn't stop every open pull request.

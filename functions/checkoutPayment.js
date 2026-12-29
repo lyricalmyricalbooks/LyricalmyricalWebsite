@@ -162,6 +162,10 @@ function checkoutPaymentActions({
         return;
       }
 
+      // The shopper's earlier attempt already has their money: refuse before this order is touched. Otherwise it gives back
+      // its holds before pricing, or a gift card held under a mistyped email would count as in use and charge them more.
+      if (refusePreviousAttemptPaid(res, await releaseSupersededAttempt(req, order.customer?.email, orderId, order.items))) return;
+
       // 1–4. Server pricing: catalog items, add-ons, box sets, discount (code or automatic),
       //      shipping, tax and gift cards. Client-supplied prices are never trusted.
       let priced;
@@ -266,9 +270,6 @@ function checkoutPaymentActions({
         res.status(400).json({ error: "Your gift card covers this order. Review your bag and place the order again.", code: "nothing_to_charge" });
         return;
       }
-
-      // The shopper's earlier attempt already has their money: refuse before this order is touched.
-      if (refusePreviousAttemptPaid(res, await releaseSupersededAttempt(req, order.customer?.email, orderId, order.items))) return;
 
       // A retry on the same order replaces its earlier unfinished PaymentIntent, so two tabs can't both pay.
       // Checked before the order is re-priced: a refused retry must leave the amounts (and gift cards)
