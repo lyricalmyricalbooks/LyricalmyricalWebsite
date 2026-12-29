@@ -1,5 +1,6 @@
 import { useContext, useState, useEffect, useMemo, useRef } from "react";
 import { adminApi } from "./api";
+import { functionUrl } from "../lib/functionsBase";
 import toast from "react-hot-toast";
 import { POLICY_KEYS, POLICY_TITLES, policySlug, type PolicyKey } from "../features/site/policyPages";
 import { ActionMenu, Checkbox, FlatSubTabs, ConfirmDialog, LoadingState, MetricCard, DestructiveButton, Dialog, EmptyState, ErrorState, GhostButton, PrimaryButton, SaveBar, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm } from "./riso/components";
@@ -1638,30 +1639,30 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
           <SectionCard title="PayPal">
             <div className="rp-stack" style={{ gap: 20 }}>
               <Toggle label="PayPal checkout" checked={!!paypal.connected} onChange={(v) => updatePaypal({ connected: v })} />
-              {paypal.connected && (
-                <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
-                  <div className="rp-keybox" data-live={!testMode || undefined}>
-                    <div className="rp-sect">Live credentials {!testMode && <StatusBadge tone="success">In use</StatusBadge>}</div>
-                    <div className="rp-stack" style={{ gap: 12 }}>
-                      <TextField label="Live client ID" placeholder="Client ID…" spellCheck={false} value={paypal.clientId || ""} onChange={(e) => updatePaypal({ clientId: e.target.value })} />
-                      <SecretField key={`pp-live-${secretFieldsKey}`} label="Live client secret" placeholder="Client secret…" stored={!!paypal.clientSecretStored}
-                        onCommit={(v) => updatePaypal({ clientSecret: v })}
-                        onRemove={paypal.clientSecretStored ? () => removePaypalSecret("live") : undefined} removing={removingPaypal === "live"} />
-                      <p className="rp-hint" style={{ margin: 0 }}>Blank falls back to the server's credentials.</p>
-                    </div>
-                  </div>
-                  <div className="rp-keybox" data-live={testMode || undefined}>
-                    <div className="rp-sect">Test credentials {testMode && <StatusBadge tone="success">In use</StatusBadge>}</div>
-                    <div className="rp-stack" style={{ gap: 12 }}>
-                      <TextField label="Test client ID" placeholder="Sandbox client ID…" spellCheck={false} value={paypal.testClientId || ""} onChange={(e) => updatePaypal({ testClientId: e.target.value })} />
-                      <SecretField key={`pp-test-${secretFieldsKey}`} label="Test client secret" placeholder="Sandbox client secret…" stored={!!paypal.testClientSecretStored}
-                        onCommit={(v) => updatePaypal({ testClientSecret: v })}
-                        onRemove={paypal.testClientSecretStored ? () => removePaypalSecret("test") : undefined} removing={removingPaypal === "test"} />
-                      <p className="rp-hint" style={{ margin: 0 }}>Needs both sandbox values, or PayPal stays off in test mode.</p>
-                    </div>
+              <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+                <div className="rp-keybox" data-live={(paypal.connected && !testMode) || undefined}>
+                  <div className="rp-sect">Live credentials {paypal.connected && !testMode && <StatusBadge tone="success">In use</StatusBadge>}</div>
+                  <div className="rp-stack" style={{ gap: 12 }}>
+                    <TextField label="Live client ID" placeholder="Client ID…" spellCheck={false} value={paypal.clientId || ""} onChange={(e) => updatePaypal({ clientId: e.target.value })} />
+                    <SecretField key={`pp-live-${secretFieldsKey}`} label="Live client secret" placeholder="Client secret…" stored={!!paypal.clientSecretStored}
+                      onCommit={(v) => updatePaypal({ clientSecret: v })}
+                      onRemove={paypal.clientSecretStored ? () => removePaypalSecret("live") : undefined} removing={removingPaypal === "live"} />
+                    <TextField label="Live webhook ID" placeholder="Webhook ID…" spellCheck={false} value={paypal.webhookId || ""} onChange={(e) => updatePaypal({ webhookId: e.target.value })} />
+                    <p className="rp-hint" style={{ margin: 0, overflowWrap: "anywhere" }}>Webhook address: {functionUrl("paypalWebhook")}</p>
+                    <p className="rp-hint" style={{ margin: 0 }}>Blank falls back to the server's credentials.</p>
                   </div>
                 </div>
-              )}
+                <div className="rp-keybox" data-live={(paypal.connected && testMode) || undefined}>
+                  <div className="rp-sect">Test credentials {paypal.connected && testMode && <StatusBadge tone="success">In use</StatusBadge>}</div>
+                  <div className="rp-stack" style={{ gap: 12 }}>
+                    <TextField label="Test client ID" placeholder="Sandbox client ID…" spellCheck={false} value={paypal.testClientId || ""} onChange={(e) => updatePaypal({ testClientId: e.target.value })} />
+                    <SecretField key={`pp-test-${secretFieldsKey}`} label="Test client secret" placeholder="Sandbox client secret…" stored={!!paypal.testClientSecretStored}
+                      onCommit={(v) => updatePaypal({ testClientSecret: v })}
+                      onRemove={paypal.testClientSecretStored ? () => removePaypalSecret("test") : undefined} removing={removingPaypal === "test"} />
+                    <p className="rp-hint" style={{ margin: 0 }}>Needs both sandbox values, or PayPal stays off in test mode.</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </SectionCard>
         </SettingsAnchor>

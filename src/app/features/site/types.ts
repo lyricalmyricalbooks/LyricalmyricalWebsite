@@ -105,6 +105,7 @@ export type SiteSettings = {
       connected: boolean;
       email: string;
       clientId?: string;
+      webhookId?: string;
       venmo: boolean;
       buyNowPayLater: boolean;
     };
