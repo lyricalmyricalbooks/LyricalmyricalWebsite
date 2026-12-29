@@ -1032,7 +1032,7 @@ export function Checkout() {
   // The server priced the order differently (a price moved while the page was open) and the next Pay charges its amount:
   // Pay and the total show that amount until the shopper changes something that is priced again.
   const [serverTotal, setServerTotal] = useState<{ minor: number; currency: string } | null>(null);
-  useEffect(() => { setServerTotal(null); }, [finalTotal, currency, cart]);
+  useEffect(() => { setServerTotal(null); }, [finalTotal, currency, cart, selectedPaymentMethod]);
   const totalText = serverTotal ? amountIn(serverTotal.minor / 100, serverTotal.currency) : formatPrice(finalTotal);
   // Tax is a real figure (even CA$0.00) once the tax rules are loaded and the address it
   // depends on names a country and, where it has a list, a recognised province/state.
@@ -1494,7 +1494,7 @@ export function Checkout() {
           // Small gaps are rounding (the server rounds per line) or today's exchange rate; only a real
           // difference stops here. The order and payment are kept, so pressing Pay again confirms the
           // amount shown in the message instead of starting over.
-          const shownMinor = Math.round(convertPrice(finalTotal) * 100);
+          const shownMinor = serverTotal?.minor ?? Math.round(convertPrice(finalTotal) * 100);
           if (totalNeedsConfirming(Number(intentData.amount), shownMinor, String(intentData.currency || currency))) {
             pendingCardOrder.current = madeAttempt;
             setInlineAttemptStarted(false);

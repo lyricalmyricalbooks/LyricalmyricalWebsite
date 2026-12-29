@@ -112,6 +112,13 @@ const CASES = {
     await me.pay(); await me.says(/total changed to CA\$ ?94/i); same("charges at the old price", charged().length, 0);
     await bought(me, { total: TOTAL + 5, shown: await me.pay() });
   },
+  async "the price drops, then goes back up after a corrected email"(me) {
+    const priceOf = (move) => db.doc("books/rehearsal-book").update({ variants: fixture()["books/rehearsal-book"].variants.map((v) => ({ ...v, price: v.price + move })) });
+    await me.bag(); await me.fill(); await me.price(); await priceOf(-5); await me.pay(); await me.says(/total changed to CA\$ ?84/i);
+    await me.change("email", "other@example.com"); await priceOf(0);
+    same("the price before the second try", await me.pay(), TOTAL - 5); await me.says(/total changed to CA\$ ?89/i); same("charges above the price shown", charged().length, 0);
+    await bought(me, { shown: await me.pay(), email: "other@example.com" });
+  },
   async "in US dollars"(me) {
     await me.bag(undefined, { currency: "USD" }); await me.fill({ country: "United States", state: "NY", city: "New York", zip: "10001" });
     await bought(me, { total: Math.round((SIGNED + POSTAGE.us) * RATES.usd * 100) / 100, currency: "usd", shown: await me.pay() });

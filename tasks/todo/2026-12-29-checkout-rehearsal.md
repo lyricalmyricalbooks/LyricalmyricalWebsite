@@ -8,5 +8,5 @@
 
 ## Review
 
-All 29 cases pass locally; with the old checkout code, all 7 cases aimed at its faults fail. Stripe and the email service are
+All 30 cases pass locally; with the old checkout code, all 7 cases aimed at its faults fail. Stripe and the email service are
 stand-ins, so a real card, wallets, PayPal and Safari stay unproven.
