@@ -1,6 +1,26 @@
 import {
-  BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift,
-  Link2, SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, Store, Percent, MessageSquare, CalendarClock, Search,
+  BadgePercent,
+  BookOpen,
+  Boxes,
+  CalendarClock,
+  CreditCard,
+  Gift,
+  Inbox,
+  LayoutDashboard,
+  Link2,
+  Mail,
+  MessageSquare,
+  Palette,
+  Percent,
+  Receipt,
+  Search,
+  Settings,
+  ShoppingCart,
+  SlidersHorizontal,
+  Star,
+  Store,
+  Truck,
+  Users,
 } from "lucide-react";
 import type { NavEntry, RailInfo } from "./components";
 

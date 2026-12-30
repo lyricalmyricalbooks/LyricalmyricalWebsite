@@ -56,7 +56,7 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-notes/functions.md) (read the section before changing that feature; Grep its heading). Sections:
+Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-notes/functions.md) (read the section before changing that feature; Grep its heading). Newer ones each have their own file in `docs/agent-notes/functions/` (the file name says what it is about, so list them nowhere). Sections of the older file:
 - Cloud Functions (`functions/index.js`)
 - Health watch and Connections (4 December 2026)
 - Shipping engine

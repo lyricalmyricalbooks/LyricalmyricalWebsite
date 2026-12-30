@@ -6,13 +6,40 @@
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string; launchId?: string };
 
-export const ADMIN_TABS = ["overview", "assistant", "analytics", "orders", "customers", "bookshops", "inventory", "catalog", "launches", "discounts", "seo", "giftCards", "linkPage", "reviews", "messages", "design", "settings"] as const;
+// One page to a line, here and in every other list of pages: two new pages made at the same time then never clash.
+export const ADMIN_TABS = [
+  "overview",
+  "assistant",
+  "analytics",
+  "orders",
+  "customers",
+  "bookshops",
+  "inventory",
+  "catalog",
+  "launches",
+  "discounts",
+  "seo",
+  "giftCards",
+  "linkPage",
+  "reviews",
+  "messages",
+  "design",
+  "settings",
+] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
 export const SETTINGS_TAB_ALIASES: Record<string, string> = { communications: "notifications" };
 /** The Settings page an id really opens (an alias resolves to its page). */
 export const settingsPageOf = (id: string): string => SETTINGS_TAB_ALIASES[id] || id;
 
-export const SETTINGS_TABS = ["general", "shipping", "payments", "notifications", "taxes", "communications", "designer"] as const;
+export const SETTINGS_TABS = [
+  "general",
+  "shipping",
+  "payments",
+  "notifications",
+  "taxes",
+  "communications",
+  "designer",
+] as const;
 
 /** Sub tabs per page (a Settings page id, or a top-level tab): address slug → the page's own tab id. The first is the default. */
 export const SUB_TABS: Record<string, Array<[slug: string, id: string]>> = {

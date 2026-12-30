@@ -3,7 +3,24 @@ import { NAV, PAGE_COPY, pageEyebrow, sidebarItems } from "./nav";
 
 describe("admin navigation", () => {
   it("lists the primary modules in order", () => {
-    expect(NAV.map((n) => n.id)).toEqual(["overview", "assistant", "orders", "customers", "bookshops", "inventory", "catalog", "launches", "discounts", "seo", "giftCards", "linkPage", "reviews", "messages", "design", "settings"]);
+    expect(NAV.map((n) => n.id)).toEqual([
+      "overview",
+      "assistant",
+      "orders",
+      "customers",
+      "bookshops",
+      "inventory",
+      "catalog",
+      "launches",
+      "discounts",
+      "seo",
+      "giftCards",
+      "linkPage",
+      "reviews",
+      "messages",
+      "design",
+      "settings",
+    ]);
   });
 
   it("has unique ids across modules and settings children", () => {

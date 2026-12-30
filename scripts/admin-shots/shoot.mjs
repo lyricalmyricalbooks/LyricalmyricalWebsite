@@ -15,7 +15,45 @@ import { launchesAnswer } from "./launches.mjs";
 import { gaAnswer, journeyAnswer } from "./google.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.join("=") || "true"]; }));
-const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,launches,launches/glass-orchard,launches/low-tide,launches/salt-road,discounts,seo,giftCards,linkPage,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
+// One to a line, so two new pages never clash.
+const ALL = [
+  "overview",
+  "overview/sales",
+  "overview/titles",
+  "overview/visitors",
+  "orders",
+  "orders/o1266",
+  "customers",
+  "inventory",
+  "inventory/link",
+  "catalog",
+  "launches",
+  "launches/glass-orchard",
+  "launches/low-tide",
+  "launches/salt-road",
+  "discounts",
+  "seo",
+  "giftCards",
+  "linkPage",
+  "reviews",
+  "messages",
+  "design",
+  "settings/general",
+  "settings/general/details",
+  "settings/general/visitors",
+  "settings/general/tools",
+  "settings/shipping",
+  "settings/shipping/profiles",
+  "settings/shipping/carrier",
+  "settings/shipping/local",
+  "settings/payments",
+  "settings/payments/methods",
+  "settings/payments/more",
+  "settings/taxes",
+  "settings/notifications",
+  "settings/notifications/setup",
+  "settings/notifications/deliveries",
+].join(",");
 const pages = (args.pages || ALL).split(","), sizes = (args.sizes || "desktop,phone").split(","), themes = (args.themes || "light").split(",");
 const out = resolve(args.out || "/tmp/shots/admin"); mkdirSync(out, { recursive: true });
 process.env.CI = "true";
