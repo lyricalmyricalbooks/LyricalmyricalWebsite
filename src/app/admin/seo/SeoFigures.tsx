@@ -46,7 +46,7 @@ export function Figures({ answer, failed, range, days, changes, onRetry, onSetUp
           : !report ? <div className="seo-ghost" role="status"><GhostLine /><span>Asking Google…</span></div>
           : !chart ? <Failed what="The chart" onRetry={onRetry} />
           : !now?.impressions && !before?.impressions ? <div className="seo-ghost"><GhostLine /><span>Google hasn’t shown the shop in these days yet.</span></div>
-          : <TrendChart plain points={chart.points} pins={chart.pins} compare={compare} fmt={v => (v === null ? "None" : fmt(v))} axis={v => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : String(+v.toFixed(1)))}
+          : <TrendChart plain points={chart.points} pins={chart.pins} compare={compare} fmt={v => (v === null ? "None" : fmt(v))} axis={v => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : figure !== "rate" && v % 1 ? "" : String(+v.toFixed(1)))}
               curName={period.label} prevName={period.before} label={`${TABS.find(t => t.id === figure)!.label}, ${period.label.toLowerCase()}. Use the arrow keys to read each point.`} />}
       </div>
       {chart && !failed && <div className="seo-key"><span><i aria-hidden="true" />{period.label}</span>{compare && <span><i data-was="" aria-hidden="true" />{period.before}</span>}</div>}
