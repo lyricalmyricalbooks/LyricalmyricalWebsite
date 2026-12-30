@@ -116,7 +116,10 @@ export function captureDocument({ template, publicUrl, localOrigin }) {
     const seenPreloads = new Set();
     head.querySelectorAll('link[rel="modulepreload"]').forEach(link => {
       const href = link.getAttribute('href') || '';
-      if (!href || seenPreloads.has(href)) link.remove();
+      // Firebase loads on first use (vite.config.ts keeps it out of index.html's early set too). The running app adds
+      // these hints while the page is captured; saved, they made Firebase compete with the main photo on a phone.
+      const startsFirebase = /\/(firebase|index\.esm|firestoreLite|bloom_blob)[^/]*$/.test(href);
+      if (!href || startsFirebase || seenPreloads.has(href)) link.remove();
       else seenPreloads.add(href);
     });
     const firstPreload = head.querySelector('link[rel="modulepreload"]');

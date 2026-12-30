@@ -73,6 +73,10 @@ budget, PR #955). From 2 to 23 December a `firebase` vendor group and one all-pa
 front of every shop page (579–622 KB gzip). A group is one file, and it pulls in its modules' dependencies: only group
 code every page needs (`tags: ['$initial']`), and use `entriesAware` for code some pages share. `scripts/shopPageScripts.test.ts`
 builds the bundle and fails on Firebase, admin code, download size or file count in what a page loads up front.
+**Saved pages leave Firebase out of the early set too (30 December 2026):** the running app adds `modulepreload` hints for
+Firebase while the prerender captures a page; `captureDocument` (`scripts/prerenderHtml.mjs`) drops them, by file name like
+`preloadShopChrome`. Slow phone (1.6 Mbps, 150 ms, 4x CPU): main photo ~0.3 s sooner on home and book pages, bag button and
+catalog check within noise. `fetchpriority="low"` on the same hints, or moving the photo's preload first, gained little.
 
 ## Prerendered page hand-over (15 October 2026)
 
