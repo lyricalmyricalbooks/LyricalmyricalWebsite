@@ -5,6 +5,7 @@ const decodeXml = value => value.replace(/&amp;/g, '&').replace(/&lt;/g, '<').re
 export function routeOutputPath(route) {
   if (route === '/') return 'index.html';
   if (route === '/artists') return 'artists.html';
+  if (route === '/links') return 'links.html'; // the Instagram link page, only while it is on (generate-sitemap.mjs)
   const parts = route.split('/');
   if (parts.length !== 3 || !['artists', 'books', 'page', 'collections'].includes(parts[1])) throw new Error(`Unsupported snapshot route: ${route}`);
   const slug = decodeSlug(parts[2]);
@@ -25,7 +26,7 @@ export function publicRoutes(xml, siteUrl, onSkip = route => console.warn(`::war
     const url = new URL(decodeXml(match[1]));
     if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname) || url.search || url.hash) return [];
     const route = '/' + url.pathname.slice(base.pathname.length).replace(/\/$/, '');
-    if (route !== '/' && route !== '/artists' && !/^\/(artists|books|page|collections)\/[^/]+$/.test(route)) return [];
+    if (route !== '/' && route !== '/artists' && route !== '/links' && !/^\/(artists|books|page|collections)\/[^/]+$/.test(route)) return [];
     try { routeOutputPath(route); } catch { onSkip(route); return []; }
     return [route];
   }))];

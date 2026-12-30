@@ -14,6 +14,7 @@ const PAGE_COPY_GROUPS: Record<string, string[]> = {
   wishlistPage: ["Collection & wishlist pages", "Sections", ...COMMON_CHROME_GROUPS],
   trackingPage: ["Order tracking", "Sections", ...COMMON_CHROME_GROUPS],
   tradePage: ["Bookshops page", "Sections", ...COMMON_CHROME_GROUPS],
+  linkPage: ["Link page", "Sections", "Site & sharing"],
   page: ["Custom pages & 404", "Sections", ...COMMON_CHROME_GROUPS],
   artistPage: ["Artist pages", "Sections", ...COMMON_CHROME_GROUPS],
   artistsPage: ["Artist pages", "Sections", ...COMMON_CHROME_GROUPS],

@@ -11,6 +11,7 @@ import { deleteField, doc, getDoc, collection, getDocs, onSnapshot, runTransacti
 import { db } from "../../lib/firebase";
 import { auditLog } from "./auditLog";
 import { sameDesign } from "./studio/studioModel";
+import { upgradeDesign } from "../features/site/designFormat";
 
 export type Workspace = { draft: any; rev: number; savedThemes: any[] };
 /** The working copy as another tab or device just saved it (Studio 3.2 live sync). */
@@ -187,12 +188,12 @@ export function watchWorkspace(onChange: (remote: RemoteWorkspace) => void, onEr
 
 /** Save draft. Returns the new revision. Throws ThemeConflictError when another tab saved first. */
 export async function saveDraft(_ws: Workspace, design: any, expectedRev: number): Promise<number> {
-  return backend.write(expectedRev, clone(design));
+  return backend.write(expectedRev, upgradeDesign(clone(design)));
 }
 
 /** Publish: the live design and the draft change together in one transaction. */
 export async function publishDesign(_ws: Workspace, design: any, expectedRev: number): Promise<number> {
-  const snapshot = clone(design);
+  const snapshot = upgradeDesign(clone(design));
   const rev = await backend.write(expectedRev, snapshot, snapshot);
   await auditLog.record("settings", "Published the Studio design").catch(() => {});
   return rev;
@@ -200,7 +201,7 @@ export async function publishDesign(_ws: Workspace, design: any, expectedRev: nu
 
 /** Discard draft: the working copy goes back to the published design. */
 export async function discardDraft(_ws: Workspace, published: any, expectedRev: number): Promise<number> {
-  const rev = await backend.write(expectedRev, clone(published));
+  const rev = await backend.write(expectedRev, upgradeDesign(clone(published)));
   await auditLog.record("settings", "Discarded unpublished theme changes").catch(() => {});
   return rev;
 }

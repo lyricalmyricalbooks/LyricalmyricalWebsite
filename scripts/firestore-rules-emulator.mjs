@@ -36,6 +36,10 @@ await check("anon can't read draft page", assertFails(getDoc(doc(anon, "pages/dr
 await check("anon published query", assertSucceeds(getDocs(query(collection(anon, "pages"), where("status", "==", "published")))));
 await check("anon unfiltered list refused", assertFails(getDocs(collection(anon, "pages"))));
 
+// the Instagram link page's counts: the Functions only
+await check("anon can't read the link page counts", assertFails(getDoc(doc(anon, "linkPageStats", today))));
+await check("anon can't add to the link page counts", assertFails(setDoc(doc(anon, "linkPageStats", today), { visits: increment(1) }, { merge: true })));
+
 // analytics
 await check("visit today", assertSucceeds(setDoc(doc(anon, "analytics", today), { date: today, visits: increment(1) }, { merge: true })));
 await check("funnel today (update)", assertSucceeds(setDoc(doc(anon, "analytics", today), { date: today, funnel: { add_to_cart: increment(1) } }, { merge: true })));

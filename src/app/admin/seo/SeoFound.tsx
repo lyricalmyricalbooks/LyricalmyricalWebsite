@@ -63,12 +63,13 @@ export function CanGoogleFind({ rows, google, lost, lostFailed, onSent }: {
     ...(found?.out || []).map(({ row, why }) => (
       <li key={`out:${row.key}`}><PageMark row={row} /><span><b>{row.name}</b><small>{why}</small></span>
         <SecondaryButton size="sm" icon={<ExternalLink size={14} aria-hidden="true" />} aria-label={`Ask Google to list ${row.name} (opens Google)`} onClick={() => window.open(searchConsoleInspectUrl(row.url), "_blank", "noopener")}>Ask Google</SecondaryButton></li>)),
-    ...alone.map(row => (
-      <li key={`alone:${row.key}`}><PageMark row={row} /><span><b>{row.name}</b><small>No other page links to it</small></span>
-        <SecondaryButton size="sm" aria-label={`Add a link to ${row.name}`} onClick={() => { window.location.hash = studioHash({ templateId: "heroPage", leftTab: "menus" }); }}>Add a link</SecondaryButton></li>)),
+    // Before the unlinked pages: people already land on these.
     ...(lost || []).map(l => (
       <li key={`lost:${l.path}`}><span className="cb-mark" data-tint="apricot" aria-hidden="true"><Link2Off size={18} /></span><span><b>{l.path}</b><small>Opened {l.times.toLocaleString()} times, shows “page not found”</small></span>
         <SecondaryButton size="sm" aria-label={`Send ${l.path} to a page`} onClick={() => setSending(l)}>Send to a page</SecondaryButton></li>)),
+    ...alone.map(row => (
+      <li key={`alone:${row.key}`}><PageMark row={row} /><span><b>{row.name}</b><small>No other page links to it</small></span>
+        <SecondaryButton size="sm" aria-label={`Add a link to ${row.name}`} onClick={() => { window.location.hash = studioHash({ templateId: "heroPage", leftTab: "menus" }); }}>Add a link</SecondaryButton></li>)),
   ];
   return (
     <section className="ovp-card" aria-label="Can Google find you?">

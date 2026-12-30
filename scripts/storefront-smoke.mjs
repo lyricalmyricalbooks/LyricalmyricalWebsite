@@ -154,6 +154,10 @@ await step("phone: home and a book page", async () => {
   await p2.goto(new URL(bookLinks[0] || "/", base).href);
   await p2.waitForSelector(".fm-pdp-title", { timeout: 20000 });
 }, p2);
+await step("phone: the Instagram link opens the link page, or the home page while it is off", async () => {
+  await p2.goto(`${base}/links`);
+  await p2.waitForSelector(".fm-lp-page, .fm-card-title", { timeout: 30000 });
+}, p2);
 await browser.close();
 await server?.close();
 

@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { gaAnswer, journeyAnswer } from "./google.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.join("=") || "true"]; }));
-const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,discounts,seo,giftCards,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
+const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,discounts,seo,giftCards,linkPage,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
 const pages = (args.pages || ALL).split(","), sizes = (args.sizes || "desktop,phone").split(","), themes = (args.themes || "light").split(",");
 const out = resolve(args.out || "/tmp/shots/admin"); mkdirSync(out, { recursive: true });
 process.env.CI = "true";
@@ -70,6 +70,11 @@ for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : siz
       }
       if (ask.op === "visits") { json.report = undefined; json.visits = ["books/the-hound", "books/cream-show"].flatMap((p, n) => Array.from({ length: 70 }, (_, i) => ({ day: dayOf(i + 3), page: at(p), clicks: (i < 36 ? 1 : 0) + (i % (3 + n) === 0 ? 1 : 0) })).filter((v) => v.clicks)); }
       if (ask.op === "inspect") { json.report = undefined; json.results = ask.urls.map((url) => (/oltre-il-tempo|archaeology/.test(url) ? { url, verdict: "NEUTRAL", coverageState: "Discovered - currently not indexed" } : { url, verdict: "PASS", coverageState: "Submitted and indexed" })); }
+      // Four weeks of the link page (--query=link=on; add stats=none for one nobody has opened yet).
+      if (ask.action === "linkPageAdmin") {
+        const quiet = /stats=none/.test(args.query || ""), [a, b] = [live.books?.[0]?.id || "salt-road", live.books?.[1]?.id || "winter-ledger"];
+        return r.fulfill({ json: { days: quiet ? [] : [...Array(28).keys()].map((n) => ({ day: daysAgo(n).slice(0, 10), visits: 9 + (n * 7) % 11, taps: 8, cards: { "top-1": 3, "products-1": 3, "link-1": 1, "signup-1": n % 2, gone: 1 - (n % 2) }, books: { [a]: 2, [b]: 1 } })) }, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+      }
       return r.fulfill({ json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
     });
     // Shippo's prices and the Assistant's monthly meter, made up.

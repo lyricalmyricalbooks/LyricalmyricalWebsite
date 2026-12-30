@@ -613,7 +613,7 @@ Labels without a saved buying day count from the order's day. Photograph with `s
 
 ## Climb higher on Google (30 December 2026)
 
-- `overview/OverviewClimb.tsx` (card) and `overview/searchClimb.ts` (rules, pure), under "Found on Google". Always its own 90 days, ending
+- `overview/OverviewClimb.tsx` (card) and `overview/searchClimb.ts` (rules, pure), shown on Promote › SEO (see below). Always its own 90 days, ending
   three days back. Lists searches at 5th to 20th place seen 10 times or more; the shop's own name is left out.
 - The server answers `pageWords` and `queriesBefore` only when asked with `detail: true` (`functions/searchConsole.js`). Without
   `pageWords` (refused, or an older server) the card says it couldn't be loaded.
@@ -621,5 +621,35 @@ Labels without a saved buying day count from the order's day. Photograph with `s
 - The home page's description on Google is `info.description` (Settings › General › Shop info › Publisher description); Studio's
   `siteDefaultDescription` only counts while that is empty. The card reads and opens whichever one is in use.
 - `studioHash({ words: "site" })` opens Studio on the home page's Google title and description. `BookEditor` takes `startTab`. A book saved
-  over the Overview is read again (`booksSaved`), so a step ticks straight away.
+  over the SEO page is read again (`booksSaved`), so a step ticks straight away.
 - Photograph the states with `shoot.mjs --query=climb=none|few|fail|wait`.
+
+## SEO page (30 December 2026)
+
+- Promote › SEO (`seo/`): the one place for Google. `SeoPage.tsx` loads and lays out, `seoPages.ts` holds the rules (pure), and
+  `pageFinder` (`overview/searchClimb.ts`) names the page behind an address. "Found on Google" and "Climb higher on Google" moved here from
+  the Overview, which keeps in-shop searches and page speed. Books › SEO Audit and Google indexing open this page; their two dialogs are in its menu.
+- Google's figures use `days: true` (each day of both periods, up to 1,000 pages) and end three days back (`LAG`). A day Google leaves
+  out is 0; with nothing at all recorded before, there is no "before" line.
+- "Worth fixing next" is the first row of `seoRows`: a fault in the words Google shows first, then other gaps, by visits missed. A page whose words
+  just changed isn't called "seldom opened" again for a month, because Google's figures are still about the old words.
+- `adminPrefs/seoChanges` (`seoChangesStore.ts`) keeps each page's last Google words and the days they changed. Saving a book, a page or
+  published settings notes it, and so does opening the SEO page. A first sighting only starts the watch. It never blocks a save.
+- "Can Google find you?" asks Google at most every 20 hours per browser (`localStorage.seoFound`). Its pages are the site map's (`shopAddresses` ↔ `scripts/sitemapData.mjs`).
+- Sales from Google: paid orders whose visit came from google / organic (ads don't count), less refunds, up to today.
+- Photograph the states with `shoot.mjs --pages=seo --query=seo=none|fail|wait|off`.
+
+## Link page for Instagram (30 December 2026)
+
+Promote › Link page edits `/links`, the page behind the link in the Instagram bio. Plan: KTnqwpkLoQzVnweDbbUR6F (look A, poster first).
+Off until the owner turns it on; while off, `/links` opens the home page. QR codes and short links were not picked: don't add them.
+- **Rules:** `src/shared/linkPage.ts` (`cleanLinkPage`, caps, `movedCard`, `starterLinkPage`), server copy in `functions/shared/`. Stored in the public
+  shop settings as `linkPage`. Only `adminApi.saveLinkPage` writes it; `updateSettings` drops the field so an old tab can't undo it.
+- **Page:** `features/site/links/`. A card shows only when it is on, inside its days (Toronto) and leads somewhere a visitor can open
+  (`linkCards.ts`). Books come from the live catalog, so price and stock are today's. No menu or footer. Words and colours: Design › Link page.
+- **Admin:** `admin/linkpage/`. The phone is the real page in an iframe (`/links?preview=true`), fed over the Studio preview messages.
+  Dates are typed in words (`readDay`), never a browser date box. A box that can't be read blocks Save.
+- **Counts:** `functions/linkPageStats.js`, one `linkPageStats/{day}` document with totals only: no cookie, address or person. Rate limited; unknown
+  cards and books are refused. The owner's signed-in browser, previews and robots are not counted (`lib/linkPageTap.ts`).
+- **Sales:** a tap by someone who accepted cookies is kept as the visit's source (`recordLinkTap`), so a paid order says which card sold it.
+- Photograph with `shoot.mjs --pages=linkPage --query=link=on` (add `&stats=none` for no visits yet).

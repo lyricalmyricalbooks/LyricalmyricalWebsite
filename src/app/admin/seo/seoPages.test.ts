@@ -3,7 +3,7 @@ import type { ClimbShop } from "../overview/searchClimb";
 import { changeResults, figurePoints, googleSales, lostAddresses, onGoogle, pressLead, seoRange, seoRows, shopAddresses, SITE, unlinked, visitsFrom, whyLeftOut, whyNext } from "./seoPages";
 
 const NOW = Date.parse("2026-12-30T17:00:00Z");
-const book = (id: string, more: any = {}) => ({ id, slug: id, title: id, status: "published", author: "Ada Kim", artistWebsite: "https://ada.example", isbn: "9780306406157", description: `${id} is a photobook about the sea. `.repeat(12), metaTitle: `${id}: a photobook about the sea`, metaDescription: `${id} is a photobook of the sea by Ada Kim, made in Toronto by a small press over two winters.`, photos: [{ url: "https://x.example/a.jpg", altText: "The cover" }], categories: ["Books"], ...more });
+const book = (id: string, more: any = {}) => ({ id, slug: id, title: id, status: "published", subtitle: "Ada Kim", creatorLinks: [{ name: "Ada Kim", url: "https://ada.example" }], isbn: "9780306406157", description: `${id} is a photobook about the sea. `.repeat(12), metaTitle: `${id}: a photobook about the sea`, metaDescription: `${id} is a photobook of the sea by Ada Kim, made in Toronto by a small press over two winters.`, photos: [{ url: "https://x.example/a.jpg", altText: "The cover" }], categories: ["Books"], ...more });
 const shop: ClimbShop = {
   books: [book("tide"), book("press", { metaDescription: "Press: Rolling Stone press is a photobook of the sea by Ada Kim, made in Toronto by a small press." }), book("noisbn", { isbn: "" }), book("draft", { status: "draft" }), book("gift", { productType: "giftCard" }), book("hidden", { seoNoindex: true })],
   pages: [{ id: "p1", slug: "submissions", title: "Submissions", status: "published", body: "<p>Send us your book.</p>", seoTitle: "Send us your photobook", metaDescription: "How to send Lyricalmyrical Books your photobook, what we look for, and when we answer every sender." }, { id: "p2", slug: "secret", title: "Secret", status: "draft" }],
@@ -45,7 +45,7 @@ describe("the pages", () => {
   });
   it("puts a problem in Google's words first, then other gaps, then the most seen", () => {
     const list = rows([row("books/tide", 900, 60), row("books/press", 100, 9), row("books/noisbn", 400, 20)]);
-    expect(list.map(r => r.key).slice(0, 3)).toEqual(["book:press", "book:noisbn", "book:tide"]);
+    expect(list.map(r => r.key).slice(0, 5)).toEqual(["book:press", "book:noisbn", "page:submissions", "book:tide", "/"]);
     expect(list[0].fixes[0].button).toBe("Fix words");
     expect(whyNext(list[0])).toBe("Seen 100 times on Google, opened 9. Google’s words for it start with a press credit, not the book.");
     expect(pressLead(list[0])).toBe("Press: Rolling Stone");
@@ -85,8 +85,8 @@ describe("can Google find you", () => {
 describe("sales from Google", () => {
   const order = (day: string, landingPage: string, more: any = {}) => ({ id: day + landingPage, createdAt: `${day}T16:00:00Z`, paymentStatus: "paid", status: "completed", paymentMethod: "Stripe", total: 50, acquisition: { source: "google", medium: "organic", landingPage }, customer: { email: "a@example.com" }, ...more }) as any;
   it("counts paid orders that began in Google's own results, less refunds", () => {
-    const res = googleSales([order("2026-12-20", "/books/tide"), order("2026-12-21", "/books/tide", { refundedAmount: 10, paymentStatus: "partially_refunded" }), order("2026-12-22", "/books/gone"), order("2026-12-22", "/", { paymentStatus: "unpaid" }), order("2026-12-22", "/", { acquisition: { source: "google", medium: "cpc", landingPage: "/" } }), order("2026-11-20", "/")], rows(), shop, seoRange(28, NOW, 0));
-    expect(res).toMatchObject({ recorded: true, orders: 3, before: 50 });
+    const res = googleSales([order("2026-12-20", "/books/tide"), order("2026-12-21", "/books/tide", { refundedAmountMinor: 1000 }), order("2026-12-22", "/books/gone"), order("2026-12-22", "/", { paymentStatus: "unpaid" }), order("2026-12-22", "/", { acquisition: { source: "google", medium: "cpc", landingPage: "/" } }), order("2026-11-20", "/")], rows(), shop, seoRange(28, NOW, 0));
+    expect(res).toMatchObject({ recorded: true, orders: 3, sold: 140, before: 50 });
     expect(res.pages.map(p => [p.name, p.orders])).toEqual([["tide", 2], ["Other pages", 1]]);
   });
   it("says so when no order knows where it began", () => {

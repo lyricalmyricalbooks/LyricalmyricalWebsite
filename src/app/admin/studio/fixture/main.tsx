@@ -11,6 +11,8 @@ import { parseStudioLocation } from "../../../lib/studioLocation";
 import { setAiTransport } from "../../aiWriter";
 
 // `?live=1` loads a snapshot of the published design (features/site/__fixtures__/liveDesign.json).
+// `?night=1` shows Studio in the admin's dark appearance.
+const night = new URLSearchParams(location.search).has("night");
 const live = new URLSearchParams(location.search).has("live")
   ? (await import("../../../features/site/__fixtures__/liveDesign.json")).default as any : null;
 const fixture = createStudioFixture({
@@ -31,9 +33,9 @@ setAiTransport(async body => {
 });
 
 createRoot(document.getElementById("root")!).render(
-  <div className="admin-light admin-reso" data-admin-theme="reso" style={{ background: "transparent" }}>
+  <div className="admin-light admin-reso" data-admin-theme={night ? "dark" : "reso"} style={{ background: "transparent" }}>
     <div className="fixed inset-0 z-[200] bg-black">
-      <StudioEditor settings={fixture.settings} appearance="light" initialLocation={parseStudioLocation(location.hash) || undefined} onExit={() => { (window as any).__studioExited = true; }} />
+      <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} onExit={() => { (window as any).__studioExited = true; }} />
     </div>
   </div>,
 );
