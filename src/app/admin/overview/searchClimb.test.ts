@@ -61,6 +61,10 @@ describe("Climb higher on Google", () => {
     expect(linked(s => { s.books[1].description = "See https://www.example.com/books/the-hound."; })).toBe(true);
     expect(linked(s => { s.books[1].description = "With [The Hound](/books/the-hound)"; })).toBe(true);
     for (const visible of [true, false]) expect(linked(s => { s.design.heroPage = { sections: [{ id: "x", visible, link: "/books/the-hound" }] }; })).toBe(visible);
+    // A shared block counts only where a section that shows uses it; one that holds itself never loops.
+    const sharedBlock = (sections: any[]) => linked(s => { Object.assign(s.design, { sharedBlocks: [{ id: "b", name: "x", block: { id: "b", type: "button", href: "/books/the-hound", children: [{ id: "c", sharedBlockId: "b" }] } }], heroPage: { sections } }); });
+    expect(sharedBlock([])).toBe(false);
+    for (const visible of [true, false]) expect(sharedBlock([{ id: "x", visible, settings: { blocks: [{ id: "y", sharedBlockId: "b" }] } }])).toBe(visible);
     expect(linked(s => { s.design.menus = { header: [{ id: "m", label: "x", type: "url", value: "/books/the-hound" }] }; })).toBe(true);
   });
   it("reads the home page, shop pages, collections and artists, and opens each in its own place", () => {

@@ -12,6 +12,7 @@ import { descriptionParts, descriptionPlainText } from "../../features/site/desc
 import { footerItems } from "../../features/site/footerNavigation";
 import { pageBodyText, pageDescription } from "../../features/site/pageBody";
 import { findProduct, resolveProductRoutes } from "../../features/site/productRoutes";
+import { resolveSharedBlocks } from "../../features/site/sharedBlocks";
 import { getCopy } from "../../features/site/storeCopy";
 import { resolveHref, type MenuItem } from "../../features/site/storeMenu";
 import { hashForRoute } from "../adminRoute";
@@ -103,14 +104,18 @@ function linkedAddresses({ books, pages, design }: ClimbShop, host: string): (ad
       if (bare(url.host) === bare(host)) add(decoded(url.pathname.replace(/\/+$/, "")), by);
     } catch { /* not an address */ }
   };
-  // A section switched off in Studio links to nothing.
-  const read = (saved: unknown, by: string) => { for (const href of JSON.stringify(saved, (_, v) => (v?.visible === false ? undefined : v)).match(LINK) || []) to(href, by); };
+  // A section switched off in Studio links to nothing, and a shared block links from the places it is used, as on the shop.
+  const shared = Array.isArray(design?.sharedBlocks) ? design.sharedBlocks : [];
+  /** The blocks with their shared content in place, no longer marked as shared, so nothing is filled in twice. */
+  const filled = (blocks: any[]) => JSON.parse(JSON.stringify(resolveSharedBlocks(blocks, shared), (key, v) => (key === "sharedBlockId" ? undefined : v)));
+  const shown = (_: string, v: any) => (v?.visible === false ? undefined : Array.isArray(v) && v.some(b => b?.sharedBlockId) ? filled(v) : v);
+  const read = (saved: unknown, by: string) => { for (const href of JSON.stringify(saved, shown).match(LINK) || []) to(href, by); };
   // Links someone wrote. The cards of other books under a book come by themselves, so they are not counted.
   for (const b of books.filter(live)) for (const part of descriptionParts(`${b.description || ""}\n${b.artistBio || ""}`)) if (part.href) to(part.href, b.id);
   for (const p of pages.filter(live)) { read(p, p.id); if (p.showInNav) add(`/page/${p.slug}`, "menu"); }
   const menu = (items: MenuItem[] | undefined) => { for (const i of Array.isArray(items) ? items : []) if (i && !i.hidden) { to(resolveHref(i), "menu"); menu(i.children); } };
   menu(design?.menus?.header); menu(footerItems({ design }, pages));
-  read({ ...design, menus: undefined, sectionPresets: undefined }, "design");
+  read({ ...design, menus: undefined, sectionPresets: undefined, sharedBlocks: undefined }, "design");
   return (address, self) => address.some(at => [...(from.get(at) || [])].some(by => by !== self));
 }
 
