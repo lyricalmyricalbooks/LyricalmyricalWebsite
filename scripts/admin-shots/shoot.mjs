@@ -11,10 +11,11 @@ import { createServer } from "vite";
 import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { launchesAnswer } from "./launches.mjs";
 import { gaAnswer, journeyAnswer } from "./google.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.join("=") || "true"]; }));
-const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,discounts,seo,giftCards,linkPage,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
+const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,launches,launches/glass-orchard,launches/low-tide,launches/salt-road,discounts,seo,giftCards,linkPage,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
 const pages = (args.pages || ALL).split(","), sizes = (args.sizes || "desktop,phone").split(","), themes = (args.themes || "light").split(",");
 const out = resolve(args.out || "/tmp/shots/admin"); mkdirSync(out, { recursive: true });
 process.env.CI = "true";
@@ -41,6 +42,7 @@ for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : siz
     // Google's answers, made up (google.mjs). --query=ga=off shows the Overview before Google Analytics is connected. climb=none, climb=few, climb=fail and climb=wait: the states of Climb higher on Google.
     await page.route("**/createStripeCheckoutSession", (r) => {
       const ask = r.request().postDataJSON?.() || {};
+      if (ask.action === "launches") return r.fulfill({ json: launchesAnswer(ask, args.query), headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
       const row = (key, clicks, impressions, position) => ({ key, clicks, impressions, ctr: (clicks / impressions) * 100, position });
       const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
       const google = !/ga=off/.test(args.query || "");

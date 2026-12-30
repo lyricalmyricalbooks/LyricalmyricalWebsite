@@ -2,17 +2,19 @@ import { useState, useEffect, type ReactNode, type SyntheticEvent } from "react"
 import { collection, doc, getDoc, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { db, auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
-import { placeItemsTable, risoButton, risoLayout, safeLogoUrl, slipBox, slipButton, slipFacts, slipHeadline, slipLayout, SLIP_WORDS, slipWords } from "./emailTheme";
-import { orderPreviewVars, previewItemsTable, previewSlip, SLIP_HEADLINES } from "./emailPreviewData";
+import { safeLogoUrl, slipWords } from "./emailTheme";
+import { orderPreviewVars, SLIP_HEADLINES } from "./emailPreviewData";
+import { compilePreviewHtml, ownSlipWords } from "./emailPreview";
+import { clearWantedEmail, wantedEmail } from "./emailFocus";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { currentRows, emailLogBadge, emailLogDetail, needsAttention } from "./emailLogDisplay";
-import { fillSample, insertAt, PLACEHOLDERS, problemTemplates, SLIP_FIELDS, templateProblems, withRequiredPlaceholders, type SlipField, type TemplateFields } from "./emailTemplateChecks";
+import { fillSample, insertAt, PLACEHOLDERS, problemTemplates, SLIP_FIELDS, templateProblems, type SlipField, type TemplateFields } from "./emailTemplateChecks";
 import { adminApi } from "./api";
 import { DEFAULT_SETTINGS, TAB_META, type NotificationSettings, type TemplateKey } from "./emailDefaults";
 import { useSettingsDirty } from "./settingsDirty";
 import { resendKeyProblem } from "./privateKeys";
 import { senderOf, senderProblems, withSender, type Sender } from "./senderSettings";
-import { BarChart3, BellRing, CheckCheck, CircleX, Hourglass, MapPin, Receipt, ShoppingBag, Star, Store, Truck, Undo2 } from "lucide-react";
+import { BarChart3, BellRing, BookOpen, CheckCheck, CircleX, Hourglass, KeyRound, ListPlus, MapPin, Receipt, ShoppingBag, Star, Store, Truck, Undo2 } from "lucide-react";
 import { emailFunction, lastGmailProblem } from "./notificationApi";
 import { plainError } from "./plainError";
 import { useSubTab } from "./settingsLayout";
@@ -57,7 +59,7 @@ type QueuedEmail = {
 
 const MAX_TRIES = 8;
 
-const GROUP_LABELS: Record<string, string> = { orders: "Orders", cart: "Cart", account: "Account", contact: "Contact form", giftCards: "Gift cards", bookshops: "Bookshops", other: "Other" };
+const GROUP_LABELS: Record<string, string> = { orders: "Orders", cart: "Cart", account: "Account", contact: "Contact form", giftCards: "Gift cards", bookshops: "Bookshops", launches: "Launches", other: "Other" };
 const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
 const TABS = TEMPLATE_IDS.map((id) => ({ id, label: TAB_META[id]?.label || id.replace(/_/g, " "), group: TAB_META[id]?.group || "other" }));
 /** Each email's own icon in the picker. */
@@ -65,6 +67,7 @@ const EMAIL_MARKS: Partial<Record<TemplateKey, Mark>> = {
   order_confirmation: { icon: CheckCheck, tint: "mint" }, order_pending_payment: { icon: Hourglass, tint: "apricot" }, shipping_confirmation: { icon: Truck, tint: "sky" },
   delivery_update: { icon: MapPin, tint: "lilac" }, order_cancelled: { icon: CircleX, tint: "alert" }, order_refunded: { icon: Undo2, tint: "apricot" }, review_request: { icon: Star, tint: "lilac" },
   trade_approved: { icon: Store, tint: "mint" }, trade_declined: { icon: CircleX, tint: "alert" }, trade_order: { icon: Receipt, tint: "sky" },
+  launch_joined: { icon: ListPlus, tint: "lilac" }, launch_early: { icon: KeyRound, tint: "mint" }, launch_out: { icon: BookOpen, tint: "sky" }, launch_reminder: { icon: BellRing, tint: "apricot" },
 };
 const ALERTS: Array<{ key: "newOrder" | "shipped" | "dailyOrderDigest" | "weeklySummary"; title: string; when: string; about: string; mark: Mark }> = [
   { key: "newOrder", title: "New order", when: "Straight away", about: "A paid order, or one waiting for a manual payment. The subject always starts “[NEW ORDER]”, so filters keep working.", mark: { icon: ShoppingBag, tint: "mint" } },
@@ -73,62 +76,10 @@ const ALERTS: Array<{ key: "newOrder" | "shipped" | "dailyOrderDigest" | "weekly
   { key: "weeklySummary", title: "Last week's summary", when: "Mondays, 8am", about: "Sales, visits and best sellers against the week before, with a PDF of the highlights.", mark: { icon: BarChart3, tint: "lilac" } },
 ];
 /** {{customer_name}} reads "Customer name" on its button. */
-const PLAIN_NAMES: Record<string, string> = { order_id: "Order number", ship_date: "Day it left", items_table: "List of books", book_titles: "Book titles", tracking_carrier: "Carrier", code: "Gift card code" };
+const PLAIN_NAMES: Record<string, string> = { order_id: "Order number", ship_date: "Day it left", items_table: "List of books", book_titles: "Book titles", tracking_carrier: "Carrier", code: "Gift card code", item_title: "Book title", launch_date: "When it comes out" };
 const plainName = (name: string) => { const words = PLAIN_NAMES[name] || name.replace(/_url$/, " link").replace(/_/g, " "); return words[0].toUpperCase() + words.slice(1); };
 const isSending = (id: TemplateKey, data: NotificationSettings) => (id === "review_request" ? data[id]?.enabled === true : data[id]?.enabled !== false);
 const GROUP_IDS = [...Object.keys(GROUP_LABELS).filter((g) => TABS.some((t) => t.group === g)), "shopAlerts"];
-
-/** The receipt and "on its way" have their own words in the Order slip look; the other emails share theirs with Classic. */
-const ownSlipWords = (id: TemplateKey): (TemplateFields & Record<string, any>) | null => (SLIP_WORDS as Record<string, any>)[id] || null;
-
-function compilePreviewHtml(templateId: TemplateKey, data: NotificationSettings, order: any = null) {
-  const brand: Partial<NotificationSettings["brand"]> = data.brand || {};
-  const brandColor = brand.brandColor || "#e8402a";
-  
-  const slipLook = brand.emailStyle === "slip";
-  const ownWords = slipLook ? ownSlipWords(templateId) : null;
-  const template: TemplateFields = slipLook ? slipWords(templateId, data[templateId] || DEFAULT_SETTINGS[templateId]) : data[templateId] || DEFAULT_SETTINGS[templateId];
-  // Same rules as the server: empty fields fall back to the default, required lines come back,
-  // unknown placeholders read as blank.
-  const fallback = DEFAULT_SETTINGS[templateId];
-  const body = withRequiredPlaceholders(templateId, template.body || ownWords?.body || fallback.body);
-  const values = orderPreviewVars(order);
-  const buttonText = fillSample(templateId, template.buttonText || "", values);
-  const signoff = fillSample(templateId, ownWords ? template.signoff : template.signoff || fallback.signoff, values);
-  // {{items_table}} survives filling so it lands where the owner put it, as the server does.
-  const hasTable = (PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("items_table");
-  const placed = placeItemsTable(fillSample(templateId, body, hasTable ? { ...values, items_table: "{{items_table}}" } : values).replace(/\n/g, "<br/>"), hasTable ? previewItemsTable(order, brand.emailTheme) : "");
-  const finalBody = placed.body;
-
-  const ctaButtonHtml = buttonText ? risoButton("#", buttonText, brandColor, brand.emailTheme) : "";
-
-  const itemsTableHtml = placed.after;
-
-  const signoffHtml = signoff.replace(/\n/g, "<br/>");
-
-  if (slipLook) {
-    const theme = brand.emailTheme;
-    const slip = previewSlip(templateId, order, template);
-    // As on the server: the slip replaces the order table; without a slip the table keeps its place.
-    const slipPlaced = placeItemsTable(fillSample(templateId, body, hasTable ? { ...values, items_table: "{{items_table}}" } : values).replace(/\n/g, "<br/>"), hasTable && !slip ? previewItemsTable(order, theme) : "");
-    const headline = slipHeadline(fillSample(templateId, template.headline || SLIP_HEADLINES[templateId] || "", values));
-    return slipLayout(`
-    <div class="sl-lead"><p style="margin:0;color:${theme === "dark" ? "#a9a9a9" : "#5c5c5c"};">${slipPlaced.body}</p></div>
-    ${slipPlaced.after}
-    ${buttonText ? slipButton("#", buttonText, brandColor, theme) : ""}
-    ${slip ? slipBox(slip.box, { accent: brandColor, theme }) : ""}
-    ${slip ? slipFacts(slip.facts, { theme }) : ""}
-    ${signoffHtml ? `<p style="margin:30px 0 0;font-weight:600;">${signoffHtml}</p>` : ""}
-  `, { headline, ref: slip ? "" : values.order_id ? `No. ${values.order_id}` : (PLACEHOLDERS[templateId as keyof typeof PLACEHOLDERS] || []).includes("order_id") ? "No. LM-98241" : "", logoUrl: brand.logoUrl || "", accent: brandColor, theme, siteUrl: "https://lyricalmyricalbooks.com" });
-  }
-
-  return risoLayout(`
-    <p style="margin-top:0;">${finalBody}</p>
-    ${ctaButtonHtml}
-    ${itemsTableHtml}
-    <p style="margin-top:30px;font-weight:600;">${signoffHtml}</p>
-  `, { logoUrl: brand.logoUrl || "", accent: brandColor, theme: brand.emailTheme });
-}
 
 export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   focus?: "sender";
@@ -140,7 +91,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const [loading, setLoading] = useState(true);
   // The saved templates could not be read: showing defaults and saving them would overwrite everything.
   const [loadFailed, setLoadFailed] = useState(false);
-  const [activeTab, setActiveTab] = useState<TemplateKey>("order_confirmation");
+  const [activeTab, setActiveTab] = useState<TemplateKey>(() => wantedEmail() || "order_confirmation");
   const [saving, setSaving] = useState(false);
   const [original, setOriginal] = useState("");
   const [resendDraft, setResendDraft] = useState("");
@@ -151,7 +102,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const [senderSaved, setSenderSaved] = useState<Sender>({ fromName: "", replyTo: "", fromEmail: "" });
   const [senderError, setSenderError] = useState("");
   const [savingSender, setSavingSender] = useState(false);
-  const [group, setGroup] = useState<string>("orders");
+  const [group, setGroup] = useState<string>(() => TAB_META[wantedEmail() || ""]?.group || "orders");
+  useEffect(clearWantedEmail, []);
   // The old Email sender address (focus "sender") opens on the tab holding the sender card.
   const [view, setView] = useSubTab<EmailView>(focus === "sender" ? "email-setup" : "email-templates", subTab, onSubTabChange);
   // "Preview with a real order": recent orders loaded on demand, filled in the browser only.
@@ -689,7 +641,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             <div className="nt-insert" role="group" aria-label="Insert a detail at your cursor">
               <span>Insert</span>
               {(PLACEHOLDERS[activeTab as keyof typeof PLACEHOLDERS] || []).map((name) => (
-                <button key={name} type="button" title={`Adds {{${name}}} at your cursor`} onMouseDown={(e) => e.preventDefault()} onClick={() => addPlaceholder(name)}>{plainName(name)}</button>
+                <button key={name} type="button" title={`Adds {{${name}}} at your cursor`} onMouseDown={(e) => e.preventDefault()} onClick={() => addPlaceholder(name)}>{name === "items_table" && activeTab.startsWith("launch_") ? "Cover" : plainName(name)}</button>
               ))}
             </div>
             <TextField label="Button text" value={currentTemplate.buttonText} placeholder="View details" hint="Leave blank to hide the button." onChange={(e) => handleFieldChange("buttonText", e.target.value)} />
@@ -735,13 +687,13 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         </SectionCard>
 
         <SectionCard title="Live preview">
-          <div style={{ marginBottom: 16 }} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders}>
+          {!activeTab.startsWith("launch_") && <div style={{ marginBottom: 16 }} onFocus={loadRecentOrders} onMouseEnter={loadRecentOrders}>
             <SelectField label="Preview with" value={previewOrderId} onChange={(e) => setPreviewOrderId(e.target.value)}
               hint="Preview with a real order. Nothing sent.">
               <option value="">Sample order</option>
               {(recentOrders || []).map((o) => <option key={o.id} value={o.id}>{o.orderId || o.id} · {o.customer?.name || o.customer?.email || "Customer"}</option>)}
             </SelectField>
-          </div>
+          </div>}
           <div className="nt-inbox">
             <div className="nt-inbox-top">
               <Avatar name={sender.fromName || "Lyricalmyrical Books"} size="lg" />

@@ -1,6 +1,6 @@
 import {
   BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift,
-  Link2, SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, Store, Percent, MessageSquare, Search,
+  Link2, SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, Store, Percent, MessageSquare, CalendarClock, Search,
 } from "lucide-react";
 import type { NavEntry, RailInfo } from "./components";
 
@@ -12,7 +12,8 @@ export const NAV: NavEntry[] = [
   { id: "bookshops", label: "Bookshops", icon: Store },
   { id: "inventory", label: "Inventory", icon: Boxes },
   { id: "catalog", label: "Books", icon: BookOpen },
-  { id: "discounts", label: "Discounts", icon: BadgePercent, section: "Promote" },
+  { id: "launches", label: "Launches", icon: CalendarClock, section: "Promote" },
+  { id: "discounts", label: "Discounts", icon: BadgePercent },
   { id: "seo", label: "SEO", icon: Search },
   { id: "giftCards", label: "Gift cards", icon: Gift },
   { id: "linkPage", label: "Link page", icon: Link2 },
@@ -65,6 +66,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   bookshops: { title: "Bookshops", description: "Shops that order from you at trade prices." },
   inventory: { title: "Inventory", description: "Stock on hand, reprints and quick count fixes." },
   catalog: { title: "Books", description: "Titles, pricing, formats and stock." },
+  launches: { title: "Launches", description: "Who is waiting for each coming book." },
   discounts: { title: "Discounts", description: "Codes, automatic offers and what they earned." },
   seo: { title: "SEO", description: "How people find you on Google, and what to fix next." },
   giftCards: { title: "Gift cards", description: "Balances, history and resending codes." },

@@ -4,9 +4,9 @@
 // A page split into sub tabs adds a readable slug for the open one (`#settings/general/visitors`, `#inventory/link`);
 // the first (default) sub tab has none, so the older addresses stay as they were.
 
-export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
+export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string; launchId?: string };
 
-export const ADMIN_TABS = ["overview", "assistant", "analytics", "orders", "customers", "bookshops", "inventory", "catalog", "discounts", "seo", "giftCards", "linkPage", "reviews", "messages", "design", "settings"] as const;
+export const ADMIN_TABS = ["overview", "assistant", "analytics", "orders", "customers", "bookshops", "inventory", "catalog", "launches", "discounts", "seo", "giftCards", "linkPage", "reviews", "messages", "design", "settings"] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
 export const SETTINGS_TAB_ALIASES: Record<string, string> = { communications: "notifications" };
 /** The Settings page an id really opens (an alias resolves to its page). */
@@ -64,6 +64,8 @@ export function routeFromHash(hash: string): AdminRoute | null {
     const bookId = decode(rest.slice(5)).trim();
     return BOOK_ID.test(bookId) ? { tab: "catalog", bookId } : { tab: "catalog" };
   }
+  // One launch: the book it is about.
+  if (head === "launches") { const id = decode(rest).trim(); return { tab: "launches", ...(BOOK_ID.test(id) ? { launchId: id } : {}) }; }
   const [page, slug] = rest.split("/");
   if (head === "settings") {
     const known = SETTINGS.has(page) && page !== "designer";
@@ -98,6 +100,7 @@ export function hashForRoute(r: AdminRoute): string {
   if (r.tab === "shipping" || r.tab === "payments") return `#settings/${r.tab}${sub}`;
   if (r.tab === "settings") return r.settingsTab === "designer" ? "#designer" : `#settings/${page}${sub}`;
   if (r.tab === "orders") return r.orderId ? `#orders/${encodeURIComponent(r.orderId)}` : "#orders";
+  if (r.tab === "launches") return r.launchId ? `#launches/${encodeURIComponent(r.launchId)}` : "#launches";
   if (r.tab === "giftCards") return "#gift-cards";
   if (r.tab === "linkPage") return "#link-page";
   return TABS.has(r.tab) ? `#${r.tab}${sub}` : "#overview";
@@ -108,7 +111,7 @@ export function sameSection(a: string, b: string): boolean {
   const orders = (h: string) => /^#?orders(\/|$)/.test(h);
   if (orders(a) && orders(b)) return true;
   const [ra, rb] = [routeFromHash(a), routeFromHash(b)];
-  return !!(ra && rb && ra.tab !== "orders" && ra.tab === rb.tab && ra.settingsTab === rb.settingsTab);
+  return !!(ra && rb && ra.tab !== "orders" && ra.launchId === rb.launchId && ra.tab === rb.tab && ra.settingsTab === rb.settingsTab);
 }
 
 /** The address already shows this page with a sub tab of its own (`#overview/visitors/move` for `#overview`): keep it. */

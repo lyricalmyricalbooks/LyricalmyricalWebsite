@@ -108,3 +108,4 @@ Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/ag
 - Public site refinements (29 December 2026)
 - Buy box first on phone book pages (29 December 2026)
 - Rising dots into the footer (29 December 2026)
+- Early buying box (30 December 2026)

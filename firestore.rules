@@ -493,6 +493,10 @@ service cloud.firestore {
         && request.resource.data.status == "waiting";
       allow read, update, delete: if isAdmin();
     }
+    // Promote › Launches (functions/launches.js): who was waiting, who may buy early, and what the owner chose. Server only.
+    match /launches/{bookId} { allow read, write: if false; }
+    match /launchPeople/{id} { allow read, write: if false; }
+    match /launchGuests/{id} { allow read, write: if false; }
     match /reviewContacts/{reviewId} {
       // The reviewer's email for a review, readable by the admin only. A visitor may add one only
       // together with the new pending review of the same id, in the same batch (reviews.ts create),

@@ -35,6 +35,7 @@ export type SearchTarget =
   | { type: "action"; id: StudioActionId }
   | { type: "element"; key: string }
   | { type: "book"; slug: string }
+  | { type: "add"; section: string }
   | { type: "context"; id: ContextCommandId };
 
 /** Commands about what is selected right now (offered first in Find anything). */

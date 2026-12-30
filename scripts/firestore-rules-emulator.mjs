@@ -263,6 +263,10 @@ await check("server-only hold owners closed", assertFails(getDoc(doc(anon, "stoc
 // admin-only customer notes and marketing opt-outs
 await check("anon can't read customer notes", assertFails(getDoc(doc(anon, "customerNotes/x"))));
 await check("anon can't write customer notes", assertFails(setDoc(doc(anon, "customerNotes/x"), { email: "a@b.co", note: "", tags: [], updatedAt: "now" })));
+for (const name of ["launches", "launchPeople", "launchGuests"]) {
+  await check(`anon can't read ${name}`, assertFails(getDoc(doc(anon, `${name}/x`))));
+  await check(`anon can't write ${name}`, assertFails(setDoc(doc(anon, `${name}/x`), { bookId: "b1" })));
+}
 await check("anon can't read opt-outs", assertFails(getDoc(doc(anon, "marketing-optout/x"))));
 {
   const admin = env.authenticatedContext("admin", { email: "lyricalmyricalbooks@gmail.com", email_verified: true }).firestore();

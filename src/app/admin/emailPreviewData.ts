@@ -58,6 +58,13 @@ export function previewItemsTable(order: any, theme?: string): string {
     + `</table></div>`;
 }
 
+/** The book's cover in a launch email (functions/launches.js › mailValues); a plain block where there is no picture to show. */
+export function launchCover(photo: string, title: string, theme?: string): string {
+  const p = risoPalette(theme);
+  if (photo) return `<img src="${esc(photo)}" alt="${esc(title)}" width="180" style="display:block;width:180px;max-width:60%;height:auto;border:0;"/>`;
+  return `<span style="display:block;width:180px;max-width:60%;height:240px;box-sizing:border-box;padding:18px;border:1px solid ${p.hair};font-weight:bold;color:${p.text};">${esc(title || "Your book's cover")}</span>`;
+}
+
 // ── Order slip look (Settings › Notifications › Email branding › Email look) ──
 /** The headline each email shows in the Order slip look unless the owner writes one (functions/index.js › SLIP_HEADLINES). */
 export const SLIP_HEADLINES: Record<string, string> = {
@@ -66,6 +73,7 @@ export const SLIP_HEADLINES: Record<string, string> = {
   abandoned_cart: "Still thinking?", customer_welcome: "Welcome", contact_reply: "Message received",
   gift_card: "A gift for you", review_request: "How's the book?",
   trade_approved: "You're in", trade_declined: "Your request", trade_order: "Order received",
+  launch_joined: "You're on the list", launch_early: "You can buy it first", launch_out: "It's out", launch_reminder: "Still thinking about it?",
 };
 
 /** Which emails carry a slip, and what it shows (functions/emailSlip.js › SLIP_STATUS). */
