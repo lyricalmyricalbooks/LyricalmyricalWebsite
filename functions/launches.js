@@ -27,6 +27,7 @@ const MAX_ORDERS = 20000;
 const MAX_PAST = 24;
 const WEEKS = 4;
 const REMIND_DAYS = 60; // a list of thousands takes weeks at the day's allowance
+const PRESS_MS = 5 * 60000; // longer than the function may run
 const STUCK_MS = 15 * 60000;
 const SEND_BATCH = 5;
 
@@ -438,6 +439,21 @@ function launchDesk(deps) {
     });
   }
 
+  /**
+   * One press at a time for a launch. Both presses below fill a list before they switch anything on, so a second tab's press
+   * arriving late would put people already written to back in line. A press that died is forgotten after PRESS_MS.
+   */
+  async function alone(id, work) {
+    const free = await db.runTransaction(async tx => {
+      const cur = await tx.get(launchRef(id));
+      if (cur.exists && now() - (Number(cur.data().busyAt) || 0) < PRESS_MS) return false;
+      if (cur.exists) tx.update(cur.ref, { busyAt: now() });
+      return true;
+    });
+    if (!free) return { error: "This is already being done. Give it a moment." };
+    try { return await work(); } finally { await launchRef(id).update({ busyAt: 0 }).catch(() => {}); }
+  }
+
   /** "Open early buying": writes the guest list, then lets them in. The trigger sends each their own link. */
   async function openEarly(id) {
     const [bookSnap, planSnap] = await Promise.all([bookRef(id).get(), launchRef(id).get()]);
@@ -531,7 +547,7 @@ function launchDesk(deps) {
     try {
       if (op === "list") return res.status(200).json(await list());
       if (!ID.test(id)) return res.status(404).json(gone);
-      const presses = { start: () => start(id, body), plan: () => savePlan(id, body), open: () => openEarly(id), release: () => release(id, body), remind: () => remind(id) };
+      const presses = { start: () => start(id, body), plan: () => savePlan(id, body), open: () => alone(id, () => openEarly(id)), release: () => release(id, body), remind: () => alone(id, () => remind(id)) };
       if (Object.hasOwn(presses, op)) {
         const done = await presses[op]();
         return res.status(done.error ? 400 : 200).json(done);

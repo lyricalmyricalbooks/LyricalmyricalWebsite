@@ -20,6 +20,7 @@ const iso = ms => new Date(ms).toISOString();
 /** Firestore for these paths: documents by path, simple filters, batches and transactions that refuse a read after a write. */
 function fakeDb(docs) {
   const store = new Map(Object.entries(docs));
+  let turn = Promise.resolve(); // transactions take turns
   const plain = v => v && typeof v === "object" && !Array.isArray(v);
   const merge = (a, b) => { const out = { ...a }; for (const [k, v] of Object.entries(b)) out[k] = plain(v) && plain(out[k]) ? merge(out[k], v) : v; return out; };
   const put = (path, d, o) => store.set(path, o?.merge && store.has(path) ? merge(store.get(path), d) : d);
@@ -40,12 +41,12 @@ function fakeDb(docs) {
   return {
     store, collection: c => query(c), getAll: async (...refs) => refs.map(r => snap(r.path)),
     batch: () => { const work = []; return { ...writes(work), commit: async () => work.forEach(w => w()) }; },
-    runTransaction: async fn => {
+    runTransaction: fn => (turn = turn.catch(() => {}).then(async () => {
       const work = [];
       const out = await fn({ get: async r => { if (work.length) throw new Error("read after write"); return r.path ? snap(r.path) : r.get(); }, ...writes(work) });
       work.forEach(w => w());
       return out;
-    },
+    })),
   };
 }
 
@@ -362,6 +363,15 @@ describe("going on sale and after", () => {
     db.store.delete(`stockAlerts/${MAYA}__ledger__`);
     await desk.ensureRelease("ledger", get("books/ledger"), Date.parse(kept.launchedAt));
     expect(get("launches/ledger").waited).toBe(2);
+  });
+  test("two tabs pressing at once: one press counts, and nobody already written to goes back in line", async () => {
+    await release();
+    now = NOW + 2 * DAY;
+    const answers = await Promise.all([ask({ op: "remind", id: "ledger" }), ask({ op: "remind", id: "ledger" })]);
+    expect(answers.map(a => a.code).sort()).toEqual([200, 400]);
+    expect((await ask({ op: "remind", id: "ledger" })).data.error).toMatch(/already/);
+    db.store.set("launches/ledger", { ...get("launches/ledger"), reminder: null, busyAt: now - 6 * 60000 });
+    expect((await ask({ op: "remind", id: "ledger" })).code).toBe(200); // a press that died isn't in the way for good
   });
   test("a reminder held back for weeks still goes", async () => {
     await release();
