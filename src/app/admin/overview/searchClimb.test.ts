@@ -119,6 +119,22 @@ describe("Climb higher on Google", () => {
     expect(linked("/page/about", s => { s.design.page = words("/page/about"); s.pages.push({ id: "p2", slug: "visit", title: "Visit", status: "published" }); })).toBe(true);
   });
 
+  it("counts nothing a shopper can't see yet: sections outside their dates, unused layouts, scheduled books", () => {
+    const linked = (change: (s: ClimbShop) => void) => run([["hound photos", "/books/the-hound"]], change)[0].steps[2].done;
+    const section = (settings: any) => ({ sections: [{ id: "x", type: "RichTextSection", settings: { body: '<a href="/books/the-hound">x</a>', ...settings } }] });
+    for (const [dates, shows] of [[{ showFrom: "2020-01-01T09:00" }, true], [{ showUntil: "2020-01-01T09:00" }, false], [{ showFrom: "2999-01-01T09:00" }, false]] as const) {
+      expect(linked(s => { s.design.heroPage = section(dates); })).toBe(shows);
+      expect(linked(s => { s.design["page:about"] = section(dates); })).toBe(shows);
+    }
+    const layouts = (use: (s: ClimbShop) => void) => linked(s => { Object.assign(s.design, { alternateTemplates: { productPage: [{ id: "poetry", name: "Poetry" }], collectionPage: [{ id: "zines", name: "Zines" }] }, "productPage~poetry": section({}), "collectionPage~zines": section({}) }); use(s); });
+    expect(layouts(() => {})).toBe(false);
+    expect(layouts(s => { s.books[1].templateId = "poetry"; })).toBe(true);
+    expect(layouts(s => { s.books[2].templateId = "poetry"; })).toBe(false);
+    expect(layouts(s => { s.design.categories[0].templateId = "zines"; })).toBe(true);
+    for (const scheduleDate of ["2020-01-01", "2999-01-01"]) expect(linked(s => { Object.assign(s.books[1], { scheduleDate, description: "With [The Hound](/books/the-hound)" }); })).toBe(scheduleDate < "2026");
+    expect(run([["hound photos", "/books/the-hound"]], s => { s.books[0].scheduleDate = "2999-01-01"; })).toEqual([]);
+  });
+
   it("counts a footer-only page as linked unless the owner's own footer menu leaves it out", () => {
     const linked = (footer: any[]) => run([["riso printing", "/page/about"]], s => { s.pages[0].showInFooter = true; s.design.menus = { footer }; })[0].steps[2].done;
     expect(linked([])).toBe(true);
