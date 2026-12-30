@@ -73,4 +73,12 @@ describe("element inspector catalog", () => {
     expect(STYLE_GROUPS.filter(g => !reached.has(g.id)).map(g => g.id)).toEqual([]);
     expect(GLOBAL_STYLE_GROUPS.every(id => STYLE_GROUPS.some(g => g.id === id))).toBe(true);
   });
+
+  it("keeps the words field you are typing in, though the words no longer match the page", () => {
+    const el: ElementRef = { key: "r:newsletterHeading", target: "copy:Newsletter", label: "Newsletter heading", text: "Join the Catalogue" };
+    const before = elementTabs(el, "desktop", {});
+    expect(before.wordsNarrowed).toBe(true);
+    const design = { copy: { [before.words[0].key]: "Hello" } };
+    expect(elementTabs(el, "desktop", design, {}).words).toEqual(before.words);
+  });
 });

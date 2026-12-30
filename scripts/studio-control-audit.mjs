@@ -43,6 +43,8 @@ if (!(shardCount >= 1 && shardNo >= 1 && shardNo <= shardCount)) throw new Error
 const inShard = (i) => i % shardCount === shardNo - 1;
 
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, reducedMotion: "reduce" });
+// Whether a control reaches the shop doesn't depend on the screen around it: tried in the old one, whose preview keeps a set width.
+await page.addInitScript(() => { try { localStorage.setItem("studio-screen", "old"); } catch { /* blocked */ } });
 page.on("pageerror", e => console.warn("[studio error]", e.message));
 // The page's code still on its way. Pages load their own code after the shop's frame is up, so on a busy machine a
 // control could be tried on a page that wasn't drawn yet (checkoutBgColor, 22 December 2026).

@@ -51,7 +51,9 @@ function classify(field: StyleField): "style" | "layout" | "visibility" {
   return LAYOUT_KEY.test(field.key) ? "layout" : "style";
 }
 
-export function elementTabs(el: ElementRef, device: RegionDevice, design: any): ElementTabs {
+/** `wordsFrom` is the design `el.text` was read with: matching the words against a newer one would drop the very field
+ *  being typed in. */
+export function elementTabs(el: ElementRef, device: RegionDevice, design: any, wordsFrom: any = design): ElementTabs {
   const targets = el.target.split("|").filter(Boolean);
   const regionGroup = el.region ? REGION_GROUPS.find(g => g.regions.some(r => r.id === el.region)) : undefined;
   const region = regionGroup?.regions.find(r => r.id === el.region);
@@ -61,7 +63,7 @@ export function elementTabs(el: ElementRef, device: RegionDevice, design: any): 
     ...targets.filter(t => t.startsWith("copy:")).map(t => t.slice(5)),
   ])].filter(g => COPY_SCHEMA.some(c => c.group === g));
   const allWords = COPY_SCHEMA.filter(g => copyGroups.includes(g.group)).flatMap(g => g.fields);
-  const shown = wordsShown(allWords, design, el.text || "");
+  const shown = wordsShown(allWords, wordsFrom, el.text || "");
 
   const out: ElementTabs = {
     words: shown.length ? shown : allWords, wordsNarrowed: shown.length > 0, copyGroups,

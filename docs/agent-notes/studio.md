@@ -688,3 +688,23 @@ saved theme or version always opens. It is never listed as a change (`designDiff
 `pnpm run test:pages` (`scripts/pages-before-after.mjs`) builds the shop from the branch's starting commit and as it is now, pictures every
 public page (bag and checkout with a book too) on a computer and a phone with the live catalog, and fails when one looks different. Run it
 for every Studio change that is not meant to change the shop. It only reads: writes, analytics and function calls are cut off.
+
+## The new screen (30 December 2026)
+
+Brought over from the owner's other designer. `StudioEditor` draws one of two screens on the same draft: `fresh` (`data-screen="new"`) or the
+old one, remembered per browser in `studio-screen` (`old`). Theme actions › **Use the old designer** / **Try the new designer** switches.
+
+- **Bar** `StudioTopBar.tsx`: Exit, page picker, Parts / Add / Look / Find, status, undo, redo, see it as a shopper, phone, ⋯, Publish. On a phone
+  the four tools sit at the bottom and redo, shopper view and phone move under ⋯. The rail's other tabs, Brand kit, Preview tools and What's left
+  to do are also under ⋯.
+- **Panel** `#studio-left`: hidden until something is picked or opened. `panelOpen` and `picked` decide; `mobilePanel` says which kind
+  (`outline` list or workspace, `settings` the part, `preview` nothing) in both screens. It stays mounted while hidden, because `StudioPages` drops
+  the page being written when it unmounts. The inspectors take `docked` (no overlay, no focus trap, no second Close).
+- **Clicks** `STUDIO_MODE` carries `clickOpens`: a click on editable words waits 320 ms for a second click, so opening the panel never breaks a
+  double-click to type. The quick box belongs to the old screen; what it had that a part's own settings lack is `PartExtras`.
+- **Bar presses while typing** go through `afterTyping` (`FINISH_TEXT` to the preview, then the press), so the words are kept first.
+- **Saving** `useStudioPersistence` `autoSave`: about a second after the last change, sooner when the tab is hidden, and again later after a refusal. Only
+  after a change made here (undo history isn't empty), never while a page is being written or the Publish box is open. A draft version is kept
+  at most every 10 minutes for automatic saves. Exit saves first (`leaveSaved`).
+- **Look** `studio-screen.css` only, scoped to `[data-screen="new"]`. `StudioPreviewFrame` `fill` lets the page grow with the window.
+- **Checks** `scripts/studio-e2e.mjs`: names starting "new screen" run in it, all others in the old one. `studio-fixture.html?night=1` is night mode.
