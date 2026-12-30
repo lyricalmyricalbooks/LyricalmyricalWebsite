@@ -5,20 +5,20 @@
 // The first day is the 24 hours after it went on sale, plus everything bought early before it. Test orders never count, nor
 // do free gifts. Money is what the copies cost, before discounts and postage.
 "use strict";
-const { lower } = require("./earlyAccess");
+const { lower, orderCounts } = require("./earlyAccess");
 
 const HOUR = 3600000, DAY = 24 * HOUR, HOURS = 12;
-const RESULT_FIELDS = ["items", "customer.email", "paymentStatus", "createdAt", "isTest", "sandboxPayment"];
+const RESULT_FIELDS = ["items", "customer.email", "status", "paymentStatus", "createdAt", "isTest", "sandboxPayment"];
 const cents = n => Math.round(n * 100) / 100;
 const timeOf = v => (v && typeof v.toMillis === "function" ? v.toMillis() : Date.parse(String(v || "")) || 0);
 const counts = o => !!o && !o.isTest && !o.sandboxPayment && o.paymentStatus === "paid";
 
 /** This book's sales since `from`: [{ email, at, early, copies, money }], one per order. Pure. */
-function salesOf(orders, bookId, from) {
+function salesOf(orders, bookId, from, wanted = counts) {
   const out = [];
   for (const o of orders) {
     const at = timeOf(o?.createdAt);
-    if (!counts(o) || at < from) continue;
+    if (!wanted(o) || at < from) continue;
     const lines = (o.items || []).filter(i => i && i.id === bookId && i.promoGift !== true);
     if (!lines.length) continue;
     const qty = i => Math.max(0, Number(i.quantity) || 0);
@@ -52,9 +52,9 @@ function resultsOf({ bookId, launchedAt, early, list, orders, now, left = null }
   };
 }
 
-/** Who joined this list and hasn't bought, however long ago it went on sale: addresses, in order. Pure. */
+/** Who joined this list and hasn't bought, or ordered to pay by hand, however long ago it went on sale: addresses, in order. Pure. */
 function stillWaiting({ bookId, launchedAt, early, list, orders }) {
-  const bought = new Set(salesOf(orders, bookId, startOf(launchedAt, early)).map(s => s.email));
+  const bought = new Set(salesOf(orders, bookId, startOf(launchedAt, early), o => orderCounts(o) && !o.sandboxPayment).map(s => s.email));
   return [...new Set(list.map(lower))].filter(email => email && !bought.has(email)).sort();
 }
 

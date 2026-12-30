@@ -554,6 +554,10 @@ function launchDesk(deps) {
     try {
       const found = await db.collection("stockAlerts").where("email", "==", email).limit(200).get();
       for (const doc of found.docs) if (doc.data().bookId === bookId) await doc.ref.delete();
+      // After it went on sale the list is kept in launchPeople, for the reminder; an invitation not sent yet stays unsent.
+      await db.collection(PEOPLE).doc(`${bookId}__${optOutId(email)}`).delete();
+      const guest = db.collection(GUESTS).doc(guestId(bookId, optOutId(email)));
+      await db.runTransaction(async tx => { const cur = await tx.get(guest); if (cur.exists && cur.data().mail === "waiting") tx.update(guest, { mail: "none" }); });
       return res.status(200).json({ left: true });
     } catch (err) {
       console.error("launchLeave failed:", err);

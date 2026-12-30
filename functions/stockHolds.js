@@ -123,9 +123,9 @@ class HoldLimitError extends StockHoldError {
 // Early buying (earlyAccess.js): this reader already bought as many as one reader may, or the copies for it are gone (the rest
 // wait until the book is on sale to everyone).
 class EarlyLimitError extends StockHoldError {
-  constructor(title, max, bought) {
+  constructor(title, max, bought, open = 0) {
     super("", 0);
-    this.message = bought >= max ? `You already bought ${bought} of "${title}", the most one reader can buy before everyone else.` : `You can buy ${max - bought} more of "${title}" before everyone else. Please lower the number in your bag.`;
+    this.message = open ? `You already started paying for "${title}" in another order. Finish that one, or try again in half an hour.` : bought >= max ? `You already bought ${bought} of "${title}", the most one reader can buy before everyone else.` : `You can buy ${max - bought} more of "${title}" before everyone else. Please lower the number in your bag.`;
     this.code = "early_limit";
   }
 }
@@ -149,8 +149,9 @@ function earlyByBook(items) {
   return out;
 }
 
-// Each guest with what they already bought, counting only orders that were really paid or placed: Map bookId -> { ref, data, orders, bought }.
-async function readGuests(tx, db, earlyLines, orderId) {
+// Each guest with what they already bought (orders really paid or placed) and what their other checkouts may still pay for
+// (`open`: order id -> when its hold runs out): Map bookId -> { ref, data, orders, open, bought, paying }.
+async function readGuests(tx, db, earlyLines, orderId, now) {
   const out = new Map();
   for (const [bookId, line] of earlyLines) {
     const ref = db.collection(GUESTS).doc(line.guest);
@@ -158,9 +159,15 @@ async function readGuests(tx, db, earlyLines, orderId) {
     if (!snap.exists) continue;
     const orders = { ...(snap.data().orders || {}) };
     delete orders[orderId];
-    const counted = new Set();
-    for (const doc of await Promise.all(Object.keys(orders).map(key => tx.get(db.collection("orders").doc(key))))) if (doc.exists && orderCounts(doc.data())) counted.add(doc.id);
-    out.set(bookId, { ref, data: snap.data(), orders: keptOrders(orders, counted), bought: [...counted].reduce((n, key) => n + (Number(orders[key]) || 0), 0) });
+    const counted = new Set(), closed = new Set();
+    for (const doc of await Promise.all(Object.keys(orders).map(key => tx.get(db.collection("orders").doc(key))))) {
+      if (!doc.exists) continue;
+      if (orderCounts(doc.data())) counted.add(doc.id);
+      else if (["cancelled", "refunded"].includes(String(doc.data().status || ""))) closed.add(doc.id);
+    }
+    const open = Object.fromEntries(Object.entries(snap.data().open || {}).filter(([key, until]) => orders[key] && Number(until) > now && !counted.has(key) && !closed.has(key)));
+    const copies = keys => keys.reduce((n, key) => n + (Number(orders[key]) || 0), 0);
+    out.set(bookId, { ref, data: snap.data(), orders: keptOrders(orders, new Set([...counted, ...Object.keys(open)])), open, bought: copies([...counted]), paying: copies(Object.keys(open)) });
   }
   return out;
 }
@@ -218,7 +225,7 @@ async function reserveStock(db, orderId, items, now = Date.now(), owner = "", { 
   const holders = limits ? holderKeys(owner, ip, holdLimits) : [];
   const earlyLines = early ? earlyByBook(items) : new Map();
   await db.runTransaction(async tx => {
-    const guests = await readGuests(tx, db, earlyLines, orderId);
+    const guests = await readGuests(tx, db, earlyLines, orderId, now);
     const bookRefs = ids.map(id => db.collection("books").doc(id));
     const holdRefs = ids.map(id => db.collection("stock-holds").doc(id));
     const holderRefs = holders.map(h => db.collection("stock-hold-owners").doc(h.key));
@@ -233,7 +240,8 @@ async function reserveStock(db, orderId, items, now = Date.now(), owner = "", { 
       if (!book || !guest) continue;
       const rule = earlyOf(book);
       if (rule?.max && guest.bought + line.copies > rule.max) throw new EarlyLimitError(book.title, rule.max, guest.bought);
-      writes.push([guest.ref, { ...guest.data, orders: { ...guest.orders, [orderId]: line.copies } }]);
+      if (rule?.max && guest.bought + guest.paying + line.copies > rule.max) throw new EarlyLimitError(book.title, rule.max, guest.bought, guest.paying);
+      writes.push([guest.ref, { ...guest.data, orders: { ...guest.orders, [orderId]: line.copies }, open: { ...guest.open, [orderId]: now + HOLD_MS } }]);
     }
     ids.forEach((id, i) => {
       const bookSnap = snaps[i];
@@ -243,7 +251,8 @@ async function reserveStock(db, orderId, items, now = Date.now(), owner = "", { 
       if (!book.trackInventory || book.allowBackorder) return; // nothing to hold
       const existing = holdSnap.exists ? holdSnap.data().holds : {};
       // The shopper's newer attempt replaces their earlier holds, so holds never add up past stock.
-      const others = activeHolds(existing, now, orderId, owner);
+      // Not for early buying: two checkouts by one reader would each see the kept copies as free.
+      const others = activeHolds(existing, now, orderId, earlyLines.has(id) ? "" : owner);
       const lines = byBook.get(id);
       // Copies kept for everyone else stay out of reach of early buying, over every edition together.
       const keep = earlyLines.has(id) ? earlyOf(book)?.keep || 0 : 0;
@@ -302,7 +311,13 @@ async function releaseStock(db, orderId, items) {
       const holderIds = [...new Set(snaps.flatMap(snap => (snap.exists && snap.data().holds?.[orderId]?.holders) || []))];
       const holderRefs = holderIds.map(key => db.collection("stock-hold-owners").doc(key));
       const holderSnaps = await Promise.all(holderRefs.map(ref => tx.get(ref)));
+      const guestSnaps = await Promise.all([...earlyByBook(items).values()].map(line => tx.get(db.collection(GUESTS).doc(line.guest))));
       const now = Date.now();
+      for (const snap of guestSnaps) {
+        if (!snap.exists || !snap.data().open?.[orderId]) continue;
+        const { [orderId]: given, ...open } = snap.data().open;
+        tx.set(snap.ref, { ...snap.data(), open });
+      }
       snaps.forEach((snap, i) => {
         if (!snap.exists || !snap.data().holds?.[orderId]) return;
         const rest = activeHolds(snap.data().holds, now, orderId);

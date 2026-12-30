@@ -9,7 +9,7 @@ const { checkLine, cleanPlan, copiesOf, earlyOf, guestId, hintOf, passFor, passH
 const { LAUNCH_TEMPLATES, joinedByWeek, launchDesk, launchWhen, peopleOf } = require("./launches");
 const { resultsOf, stillWaiting } = require("./launchResults");
 const { readersFrom } = require("./bestReaders");
-const { reserveStock } = require("./stockHolds");
+const { releaseStock, reserveStock } = require("./stockHolds");
 const { runInBatches } = require("./sweepLimits");
 const { claimEmailSend, EMAIL_BUDGETS } = require("./emailThrottle");
 const { footerAddress, optOutId, purposeToken, purposeTokenMatches, unsubscribeToken } = require("./marketingOptOut");
@@ -265,6 +265,23 @@ describe("buying early", () => {
     await expect(reserveStock(db, "o9", [{ id: "ledger", quantity: 1, earlyGuest: guestId("ledger", optOutId(SAM)) }], NOW, "sam", { early: true })).rejects.toMatchObject({ code: "early_gone" });
     await reserveStock(db, "o9", [{ id: "ledger", quantity: 2, earlyGuest: guestId("ledger", optOutId(SAM)) }], NOW, "sam");
   });
+  test("two checkouts at once can't pass the most each reader may buy, or take the kept copies", async () => {
+    await open();
+    const guest = guestId("ledger", optOutId(MAYA)), paid = [{ id: "ledger", quantity: 2, earlyGuest: guest }];
+    await buy("o1", 2);
+    await expect(buy("o2", 1)).rejects.toMatchObject({ code: "early_limit", message: expect.stringMatching(/another order/) });
+    await buy("o1", 2); // the same order again: a declined card
+    await releaseStock(db, "o1", paid); // the retry that names its earlier attempt
+    expect(get(`launchGuests/${guest}`).open).toEqual({});
+    await buy("o2", 2);
+    await expect(reserveStock(db, "o3", paid, NOW + HOUR / 2 - 1, "me", { early: true })).rejects.toMatchObject({ code: "early_limit" });
+    await reserveStock(db, "o3", paid, NOW + HOUR, "me", { early: true }); // o2 was never paid
+  });
+  test("one reader's two checkouts both count against the copies that can go early", async () => {
+    await open({ keep: 58, max: 0 });
+    await buy("o1", 2);
+    await expect(buy("o2", 1)).rejects.toMatchObject({ code: "early_gone" });
+  });
   test("the book page learns only about the visitor who asks", async () => {
     await open();
     const early = (body, more) => call(desk.handleLaunchEarly, { bookId: "ledger", ...body }, more).then(r => r.data);
@@ -352,6 +369,16 @@ describe("going on sale and after", () => {
     expect((await ask({ op: "list" })).data.past).toMatchObject([{ id: "ledger", waited: 2, firstDay: 46 }]);
     expect(get("launches/ledger").firstDay).toBe(46);
   });
+  test("leaving the list after it is out stops the reminder too", async () => {
+    await release();
+    const body = { bookId: "ledger", email: RUTH, token: purposeToken(RUTH, KEY, "launch-leave:ledger") };
+    expect((await call(desk.handleLaunchLeave, body)).data).toEqual({ left: true });
+    const before = get("launches/ledger");
+    now = NOW + 2 * DAY;
+    await ask({ op: "remind", id: "ledger" });
+    await desk.onWritten("ledger", before, get("launches/ledger"), Infinity);
+    expect(sent.map(m => m.to)).toEqual([MAYA]);
+  });
   test("no reminder for a book that is sold out", async () => {
     await release();
     db.store.set("books/ledger", { ...get("books/ledger"), stockLevel: 0 });
@@ -371,5 +398,9 @@ describe("how a launch went", () => {
     const orders = [at("a@x.co", 1, {}, { isTest: true }), at("b@x.co", 1, {}, { paymentStatus: "unpaid" }), at("c@x.co", 1, {}, { paymentStatus: "refunded" }), at("d@x.co", 1, { promoGift: true }), at("e@x.co", 1, { id: "z" }), at("f@x.co", -48)];
     expect(resultsOf({ ...args, orders })).toMatchObject({ money: 0, orders: 0, waiting: 3 });
     expect(stillWaiting({ ...args, orders: [at("Ann@x.co", -20), at("bo@x.co", 200)] })).toEqual(["cy@x.co"]);
+    // Placed to be paid by hand: not money yet, but they don't need telling there are copies left.
+    const byHand = [at("bo@x.co", 1, {}, { paymentStatus: "pending" })];
+    expect(resultsOf({ ...args, orders: byHand })).toMatchObject({ money: 0, waiting: 2 });
+    expect(stillWaiting({ ...args, orders: [{ ...byHand[0], status: "cancelled" }] })).toHaveLength(3);
   });
 });

@@ -4,8 +4,8 @@
 //                                         choice. Private until the owner presses "Open early buying".
 //   books/{bookId}.early                  { round, keep, max }: written only while early buying is open, so the book page
 //                                         knows to ask. Early buying is open while the book is Coming soon and has this.
-//   launchGuests/{bookId}__{hash email}   { bookId, round, email, name, mail, orders: { orderId: copies } }: one reader let
-//                                         in, written when it opens, so who gets in is settled at that moment.
+//   launchGuests/{bookId}__{hash email}   { bookId, round, email, name, mail, orders: { orderId: copies }, open: { orderId: until } }: one
+//                                         reader let in (`open`: checkouts that may still be paid), written when it opens, so who gets in is settled at that moment.
 //   the pass                              "{hash}.{signature}": in the reader's own link, or given to them when they sign in
 //                                         with that address. It is kept on the bag's line (`earlyPass`), and every pricing
 //                                         reads the guest again (checkLine), so nothing the browser says is believed.
