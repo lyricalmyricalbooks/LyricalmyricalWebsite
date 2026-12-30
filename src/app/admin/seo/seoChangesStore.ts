@@ -18,8 +18,10 @@ export async function noteWords(marks: Array<WordsMark | null>): Promise<WordsRe
     return next;
   });
 }
-/** After a save: never in its way. The SEO page looks again each time it opens, so a missed note is only a day or so late. */
-export const noteWordsQuietly = (...marks: Array<WordsMark | null>) => { if (marks.some(Boolean)) void noteWords(marks).catch(err => console.warn("SEO: change not noted", err)); };
+/** After a save: never in its way, not even when its words can't be read. The SEO page looks again each time it opens, so a missed note is only a day or so late. */
+export function noteWordsQuietly(mark: () => WordsMark | null) {
+  void (async () => { const m = mark(); if (m) await noteWords([m]); })().catch(err => console.warn("SEO: change not noted", err));
+}
 export async function noteShopWords() {
   const snap = await getDoc(doc(db, "settings", "website"));
   if (snap.exists()) await noteWords(shopMarks(snap.data()));

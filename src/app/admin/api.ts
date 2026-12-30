@@ -342,7 +342,7 @@ export const adminApi = {
     }
     await adminApi.recordAuditLog("catalog", `Updated book: ${dataToSave.title}`);
     // SEO › Did your changes help? counts from the day a book's Google words change.
-    if (before) noteWordsQuietly(bookMark({ ...dataToSave, id }, before));
+    if (before) noteWordsQuietly(() => bookMark({ ...dataToSave, id }, before));
     // Photos taken off the book: their files leave Storage too (unless another book or an order shows them).
     const gone = removedPhotos(photosBefore, dataToSave.photos);
     if (gone.length) void adminApi.removeBookFiles(gone);
@@ -2062,7 +2062,7 @@ export const adminApi = {
     delete payload.id;
     const before = await getDoc(doc(db, "pages", id)).then(s => (s.exists() ? s.data() : null), () => null);
     await updateDoc(doc(db, "pages", id), payload);
-    if (before) noteWordsQuietly(pageMark({ ...before, ...payload }, before));
+    if (before) noteWordsQuietly(() => pageMark({ ...before, ...payload }, before));
     await adminApi.recordAuditLog("settings", `Updated page: ${data.title || id}`);
     return { id, ...payload };
   },
