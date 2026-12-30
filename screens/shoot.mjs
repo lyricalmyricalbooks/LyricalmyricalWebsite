@@ -60,12 +60,19 @@ export async function shoot({ app, browser, map, out, workers, near }) {
           const soft = loaded && app.leave && !screen.start.query && !screen.start.do && await app.leave(tab.page, screen.start);
           if (!soft) await goto(tab.page, app, screen.start);
           loaded = true;
-          const walk = async (loose) => { for (const s of screen.path) if (!(await step(tab.page, app, s, loose))) return false; return true; };
+          const layered = screen.kind === "popup" || screen.kind === "menu";
+          let pressed = false;
+          // Finding the button is not enough for a pop-up or menu: a redesign can leave it there and break what it opens.
+          const walk = async (loose) => {
+            for (const s of screen.path) if (!(await step(tab.page, app, s, loose))) return false;
+            pressed = true;
+            return !layered || (await tab.page.evaluate(() => window.__probe.layers().length)) > 0;
+          };
           let reached = await walk(near);
           // Leaving and coming back keeps what earlier presses changed: start the app afresh before giving up, and go by
           // the button's words when the code has moved since it was found.
           if (!reached) { await goto(tab.page, app, screen.start); reached = await walk(true); }
-          if (!reached) { lost.push({ name, why: "a button on the way isn't there any more" }); continue; }
+          if (!reached) { lost.push({ name, page: screen.start.page, why: pressed ? "the button is there but nothing opens any more" : "a button on the way isn't there any more" }); continue; }
           const views = {};
           for (const [view, v] of Object.entries(VIEWS)) {
             if ((v.night && !app.night)) continue;
@@ -74,7 +81,6 @@ export async function shoot({ app, browser, map, out, workers, near }) {
             await settle(tab.page, 1500);
             // A menu is placed where its button was when it opened, and a pop-up may close as the window shrinks: go to
             // it again at this size. A screen with no phone version gets no phone picture.
-            const layered = screen.kind === "popup" || screen.kind === "menu";
             if (view === "phone" && (screen.kind === "menu" || (layered && !(await tab.page.evaluate(() => window.__probe.layers().length))))) {
               await goto(tab.page, app, screen.start);
               if (!(await walk(true)) || !(await tab.page.evaluate(() => window.__probe.layers().length))) continue;
@@ -92,10 +98,10 @@ export async function shoot({ app, browser, map, out, workers, near }) {
             if (v.night) await tab.page.emulateMedia({ colorScheme: "light" });
             if (v.night) await tab.page.evaluate(app.day || (() => { for (const e of document.querySelectorAll("[data-rp-appearance=dark]")) e.setAttribute("data-rp-appearance", "light"); for (const e of document.querySelectorAll("[data-admin-theme=dark]")) e.setAttribute("data-admin-theme", "reso"); }));
           }
-          done.push({ id, key: keyOf(screen), name, kind: screen.kind, ids: screen.ids, views });
+          done.push({ id, key: keyOf(screen), name, page: screen.start.page, kind: screen.kind, ids: screen.ids, views });
           if (done.length % 25 === 0) console.log(`  ${done.length} screens photographed, ${groups.length} pages left`);
         } catch (e) {
-          lost.push({ name, why: e.message.split("\n")[0] });
+          lost.push({ name, page: screen.start.page, why: e.message.split("\n")[0] });
           await tab.context.close().catch(() => {});
           tab = await openTab(browser, app, { width: 1440, height: 900 }); loaded = false;
         }
