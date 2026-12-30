@@ -15,7 +15,7 @@ import { launchesAnswer } from "./launches.mjs";
 import { gaAnswer, journeyAnswer } from "./google.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.join("=") || "true"]; }));
-const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,launches,launches/glass-orchard,launches/low-tide,launches/salt-road,discounts,giftCards,linkPage,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
+const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,launches,launches/glass-orchard,launches/low-tide,launches/salt-road,discounts,seo,giftCards,linkPage,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
 const pages = (args.pages || ALL).split(","), sizes = (args.sizes || "desktop,phone").split(","), themes = (args.themes || "light").split(",");
 const out = resolve(args.out || "/tmp/shots/admin"); mkdirSync(out, { recursive: true });
 process.env.CI = "true";
@@ -59,6 +59,19 @@ for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : siz
         json.report.queriesBefore = rows.filter((x) => x[3]).map(([words, seen, , was]) => row(words, 1, seen, was));
         json.report.pageWords = rows.map(([words, impressions, , , page]) => ({ page: `https://example.com/${page}`, words, clicks: 2, impressions }));
       }
+      // Promote › SEO: `days` (each day of both periods), `visits` (page by day) and `inspect` (Google's list).
+      const seo = /seo=(\w+)/.exec(args.query || "")?.[1], at = (p) => `https://lyricalmyricalbooks.com/${p}`, dayOf = (n) => daysAgo(n).slice(0, 10);
+      if ((ask.days || ask.op === "inspect") && seo === "wait") return;
+      if ((ask.days || ask.op === "inspect") && seo === "fail") return r.fulfill({ status: 500, json: { error: "Google didn't answer." }, headers: { "access-control-allow-origin": "*" } });
+      if (seo === "off") return r.fulfill({ json: { connected: false }, headers: { "access-control-allow-origin": "*" } });
+      if (ask.days && json.report) {
+        const from = Math.round((Date.now() - Date.parse(ask.range.prevStartDate)) / 864e5), half = (from - 2) / 2;
+        json.report.days = Array.from({ length: from - 2 }, (_, i) => { const now = i >= half, k = i % half; return { day: dayOf(from - i), clicks: Math.round((now ? 4.6 + (k / half) * 3.6 : 4) + 1.6 * Math.sin(i * 1.7)), impressions: Math.round((now ? 160 + (k / half) * 60 : 165) + 28 * Math.sin(i * 1.3)) }; });
+        json.report.pages = [["", 96, 1900, 5.4], ["books/un-fantastico-altrove", 9, 812, 7.1], ["books/the-hound", 31, 690, 6.2], ["books/cream-show", 17, 402, 8.8], ["books/injured-zine", 12, 344, 9.5], ["books/content-unaware", 8, 288, 12]].map(([p, ...n]) => row(at(p), ...n));
+        if (seo === "none") Object.assign(json.report, { days: [], pages: [], queries: [], totals: { current: { clicks: 0, impressions: 0, ctr: 0, position: 0 }, previous: { clicks: 0, impressions: 0, ctr: 0, position: 0 } } });
+      }
+      if (ask.op === "visits") { json.report = undefined; json.visits = ["books/the-hound", "books/cream-show"].flatMap((p, n) => Array.from({ length: 70 }, (_, i) => ({ day: dayOf(i + 3), page: at(p), clicks: (i < 36 ? 1 : 0) + (i % (3 + n) === 0 ? 1 : 0) })).filter((v) => v.clicks)); }
+      if (ask.op === "inspect") { json.report = undefined; json.results = ask.urls.map((url) => (/oltre-il-tempo|archaeology/.test(url) ? { url, verdict: "NEUTRAL", coverageState: "Discovered - currently not indexed" } : { url, verdict: "PASS", coverageState: "Submitted and indexed" })); }
       // Four weeks of the link page (--query=link=on; add stats=none for one nobody has opened yet).
       if (ask.action === "linkPageAdmin") {
         const quiet = /stats=none/.test(args.query || ""), [a, b] = [live.books?.[0]?.id || "salt-road", live.books?.[1]?.id || "winter-ledger"];

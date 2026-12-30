@@ -3,12 +3,16 @@ import { descriptionPlainText } from "../features/site/descriptionLinks";
 import { pageBodyStats, pageDescription } from "../features/site/pageBody";
 import { describedAlt } from "../features/site/photoAlt";
 
+export type SeoFault = "noTitle" | "shortTitle" | "longTitle" | "shortDescription" | "longDescription" | "thin" | "noCover" | "photoWords" | "isbn" | "artistLink";
+
 export interface BookSeoAuditItem {
   id: string;
   title: string;
   slug: string;
   book: any;
   issues: string[];
+  /** The same faults by name, in the same order (the SEO page says them in plain words). */
+  codes: SeoFault[];
   words: number;
   descriptionLength: number;
 }
@@ -19,6 +23,8 @@ export interface PageSeoAuditItem {
   slug: string;
   page: any;
   issues: string[];
+  /** The same faults by name, in the same order (the SEO page says them in plain words). */
+  codes: SeoFault[];
   words: number;
   descriptionLength: number;
 }
@@ -37,41 +43,42 @@ function countWords(text: string): number {
 
 /** Audit one live, indexable book against search snippet, copy depth, photo alt, ISBN-13, and creator link rules. */
 export function auditBookSeo(book: any, siteName = "Lyricalmyrical Books"): BookSeoAuditItem {
-  const issues: string[] = [];
+  const issues: string[] = [], codes: SeoFault[] = [];
+  const fault = (code: SeoFault, text: string) => { codes.push(code); issues.push(text); };
   const meta = bookMetadata(book);
   const titleText = searchText(book.metaTitle) || (meta.title ? `${meta.title} — ${siteName}` : "");
   if (!meta.title) {
-    issues.push("Missing search title.");
+    fault("noTitle", "Missing search title.");
   } else if (titleText.length > 60) {
-    issues.push(`Search title too long (${titleText.length} chars; aim for ≤60).`);
+    fault("longTitle", `Search title too long (${titleText.length} chars; aim for ≤60).`);
   }
 
   const descLen = meta.description.length;
   if (descLen < 80) {
-    issues.push(`Description too short (${descLen} chars; aim for 80–160).`);
+    fault("shortDescription", `Description too short (${descLen} chars; aim for 80–160).`);
   } else if (descLen > 160) {
-    issues.push(`Description too long (${descLen} chars; aim for 80–160).`);
+    fault("longDescription", `Description too long (${descLen} chars; aim for 80–160).`);
   }
 
   const bodyPlain = descriptionPlainText(splitPress(String(book.description || "")).body);
   const words = countWords(bodyPlain);
   if (words < 50) {
-    issues.push(`Thin book description (${words} words; aim for 50+).`);
+    fault("thin", `Thin book description (${words} words; aim for 50+).`);
   }
 
   const photos = Array.isArray(book.photos) ? book.photos : [];
   if (!photos.length || !photos[0]?.url) {
-    issues.push("Missing cover photo for search and Google Images.");
+    fault("noCover", "Missing cover photo for search and Google Images.");
   } else if (photos.some((p: any) => !describedAlt(p?.altText))) {
-    issues.push("One or more book photos lack descriptive alt text (or still use a filename).");
+    fault("photoWords", "One or more book photos lack descriptive alt text (or still use a filename).");
   }
 
   if (!isbn13(book.isbn)) {
-    issues.push("Missing valid ISBN-13 for Book schema & Google Shopping.");
+    fault("isbn", "Missing valid ISBN-13 for Book schema & Google Shopping.");
   }
 
   if (bookCreators(book).length > 0 && creatorLinks(book).length === 0) {
-    issues.push("Missing creator website link in Search (SEO) › Artist links.");
+    fault("artistLink", "Missing creator website link in Search (SEO) › Artist links.");
   }
 
   return {
@@ -80,6 +87,7 @@ export function auditBookSeo(book: any, siteName = "Lyricalmyrical Books"): Book
     slug: String(book.slug || book.id || ""),
     book,
     issues,
+    codes,
     words,
     descriptionLength: descLen,
   };
@@ -87,28 +95,29 @@ export function auditBookSeo(book: any, siteName = "Lyricalmyrical Books"): Book
 
 /** Audit one published, indexable custom page for title, meta description, and thin body copy. */
 export function auditPageSeo(page: any, siteName = "Lyricalmyrical Books"): PageSeoAuditItem {
-  const issues: string[] = [];
+  const issues: string[] = [], codes: SeoFault[] = [];
+  const fault = (code: SeoFault, text: string) => { codes.push(code); issues.push(text); };
   const rawTitle = searchText(page.seoTitle || page.title || "");
   const fullTitle = rawTitle ? `${rawTitle} — ${siteName}` : "";
   if (!rawTitle) {
-    issues.push("Missing page title.");
+    fault("noTitle", "Missing page title.");
   } else if (fullTitle.length < 20) {
-    issues.push(`Page title very short (${fullTitle.length} chars; consider a clearer topic title).`);
+    fault("shortTitle", `Page title very short (${fullTitle.length} chars; consider a clearer topic title).`);
   } else if (fullTitle.length > 60) {
-    issues.push(`Page title too long (${fullTitle.length} chars; aim for ≤60).`);
+    fault("longTitle", `Page title too long (${fullTitle.length} chars; aim for ≤60).`);
   }
 
   const desc = searchText(page.metaDescription || pageDescription(String(page.body || "")));
   const descLen = desc.length;
   if (descLen < 80) {
-    issues.push(`Description too short (${descLen} chars; aim for 80–160).`);
+    fault("shortDescription", `Description too short (${descLen} chars; aim for 80–160).`);
   } else if (descLen > 160) {
-    issues.push(`Description too long (${descLen} chars; aim for 80–160).`);
+    fault("longDescription", `Description too long (${descLen} chars; aim for 80–160).`);
   }
 
   const { words } = pageBodyStats(String(page.body || ""));
   if (words < 80) {
-    issues.push(`Thin page copy (${words} words; aim for 80+ for stronger indexing).`);
+    fault("thin", `Thin page copy (${words} words; aim for 80+ for stronger indexing).`);
   }
 
   return {
@@ -117,6 +126,7 @@ export function auditPageSeo(page: any, siteName = "Lyricalmyrical Books"): Page
     slug: String(page.slug || ""),
     page,
     issues,
+    codes,
     words,
     descriptionLength: descLen,
   };

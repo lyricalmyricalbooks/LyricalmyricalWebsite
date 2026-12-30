@@ -1,4 +1,4 @@
-// Books › Google indexing: which public book pages Google has in its index (functions/searchConsole.js op "inspect",
+// SEO › Google indexing: which public book pages Google has in its index (functions/searchConsole.js op "inspect",
 // Google's URL Inspection API). Pure helpers; the dialog is GoogleIndexDialog.tsx.
 import { isLiveBook } from "../features/site/liveBook";
 import { resolveProductRoutes } from "../features/site/productRoutes";

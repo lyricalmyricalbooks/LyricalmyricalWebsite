@@ -141,6 +141,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
       sw("showPdpShipBy=“Ships by” line", "pdpShipByDays=Working days you need", "pdpShipByCutoff=Last hour of the day", "pdpShipByCountdownHours=Say “Order within”", "pdpShipByClosedDays=Days you don't send")),
     topic("launches", "Launches and waiting lists", "mail",
       set("Tell me when", "showBackInStock=It is back in stock", "showComingSoonSignup=It is out"),
+      sw("showPdpEarlyAccess=Early buying box", "pdpEarlyBg=Background", "pdpEarlyText=Words and outline"),
       sw("showPdpSaleCountdown=Sale countdown", "pdpSaleCountdownWithin=Start counting"),
       sw("showPdpReleaseCountdown=Release countdown", "pdpReleaseCountdownWithin=Start counting")),
     topic("details", "Details", "lines",

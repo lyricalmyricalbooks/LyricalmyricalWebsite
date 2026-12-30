@@ -14,6 +14,8 @@ import type { BookRecord } from "../../../shared/records";
 
 type Report = Ga4Report | null | undefined;
 type Book = BookRecord;
+/** The shop's own web addresses. */
+export const OWN_HOSTS = ["lyricalmyricalbooks.com", "lyricalmyrical-web-v2.web.app", "lyricalmyrical-web-v2.firebaseapp.com"];
 
 
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };

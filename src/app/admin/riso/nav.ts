@@ -1,6 +1,6 @@
 import {
   BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift,
-  Link2, SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, Store, Percent, MessageSquare, CalendarClock,
+  Link2, SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, Store, Percent, MessageSquare, CalendarClock, Search,
 } from "lucide-react";
 import type { NavEntry, RailInfo } from "./components";
 
@@ -14,6 +14,7 @@ export const NAV: NavEntry[] = [
   { id: "catalog", label: "Books", icon: BookOpen },
   { id: "launches", label: "Launches", icon: CalendarClock, section: "Promote" },
   { id: "discounts", label: "Discounts", icon: BadgePercent },
+  { id: "seo", label: "SEO", icon: Search },
   { id: "giftCards", label: "Gift cards", icon: Gift },
   { id: "linkPage", label: "Link page", icon: Link2 },
   { id: "reviews", label: "Reviews", icon: Star },
@@ -67,6 +68,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   catalog: { title: "Books", description: "Titles, pricing, formats and stock." },
   launches: { title: "Launches", description: "Who is waiting for each coming book." },
   discounts: { title: "Discounts", description: "Codes, automatic offers and what they earned." },
+  seo: { title: "SEO", description: "How people find you on Google, and what to fix next." },
   giftCards: { title: "Gift cards", description: "Balances, history and resending codes." },
   linkPage: { title: "Link page", description: "One page for your Instagram bio." },
   reviews: { title: "Reviews", description: "Approve what readers say before it goes live." },

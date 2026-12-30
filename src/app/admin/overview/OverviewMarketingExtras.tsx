@@ -175,7 +175,7 @@ export function PageSpeedCard({ dailyCurrent }: { dailyCurrent: Daily[] }) {
 
 type ScState = { status: "loading" } | { status: "done"; answer: SearchConsoleAnswer } | { status: "error"; message: string };
 
-/** Google's search figures for one period; every widget and the Search & site health page share one read. */
+/** Google's search figures for one period; every widget shares one read, and the SEO page's "Climb higher" uses it too. */
 export function useSearchConsole(range: Ga4Range, detail = false) {
   const [state, setState] = useState<ScState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
