@@ -2,6 +2,7 @@
 // 20th, the page Google shows for each, and what that page still lacks. Only things Google says it reads: the words in
 // the title and description, the words on the page, and links between pages. A step ticks itself once it is there. Pure.
 import { artistDescription, bookCreators, bookMetadata, defaultBookTitle, leadSentences, searchText } from "../../lib/bookSeo";
+import { sectionInWindow } from "../../lib/sectionWindow";
 import { formatPageTitle } from "../../lib/seo";
 import { studioHash } from "../../lib/studioLocation";
 import { artistDirectory } from "../../features/site/artistPages.mjs";
@@ -10,10 +11,12 @@ import { collectionIntro, collectionSearchListing } from "../../features/site/co
 import { collectionSlug } from "../../features/site/collectionPath";
 import { descriptionParts, descriptionPlainText } from "../../features/site/descriptionLinks";
 import { footerItems } from "../../features/site/footerNavigation";
+import { isLiveBook } from "../../features/site/liveBook";
 import { pageBodyText, pageDescription } from "../../features/site/pageBody";
 import { findProduct, resolveProductRoutes } from "../../features/site/productRoutes";
 import { resolveSharedBlocks } from "../../features/site/sharedBlocks";
 import { getCopy } from "../../features/site/storeCopy";
+import { bookTemplateSurface, categoryTemplateSurface, isAltSurface } from "../../features/site/templateAlternates";
 import { resolveHref, type MenuItem } from "../../features/site/storeMenu";
 import { hashForRoute } from "../adminRoute";
 import type { Ga4Range, SearchConsoleAnswer } from "../googleAnalytics";
@@ -93,13 +96,13 @@ const LINK = /(?<=["'(=])(?:https?:\/\/[^\s"'<>/\\]+)?\/(?:books|page)\/[^\s"'<>
 const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
 const decoded = (at: string) => { try { return decodeURIComponent(at); } catch { return at; } };
 
-/** Reads saved Studio content the way the shop shows it: a section switched off counts for nothing, and a shared block
+/** Reads saved Studio content the way the shop shows it: a section switched off or outside its dates counts for nothing, and a shared block
  *  counts in the places it is used. For JSON.stringify. */
 function showing(design: any) {
   const shared = Array.isArray(design?.sharedBlocks) ? design.sharedBlocks : [];
   /** The blocks with their shared content in place, no longer marked as shared, so nothing is filled in twice. */
   const filled = (blocks: any[]) => JSON.parse(JSON.stringify(resolveSharedBlocks(blocks, shared), (key, v) => (key === "sharedBlockId" ? undefined : v)));
-  return (_: string, v: any) => (v?.visible === false ? undefined : Array.isArray(v) && v.some(b => b?.sharedBlockId) ? filled(v) : v);
+  return (_: string, v: any) => (v?.visible === false || (v?.settings && !sectionInWindow(v)) ? undefined : Array.isArray(v) && v.some(b => b?.sharedBlockId) ? filled(v) : v);
 }
 
 /** Settings that hold words a shopper reads. The others are colours, sizes, ids and addresses. */
@@ -135,19 +138,21 @@ function linkedAddresses({ books, pages, design }: ClimbShop, host: string): (ad
   const shown = showing(design);
   const read = (saved: unknown, by: string) => { for (const href of JSON.stringify(saved, shown).match(LINK) || []) to(href, by); };
   // Links someone wrote. The cards of other books under a book come by themselves, so they are not counted.
-  for (const b of books.filter(live)) for (const part of descriptionParts(`${b.description || ""}\n${b.artistBio || ""}`)) if (part.href) to(part.href, b.id);
+  for (const b of books.filter(b => isLiveBook(b))) for (const part of descriptionParts(`${b.description || ""}\n${b.artistBio || ""}`)) if (part.href) to(part.href, b.id);
   for (const p of pages.filter(live)) { read(pageShown(design, p), p.id); if (p.showInNav) add(`/page/${p.slug}`, "menu"); }
   const menu = (items: MenuItem[] | undefined) => { for (const i of Array.isArray(items) ? items : []) if (i && !i.hidden) { to(resolveHref(i), "menu"); menu(i.children); } };
   menu(design?.menus?.header); menu(footerItems({ design }, pages));
   // The pages' own sections were read with their page, so a page's link to itself never counts. A policy has no saved page.
-  const rest = Object.fromEntries(Object.entries(design || {}).filter(([key]) => key !== "page" && !/^page:(?!policy-)/.test(key)));
+  // An extra book or collection layout counts once something uses it.
+  const used = new Set([...books.filter(b => isLiveBook(b)).map(b => bookTemplateSurface(design, b)), ...normalizeCategories(Array.isArray(design?.categories) ? design.categories : []).map((c: any) => categoryTemplateSurface(design, c))]);
+  const rest = Object.fromEntries(Object.entries(design || {}).filter(([key]) => key !== "page" && (!isAltSurface(key) || used.has(key)) && !/^page:(?!policy-)/.test(key)));
   read({ ...rest, menus: undefined, sectionPresets: undefined, sharedBlocks: undefined }, "design");
   return (address, self) => address.some(at => [...(from.get(at) || [])].some(by => by !== self));
 }
 
 /** One reader for a whole report, so the shop's text is gone through once. */
 function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | null {
-  const { design } = shop, about = (shop.about || "").trim(), books = resolveProductRoutes(shop.books.filter(live)) as any[];
+  const { design } = shop, about = (shop.about || "").trim(), books = resolveProductRoutes(shop.books.filter(b => isLiveBook(b))) as any[];
   const linked = linkedAddresses(shop, host), artists = artistDirectory(books), categories = normalizeCategories(Array.isArray(design?.categories) ? design.categories : []);
   const name = getCopy(design, "siteName");
   return (url): Found | null => {
