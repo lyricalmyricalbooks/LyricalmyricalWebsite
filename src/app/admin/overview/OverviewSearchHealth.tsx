@@ -1,13 +1,10 @@
 // Overview › Search & site health as a designed page (23 December 2026): what shoppers search for, what found nothing,
-// how Google shows the shop, and how fast it is for real shoppers. Google's figures share the widgets' one read.
+// and how fast the shop is for real shoppers. Google's figures live on Promote › SEO (../seo/SeoPage.tsx).
 import { useMemo } from "react";
-import { Eye, Monitor, MousePointerClick, Search, SearchX, Smartphone } from "lucide-react";
+import { Monitor, Search, SearchX, Smartphone } from "lucide-react";
 import { PASS_SHARE, pageSpeedSummary, VITAL_WORDS, type DeviceSpeed } from "./overviewSignals";
 import { rankMap, recordedSince, sumMap } from "./overviewTraffic";
-import { useSearchConsole } from "./OverviewMarketingExtras";
-import { percentChange } from "./overviewPages";
-import { Failed, Mono, Pill, Wait } from "./OverviewPageParts";
-import { ClimbHigher } from "./OverviewClimb";
+import { Failed, Mono, Wait } from "./OverviewPageParts";
 import type { PagesInput } from "./OverviewPages";
 
 export type SearchInput = { daily: Array<Record<string, any>> | null; dailyAll: Array<Record<string, any>>; failed: boolean };
@@ -58,8 +55,13 @@ export function SearchHealth({ input }: { input: PagesInput }) {
           )}
         </section>
       </div>
-      <Google input={input} />
-      <ClimbHigher input={input} />
+      {input.setActiveTab && (
+        <section className="ovp-card ovp-google-off" aria-label="Google">
+          <span className="cb-mark" data-tint="sky" aria-hidden="true"><Search size={18} /></span>
+          <div><h2 className="ovp-h2">How people find you on Google</h2><p>Your figures, and what to fix next, are on the SEO page.</p></div>
+          <button type="button" className="ovp-tab ovp-tab-lg" onClick={() => input.setActiveTab?.("seo")}>Open SEO</button>
+        </section>
+      )}
       <section className="ovp-card ovp-pad28" aria-label="Page speed">
         <div className="ovp-card-head"><h2 className="ovp-h2">Page speed for real shoppers</h2><span className="ovp-muted ovp-small">Google's pass mark is {PASS_SHARE}% good visits</span></div>
         {failed ? <Failed what="Page speed" onRetry={input.onRetry} /> : !speed ? <Wait /> : !speed.recorded ? <Wait>Not recorded in this period. Speed is measured on the first page of each visit.</Wait> : (
@@ -88,48 +90,5 @@ function Speed({ d }: { d: DeviceSpeed }) {
         ))}
       </ul>
     </article>
-  );
-}
-
-function Google({ input }: { input: PagesInput }) {
-  const { range } = input;
-  const { state, retry } = useSearchConsole({ startDate: range.startKey, endDate: range.endKey, prevStartDate: range.prevStartKey, prevEndDate: range.prevEndKey });
-  const answer = state.status === "done" ? state.answer : null;
-  const report = answer?.connected ? answer.report : undefined;
-  if (state.status === "done" && !report) {
-    return (
-      <section className="ovp-card ovp-google-off" aria-label="Found on Google">
-        <span className="cb-mark" data-tint="sky" aria-hidden="true"><Search size={18} /></span>
-        <div><h2 className="ovp-h2">Found on Google</h2><p>Connect Search Console to see what people type into Google before they reach the shop.{answer?.connected ? "" : answer?.error ? ` ${answer.error}` : ""}</p></div>
-        {input.setActiveTab && <button type="button" className="ovp-tab ovp-tab-lg" onClick={() => input.setActiveTab?.("general")}>Set up</button>}
-      </section>
-    );
-  }
-  const now = report?.totals.current, before = report?.totals.previous;
-  const queries = report ? report.queries.slice(0, 6) : [];
-  const most = Math.max(1, ...queries.map(q => q.clicks));
-  return (
-    <section className="ovp-card" aria-label="Found on Google">
-      <div className="ovp-card-head"><h2 className="ovp-h2">Found on Google</h2><span className="ovp-muted ovp-small">Google runs two to three days behind</span></div>
-      {state.status === "error" ? <Failed what="Google's figures" onRetry={retry} /> : !now || !before ? <Wait>Asking Google…</Wait> : (
-        <div className="ovp-google">
-          <div className="ovp-google-tiles">
-            <div className="ovp-google-tile" data-tint="sky"><div className="ovp-kpi-top"><Mono>Clicks</Mono><MousePointerClick size={18} aria-hidden="true" /></div><div className="ovp-kpi-value">{now.clicks.toLocaleString()}</div>{percentChange(now.clicks, before.clicks) && <Pill d={percentChange(now.clicks, before.clicks)!} />}</div>
-            <div className="ovp-google-tile" data-tint="lilac"><div className="ovp-kpi-top"><Mono>Times seen</Mono><Eye size={18} aria-hidden="true" /></div><div className="ovp-kpi-value">{now.impressions.toLocaleString()}</div>{percentChange(now.impressions, before.impressions) && <Pill d={percentChange(now.impressions, before.impressions)!} />}</div>
-            <dl className="ovp-google-rows">
-              <div><dt>Clicked when seen</dt><dd>{now.ctr.toFixed(1)}% <small>was {before.ctr.toFixed(1)}%</small></dd></div>
-              <div><dt>Average place in results</dt><dd>{now.position ? now.position.toFixed(1) : "—"} <small>was {before.position ? before.position.toFixed(1) : "—"}</small></dd></div>
-            </dl>
-          </div>
-          <div>
-            {queries.length === 0 ? <Wait>Google lists searches once enough people see the shop.</Wait> : (
-              <ol className="ovp-finds" aria-label="Google searches, most clicked first">
-                {queries.map(q => <li key={q.key}><span className="ovp-find-fill" style={{ width: `${Math.max(6, (q.clicks / most) * 100)}%` }} aria-hidden="true" /><span className="ovp-ellipsis">{q.key}</span><b>{q.clicks.toLocaleString()} {q.clicks === 1 ? "click" : "clicks"}</b></li>)}
-              </ol>
-            )}
-          </div>
-        </div>
-      )}
-    </section>
   );
 }

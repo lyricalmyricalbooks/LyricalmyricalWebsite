@@ -129,6 +129,35 @@ describe("Search Console", () => {
     expect(plain.report).not.toHaveProperty("pageWords");
   });
 
+  it("with days, lists every page and each day of both periods, or leaves the days out when refused", async () => {
+    const run = async refuse => {
+      const asked = [];
+      const { body } = await handleSearchConsole({ op: "report", range: RANGE, days: true }, deps(async (url, init) => {
+        if (url.endsWith("/sites")) return reply(200, { siteEntry: [{ siteUrl: "sc-domain:lyricalmyricalbooks.com", permissionLevel: "siteOwner" }] });
+        const q = JSON.parse(init.body); asked.push(q);
+        if (q.dimensions?.[0] === "date") return refuse ? reply(500, {}) : reply(200, { rows: [{ keys: [RANGE.startDate], clicks: 3, impressions: 70, ctr: 0.04, position: 6 }] });
+        return reply(200, { rows: [{ keys: ["x"], clicks: 2, impressions: 40, ctr: 0.05, position: 8 }] });
+      }));
+      return { asked, report: body.report };
+    };
+    const { asked, report } = await run(false);
+    expect(report.days).toEqual([{ day: RANGE.startDate, clicks: 3, impressions: 70 }]);
+    expect(asked.find(q => q.dimensions?.[0] === "date")).toMatchObject({ startDate: RANGE.prevStartDate, endDate: RANGE.endDate });
+    expect(asked.find(q => q.dimensions?.[0] === "page").rowLimit).toBe(1000);
+    expect((await run(true)).report).not.toHaveProperty("days");
+  });
+
+  it("lists visits by page and day, and refuses a bad range", async () => {
+    const fetchImpl = async (url, init) => {
+      if (url.endsWith("/sites")) return reply(200, { siteEntry: [{ siteUrl: "sc-domain:lyricalmyricalbooks.com", permissionLevel: "siteOwner" }] });
+      expect(JSON.parse(init.body)).toMatchObject({ startDate: "2026-10-01", endDate: "2026-11-20", dimensions: ["date", "page"] });
+      return reply(200, { rows: [{ keys: ["2026-10-02", "https://lyricalmyricalbooks.com/"], clicks: 2, impressions: 9 }, { keys: ["2026-10-03", "https://lyricalmyricalbooks.com/"], clicks: 0, impressions: 4 }] });
+    };
+    const { body } = await handleSearchConsole({ op: "visits", startDate: "2026-10-01", endDate: "2026-11-20" }, deps(fetchImpl));
+    expect(body.visits).toEqual([{ day: "2026-10-02", page: "https://lyricalmyricalbooks.com/", clicks: 2 }]);
+    expect((await handleSearchConsole({ op: "visits", startDate: "2026-11-20", endDate: "2026-10-01" }, deps(fetchImpl))).status).toBe(400);
+  });
+
   it("asks for the service account to be added when Google lists no property", async () => {
     const { body } = await handleSearchConsole({ op: "status" }, deps(async () => reply(200, {})));
     expect(body.connected).toBe(false);

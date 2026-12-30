@@ -9,8 +9,6 @@ import { type InventoryLinks } from "./inventoryLink";
 import { compareShopOrder, moveId, shopOrderWrites } from "../features/site/shopOrder";
 import { BookImportDialog } from "./BookImportDialog";
 import { MerchantFeedDialog } from "./MerchantFeedDialog";
-import { GoogleIndexDialog } from "./GoogleIndexDialog";
-import { SeoAuditDialog } from "./SeoAuditDialog";
 import { catalogToCsv, inventoryCsv, planPriceChange, type PriceMode } from "./bulkPricing";
 import { adminApi } from "./api";
 import { inventoryApi } from "./inventoryApi";
@@ -31,6 +29,7 @@ interface BookCatalogProps {
   onEdit: (book: any) => void;
   onAdd: () => void;
   refreshTrigger?: number;
+  /** The SEO page holds the audit and Google's list now. */ onOpenSeo?: () => void;
 }
 
 type SortKey = "shop" | "newest" | "oldest" | "title" | "price-asc" | "price-desc" | "stock-asc" | "stock-desc";
@@ -58,7 +57,7 @@ const COVER_SWATCHES = [
   { bg: "#100f0d", fg: "#faf6ec" }, { bg: "#0a6b47", fg: "#faf6ec" }, { bg: "#e4dac5", fg: "#100f0d" },
 ];
 
-export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps) {
+export function BookCatalog({ onEdit, onAdd, refreshTrigger, onOpenSeo }: BookCatalogProps) {
   const [books, setBooks] = useState<any[]>([]);
   const [authors, setAuthors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -80,8 +79,6 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
   const [includeEditions, setIncludeEditions] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [feedOpen, setFeedOpen] = useState(false);
-  const [indexOpen, setIndexOpen] = useState(false);
-  const [seoAuditOpen, setSeoAuditOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportScope, setExportScope] = useState<"all" | "filtered" | "selected">("filtered");
   const [exportKind, setExportKind] = useState<"full" | "inventory">("full");
@@ -562,9 +559,9 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
         {view === "grid" && <ActionMenu label="More catalog actions" actions={[
           { label: "Import CSV…", onSelect: () => setImportOpen(true) },
           { label: "Export…", onSelect: () => { setExportScope("filtered"); setExportOpen(true); } },
-          { label: "SEO Audit", onSelect: () => setSeoAuditOpen(true) },
+          { label: "SEO Audit", onSelect: () => onOpenSeo?.() },
           { label: "Google Shopping feed", onSelect: () => setFeedOpen(true) },
-          { label: "Google indexing", onSelect: () => setIndexOpen(true) },
+          { label: "Google indexing", onSelect: () => onOpenSeo?.() },
         ]} />}
       </FilterBar>
       </div>
@@ -602,8 +599,8 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
               { label: "Import CSV…", onSelect: () => setImportOpen(true) },
               { label: "Export…", onSelect: () => { setExportScope(selected.length ? "selected" : "filtered"); setExportOpen(true); } },
               { label: "Google Shopping feed", onSelect: () => setFeedOpen(true) },
-              { label: "Google indexing", onSelect: () => setIndexOpen(true) },
-              { label: "SEO Audit", onSelect: () => setSeoAuditOpen(true) },
+              { label: "Google indexing", onSelect: () => onOpenSeo?.() },
+              { label: "SEO Audit", onSelect: () => onOpenSeo?.() },
             ]} />
           </div>
         }>
@@ -630,8 +627,6 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger }: BookCatalogProps)
       {importOpen && <BookImportDialog books={books} onClose={() => setImportOpen(false)} onDone={importDone} />}
       <EditionStockDialog book={stockEditId ? byId.get(stockEditId) || null : null} onClose={() => setStockEditId(null)} onSaved={loadBooks} />
       <MerchantFeedDialog open={feedOpen} onClose={() => setFeedOpen(false)} books={books} />
-      <GoogleIndexDialog open={indexOpen} onClose={() => setIndexOpen(false)} books={books} />
-      <SeoAuditDialog open={seoAuditOpen} onClose={() => setSeoAuditOpen(false)} books={books} onEditBook={onEdit} />
       <Dialog open={exportOpen} onClose={() => setExportOpen(false)} title="Export books"
         footer={<><SecondaryButton onClick={() => setExportOpen(false)}>Cancel</SecondaryButton><PrimaryButton onClick={exportCsv}>Download CSV</PrimaryButton></>}>
         <div className="rp-stack">

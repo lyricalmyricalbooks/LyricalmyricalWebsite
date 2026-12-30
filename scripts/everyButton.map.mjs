@@ -42,6 +42,7 @@ export const LOOKS = names(`
   server › searchConsole inspect
   server › searchConsole report
   server › searchConsole status
+  server › searchConsole visits
 `);
 
 /** The Assistant does it too, by the ability of this name (ACTION_NAMES in functions/assistantActions.js). */
@@ -168,6 +169,7 @@ export const BY = {
     admin/api › setShippoDynamicRates
     admin/overview/overviewBoardStore › writeRemoteBoards
     admin/overview/overviewNotesStore › writeNotes
+    admin/seo/seoChangesStore › noteWords
     lib/reviews › remove
     server › backupNow
     server › backups restoreBatch

@@ -1,13 +1,11 @@
-// Overview › Search & site health › Climb higher on Google: the searches where the shop comes 5th to 20th, and what each
+// Promote › SEO › Climb higher on Google: the searches where the shop comes 5th to 20th, and what each
 // page still lacks. The rules are in searchClimb.ts; always the last 90 days, whatever period the page shows.
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { ArrowDown, ArrowUp, Check, FileText, House, LayoutGrid } from "lucide-react";
-import { adminApi } from "../api";
 import { Dialog, SecondaryButton } from "../riso/components";
 import { useSearchConsole } from "./OverviewMarketingExtras";
 import { CoverBlock, Failed, Wait } from "./OverviewPageParts";
-import type { PagesInput } from "./OverviewPages";
-import { climbRange, climbs, type Climb } from "./searchClimb";
+import { climbRange, climbs, type Climb, type ClimbOpen, type ClimbShop } from "./searchClimb";
 
 const TITLE = "Climb higher on Google";
 const SHOWN = 3;
@@ -16,37 +14,19 @@ const nth = (n: number) => `${n}${n > 10 && n < 14 ? "th" : ["th", "st", "nd", "
 /** How far along the line from 20th to 1st. */
 const along = (place: number) => `${((20 - place) / 19) * 100}%`;
 
-function usePages() {
-  const [pages, setPages] = useState<any[] | null | undefined>(undefined);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setPages(undefined);
-    // Never kept from an earlier visit: a page edited in Studio must tick its step on the way back.
-    adminApi.getPages()
-      .then(p => { if (live) setPages(p); }).catch(() => { if (live) setPages(null); });
-    return () => { live = false; };
-  }, [attempt]);
-  return { pages, retry: () => setAttempt(a => a + 1) };
-}
-
-export function ClimbHigher({ input }: { input: PagesInput }) {
+/** `shop` is null while it loads. */
+export function ClimbHigher({ shop, shopFailed, onRetry, onOpen }: { shop: ClimbShop | null; shopFailed: boolean; onRetry: () => void; onOpen: (to: ClimbOpen) => void }) {
   const [range] = useState(() => climbRange());
   const { state, retry } = useSearchConsole(range, true);
-  const { pages, retry: retryPages } = usePages();
   const [all, setAll] = useState(false);
-  const { books, booksFailed, design, about } = input;
   const answer = state.status === "done" ? state.answer : null, report = answer?.connected ? answer.report : undefined;
-  const list = useMemo(() => (report?.pageWords && books && pages && design ? climbs(report, { books, pages, design, about }) : null), [report, books, pages, design, about]);
-  // Not connected: "Found on Google" just above already says so and has the button.
+  const list = useMemo(() => (report?.pageWords && shop ? climbs(report, shop) : null), [report, shop]);
+  // Not connected: the top of the page already says so and has the button.
   if (answer && !answer.connected) return null;
 
-  const failed = state.status === "error" || (answer && !report?.pageWords) || pages === null || booksFailed || design === null;
-  const again = () => { retry(); if (pages === null) retryPages(); if (booksFailed || design === null) input.onRetry(); };
-  const open = (c: Climb) => {
-    setAll(false);
-    if ("hash" in c.open) window.location.hash = c.open.hash; else input.onEditBook?.(c.open.bookId, c.open.tab);
-  };
+  const failed = state.status === "error" || (answer && !report?.pageWords) || shopFailed;
+  const again = () => { retry(); if (shopFailed) onRetry(); };
+  const open = (c: Climb) => { setAll(false); onOpen(c.open); };
   const cards = (rows: Climb[]) => <ul className="ovp-climbs">{rows.map(c => <Card key={c.words} climb={c} onOpen={() => open(c)} />)}</ul>;
   return (<>
     <section className="ovp-card ovp-climb" aria-label={TITLE}>

@@ -11,6 +11,8 @@ const INSPECT_API = "https://searchconsole.googleapis.com/v1/urlInspection/index
 const INDEXNOW_KEY = "6bca1211954773a458810db5d929ffce";
 const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 const MAX_INSPECT = 30;
+/** Rows asked for at once, and at most (SEO › Did your changes help?). */
+const VISIT_ROWS = 25000, MAX_VISIT_ROWS = 100000;
 const SCOPE = "https://www.googleapis.com/auth/webmasters";
 const SHOP_HOST = "lyricalmyricalbooks.com";
 
@@ -122,7 +124,9 @@ async function handleSearchConsole(body, deps) {
       ? "inspect"
       : body?.op === "submit"
         ? "submit"
-        : "report";
+        : body?.op === "visits"
+          ? "visits"
+          : "report";
   if (!(await deps.allow())) return { status: 429, body: { error: "Too many Search Console requests. Wait a few minutes." } };
   const saved = await deps.readSettings();
   let creds = { accessToken: "", email: "" };
@@ -242,11 +246,28 @@ async function handleSearchConsole(body, deps) {
   }
 
   const range = cleanRange(body?.range);
-  if (!range) return { status: 400, body: { error: "Pick a valid date range." } };
+  if (!range && op === "report") return { status: 400, body: { error: "Pick a valid date range." } };
   const query = payload => fetchJson(deps.fetchImpl, `${API}sites/${encodeURIComponent(site)}/searchAnalytics/query`, { method: "POST", headers, body: JSON.stringify(payload) });
+  if (op === "visits") {
+    // SEO › Did your changes help?: visits from Google for each page and day. Google keeps 16 months.
+    const days = cleanRange({ startDate: body?.startDate, endDate: body?.endDate, prevStartDate: body?.startDate, prevEndDate: body?.endDate });
+    if (!days) return { status: 400, body: { error: "Pick a valid date range." } };
+    const rows = [];
+    for (let startRow = 0; startRow < MAX_VISIT_ROWS; startRow += VISIT_ROWS) {
+      const res = await query({ startDate: days.startDate, endDate: days.endDate, dataState: "all", dimensions: ["date", "page"], rowLimit: VISIT_ROWS, startRow });
+      if (!res.ok) return fail(res);
+      const got = Array.isArray(res.body?.rows) ? res.body.rows : [];
+      rows.push(...got);
+      if (got.length < VISIT_ROWS) break;
+    }
+    return { status: 200, body: { ...base, connected: true, sites, site, visits: rows.map(r => ({ day: String(r?.keys?.[0] || ""), page: String(r?.keys?.[1] || ""), clicks: num(r?.clicks) })).filter(r => r.day && r.page && r.clicks > 0) } };
+  }
   const cur = { startDate: range.startDate, endDate: range.endDate, dataState: "all" };
   // `detail` (Overview › Climb higher on Google): longer lists, which page each search led to, and the days before.
   const detail = body?.detail === true;
+  // `days` (the SEO page): every page, and each day of both periods.
+  const byDay = body?.days === true;
+  const daily = !byDay ? null : query({ startDate: range.prevStartDate < range.startDate ? range.prevStartDate : range.startDate, endDate: range.endDate, dataState: "all", dimensions: ["date"], rowLimit: 1000 }).catch(() => null);
   const extra = !detail ? null : Promise.all([
     query({ ...cur, dimensions: ["page", "query"], rowLimit: 2500 }),
     query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all", dimensions: ["query"], rowLimit: 1000 }),
@@ -254,20 +275,22 @@ async function handleSearchConsole(body, deps) {
   const results = await Promise.all([
     query(cur),
     query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all" }),
-    query({ ...cur, dimensions: ["query"], rowLimit: detail ? 1000 : 25 }),
-    query({ ...cur, dimensions: ["page"], rowLimit: 15 }),
+    query({ ...cur, dimensions: ["query"], rowLimit: detail || byDay ? 1000 : 25 }),
+    query({ ...cur, dimensions: ["page"], rowLimit: byDay ? 1000 : 15 }),
   ]);
   const failed = results.find(r => !r.ok);
   if (failed) return fail(failed);
   const [now, before, queries, pages] = results;
   // A refusal of the extra questions leaves them out; the card then says they couldn't be read.
   const [pageWords, queriesBefore] = (await extra) || [];
+  const eachDay = await daily;
   return {
     status: 200,
     body: {
       ...base, connected: true, sites, site, range,
       report: { totals: { current: shapeTotals(now.body), previous: shapeTotals(before.body) }, queries: shapeRows(queries.body), pages: shapeRows(pages.body),
-        ...(pageWords?.ok ? { pageWords: shapePageWords(pageWords.body) } : {}), ...(queriesBefore?.ok ? { queriesBefore: shapeRows(queriesBefore.body) } : {}) },
+        ...(pageWords?.ok ? { pageWords: shapePageWords(pageWords.body) } : {}), ...(queriesBefore?.ok ? { queriesBefore: shapeRows(queriesBefore.body) } : {}),
+        ...(eachDay?.ok ? { days: shapeRows(eachDay.body).map(({ key, clicks, impressions }) => ({ day: key, clicks, impressions })) } : {}) },
     },
   };
 }

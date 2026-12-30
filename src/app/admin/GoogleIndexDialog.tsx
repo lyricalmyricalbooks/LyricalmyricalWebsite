@@ -9,7 +9,7 @@ const siteUrl = () => `${window.location.origin}${import.meta.env.BASE_URL.repla
 const when = (iso?: string) => { const t = iso ? Date.parse(iso) : NaN; return Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : ""; };
 
 /**
- * Books › Google indexing: asks Google (Search Console's URL Inspection, through the shop's server) whether each public
+ * SEO › Google indexing: asks Google (Search Console's URL Inspection, through the shop's server) whether each public
  * shop page is in its index, submits the sitemap + IndexNow ping on request, and links each page to Search Console.
  */
 export function GoogleIndexDialog({ open, onClose, books }: { open: boolean; onClose: () => void; books: any[] }) {

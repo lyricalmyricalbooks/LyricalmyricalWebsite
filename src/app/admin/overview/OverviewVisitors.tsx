@@ -6,6 +6,7 @@ import type { Book } from "./overviewInsights";
 import type { Daily } from "./overviewTraffic";
 import type { WidgetConfig } from "./overviewBoard";
 import { actionRows, liveMinutes, livePagesOf, outboundRows, pageTimeRows, visitHeat, visitorMix } from "./overviewVisitors";
+import { OWN_HOSTS } from "./overviewVisitorEvents";
 import { actionsHeadline, clock, shortPageTitle, liveHeadline, mixHeadline, outboundHeadline, pageTimeHeadline, visitHoursHeadline } from "./overviewVisitorsCopy";
 import "./overviewVisitors.css";
 
@@ -17,7 +18,7 @@ export type VisitorWidget = "livePages" | "pageTime" | "visitHours" | "actions" 
 export const VISITOR_WIDGETS: VisitorWidget[] = ["livePages", "pageTime", "visitHours", "actions", "outbound", "newReturning"];
 
 /** The shop's own addresses: a click to one of them is not a visitor leaving. */
-export const OWN_HOSTS = ["lyricalmyricalbooks.com", "lyricalmyrical-web-v2.web.app", "lyricalmyrical-web-v2.firebaseapp.com"];
+export { OWN_HOSTS };
 
 export function OverviewVisitors({ only, ga, books, dailyCurrent, dailyPrevious, config, onConfig, full, setActiveTab, periodLabel = "this period" }: {
   only: VisitorWidget; ga: GaState; books: Book[];
