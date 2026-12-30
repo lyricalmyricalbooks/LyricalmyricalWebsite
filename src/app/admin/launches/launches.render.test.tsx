@@ -9,12 +9,15 @@ vi.mock("../../../lib/firebase", () => ({ auth: { currentUser: null }, db: {} })
 vi.mock("firebase/firestore", () => ({ doc: () => ({}), getDoc: async () => ({ data: () => undefined }) }));
 vi.mock("../api", () => ({ adminApi: { recordAuditLog: async () => {}, getAllBooks: async () => [{ id: "new", title: "New Book", status: "draft" }, { id: "card", title: "Gift card", productType: "giftCard" }, { id: "soon", title: "Soon", comingSoon: true }] } }));
 const asked: any[] = [];
-vi.mock("../../lib/functionsBase", () => ({ functionFetch: async (_name: string, init: any) => { const ask = JSON.parse(init.body); asked.push(ask); return { ok: true, json: async () => structuredClone(launchesAnswer(ask)) }; } }));
+let slow = 0;
+vi.mock("../../lib/functionsBase", () => ({ functionFetch: async (_name: string, init: any) => { const ask = JSON.parse(init.body); asked.push(ask); if (slow) await new Promise((r) => setTimeout(r, slow)); return { ok: true, json: async () => structuredClone(launchesAnswer(ask)) }; } }));
 import { Launches } from "./Launches";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root, box: HTMLElement;
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+/** Time passing in small steps: the screen only catches up at the end of each one. */
+const wait = async (ms: number) => { for (let i = 0; i < ms; i += 50) await act(async () => { await new Promise((r) => setTimeout(r, 50)); }); };
 const button = (name: RegExp) => [...document.querySelectorAll("button")].filter((b) => name.test(b.textContent || "")).at(-1)!;
 const press = async (name: RegExp) => { await act(async () => { button(name).click(); }); await settle(); };
 const ops = () => asked.map((a) => a.op);
@@ -56,6 +59,19 @@ it("sends the one reminder on a press, and says so after", async () => {
   expect(ops().filter((o) => o === "remind")).toHaveLength(1);
   expect(box.textContent).toMatch(/reminder is on its way to 29/i);
   expect(button(/Send one reminder/)).toBeUndefined();
+});
+it("keeps a change made while an earlier one is still saving", async () => {
+  await show("glass-orchard");
+  const pick = (label: string) => document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+  const change = (el: HTMLSelectElement, value: string) => act(async () => { el.value = value; el.dispatchEvent(new Event("change", { bubbles: true })); });
+  slow = 300;
+  await change(pick("Most each reader can buy"), "1");
+  await wait(900); // saved, and the page is being brought up to date
+  await change(pick("Kept for everyone else"), "20");
+  await wait(1500);
+  slow = 0;
+  const plans = asked.filter((a) => a.op === "plan");
+  expect(plans.at(-1)).toMatchObject({ keep: 20, max: 1 });
 });
 it("a draft has no early buying to open, only the way to publish it", async () => {
   await show("quiet-hours");

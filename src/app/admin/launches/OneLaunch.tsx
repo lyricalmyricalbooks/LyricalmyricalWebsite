@@ -51,16 +51,17 @@ export function OneLaunchPage({ id, round, onBack, onDate }: { id: string; round
   const [busy, setBusy] = useState("");
   const [selling, setSelling] = useState(false);
   const [confirm, confirmNode] = useConfirm();
-  const alive = useRef(true), asked = useRef(0);
+  const alive = useRef(true), asked = useRef(0), saving = useRef<Promise<unknown>>(Promise.resolve());
 
   // An answer that a newer question overtook is dropped, so an older choice never comes back on screen.
-  const load = useCallback(async (quiet = false) => {
+  // `sent`: the choice this answer is about. Something changed since then stays, and saves itself next.
+  const load = useCallback(async (quiet = false, sent: EarlyChoice | null = null) => {
     const mine = ++asked.current;
     if (!quiet) setFailed("");
     try {
       const found = await launchesApi.one(id);
       if (!alive.current || mine !== asked.current) return;
-      setLaunch(found); setChoice(found.early ? choiceOf(found.early) : null);
+      setLaunch(found); setChoice((now) => (sent && now !== sent ? now : found.early ? choiceOf(found.early) : null));
     } catch (err) {
       if (alive.current && mine === asked.current) { if (quiet) toast.error(plainError(err, "This page couldn't be brought up to date")); else setFailed(plainError(err, "This launch couldn't be loaded")); }
     }
@@ -76,7 +77,8 @@ export function OneLaunchPage({ id, round, onBack, onDate }: { id: string; round
   useEffect(() => {
     if (!dirty || problem || !choice || busy) return undefined;
     const timer = setTimeout(() => {
-      launchesApi.plan(id, choice).then(() => load(true), (err) => { if (alive.current) { toast.error(plainError(err, "Early buying wasn't saved")); void load(true); } });
+      // One save at a time, so an older one can't land last.
+      saving.current = saving.current.then(() => launchesApi.plan(id, choice)).then(() => load(true, choice), (err) => { if (alive.current) { toast.error(plainError(err, "Early buying wasn't saved")); void load(true, choice); } });
     }, 500);
     return () => clearTimeout(timer);
   }, [dirty, problem, choice, id, load, busy]);

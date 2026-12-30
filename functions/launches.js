@@ -26,6 +26,7 @@ const MAX_PEOPLE = 5000;
 const MAX_ORDERS = 20000;
 const MAX_PAST = 24;
 const WEEKS = 4;
+const REMIND_DAYS = 60; // a list of thousands takes weeks at the day's allowance
 const STUCK_MS = 15 * 60000;
 const SEND_BATCH = 5;
 
@@ -235,7 +236,7 @@ function launchDesk(deps) {
   async function finishMail(deadline) {
     const [open, asked] = await Promise.all([
       db.collection(PLANS).where("plan.open", "==", true).limit(50).get(),
-      db.collection(PLANS).where("reminder.askedAt", ">=", new Date(now() - 7 * DAY).toISOString()).limit(50).get(),
+      db.collection(PLANS).where("reminder.askedAt", ">=", new Date(now() - REMIND_DAYS * DAY).toISOString()).limit(50).get(),
     ]);
     let sent = 0;
     for (const d of open.docs) if (now() < deadline) sent += await sendInvites(d.id, deadline).catch(err => { console.error("Launch invitations:", err.message); return 0; });
@@ -265,6 +266,12 @@ function launchDesk(deps) {
     // The book editor's own switch leaves this behind; a later launch of the same book must start from nothing.
     if (book.early) await bookRef(bookId).update({ early: null });
     return record;
+  }
+
+  /** The same, unless this release (or a later one) is kept already. Its sign-ups must not be emailed, and so deleted, before it is. */
+  async function ensureRelease(bookId, book, at) {
+    const kept = (await launchRef(bookId).get()).data();
+    if (!(Date.parse(kept?.launchedAt || "") >= at)) await recordRelease(bookId, book, at);
   }
 
   /** Who the "Out now" email leaves out: they bought it early already, or unsubscribed since they joined. */
@@ -565,7 +572,7 @@ function launchDesk(deps) {
     }
   }
 
-  return { handleLaunches, handleLaunchEarly, handleLaunchLeave, finishMail, onSignup, onWritten, outMail, recordRelease, sendInvites, sendReminders, skipOut };
+  return { handleLaunches, handleLaunchEarly, handleLaunchLeave, ensureRelease, finishMail, onSignup, onWritten, outMail, recordRelease, sendInvites, sendReminders, skipOut };
 }
 
 module.exports = { LAUNCH_TEMPLATES, PEOPLE, joinedByWeek, launchDesk, launchWhen, peopleOf };

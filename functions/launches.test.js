@@ -353,6 +353,24 @@ describe("going on sale and after", () => {
     await desk.recordRelease("ledger", get("books/ledger"), NOW);
     expect(get("books/ledger").early).toBe(null);
   });
+  test("a release that couldn't be kept is kept before its emails, once", async () => {
+    await release();
+    const kept = get("launches/ledger");
+    db.store.delete("launches/ledger");
+    await desk.ensureRelease("ledger", get("books/ledger"), Date.parse(kept.launchedAt));
+    expect(get("launches/ledger")).toMatchObject({ launchedAt: kept.launchedAt, waited: 2 });
+    db.store.delete(`stockAlerts/${MAYA}__ledger__`);
+    await desk.ensureRelease("ledger", get("books/ledger"), Date.parse(kept.launchedAt));
+    expect(get("launches/ledger").waited).toBe(2);
+  });
+  test("a reminder held back for weeks still goes", async () => {
+    await release();
+    now = NOW + 2 * DAY;
+    await ask({ op: "remind", id: "ledger" });
+    now = NOW + 30 * DAY;
+    await desk.finishMail(Infinity);
+    expect(sent.map(m => m.to).sort()).toEqual([MAYA, RUTH]);
+  });
   test("one reminder, to those who haven't bought, and never a second", async () => {
     await release();
     db.store.set("orders/m2", order(MAYA, 46, 0, { createdAt: iso(NOW + HOUR), items: [{ id: "ledger", quantity: 1, price: 46 }] }));

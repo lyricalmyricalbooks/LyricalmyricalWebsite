@@ -4197,7 +4197,7 @@ function stockOf(item, fallback) {
   return fallback;
 }
 
-async function sendRestockAlerts({ bookId, book, docs, deadline, released = false }) {
+async function sendRestockAlerts({ bookId, book, docs, deadline, released = false, releasedAt = 0 }) {
   // released = the book just stopped being "Coming soon": signups made on that page get "Out now" wording.
   // (backInStockSweep can't see the switch any more; it reads the releasePending stamp set below.)
   const stuckBefore = Date.now() - 15 * 60 * 1000;
@@ -4205,6 +4205,9 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
   const restockSettings = await loadNotificationSettings();
   // "Out now" is one of the launch emails: its own words, its own allowance, and nobody who bought early or unsubscribed since.
   const isRelease = alert => released || alert.releasePending === true;
+  // Sending deletes the sign-ups, so who was waiting has to be kept first. If that fails, nothing goes and the sweep tries again.
+  const keptAt = releasedAt || Math.max(0, ...docs.map(doc => (isRelease(doc.data()) && Number(doc.data().releasedAt)) || 0));
+  if (keptAt) await launches.ensureRelease(bookId, book, keptAt);
   const release = docs.some(doc => isRelease(doc.data())) ? { skip: await launches.skipOut(bookId), key: await marketingUnsubscribeKey() } : null;
   const esc = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const keyOf = alert => `${String(alert.email || "").trim().toLowerCase()}|${String(alert.variantId || "")}`;
@@ -4299,10 +4302,10 @@ exports.onBookRestocked = onDocumentUpdated(
     const afterVariants = Array.isArray(after.variants) ? after.variants : [];
     // Coming soon switched off = the book is out: everyone who asked on its page hears, for every edition
     // in stock. Signups there are for the book as a whole (""), so "" counts when any edition can be bought.
-    const released = before.comingSoon === true;
+    const released = before.comingSoon === true, releasedAt = Date.parse(event.time || "") || Date.now();
     if (released) {
       // Who was waiting is kept before a single sign-up is emailed and deleted (launches.js), even when nobody can be told yet.
-      await launches.recordRelease(bookId, after, Date.parse(event.time || "") || Date.now()).catch(err => console.error(`Launch record for ${bookId}:`, err));
+      await launches.recordRelease(bookId, after, releasedAt).catch(err => console.error(`Launch record for ${bookId}, tried again before the emails:`, err));
       // Untracked books and books that sell past zero (pre-orders before the copies arrive) can be bought at any count.
       if (after.trackInventory !== true || after.allowBackorder === true) { restocked.add(""); for (const v of afterVariants) restocked.add(String(v.id)); }
       const anyEdition = afterVariants.some(v => stockOf(v, 999) > 0);
@@ -4329,8 +4332,8 @@ exports.onBookRestocked = onDocumentUpdated(
     const docs = snap.docs.filter(doc => restocked.has(String(doc.data().variantId || "")));
     if (!docs.length) return;
     // Mark them pending first: whatever this run cannot reach is finished by backInStockSweep.
-    await Promise.all(docs.map(doc => doc.ref.update({ restockPending: true, ...(released ? { releasePending: true } : {}) }).catch(() => {})));
-    await sendRestockAlerts({ bookId, book: after, docs, deadline: Date.now() + RESTOCK_BUDGET_MS, released });
+    await Promise.all(docs.map(doc => doc.ref.update({ restockPending: true, ...(released ? { releasePending: true, releasedAt } : {}) }).catch(() => {})));
+    await sendRestockAlerts({ bookId, book: after, docs, deadline: Date.now() + RESTOCK_BUDGET_MS, released, releasedAt });
   },
 );
 
