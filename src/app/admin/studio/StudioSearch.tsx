@@ -2,7 +2,8 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Dialog } from "../riso/components";
 import { KindMark } from "./studioMarks";
-import { KIND_LABEL, paletteGroups, pushRecent, suggestSearches, warmSearchIndex, type SearchEntry } from "./studioSearch";
+import { KIND_LABEL, paletteGroups, pushRecent, suggestSearches, warmSearchIndex, type PaletteGroup, type SearchEntry } from "./studioSearch";
+import { knownAnswers, partsToAdd } from "./studioAnswers";
 
 const RECENT_KEY = "studio-find-recent";
 const readRecent = (): string[] => {
@@ -35,9 +36,21 @@ function matchesFindFilter(entry: SearchEntry, filter: FindFilter): boolean {
   return true;
 }
 
-export function StudioSearch({ open, onClose, index, context = [], onPick, initialQuery = "", previewValue, quickTasks }: {
+/** What was asked in an owner's own words comes first: a known answer, then sections to add; the matching settings follow. */
+export function askedGroups(index: SearchEntry[], query: string, parts: { type: string; label: string }[] = [], found: PaletteGroup[] = paletteGroups(index, query)): PaletteGroup[] {
+  if (!query.trim() || query.trimStart().startsWith(">")) return found;
+  const answers = knownAnswers(index, query), adds = partsToAdd(parts, query), sure = adds.some(a => a.bias);
+  const shown = new Set(answers.map(e => e.id));
+  const rest = found.map(g => ({ ...g, entries: g.entries.filter(e => !shown.has(e.id)) }));
+  const add = adds.length ? [{ title: "Add to this page", entries: adds }] : [];
+  return [...(answers.length ? [{ title: "Most likely", entries: answers }] : []), ...(sure ? add : []), ...rest, ...(sure ? [] : add)].filter(g => g.entries.length);
+}
+
+export function StudioSearch({ open, onClose, index, context = [], onPick, initialQuery = "", previewValue, quickTasks, parts }: {
   open: boolean; onClose: () => void; index: SearchEntry[]; context?: SearchEntry[]; onPick: (entry: SearchEntry, query: string) => void;
   initialQuery?: string;
+  /** Kinds of section Find may offer to add to the page. */
+  parts?: { type: string; label: string }[];
   previewValue?: (entry: SearchEntry) => { text?: string; color?: string } | null;
   quickTasks?: { id: string; label: string; onClick: () => void }[];
 }) {
@@ -50,9 +63,9 @@ export function StudioSearch({ open, onClose, index, context = [], onPick, initi
   const filteredIndex = useMemo(() => filter === "all" ? index : index.filter(e => matchesFindFilter(e, filter)), [index, filter]);
   const groups = useMemo(() => {
     const raw = paletteGroups(filteredIndex, q, { context: filter === "all" ? context : [], recent });
-    if (filter === "all") return raw;
+    if (filter === "all") return askedGroups(index, q, parts, raw);
     return raw.map(g => ({ ...g, entries: g.entries.filter(e => matchesFindFilter(e, filter)) })).filter(g => g.entries.length > 0);
-  }, [filteredIndex, q, context, recent, filter]);
+  }, [filteredIndex, index, parts, q, context, recent, filter]);
   const results = useMemo(() => groups.flatMap(g => g.entries), [groups]);
   useEffect(() => {
     if (open) {
@@ -75,7 +88,7 @@ export function StudioSearch({ open, onClose, index, context = [], onPick, initi
   const pick = (entry?: SearchEntry) => {
     if (!entry) return;
     // Selection commands only make sense for the current selection, so they aren't remembered.
-    if (entry.target.type !== "context") { const next = pushRecent(recent, entry.id); setRecent(next); writeRecent(next); }
+    if (entry.target.type !== "context" && entry.target.type !== "add") { const next = pushRecent(recent, entry.id); setRecent(next); writeRecent(next); }
     onClose(); onPick(entry, q);
   };
   const onKeyDown = (e: React.KeyboardEvent) => {

@@ -708,3 +708,12 @@ old one, remembered per browser in `studio-screen` (`old`). Theme actions › **
   at most every 10 minutes for automatic saves. Exit saves first (`leaveSaved`).
 - **Look** `studio-screen.css` only, scoped to `[data-screen="new"]`. `StudioPreviewFrame` `fill` lets the page grow with the window.
 - **Checks** `scripts/studio-e2e.mjs`: names starting "new screen" run in it, all others in the old one. `studio-fixture.html?night=1` is night mode.
+- **Settings by thing** (step 3, new screen only; the old one keeps its tabs and folds). `styleTopics.ts` sorts the Theme settings groups and
+  `settingTopics.ts` a section's look into *topics* (Letters, Colours, Space around it…); a setting named in no topic lands in the last one, and
+  `settingTopics.test.ts` proves each setting shows exactly once. `StudioTopics.tsx` draws the list and the page behind a row; `topicAt` (and
+  `partOpenAt`/`openAt`) says which row is open. A part's words and essentials come first (`StudioPartPanel.tsx`), then its rows. A shorter
+  label goes in the field's `short`; the full one stays as its "i" and in Find.
+- **Right click** `StudioPageMenu.tsx`, built from `pageMenuItems`. The preview sends `CONTEXT_MENU`; Shift + right click and a click while
+  typing keep the browser's own menu. **More** on the black bar over a section opens the same menu (phones have no right click).
+- **Find in everyday words** `studioAnswers.ts`: a table of plain questions to places, no AI. "add faq" offers the section itself.
+- The "done" message takes its words' colour in `styles/adminCompat.css`, because only a rule there beats the admin's own.

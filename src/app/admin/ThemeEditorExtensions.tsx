@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { splitFieldLabel } from "./studio/fieldLabel";
+import { partFieldLabel, splitFieldLabel } from "./studio/fieldLabel";
 import { MediaLibraryButton, uploadIntoField, useMediaPicker } from "./studio/mediaPicker";
 import { SortableList, SortableRow } from "./dndSortable";
 import {
@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Plus,
   GripVertical,
+  Info,
   Trash2,
   Image as ImageIcon,
 } from "lucide-react";
@@ -2178,6 +2179,18 @@ export function getSectionFields(type: string): SectionFieldSchema[] {
   return SECTION_FIELDS[type] || [];
 }
 
+/** A setting's short name, with the rest of what it says behind a small "i" when there is more to say. */
+function ShortLabel({ short, label }: { short: string; label: string }) {
+  const [open, setOpen] = useState(false);
+  const { title, hint } = splitFieldLabel(partFieldLabel(label));
+  return <>
+    <span className="studio-short-label"><span className="studio-label">{short}</span>
+      {(hint || title.length > 34) && <button type="button" className="studio-info" aria-label={`About ${short}`} aria-expanded={open} onClick={() => setOpen(o => !o)}><Info size={13} aria-hidden="true" /></button>}
+    </span>
+    {open && <small className="studio-field-hint" data-field-hint>{title}{hint && `. ${hint}`}</small>}
+  </>;
+}
+
 export function SectionFieldEditor({
   field,
   value,
@@ -2204,7 +2217,9 @@ export function SectionFieldEditor({
 
   // "Name (note)" shows the name, with the note as a quiet hint under it; aria-labels keep the whole label.
   const { title: labelTitle, hint: labelHint } = splitFieldLabel(field.label);
-  const labelEl = (
+  // Under a topic (studio/StudioTopics.tsx) a setting has a short name; the whole label waits behind the small "i".
+  const short = (field as { short?: string }).short;
+  const labelEl = short ? <ShortLabel short={short} label={field.label} /> : (
     <label className="studio-label">
       {labelTitle}
       {labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
@@ -2379,8 +2394,8 @@ export function SectionFieldEditor({
       return (
         <div className="studio-toggle-row">
           <span className="studio-toggle-label">
-            {labelTitle}
-            {labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
+            {short ? labelEl : labelTitle}
+            {!short && labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
           </span>
           <button
             type="button"

@@ -20,6 +20,8 @@ type StyleFieldBase = {
   defaultValue?: any;
   visibleWhen?: (design: any) => boolean;
   nested?: boolean;
+  /** Its name inside a topic, where the topic says what it is about (settingTopics.ts). */
+  short?: string;
 };
 
 export type StyleField = StyleFieldBase & (

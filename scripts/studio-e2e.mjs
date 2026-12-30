@@ -2055,6 +2055,65 @@ await check("new screen: a click opens the part, a double-click types, and it al
   if (!JSON.stringify((await savedDesigns(page)).pop().args[0].design).includes("One last thing")) throw new Error("the last change was lost on Exit");
 });
 
+await check("new screen: settings are lists of things, and one opens at a time", { width: 1440, height: 900 }, async page => {
+  await bar(page, "Look").click();
+  await page.locator("#studio-left").getByRole("button", { name: /^Fonts/ }).first().click();
+  const left = page.locator("#studio-left");
+  await left.locator('[data-topic="size"], .studio-topic-row').nth(1).click();
+  await left.locator('[data-style-key="baseFontSize"]').waitFor();
+  if (await left.locator('[data-style-key="headingFont"]').count()) throw new Error("two things are open at once");
+  await left.locator("[data-topic-head] .studio-back").click();
+  await left.locator(".studio-topic-row").first().waitFor();
+  // Find goes straight to the setting, inside its thing.
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: /^Find a setting/ }).fill("hide prices");
+  await page.getByText("Most likely", { exact: true }).waitFor();
+  await page.keyboard.press("Enter");
+  await left.locator('[data-topic-page] [data-style-key="showCardPrice"]').waitFor();
+});
+
+await check("new screen: a section's words come first, its look is a list, and a setting saves", { width: 1440, height: 900 }, async page => {
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: /^Find a setting/ }).fill("questions");
+  await page.getByRole("option", { name: /FAQ/ }).first().click(); // Find adds it to the page
+  const left = page.locator("#studio-left");
+  await left.getByRole("heading", { name: "FAQ" }).waitFor();
+  if (await left.getByRole("tab").count()) throw new Error("the old tabs are back");
+  await left.locator('[data-topic="space"]').click();
+  await left.locator('[data-section-style-key="containerWidth"] select').selectOption("sm");
+  await left.locator("[data-topic-head] .studio-back").click();
+  await left.locator('[data-topic="space"] .studio-topic-changed').waitFor();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign" && JSON.stringify(c.args[0].design).includes('"containerWidth":"sm"')), undefined, { timeout: 15000 });
+});
+
+await check("new screen: right click opens a menu for what is under the pointer", { width: 1440, height: 900 }, async page => {
+  const frame = await previewFrame(page), menu = page.locator("[data-studio-page-menu]");
+  await frame.getByText(/^join the catalogue$/i).first().click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Edit the words" }).click();
+  await page.waitForTimeout(300);
+  await page.keyboard.type("Typed from the menu");
+  await page.keyboard.press("Enter");
+  await frame.getByText(/^typed from the menu$/i).first().waitFor();
+  if (await page.locator("#studio-left").isVisible()) throw new Error("typing opened the panel");
+  await frame.getByText(/^typed from the menu$/i).first().click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Change its look" }).click();
+  await menu.getByRole("menuitem", { name: "Letters" }).click();
+  await page.locator('#studio-left [data-topic-page="region-letters"]').waitFor();
+  // A section: add one, then hide it from the menu and undo.
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: /^Find a setting/ }).fill("add faq");
+  await page.keyboard.press("Enter");
+  const section = frame.locator("[data-section-id]").last();
+  await section.waitFor();
+  await section.click({ button: "right", position: { x: 40, y: 40 } });
+  await menu.getByRole("menuitem", { name: "Remove", exact: true }).click();
+  await section.waitFor({ state: "detached" });
+  // Escape closes it; while words are being typed the browser's own menu stays.
+  await frame.getByText(/^typed from the menu$/i).first().click({ button: "right" });
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "detached" });
+});
+
 await check("new screen: opening Studio or looking around saves nothing", { width: 1440, height: 900 }, async page => {
   await previewFrame(page);
   await bar(page, "Parts").click(); await bar(page, "Look").click(); await page.keyboard.press("Escape");

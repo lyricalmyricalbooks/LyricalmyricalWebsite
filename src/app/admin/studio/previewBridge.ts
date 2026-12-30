@@ -84,6 +84,20 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
       selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();if(clickOpens&&textTarget&&textTarget.editable)openSoon(e,elementInfo(t,'STUDIO_ELEMENT'));else send(elementInfo(t,'STUDIO_ELEMENT'));
       return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block,click:true});
   },true);
+  // New screen (clickOpens): a right click outlines what is under the pointer and Studio opens its menu there. While words are
+  // being typed, in Browse mode, with Shift held and in the old screen the browser's own menu stays.
+  var menuWords=null;
+  function photoUnder(e,section){var img=(document.elementsFromPoint?document.elementsFromPoint(e.clientX,e.clientY):[e.target]).find(function(n){return n.tagName==='IMG'&&section.contains(n);});return img?img.currentSrc||img.src:'';}
+  document.addEventListener('contextmenu',function(e){
+    if(mode!=='edit'||!clickOpens||e.shiftKey||e.pointerType==='touch'||editing||closest(e.target,'[contenteditable],input,textarea'))return;
+    if(closest(e.target,'[data-studio-overlay]')){e.preventDefault();return;}
+    var section=closest(e.target,SEC),part=section?null:closest(e.target,NODE);if(!section&&!part)return;
+    e.preventDefault();e.stopPropagation();clearTimeout(openTimer);
+    var words=resolveTextTarget(e.target);menuWords=words&&words.editable?words:null;
+    if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));}else{selected=null;block=null;selectedKey=nodeKey(part);pickedEl=part;}
+    draw();
+    send({type:'CONTEXT_MENU',x:e.clientX,y:e.clientY,sectionId:selected,blockId:block,element:part?elementInfo(part,'STUDIO_ELEMENT'):null,words:!!menuWords,photo:section?photoUnder(e,section):''});
+  },true);
   // Page structure: every section and built-in region in document order, so Studio can list
   // the real page (header, page content, footer, pop-overs) and point at any part of it.
   var NODE=SEC+',[data-studio-target],[data-store-region]',scanTimer=null,hoverKey=null;
@@ -102,6 +116,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   function elementInfo(n,type){return {type:type,key:nodeKey(n),label:n.getAttribute('data-studio-label')||'',target:n.getAttribute('data-studio-target')||'',region:n.getAttribute('data-store-region')||'',text:(n.textContent||'').replace(/\s+/g,' ').trim().slice(0,2000)};}
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
     if(d.type==='SCAN_STRUCTURE')scanStructure();
+    if(d.type==='MENU_WORDS'&&menuWords){if(!document.contains(menuWords.node))menuWords=null;else{window.focus();startTextEdit(menuWords);}}
     if(d.type==='HIGHLIGHT_PART'&&/^[a-z]+$/.test(d.part)){var pw=document.querySelector('[data-fm-part="'+d.part+'"]'),pn=pw&&pw.firstElementChild;if(pn)pn.scrollIntoView({behavior:'smooth',block:'start'});}
     if(d.type==='HOVER_NODE'){var h=typeof d.key==='string'?findNode(d.key):null;place(hover,h,h?nodeLabel(h):'');}
     if(d.type==='HIGHLIGHT_NODE'&&typeof d.key==='string'){var n=findNode(d.key);if(!n)return;n.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){place(hover,n,nodeLabel(n));},400);}

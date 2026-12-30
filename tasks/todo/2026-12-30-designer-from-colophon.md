@@ -15,7 +15,7 @@ the old designer is one click away, and the public website draws exactly as befo
 
 - [x] 1. Safety: number saved designs; `pnpm run test:pages` pictures every page before and after
 - [x] 2. New screen: page fills the window; Parts, Add, Look, Find on top; panel opens on demand; saves by itself; old one kept
-- [ ] 3. Easier settings: sorted by the thing they change; Find in everyday words; right-click a part for its choices
+- [x] 3. Easier settings: sorted by the thing they change; Find in everyday words; right-click a part for its choices
 - [ ] 4. Design tools: Add and Look show the shop's real parts; own fonts; photo editor
 - Not approved, not built: header/footer/book/shop page redraw and new styles (5), publish check and calendar (6)
 
@@ -32,6 +32,7 @@ the old designer is one click away, and the public website draws exactly as befo
 - Step 2: while typing in a words field its row vanished (words were matched against the changed design). Fixed for both screens.
 
 - Step 2 checks: 46 pages compared; the collection page on a phone differed once by a few pixels of menu scroll while the machine was busy, and matched when run again. No shop file changed.
+- Step 3: the settings are the same ones, only sorted. A test proves none was lost or shown twice. Night mode's "done" message was white on white; fixed.
 
 ## Review
 
