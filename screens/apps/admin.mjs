@@ -1,6 +1,7 @@
 // The admin, on the practice shop.
 import fs from "node:fs";
 import path from "node:path";
+import { settle } from "../finder.mjs";
 import { LOOK, PRACTICE } from "./shared.mjs";
 
 // Every page address the menu names, read from the menu file itself.
@@ -14,7 +15,7 @@ const pages = ({ root }) => {
 };
 
 // Pages behind the menu's pages, then the states a page can be in (empty, loading, failed).
-const BEHIND = ["overview/sales", "overview/titles", "overview/visitors", "orders/o1266", "inventory/link"];
+const BEHIND = ["overview/sales", "overview/titles", "overview/visitors", "orders/o1266", "orders/o1265", "orders/o1258", "orders/o1250", "inventory/link"];
 const STATES = [["orders", "empty=orders"], ["orders", "fail=orders"], ["orders", "hold=orders"]];
 
 export default {
@@ -33,9 +34,10 @@ export default {
   async leave(page, start) {
     if (start.page.startsWith("settings/")) return false;
     await page.evaluate(() => { location.hash = "settings/taxes"; });
-    await page.waitForTimeout(400);
+    await settle(page, 1500);
     await page.evaluate((h) => { location.hash = h; }, start.page);
-    await page.waitForTimeout(1200);
+    await settle(page, 3000);
+    if (await page.evaluate(() => window.__probe.folds())) await settle(page, 1000);
     return true;
   },
   async starts() {

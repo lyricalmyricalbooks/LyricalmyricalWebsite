@@ -22,3 +22,6 @@ copies, and admin corner sizes come from one place with today's values.
   unchanged; with corners flattened too, all 19 changed. Reverted.
 - Limits: the finder is time-boxed and leaves many rare pop-ups, tabs and questions unopened (named in `missed.json`
   with why). Shop section types that the made-up records don't use are not photographed. The shop has no night mode.
+- The finder's full runs happened while the machine was heavily loaded, so they opened fewer screens than they should.
+- `pnpm run build`: the bundle built; the prerender step afterwards needs a browser path this machine doesn't default to
+  (CI runs the bundle step only).
