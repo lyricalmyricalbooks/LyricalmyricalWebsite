@@ -20,7 +20,7 @@ export type PartTools = {
   pasteFrom?: string;
 };
 
-type Props = {
+export type ElementPanelProps = {
   element: ElementRef;
   /** Where the part sits ("Header", "Footer"…), shown as a breadcrumb. */
   path: string[];
@@ -60,7 +60,7 @@ type Props = {
  * One inspector for a built-in part of the page: its Words, Style, Layout and Visibility in tabs,
  * using the same controls as Theme settings and Text & labels (so changes, resets and undo match).
  */
-export function StudioElementInspector(p: Props) {
+export function StudioElementInspector(p: ElementPanelProps) {
   const available = visibleTabs(p.tabs);
   const first = () => { const tabs = visibleTabs(p.tabs); return (p.initialTab && tabs.includes(p.initialTab) ? p.initialTab : tabs[0]) || null; };
   const [tab, setTab] = useState<ElementTabId | null>(first);
@@ -133,6 +133,6 @@ export function StudioElementInspector(p: Props) {
   </aside>;
 }
 
-function styleGroupTitle(id: string): string {
+export function styleGroupTitle(id: string): string {
   return EXTRA_STYLE_CATEGORIES[id]?.title || STYLE_GROUPS.find(g => g.id === id)?.title || id;
 }
