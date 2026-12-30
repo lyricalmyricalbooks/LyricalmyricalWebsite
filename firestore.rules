@@ -152,10 +152,11 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
     // The owner's admin screen layouts (Overview boards: admin/overview/overviewBoardStore.ts) and the Overview's sales notes
-    // (admin/overview/overviewNotesStore.ts). Admin-only, one JSON string each.
+    // (admin/overview/overviewNotesStore.ts), and the days Google words changed (admin/seo/seoChangesStore.ts). Admin-only,
+    // one JSON string each.
     match /adminPrefs/{docId} {
       allow read: if isAdmin();
-      allow write: if isAdmin() && (docId == "overviewBoard" || docId == "overviewNotes")
+      allow write: if isAdmin() && (docId == "overviewBoard" || docId == "overviewNotes" || docId == "seoChanges")
         && request.resource.data.keys().hasOnly(["data", "updatedAt"])
         && request.resource.data.data is string && request.resource.data.data.size() <= 200000
         && request.resource.data.updatedAt is number;

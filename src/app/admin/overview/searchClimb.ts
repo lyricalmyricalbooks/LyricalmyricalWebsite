@@ -1,4 +1,4 @@
-// Overview › Search & site health › Climb higher on Google (30 December 2026): the searches where the shop comes 5th to
+// SEO › Climb higher on Google (30 December 2026): the searches where the shop comes 5th to
 // 20th, the page Google shows for each, and what that page still lacks. Only things Google says it reads: the words in
 // the title and description, the words on the page, and links between pages. A step ticks itself once it is there. Pure.
 import { artistDescription, bookCreators, bookMetadata, defaultBookTitle, leadSentences, searchText } from "../../lib/bookSeo";
@@ -22,7 +22,7 @@ type Report = NonNullable<SearchConsoleAnswer["report"]>;
 export type ClimbShop = { books: any[]; pages: any[]; design: any; /** Settings › General › Publisher description: the home page's description on Google when it has words. */ about?: string };
 export type ClimbStep = { id: "words" | "page" | "link"; text: string; done: boolean };
 /** Where the button goes: the book editor on one of its tabs, or a place in Studio or Settings. */
-export type ClimbOpen = { bookId: string; tab: "seo" | "details" } | { hash: string };
+export type ClimbOpen = { bookId: string; tab: "seo" | "details" | "media" } | { hash: string };
 export type Climb = {
   words: string; seen: number; place: number;
   /** Places moved up since the days before (below zero: down); 0 when it stayed or Google had nothing to compare. */
@@ -78,10 +78,10 @@ const listWords = new Intl.ListFormat("en", { type: "conjunction" });
 const quoted = (runs: string[]) => listWords.format(runs.map(r => `“${r}”`));
 
 // ── Pages ────────────────────────────────────────────────────────────────────────────────────────────────────────
-type Found = {
-  page: Climb["page"]; /** The title and description Google reads. */ google: string; /** What the owner calls the box they are typed in, when it has a name of its own. */ googleIn?: string;
+export type Found = {
+  page: Climb["page"]; /** What Google reads: the title, and the description. */ title: string; description: string; /** What the owner calls the box they are typed in, when it has a name of its own. */ googleIn?: string;
   /** The words on the page, and what the owner calls that text; missing when only the Google words can be changed. */
-  body?: { text: string; where: string }; linked?: boolean;
+  body?: { text: string; where: string }; /** Another page of the shop links here; missing when it always is. */ linked?: boolean;
   open: (next: ClimbStep["id"] | undefined) => ClimbOpen;
 };
 /** An artist's Google description is 160 letters, their books first. Past this many, the bio hardly fits, so its place on
@@ -146,7 +146,7 @@ function linkedAddresses({ books, pages, design }: ClimbShop, host: string): (ad
 }
 
 /** One reader for a whole report, so the shop's text is gone through once. */
-function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | null {
+export function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | null {
   const { design } = shop, about = (shop.about || "").trim(), books = resolveProductRoutes(shop.books.filter(live)) as any[];
   const linked = linkedAddresses(shop, host), artists = artistDirectory(books), categories = normalizeCategories(Array.isArray(design?.categories) ? design.categories : []);
   const name = getCopy(design, "siteName");
@@ -156,7 +156,7 @@ function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | nul
     const [kind, slug] = parts;
     if (!kind) {
       return {
-        page: { key: "/", kind: "home", name: "Home page" }, google: `${getCopy(design, "siteDefaultTitle")} ${about || getCopy(design, "siteDefaultDescription")}`,
+        page: { key: "/", kind: "home", name: "Home page" }, title: getCopy(design, "siteDefaultTitle"), description: about || getCopy(design, "siteDefaultDescription"),
         // The same order as MainSite: Studio's default description only counts while the publisher description is empty.
         googleIn: about ? "the publisher description" : undefined,
         open: () => ({ hash: about ? hashForRoute({ tab: "settings", settingsTab: "general", subTab: "gs-details" }) : studioHash({ templateId: "heroPage", leftTab: "text", words: "site" }) }),
@@ -170,7 +170,7 @@ function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | nul
       const title = meta.exactTitle ? meta.title : formatPageTitle(design, defaultBookTitle(book, (t, author) => getCopy(design, "seoBookTitleByline", { title: t, author })));
       return {
         page: { key: `book:${book.id}`, kind: "book", name: String(book.title || slug), book },
-        google: `${title} ${meta.description || getCopy(design, "seoBookDescription", { title: book.title })}`,
+        title, description: meta.description || getCopy(design, "seoBookDescription", { title: book.title }),
         body: { text: `${book.title || ""} ${book.subtitle || ""} ${bookCreators(book).join(" ")} ${descriptionPlainText(String(book.description || ""))}`, where: "in the book’s description" },
         linked: linked([`/books/${book.slug}`, `/books/${book.id}`], book.id),
         open: next => ({ bookId: String(book.id), tab: next === "page" ? "details" : "seo" }),
@@ -181,7 +181,7 @@ function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | nul
       if (!page || page.seoNoindex === true) return null;
       return {
         page: { key: `page:${slug}`, kind: "page", name: String(page.title || slug) },
-        google: `${formatPageTitle(design, searchText(page.seoTitle) || searchText(page.title))} ${searchText(page.metaDescription) || pageDescription(String(page.body || ""))}`,
+        title: formatPageTitle(design, searchText(page.seoTitle) || searchText(page.title)), description: searchText(page.metaDescription) || pageDescription(String(page.body || "")),
         body: { text: pageWordsShown(design, page), where: "on the page" },
         linked: linked([`/page/${slug}`], page.id),
         open: () => ({ hash: studioHash({ templateId: `page:${slug}`, leftTab: "pages" }) }),
@@ -193,7 +193,8 @@ function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | nul
       const called = String(category.name || slug), listing = collectionSearchListing(category), intro = collectionIntro(design, slug, category);
       return {
         page: { key: `collection:${slug}`, kind: "collection", name: called },
-        google: `${formatPageTitle(design, listing.title || getCopy(design, "seoCollectionTitle", { category: called }))} ${listing.description || category.description || leadSentences(intro) || getCopy(design, "seoCollectionDescription", { category: called })}`,
+        title: formatPageTitle(design, listing.title || getCopy(design, "seoCollectionTitle", { category: called })),
+        description: listing.description || category.description || leadSentences(intro) || getCopy(design, "seoCollectionDescription", { category: called }),
         body: { text: `${called} ${intro}`, where: "in the collection’s description" },
         open: () => ({ hash: studioHash({ templateId: "collectionPage", collectionSlug: collectionSlug(called), leftTab: "menus" }) }),
       };
@@ -206,7 +207,7 @@ function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | nul
       const book = artist.books.find((b: any) => String(b.artistBio || "").trim() === artist.bio && artist.bio) || artist.books[0];
       return {
         page: { key: `artist:${artist.slug}`, kind: "artist", name: artist.name, book },
-        google: `${formatPageTitle(design, getCopy(design, "seoArtistTitle", { name: artist.name }))} ${intro.length > INTRO_ROOM ? `${intro} ${bio}` : artistDescription(intro, bio)}`,
+        title: formatPageTitle(design, getCopy(design, "seoArtistTitle", { name: artist.name })), description: intro.length > INTRO_ROOM ? `${intro} ${bio}` : artistDescription(intro, bio),
         body: { text: `${intro} ${bio}`, where: "in the artist’s bio" },
         open: () => ({ bookId: String(book.id), tab: "details" }),
       };
@@ -216,7 +217,7 @@ function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | nul
 }
 
 function stepsFor(asked: string, found: Found): ClimbStep[] {
-  const steps: ClimbStep[] = [], google = missingWords(asked, found.google), { body, page } = found;
+  const steps: ClimbStep[] = [], google = missingWords(asked, `${found.title} ${found.description}`), { body, page } = found;
   // An artist's Google words come from the bio, so there is one place to write them, near its start.
   if (page.kind === "artist") steps.push({ id: "words", done: !google.length, text: google.length ? `Say ${quoted(google)} early in the artist’s bio` : "The artist’s page says it" });
   else steps.push({ id: "words", done: !google.length, text: google.length ? `Add ${quoted(google)} to ${found.googleIn || "its Google title or description"}` : "Its Google title or description says it" });

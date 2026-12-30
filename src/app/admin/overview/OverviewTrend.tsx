@@ -33,8 +33,10 @@ function pieces(vals: Array<number | null>, x: (i: number) => number, y: (v: num
   return out;
 }
 
-function TrendChart({ points, compare, fmt, axis, label, curName, prevName }: {
+/** Also the SEO page's chart (seo/SeoFigures.tsx), which marks the days Google words changed with `pins`. */
+export function TrendChart({ points, compare, fmt, axis, label, curName, prevName, pins = [], plain }: {
   points: TrendPoint[]; compare: boolean; fmt: (v: number | null) => string; axis: (v: number) => string; label: string; curName: string; prevName: string;
+  pins?: { at: number; text: string }[]; /** Dates as written, not in capitals. */ plain?: boolean;
 }) {
   const W = 600, H = 240, top = 8, bottom = 232;
   const n = points.length;
@@ -77,6 +79,7 @@ function TrendChart({ points, compare, fmt, axis, label, curName, prevName }: {
           {prevLines.map((d, i) => <path key={`p${i}`} className="ovp-area-prev" d={d} vectorEffect="non-scaling-stroke" />)}
           {curLines.map((d, i) => <path key={`c${i}`} className="ovp-area-line" d={d} vectorEffect="non-scaling-stroke" />)}
         </svg>
+        {pins.map(pin => <span key={pin.at} className="ovt-pin" data-side={pin.at > (n - 1) / 2 ? "left" : "right"} style={{ left: `${(x(pin.at) / W) * 100}%` }}>{pin.text}</span>)}
         {p && (
           <>
             <span className="ovt-cross" style={{ left: `${left}%` }} aria-hidden="true" />
@@ -92,7 +95,7 @@ function TrendChart({ points, compare, fmt, axis, label, curName, prevName }: {
         <span className="rp-sr-only">{`${curName}, then ${prevName}.`}</span>
       </div>
       <div className="ovp-axis ovt-xaxis" aria-hidden="true">
-        {points.length > 0 && <><span>{points[0].label.toUpperCase()}</span>{n > 2 && <span>{points[Math.floor((n - 1) / 2)].label.toUpperCase()}</span>}<span>{points[n - 1].label.toUpperCase()}</span></>}
+        {points.length > 0 && [0, ...(n > 2 ? [Math.floor((n - 1) / 2)] : []), n - 1].map(i => <span key={i}>{plain ? points[i].label : points[i].label.toUpperCase()}</span>)}
       </div>
     </div>
   );

@@ -21,6 +21,8 @@ import { toCountryCodes } from "./shippingCountries";
 import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bookFileCleanup";
 import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
+import { noteShopWords, noteWordsQuietly } from "./seo/seoChangesStore";
+import { bookMark, pageMark } from "./seo/seoWords";
 import { ACTION_QUERIES, CHANGED_LATELY_MS, leftTheWindow, mergeIntoHistory, mergeWindowReads, shippedSinceIso, windowStartIso } from "./ordersWindow";
 const rowsOf = (snap: any): any[] => snap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
 
@@ -299,7 +301,7 @@ export const adminApi = {
       }
       return { pubRemoved, privRemoved };
     };
-    let photosBefore: unknown = undefined;
+    let photosBefore: unknown = undefined, before: any = null;
     if (loaded) {
       dataToSave = await runTransaction(db, async tx => {
         const snap = await tx.get(docRef);
@@ -315,6 +317,7 @@ export const adminApi = {
         const live = mergeBookPrivate(snap.data(), privSnap.exists() ? privSnap.data() : null);
         const changes = lockLinkedStock(changedBookFields(dataToSave, loaded, live), live, links, id);
         photosBefore = live.photos;
+        before = { ...live, id };
         // Copies the server made after the editor opened (functions/imageCopies.js) stay on the photos.
         if ("photos" in changes) changes.photos = keepPhotoCopies(changes.photos, live.photos);
         const updatedAt = new Date().toISOString();
@@ -336,6 +339,8 @@ export const adminApi = {
       if (Object.keys(priv).length) await setDoc(privRef, { ...priv, updatedAt }, { mergeFields: [...Object.keys(priv), "updatedAt"] });
     }
     await adminApi.recordAuditLog("catalog", `Updated book: ${dataToSave.title}`);
+    // SEO › Did your changes help? counts from the day a book's Google words change.
+    if (before) noteWordsQuietly(bookMark({ ...dataToSave, id }, before));
     // Photos taken off the book: their files leave Storage too (unless another book or an order shows them).
     const gone = removedPhotos(photosBefore, dataToSave.photos);
     if (gone.length) void adminApi.removeBookFiles(gone);
@@ -762,6 +767,7 @@ export const adminApi = {
     const { analytics: _ownedByGaCard, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
+    if (options.publish !== false && (settings.design || settings.info)) void noteShopWords().catch(err => console.warn("SEO: change not noted", err));
     // The primary write already succeeded. An audit failure must not report a
     // failed publish and encourage a duplicate operation.
     await adminApi.recordAuditLog("settings", `Updated settings: ${Object.keys(settings).join(", ")}`).catch(error => console.warn("Settings saved; audit log unavailable", error));
@@ -2029,7 +2035,9 @@ export const adminApi = {
     const now = new Date().toISOString();
     const payload = { ...data, updatedAt: now };
     delete payload.id;
+    const before = await getDoc(doc(db, "pages", id)).then(s => (s.exists() ? s.data() : null), () => null);
     await updateDoc(doc(db, "pages", id), payload);
+    if (before) noteWordsQuietly(pageMark({ ...before, ...payload }, before));
     await adminApi.recordAuditLog("settings", `Updated page: ${data.title || id}`);
     return { id, ...payload };
   },

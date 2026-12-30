@@ -1,6 +1,6 @@
 import {
   BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift,
-  SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, Store, Percent, MessageSquare,
+  SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, Store, Percent, MessageSquare, Search,
 } from "lucide-react";
 import type { NavEntry, RailInfo } from "./components";
 
@@ -13,6 +13,7 @@ export const NAV: NavEntry[] = [
   { id: "inventory", label: "Inventory", icon: Boxes },
   { id: "catalog", label: "Books", icon: BookOpen },
   { id: "discounts", label: "Discounts", icon: BadgePercent, section: "Promote" },
+  { id: "seo", label: "SEO", icon: Search },
   { id: "giftCards", label: "Gift cards", icon: Gift },
   { id: "reviews", label: "Reviews", icon: Star },
   { id: "messages", label: "Messages", icon: Inbox },
@@ -64,6 +65,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   inventory: { title: "Inventory", description: "Stock on hand, reprints and quick count fixes." },
   catalog: { title: "Books", description: "Titles, pricing, formats and stock." },
   discounts: { title: "Discounts", description: "Codes, automatic offers and what they earned." },
+  seo: { title: "SEO", description: "How people find you on Google, and what to fix next." },
   giftCards: { title: "Gift cards", description: "Balances, history and resending codes." },
   reviews: { title: "Reviews", description: "Approve what readers say before it goes live." },
   messages: { title: "Messages", description: "Notes from the contact form on your website." },

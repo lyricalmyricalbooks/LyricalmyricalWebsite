@@ -55,6 +55,7 @@ const PAGE_CODE = {
   reviews: () => import("./ReviewsModeration"),
   discounts: () => import("./Discounts"),
   giftCards: () => import("./GiftCards"),
+  seo: () => import("./seo/SeoPage"),
   settings: () => import("./ShopSettings"),
   design: () => import("./DesignPage"),
 };
@@ -62,6 +63,7 @@ const PRELOAD_AFTER_MS = 2500;
 const preload = (page: keyof typeof PAGE_CODE) => PAGE_CODE[page]().then(() => {}, () => {}); // a failure is the click's to report
 const BookEditor = lazy(() => import("./BookEditor").then(m => ({ default: m.BookEditor })));
 const Discounts = lazy(() => PAGE_CODE.discounts().then(m => ({ default: m.Discounts })));
+const SeoPage = lazy(() => PAGE_CODE.seo().then(m => ({ default: m.SeoPage })));
 const GiftCards = lazy(() => PAGE_CODE.giftCards().then(m => ({ default: m.GiftCards })));
 const Customers = lazy(() => PAGE_CODE.customers().then(m => ({ default: m.Customers })));
 const Bookshops = lazy(() => PAGE_CODE.bookshops().then(m => ({ default: m.Bookshops })));
@@ -675,7 +677,7 @@ export function Dashboard() {
     </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions view={subTab} onView={openSubTab} /></Suspense> : undefined;
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "bookshops" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
+  const migrated = activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "bookshops" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "seo" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
   const content = (() => {
     switch (activeTab) {
       case "overview":
@@ -683,11 +685,12 @@ export function Dashboard() {
         return <AnalyticsDashboard setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} onEditBook={handleEditBook} booksSaved={catalogRefreshKey} />;
       case "assistant":
         return <AssistantPage view={subTab} onView={openSubTab} onOpenTab={openPage} />;
-      case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
+      case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} onOpenSeo={() => { void goTo("seo"); }} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} />;
       case "bookshops": return <Bookshops onChanged={() => { adminApi.getAdminBadgeCounts().then(setOtherBadges).catch(() => {}); }} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} onAddBook={handleAddBookFrom} subTab={subTab} onSubTabChange={openSubTab} />;
       case "discounts": return <Discounts />;
+      case "seo": return <SeoPage onEditBook={handleEditBook} booksSaved={catalogRefreshKey} onSetUp={() => { setSettingsTab("general"); setActiveTab("settings"); }} />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
       case "reviews": return <ReviewsModeration />;
       case "design": return <DesignPage settings={settings} onOpenStudio={openStudio} />;
@@ -936,7 +939,7 @@ export function Dashboard() {
                 onClose={() => setShowEditor(false)}
                 onSave={(opts) => {
                   if (!opts?.stayOpen) setShowEditor(false);
-                  if (activeTab === "catalog" || activeTab === "overview" || activeTab === "analytics") {
+                  if (activeTab === "catalog" || activeTab === "seo" || activeTab === "overview" || activeTab === "analytics") {
                     setCatalogRefreshKey(prev => prev + 1);
                   }
                 }}

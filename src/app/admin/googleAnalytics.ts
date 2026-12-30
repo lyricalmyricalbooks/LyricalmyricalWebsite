@@ -81,12 +81,18 @@ export interface Ga4Answer {
 /** Google Search Console (functions/searchConsole.js): searches and pages that showed the shop on Google. */
 export interface SearchRow { key: string; clicks: number; impressions: number; ctr: number; position: number }
 export interface SearchTotals { clicks: number; impressions: number; ctr: number; position: number }
+export interface SearchDay { day: string; clicks: number; impressions: number }
+export interface PageVisits { day: string; page: string; clicks: number }
 export interface SearchConsoleAnswer {
   connected: boolean; code?: string; error?: string; serviceAccount?: string; enableApiUrl?: string;
   sites?: Array<{ siteUrl: string; permissionLevel: string }>; site?: string;
   report?: { totals: { current: SearchTotals; previous: SearchTotals }; queries: SearchRow[]; pages: SearchRow[];
     /** Only with `detail`: which page each search led to, and the searches of the days before. */
-    pageWords?: Array<{ page: string; words: string; clicks: number; impressions: number }>; queriesBefore?: SearchRow[] };
+    pageWords?: Array<{ page: string; words: string; clicks: number; impressions: number }>; queriesBefore?: SearchRow[];
+    /** Only with `days` (the SEO page): each day of both periods; a day Google leaves out had none. */
+    days?: SearchDay[] };
+  /** op "visits": visits from Google for each page and day. */
+  visits?: PageVisits[];
   /** op "inspect": one answer per page asked about (Books › Google indexing). */
   results?: import("./googleIndex").Inspection[]; sitemapsUrl?: string;
 }
@@ -163,6 +169,10 @@ export const googleAnalyticsApi = {
   report: (range: Ga4Range, now?: number): Promise<Ga4Answer> => cachedReport(range, now),
   searchConsoleStatus: (): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "status" }),
   searchConsoleReport: (range: Ga4Range, detail = false): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "report", range, ...(detail ? { detail } : {}) }),
+  /** The SEO page's figures: every page Google showed, and each day of both periods. */
+  searchConsoleDays: (range: Ga4Range): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "report", range, days: true }),
+  /** Visits from Google for each page and day (YYYY-MM-DD, inclusive). */
+  searchConsoleVisits: (startDate: string, endDate: string): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "visits", startDate, endDate }),
   /** Books › Google indexing: is each page in Google's index? (up to 30 addresses on the shop's own domain) */
   searchConsoleInspect: (urls: string[]): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "inspect", urls }),
   /** Re-submit the sitemap in Search Console and ping IndexNow for updated page URLs. */
