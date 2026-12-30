@@ -22,7 +22,7 @@ export async function settle(page, most = 5000) {
   let last = "", same = 0;
   while (Date.now() < end) {
     const now = await page.evaluate(() => window.__probe?.busy() ?? "loading");
-    same = now === last && now !== "loading" && now.startsWith("0|") && now.endsWith("|0") ? same + 1 : 0;
+    same = now === last && now !== "loading" && now.startsWith("0|") && now.endsWith("|0") && !page.waiting?.size ? same + 1 : 0;
     if (same >= 2) return true;
     last = now;
     await page.waitForTimeout(70);
@@ -43,10 +43,23 @@ export async function openTab(browser, app, view) {
   page.on("popup", (p) => p.close().catch(() => {}));
   page.crashes = [];
   page.on("pageerror", (e) => page.crashes.push(e.message));
-  await page.clock.setFixedTime(NOW);
+  // The date is held still so records and "3 days ago" read the same on every run. Only the date: Playwright's own
+  // page.clock also held still the clock animations run on, so every pop-up and menu that fades in stayed see-through
+  // and was read as "nothing opened".
+  await page.addInitScript((at) => {
+    const Real = Date;
+    globalThis.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [at])); } static now() { return at; } };
+  }, NOW.getTime());
   await page.addInitScript(() => { window.print = () => {}; let n = 7; Math.random = () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646; });
   if (app.init) await page.addInitScript(app.init);
   await page.addInitScript(PROBE);
+  // Fades and slides finish at once, so a screen is never read or photographed half drawn.
+  await page.addInitScript(() => { const s = new CSSStyleSheet(); s.replaceSync("*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition:none!important}"); document.adoptedStyleSheets = [s]; });
+  // Files still on their way (a pop-up's code is often fetched when first opened).
+  page.waiting = new Set();
+  page.on("request", (r) => page.waiting.add(r));
+  page.on("requestfinished", (r) => page.waiting.delete(r));
+  page.on("requestfailed", (r) => page.waiting.delete(r));
   await page.route((u) => /^https?:$/.test(u.protocol) && !app.allow(u), (r) => r.abort());
   return { context, page };
 }
@@ -96,7 +109,7 @@ export async function look(page, list) {
   }
   for (const l of layers) {
     for (const s of l.chain) { const it = kinds.get(list.sites[s]?.[0]); if (it && (it.kind === "popup" || it.kind === "menu")) { ids.add(it.id); if (it.kind === (l.menu ? "menu" : "popup")) break; } }
-    if (!l.menu) for (const a of list.asks) if (a.match.test(l.title) && ids.has(`${a.file}#${a.in}`)) ids.add(a.id);
+    if (!l.menu) for (const a of list.asks) if (a.match.test(l.title) && (ids.has(`${a.file}#${a.in}`) || [...ids].some((i) => i.startsWith(`${a.file}#`)))) ids.add(a.id);
   }
   // A tab counts once it is the chosen one in a bar on a screen that draws it.
   for (const t of list.tabs) if (ids.has(`${t.file}#${t.in}`) && chosen.some((c) => c.id.endsWith(t.name) || c.words.toLowerCase().startsWith(t.name.toLowerCase()))) ids.add(t.id);
@@ -105,7 +118,7 @@ export async function look(page, list) {
 
 export function indexList(raw) {
   const byId = new Map(raw.items.map((i) => [i.id, i]));
-  const re = (t) => t.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".+");
+  const re = (t) => t.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
   return { ...raw, byId, tabs: raw.items.filter((i) => i.kind === "tab"), asks: raw.items.filter((i) => i.kind === "ask").map((a) => ({ ...a, match: new RegExp(`^(${a.titles.map(re).join("|")})$`, "i") })) };
 }
 
@@ -129,12 +142,14 @@ export async function explore({ browser, app, list, starts, workers = 4, depth =
         return true;
       };
       try {
+        // A recipe may have narrowed the screen to reach something only phones show.
+        await tab.page.setViewportSize({ width: 1440, height: 900 });
         await goto(tab.page, app, start);
         const base = await look(tab.page, list);
         await add(base, [], true);
         // A page with almost nothing to press was read before it had drawn: give it longer, once.
         if ((await tab.page.evaluate(([k, x]) => window.__probe.controls(k, x), [app.kit, app.skip])).length < 8) { await tab.page.waitForTimeout(2500); await settle(tab.page, 5000); base.state = (await look(tab.page, list)).state; await add(await look(tab.page, list), [], false); }
-        const todo = [{ way: [], state: base.state }];
+        const todo = start.only ? [] : [{ way: [], state: base.state }];
         while (todo.length && Date.now() < until) {
           const here = todo.shift();
           const back = async (hard = false) => {

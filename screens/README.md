@@ -22,8 +22,14 @@ node screens/run.mjs admin find  --out /tmp/before/admin   # presses everything;
 node screens/run.mjs admin shoot --out /tmp/before/admin   # day, night and phone pictures of every screen found
 ```
 
-`find` is time-boxed (`--minutes`, `--per-page`). `missed.json` names what it did not open: the compare lists those, and each
-needs looking at by hand or a line in the reasons file. Running `find --pages orders,messages` adds to an earlier map.
+`find` is time-boxed (`--minutes`, `--per-page`); a full admin run takes about an hour. `missed.json` names what it did not
+open and why: the compare lists those, and each needs looking at by hand or a line in the reasons file. Running
+`find --pages orders,messages` or `find --recipes` adds to an earlier map.
+
+What pressing around can't find has written steps in `recipes/<app>.mjs` (by the buttons' own words), with the records
+they need behind `?finder=1` in `scripts/admin-shots/seed.js`, so ordinary admin screenshots stay as they were. When a
+label changes, or a new pop-up shows up in `missed.json`, add or fix its recipe; `CANT_OPEN` there holds the ones nothing
+on a practice copy can bring up.
 
 ## After a redesign
 

@@ -54,7 +54,7 @@
       const tabs = [...document.querySelectorAll('[aria-selected=true],[aria-current],[aria-pressed=true],[aria-checked=true],[aria-expanded=true]')].filter(seen).map((e) => plain(text(e, 30))).join("|");
       return [location.pathname + location.hash, layers().length, layers().map((l) => plain(text(l.querySelector("h1,h2,h3")) || l.getAttribute("aria-label") || "")).join("|"), tabs, document.querySelectorAll("main *").length].join("¦");
     },
-    busy: () => [...document.querySelectorAll('[aria-busy=true],[class*=skeleton]')].filter(seen).length + "|" + document.querySelectorAll("*").length + "|" + document.body.innerText.length + "|" + [...document.images].filter((i) => !i.complete && i.loading !== "lazy" && seen(i)).length,
+    busy: () => [...document.querySelectorAll('[aria-busy=true],[class*=skeleton]')].filter(seen).length + "|" + [...document.querySelectorAll("[style*=opacity]")].map((e) => e.style.opacity).join() + "|" + document.querySelectorAll("*").length + "|" + document.body.innerText.length + "|" + [...document.images].filter((i) => !i.complete && i.loading !== "lazy" && seen(i)).length,
     /** Everything that can be pressed in the top layer. Rows of a list share one place in the code, so few are pressed. */
     controls(kit, skip) {
       document.querySelectorAll("[data-scr]").forEach((e) => e.removeAttribute("data-scr"));

@@ -20,8 +20,13 @@ copies, and admin corner sizes come from one place with today's values.
 - Throwaway pop-up: the list test failed and named it; removed.
 - Trial (canvas colour only, 19 screens): every full page changed and the compare named the 7 pop-ups and menus as
   unchanged; with corners flattened too, all 19 changed. Reverted.
-- Limits: the finder is time-boxed and leaves most pop-ups and questions unopened (named in `missed.json`
-  with why). Shop section types that the made-up records don't use are not photographed. The shop has no night mode.
-- The finder's full runs happened while the machine was heavily loaded, so they opened fewer screens than they should.
+- First full run opened 5 of 84 admin pop-ups and none of the 43 questions. Cause: the finder froze the page's whole
+  clock to hold the date still, which also froze animations, so every pop-up and menu that fades in stayed see-through
+  and read as closed. Now only the date is held. Also: saved filters are cleared between loads, and a question whose title
+  has no plural "s" is now matched.
+- With recipes and richer practice records, the admin run opens 76 of 84 pop-ups, 36 of 43 questions and 18 of 24 menus;
+  `missed.json` says why for the rest (server-only, phone-only, AI off).
+- Limits: tabs, folds and in-page views are less complete (pressing around is time-boxed); shop section types the made-up
+  records don't use are not photographed; the shop has no night mode.
 - `pnpm run build`: the bundle built; the prerender step afterwards needs a browser path this machine doesn't default to
   (CI runs the bundle step only).

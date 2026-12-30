@@ -17,7 +17,7 @@ export default {
   once: ["StoreHeader", "StoreFooter", "SiteHeader", "SiteFooter"],
   skip: [],
   // The cookie question is answered "no", so it doesn't sit over every screen.
-  init: "if (!location.search.includes('ask-cookies')) localStorage.setItem('lm:cookie-consent', JSON.stringify({ necessary: true, analytics: false, marketing: false, timestamp: Date.now() }));"
+  init: "localStorage.clear(); sessionStorage.clear(); if (!location.search.includes('ask-cookies')) localStorage.setItem('lm:cookie-consent', JSON.stringify({ necessary: true, analytics: false, marketing: false, timestamp: Date.now() }));"
     // `?bag=1` puts a book in the bag, so the bag and checkout can be seen full.
     + "if (location.search.includes('bag=1')) localStorage.setItem('fm_cart', JSON.stringify([{ id: 'winter-ledger', title: 'Winter Ledger', price: 31.5, retailPrice: 31.5, quantity: 1 }]));",
   // The empty checkout has no header.

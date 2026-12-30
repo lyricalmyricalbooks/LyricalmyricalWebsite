@@ -60,6 +60,32 @@ if (typeof location !== "undefined" && /labels=unused/.test(location.search)) {
     customer: { name: shop, email: `${who}@example.com`, address: { street: "1586 Queen St", city: "Halifax", state: "NS", zip: "B3J 2J1", country: "CA" } }, items: books.slice(0, 2).map((b) => ({ id: b.id, bookId: b.id, title: b.title, quantity: 4, price: Math.round(b.retailPrice * 60) / 100 })) });
   operations.push({ id, status: "new", notes: [], events: [{ at: day(ago), message: "Order placed" }] });
 });
+// The order page's rarer states, one order each (the screen finder asks for them with ?finder=1; screenshots stay as they were).
+if (typeof location !== "undefined" && /[?&]finder=1/.test(location.search)) {
+  const address = { line1: "1 Example Street", address: "1 Example Street", street: "1 Example Street", city: "Toronto", province: "ON", state: "ON", country: "CA", postalCode: "M6G 3H1", zip: "M6G 3H1" };
+  const book = { id: books[0].id, bookId: books[0].id, title: books[0].title, quantity: 1, price: 30 };
+  const add = (id, order, op = {}) => {
+    const o = { id, orderId: `LMB-${id}`, orderNumber: `LMB-${id}`, createdAt: day(2), updatedAt: day(1), currency: "CAD", paymentMethod: "Stripe", paymentStatus: "paid", status: "processing", fulfillmentStatus: "unfulfilled", subtotal: 30, shipping: 14, tax: 0, discount: 0, total: 44, items: [book], stripePaymentIntentId: "pi_sample", customer: { name: "Mara Ellison", email: "mara@example.com", address }, ...order };
+    orders.push(o);
+    operations.push({ id, status: "new", notes: [], events: [{ at: day(2), message: "Order placed" }], addressReviewed: addressKey(o), ...op });
+  };
+  add("mismatch", { paymentStatus: "unpaid", status: "pending", paymentMismatch: { at: day(1), expected: 4400, received: 400, currency: "cad" } });
+  add("leftout", { paymentStatus: "refunded", status: "refunded", inventoryRestockedAt: null });
+  add("dispute", { disputeStatus: "needs_response", disputeId: "dp_sample" });
+  add("twice", { duplicatePayments: [{ id: "pi_sample_2", paymentIntentId: "pi_sample_2", amount: 4400, currency: "cad", provider: "stripe", at: day(1) }] });
+  add("giftshort", { paymentStatus: "unpaid", status: "pending", giftCardConflict: { at: day(1) }, giftCardRedemptions: [{ id: "g0", last4: "4F2A", amountMinor: 1000 }] });
+  add("cancelask", { customerRequest: { type: "cancel", status: "open", createdAt: day(1), message: "I ordered twice by mistake." } });
+  add("ebook", { items: [{ ...book, format: "PDF", digital: true }], shipping: 0, total: 30 });
+  add("preorder", { items: [{ ...book, preorder: true, releaseDate: day(-30).slice(0, 10) }] });
+  add("labelcheck", {}, { packed: packingKey({ items: [book] }), labelPurchasePending: true });
+  add("applabel", { trackingSource: "inventory-app", trackingNumber: "7023210039419999", trackingCarrier: "Canada Post" }, { packed: packingKey({ items: [book] }) });
+  add("etransfer", { paymentMethod: "e-Transfer", paymentStatus: "unpaid", status: "pending", stripePaymentIntentId: undefined });
+  add("pickup", { fulfillmentSelection: { method: "pickup", label: "Pick up at the studio" }, shipping: 0, total: 30 }, { packed: packingKey({ items: [book] }) });
+  add("testrun", { isTest: true });
+  add("unusedlabel", { status: "cancelled", paymentStatus: "refunded", labelUrl: "https://example.com/label.pdf", trackingNumber: "7023210039418800", trackingCarrier: "Canada Post" }, { labelBoughtAt: day(3), labelPostage: { amount: 18.4, currency: "CAD" } });
+  add("returned", { fulfillmentStatus: "delivered", status: "completed", customerRequest: { type: "return", status: "open", createdAt: day(1), message: "Could I send it back?" }, returnProgress: { state: "inspected", instructions: "Post it to 12 Example Street.", inspection: [{ index: 0, quantity: 1, ordered: 1, condition: "Like new" }] } });
+  add("local", { fulfillmentSelection: { method: "local_delivery", label: "Local delivery" }, fulfillmentStatus: "ready_for_delivery" }, { packed: packingKey({ items: [book] }) });
+}
 orders.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 const asOrder = (o) => o.reverse();
 const ids = books.map((b) => b.id);
@@ -122,3 +148,20 @@ export const seed = {
   adminSecrets: [{ id: "ai", voice: "Warm and plain-spoken. Canadian spelling. Say when a book is risograph-printed in Toronto.", claudeKey: "saved" }, { id: "claudeUsage", months: { [new Date().toISOString().slice(0, 7)]: { costMicros: 1840000, requests: 61 } } }, { id: "stripeWebhookStatus", ok: true, lastEventAt: day(0, 7), livemode: true }],
   newsletter: [...PEOPLE, ...[0, 1, 3, 6, 9, 10, 15, 16, 17, 22, 24, 31, 38, 39, 45].map((d) => [`Reader${d} X`, d])].map((p, i) => ({ id: `n${i}`, email: `${p[0].split(" ")[0].toLowerCase()}@example.com`, status: "subscribed", createdAt: day(i < PEOPLE.length ? i * 7 : p[1]), subscribedAt: day(i < PEOPLE.length ? i * 7 : p[1]), confirmedAt: day(i < PEOPLE.length ? i * 7 : p[1]) })).concat([2, 5].map((d) => ({ id: `np${d}`, email: `waiting${d}@example.com`, status: "pending", requestedAt: day(d), createdAt: day(d) }))).concat(more(1200).map((i) => ({ id: `nb${i}`, email: `reader${i}@example.com`, status: "subscribed", createdAt: day(i % DAYS), subscribedAt: day(i % DAYS), confirmedAt: day(i % DAYS) }))),
 };
+
+// What the finder also needs to reach the settings pages' pop-ups: stored keys, redirects and shipping profiles.
+if (typeof location !== "undefined" && /[?&]finder=1/.test(location.search)) {
+  const site = seed.settings.find((x) => x.id === "website");
+  site.payments = { ...site.payments, stripe: { ...site.payments?.stripe, connected: true, secretKeyStored: true, testSecretKeyStored: true }, paypal: { ...site.payments?.paypal, connected: true, clientSecretStored: true, testClientSecretStored: true }, manualMethods: [{ id: "etransfer", name: "e-Transfer", instructions: "Send it to hello@example.com.", enabled: true }] };
+  seed.settings.push({ id: "redirects", items: [{ from: "/old-shop", to: "/", createdAt: day(5) }] });
+  seed.adminSecrets = [...seed.adminSecrets.filter((x) => x.id !== "ai"), { ...seed.adminSecrets.find((x) => x.id === "ai"), geminiKey: "saved", openrouterKey: "saved" }, { id: "gmail", appPassword: "saved" }, { id: "resend", apiKey: "saved" }, { id: "addressLookup", googlePlacesKey: "saved" }, { id: "stripe", secretKey: "saved", testSecretKey: "saved" }, { id: "paypal", clientSecret: "saved", testClientSecret: "saved" }];
+  const zone = (id, name, countries) => ({ id, name, countries, rates: [{ id: `${id}-r1`, name: "Standard", type: "flat", price: 14 }] });
+  seed["shipping-profiles"] = [{ id: "unpriced", name: "Unpriced", zones: [{ id: "z4", name: "Canada", countries: ["Canada"], rates: [] }] }, { id: "general-profile", name: "General Profile", zones: [zone("z1", "Canada", ["Canada"]), zone("z2", "United States", ["United States"])] }, { id: "prints", name: "Prints", zones: [zone("z3", "Canada", ["Canada"])] }];
+}
+
+// Books with photos, a box set and a download file, so the book editor's own pop-ups have something to work on.
+if (typeof location !== "undefined" && /[?&]finder=1/.test(location.search)) {
+  const picture = (colour) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="${colour}"/></svg>`)}`;
+  seed.books[1] = { ...seed.books[1], photos: [{ id: "ph1", url: picture("#c96"), altText: "A rust-coloured cover" }, { id: "ph2", url: picture("#69c") }], bundleItems: [{ bookId: seed.books[2].id, quantity: 1 }], description: "<p>A ledger of one winter.</p>", metaTitle: "Winter Ledger", metaDescription: "A ledger of one winter." };
+  seed.books[4] = { ...seed.books[4], format: "E-book (PDF)", digitalFileName: "low-tide.pdf", digitalFilePath: "digital/low-tide.pdf" };
+}

@@ -82,13 +82,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (what === "find") {
       const only = flag("pages")?.split(",");
       let starts = await live.app.starts(live.load);
-      starts.push(...one.recipes);
+      // Recipes go first: each takes seconds, and pressing round every page can use up all the time there is.
+      starts.unshift(...one.recipes);
       const pages = new Set(starts.map((s) => s.page));
       live.app.isPage = (p) => pages.has(p);
       live.app.samePage = (a, b) => a === b || a.startsWith(`${b}/`) || (b === "overview" && !a);
       if (only) starts = starts.filter((s) => only.includes(s.page));
+      const recipesOnly = process.argv.includes("--recipes");
+      if (recipesOnly) starts = starts.filter((s) => s.only);
       // Running some pages again (--pages) adds to what the folder already holds instead of replacing it.
-      const kept = only && fs.existsSync(path.join(out, "map.json")) ? JSON.parse(fs.readFileSync(path.join(out, "map.json"), "utf8")).screens : [];
+      const kept = (only || recipesOnly) && fs.existsSync(path.join(out, "map.json")) ? JSON.parse(fs.readFileSync(path.join(out, "map.json"), "utf8")).screens : [];
       const screens = [], t = Date.now();
       const whole = () => { const again = new Set(screens.map(keyOf)); return [...screens, ...kept.filter((x) => !again.has(keyOf(x)))]; };
       const save = (list) => fs.writeFileSync(path.join(out, "map.json"), JSON.stringify({ app: name, screens: list }, null, 1));
@@ -100,9 +103,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const all = whole();
       for (const x of all) for (const id of x.ids) covered.add(id);
       // Each one with why: its part of the page was drawn but the thing itself never opened, or it was never drawn.
-      const missed = one.list.items.filter((i) => !covered.has(i.id)).map((i) => ({ ...i, why: i.in && covered.has(`${i.file}#${i.in}`)
+      const missed = one.list.items.filter((i) => !covered.has(i.id)).map((i) => ({ ...i, why: one.reasons[i.name] || (i.in && covered.has(`${i.file}#${i.in}`)
         ? "its screen was opened, but this was not: the button needs a record in another state, sits deeper than the finder goes, or time ran out"
-        : "its screen was never reached: the practice records don't bring it up, or time ran out" }));
+        : "its screen was never reached: the practice records don't bring it up, or time ran out") }));
       save(all);
       fs.writeFileSync(path.join(out, "missed.json"), JSON.stringify(missed, null, 1));
       console.log({ minutes: Math.round((Date.now() - t) / 6000) / 10, ...stats, screens: count(all), list: count(one.list.items), missed: count(missed) });
