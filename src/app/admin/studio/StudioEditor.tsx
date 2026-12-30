@@ -2045,7 +2045,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setStyleCategory(null); setStyleSearch(""); selectRail("style");
   };
   /** The new screen and the old one, both on the same draft. */
-  const switchScreen = (next: "new" | "old") => {
+  const switchScreen = async (next: "new" | "old") => {
+    // The page being written lives in the Pages panel, which the other screen builds afresh.
+    if (pageBusy) { say("err", "Wait for the page save to finish before changing designer."); return; }
+    if (draftPage && !await askConfirm({ title: "Change designer without saving this page?", message: "The page you are writing isn't saved yet. Go back to Pages and save it to keep it. Everything else is kept as your draft.", confirmLabel: "Change without saving" })) return;
     PANEL_STORAGE.setItem(SCREEN_KEY, next);
     closePanel(); setMode("edit"); setViewTools(false); setPreviewStatus("loading"); setScreen(next);
   };
@@ -3783,7 +3786,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       { label: "Preview tools", icon: <Monitor size={14} />, onSelect: () => setViewTools(true) },
     ] : []),
     { label: "Help & shortcuts", icon: <HelpCircle size={14} />, onSelect: () => setShortcutsOpen(true) },
-    { label: "Use the old designer", icon: <Undo2 size={14} />, onSelect: () => afterTyping(() => switchScreen("old")) },
+    { label: "Use the old designer", icon: <Undo2 size={14} />, onSelect: () => afterTyping(() => { void switchScreen("old"); }) },
     ...(unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
   ] : [];
 
@@ -3868,7 +3871,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           { label: "Studio Health", icon: <ShieldCheck size={14} />, onSelect: openHealth },
           ...(!narrow ? [{ label: workbench.open ? "Close the Workbench" : "Open the Workbench", icon: <ListChecks size={14} />, onSelect: () => (workbench.open ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench(workbench.tab)) }] : []),
           { label: "Help & shortcuts", icon: <HelpCircle size={14} />, onSelect: () => setShortcutsOpen(true) },
-          { label: "Try the new designer", icon: <Sparkles size={14} />, onSelect: () => { if (inlineEditingRef.current) say("err", "Finish the text edit first."); else switchScreen("new"); } },
+          { label: "Try the new designer", icon: <Sparkles size={14} />, onSelect: () => { if (inlineEditingRef.current) say("err", "Finish the text edit first."); else void switchScreen("new"); } },
           ...(unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
         ]} /></div>
         <button className={btn} onClick={openPreviewTab} data-studio-view-website aria-label="View website"

@@ -2158,6 +2158,17 @@ await check("new screen: a page being written survives closing its panel", { wid
   await bar(page, "Theme actions").click();
   await page.getByRole("menuitem", { name: "Pages" }).click();
   if (await title.inputValue() !== "Studio visits") throw new Error("the page being written was lost");
+  // Changing designer asks first, and Cancel keeps the page.
+  await bar(page, "Theme actions").click();
+  await page.getByRole("menuitem", { name: "Use the old designer" }).click();
+  const ask = page.getByRole("alertdialog").or(page.getByRole("dialog")).filter({ hasText: "Change designer without saving this page?" });
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await ask.waitFor({ state: "detached" });
+  if (await title.inputValue() !== "Studio visits") throw new Error("Cancel lost the page being written");
+  await bar(page, "Theme actions").click();
+  await page.getByRole("menuitem", { name: "Use the old designer" }).click();
+  await ask.getByRole("button", { name: "Change without saving" }).click();
+  await page.locator('[data-screen="old"] .studio-rail').waitFor();
 });
 
 // Own fonts and the photo editor (30 December 2026) are in both screens.
