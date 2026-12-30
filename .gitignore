@@ -12,3 +12,4 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 studio-shots/
 .firebase/
+screens-out/

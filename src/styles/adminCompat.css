@@ -387,13 +387,13 @@
 .admin-reso[data-admin-theme="reso"] article[class*="border"] {
   background: var(--admin-panel) !important;
   border: 2px solid #100f0d !important;
-  border-radius: 4px !important;
+  border-radius: var(--corner-4) !important;
   box-shadow: 3px 3px 0 rgba(16, 15, 13, 0.3) !important;
   backdrop-filter: none !important;
 }
 
-.admin-reso[data-admin-theme="reso"] [class*="rounded-"] { border-radius: 4px !important; }
-.admin-reso[data-admin-theme="reso"] [class*="rounded-full"] { border-radius: 999px !important; }
+.admin-reso[data-admin-theme="reso"] [class*="rounded-"] { border-radius: var(--corner-4) !important; }
+.admin-reso[data-admin-theme="reso"] [class*="rounded-full"] { border-radius: var(--corner-pill) !important; }
 .admin-reso[data-admin-theme="reso"] .glass-card [class*="rounded-"],
 .admin-reso[data-admin-theme="reso"] button[class*="rounded-"],
 .admin-reso[data-admin-theme="reso"] input[class*="rounded-"],

@@ -8,6 +8,7 @@ import {
   Minus, Package, Percent, RotateCw, Search, Tag, Truck, Waves, X, type LucideIcon,
 } from "lucide-react";
 import { createPortal } from "react-dom";
+import "./corners.css";
 import "./riso.css";
 import "./calm.css";
 import "./colophon.css";
