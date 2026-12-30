@@ -611,6 +611,13 @@ order page: late ones above the next step with a message for Shippo support, the
 days. It feeds the alert `label-unused` (its `key` brings a hidden one back for the last 14 days) and `UnusedLabelCard` on the order page.
 Labels without a saved buying day count from the order's day. Photograph with `shoot.mjs --query=labels=unused` (orders o1265, o1268).
 
+## Launches (30 December 2026)
+
+Promote › Launches (`admin/launches/`, `#launches/<bookId>`): list, one launch (steps, who is waiting, early buying as one sentence), results.
+- Nothing opens, sells or emails by itself: every such press asks first and says how many readers hear. Julian turned down "a launch that runs itself" (24 December 2026).
+- `useConfirm({ safe: true })` keeps the yes button black for a press that isn't destructive.
+- Pictures with made-up answers: `scripts/admin-shots/shoot.mjs launches launches/glass-orchard launches/salt-road` (`--query=launches=none` for the empty page).
+
 ## Climb higher on Google (30 December 2026)
 
 - `overview/OverviewClimb.tsx` (card) and `overview/searchClimb.ts` (rules, pure), under "Found on Google". Always its own 90 days, ending

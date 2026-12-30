@@ -908,3 +908,13 @@ Classic is untouched.
   under a mistyped email counted as in use and the retry asked for the full price; it now releases first, as PayPal and free orders
   did. (2) After "Your total changed", Pay and the order box kept the old total while the next press charged the new one
   (`serverTotal` in `Checkout.tsx`).
+
+## Launches and early buying (30 December 2026)
+
+`launches.js` (page data, plan, open, release, remind, emails), `earlyAccess.js` (guests, passes, the checkout check), `bestReaders.js`, `launchResults.js`.
+- **A launch is a Coming soon book.** The list is the book's own `stockAlerts`. They are deleted as each "Out now" goes, so `launchPeople` keeps who waited. Launches from before this have no list: say so, never draw a zero.
+- **Early buying is off unless `books.early = { round, keep, max }`.** The guest list is server only (`launchGuests`); the book never says who.
+- **A pass is `{address hash}.{signature}`** over book + round (key: `adminSecrets/marketing.unsubscribeKey`). It works only with the address it was sent to. Closing or reopening makes a new round, so old links stop.
+- Checked twice: when the order is priced and inside the stock hold's transaction (`stockHolds.js`), where the per-person limit and the kept copies are counted. Refusals: `early_email`, `early_limit`, `early_gone`. A checkout under way counts too (`launchGuests.open`, 30 minutes, given back by `releaseStock`), and for early lines a reader's other holds are kept: otherwise two tabs pass the limit. **An order already paid is never refused for it.**
+- Launch emails have their own daily allowance (`emailThrottle.js` `launchMail`); `backInStockSweep` sends the rest. One reminder per launch, only on the owner's press.
+- `node scripts/checkout-rehearsal/run.mjs` buys early for real (`CASES="everyone else,early buying"`).

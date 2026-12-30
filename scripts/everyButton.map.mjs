@@ -262,6 +262,10 @@ export const OWN = {
 
 /** The Assistant can't do these yet. Each one that can't be undone needs a named button of its own (assistantPress.js). */
 export const NOT_YET = {
+  // Planning a launch, early buying, putting a book on sale from its launch, and the one reminder (functions/launches.js).
+  Launches: names(`
+    admin/launches/launchesApi › ask
+  `),
   // Undone by saving again; the page has its own screen with a preview.
   "Promote › Link page": names(`
     admin/api › saveLinkPage

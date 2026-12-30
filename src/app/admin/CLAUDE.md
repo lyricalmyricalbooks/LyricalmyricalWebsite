@@ -62,4 +62,5 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Round-2 catalog and settings (10 October 2026)
 - AI writing assistant (13 October 2026)
 - URL redirects (11 October 2026)
+- Launches (30 December 2026)
 - Link page for Instagram (30 December 2026)

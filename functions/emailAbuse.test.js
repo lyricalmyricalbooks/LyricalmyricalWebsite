@@ -32,7 +32,7 @@ function makeDb(seed = {}) {
   };
   const query = (coll, filters = []) => ({
     where: (f, op, v) => query(coll, [...filters, [f, op, v]]),
-    orderBy: () => query(coll, filters), limit: () => query(coll, filters),
+    orderBy: () => query(coll, filters), limit: () => query(coll, filters), select: () => query(coll, filters),
     async get() {
       const docs = [];
       for (const [key, data] of store) {

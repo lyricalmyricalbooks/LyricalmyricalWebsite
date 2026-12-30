@@ -11,7 +11,7 @@ function scheduledJobs({
   reminderFirstName, runInBatches, sendEmail, sendRestockAlerts, sendWeeklySummary, sendCheckupEmail, siteLink,
   stockOf, unsubscribeToken, weeklySummaryEnabled, isJanuaryCheckup,
   // functions/healthWatch.js heartbeat: records each job's last good run (tests may leave it out).
-  beat = (_name, fn) => fn,
+  beat = (_name, fn) => fn, finishLaunchMail = async () => 0,
 }) {
   // ──────────────────────────────────────────────────────────────
   // 7. Abandoned cart sweep: every hour, recover carts older than 1h
@@ -277,7 +277,6 @@ function scheduledJobs({
     beat("backInStockSweep", async () => {
       const deadline = Date.now() + RESTOCK_BUDGET_MS;
       const snap = await db.collection("stockAlerts").where("restockPending", "==", true).limit(300).get();
-      if (snap.empty) return;
       const byBook = new Map();
       for (const doc of snap.docs) {
         const bookId = String(doc.data().bookId || "");
@@ -294,12 +293,16 @@ function scheduledJobs({
         const available = new Set();
         if (stockOf(book, 1) > 0) available.add("");
         // A release signup is for the whole book: any edition in stock will do.
+        // A pre-order before the copies arrive, or an untracked book, can be bought at any count.
+        if (alerts.some(doc => doc.data().releasePending === true) && (book.trackInventory !== true || book.allowBackorder === true)) available.add("");
         if (alerts.some(doc => doc.data().releasePending === true) && (Array.isArray(book.variants) ? book.variants : []).some(v => stockOf(v, 1) > 0)) available.add("");
         for (const v of Array.isArray(book.variants) ? book.variants : []) if (stockOf(v, 1) > 0) available.add(String(v.id));
         const due = alerts.filter(doc => available.has(String(doc.data().variantId || "")));
         await Promise.all(alerts.filter(doc => !due.includes(doc)).map(clear));
         if (due.length) await sendRestockAlerts({ bookId, book, docs: due, deadline }).catch(err => console.error("backInStockSweep:", err.message));
       }
+      // Launch invitations and reminders the day's allowance held back (launches.js).
+      await finishLaunchMail(deadline);
     }),
   );
 

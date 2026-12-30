@@ -319,7 +319,9 @@ function shopEmails({
           code: "ABCD-EFGH-JKMN-PQRS",
           expires: "",
           shop_url: siteLink("/"),
-          items_table: `
+          item_title: "Winter Ledger",
+          launch_date: "on January 29",
+          items_table: templateId.startsWith("launch_") ? "" : `
             <div style="margin: 30px 0; border-top: 1px solid #eeeeee; padding-top: 20px;">
               <h4 style="margin-top: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #888888;">Order Details</h4>
               <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
