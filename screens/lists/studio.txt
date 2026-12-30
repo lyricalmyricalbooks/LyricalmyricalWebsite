@@ -1,10 +1,12 @@
 ask:src/app/admin/studio/StudioCategories.tsx#StudioCategories/ask[Move books now? or Remove books now?]
 ask:src/app/admin/studio/StudioCategories.tsx#StudioCategories/ask[Move the books now? or Remove the books now?]
 ask:src/app/admin/studio/StudioColorSchemes.tsx#StudioColorSchemes/ask[Delete colour scheme?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Change designer without saving this page?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Delete * sections?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Delete saved theme?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Delete this template?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Discard local edits?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Leave without saving this page?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Leave without saving?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[New * template]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename saved section]
@@ -16,6 +18,7 @@ ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Replace saved theme?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Save section for reuse]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Save to My themes]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Use their version?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Your last changes aren't saved]
 ask:src/app/admin/studio/StudioInspector.tsx#StudioInspector/ask[Save as reusable block]
 ask:src/app/admin/studio/StudioMedia.tsx#MediaDetails/ask[Delete this image?]
 ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Delete page?]
@@ -30,7 +33,7 @@ fold:src/app/admin/studio/StudioAiRewrite.tsx#StudioAiRewrite/button[Rewrite * w
 fold:src/app/admin/studio/StudioColorSchemes.tsx#StudioColorSchemes/button[* colour scheme *]
 fold:src/app/admin/studio/StudioEditor.tsx#Group/button
 fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button[Simulate vision conditions, reduced motion, or light/dark th]
-fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button~51
+fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button~44
 fold:src/app/admin/studio/StudioInspectorParts.tsx#AllSettings/button
 fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/button[Matching sections stay open while you search or Hide this se]
 fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/details
@@ -58,8 +61,11 @@ menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ActionMenu[Theme actions
 menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button[Jump to a recent edit]
 menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/div[Recent edits]
 menu:src/app/admin/studio/StudioHistory.tsx#StudioHistory/ActionMenu[More actions for *]
+menu:src/app/admin/studio/StudioPageMenu.tsx#MenuList/button
+menu:src/app/admin/studio/StudioPageMenu.tsx#MenuList/div
 menu:src/app/admin/studio/StudioPages.tsx#StudioPages/ActionMenu[More for *]
 menu:src/app/admin/studio/StudioThemes.tsx#StudioThemes/ActionMenu[More actions for *]
+menu:src/app/admin/studio/StudioTopBar.tsx#StudioTopBar/ActionMenu[Theme actions]
 menu:src/app/admin/studio/TemplatePicker.tsx#TemplatePicker/button[Choose the page you are designing]
 page:design/accountPage
 page:design/artistPage
@@ -67,6 +73,7 @@ page:design/artistsPage
 page:design/cartPage
 page:design/collectionPage
 page:design/heroPage
+page:design/linkPage
 page:design/page
 page:design/page404
 page:design/productPage

@@ -36,6 +36,10 @@ await check("anon can't read draft page", assertFails(getDoc(doc(anon, "pages/dr
 await check("anon published query", assertSucceeds(getDocs(query(collection(anon, "pages"), where("status", "==", "published")))));
 await check("anon unfiltered list refused", assertFails(getDocs(collection(anon, "pages"))));
 
+// the Instagram link page's counts: the Functions only
+await check("anon can't read the link page counts", assertFails(getDoc(doc(anon, "linkPageStats", today))));
+await check("anon can't add to the link page counts", assertFails(setDoc(doc(anon, "linkPageStats", today), { visits: increment(1) }, { merge: true })));
+
 // analytics
 await check("visit today", assertSucceeds(setDoc(doc(anon, "analytics", today), { date: today, visits: increment(1) }, { merge: true })));
 await check("funnel today (update)", assertSucceeds(setDoc(doc(anon, "analytics", today), { date: today, funnel: { add_to_cart: increment(1) } }, { merge: true })));
@@ -243,6 +247,8 @@ await check("anon can't write the private document", assertFails(setDoc(doc(anon
   await check("admin reads the Overview notes", assertSucceeds(getDoc(doc(admin, "adminPrefs/overviewNotes"))));
   await check("Overview notes refuse extra keys", assertFails(setDoc(doc(admin, "adminPrefs/overviewNotes"), { data: "[]", updatedAt: Date.now(), extra: 1 })));
   await check("Overview notes refuse a huge payload", assertFails(setDoc(doc(admin, "adminPrefs/overviewNotes"), { data: "x".repeat(200001), updatedAt: Date.now() })));
+  await check("admin saves the days Google words changed", assertSucceeds(setDoc(doc(admin, "adminPrefs/seoChanges"), { data: "{}", updatedAt: Date.now() })));
+  await check("signed-in customer can't read the days Google words changed", assertFails(getDoc(doc(user, "adminPrefs/seoChanges"))));
   await check("other admin prefs docs stay closed", assertFails(setDoc(doc(admin, "adminPrefs/somethingElse"), { data: "[]", updatedAt: Date.now() })));
   await check("signed-in customer can't read the Overview notes", assertFails(getDoc(doc(user, "adminPrefs/overviewNotes"))));
   await check("anon can't write the Overview notes", assertFails(setDoc(doc(anon, "adminPrefs/overviewNotes"), { data: "[]", updatedAt: 1 })));
@@ -257,6 +263,10 @@ await check("server-only hold owners closed", assertFails(getDoc(doc(anon, "stoc
 // admin-only customer notes and marketing opt-outs
 await check("anon can't read customer notes", assertFails(getDoc(doc(anon, "customerNotes/x"))));
 await check("anon can't write customer notes", assertFails(setDoc(doc(anon, "customerNotes/x"), { email: "a@b.co", note: "", tags: [], updatedAt: "now" })));
+for (const name of ["launches", "launchPeople", "launchGuests"]) {
+  await check(`anon can't read ${name}`, assertFails(getDoc(doc(anon, `${name}/x`))));
+  await check(`anon can't write ${name}`, assertFails(setDoc(doc(anon, `${name}/x`), { bookId: "b1" })));
+}
 await check("anon can't read opt-outs", assertFails(getDoc(doc(anon, "marketing-optout/x"))));
 {
   const admin = env.authenticatedContext("admin", { email: "lyricalmyricalbooks@gmail.com", email_verified: true }).firestore();

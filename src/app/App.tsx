@@ -41,6 +41,7 @@ const ArtistsDirectoryPage = lazy(whenPrerenderedReady(() => import("./features/
 const ArtistPage = lazy(whenPrerenderedReady(() => import("./features/site/ArtistPage"), preloadSiteData));
 const WishlistPage = lazy(() => import("./features/site/Wishlist"));
 const AccountPage = lazy(() => import("./features/site/Account"));
+const LinkPage = lazy(whenPrerenderedReady(() => import("./features/site/links/LinkPage"), preloadSiteData));
 const TradePage = lazy(() => import("./features/site/trade/Trade"));
 const OrderTracking = lazy(() => import("./features/site/OrderTracking"));
 // The bag drawer is closed when a page opens: its code (and the shipping estimate's country list) loads next to
@@ -201,6 +202,7 @@ export default function App() {
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/track" element={<OrderTracking />} />
                   <Route path="/trade" element={<TradePage />} />
+                  <Route path="/links" element={<LinkPage />} />
                 <Route path="*" element={<NotFoundPage />} />
                 </Routes>
           </Suspense>

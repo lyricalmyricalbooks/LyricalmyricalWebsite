@@ -113,7 +113,7 @@ describe("an artist page", () => {
   });
 
   it("keeps who they are in Google's description when the bio is too long to follow the books line whole", async () => {
-    const { artistDescription } = await import("./ArtistPage");
+    const { artistDescription } = await import("../../lib/bookSeo");
     const intro = "Photobooks by Ian Willms published by Lyricalmyrical Books: The Hound.";
     const bio = "Ian Willms (b. 1985) is a Canadian photographer and a member of Panos Pictures, one of the world's leading photojournalism agencies.";
     const text = artistDescription(intro, bio);

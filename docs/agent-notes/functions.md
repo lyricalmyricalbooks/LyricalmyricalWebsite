@@ -2,7 +2,7 @@
 
 The dated feature notes that used to live in `functions/CLAUDE.md`, kept verbatim. That guide holds the standing rules and is
 loaded whenever work happens in its folder; this file is read on demand. Find a feature's section by its heading (Grep).
-Add new feature notes here, newest last, and put any new must-follow rule in the guide itself.
+Add new feature notes as a new file, `docs/agent-notes/functions/YYYY-MM-DD-<topic>.md`, never here (GitHub shows a conflict when two are added here), and put any new must-follow rule in the guide itself.
 
 ## Cloud Functions (`functions/index.js`)
 
@@ -908,3 +908,19 @@ Classic is untouched.
   under a mistyped email counted as in use and the retry asked for the full price; it now releases first, as PayPal and free orders
   did. (2) After "Your total changed", Pay and the order box kept the old total while the next press charged the new one
   (`serverTotal` in `Checkout.tsx`).
+
+## The shop's own files (30 December 2026)
+
+`functions/shopFiles.js` hands out files that browsers refuse straight from Storage (no cross-origin header there).
+
+- `shopFont` (public, GET): only `assets/fonts/<year>/<month>/<file>` with a font ending, at most 2 MB, kept a year by browsers (a file name is never reused).
+- `libraryPhoto` (admin action on `createStripeCheckoutSession`): a JPG, PNG or WebP of `assets/media/`, at most 12 MB, for Studio's photo editor.
+## Launches and early buying (30 December 2026)
+
+`launches.js` (page data, plan, open, release, remind, emails), `earlyAccess.js` (guests, passes, the checkout check), `bestReaders.js`, `launchResults.js`.
+- **A launch is a Coming soon book.** The list is the book's own `stockAlerts`. They are deleted as each "Out now" goes, so `launchPeople` keeps who waited. Launches from before this have no list: say so, never draw a zero.
+- **Early buying is off unless `books.early = { round, keep, max }`.** The guest list is server only (`launchGuests`); the book never says who.
+- **A pass is `{address hash}.{signature}`** over book + round (key: `adminSecrets/marketing.unsubscribeKey`). It works only with the address it was sent to. Closing or reopening makes a new round, so old links stop.
+- Checked twice: when the order is priced and inside the stock hold's transaction (`stockHolds.js`), where the per-person limit and the kept copies are counted. Refusals: `early_email`, `early_limit`, `early_gone`. A checkout under way counts too (`launchGuests.open`, 30 minutes, given back by `releaseStock`), and for early lines a reader's other holds are kept: otherwise two tabs pass the limit. **An order already paid is never refused for it.**
+- Launch emails have their own daily allowance (`emailThrottle.js` `launchMail`); `backInStockSweep` sends the rest. One reminder per launch, only on the owner's press.
+- `node scripts/checkout-rehearsal/run.mjs` buys early for real (`CASES="everyone else,early buying"`).

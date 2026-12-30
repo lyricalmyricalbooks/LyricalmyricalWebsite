@@ -36,6 +36,9 @@ ask:src/app/admin/ShopSettings.tsx#ShippingSettings/ask[Delete this zone?]
 ask:src/app/admin/ShopSettings.tsx#ShippingSettings/ask[Leave without saving?]
 ask:src/app/admin/StripeWebhookHealth.tsx#StripeWebhookHealth/ask[Replace the * Stripe webhook? or Replace the Stripe webhook?]
 ask:src/app/admin/TaxesSettings.tsx#TaxesSettings/ask[Remove this tax rate?]
+ask:src/app/admin/launches/OneLaunch.tsx#OneLaunchPage/ask[Close early buying?]
+ask:src/app/admin/launches/OneLaunch.tsx#OneLaunchPage/ask[Open early buying?]
+ask:src/app/admin/launches/OneLaunch.tsx#OneLaunchPage/ask[Send one reminder?]
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Delete “*”?]
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Put “*” back to the * board?]
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Rename this board]
@@ -74,6 +77,7 @@ fold:src/app/admin/RedirectsCard.tsx#RedirectsCard/details
 fold:src/app/admin/ReturnWorkbench.tsx#ReturnWorkbench/details
 fold:src/app/admin/ShopErrorsCard.tsx#ShopErrorsCard/GhostButton
 fold:src/app/admin/TaxesSettings.tsx#TaxesSettings/details
+fold:src/app/admin/ThemeEditorExtensions.tsx#ShortLabel/button[About *]
 fold:src/app/admin/assistant/AssistantButton.tsx#AssistantButton/button[Close the Assistant or Ask the Assistant]
 fold:src/app/admin/assistant/AssistantChat.tsx#ChangeCard/details
 fold:src/app/admin/assistant/AssistantChat.tsx#Jobs/button[Add a file or pick a job]
@@ -82,6 +86,11 @@ fold:src/app/admin/assistant/AssistantJobs.tsx#Job/button
 fold:src/app/admin/assistant/AssistantPage.tsx#Waiting/button
 fold:src/app/admin/assistant/AssistantParts.tsx#Folded/button
 fold:src/app/admin/assistant/AssistantPlan.tsx#Draft/button
+fold:src/app/admin/launches/Launches.tsx#Launches/SectionCard[Already out]
+fold:src/app/admin/launches/Launches.tsx#Launches/SectionCard[Coming up]
+fold:src/app/admin/launches/OneLaunch.tsx#TheList/SecondaryButton~2
+fold:src/app/admin/linkpage/LinkNumbers.tsx#LinkNumbers/GhostButton
+fold:src/app/admin/linkpage/LinkPageEditor.tsx#LinkPageEditor/button~3
 fold:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/button[* *]
 fold:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/button[* *]~2
 fold:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/button~10
@@ -119,6 +128,10 @@ menu:src/app/admin/ShopSettings.tsx#ShippingSettings/ActionMenu[More for *]
 menu:src/app/admin/ShopSettings.tsx#ShippingSettings/ActionMenu[More for rate *]
 menu:src/app/admin/ShopSettings.tsx#ShippingSettings/ActionMenu[More for zone *]
 menu:src/app/admin/WhatsNew.tsx#WhatsNew/button[What's new**]
+menu:src/app/admin/launches/Launches.tsx#Launches/ActionMenu[More for *]
+menu:src/app/admin/launches/Launches.tsx#Launches/ActionMenu[More for *]~2
+menu:src/app/admin/launches/OneLaunch.tsx#OneLaunchPage/ActionMenu[More for *]
+menu:src/app/admin/linkpage/LinkPageEditor.tsx#LinkPageEditor/ActionMenu[More for your link page]
 menu:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ActionMenu[Board actions]
 menu:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ActionMenu[More for *]
 menu:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ActionMenu[More for *]~2
@@ -127,6 +140,7 @@ menu:src/app/admin/riso/shellParts.tsx#DrawerAccount/button[Account actions]
 menu:src/app/admin/riso/shellParts.tsx#DrawerAccount/div~2
 menu:src/app/admin/riso/shellParts.tsx#ShopStatusMenu/button[*. Change shop status]
 menu:src/app/admin/riso/shellParts.tsx#ShopStatusMenu/div[Shop status]
+menu:src/app/admin/seo/SeoPage.tsx#SeoPage/ActionMenu[More SEO tools]
 page:assistant
 page:bookshops
 page:catalog
@@ -135,10 +149,13 @@ page:design
 page:discounts
 page:giftCards
 page:inventory
+page:launches
+page:linkPage
 page:messages
 page:orders
 page:overview
 page:reviews
+page:seo
 page:settings
 page:settings/general
 page:settings/notifications
@@ -225,10 +242,19 @@ popup:src/app/admin/ShopSettings.tsx#ShippingSettings/Dialog[Assign products]
 popup:src/app/admin/ShopSettings.tsx#ShippingSettings/Dialog[Shipping rate]
 popup:src/app/admin/ShopSettings.tsx#ShippingSettings/Dialog[Shipping zone]
 popup:src/app/admin/WhatsNew.tsx#WhatsNew/Dialog[What's new]
+popup:src/app/admin/launches/PlanLaunch.tsx#ChangeDate/Dialog[Change the date or Add a date]
+popup:src/app/admin/launches/PlanLaunch.tsx#GoOnSale/Dialog[Put * on sale?]
+popup:src/app/admin/launches/PlanLaunch.tsx#PlanLaunch/Dialog[Plan a launch]
+popup:src/app/admin/linkpage/InstagramSteps.tsx#InstagramSteps/Dialog[Add the link in Instagram]
+popup:src/app/admin/linkpage/LinkPageEditor.tsx#LinkPageEditor/Dialog[Add something]
+popup:src/app/admin/linkpage/LinkPageEditor.tsx#LinkPageEditor/Dialog[Your page]
 popup:src/app/admin/overview/OverviewBoard.tsx#AddWidgetTray/Dialog[Add widgets]
 popup:src/app/admin/overview/OverviewBoard.tsx#NewBoardDialog/Dialog[New board]
 popup:src/app/admin/overview/OverviewBoard.tsx#WidgetSettingsDialog/Dialog[Settings: *]
+popup:src/app/admin/overview/OverviewClimb.tsx#ClimbHigher/Dialog
 popup:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/Dialog[Activity logs]
+popup:src/app/admin/seo/SeoFound.tsx#SendDialog/Dialog[Send this address to a page]
+popup:src/app/admin/seo/SeoLists.tsx#WhatPeopleTyped/Dialog[What people typed]
 print:src/app/admin/orderPage.css
 print:src/app/admin/orderPrint.ts
 print:src/app/admin/overview/overviewNewLive.css

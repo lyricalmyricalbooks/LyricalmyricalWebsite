@@ -165,7 +165,7 @@ function privacyActions({
 
   // Everything the shop holds about one email address (any capitalisation: see privacyData.js).
   async function personalDataFor(email) {
-    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards, bookshop, customerNotes] = await Promise.all([
+    const [orders, alerts, carts, contacts, messages, newsletter, queuedEmails, emailRows, giftCards, bookshop, customerNotes, launchRows, launchPicks] = await Promise.all([
       findByEmailData(db, "orders", "customer.email", email), findByEmailData(db, "stockAlerts", "email", email),
       findByEmailData(db, "abandoned-carts", "email", email), findByEmailData(db, "reviewContacts", "email", email),
       findByEmailData(db, "contactMessages", "email", email), db.collection("newsletter").doc(email).get(),
@@ -177,6 +177,9 @@ function privacyActions({
       db.collection("tradeAccounts").doc(email).get(),
       // The shop's note and tags about them (Customers).
       findByEmailData(db, "customerNotes", "email", email),
+      // Promote › Launches: the lists they were on, the books they could buy early, and the owner's hand-picked readers.
+      Promise.all(["launchPeople", "launchGuests"].map(name => db.collection(name).where("email", "==", email).get().then(s => s.docs))).then(found => found.flat()),
+      db.collection("launches").where("plan.picked", "array-contains", email).get().then(s => s.docs),
     ]);
     const assistant = await assistantData(email, orders, messages, giftCards);
     // Private fulfilment notes kept about the person's orders (admin-only order-operations).
@@ -192,7 +195,7 @@ function privacyActions({
       ? (await Promise.all(contacts.map(c => db.collection("reviews").doc(c.id).get()))).filter(r => r.exists)
       : [];
     const incompleteScan = [["orders", orders], ["stockAlerts", alerts], ["abandoned-carts", carts], ["reviewContacts", contacts], ["contactMessages", messages], ["emailLog", emailRows], ["customerNotes", customerNotes]].filter(([, d]) => d.truncated).map(([n]) => n);
-    return { orders, alerts, carts, contacts, messages, newsletter, user, profile, reviews, queuedEmails, emailRows, giftCards, bookshop, customerNotes, assistant, operations, incompleteScan };
+    return { orders, alerts, carts, contacts, messages, newsletter, user, profile, reviews, queuedEmails, emailRows, giftCards, bookshop, customerNotes, launchRows, launchPicks, assistant, operations, incompleteScan };
   }
 
   async function handlePrivacyAdmin(req, res) {
@@ -223,6 +226,7 @@ function privacyActions({
           reviews: data.reviews.map(r => ({ id: r.id, ...r.data() })),
           contactMessages: rows(data.messages),
           customerNotes: rows(data.customerNotes),
+          bookLaunches: rows(data.launchRows),
           assistantChanges: data.assistant.changes.map(d => {
             const { action, status, createdAt } = d.data();
             return { id: d.id, action, status, createdAt };
@@ -243,7 +247,8 @@ function privacyActions({
       const reviewMode = ["unpublish", "remove-text"].includes(req.body?.reviewAction) ? req.body.reviewAction : "anonymize";
       const now = new Date().toISOString();
       const ops = [];
-      for (const d of [...data.alerts, ...data.carts, ...data.contacts, ...data.messages, ...data.queuedEmails, ...data.emailRows, ...data.customerNotes, ...data.assistant.looks]) ops.push(b => b.delete(d.ref));
+      for (const d of [...data.alerts, ...data.carts, ...data.contacts, ...data.messages, ...data.queuedEmails, ...data.emailRows, ...data.customerNotes, ...data.launchRows, ...data.assistant.looks]) ops.push(b => b.delete(d.ref));
+      for (const d of data.launchPicks) ops.push(b => b.update(d.ref, { "plan.picked": d.data().plan.picked.filter(e => e !== email) }));
       for (const doc of data.assistant.changes) {
         const card = doc.data();
         // An erase launched from the Assistant still needs its final button acknowledgement.
@@ -276,7 +281,7 @@ function privacyActions({
       if (data.user) await admin.auth().deleteUser(data.user.uid);
       await db.collection("marketing-optout").doc(optOutId(email)).set({ at: now, source: "privacy-erase" }).catch(() => {});
       const summary = {
-        deleted: { assistantChanges: data.assistant.changes.length, assistantLooks: data.assistant.looks.length, backInStockAlerts: data.alerts.length, savedCarts: data.carts.length, reviewContacts: data.contacts.length, contactMessages: data.messages.length, queuedEmails: data.queuedEmails.length, emailLogRows: data.emailRows.length, customerNotes: data.customerNotes.length, newsletter: data.newsletter.exists ? 1 : 0, account: data.user ? 1 : 0 },
+        deleted: { assistantChanges: data.assistant.changes.length, assistantLooks: data.assistant.looks.length, backInStockAlerts: data.alerts.length, savedCarts: data.carts.length, reviewContacts: data.contacts.length, contactMessages: data.messages.length, queuedEmails: data.queuedEmails.length, emailLogRows: data.emailRows.length, customerNotes: data.customerNotes.length, bookLaunches: data.launchRows.length, newsletter: data.newsletter.exists ? 1 : 0, account: data.user ? 1 : 0 },
         anonymizedReviews: data.reviews.length,
         reviewAction: reviewMode,
         redactedUnpaidOrders: redactedOrders.map(d => d.id),

@@ -1,5 +1,6 @@
 email:functions/index.js[**]
 email:functions/index.js[*[NEW *] * · paid · * · *]
+email:functions/index.js[Back in stock: *]
 email:functions/index.js[Delivery Update: Your order is {{status}}]
 email:functions/index.js[Did you forget something?]
 email:functions/index.js[Order cancelled: {{order_id}}]
@@ -19,6 +20,10 @@ email:functions/index.js[[NEW ORDER] *]
 email:functions/index.js[[SHIPPED] * · *]
 email:functions/index.js[⚠ Order * was paid twice]
 email:functions/index.js[⚠ Stripe webhook missed * paid order*]
+email:functions/launches.js[Out now: {{item_title}}]
+email:functions/launches.js[You can buy {{item_title}} first]
+email:functions/launches.js[You're on the list for {{item_title}}]
+email:functions/launches.js[{{item_title}} is out]
 email:functions/newsletter.js[Confirm your subscription to *]
 email:functions/orderRequests.js[* request · order *]
 email:functions/privacyRequests.js[Privacy request (*) · *]
@@ -63,6 +68,7 @@ page:/books/:slug
 page:/cart
 page:/checkout
 page:/collections/:slug
+page:/links
 page:/page/:slug
 page:/track
 page:/trade

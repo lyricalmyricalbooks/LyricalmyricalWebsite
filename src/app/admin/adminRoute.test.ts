@@ -23,6 +23,13 @@ describe("admin route ↔ hash", () => {
     expect(hashForRoute({ tab: "orders", orderId: "abc/12" })).toBe("#orders/abc%2F12");
   });
 
+  it("opens one launch, and Back goes to the list", () => {
+    expect(routeFromHash("#launches/glass-orchard")).toEqual({ tab: "launches", launchId: "glass-orchard" });
+    expect(hashForRoute({ tab: "launches", launchId: "glass-orchard" })).toBe("#launches/glass-orchard");
+    expect(sameSection("#launches", "#launches/glass-orchard")).toBe(false);
+    expect(sameSection("#launches/a", "#launches/a")).toBe(true);
+  });
+
   it("leaves Studio links and unknown hashes alone", () => {
     expect(routeFromHash("#designer?t=productPage")).toBeNull();
     expect(routeFromHash("#nope")).toBeNull();

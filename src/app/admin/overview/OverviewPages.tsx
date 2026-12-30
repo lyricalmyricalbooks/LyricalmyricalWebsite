@@ -1,5 +1,6 @@
 // The Overview's designed pages (owner's handoff "UI Overview page redesign", 3 December 2026). Each page is one fixed
 // layout drawn from the figures the board already loads; nothing here reads Firestore. Model: overviewPages.ts.
+import type { BookTab } from "../BookEditor";
 import { BookOpen, Boxes, CircleX, Percent, ShoppingBag, ShoppingCart, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { ShareBar, TileSpark, type Tint, Glyph, withGlyph } from "../riso/bento";
 import { useMemo, useState } from "react";
@@ -56,7 +57,7 @@ export type PagesInput = {
   people: PeopleInput; search: SearchInput;
   openPage: (page: BandId) => void;
   setActiveTab?: (tab: string) => void;
-  onEditBook?: (id: string) => void;
+  onEditBook?: (id: string, startTab?: BookTab) => void;
   onRetry: () => void;
 };
 

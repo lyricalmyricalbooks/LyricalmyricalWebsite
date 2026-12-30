@@ -91,6 +91,29 @@ function VisualStyleHelper({
   );
 }
 
+/** The owner gave this section its own value. */
+export const sectionStyleSet = (f: Pick<SectionStyleField, "key" | "kind">, settings: Record<string, any>) => {
+  const value = settings[f.key];
+  return value !== undefined && value !== "" && (f.kind !== "toggle" || Boolean(value));
+};
+
+/** One look or layout setting of a section, with its Reset. */
+export function SectionStyleRow({ field: f, settings, onPatch }: { field: SectionStyleField; settings: Record<string, any>; onPatch: (patch: Record<string, any>) => void }) {
+  const value = settings[f.key], set = sectionStyleSet(f, settings);
+  return <div className="studio-field" data-section-style-key={f.key} data-studio-field-overridden={set ? "true" : undefined}>
+    <SectionFieldEditor field={f as any} value={value} settings={settings} onPatch={onPatch} uploadFile={uploadStudioImage}
+      onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
+    <VisualStyleHelper field={f} value={value} onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
+    {(f.hint || set) && <div className="studio-field-status">
+      <small>
+        {set && <span className="studio-override-dot" data-studio-overridden="true" title="Custom value on this section — click Reset to inherit" />}
+        {f.hint || "Custom value"}
+      </small>
+      {set && <button type="button" className="studio-reset" aria-label={`Reset ${f.label}`} onClick={() => onPatch({ [f.key]: undefined })}>Reset</button>}
+    </div>}
+  </div>;
+}
+
 /** One tab of a section's look and layout settings, grouped under collapsible accordions. */
 export function StudioSectionStyle({ fields, tab, settings, search, changedOnly = false, onPatch }: {
   fields: SectionStyleField[]; tab: SectionTab; settings: Record<string, any>; search: string; changedOnly?: boolean;
@@ -98,10 +121,7 @@ export function StudioSectionStyle({ fields, tab, settings, search, changedOnly 
 }) {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const q = search.trim().toLowerCase();
-  const isSet = (f: SectionStyleField) => {
-    const value = settings[f.key];
-    return value !== undefined && value !== "" && (f.kind !== "toggle" || Boolean(value));
-  };
+  const isSet = (f: SectionStyleField) => sectionStyleSet(f, settings);
   const shown = fields.filter(f => f.tab === tab && (!q || `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) && (!changedOnly || isSet(f)));
   const groups = [...new Set(shown.map(f => f.group))];
   if (!shown.length) return (q || changedOnly) ? <p className="studio-hint">{changedOnly && !q ? "No custom settings in this tab yet." : "No matching settings."}</p> : null;
@@ -118,22 +138,7 @@ export function StudioSectionStyle({ fields, tab, settings, search, changedOnly 
           {customCount > 0 && <small className="studio-style-accordion-count">{customCount} set</small>}
         </button>
         {expanded && <div className="studio-style-accordion-body">
-          {groupFields.map(f => {
-            const value = settings[f.key];
-            const set = isSet(f);
-            return <div key={f.key} className="studio-field" data-section-style-key={f.key} data-studio-field-overridden={set ? "true" : undefined}>
-              <SectionFieldEditor field={f as any} value={value} settings={settings} onPatch={onPatch} uploadFile={uploadStudioImage}
-                onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
-              <VisualStyleHelper field={f} value={value} onChange={v => onPatch({ [f.key]: sectionStyleValue(f, v) })} />
-              {(f.hint || set) && <div className="studio-field-status">
-                <small>
-                  {set && <span className="studio-override-dot" data-studio-overridden="true" title="Custom value on this section — click Reset to inherit" />}
-                  {f.hint || "Custom value"}
-                </small>
-                {set && <button type="button" className="studio-reset" aria-label={`Reset ${f.label}`} onClick={() => onPatch({ [f.key]: undefined })}>Reset</button>}
-              </div>}
-            </div>;
-          })}
+          {groupFields.map(f => <SectionStyleRow key={f.key} field={f} settings={settings} onPatch={onPatch} />)}
         </div>}
       </section>
     );

@@ -81,3 +81,13 @@ export function StudioQuickEdit({ title, note, rect, frame, swatches, size, colo
     <div className="studio-quick-row">{actions.map(a => <button key={a.label} type="button" className="studio-quick-btn" onClick={a.run}>{a.label}</button>)}</div>
   </div>;
 }
+
+/** The quick choices that aren't in the part's own settings, at the top of its panel (new screen). */
+export function PartExtras({ choice, actions }: { choice?: QuickChoice; actions: QuickAction[] }) {
+  if (!choice && !actions.length) return null;
+  return <div className="studio-part-extras" data-studio-part-extras>
+    {choice && <label className="studio-quick-color"><span>{choice.label}</span>
+      <select value={String(choice.value ?? "")} onChange={e => choice.set(e.target.value)}>{choice.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
+    {actions.length > 0 && <div className="studio-quick-row">{actions.map(a => <button key={a.label} type="button" className="studio-quick-btn" onClick={a.run}>{a.label}</button>)}</div>}
+  </div>;
+}

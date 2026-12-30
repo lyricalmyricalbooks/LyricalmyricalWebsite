@@ -940,10 +940,10 @@ export function ActionMenu({ label, actions }: { label: string; actions: MenuAct
 
 /** Promise-based replacement for window.confirm: `if (!(await ask({...}))) return;` then render `node`. */
 export function useConfirm() {
-  const [state, setState] = useState<null | { title: string; message: string; confirmLabel?: string; resolve: (v: boolean) => void }>(null);
+  const [state, setState] = useState<null | { title: string; message: string; confirmLabel?: string; safe?: boolean; resolve: (v: boolean) => void }>(null);
   // The question on screen. A new ask() answers the one it replaces with "no", so an earlier await never hangs.
   const pending = useRef<((v: boolean) => void) | null>(null);
-  const ask = useCallback((opts: { title: string; message: string; confirmLabel?: string }) =>
+  const ask = useCallback((opts: { title: string; message: string; confirmLabel?: string; /** Sends or opens something, and deletes nothing: the button isn't red. */ safe?: boolean }) =>
     new Promise<boolean>((resolve) => {
       pending.current?.(false);
       pending.current = resolve;
@@ -956,7 +956,7 @@ export function useConfirm() {
     setState(null);
   };
   const node = (
-    <ConfirmDialog open={!!state} title={state?.title || ""} message={state?.message || ""} confirmLabel={state?.confirmLabel}
+    <ConfirmDialog open={!!state} title={state?.title || ""} message={state?.message || ""} confirmLabel={state?.confirmLabel} safe={state?.safe}
       onConfirm={() => done(true)} onCancel={() => done(false)} />
   );
   return [ask, node] as const;

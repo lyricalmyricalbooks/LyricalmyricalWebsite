@@ -20,7 +20,7 @@ export type PartTools = {
   pasteFrom?: string;
 };
 
-type Props = {
+export type ElementPanelProps = {
   element: ElementRef;
   /** Where the part sits ("Header", "Footer"…), shown as a breadcrumb. */
   path: string[];
@@ -48,6 +48,10 @@ type Props = {
   onBack?: () => void;
   /** The tab to open on, when the part was opened for something in particular. */
   initialTab?: ElementTabId;
+  /** Shown inside Studio's own panel, which has the Close button and never covers the page. */
+  docked?: boolean;
+  /** Everyday choices for this part that live in another list (a card's photo shape, Hide). */
+  extras?: ReactNode;
   /** Where Back goes, shown above the name (the page being edited). */
   backLabel?: string;
 };
@@ -56,14 +60,15 @@ type Props = {
  * One inspector for a built-in part of the page: its Words, Style, Layout and Visibility in tabs,
  * using the same controls as Theme settings and Text & labels (so changes, resets and undo match).
  */
-export function StudioElementInspector(p: Props) {
+export function StudioElementInspector(p: ElementPanelProps) {
   const available = visibleTabs(p.tabs);
   const first = () => { const tabs = visibleTabs(p.tabs); return (p.initialTab && tabs.includes(p.initialTab) ? p.initialTab : tabs[0]) || null; };
   const [tab, setTab] = useState<ElementTabId | null>(first);
   const [search, setSearch] = useState("");
   useEffect(() => { setTab(first()); setSearch(""); }, [p.element.key, p.initialTab]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = tab && available.includes(tab) ? tab : available[0] || null;
-  const [overlay, setOverlay] = useState(() => !!window.matchMedia?.("(max-width: 767px)").matches);
+  const [small, setOverlay] = useState(() => !!window.matchMedia?.("(max-width: 767px)").matches);
+  const overlay = small && !p.docked;
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const media = window.matchMedia?.("(max-width: 767px)");
@@ -84,7 +89,7 @@ export function StudioElementInspector(p: Props) {
     aria-label={`${p.element.label} settings`} tabIndex={-1} data-studio-element-inspector>
     <header className="studio-inspector-head">
       <div>{p.onBack && <button type="button" className="studio-back" onClick={p.onBack} aria-label={`Back to ${p.backLabel || "Page layout"}`}><ArrowLeft size={14} aria-hidden="true" /> {p.backLabel || "Page layout"}</button>}<h2>{p.element.label || "Page part"}</h2><p className="studio-inspector-sub">{p.path.length ? `Built in · ${p.path.filter((x, i) => x !== p.path[i - 1]).join(" › ")}` : "Built in"}</p></div>
-      <IconButton label="Close settings" onClick={p.onClose}><X size={17} /></IconButton>
+      {!p.docked && <IconButton label="Close settings" onClick={p.onClose}><X size={17} /></IconButton>}
     </header>
     {available.length > 1 && <div className="studio-tabs" role="tablist" aria-label={`${p.element.label} settings`}>
       {ELEMENT_TABS.filter(t => available.includes(t.id)).map(t => <button key={t.id} role="tab" aria-selected={current === t.id}
@@ -104,6 +109,7 @@ export function StudioElementInspector(p: Props) {
       </span>}
     </div>}
     <div className="studio-inspector-body">
+      {p.extras}
       {!available.length && <p className="studio-hint">This part is edited elsewhere — use the links below.</p>}
       {count > 8 && <input className="studio-search" aria-label={`Search ${current} settings`} placeholder="Find a setting…" value={search} onChange={e => setSearch(e.target.value)} />}
       {current === "words" && <>
@@ -127,6 +133,6 @@ export function StudioElementInspector(p: Props) {
   </aside>;
 }
 
-function styleGroupTitle(id: string): string {
+export function styleGroupTitle(id: string): string {
   return EXTRA_STYLE_CATEGORIES[id]?.title || STYLE_GROUPS.find(g => g.id === id)?.title || id;
 }

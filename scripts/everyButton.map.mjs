@@ -7,8 +7,10 @@ const names = (s) => s.trim().split(/\s*\n\s*/);
 
 /** Only asks, reads or checks, or carries the calls named on their own lines below. */
 export const LOOKS = names(`
+  admin/studio/photoEdit › fetchLibraryPicture
   admin/aiWriter › askAi
   admin/api › getSettings
+  admin/api › linkPageCounts
   admin/api › getShippoConfig
   admin/api › getCanadaPostLabelRates
   admin/api › fulfillmentAction
@@ -41,6 +43,7 @@ export const LOOKS = names(`
   server › searchConsole inspect
   server › searchConsole report
   server › searchConsole status
+  server › searchConsole visits
 `);
 
 /** The Assistant does it too, by the ability of this name (ACTION_NAMES in functions/assistantActions.js). */
@@ -167,6 +170,7 @@ export const BY = {
     admin/api › setShippoDynamicRates
     admin/overview/overviewBoardStore › writeRemoteBoards
     admin/overview/overviewNotesStore › writeNotes
+    admin/seo/seoChangesStore › noteWords
     lib/reviews › remove
     server › backupNow
     server › backups restoreBatch
@@ -260,7 +264,16 @@ export const OWN = {
 };
 
 /** The Assistant can't do these yet. Each one that can't be undone needs a named button of its own (assistantPress.js). */
-export const NOT_YET = {};
+export const NOT_YET = {
+  // Planning a launch, early buying, putting a book on sale from its launch, and the one reminder (functions/launches.js).
+  Launches: names(`
+    admin/launches/launchesApi › ask
+  `),
+  // Undone by saving again; the page has its own screen with a preview.
+  "Promote › Link page": names(`
+    admin/api › saveLinkPage
+  `),
+};
 
 /** Written, but on no screen today, or run by the app itself: nothing to teach until a button uses it. */
 export const UNUSED = names(`

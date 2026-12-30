@@ -2,7 +2,7 @@
 
 The dated feature notes that used to live in `src/app/admin/CLAUDE.md`, kept verbatim. That guide holds the standing rules and is
 loaded whenever work happens in its folder; this file is read on demand. Find a feature's section by its heading (Grep).
-Add new feature notes here, newest last, and put any new must-follow rule in the guide itself.
+Add new feature notes as a new file, `docs/agent-notes/admin/YYYY-MM-DD-<topic>.md`, never here (GitHub shows a conflict when two are added here), and put any new must-follow rule in the guide itself.
 
 ## Inventory app link (11 October 2026)
 
@@ -610,3 +610,53 @@ order page: late ones above the next step with a message for Shippo support, the
 `unusedLabel` in `labelRefunds.ts`: a label not sent and still inside Shippo's 90 days, on a closed order at once and on a waiting order after 30
 days. It feeds the alert `label-unused` (its `key` brings a hidden one back for the last 14 days) and `UnusedLabelCard` on the order page.
 Labels without a saved buying day count from the order's day. Photograph with `shoot.mjs --query=labels=unused` (orders o1265, o1268).
+
+## Launches (30 December 2026)
+
+Promote › Launches (`admin/launches/`, `#launches/<bookId>`): list, one launch (steps, who is waiting, early buying as one sentence), results.
+- Nothing opens, sells or emails by itself: every such press asks first and says how many readers hear. Julian turned down "a launch that runs itself" (24 December 2026).
+- `useConfirm({ safe: true })` keeps the yes button black for a press that isn't destructive.
+- Pictures with made-up answers: `scripts/admin-shots/shoot.mjs launches launches/glass-orchard launches/salt-road` (`--query=launches=none` for the empty page).
+
+## Climb higher on Google (30 December 2026)
+
+- `overview/OverviewClimb.tsx` (card) and `overview/searchClimb.ts` (rules, pure), shown on Promote › SEO (see below). Always its own 90 days, ending
+  three days back. Lists searches at 5th to 20th place seen 10 times or more; the shop's own name is left out.
+- The server answers `pageWords` and `queriesBefore` only when asked with `detail: true` (`functions/searchConsole.js`). Without
+  `pageWords` (refused, or an older server) the card says it couldn't be loaded.
+- Only links someone wrote count as links; the cards of other books under a book come by themselves.
+- The home page's description on Google is `info.description` (Settings › General › Shop info › Publisher description); Studio's
+  `siteDefaultDescription` only counts while that is empty. The card reads and opens whichever one is in use.
+- `studioHash({ words: "site" })` opens Studio on the home page's Google title and description. `BookEditor` takes `startTab`. A book saved
+  over the SEO page is read again (`booksSaved`), so a step ticks straight away.
+- Photograph the states with `shoot.mjs --query=climb=none|few|fail|wait`.
+
+## SEO page (30 December 2026)
+
+- Promote › SEO (`seo/`): the one place for Google. `SeoPage.tsx` loads and lays out, `seoPages.ts` holds the rules (pure), and
+  `pageFinder` (`overview/searchClimb.ts`) names the page behind an address. "Found on Google" and "Climb higher on Google" moved here from
+  the Overview, which keeps in-shop searches and page speed. Books › SEO Audit and Google indexing open this page; their two dialogs are in its menu.
+- Google's figures use `days: true` (each day of both periods, up to 1,000 pages) and end three days back (`LAG`). A day Google leaves
+  out is 0; with nothing at all recorded before, there is no "before" line.
+- "Worth fixing next" is the first row of `seoRows`: a fault in the words Google shows first, then other gaps, by visits missed. A page whose words
+  just changed isn't called "seldom opened" again for a month, because Google's figures are still about the old words.
+- `adminPrefs/seoChanges` (`seoChangesStore.ts`) keeps each page's last Google words and the days they changed. Saving a book, a page or
+  published settings notes it, and so does opening the SEO page. A first sighting only starts the watch. It never blocks a save.
+- "Can Google find you?" asks Google at most every 20 hours per browser (`localStorage.seoFound`). Its pages are the site map's (`shopAddresses` ↔ `scripts/sitemapData.mjs`).
+- Sales from Google: paid orders whose visit came from google / organic (ads don't count), less refunds, up to today.
+- Photograph the states with `shoot.mjs --pages=seo --query=seo=none|fail|wait|off`.
+
+## Link page for Instagram (30 December 2026)
+
+Promote › Link page edits `/links`, the page behind the link in the Instagram bio. Plan: KTnqwpkLoQzVnweDbbUR6F (look A, poster first).
+Off until the owner turns it on; while off, `/links` opens the home page. QR codes and short links were not picked: don't add them.
+- **Rules:** `src/shared/linkPage.ts` (`cleanLinkPage`, caps, `movedCard`, `starterLinkPage`), server copy in `functions/shared/`. Stored in the public
+  shop settings as `linkPage`. Only `adminApi.saveLinkPage` writes it; `updateSettings` drops the field so an old tab can't undo it.
+- **Page:** `features/site/links/`. A card shows only when it is on, inside its days (Toronto) and leads somewhere a visitor can open
+  (`linkCards.ts`). Books come from the live catalog, so price and stock are today's. No menu or footer. Words and colours: Design › Link page.
+- **Admin:** `admin/linkpage/`. The phone is the real page in an iframe (`/links?preview=true`), fed over the Studio preview messages.
+  Dates are typed in words (`readDay`), never a browser date box. A box that can't be read blocks Save.
+- **Counts:** `functions/linkPageStats.js`, one `linkPageStats/{day}` document with totals only: no cookie, address or person. Rate limited; unknown
+  cards and books are refused. The owner's signed-in browser, previews and robots are not counted (`lib/linkPageTap.ts`).
+- **Sales:** a tap by someone who accepted cookies is kept as the visit's source (`recordLinkTap`), so a paid order says which card sold it.
+- Photograph with `shoot.mjs --pages=linkPage --query=link=on` (add `&stats=none` for no visits yet).

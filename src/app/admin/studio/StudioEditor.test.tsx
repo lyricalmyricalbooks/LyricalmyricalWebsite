@@ -26,6 +26,7 @@ const { createStudioFixture, installFakeStudioApi } = await import("./fixture/fa
 let host: HTMLDivElement, root: Root, restore: () => void, fixture: ReturnType<typeof createStudioFixture>;
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem("studio-screen", "old"); // the new screen is tried in a real browser (scripts/studio-e2e.mjs)
   fixture = createStudioFixture();
   restore = installFakeStudioApi(adminApi as any, fixture);
   host = document.createElement("div");

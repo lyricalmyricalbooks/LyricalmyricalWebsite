@@ -4,13 +4,14 @@
 export type StudioLocation = {
   templateId?: string; showGlobal?: boolean; productSlug?: string; collectionSlug?: string;
   leftTab?: "sections" | "style" | "text" | "menus" | "pages" | "media" | "themes"; device?: "desktop" | "tablet" | "mobile";
+  /** Text & labels › Site & sharing, on the home page's Google title and description. */ words?: "site";
 };
 
 const TABS = new Set(["sections", "style", "text", "menus", "pages", "media", "themes"]);
 // The old Shared layout tab became Page layout's Header / Footer groups (Studio 2.0 · 1.5).
 const RETIRED_TABS: Record<string, StudioLocation["leftTab"]> = { shared: "sections" };
 const DEVICES = new Set(["desktop", "tablet", "mobile"]);
-const TEMPLATE = /^(heroPage|storefront|productPage|collectionPage|cartPage|page|page404|wishlistPage|accountPage|trackingPage|tradePage|artistPage|artistsPage|page:[\w-]{1,120})$/;
+const TEMPLATE = /^(heroPage|storefront|productPage|collectionPage|cartPage|page|page404|wishlistPage|accountPage|trackingPage|tradePage|linkPage|artistPage|artistsPage|page:[\w-]{1,120})$/;
 const SLUG = /^[\w-]{1,160}$/;
 
 /** Read `#designer?…` (or just its query). Unknown or malformed values are ignored. */
@@ -25,6 +26,7 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   const c = q.get("c"); if (c && SLUG.test(c)) { loc.collectionSlug = c; loc.templateId ??= "collectionPage"; }
   const tab = q.get("tab"); if (tab && TABS.has(tab)) loc.leftTab = tab as StudioLocation["leftTab"]; else if (tab && RETIRED_TABS[tab]) loc.leftTab = RETIRED_TABS[tab];
   const d = q.get("d"); if (d && DEVICES.has(d)) loc.device = d as StudioLocation["device"];
+  if (q.get("words") === "site") loc.words = "site";
   return loc;
 }
 
@@ -36,6 +38,7 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.collectionSlug) q.set("c", loc.collectionSlug);
   if (loc.leftTab) q.set("tab", loc.leftTab);
   if (loc.device) q.set("d", loc.device);
+  if (loc.words) q.set("words", loc.words);
   const query = q.toString();
   return `#designer${query ? "?" + query : ""}`;
 }
@@ -53,6 +56,7 @@ export function locationForPath(pathname: string, base = "/"): StudioLocation {
   if (path.startsWith("/account")) return { templateId: "accountPage" };
   if (path === "/track") return { templateId: "trackingPage" };
   if (path === "/trade") return { templateId: "tradePage" };
+  if (path === "/links") return { templateId: "linkPage" };
   if (path === "/artists") return { templateId: "artistsPage" };
   if (path.startsWith("/artists/")) return { templateId: "artistPage" };
   return { templateId: "heroPage" };

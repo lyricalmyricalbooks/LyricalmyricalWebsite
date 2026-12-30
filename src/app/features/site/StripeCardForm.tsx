@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { googleFontHref } from "./fonts";
+import { isOwnFont } from "./ownFonts";
 import { loadStripe } from "@stripe/stripe-js/pure";
 import type { Stripe, StripeElements } from "@stripe/stripe-js";
 import { createElementCleanup } from "./stripeLifecycle";
@@ -65,7 +66,9 @@ export const StripeCardForm = forwardRef<StripeCardFormHandle, {
   accentColor?: string;
   fieldRadius?: number;
   style?: React.CSSProperties;
-}>(function StripeCardForm({ publishableKey, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, orText, showExpress = true, expressEnabled = true, onExpressConfirm, expressWaitText, onExpressBlocked, onEdit, fontName, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style }, ref) {
+}>(function StripeCardForm({ publishableKey, amountCents, currency, loadingText, errorText, validationText, paymentErrorText, onStateChange, expressText, orText, showExpress = true, expressEnabled = true, onExpressConfirm, expressWaitText, onExpressBlocked, onEdit, fontName: askedFont, fieldBackground, fieldText, fieldBorder, accentColor, fieldRadius, style }, ref) {
+  // The card fields are drawn by Stripe, which can't load the shop's own font file: they use plain letters instead.
+  const fontName = isOwnFont(askedFont) ? undefined : askedFont;
   const host = useRef<HTMLDivElement>(null);
   const expressHost = useRef<HTMLDivElement>(null);
   const expressCallbacks = useRef({ expressEnabled, onExpressConfirm, onExpressBlocked, onEdit });

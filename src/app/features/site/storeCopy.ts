@@ -2,6 +2,7 @@ import { deliveryTemplate } from "./spokenDays";
 import { AppVerificationError } from "../../../lib/appVerification";
 import { withFeatureCopy } from "./extras/featureKit";
 import { TRADE_COPY } from "./trade/tradeCopy";
+import { LINK_COPY } from "./links/linkCopy";
 import { STOREFRONT_FEATURES } from "./extras/registry";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -587,6 +588,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
     ],
   },
   TRADE_COPY,
+  LINK_COPY,
   {
     group: "Order tracking",
     fields: [
@@ -677,6 +679,9 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
       { key: "trackRechecking", label: "Banner: checking the payment", default: "Checking your payment with the card processor…" },
       { key: "trackUnsubWorking", label: "Unsubscribe: working", default: "Unsubscribing you…" },
       { key: "trackUnsubDone", label: "Unsubscribe: done", default: "You’re unsubscribed. We won’t send you newsletter or reminder emails again. Order confirmations still arrive when you buy." },
+      { key: "trackLeaveWorking", label: "Leaving a book's list: working", default: "Taking you off the list…", hint: "Opened from “Leave the list” in the email a reader gets when they ask about a coming book (Promote › Launches)." },
+      { key: "trackLeaveDone", label: "Leaving a book's list: done", default: "You’re off the list. We won’t write to you about this book again." },
+      { key: "trackLeaveFailed", label: "Leaving a book's list: link didn't work", multiline: true, default: "That link didn’t work. Reply to our email and we’ll take you off the list." },
       { key: "trackNewsConfirmWorking", label: "Newsletter confirmation: working", default: "Confirming your subscription…" },
       { key: "trackNewsConfirmDone", label: "Newsletter confirmation: done", default: "You’re subscribed. Thank you for confirming. Every email has an unsubscribe link." },
       { key: "trackNewsConfirmFailed", label: "Newsletter confirmation: link didn't work", multiline: true, default: "That confirmation link didn’t work or has expired. Please sign up again from the website." },

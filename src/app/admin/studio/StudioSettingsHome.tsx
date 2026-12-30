@@ -221,7 +221,18 @@ export function PreviewClickHint() {
 }
 
 /** Concise orientation guide shown inside the Help & keyboard shortcuts dialog. */
-export function StudioQuickGuide() {
+export function StudioQuickGuide({ newScreen = false }: { newScreen?: boolean }) {
+  if (newScreen) return (
+    <aside className="studio-help-guide" aria-label="How Studio works">
+      <h3>How Studio works</h3>
+      <ol>
+        <li><b>Click anything on the page</b> to change it. Double-click words to type over them.</li>
+        <li><b>Parts</b> lists everything on the page. <b>Add</b> puts something new on it. <b>Look</b> changes colours, fonts and buttons on every page. <b>Find</b> takes you to any setting.</li>
+        <li><b>Every change saves by itself</b> as a private draft. Shoppers see it when you press <b>Publish</b>.</li>
+        <li>Pages, menus, words, photos and saved themes are under <b>⋯</b>, with <b>What's left to do</b> and the old designer.</li>
+      </ol>
+    </aside>
+  );
   return (
     <aside className="studio-help-guide" aria-label="How Studio works">
       <h3>How Studio works</h3>

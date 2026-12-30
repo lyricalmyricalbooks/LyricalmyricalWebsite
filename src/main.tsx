@@ -40,6 +40,7 @@
   // Landing on a server-rendered page: keep showing it while the app loads, and start reading the shop data now.
   keepPrerenderedPage(document.getElementById("root"));
   if (arrivedPrerendered()) preloadSiteData()?.catch(() => {});
+  if (/\/links\/?$/.test(window.location.pathname)) void import("./app/lib/linkPageTap").then(m => m.watchLinkPage(), () => {});
 
   // The outermost guard: an error in the shop's providers (bag, currency, theme) shows a reload button, not a blank page.
   createRoot(document.getElementById("root")!).render(<ErrorBoundary bare><App /></ErrorBoundary>);

@@ -43,6 +43,8 @@ if (!(shardCount >= 1 && shardNo >= 1 && shardNo <= shardCount)) throw new Error
 const inShard = (i) => i % shardCount === shardNo - 1;
 
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, reducedMotion: "reduce" });
+// Whether a control reaches the shop doesn't depend on the screen around it: tried in the old one, whose preview keeps a set width.
+await page.addInitScript(() => { try { localStorage.setItem("studio-screen", "old"); } catch { /* blocked */ } });
 page.on("pageerror", e => console.warn("[studio error]", e.message));
 // The page's code still on its way. Pages load their own code after the shop's frame is up, so on a busy machine a
 // control could be tried on a page that wasn't drawn yet (checkoutBgColor, 22 December 2026).
@@ -84,7 +86,7 @@ const books = await frame().evaluate(() => window.__studioPreviewState?.books ||
 const product = books[0]?.slug || books[0]?.id;
 const ROUTES = {
   heroPage: "/", storefront: "/?catalog=true", productPage: `/books/${product}`, cartPage: "/checkout",
-  accountPage: "/account", page: "/page/about", wishlistPage: "/wishlist", trackingPage: "/track", tradePage: "/trade", page404: "/nope-404",
+  accountPage: "/account", page: "/page/about", wishlistPage: "/wishlist", trackingPage: "/track", tradePage: "/trade", linkPage: "/links", page404: "/nope-404",
 };
 // Site-wide controls whose only drawing on the home page is a loading placeholder (gone once photos load,
 // so the result depended on the network): check them where they are drawn at rest.
@@ -226,7 +228,7 @@ function setRoot(design, path, value) {
   for (const k of Object.keys(next)) {
     const v = next[k];
     if (k === top || !v || typeof v !== "object" || Array.isArray(v) || !(top in v)) continue;
-    if (["storefront", "productPage", "cartPage", "heroPage", "accountPage", "wishlistPage", "trackingPage", "tradePage", "collectionPage", "page", "page404"].includes(k) || k.startsWith("page:") || k.includes("~")) {
+    if (["storefront", "productPage", "cartPage", "heroPage", "accountPage", "wishlistPage", "trackingPage", "tradePage", "linkPage", "collectionPage", "page", "page404"].includes(k) || k.startsWith("page:") || k.includes("~")) {
       const copy = { ...v }; delete copy[top]; next[k] = copy;
     }
   }

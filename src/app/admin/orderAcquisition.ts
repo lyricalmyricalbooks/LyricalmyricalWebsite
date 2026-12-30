@@ -1,6 +1,7 @@
 // Order detail › Customer › "How they found you": the order's `acquisition` (src/app/lib/visitSource.ts) as plain
 // rows. Orders placed before it was recorded only have `referralSource` (a short site name, or "direct").
-import { cleanAcquisition } from "../lib/visitSource";
+import { LINK_PATH } from "../../shared/linkPage";
+import { cleanAcquisition, LINK_SOURCE, type Acquisition } from "../lib/visitSource";
 
 export type AcquisitionRow = { label: string; value: string };
 
@@ -32,11 +33,15 @@ export function deviceFromUserAgent(ua: unknown): string {
   return system ? `${kind} · ${system}` : kind;
 }
 
+/** Whether an order came through the link page (Promote › Link page); its `content` is then the card that was tapped. */
+export const fromLinkPage = (a: Acquisition | null): boolean => a?.landingPage === LINK_PATH;
+
 export function sourceSummary(order: any): string {
   const a = cleanAcquisition(order?.acquisition);
   const source = a?.source || (typeof order?.referralSource === "string" ? order.referralSource : "");
   if (!source) return "";
   if (source === "direct") return "Direct visit";
+  if (source === LINK_SOURCE) return "Your link page";
   const medium = a?.medium && a.medium !== "(none)" ? ` (${MEDIUM_WORDS[a.medium] || a.medium})` : "";
   return `${capital(source)}${medium}`;
 }
@@ -48,7 +53,7 @@ export function acquisitionRows(order: any): AcquisitionRow[] {
   if (summary) rows.push({ label: "Came from", value: summary });
   if (a) {
     if (a.campaign) rows.push({ label: "Campaign", value: a.campaign });
-    if (a.content) rows.push({ label: "Ad or link", value: a.content });
+    if (a.content && !fromLinkPage(a)) rows.push({ label: "Ad or link", value: a.content });
     if (a.term) rows.push({ label: "Search words", value: a.term });
     if (a.clickId) rows.push({ label: "Ad click", value: `Yes, from ${CLICK_WORDS[a.clickId] || a.clickId}` });
     if (a.referrer) rows.push({ label: "Referring page", value: a.referrer });

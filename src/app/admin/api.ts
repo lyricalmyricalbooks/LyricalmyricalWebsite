@@ -21,6 +21,8 @@ import { toCountryCodes } from "./shippingCountries";
 import { keepPhotoCopies, removedPhotos, shownUrls, unusedBookFiles } from "./bookFileCleanup";
 import { mediaApi } from "./mediaApi";
 import { auditLog } from "./auditLog";
+import { noteShopWords, noteWordsQuietly } from "./seo/seoChangesStore";
+import { bookMark, pageMark } from "./seo/seoWords";
 import { ACTION_QUERIES, CHANGED_LATELY_MS, leftTheWindow, mergeIntoHistory, mergeWindowReads, shippedSinceIso, windowStartIso } from "./ordersWindow";
 const rowsOf = (snap: any): any[] => snap.docs.map((d: any) => ({ id: d.id, ...d.data() }));
 
@@ -106,6 +108,8 @@ import type { Page } from "../features/site/types";
 import { validateLocalFulfillment } from "../features/site/localFulfillment";
 import type { LocalFulfillmentConfig } from "../features/site/types";
 import { dailyTrafficBetween } from "./dailyTrafficCache";
+import { cleanLinkPage, type LinkPage } from "../../shared/linkPage";
+import type { LinkCounts } from "./linkpage/linkPageResults";
 import { readAllPages } from "./readAllPages";
 
 /** books/{id}/private/admin: cost prices, shelf codes and other fields shoppers must not read (bookPrivate.ts). */
@@ -299,7 +303,7 @@ export const adminApi = {
       }
       return { pubRemoved, privRemoved };
     };
-    let photosBefore: unknown = undefined;
+    let photosBefore: unknown = undefined, before: any = null;
     if (loaded) {
       dataToSave = await runTransaction(db, async tx => {
         const snap = await tx.get(docRef);
@@ -315,6 +319,7 @@ export const adminApi = {
         const live = mergeBookPrivate(snap.data(), privSnap.exists() ? privSnap.data() : null);
         const changes = lockLinkedStock(changedBookFields(dataToSave, loaded, live), live, links, id);
         photosBefore = live.photos;
+        before = { ...live, id };
         // Copies the server made after the editor opened (functions/imageCopies.js) stay on the photos.
         if ("photos" in changes) changes.photos = keepPhotoCopies(changes.photos, live.photos);
         const updatedAt = new Date().toISOString();
@@ -336,6 +341,8 @@ export const adminApi = {
       if (Object.keys(priv).length) await setDoc(privRef, { ...priv, updatedAt }, { mergeFields: [...Object.keys(priv), "updatedAt"] });
     }
     await adminApi.recordAuditLog("catalog", `Updated book: ${dataToSave.title}`);
+    // SEO › Did your changes help? counts from the day a book's Google words change.
+    if (before) noteWordsQuietly(() => bookMark({ ...dataToSave, id }, before));
     // Photos taken off the book: their files leave Storage too (unless another book or an order shows them).
     const gone = removedPhotos(photosBefore, dataToSave.photos);
     if (gone.length) void adminApi.removeBookFiles(gone);
@@ -752,6 +759,28 @@ export const adminApi = {
     await setDoc(doc(db, "settings", "website"), { localFulfillment: JSON.parse(JSON.stringify(config)) }, { mergeFields: ["localFulfillment"] });
   },
 
+  /** Promote › Link page: only this writes `linkPage`, cleaned the way the website reads it. */
+  saveLinkPage: async (page: LinkPage): Promise<LinkPage> => {
+    const linkPage = JSON.parse(JSON.stringify(cleanLinkPage(page))) as LinkPage;
+    await setDoc(doc(db, "settings", "website"), { linkPage }, { mergeFields: ["linkPage"] });
+    await adminApi.recordAuditLog("settings", `Saved the link page (${linkPage.on ? "on" : "off"}, ${linkPage.cards.length} cards)`).catch(error => console.warn("Link page saved; audit log unavailable", error));
+    return linkPage;
+  },
+
+  /** The link page's visits and taps over the last four weeks (functions/linkPageStats.js). */
+  linkPageCounts: async (): Promise<LinkCounts> => {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("You must be signed in as admin.");
+    const response = await functionFetch("createStripeCheckoutSession", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
+      body: JSON.stringify({ action: "linkPageAdmin" }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "These numbers couldn't be loaded.");
+    return { days: Array.isArray(result.days) ? result.days : [] };
+  },
+
   updateSettings: async (settings: any, options: { publish?: boolean } = {}) => {
     const docRef = doc(db, "settings", "website");
     const { publicSettings, secrets } = splitWebsiteSecrets(settings);
@@ -759,9 +788,11 @@ export const adminApi = {
     // `analytics` (the Google Analytics measurement ID and the Microsoft Clarity project ID) is written only by
     // Settings › General › Google Analytics / Microsoft Clarity (googleAnalyticsApi.save, clarityApi.save); a settings
     // form holding an older copy must never put either back.
-    const { analytics: _ownedByGaCard, ...ownedHere } = publicSettings as Record<string, any>;
+    // The link page is written only by saveLinkPage below, for the same reason.
+    const { analytics: _ownedByGaCard, linkPage: _ownedByLinkPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
+    if (options.publish !== false && (settings.design || settings.info)) void noteShopWords().catch(err => console.warn("SEO: change not noted", err));
     // The primary write already succeeded. An audit failure must not report a
     // failed publish and encourage a duplicate operation.
     await adminApi.recordAuditLog("settings", `Updated settings: ${Object.keys(settings).join(", ")}`).catch(error => console.warn("Settings saved; audit log unavailable", error));
@@ -2029,7 +2060,9 @@ export const adminApi = {
     const now = new Date().toISOString();
     const payload = { ...data, updatedAt: now };
     delete payload.id;
+    const before = await getDoc(doc(db, "pages", id)).then(s => (s.exists() ? s.data() : null), () => null);
     await updateDoc(doc(db, "pages", id), payload);
+    if (before) noteWordsQuietly(() => pageMark({ ...before, ...payload }, before));
     await adminApi.recordAuditLog("settings", `Updated page: ${data.title || id}`);
     return { id, ...payload };
   },

@@ -49,7 +49,7 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agent-notes/admin.md) (read the section before changing that feature; Grep its heading). Sections:
+Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agent-notes/admin.md) (read the section before changing that feature; Grep its heading). Newer ones each have their own file in `docs/agent-notes/admin/` (the file name says what it is about, so list them nowhere). Sections of the older file:
 - Inventory app link (11 October 2026)
 - Riso Press admin design system
 - Publisher fulfillment desk (2 October 2026)
@@ -62,3 +62,5 @@ Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agen
 - Round-2 catalog and settings (10 October 2026)
 - AI writing assistant (13 October 2026)
 - URL redirects (11 October 2026)
+- Launches (30 December 2026)
+- Link page for Instagram (30 December 2026)

@@ -5,12 +5,14 @@ describe("Studio links", () => {
   it("round-trips a location", () => {
     const loc = { templateId: "productPage", productSlug: "night-pages", leftTab: "style" as const, device: "mobile" as const };
     expect(parseStudioLocation(studioHash(loc))).toEqual(loc);
+    const words = { templateId: "heroPage", leftTab: "text" as const, words: "site" as const };
+    expect(parseStudioLocation(studioHash(words))).toEqual(words);
     expect(studioHash({})).toBe("#designer");
     expect(parseStudioLocation("#designer")).toEqual({});
   });
   it("ignores anything unexpected", () => {
     expect(parseStudioLocation("#orders/123")).toBeNull();
-    expect(parseStudioLocation("#designer?t=<script>&tab=hack&d=watch&b=../../x")).toEqual({});
+    expect(parseStudioLocation("#designer?t=<script>&tab=hack&d=watch&words=all&b=../../x")).toEqual({});
   });
   it("a book or collection implies its page type", () => {
     expect(parseStudioLocation("#designer?b=night")).toEqual({ templateId: "productPage", productSlug: "night" });

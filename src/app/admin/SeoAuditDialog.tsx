@@ -19,7 +19,7 @@ const coverOf = (book: any) => {
 };
 
 /**
- * Books › SEO Audit: flags live books and published pages with short/long search snippets,
+ * SEO › SEO audit: flags live books and published pages with short/long search snippets,
  * thin descriptions, missing photo alt text, missing ISBN-13s, or missing artist website links.
  */
 export function SeoAuditDialog({ open, onClose, books, onEditBook }: SeoAuditDialogProps) {

@@ -106,6 +106,58 @@ describe("Search Console", () => {
     expect(calls.some(c => c.url.includes(encodeURIComponent("sc-domain:lyricalmyricalbooks.com")))).toBe(true);
   });
 
+  it("with detail, also says which page each search led to and the days before, or leaves them out when refused", async () => {
+    const run = async (refuse, detail = true) => {
+      const asked = [];
+      const { body } = await handleSearchConsole({ op: "report", range: RANGE, detail }, deps(async (url, init) => {
+        if (url.endsWith("/sites")) return reply(200, { siteEntry: [{ siteUrl: "sc-domain:lyricalmyricalbooks.com", permissionLevel: "siteOwner" }] });
+        const q = JSON.parse(init.body); asked.push(q);
+        const both = q.dimensions?.length === 2;
+        if (both && refuse) return reply(500, { error: { message: "busy" } });
+        return reply(200, { rows: [{ keys: both ? ["https://lyricalmyricalbooks.com/books/x", "riso zine"] : ["riso zine"], clicks: 2, impressions: 40, ctr: 0.05, position: q.startDate === RANGE.startDate ? 8 : 11 }] });
+      }));
+      return { asked, report: body.report };
+    };
+    const { report } = await run(false);
+    expect(report.pageWords).toEqual([{ page: "https://lyricalmyricalbooks.com/books/x", words: "riso zine", clicks: 2, impressions: 40 }]);
+    expect(report.queriesBefore[0]).toMatchObject({ key: "riso zine", position: 11 });
+    const refused = (await run(true)).report;
+    expect(refused.pageWords).toBeUndefined();
+    expect(refused.queries).toHaveLength(1);
+    const plain = await run(false, false);
+    expect(plain.asked).toHaveLength(4);
+    expect(plain.report).not.toHaveProperty("pageWords");
+  });
+
+  it("with days, lists every page and each day of both periods, or leaves the days out when refused", async () => {
+    const run = async refuse => {
+      const asked = [];
+      const { body } = await handleSearchConsole({ op: "report", range: RANGE, days: true }, deps(async (url, init) => {
+        if (url.endsWith("/sites")) return reply(200, { siteEntry: [{ siteUrl: "sc-domain:lyricalmyricalbooks.com", permissionLevel: "siteOwner" }] });
+        const q = JSON.parse(init.body); asked.push(q);
+        if (q.dimensions?.[0] === "date") return refuse ? reply(500, {}) : reply(200, { rows: [{ keys: [RANGE.startDate], clicks: 3, impressions: 70, ctr: 0.04, position: 6 }] });
+        return reply(200, { rows: [{ keys: ["x"], clicks: 2, impressions: 40, ctr: 0.05, position: 8 }] });
+      }));
+      return { asked, report: body.report };
+    };
+    const { asked, report } = await run(false);
+    expect(report.days).toEqual([{ day: RANGE.startDate, clicks: 3, impressions: 70 }]);
+    expect(asked.find(q => q.dimensions?.[0] === "date")).toMatchObject({ startDate: RANGE.prevStartDate, endDate: RANGE.endDate });
+    expect(asked.find(q => q.dimensions?.[0] === "page").rowLimit).toBe(1000);
+    expect((await run(true)).report).not.toHaveProperty("days");
+  });
+
+  it("lists visits by page and day, and refuses a bad range", async () => {
+    const fetchImpl = async (url, init) => {
+      if (url.endsWith("/sites")) return reply(200, { siteEntry: [{ siteUrl: "sc-domain:lyricalmyricalbooks.com", permissionLevel: "siteOwner" }] });
+      expect(JSON.parse(init.body)).toMatchObject({ startDate: "2026-10-01", endDate: "2026-11-20", dimensions: ["date", "page"] });
+      return reply(200, { rows: [{ keys: ["2026-10-02", "https://lyricalmyricalbooks.com/"], clicks: 2, impressions: 9 }, { keys: ["2026-10-03", "https://lyricalmyricalbooks.com/"], clicks: 0, impressions: 4 }] });
+    };
+    const { body } = await handleSearchConsole({ op: "visits", startDate: "2026-10-01", endDate: "2026-11-20" }, deps(fetchImpl));
+    expect(body.visits).toEqual([{ day: "2026-10-02", page: "https://lyricalmyricalbooks.com/", clicks: 2 }]);
+    expect((await handleSearchConsole({ op: "visits", startDate: "2026-11-20", endDate: "2026-10-01" }, deps(fetchImpl))).status).toBe(400);
+  });
+
   it("asks for the service account to be added when Google lists no property", async () => {
     const { body } = await handleSearchConsole({ op: "status" }, deps(async () => reply(200, {})));
     expect(body.connected).toBe(false);

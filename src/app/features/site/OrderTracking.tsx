@@ -12,7 +12,7 @@ import { TrackedOrder } from "./TrackedOrder";
 import { inStudioPreview, sampleTrackedOrder } from "./trackingSample";
 import { m } from "motion/react";
 import { functionUrl, functionFetch } from "../../lib/functionsBase";
-import { newsletterLinkAction } from "./newsletterSignup";
+import { leaveLaunchList, newsletterLinkAction } from "./newsletterSignup";
 import { useCurrency } from "../../CurrencyContext";
 import { useSiteData } from "./useSiteData";
 import { StoreChrome } from "./StoreChrome";
@@ -72,6 +72,7 @@ function OrderTrackingContent() {
   // The "Unsubscribe" link in reminder and newsletter emails lands here: ?unsubscribe=1&e=…&t=…
   // The newsletter confirmation link does too: ?newsletter_confirm=1&e=…&t=…
   const [unsubscribe, setUnsubscribe] = useState<"" | "working" | "done" | "failed">("");
+  const [left, setLeft] = useState<"" | "working" | "done" | "failed">("");
   const [newsConfirm, setNewsConfirm] = useState<"" | "working" | "done" | "failed">("");
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -81,6 +82,12 @@ function OrderTrackingContent() {
         .then(ok => set(ok ? "done" : "failed"))
         .catch(() => set("failed"));
     };
+    // "Leave the list" in a coming book's joining email (Promote › Launches): ?leave=<book>&e=…&t=…
+    const leave = params.get("leave");
+    if (leave) {
+      setLeft("working");
+      leaveLaunchList(leave, params.get("e") || "", params.get("t") || "").then(ok => setLeft(ok ? "done" : "failed")).catch(() => setLeft("failed"));
+    }
     if (params.get("unsubscribe") === "1") run("unsubscribe", setUnsubscribe);
     if (params.get("newsletter_confirm") === "1") run("confirm", setNewsConfirm);
   }, []);
@@ -245,9 +252,10 @@ function OrderTrackingContent() {
       <style>{trackingCss(settings?.design)}</style>
       <PartPage design={settings?.design} surface="trackingPage" part="tracking" books={books}>
         <div className="fm-track-page">
-          {(unsubscribe || newsConfirm) && (
+          {(unsubscribe || left || newsConfirm) && (
             <div className="space-y-4 mb-10">
               {unsubscribe && message(unsubscribe, ["trackUnsubWorking", "trackUnsubDone", "trackUnsubFailed"])}
+              {left && message(left, ["trackLeaveWorking", "trackLeaveDone", "trackLeaveFailed"])}
               {newsConfirm && message(newsConfirm, ["trackNewsConfirmWorking", "trackNewsConfirmDone", "trackNewsConfirmFailed"])}
             </div>
           )}

@@ -674,6 +674,11 @@
 [data-studio-editor][data-studio-editor][data-studio-editor] .bg-red-600 * {
   color: #ffffff !important;
 }
+/* Studio's "done" message turns light in night mode, so its words turn dark with it. */
+[data-studio-editor][data-studio-editor][data-studio-editor] .studio-toast-ok,
+[data-studio-editor][data-studio-editor][data-studio-editor] .studio-toast-ok * {
+  color: var(--cl-on-primary, var(--rp-on-inverse)) !important;
+}
 [data-studio-editor][data-studio-editor][data-studio-editor] .bg-neutral-900 svg,
 [data-studio-editor][data-studio-editor][data-studio-editor] .bg-neutral-900 svg * {
   stroke: currentColor !important;

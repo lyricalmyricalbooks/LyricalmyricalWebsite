@@ -51,6 +51,14 @@ async function newGiftCard(dollars) {
   return { code, left: async () => (await get(`giftCards/${id}`)).balanceMinor / 100, spent: async () => (await get(`giftCards/${id}`)).history.filter((h) => h.minor < 0).length };
 }
 const lastCopy = () => db.doc("books/rehearsal-book").update({ variants: fixture()["books/rehearsal-book"].variants.map((v) => (v.id === "signed" ? { ...v, stock: 1, stockLevel: 1 } : v)) });
+/** Early buying is open for the book, for the reader TORONTO: returns the address in their email. */
+async function earlyBuying({ keep = 2, max = 1 } = {}) {
+  const key = "rehearsal".repeat(4), hash = shop.addressHash(TORONTO.email), id = "rehearsal-book";
+  await db.doc("adminSecrets/marketing").set({ unsubscribeKey: key });
+  await db.doc(`books/${id}`).update({ comingSoon: true, publishDate: "2099-01-29", early: { round: "r1", keep, max } });
+  await db.doc(`launchGuests/${shop.early.guestId(id, hash)}`).set({ bookId: id, round: "r1", email: TORONTO.email, name: "Maya", mail: "sent", orders: {} });
+  return `${id}?early=${shop.early.passFor(key, id, "r1", hash)}`;
+}
 const NEW_YORK = { NAME_FULL: "Ana Reader", EMAIL_ADDRESS: "ana@example.com", ADDRESS_HOME_LINE1: "350 5th Ave", ADDRESS_HOME_LINE2: "Apt 4B", ADDRESS_HOME_CITY: "New York", ADDRESS_HOME_STATE: "NY", ADDRESS_HOME_ZIP: "10118", ADDRESS_HOME_COUNTRY: "US" };
 
 const CASES = {
@@ -199,6 +207,21 @@ const CASES = {
     if (ink === paper) throw new Error(`filled-in text can't be read: ${ink} on ${paper}`);
     const order = await bought(me, { total: SIGNED + POSTAGE.us, shown: await me.pay(), email: "ana@example.com" });
     same("country on the order", /^(US|United States)$/.test(order.customer.address.country), true);
+  },
+  async "bought before everyone else, once"(me, open) {
+    const link = await earlyBuying(); const other = await open();
+    await other.page.goto(`${other.base}/books/rehearsal-book`); await other.page.getByRole("button", { name: /coming soon/i }).first().waitFor();
+    same("early buying box for everyone else", await other.page.locator(".fm-pdp-early").count(), 0);
+    await me.bag(link); same("the reader's code in the address", new URL(me.page.url()).search, "");
+    await me.fill({ email: "friend@example.com" }); await me.pay(); await me.says(/belongs to the address we wrote to/i); same("charges to someone else", charged().length, 0);
+    await me.change("email", TORONTO.email); await bought(me, { shown: await me.pay() });
+    await me.page.goto(`${me.base}/books/rehearsal-book`); await me.page.locator(".fm-pdp-early", { hasText: /already have yours/i }).waitFor();
+    same("Add to bag after buying the most allowed", await me.page.getByRole("button", { name: /add to bag/i }).count(), 0);
+  },
+  async "early buying closes before Pay"(me) {
+    await me.bag(await earlyBuying()); await me.fill(); await me.price();
+    await db.doc("books/rehearsal-book").update({ early: null });
+    await me.pay(); await me.says(/not (on|for) sale|isn.t (on|for) sale|coming soon|not available/i); same("charges", charged().length, 0);
   },
   // Proves the emulator is using firestore.rules: without them every other case would pass for the wrong reason.
   async "a shopper can't mark their own order paid"(me) {

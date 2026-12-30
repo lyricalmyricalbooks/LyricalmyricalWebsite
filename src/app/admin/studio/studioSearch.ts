@@ -35,6 +35,7 @@ export type SearchTarget =
   | { type: "action"; id: StudioActionId }
   | { type: "element"; key: string }
   | { type: "book"; slug: string }
+  | { type: "add"; section: string }
   | { type: "context"; id: ContextCommandId };
 
 /** Commands about what is selected right now (offered first in Find anything). */
@@ -234,6 +235,8 @@ const MENU_PANELS: { panel: string; title: string; keywords: string }[] = [
 // Plain-English "where do I…?" answers that are not a single setting. They open the right workspace and say what to click.
 const HOW_TO: { id: string; title: string; where: string; keywords: string; target: SearchTarget }[] = [
   { id: "howto:section-tools", title: "Delete, move or duplicate a section", where: "Page layout › click a section › Move up · Move down · Duplicate · Delete", keywords: "delete remove trash move reorder up down duplicate copy clone section sections rearrange order on the page", target: { type: "tab", tab: "sections" } },
+  { id: "howto:own-font", title: "Use your own font", where: "Theme settings › Typography › Your own font", keywords: "own font upload font file custom font brand font my font add font typeface otf ttf woff", target: { type: "style", groupId: "type" } },
+  { id: "howto:edit-photo", title: "Edit a photo", where: "Media › click a picture › Edit photo", keywords: "edit photo picture image crop turn rotate mirror flip brightness contrast colour black and white photo editor", target: { type: "tab", tab: "media" } },
   { id: "howto:new-page", title: "Add a new page (About, Journal…)", where: "Pages › New page", keywords: "new page create page add page custom page about contact journal policy blank page write a page", target: { type: "tab", tab: "pages" } },
   { id: "howto:site-name", title: "Change the shop's name and what Google shows", where: "Text & labels › Site & sharing", keywords: "site name shop name store name seo google title description search results meta browser tab", target: { type: "copy", group: "Site & sharing" } },
 ];

@@ -12,6 +12,7 @@ function setup(overrides: Record<string, any> = {}) {
   const props: any = {
     design: { backgroundColor: "#000000" }, published: { backgroundColor: "#000000" }, unpublished: true, savedThemes: [theme],
     presets: [{ id: "p1", name: "Paper", mood: "Light and calm", global: { backgroundColor: "#ffffff" } }], currentPresetId: undefined,
+    wearLook: (design: any, preset: any) => ({ ...design, ...preset.global }),
     previewingId: null, onPreview: vi.fn(), onSaveCurrent: vi.fn(), onImport: vi.fn(), onLoad: vi.fn(), onPublish: vi.fn(), onRename: vi.fn(),
     onDuplicate: vi.fn(), onDownload: vi.fn(), onDelete: vi.fn(), onApplyPreset: vi.fn(),
     links: { create: vi.fn(async (_d: any, name: string, days: number) => ({ token: "tok_0123456789abcdefghijkl", name, createdAt: "2026-10-09T10:00:00Z", expiresAt: new Date(Date.now() + days * 86_400_000).toISOString() })),
@@ -35,7 +36,7 @@ describe("Studio › Themes", () => {
     await mount(props);
     const cards = [...document.querySelectorAll("[data-theme-card]")].map(c => c.getAttribute("data-theme-card"));
     expect(cards).toEqual(["live", "draft", "t1", "preset:p1"]);
-    expect(document.querySelector('[data-theme-card="t1"] [role=img]')!.getAttribute("aria-label")).toContain("#f5efe6");
+    expect(document.querySelector('[data-theme-card="t1"] .studio-theme-thumb')!.getAttribute("aria-label")).toContain("#f5efe6");
     expect(document.body.textContent).toContain("Not published");
     await click(button("Customize"));
     expect(props.onLoad).toHaveBeenCalledWith(theme);

@@ -175,19 +175,19 @@ export function PageSpeedCard({ dailyCurrent }: { dailyCurrent: Daily[] }) {
 
 type ScState = { status: "loading" } | { status: "done"; answer: SearchConsoleAnswer } | { status: "error"; message: string };
 
-/** Google's search figures for one period; every widget and the Search & site health page share one read. */
-export function useSearchConsole(range: Ga4Range) {
+/** Google's search figures for one period; every widget shares one read, and the SEO page's "Climb higher" uses it too. */
+export function useSearchConsole(range: Ga4Range, detail = false) {
   const [state, setState] = useState<ScState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     setState({ status: "loading" });
-    const key = `searchConsole:${range.startDate}:${range.endDate}:${range.prevStartDate}:${range.prevEndDate}`;
-    sharedLoad(key, () => googleAnalyticsApi.searchConsoleReport(range), attempt > 0)
+    const key = `searchConsole:${range.startDate}:${range.endDate}:${range.prevStartDate}:${range.prevEndDate}${detail ? ":detail" : ""}`;
+    sharedLoad(key, () => googleAnalyticsApi.searchConsoleReport(range, detail), attempt > 0)
       .then(answer => { if (live) setState({ status: "done", answer }); })
       .catch((err: any) => { if (live) setState({ status: "error", message: err?.message || "Search Console couldn't be read." }); });
     return () => { live = false; };
-  }, [range.startDate, range.endDate, range.prevStartDate, range.prevEndDate, attempt]);
+  }, [range.startDate, range.endDate, range.prevStartDate, range.prevEndDate, detail, attempt]);
   return { state, retry: () => setAttempt(a => a + 1) };
 }
 

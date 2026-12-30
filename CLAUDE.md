@@ -74,12 +74,12 @@ functions/                  Cloud Functions (Node 24, separate package) + shared
 scripts/                    sitemap, readability, typecheck/lint ratchets, studio/storefront checks
 ```
 
-- **Routes (`src/app/App.tsx`):** `/` · `/books/:slug` · `/artists` · `/artists/:slug` · `/collections/:slug` · `/cart` · `/wishlist` · `/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track` · anything else → 404.
-- **Firestore collections:** `books`, `authors`, `orders`, `discounts`, `reviews`, `pages`, `newsletter`, `analytics`, `settings/*`, `adminSecrets/*`, `themes/*`, `savedThemes/*`, `auditLog`.
+- **Routes (`src/app/App.tsx`):** `/` · `/books/:slug` · `/artists` · `/artists/:slug` · `/collections/:slug` · `/cart` · `/wishlist` · `/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track` · `/links` · anything else → 404.
+- **Firestore collections:** `books`, `authors`, `orders`, `discounts`, `reviews`, `pages`, `newsletter`, `analytics`, `settings/*`, `adminSecrets/*`, `themes/*`, `savedThemes/*`, `auditLog`, `linkPageStats/*`.
 
 ## Where the rest lives
 
-This file holds repo-wide rules and index. Each area keeps its standing rules next to its code (and dated feature notes in `docs/agent-notes/`). `scripts/claudeGuides.test.ts` enforces size budgets and this index.
+This file holds repo-wide rules and index. Each area keeps its standing rules next to its code (and dated feature notes in `docs/agent-notes/`, a new file for each: `<area>/YYYY-MM-DD-<topic>.md`). `scripts/claudeGuides.test.ts` enforces size budgets and this index.
 
 - **`functions/CLAUDE.md`**: Cloud Functions, payments, email and server rules. Feature notes: `docs/agent-notes/functions.md`.
 - **`src/app/admin/CLAUDE.md`**: Admin dashboard (Colophon bento look, Orders, Overview, settings). Feature notes: `docs/agent-notes/admin.md`.
@@ -108,6 +108,7 @@ pnpm run test:year-ahead         # vitest with shifted clock (CLOCK_SHIFT_DAYS /
 pnpm run test:studio             # Studio Chromium e2e against /studio-fixture.html
 pnpm run test:studio-controls    # Studio control audit
 pnpm run test:storefront         # shopper smoke test against built dist/
+pnpm run test:pages              # pictures of every shop page before and after your change (reads live public data)
 pnpm run test:checkout           # buys books in a private copy of the shop, stand-in Stripe (needs Java)
 ```
 
@@ -144,7 +145,8 @@ After completing any code enhancement, end your turn with a short **"Next moves"
 - **New PR:** when asked, push immediately (`git push -u origin <branch>`) and open a ready-for-review PR via `gh` / GitHub MCP. After a PR merges, start the next change on a brand-new branch.
 - **Auto-merge PRs (owner's standing instruction):** wait for `ready to merge` and `release-note` to turn green (`ready to merge` covers every check in `ci.yml`; a skipped check counts as passed), then, with no conflicts, merge it yourself (merge commit pinned to head SHA). Never merge while either is red, pending or missing.
 - **Stuck pull requests:** a check after every merge (`stuck-pulls.yml`) comments on a pull request that clashes with main, whose checks never started or that stayed red. If one lands on yours, fix it then; one waiting for the owner's yes is kept ready, not merged.
-- **Merging main into your branch:** `docs/agent-notes/*.md` and `tasks/lessons.md` keep both sides by themselves (`.gitattributes`). Read the result once for doubled lines.
+- **Keep clear of other open pull requests:** before starting on a screen, see what the open ones change (`gh api repos/{owner}/{repo}/pulls`, then each one's `/files`); if one changes the same file, build on its branch or wait. Lists (pages, page ids, icons) stay one entry to a line, and a new page goes beside its own kind. A new note is always a new file.
+- **Merging main into your branch:** once, right before the final push. `docs/agent-notes/*.md` and `tasks/lessons.md` keep both sides by themselves (`.gitattributes`). Read the result once for doubled lines.
 - **App release notes (required on every PR):** add one new file `src/app/admin/updates/YYYY-MM-DD-NN-<id>.ts` (`export default { … } satisfies AppUpdate`, `NN` = next number for that day). Never edit another PR's note file. Keep summaries honest about what was actually verified.
 
 ## Claude Code notes

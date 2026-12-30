@@ -19,7 +19,9 @@ for (const directory of ['dist', 'public']) {
   writeFileSync(resolve(root, directory, 'sitemap.xml'), indexed.xml);
   writeFileSync(resolve(root, directory, 'robots.txt'), indexed.robots);
 }
-writeFileSync(resolve(root, 'dist/prerender-routes.xml'), rendered.xml);
+// The link page is never in the sitemap (it is noindex), but it is drawn ahead while it is on, so it opens at once from Instagram.
+const drawn = effectivePublishedSettings(settings).linkPage?.on === true ? rendered.xml.replace('</urlset>', `<url><loc>${siteUrl.replace(/\/$/, '')}/links</loc></url></urlset>`) : rendered.xml;
+writeFileSync(resolve(root, 'dist/prerender-routes.xml'), drawn);
 writeFileSync(resolve(root, 'dist/seo-published-fingerprint.txt'), publishedFingerprint({ books, pages, settings, reviews, redirects }) + '\n');
 // Google Merchant Center fetches this file (Books › Google Shopping feed shows its address).
 const design = effectivePublishedSettings(settings).design || {};

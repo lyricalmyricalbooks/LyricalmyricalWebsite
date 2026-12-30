@@ -6,12 +6,15 @@ import {
 } from "./pickers";
 import { joinSlugList, parseSlugList } from "../../features/site/merchandising";
 import { googleFontHref } from "../../features/site/fonts";
+import { isOwnFont, type OwnFont } from "../../features/site/ownFonts";
+import { withOwnFonts } from "./fontFile";
 
 // Studio's catalog pickers (2.3). The section/block field editors (ThemeEditorExtensions.tsx)
 // render these for `link`, `book`, `books`, `category`, `page`, `video` and `font` fields. Each
 // saves the same string the field held before (see pickers.ts), so nothing needs migrating.
 
-export type StudioPickerData = { books: any[]; pages: any[]; categories: any[] };
+export type StudioPickerData = { books: any[]; pages: any[]; categories: any[]; ownFonts?: OwnFont[] };
+const NO_FONTS: OwnFont[] = [];
 const EMPTY: StudioPickerData = { books: [], pages: [], categories: [] };
 const PickerData = createContext<StudioPickerData>(EMPTY);
 
@@ -244,7 +247,8 @@ function ensureStudioFontLoaded(family: string) {
 export function FontPicker({ label, value, onChange, blankLabel = "Theme font (blank)" }: { label: string; value: any; onChange: (v: string) => void; blankLabel?: string }) {
   const id = useId();
   const current = typeof value === "string" ? value : "";
-  const options = useMemo(() => fontOptions(current), [current]);
+  const { ownFonts = NO_FONTS } = useStudioPickerData();
+  const options = useMemo(() => withOwnFonts("font", fontOptions(isOwnFont(current) ? "" : current), ownFonts), [current, ownFonts]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<"All" | "Serif" | "Sans" | "Display" | "Mono">("All");

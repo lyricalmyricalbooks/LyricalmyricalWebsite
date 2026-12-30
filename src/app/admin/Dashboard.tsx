@@ -34,6 +34,7 @@ import { AssistantButton } from "./assistant/AssistantButton";
 import { loadAssistant, useAssistant, waitingChanges } from "./assistant/assistantStore";
 import { assistantTitle } from "./assistant/assistantView";
 import { AdminPageBoundary } from "./AdminPageBoundary";
+import type { BookTab } from "./BookEditor";
 import { parseStudioLocation, type StudioLocation } from "../lib/studioLocation";
 import { useAdminAppManifest } from "./adminApp";
 import { isHelpShortcut } from "./riso/helpShortcut";
@@ -52,16 +53,22 @@ const PAGE_CODE = {
   bookshops: () => import("./Bookshops"),
   messages: () => import("./Messages"),
   reviews: () => import("./ReviewsModeration"),
+  launches: () => import("./launches/Launches"),
   discounts: () => import("./Discounts"),
   giftCards: () => import("./GiftCards"),
+  seo: () => import("./seo/SeoPage"),
+  linkPage: () => import("./linkpage/LinkPageEditor"),
   settings: () => import("./ShopSettings"),
   design: () => import("./DesignPage"),
 };
 const PRELOAD_AFTER_MS = 2500;
 const preload = (page: keyof typeof PAGE_CODE) => PAGE_CODE[page]().then(() => {}, () => {}); // a failure is the click's to report
 const BookEditor = lazy(() => import("./BookEditor").then(m => ({ default: m.BookEditor })));
+const Launches = lazy(() => PAGE_CODE.launches().then(m => ({ default: m.Launches })));
 const Discounts = lazy(() => PAGE_CODE.discounts().then(m => ({ default: m.Discounts })));
+const SeoPage = lazy(() => PAGE_CODE.seo().then(m => ({ default: m.SeoPage })));
 const GiftCards = lazy(() => PAGE_CODE.giftCards().then(m => ({ default: m.GiftCards })));
+const LinkPageEditor = lazy(() => PAGE_CODE.linkPage().then(m => ({ default: m.LinkPageEditor })));
 const Customers = lazy(() => PAGE_CODE.customers().then(m => ({ default: m.Customers })));
 const Bookshops = lazy(() => PAGE_CODE.bookshops().then(m => ({ default: m.Bookshops })));
 const Inventory = lazy(() => PAGE_CODE.inventory().then(m => ({ default: m.Inventory })));
@@ -96,6 +103,36 @@ function readBootRoute() {
   return { ...(routeFromHash(hash) || { tab: "overview" }), studio: null as StudioLocation | null };
 }
 
+/** Pages in the new look, one to a line so two new pages never clash. */
+const MIGRATED_TABS = new Set<string>([
+  "launches",
+  "assistant",
+  "reviews",
+  "messages",
+  "design",
+  "orders",
+  "customers",
+  "bookshops",
+  "inventory",
+  "overview",
+  "analytics",
+  "catalog",
+  "discounts",
+  "seo",
+  "giftCards",
+  "linkPage",
+  "payments",
+  "shipping",
+]);
+const MIGRATED_SETTINGS = new Set<string>([
+  "general",
+  "notifications",
+  "payments",
+  "shipping",
+  "taxes",
+  "communications",
+]);
+
 export function Dashboard() {
   const online = useOnline();
   useAdminAppManifest();
@@ -105,12 +142,14 @@ export function Dashboard() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [editingBook, setEditingBook] = useState<any | null>(null);
+  const [editorTab, setEditorTab] = useState<BookTab | undefined>(undefined);
   const [showEditor, setShowEditor] = useState(false);
   // The column beside the page that holds its section menu (calm v4); pages draw into it through `RailHost`.
   const [railEl, setRailEl] = useState<HTMLDivElement | null>(null);
   const [studioLocation, setStudioLocation] = useState<(StudioLocation & { key: number }) | null>(boot.studio ? { ...boot.studio, key: 1 } : null);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(boot.orderId ? { id: boot.orderId } : null);
   const [openGiftCard, setOpenGiftCard] = useState<string | null>(boot.giftCardId || null);
+  const [openLaunch, setOpenLaunch] = useState<string | undefined>(boot.launchId);
   const [settingsTab, setSettingsTab] = useState(boot.settingsTab || "general");
   // The open sub tab of a page split into sub tabs (General, Payments, Email sender, Shipping, Inventory), with the
   // page it belongs to: any other page shows its first tab, so leaving a page and coming back starts on its first tab.
@@ -183,6 +222,7 @@ export function Dashboard() {
       setSubTabState({ page: subTabPage(route), id: route.subTab });
       setSelectedOrder(route.orderId ? { id: route.orderId } : null);
       setOpenGiftCard(route.giftCardId || null);
+      setOpenLaunch(route.launchId);
       if (route.bookId) openBookById.current(route.bookId);
     };
     // The Overview names its sub tab in the address itself; remember it as seen.
@@ -206,7 +246,7 @@ export function Dashboard() {
   // between orders or sub tabs, or tidying a link that already opened this page, replaces it.
   useEffect(() => {
     if (!user) return;
-    const next = hashForRoute({ tab: activeTab, settingsTab, subTab, orderId: activeTab === "orders" ? selectedOrder?.id : undefined });
+    const next = hashForRoute({ tab: activeTab, settingsTab, subTab, orderId: activeTab === "orders" ? selectedOrder?.id : undefined, launchId: openLaunch });
     const current = window.location.hash;
     // The Overview keeps its own sub tab after the page name (#overview/visitors/move).
     if (current === next || keepsSubTab(current, next)) { lastHash.current = current; return; }
@@ -217,7 +257,7 @@ export function Dashboard() {
     if (replace) history.replaceState(null, "", url);
     else history.pushState(null, "", url);
     lastHash.current = next;
-  }, [user, activeTab, settingsTab, subTab, selectedOrder?.id]);
+  }, [user, activeTab, settingsTab, subTab, selectedOrder?.id, openLaunch]);
 
   // Orders waiting on the publisher, shown as a badge on the Orders nav item.
   const [ordersBadge, setOrdersBadge] = useState(0);
@@ -490,8 +530,9 @@ export function Dashboard() {
     }
   };
 
-  const handleEditBook = (book: any) => {
+  const handleEditBook = (book: any, startTab?: BookTab) => {
     setEditingBook(book);
+    setEditorTab(startTab);
     setShowEditor(true);
   };
   openBookById.current = (id: string) => {
@@ -518,19 +559,21 @@ export function Dashboard() {
   } as const;
 
   // Leaving a Settings page with unsaved edits asks first; leaving drops those edits.
+  const asksToLeave = isSettingsPage || activeTab === "linkPage";
   const leaveSettings = async (): Promise<boolean> => {
-    if (!isSettingsPage || !anyDirty()) return true;
-    const ok = await confirm({ title: "Leave without saving?", message: "This settings page has changes that haven't been saved. Leaving discards them.", confirmLabel: "Leave without saving" });
+    if (!asksToLeave || !anyDirty()) return true;
+    const ok = await confirm({ title: "Leave without saving?", message: "This page has changes that haven't been saved. Leaving discards them.", confirmLabel: "Leave without saving" });
     if (ok && originalSettings) setSettings(JSON.parse(JSON.stringify(originalSettings)));
     return ok;
   };
   /** Resolves true when the page changed, false when the owner chose to stay on unsaved settings. */
   const goTo = async (id: string): Promise<boolean> => {
     // Nothing unsaved: switch at once (callers such as What's new set a Settings tab right after).
-    if (isSettingsPage && anyDirty() && !(await leaveSettings())) return false;
+    if (asksToLeave && !(id === "linkPage" && activeTab === id) && anyDirty() && !(await leaveSettings())) return false;
     setActiveTab(id);
     setShowEditor(false);
     setSelectedOrder(null);
+    setOpenLaunch(undefined);
     if (id === "settings") setSettingsTab("general");
     setSidebarOpen(false);
     return true;
@@ -672,20 +715,23 @@ export function Dashboard() {
     </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions view={subTab} onView={openSubTab} /></Suspense> : undefined;
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "bookshops" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
+  const migrated = MIGRATED_TABS.has(activeTab) || (activeTab === "settings" && MIGRATED_SETTINGS.has(settingsTab));
   const content = (() => {
     switch (activeTab) {
       case "overview":
       case "analytics":
-        return <AnalyticsDashboard setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} onEditBook={handleEditBook} />;
+        return <AnalyticsDashboard setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} onEditBook={handleEditBook} booksSaved={catalogRefreshKey} />;
       case "assistant":
         return <AssistantPage view={subTab} onView={openSubTab} onOpenTab={openPage} />;
-      case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
+      case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} onOpenSeo={() => { void goTo("seo"); }} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} />;
       case "bookshops": return <Bookshops onChanged={() => { adminApi.getAdminBadgeCounts().then(setOtherBadges).catch(() => {}); }} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} onAddBook={handleAddBookFrom} subTab={subTab} onSubTabChange={openSubTab} />;
+      case "launches": return <Launches openId={openLaunch} onOpen={setOpenLaunch} />;
       case "discounts": return <Discounts />;
+      case "seo": return <SeoPage onEditBook={handleEditBook} booksSaved={catalogRefreshKey} onSetUp={() => { setSettingsTab("general"); setActiveTab("settings"); }} />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
+      case "linkPage": return <LinkPageEditor settings={settings} loading={settingsLoading} onSaved={(linkPage) => { setSettings((p: any) => p && ({ ...p, linkPage })); setOriginalSettings((p: any) => p && ({ ...p, linkPage })); }} />;
       case "reviews": return <ReviewsModeration />;
       case "design": return <DesignPage settings={settings} onOpenStudio={openStudio} />;
       case "messages": return <Messages onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenCustomers={() => goTo("customers")} onAssistant={() => setAssistantOpen(true)} />;
@@ -719,10 +765,10 @@ export function Dashboard() {
     }
   })();
 
-  // The Overview draws its own masthead and shows the alerts under it (PageAlertsSlot); every other page gets them under its PageHeader.
+  // The Overview and Launches draw their own masthead and show the alerts under it (PageAlertsSlot); every other page gets them under its PageHeader.
   // The Overview redesign (owner's handoff, 3 December 2026): its header sits beside the page list, with each page's own
   // title, so the shell's header steps aside there. Every other page gets the one-row header (calm v4).
-  const ownMasthead = (activeTab === "overview" || activeTab === "analytics") && !selectedOrder;
+  const ownMasthead = (activeTab === "launches" || activeTab === "overview" || activeTab === "analytics") && !selectedOrder;
   const pageAlerts = (
     <AdminAlerts
       alerts={[...settingsAlerts(originalSettings), ...alerts]}
@@ -927,12 +973,13 @@ export function Dashboard() {
               <Suspense fallback={<div className="cb-opening"><LoadingState label="Opening book editor…" /></div>}>
               <BookEditor
                 book={editingBook}
+                startTab={editingBook ? editorTab : undefined}
                 prefill={editingBook ? null : newBookStart?.prefill}
                 onCreated={editingBook ? undefined : newBookStart?.onCreated}
                 onClose={() => setShowEditor(false)}
                 onSave={(opts) => {
                   if (!opts?.stayOpen) setShowEditor(false);
-                  if (activeTab === "catalog") {
+                  if (activeTab === "catalog" || activeTab === "seo" || activeTab === "overview" || activeTab === "analytics") {
                     setCatalogRefreshKey(prev => prev + 1);
                   }
                 }}

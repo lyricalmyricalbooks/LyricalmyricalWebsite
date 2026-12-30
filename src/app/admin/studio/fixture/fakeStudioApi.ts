@@ -190,3 +190,9 @@ export function installFakeStudioApi(api: Record<string, any>, fixture: StudioFi
     for (const [name, fn] of Object.entries(mediaOriginals)) media[name] = fn;
   };
 }
+
+/** The same books with a drawn photo each (`?photos=1`): a section being added starts with them. */
+export const fixtureBooksWithPhotos = () => FIXTURE_BOOKS.map((book, i) => {
+  const [paper, ink] = [["%23f2c94c", "%23e8402a"], ["%23b8d4c8", "%231b3fe0"], ["%23e9dfd0", "%23100f0d"]][i % 3];
+  return { ...book, photos: [{ url: `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='1100' viewBox='0 0 9 11'><rect width='9' height='11' fill='${paper}'/><circle cx='4.5' cy='5' r='2.6' fill='${ink}'/></svg>`, altText: `Cover of ${book.title}` }] };
+});

@@ -2,7 +2,7 @@
 
 The dated feature notes that used to live in `src/app/admin/studio/CLAUDE.md`, kept verbatim. That guide holds the standing rules and is
 loaded whenever work happens in its folder; this file is read on demand. Find a feature's section by its heading (Grep).
-Add new feature notes here, newest last, and put any new must-follow rule in the guide itself.
+Add new feature notes as a new file, `docs/agent-notes/studio/YYYY-MM-DD-<topic>.md`, never here (GitHub shows a conflict when two are added here), and put any new must-follow rule in the guide itself.
 
 ## Theme editor
 
@@ -678,3 +678,53 @@ setting, `pageLayout`, on the **Page content** section; unset or unknown = Class
 
 Page to edit › Bookshops page (`/trade`, surface `tradePage`, part `trade`, regions `tradeSignIn` … `tradeDone`). The dashed buttons at the top
 of the preview switch between its steps and exist only in the preview. Footer › Show the Bookshops link is `showFooterBookshops`.
+
+## Designs carry a version number (30 December 2026)
+
+`features/site/designFormat.ts`: every design Studio saves has `designFormat`. No number = format 0. To change how designs are stored,
+add one step to the end of `STEPS`; never change an old one. `normalizeDesign` and `themeStore` run `upgradeDesign`, so an old draft,
+saved theme or version always opens. It is never listed as a change (`designDiff.ts` `IGNORED`) and a page can't carry its own.
+
+`pnpm run test:pages` (`scripts/pages-before-after.mjs`) builds the shop from the branch's starting commit and as it is now, pictures every
+public page (bag and checkout with a book too) on a computer and a phone with the live catalog, and fails when one looks different. Run it
+for every Studio change that is not meant to change the shop. It only reads: writes, analytics and function calls are cut off.
+
+## The new screen (30 December 2026)
+
+Brought over from the owner's other designer. `StudioEditor` draws one of two screens on the same draft: `fresh` (`data-screen="new"`) or the
+old one, remembered per browser in `studio-screen` (`old`). Theme actions › **Use the old designer** / **Try the new designer** switches.
+
+- **Bar** `StudioTopBar.tsx`: Exit, page picker, Parts / Add / Look / Find, status, undo, redo, see it as a shopper, phone, ⋯, Publish. On a phone
+  the four tools sit at the bottom and redo, shopper view and phone move under ⋯. The rail's other tabs, Brand kit, Preview tools and What's left
+  to do are also under ⋯.
+- **Panel** `#studio-left`: hidden until something is picked or opened. `panelOpen` and `picked` decide; `mobilePanel` says which kind
+  (`outline` list or workspace, `settings` the part, `preview` nothing) in both screens. It stays mounted while hidden, because `StudioPages` drops
+  the page being written when it unmounts. The inspectors take `docked` (no overlay, no focus trap, no second Close).
+- **Clicks** `STUDIO_MODE` carries `clickOpens`: a click on editable words waits 320 ms for a second click, so opening the panel never breaks a
+  double-click to type. The quick box belongs to the old screen; what it had that a part's own settings lack is `PartExtras`.
+- **Bar presses while typing** go through `afterTyping` (`FINISH_TEXT` to the preview, then the press), so the words are kept first.
+- **Saving** `useStudioPersistence` `autoSave`: about a second after the last change, sooner when the tab is hidden, and again later after a refusal. Only
+  after a change made here (undo history isn't empty), never while a page is being written or the Publish box is open. A draft version is kept
+  at most every 10 minutes for automatic saves. Exit saves first (`leaveSaved`).
+- **Look** `studio-screen.css` only, scoped to `[data-screen="new"]`. `StudioPreviewFrame` `fill` lets the page grow with the window.
+- **Checks** `scripts/studio-e2e.mjs`: names starting "new screen" run in it, all others in the old one. `studio-fixture.html?night=1` is night mode.
+- **Settings by thing** (step 3, new screen only; the old one keeps its tabs and folds). `styleTopics.ts` sorts the Theme settings groups and
+  `settingTopics.ts` a section's look into *topics* (Letters, Colours, Space around it…); a setting named in no topic lands in the last one, and
+  `settingTopics.test.ts` proves each setting shows exactly once. `StudioTopics.tsx` draws the list and the page behind a row; `topicAt` (and
+  `partOpenAt`/`openAt`) says which row is open. A part's words and essentials come first (`StudioPartPanel.tsx`), then its rows. A shorter
+  label goes in the field's `short`; the full one stays as its "i" and in Find.
+- **Right click** `StudioPageMenu.tsx`, built from `pageMenuItems`. The preview sends `CONTEXT_MENU`; Shift + right click and a click while
+  typing keep the browser's own menu. **More** on the black bar over a section opens the same menu (phones have no right click).
+- **Find in everyday words** `studioAnswers.ts`: a table of plain questions to places, no AI. "add faq" offers the section itself.
+- The "done" message takes its words' colour in `styles/adminCompat.css`, because only a rule there beats the admin's own.
+- **Your own fonts** (step 4, both screens) `StudioOwnFonts.tsx`, Theme settings › Typography › Your own font. The design key `ownFonts` holds each
+  family (its name ends " (yours)", so it never clashes with a listed font) and its files; `features/site/ownFonts.ts` checks and draws them and is
+  the only place that writes `@font-face`. Files go to `assets/fonts/` and are served by the `shopFont` function, because Storage sends no
+  cross-origin header and browsers refuse fonts without one. Stripe's card boxes can't load them and fall back to plain letters.
+- **Photo editor** `StudioPhotoEditor.tsx` over the pure sums in `photoEdit.ts`: turn, flip, straighten, crop, light. Save as a copy adds a picture; Save
+  changes swaps it everywhere in the draft (one undoable change, like Replace image). It reads pixels through the `libraryPhoto` action for the same cross-origin reason.
+- **Real pictures** `pageCamera.ts` is one hidden storefront frame (`data-studio-camera`) that draws a page or a section with a given design and copies it
+  as a still. It is dropped after a minute unused. `PagePicture.tsx` asks only for what is near the view. A script that wants the preview must pick
+  `iframe[title="Live preview"]`, never the first frame. `DRAWN_ONLY` sections (video, map, own code, pop-ups and the like) keep their drawing.
+- **What you see is what you add** `readySection.ts` makes a new section once, with the shop's own published covers in its empty picture spots, for the
+  card, the try-out and the add. Ready looks are `StudioLooks.tsx`; `wearLook` is the one way a look is put on, for the picture and the press.

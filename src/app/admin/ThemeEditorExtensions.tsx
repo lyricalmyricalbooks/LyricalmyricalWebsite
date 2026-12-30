@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { splitFieldLabel } from "./studio/fieldLabel";
+import { partFieldLabel, splitFieldLabel } from "./studio/fieldLabel";
 import { MediaLibraryButton, uploadIntoField, useMediaPicker } from "./studio/mediaPicker";
 import { SortableList, SortableRow } from "./dndSortable";
 import {
@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Plus,
   GripVertical,
+  Info,
   Trash2,
   Image as ImageIcon,
 } from "lucide-react";
@@ -17,7 +18,8 @@ import RichTextEditor from "../components/RichTextEditor";
 import { uploadErrorMessage } from "./studio/mediaUpload";
 import { PHOTO_RATIO_OPTIONS } from "../features/site/photoShapes";
 import { IMAGE_FILTER_PRESETS } from "../components/sectionStyleHelpers";
-import { isPickerKind, LinkPicker, PickerField, type PickerKind } from "./studio/StudioPickers";
+import { withOwnFonts } from "./studio/fontFile";
+import { isPickerKind, useStudioPickerData, LinkPicker, PickerField, type PickerKind } from "./studio/StudioPickers";
 
 function normalizeHexForColorInput(hex: string): string {
   let clean = (hex || "").trim().toLowerCase();
@@ -1385,6 +1387,12 @@ export function BlockListFieldEditor({
   );
 }
 
+/** A list's choices; a font setting's start with the shop's own fonts (ownFonts.ts). */
+function FieldOptions({ field }: { field: { key: string; options: readonly { value: string; label: string }[] } }) {
+  const { ownFonts = [] } = useStudioPickerData();
+  return <>{withOwnFonts(field.key, [...field.options], ownFonts).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</>;
+}
+
 export function BlockFieldEditor({
   field,
   value,
@@ -1501,11 +1509,7 @@ export function BlockFieldEditor({
           className="studio-input"
         >
           {needsDefaultOption(field.options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
-          {field.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
+          <FieldOptions field={field} />
         </select>
       </div>
     );
@@ -2178,6 +2182,18 @@ export function getSectionFields(type: string): SectionFieldSchema[] {
   return SECTION_FIELDS[type] || [];
 }
 
+/** A setting's short name, with the rest of what it says behind a small "i" when there is more to say. */
+function ShortLabel({ short, label }: { short: string; label: string }) {
+  const [open, setOpen] = useState(false);
+  const { title, hint } = splitFieldLabel(partFieldLabel(label));
+  return <>
+    <span className="studio-short-label"><span className="studio-label">{short}</span>
+      {(hint || title.length > 34) && <button type="button" className="studio-info" aria-label={`About ${short}`} aria-expanded={open} onClick={() => setOpen(o => !o)}><Info size={13} aria-hidden="true" /></button>}
+    </span>
+    {open && <small className="studio-field-hint" data-field-hint>{title}{hint && `. ${hint}`}</small>}
+  </>;
+}
+
 export function SectionFieldEditor({
   field,
   value,
@@ -2204,7 +2220,9 @@ export function SectionFieldEditor({
 
   // "Name (note)" shows the name, with the note as a quiet hint under it; aria-labels keep the whole label.
   const { title: labelTitle, hint: labelHint } = splitFieldLabel(field.label);
-  const labelEl = (
+  // Under a topic (studio/StudioTopics.tsx) a setting has a short name; the whole label waits behind the small "i".
+  const short = (field as { short?: string }).short;
+  const labelEl = short ? <ShortLabel short={short} label={field.label} /> : (
     <label className="studio-label">
       {labelTitle}
       {labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
@@ -2365,11 +2383,7 @@ export function SectionFieldEditor({
             className={canSegment ? "rp-sr-only" : "studio-select-input"}
           >
             {needsDef && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
-            {field.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
+            <FieldOptions field={field} />
           </select>
         </div>
       );
@@ -2379,8 +2393,8 @@ export function SectionFieldEditor({
       return (
         <div className="studio-toggle-row">
           <span className="studio-toggle-label">
-            {labelTitle}
-            {labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
+            {short ? labelEl : labelTitle}
+            {!short && labelHint && <small className="studio-field-hint" data-field-hint>{labelHint}</small>}
           </span>
           <button
             type="button"
@@ -2499,6 +2513,7 @@ export const PAGE_TEMPLATES: PageTemplateMeta[] = [
   { id: "accountPage", label: "Customer account", description: "Sign-in, profile and order-history sections.", previewMode: "account" },
   { id: "trackingPage", label: "Order tracking", description: "Order lookup and tracking sections.", previewMode: "tracking" },
   { id: "tradePage", label: "Bookshops page", description: "Where bookshops sign in and order at trade prices.", previewMode: "account" },
+  { id: "linkPage", label: "Link page", description: "The page for your Instagram bio.", previewMode: "page" },
   { id: "artistPage", label: "Artist page", description: "One artist with their books.", previewMode: "page" },
   { id: "artistsPage", label: "All artists", description: "The list of every artist.", previewMode: "page" },
 ];

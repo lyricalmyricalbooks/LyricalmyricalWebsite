@@ -41,6 +41,7 @@ Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architect
 - Code reading setting values as text must tolerate `$dyn` objects; show them in Studio UI through `displayValue()`.
 
 ### Studio code rules
+- Two screens on one draft (30 December 2026): the new one (`data-screen="new"`, the default) and the old one, kept until the owner is happy with the new. A change to Studio works in both; keep `fresh` branches small. The new one has no rail, no strip under the page and no second panel: see the feature note.
 - One side panel, on the left (1 December 2026, Julian's choice; the right-hand inspector of 30 November is gone): it shows the page list, and whatever is open to edit (a section, a part, Theme settings, Text & labels) takes its place with a Back link to the page. Never add a second settings panel. Open Theme settings or Text & labels through `toSettings(tab, from)`, never a bare `setLeftTab("style"|"text")`, so the selected part makes way and Back returns to it.
 - No `window.confirm/prompt/alert`: Undo toasts via `say(…, { label: "Undo", run })`, permanent actions via `useConfirm`, names via `usePrompt`. Name every edit `change(fn, { label })`. Failures go through `studio/friendlyError.ts`. Shortcuts live in `studio/shortcuts.ts`. Link in with `studioHash()`.
 - Moves and bulk edits use `moveSectionTo`/`moveBlockTo`/`updateSectionsById`/`writeSections` (`studioWorkflow.ts`); never splice section arrays by hand.
@@ -60,9 +61,11 @@ Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architect
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/agent-notes/studio.md) (read the section before changing that feature; Grep its heading). Sections:
+Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/agent-notes/studio.md) (read the section before changing that feature; Grep its heading). Newer ones each have their own file in `docs/agent-notes/studio/` (the file name says what it is about, so list them nowhere). Sections of the older file:
 - Theme editor
 - Studio organization
 - Public designer coverage (2 October 2026)
 - Responsive public element editing (4 October 2026)
 - Page layouts (23 December 2026)
+- Designs carry a version number (30 December 2026)
+- The new screen (30 December 2026)

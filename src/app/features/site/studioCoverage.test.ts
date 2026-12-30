@@ -35,6 +35,10 @@ const NOT_STYLE_CONTROLS = new Set([
   "alternateTemplates",
   // Product page buy box order (Page layout › Buy box blocks).
   "productInfoBlocks",
+  // The saved design's version number (designFormat.ts): bookkeeping, not a look.
+  "designFormat",
+  // The shop's own font files (Look › Fonts › Your own font).
+  "ownFonts",
 ]);
 
 function publicSources(dir: string, out: string[] = []): string[] {
