@@ -20,7 +20,7 @@ copies, and admin corner sizes come from one place with today's values.
 - Throwaway pop-up: the list test failed and named it; removed.
 - Trial (canvas colour only, 19 screens): every full page changed and the compare named the 7 pop-ups and menus as
   unchanged; with corners flattened too, all 19 changed. Reverted.
-- Limits: the finder is time-boxed and leaves many rare pop-ups, tabs and questions unopened (named in `missed.json`
+- Limits: the finder is time-boxed and leaves most pop-ups and questions unopened (named in `missed.json`
   with why). Shop section types that the made-up records don't use are not photographed. The shop has no night mode.
 - The finder's full runs happened while the machine was heavily loaded, so they opened fewer screens than they should.
 - `pnpm run build`: the bundle built; the prerender step afterwards needs a browser path this machine doesn't default to
