@@ -28,6 +28,7 @@ const MAX_PAST = 24;
 const WEEKS = 4;
 const REMIND_DAYS = 60; // a list of thousands takes weeks at the day's allowance
 const PRESS_MS = 5 * 60000; // longer than the function may run
+const SETTLED_DAYS = 90; // an order paid by hand can take weeks, and so can a return
 const STUCK_MS = 15 * 60000;
 const SEND_BATCH = 5;
 
@@ -329,16 +330,18 @@ function launchDesk(deps) {
     };
   }
 
-  /** What each past launch took on its first day. A finished day is counted once and kept; one still running reads its orders. */
+  /**
+   * What each past launch took on its first day. Read from its orders until the late payments and
+   * refunds are in (SETTLED_DAYS), then kept. */
   async function firstDays(rows, at) {
     const out = new Map(), open = [];
     for (const r of rows) if (r.firstDay != null) out.set(r.id, r.firstDay); else open.push(r);
     if (!open.length) return out;
     const orders = await ordersSince(Math.min(...open.map(r => startOf(r.launchedAt, r.early))));
     for (const r of open) {
-      const { money, over } = resultsOf({ bookId: r.id, launchedAt: r.launchedAt, early: r.early, list: [], orders, now: at });
+      const { money } = resultsOf({ bookId: r.id, launchedAt: r.launchedAt, early: r.early, list: [], orders, now: at });
       out.set(r.id, money);
-      if (over) await launchRef(r.id).set({ firstDay: money }, { merge: true });
+      if (at >= Date.parse(r.launchedAt) + SETTLED_DAYS * DAY) await launchRef(r.id).set({ firstDay: money }, { merge: true });
     }
     return out;
   }

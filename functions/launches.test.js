@@ -403,7 +403,12 @@ describe("going on sale and after", () => {
     const { data } = await ask({ op: "one", id: "ledger" });
     expect(data).toMatchObject({ upcoming: false, reminder: { expected: 1, left: 0 }, results: { over: true, money: 46, waiting: 1 } });
     expect((await ask({ op: "list" })).data.past).toMatchObject([{ id: "ledger", waited: 2, firstDay: 46 }]);
-    expect(get("launches/ledger").firstDay).toBe(46);
+    // A first-day order paid by hand a week later still counts; the total is kept once such things have settled.
+    db.store.set("orders/r2", order(RUTH, 46, 0, { createdAt: iso(NOW + HOUR), items: [{ id: "ledger", quantity: 1, price: 46 }] }));
+    expect((await ask({ op: "list" })).data.past).toMatchObject([{ firstDay: 92 }]);
+    now = NOW + 91 * DAY;
+    await ask({ op: "list" });
+    expect(get("launches/ledger").firstDay).toBe(92);
   });
   test("leaving the list after it is out stops the reminder too", async () => {
     await release();
