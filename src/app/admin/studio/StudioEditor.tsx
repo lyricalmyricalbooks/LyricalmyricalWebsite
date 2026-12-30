@@ -87,6 +87,8 @@ import { CategoryHeader, SettingsHome, SettingsSubsection, StudioQuickGuide, typ
 
 import { saveSavedThemes, type Workspace } from "../themeStore";
 import { writeDesignValue } from "../../features/site/designModel";
+import { ownFonts, ownFontsCss } from "../../features/site/ownFonts";
+import { StudioOwnFonts } from "./StudioOwnFonts";
 import { StudioPageOverrides, fieldPageOverride, shown as shownValue } from "./StudioPageOverrides";
 import { fineTuneConflict } from "./fineTuneConflicts";
 import { Group as PanelGroup, Panel, Separator, useDefaultLayout, usePanelRef, type LayoutStorage } from "react-resizable-panels";
@@ -118,6 +120,10 @@ import { auth } from "../../../lib/firebase";
 import type { StudioLocation } from "../../lib/studioLocation";
 import { LinkPicker, StudioPickerProvider } from "./StudioPickers";
 import { StudioSectionLibrary } from "./StudioSectionLibrary";
+import { readySection, shopPhotos, type ShopPhoto } from "./readySection";
+import { StudioLooks } from "./StudioLooks";
+import { createPageCamera, type PageCamera, type Snap } from "./pageCamera";
+import type { DrawDesign } from "./PagePicture";
 import { StudioAiContext, type StudioAiValue } from "./StudioAiRewrite";
 import { StudioBlockPicker } from "./StudioBlockPicker";
 import { StudioBrandKit } from "./StudioBrandKit";
@@ -460,8 +466,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [pageBusy, setPageBusy] = useState(false);
   const [books, setBooks] = useState<any[]>([]);
   const booksRef = useRef(books); booksRef.current = books;
+  /** The shop's own book photos, for the empty picture spots of a section being added. */
+  const photosRef = useRef<ShopPhoto[]>([]); photosRef.current = useMemo(() => shopPhotos(books), [books]);
   // Link / book / category / page pickers search what Studio already loaded (StudioPickers.tsx).
-  const pickerData = useMemo(() => ({ books, pages, categories: design?.categories || [] }), [books, pages, design?.categories]);
+  const pickerData = useMemo(() => ({ books, pages, categories: design?.categories || [], ownFonts: ownFonts(design) }), [books, pages, design?.categories, design?.ownFonts]); // eslint-disable-line react-hooks/exhaustive-deps
   // The page open in Studio › Pages with unsaved edits — shown in the preview only, never saved from here.
   const [draftPage, setDraftPage] = useState<any | null>(null);
   // Where you were last time (this browser): page, workspace, device, zoom.
@@ -920,14 +928,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (choice.home === "starter") { setTemplateId("heroPage"); setShowGlobal(false); }
     say("ok", "Brand kit applied to the draft — Publish to make it live.", undoAction());
   };
-  const applyLibraryTheme = (theme: any) => {
+  /** `d` with a ready-made look on every page; sections and words stay. */
+  const wearLook = (d: any, theme: any) => {
     const palette = PALETTES.find((p: any) => p.id === theme.palettePreset);
     const base: Record<string, any> = {
       ...(palette ? { palettePreset: palette.id, primaryColor: palette.accent, backgroundColor: palette.bg, textColor: palette.text } : {}),
       themeStyle: "default",
     };
     for (const k of THEME_APPLIED_KEYS) if (theme[k] !== undefined) base[k] = theme[k];
-    change((d) => applyThemeKeysToSurfaces(d, { ...base, ...(theme.global || {}), themeLibraryPreset: theme.id }, surfaceIds), { label: `Apply “${theme.name}” look` });
+    return applyThemeKeysToSurfaces(d, { ...base, ...(theme.global || {}), themeLibraryPreset: theme.id }, surfaceIds);
+  };
+  const applyLibraryTheme = (theme: any) => {
+    change((d) => wearLook(d, theme), { label: `Apply “${theme.name}” look` });
     say("ok", `“${theme.name}” applied to the draft (sections and text kept) — Publish to make it live.`, undoAction());
   };
   // One My themes write at a time: a double-click on Duplicate would otherwise save from a stale list and leave an orphan copy.
@@ -1255,6 +1267,39 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, artistSlug]);
   const previewUrlRef = useRef(previewUrl); previewUrlRef.current = previewUrl;
 
+  // ── Real pictures of the shop's own pages and parts (pageCamera.ts): Add, Look and Themes ──
+  const cameraRef = useRef<PageCamera | null>(null);
+  useEffect(() => () => { cameraRef.current?.dispose(); cameraRef.current = null; }, []);
+  /** Pictures already taken, kept until the draft, the books, the pages or the page being designed change. */
+  const pictures = useRef({ of: [] as unknown[], taken: new Map<string, Snap | null>() });
+  const picturesNow = [design, books, pages, settings, previewUrl];
+  if (picturesNow.some((x, i) => x !== pictures.current.of[i])) pictures.current = { of: picturesNow, taken: new Map() };
+  const pictureState = useRef<(d: any) => ReturnType<typeof buildPreviewState>>(null!);
+  pictureState.current = d => buildPreviewState(settings, d, withDraftPage(pages, draftPage), books);
+  const camera = () => (cameraRef.current ??= createPageCamera());
+  /** The page being designed, in another design. */
+  const drawDesign = useCallback<DrawDesign>(async (id, d, wanted) => {
+    const { taken } = pictures.current;
+    if (!taken.has(id)) {
+      const snap = await camera().page(previewUrl, pictureState.current(d), wanted);
+      if (!wanted()) return null;
+      taken.set(id, snap);
+    }
+    return taken.get(id) ?? null;
+  }, [design, books, pages, settings, previewUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Sections drawn by the shop, alone on its home page, in the draft's look. [] when the list was closed first. */
+  const drawParts = useCallback(async (parts: Section[], wanted: () => boolean) => {
+    const { taken } = pictures.current, key = (part: Section) => `part:${JSON.stringify([part.type, part.settings])}`;
+    const missing = parts.filter(part => !taken.has(key(part))).map((part, i) => ({ part, shown: { ...part, id: `studio-picture-${i}`, visible: true } }));
+    if (missing.length) {
+      const home = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/?preview=true`;
+      const snaps = await camera().parts(home, pictureState.current({ ...writeSections(designRef.current, "heroPage", missing.map(m => m.shown)), showHero: true }), missing.map(m => m.shown.id), wanted);
+      if (!wanted()) return [];
+      missing.forEach(m => taken.set(key(m.part), snaps[m.shown.id] ?? null));
+    }
+    return parts.map(part => taken.get(key(part)) ?? null);
+  }, [design, books, pages, settings]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Full-screen "Preview in new tab" windows listen on this channel (features/site/previewTab.ts).
   const channelRef = useRef<BroadcastChannel | null>(null);
   const tabSeenRef = useRef(false);
@@ -1265,7 +1310,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const current = designRef.current;
     const candidateOwner = blockCandidate && blockPicker ? findSectionOwner(current, blockPicker) : null;
     const previewDesign = compareLive ? published : (historyPreview?.design || themePreview?.design || ((candidate || draftCandidate) && adding !== null
-      ? withCandidate(current, showGlobal ? globalGroup : template.id, withParts(partSurface, getSections(current, target)) as Section[], adding, candidate ? makeSection(candidate, getSectionMeta(candidate)?.defaults || {}) : draftCandidate!)
+      ? withCandidate(current, showGlobal ? globalGroup : template.id, withParts(partSurface, getSections(current, target)) as Section[], adding, candidate ? readySection(candidate, photosRef.current) : draftCandidate!)
       : candidateOwner ? withBlockCandidate(current, blockPicker!, getBlocksKey(candidateOwner.section.type), blockCandidate)
       : brandChoice ? brandKitDesign(current, brandChoice, getSectionMeta)
       : current));
@@ -2087,7 +2132,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // ── section actions ──
   const addSection = (type: string) => {
     const meta = getSectionMeta(type);
-    const s = makeSection(type, meta?.defaults || {});
+    const s = readySection(type, photosRef.current);
     const at = adding ?? endAt;
     setList((l) => keepPageText(insertSection(l, s, at)), { label: `Add ${meta?.label || "section"}` });
     setSelectedId(s.id);
@@ -2285,7 +2330,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const addSectionBestPlace = (type: string) => {
     const meta = getSectionMeta(type);
     const best = meta?.bestIn;
-    const s = makeSection(type, meta?.defaults || {});
+    const s = readySection(type, photosRef.current);
     const label = { label: `Add ${meta?.label || "section"}` };
     if (best?.group) {
       const group = best.group;
@@ -2644,7 +2689,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         ),
       };
     }
-    if (id === "typography") {
+    if (id === "type") {
       const hFont = readStyle(design, "headingFont") ?? readStyle(defaults, "headingFont");
       const bFont = readStyle(design, "bodyFont") ?? readStyle(defaults, "bodyFont");
       return {
@@ -2673,7 +2718,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const quickTasks: QuickTask[] = [
     { id: "qt-logo", label: "Logo", onClick: () => goToResult({ target: { type: "style", groupId: "brand", key: "logoUrl" } } as SearchEntry) },
     { id: "qt-colors", label: "Colours", onClick: () => { toSettings("style"); openStyleCategory("colors"); } },
-    { id: "qt-fonts", label: "Fonts", onClick: () => { toSettings("style"); openStyleCategory("typography"); } },
+    { id: "qt-fonts", label: "Fonts", onClick: () => { toSettings("style"); openStyleCategory("type"); } },
     { id: "qt-announce", label: "Announcement bar", onClick: () => goToResult({ target: { type: "style", groupId: "header", key: "showAnnouncement" } } as SearchEntry) },
     { id: "qt-menu", label: "Top menu", onClick: () => selectRail("menus") },
     { id: "qt-cards", label: "Book cards", onClick: () => { toSettings("style"); openStyleCategory("cards"); } },
@@ -2768,6 +2813,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 surface={showGlobal ? globalGroup : template.id}
                 surfaceLabel={showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label}
                 at={adding} total={sections.length}
+                draw={drawParts} make={type => readySection(type, photosRef.current)}
                 onPreview={setCandidate} onPick={addSection} onPickBestPlace={addSectionBestPlace} onPickPreset={addPreset}
                 onDraftPreview={setDraftCandidate} onAddDraft={addDraftedSection} draftOpen={aiDraftOpen}
                 onRenamePreset={renamePresetAsk} onDeletePreset={deletePresetNow}
@@ -2877,7 +2923,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
             {leftTab === "themes" && (
               <StudioThemes design={design} published={published} unpublished={unpublished || dirtyDraft} savedThemes={savedThemes}
-                presets={THEME_LIBRARY as any[]} currentPresetId={design.themeLibraryPreset}
+                presets={THEME_LIBRARY as any[]} currentPresetId={design.themeLibraryPreset} wearLook={wearLook} draw={drawDesign}
                 previewingId={themePreview?.id || null} onPreview={setThemePreview}
                 onSaveCurrent={saveCurrentAsTheme} onImport={file => importTheme(file)}
                 onLoad={t => { setThemePreview(null); applySavedTheme(t); }} onPublish={publishSavedTheme}
@@ -3106,7 +3152,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <>
           {!showGlobal && template.id === "heroPage" && design.showHero === false && (
             <div className="m-3 mb-0 p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-950 text-xs space-y-2" role="status">
-              <p className="font-semibold">Your site opens straight on the Shop page, so Home sections aren&apos;t shown.</p>
+              <p className={`font-semibold ${fresh ? "pr-10" : ""}`}>Your site opens straight on the Shop page, so Home sections aren&apos;t shown.</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={btn} onClick={() => { setShowGlobal(false); setTemplateId("storefront"); setSelectedId(null); setBlockId(null); }}>Open Shop page</button>
                 <button type="button" className={btn} onClick={() => setStyle("showHero", undefined)}>Turn on Home page</button>
@@ -3135,6 +3181,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const categoryExtra = (id: string, topic?: string) =>
     id === "header" && topic === "announcement" ? <StudioAnnouncements design={design} change={change} onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />
     : id === "schemes" ? <StudioColorSchemes design={design} change={change} confirm={askConfirm} onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />
+    : id === "type" ? <StudioOwnFonts design={design} change={change} />
     : id === "tokens" && !topic ? <>
       <StudioScalePreview design={design} />
       <StudioTokenGovernance design={design} defaults={defaults} guardrails={brandGuardrails} onToggleGuardrails={setBrandGuardrails}
@@ -3152,8 +3199,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         : <CategoryHeader title={group.title} blurb={blurbFor(group, group.id)} backLabel="Whole site" onBack={() => setStyleCategory(null)} extra={note ? <p className="studio-scope-note">{note}</p> : undefined} />}
       {styleScopeChips}
       <div className="studio-topic-body">
-        {extra}
+        {group.id !== "type" && extra}
         {open ? open.render() : <TopicList pages={pages} label={group.title} onOpen={id => setTopicAt({ at, id })} />}
+        {group.id === "type" && !open && extra}
       </div>
     </div>;
   };
@@ -3189,6 +3237,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             </div>}
             {styleOpen && !styleFocus && styleSearch.trim() && styleScopeChips}
             {styleHome && <WholeSiteRows rows={wholeSiteRows} onOpen={openStyleCategory} />}
+            {styleHome && fresh && <StudioLooks design={design} looks={THEME_LIBRARY as any[]} wear={wearLook} onUse={applyLibraryTheme} draw={drawDesign} first={2} onAll={() => openStyleCategory("themeLook")} />}
             {styleHome && !showGlobal && (
               <StudioPageOverrides design={design} surface={template.id} pageLabel={template.label}
                 onUseAll={key => change(d => writeDesignValue(d, key, undefined, { surface: template.id }))}
@@ -3215,6 +3264,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     onBack={() => setStyleCategory(null)} extra={scopeNote ? <p className="studio-scope-note">{scopeNote}</p> : undefined} />
                   {!isChangedView && styleScopeChips}
                   {styleCategory === "themeLook" && <div className="px-4 pb-4 space-y-4">
+                    <StudioLooks design={design} looks={THEME_LIBRARY as any[]} wear={wearLook} onUse={applyLibraryTheme} draw={drawDesign} />
                     <button type="button" className={`${btn} w-full justify-center`} onClick={() => setLeftTab("themes")}>Open Themes (thumbnails, preview, share links)</button>
                     <p className="studio-hint">Current look: {design.themeLibraryPreset === RISO_NOIR_ID ? "Riso Noir" : riso ? "Riso Press" : "Standard / custom"}. One click sets every colour, font and print detail; you can still change each one afterwards.</p>
 
@@ -3227,6 +3277,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     <StudioAnnouncements design={design} change={change}
                       onNotice={(text, canUndo) => say("ok", text, canUndo ? undoAction() : undefined)} />
                   </div>}
+                  {styleCategory === "type" && <div className="px-4 pb-4"><StudioOwnFonts design={design} change={change} /></div>}
                   {styleCategory === "tokens" && (
                     <div className="px-4 pb-4 space-y-3">
                       <StudioScalePreview design={design} />
@@ -3737,6 +3788,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
   return (
     <StudioPickerProvider value={pickerData}>
+    {design?.ownFonts?.length > 0 && <style>{ownFontsCss(design)}</style>}
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
     <div className="rp rp-calm studio-editor" data-rp-appearance={appearance} data-studio-editor data-screen={screen}
@@ -3874,7 +3926,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             {/* Here only while something is picked or opened; the page has the whole width the rest of the time. The page
                 list and the page being written stay mounted underneath, so nothing in them is lost. */}
             <div id="studio-left" className="studio-left-col" hidden={!panelOpen} data-studio-left={picked ? "edit" : "structure"} data-workspace={leftTab}
-              data-wide={(!picked && !libraryOpen && ["pages", "menus", "media", "themes"].includes(leftTab)) || undefined}>
+              data-wide={!picked && adding !== null ? "add" : (!libraryOpen && (picked ? picked === settingsInspector && leftTab === "style" && styleCategory === "themeLook" : ["pages", "menus", "media", "themes"].includes(leftTab))) || undefined}>
               {!picked && !libraryOpen && leftTab !== "sections" && crumbs.length > 1 && breadcrumbNode}
               <div className="studio-left-structure" hidden={!!picked}>{sidebarPanel}</div>
               {picked}

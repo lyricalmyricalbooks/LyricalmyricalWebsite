@@ -717,3 +717,14 @@ old one, remembered per browser in `studio-screen` (`old`). Theme actions › **
   typing keep the browser's own menu. **More** on the black bar over a section opens the same menu (phones have no right click).
 - **Find in everyday words** `studioAnswers.ts`: a table of plain questions to places, no AI. "add faq" offers the section itself.
 - The "done" message takes its words' colour in `styles/adminCompat.css`, because only a rule there beats the admin's own.
+- **Your own fonts** (step 4, both screens) `StudioOwnFonts.tsx`, Theme settings › Typography › Your own font. The design key `ownFonts` holds each
+  family (its name ends " (yours)", so it never clashes with a listed font) and its files; `features/site/ownFonts.ts` checks and draws them and is
+  the only place that writes `@font-face`. Files go to `assets/fonts/` and are served by the `shopFont` function, because Storage sends no
+  cross-origin header and browsers refuse fonts without one. Stripe's card boxes can't load them and fall back to plain letters.
+- **Photo editor** `StudioPhotoEditor.tsx` over the pure sums in `photoEdit.ts`: turn, flip, straighten, crop, light. It always saves a copy; the picture
+  you started from stays. It reads pixels through the `libraryPhoto` action for the same cross-origin reason.
+- **Real pictures** `pageCamera.ts` is one hidden storefront frame (`data-studio-camera`) that draws a page or a section with a given design and copies it
+  as a still. It is dropped after a minute unused. `PagePicture.tsx` asks only for what is near the view. A script that wants the preview must pick
+  `iframe[title="Live preview"]`, never the first frame. `DRAWN_ONLY` sections (video, map, own code, pop-ups and the like) keep their drawing.
+- **What you see is what you add** `readySection.ts` makes a new section once, with the shop's own published covers in its empty picture spots, for the
+  card, the try-out and the add. Ready looks are `StudioLooks.tsx`; `wearLook` is the one way a look is put on, for the picture and the press.

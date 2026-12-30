@@ -6,7 +6,7 @@ import "../../../../styles/index.css";
 import "../../../../styles/adminCompat.css";
 import { adminApi } from "../../api";
 import { StudioEditor } from "../StudioEditor";
-import { createStudioFixture, installFakeStudioApi } from "./fakeStudioApi";
+import { createStudioFixture, installFakeStudioApi, fixtureBooksWithPhotos } from "./fakeStudioApi";
 import { parseStudioLocation } from "../../../lib/studioLocation";
 import { setAiTransport } from "../../aiWriter";
 
@@ -19,6 +19,8 @@ const fixture = createStudioFixture({
   ...(live ? { settings: { design: live.design, draftDesign: live.design } } : {}),
   // `?media=denied` behaves as if the media library's Firestore rules weren't deployed yet.
   mediaDenied: new URLSearchParams(location.search).get("media") === "denied",
+  // `?photos=1` gives every book a photo, as a real shop has.
+  ...(new URLSearchParams(location.search).has("photos") ? { books: fixtureBooksWithPhotos() } : {}),
 });
 // Version history starts with the published design kept once (Studio › Theme actions › Version history).
 fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 Oct 2026", createdAt: "2026-10-08T15:00:00.000Z", design: JSON.parse(JSON.stringify(fixture.settings.design)) }];

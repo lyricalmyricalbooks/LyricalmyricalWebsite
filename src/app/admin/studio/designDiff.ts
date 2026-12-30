@@ -54,6 +54,7 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   alternateTemplates: { area: "Page layout", label: "Book & collection templates" },
   productInfoBlocks: { area: "Page layout", label: "Buy box blocks" },
   colorSchemes: { area: "Theme settings · Colour schemes", label: "Colour schemes" },
+  ownFonts: { area: "Theme settings · Typography", label: "Your own fonts" },
   announcements: { area: "Theme settings · Header & announcement bar", label: "Announcement messages" },
 };
 /** Bookkeeping, not design. */

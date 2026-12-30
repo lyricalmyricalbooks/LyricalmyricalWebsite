@@ -2,6 +2,7 @@
 // rich-text pictures). Files go under `assets/`, which storage.rules lets the admin write,
 // and are shrunk first so storefront pages stay light.
 import { adminApi } from "../api";
+import { functionUrl } from "../../lib/functionsBase";
 import { mediaApi } from "../mediaApi";
 import { MAX_STUDIO_IMAGE_EDGE, prepareMediaVariants, prepareProductImage } from "../prepareImage";
 import type { MediaItem } from "./mediaLibrary";
@@ -22,6 +23,16 @@ export function studioUploadPath(fileName: string, now = new Date()): string {
 export async function uploadStudioImage(file: File): Promise<string> {
   const ready = await prepareProductImage(file, MAX_STUDIO_IMAGE_EDGE);
   return adminApi.uploadFile(ready, studioUploadPath(ready.name));
+}
+
+/**
+ * One of the shop's own font files, as it is (fontFile.ts checked it). Browsers refuse a font straight from Storage, so the
+ * design keeps the address of the shop's own server, which hands it out (functions/shopFiles.js).
+ */
+export async function uploadStudioFont(file: File, now = new Date()): Promise<string> {
+  const path = studioUploadPath(file.name, now).slice(STUDIO_UPLOAD_ROOT.length + 1);
+  await adminApi.uploadFile(file, `assets/fonts/${path}`);
+  return `${functionUrl("shopFont")}?file=${path}`;
 }
 
 /** Plain-English reason shown under the Upload button when an upload fails. */

@@ -9,6 +9,7 @@ import { ActionMenu, Dialog, PrimaryButton, SecondaryButton, StatusBadge } from 
 import { withRisoNoirDefault } from "../../features/site/risoNoir";
 import { previewLinkUrl } from "../../features/site/themePreview";
 import type { SavedTheme } from "./savedThemes";
+import { DesignPicture, type DrawDesign } from "./PagePicture";
 
 export type PreviewLink = { token: string; name: string; createdAt: string; expiresAt: string };
 export type PreviewLinkApi = {
@@ -52,6 +53,10 @@ type Props = {
   onDelete: (t: SavedTheme) => void;
   onSchedule?: (t: SavedTheme) => void;
   onApplyPreset: (preset: any) => void;
+  /** `design` with a ready-made look on, exactly as Use this look would leave it. */
+  wearLook: (design: any, preset: any) => any;
+  /** Draws the page being designed in another design. */
+  draw?: DrawDesign;
   links: PreviewLinkApi;
   askConfirm: (opts: { title: string; message: string; confirmLabel?: string }) => Promise<boolean>;
   say: (kind: "ok" | "err", text: string) => void;
@@ -97,6 +102,7 @@ export function StudioThemes(p: Props) {
     catch { p.say("err", "Couldn't turn off the link. Try again."); }
   };
 
+  const picture = (id: string, label: string, design: any) => <DesignPicture id={id} design={() => design} draw={p.draw} label={`${label}: your page in this design`}><ThemeThumb design={design} label={label} /></DesignPicture>;
   const previewButton = (id: string, label: string, design: any) => (
     <SecondaryButton size="sm" aria-pressed={p.previewingId === id} onClick={() => p.onPreview(p.previewingId === id ? null : { id, label, design })}>
       <Eye size={13} aria-hidden /> {p.previewingId === id ? "Stop preview" : "Preview"}
@@ -108,7 +114,7 @@ export function StudioThemes(p: Props) {
       <section className="studio-themes-current">
         <h3>Live now</h3>
         <article className="studio-theme-card" data-theme-card="live">
-          <ThemeThumb design={p.published} label="Live theme" />
+          {picture("live", "Live theme", p.published)}
           <div>
             <strong>Live theme</strong>
             <small>{p.unpublished ? "Your draft has changes that aren't live yet." : "Your draft matches the live shop."}</small>
@@ -118,7 +124,7 @@ export function StudioThemes(p: Props) {
           </div>
         </article>
         <article className="studio-theme-card" data-theme-card="draft">
-          <ThemeThumb design={p.design} label="Your draft" />
+          {picture("draft", "Your draft", p.design)}
           <div>
             <strong>Your draft</strong> {p.unpublished && <StatusBadge tone="warning">Not published</StatusBadge>}
             <small>What you're editing now, including unsaved changes.</small>
@@ -143,7 +149,7 @@ export function StudioThemes(p: Props) {
         <div className="studio-theme-grid">
           {p.savedThemes.map(t => (
             <article key={t.id} className="studio-theme-card" data-theme-card={t.id}>
-              <ThemeThumb design={t.design} label={t.name} />
+              {picture(`saved:${t.id}`, t.name, t.design)}
               <div>
                 <strong>{t.name}</strong>
                 <small>Saved {when(t.savedAt)}</small>
@@ -171,10 +177,10 @@ export function StudioThemes(p: Props) {
         <p className="studio-hint">A look sets colours, fonts and print details; your sections, words and menus stay.</p>
         <div className="studio-theme-grid">
           {p.presets.map(preset => {
-            const look = { ...p.design, ...(preset.global || {}) };
+            const look = p.wearLook(p.design, preset);
             return (
               <article key={preset.id} className="studio-theme-card" data-theme-card={`preset:${preset.id}`}>
-                <ThemeThumb design={look} label={preset.name} />
+                {picture(`look:${preset.id}`, preset.name, look)}
                 <div>
                   <strong>{preset.name}</strong> {p.currentPresetId === preset.id && <StatusBadge tone="success">Current</StatusBadge>}
                   {preset.mood && <small>{preset.mood}</small>}

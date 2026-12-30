@@ -7,6 +7,7 @@ const names = (s) => s.trim().split(/\s*\n\s*/);
 
 /** Only asks, reads or checks, or carries the calls named on their own lines below. */
 export const LOOKS = names(`
+  admin/studio/photoEdit › fetchLibraryPicture
   admin/aiWriter › askAi
   admin/api › getSettings
   admin/api › linkPageCounts

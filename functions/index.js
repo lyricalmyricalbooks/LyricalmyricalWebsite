@@ -46,6 +46,7 @@ const { addressMissing } = require("./shared/addressRules");
 const { discountedPhysicalSubtotal, resolveLocalSelection, resolveTradeDelivery, isPhysicalItem } = require("./shared/localFulfillment");
 const { catalogUnitPrice } = require("./catalogPrice");
 const { expandDiscountCategories } = require("./shared/discountCategories");
+const { shopFiles } = require("./shopFiles");
 const { linkPageStats } = require("./linkPageStats");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount } = require("./shared/discountMath");
 const { addOnSelection, bundleComponents, bundleAvailable, isGiftCardProduct, giftCardDetails } = require("./shared/promotions");
@@ -1835,6 +1836,9 @@ const linkStats = linkPageStats({ db, requireAdmin, hitLimit, LIMITS, increment:
 
 // The actions createStripeCheckoutSession answers before its checkout rate limit, by body.action. Payment
 // creation, manual local orders, unsubscribe and free orders (checkoutPayment.js) run below the limit.
+const ownFiles = shopFiles({ bucket: () => admin.storage().bucket(), requireAdmin });
+// The owner's own font files (Studio › Look › Your own font). Public and read-only: any page may load one.
+exports.shopFont = onRequest({ maxInstances: 5 }, ownFiles.font);
 const CHECKOUT_FUNCTION_ACTIONS = {
   newsletterSignup: handleNewsletterSignup,
   newsletterConfirm: handleNewsletterConfirm,
@@ -1859,6 +1863,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   trade: handleTrade,
   tradeAdmin: handleTradeAdmin,
   linkPageAdmin: linkStats.results,
+  libraryPhoto: ownFiles.libraryPhoto,
 };
 
 const { handleManualLocalOrder, handleUnsubscribe, handleCompleteFreeOrder, handleStripeCheckout } = checkoutPaymentActions({

@@ -908,3 +908,10 @@ Classic is untouched.
   under a mistyped email counted as in use and the retry asked for the full price; it now releases first, as PayPal and free orders
   did. (2) After "Your total changed", Pay and the order box kept the old total while the next press charged the new one
   (`serverTotal` in `Checkout.tsx`).
+
+## The shop's own files (30 December 2026)
+
+`functions/shopFiles.js` hands out files that browsers refuse straight from Storage (no cross-origin header there).
+
+- `shopFont` (public, GET): only `assets/fonts/<year>/<month>/<file>` with a font ending, at most 2 MB, kept a year by browsers (a file name is never reused).
+- `libraryPhoto` (admin action on `createStripeCheckoutSession`): a JPG, PNG or WebP of `assets/media/`, at most 12 MB, for Studio's photo editor.
