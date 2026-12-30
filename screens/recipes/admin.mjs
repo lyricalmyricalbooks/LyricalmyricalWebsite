@@ -112,11 +112,11 @@ export default [
 /** Screens nothing here can bring up, and why: missed.json repeats the reason next to each. */
 export const CANT_OPEN = {
   "Back in stock": "only asked when the list of waiting readers can't be read",
-  "*. Change shop status": "phone screens only",
-  "Account actions": "phone screens only",
-  "What's new**": "phone screens only",
-  "Filter & sort orders": "phone screens only",
-  "Orders": "phone screens only",
+  "*. Change shop status": "not found at computer width: probably a phone-screen control (not checked)",
+  "Account actions": "not found at computer width: probably a phone-screen control (not checked)",
+  "What's new**": "not found at computer width: probably a phone-screen control (not checked)",
+  "Filter & sort orders": "not found at computer width: probably a phone-screen control (not checked)",
+  "Orders": "not found at computer width: probably a phone-screen control (not checked)",
   "Restore shop from backup": "needs a backup file chosen from the computer",
   "Improve the description with AI?": "the AI writer is off on the practice copy, and it must never be called",
   "Stop sending this email?": "the list of emails waiting to send comes from the server",
@@ -129,6 +129,6 @@ export const CANT_OPEN = {
   "Apply these stock numbers?": "the inventory app link is worked by the server",
   "Use the app's *?": "the inventory app link is worked by the server",
   "Replace the * Stripe webhook? or Replace the Stripe webhook?": "the webhook check is done by the server",
-  "Administrator menu": "phone screens only",
-  "Dashboard": "phone screens only",
+  "Administrator menu": "not found at computer width: probably a phone-screen control (not checked)",
+  "Dashboard": "not found at computer width: probably a phone-screen control (not checked)",
 };
