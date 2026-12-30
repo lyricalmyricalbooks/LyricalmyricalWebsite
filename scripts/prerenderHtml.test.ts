@@ -127,3 +127,11 @@ it('deduplicates modulepreload links and places local stylesheets before modulep
   expect(cssIndex).toBeGreaterThanOrEqual(0);
   expect(firstPreloadIndex).toBeGreaterThan(cssIndex);
 });
+
+it('leaves Firebase out of the saved early downloads, so it does not compete with the main photo', () => {
+  const files = ['firebase-start~api~Checkout~firebase-Aa1.js', 'index.esm-Bb2.js', 'firestoreLite-Cc3.js', 'CartDrawer-Dd4.js', 'shop-pages~index.esm~MainSite-Ee5.js'];
+  document.documentElement.innerHTML = `<head>${files.map(f => `<link rel="modulepreload" as="script" href="http://localhost/assets/${f}">`).join('')}</head><body><div id="root"><p>Ready</p></div></body>`;
+  const doc = new DOMParser().parseFromString(captureDocument({ template: '<html></html>', publicUrl: base + '/', localOrigin: 'http://localhost' }), 'text/html');
+  expect([...doc.querySelectorAll('link[rel="modulepreload"]')].map(l => l.getAttribute('href')))
+    .toEqual(['/assets/CartDrawer-Dd4.js', '/assets/shop-pages~index.esm~MainSite-Ee5.js']);
+});
