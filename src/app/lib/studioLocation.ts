@@ -4,6 +4,7 @@
 export type StudioLocation = {
   templateId?: string; showGlobal?: boolean; productSlug?: string; collectionSlug?: string;
   leftTab?: "sections" | "style" | "text" | "menus" | "pages" | "media" | "themes"; device?: "desktop" | "tablet" | "mobile";
+  /** Text & labels › Site & sharing, on the home page's Google title and description. */ words?: "site";
 };
 
 const TABS = new Set(["sections", "style", "text", "menus", "pages", "media", "themes"]);
@@ -25,6 +26,7 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   const c = q.get("c"); if (c && SLUG.test(c)) { loc.collectionSlug = c; loc.templateId ??= "collectionPage"; }
   const tab = q.get("tab"); if (tab && TABS.has(tab)) loc.leftTab = tab as StudioLocation["leftTab"]; else if (tab && RETIRED_TABS[tab]) loc.leftTab = RETIRED_TABS[tab];
   const d = q.get("d"); if (d && DEVICES.has(d)) loc.device = d as StudioLocation["device"];
+  if (q.get("words") === "site") loc.words = "site";
   return loc;
 }
 
@@ -36,6 +38,7 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.collectionSlug) q.set("c", loc.collectionSlug);
   if (loc.leftTab) q.set("tab", loc.leftTab);
   if (loc.device) q.set("d", loc.device);
+  if (loc.words) q.set("words", loc.words);
   const query = q.toString();
   return `#designer${query ? "?" + query : ""}`;
 }

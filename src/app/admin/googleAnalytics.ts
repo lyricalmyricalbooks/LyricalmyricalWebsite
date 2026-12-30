@@ -84,7 +84,9 @@ export interface SearchTotals { clicks: number; impressions: number; ctr: number
 export interface SearchConsoleAnswer {
   connected: boolean; code?: string; error?: string; serviceAccount?: string; enableApiUrl?: string;
   sites?: Array<{ siteUrl: string; permissionLevel: string }>; site?: string;
-  report?: { totals: { current: SearchTotals; previous: SearchTotals }; queries: SearchRow[]; pages: SearchRow[] };
+  report?: { totals: { current: SearchTotals; previous: SearchTotals }; queries: SearchRow[]; pages: SearchRow[];
+    /** Only with `detail`: which page each search led to, and the searches of the days before. */
+    pageWords?: Array<{ page: string; words: string; clicks: number; impressions: number }>; queriesBefore?: SearchRow[] };
   /** op "inspect": one answer per page asked about (Books › Google indexing). */
   results?: import("./googleIndex").Inspection[]; sitemapsUrl?: string;
 }
@@ -160,7 +162,7 @@ export const googleAnalyticsApi = {
   status: (): Promise<Ga4Answer> => call({ action: "ga4Report", op: "status" }),
   report: (range: Ga4Range, now?: number): Promise<Ga4Answer> => cachedReport(range, now),
   searchConsoleStatus: (): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "status" }),
-  searchConsoleReport: (range: Ga4Range): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "report", range }),
+  searchConsoleReport: (range: Ga4Range, detail = false): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "report", range, ...(detail ? { detail } : {}) }),
   /** Books › Google indexing: is each page in Google's index? (up to 30 addresses on the shop's own domain) */
   searchConsoleInspect: (urls: string[]): Promise<SearchConsoleAnswer> => call({ action: "searchConsole", op: "inspect", urls }),
   /** Re-submit the sitemap in Search Console and ping IndexNow for updated page URLs. */

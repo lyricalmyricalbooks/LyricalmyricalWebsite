@@ -245,22 +245,38 @@ async function handleSearchConsole(body, deps) {
   if (!range) return { status: 400, body: { error: "Pick a valid date range." } };
   const query = payload => fetchJson(deps.fetchImpl, `${API}sites/${encodeURIComponent(site)}/searchAnalytics/query`, { method: "POST", headers, body: JSON.stringify(payload) });
   const cur = { startDate: range.startDate, endDate: range.endDate, dataState: "all" };
+  // `detail` (Overview › Climb higher on Google): longer lists, which page each search led to, and the days before.
+  const detail = body?.detail === true;
+  const extra = !detail ? null : Promise.all([
+    query({ ...cur, dimensions: ["page", "query"], rowLimit: 2500 }),
+    query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all", dimensions: ["query"], rowLimit: 1000 }),
+  ]).catch(() => null);
   const results = await Promise.all([
     query(cur),
     query({ startDate: range.prevStartDate, endDate: range.prevEndDate, dataState: "all" }),
-    query({ ...cur, dimensions: ["query"], rowLimit: 25 }),
+    query({ ...cur, dimensions: ["query"], rowLimit: detail ? 1000 : 25 }),
     query({ ...cur, dimensions: ["page"], rowLimit: 15 }),
   ]);
   const failed = results.find(r => !r.ok);
   if (failed) return fail(failed);
   const [now, before, queries, pages] = results;
+  // A refusal of the extra questions leaves them out; the card then says they couldn't be read.
+  const [pageWords, queriesBefore] = (await extra) || [];
   return {
     status: 200,
     body: {
       ...base, connected: true, sites, site, range,
-      report: { totals: { current: shapeTotals(now.body), previous: shapeTotals(before.body) }, queries: shapeRows(queries.body), pages: shapeRows(pages.body) },
+      report: { totals: { current: shapeTotals(now.body), previous: shapeTotals(before.body) }, queries: shapeRows(queries.body), pages: shapeRows(pages.body),
+        ...(pageWords?.ok ? { pageWords: shapePageWords(pageWords.body) } : {}), ...(queriesBefore?.ok ? { queriesBefore: shapeRows(queriesBefore.body) } : {}) },
     },
   };
+}
+
+/** Rows asked by page and search together. */
+function shapePageWords(body) {
+  return (Array.isArray(body?.rows) ? body.rows : []).map(r => ({
+    page: String(r?.keys?.[0] || ""), words: String(r?.keys?.[1] || ""), clicks: Number(r?.clicks) || 0, impressions: Number(r?.impressions) || 0,
+  })).filter(r => r.page && r.words);
 }
 
 module.exports = { SCOPE, cleanSite, pickSite, scErrorMessage, shapeRows, handleSearchConsole, inSite, shapeInspection };
