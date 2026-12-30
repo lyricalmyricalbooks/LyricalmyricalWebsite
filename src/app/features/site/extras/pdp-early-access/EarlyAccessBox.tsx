@@ -8,7 +8,7 @@ export const SAMPLE_READER: EarlyIn = { pass: "", name: "Maya", max: 2, bought: 
 
 /** "You can buy it first, Maya", above Add to bag (Studio › Style › Book page › showPdpEarlyAccess). `look`: the page's resolved design. */
 export default function EarlyAccessBox({ design, look, early, state }: { design: any; look: any; early: EarlyIn; state: EarlyState }) {
-  const heading = getCopy(design, early.name ? "pdpEarlyHeadingNamed" : "pdpEarlyHeading", { name: early.name });
+  const heading = getCopy(design, state === "done" ? "pdpEarlyDoneHeading" : state === "gone" ? "pdpEarlyGoneHeading" : early.name ? "pdpEarlyHeadingNamed" : "pdpEarlyHeading", { name: early.name });
   const limit = !early.max ? "" : getCopy(design, early.max === 1 ? "pdpEarlyLimitOne" : "pdpEarlyLimit", { count: String(early.max) });
   const line = state === "open" ? `${getCopy(design, "pdpEarlyLine")} ${limit}`.trim() : getCopy(design, state === "done" ? "pdpEarlyDone" : "pdpEarlyGone");
   if (!`${heading}${line}`.trim()) return null;

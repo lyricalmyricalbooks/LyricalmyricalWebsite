@@ -914,3 +914,9 @@ Look unchanged; prices, orders, payment calls and the webhook untouched.
 
 `footerStyle.ts` draws it: a masked `::before` halftone over a solid ink footer. `footerHalftone` unset follows the theme (Riso Noir only).
 While on it beats the footer colour controls, which Design hides. Julian picked option A of six (LGpeoLRYFeXN7rMNFnPZ2i).
+
+## Early buying box (30 December 2026)
+
+`extras/pdp-early-access/` draws the box above Add to bag; `earlyAccess.ts` keeps the pass from `?early=` (then takes it out of the address) or asks by sign-in;
+`earlyLine.ts` holds the limits. The bag line carries `earlyPass`, and Checkout sends it in both item lists. Everyone else still sees Coming soon.
+Studio's preview shows a sample reader ("Maya") on Coming soon books. `/track?leave=` takes a reader off a list (`newsletterSignup.ts` `leaveLaunchList`).

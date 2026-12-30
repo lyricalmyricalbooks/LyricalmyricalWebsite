@@ -20,8 +20,10 @@ export default {
       { key: "pdpEarlyLine", label: "Early buying · line under the heading", multiline: true, default: "It isn't on sale to everyone yet." },
       { key: "pdpEarlyLimit", label: "Early buying · how many each", default: "Up to {count} copies each.", hint: "Follows the line above when there is a limit. Use {count}." },
       { key: "pdpEarlyLimitOne", label: "Early buying · one each", default: "One copy each." },
-      { key: "pdpEarlyDone", label: "Early buying · already bought", multiline: true, default: "You already have yours. It goes on sale to everyone soon.", hint: "Shown to a reader who bought as many as one person may." },
-      { key: "pdpEarlyGone", label: "Early buying · early copies all sold", multiline: true, default: "The early copies are all sold. The rest go on sale to everyone soon.", hint: "Shown when only the copies you kept for everyone else are left." },
+      { key: "pdpEarlyDoneHeading", label: "Early buying · heading, already bought", default: "You already have yours" },
+      { key: "pdpEarlyDone", label: "Early buying · already bought", multiline: true, default: "It goes on sale to everyone soon.", hint: "Shown to a reader who bought as many as one person may." },
+      { key: "pdpEarlyGoneHeading", label: "Early buying · heading, early copies all sold", default: "The early copies are all sold" },
+      { key: "pdpEarlyGone", label: "Early buying · early copies all sold", multiline: true, default: "The rest go on sale to everyone soon.", hint: "Shown when only the copies you kept for everyone else are left." },
     ],
   },
   regions: {

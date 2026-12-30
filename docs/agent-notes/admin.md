@@ -610,3 +610,10 @@ order page: late ones above the next step with a message for Shippo support, the
 `unusedLabel` in `labelRefunds.ts`: a label not sent and still inside Shippo's 90 days, on a closed order at once and on a waiting order after 30
 days. It feeds the alert `label-unused` (its `key` brings a hidden one back for the last 14 days) and `UnusedLabelCard` on the order page.
 Labels without a saved buying day count from the order's day. Photograph with `shoot.mjs --query=labels=unused` (orders o1265, o1268).
+
+## Launches (30 December 2026)
+
+Promote › Launches (`admin/launches/`, `#launches/<bookId>`): list, one launch (steps, who is waiting, early buying as one sentence), results.
+- Nothing opens, sells or emails by itself: every such press asks first and says how many readers hear. Julian turned down "a launch that runs itself" (24 December 2026).
+- `useConfirm({ safe: true })` keeps the yes button black for a press that isn't destructive.
+- Pictures with made-up answers: `scripts/admin-shots/shoot.mjs launches launches/glass-orchard launches/salt-road` (`--query=launches=none` for the empty page).
