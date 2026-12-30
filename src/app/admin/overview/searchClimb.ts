@@ -8,7 +8,7 @@ import { artistDirectory } from "../../features/site/artistPages.mjs";
 import { categoryNames, normalizeCategories } from "../../features/site/categoryMembership.mjs";
 import { collectionIntro, collectionSearchListing } from "../../features/site/collectionIntro";
 import { collectionSlug } from "../../features/site/collectionPath";
-import { descriptionPlainText } from "../../features/site/descriptionLinks";
+import { descriptionParts, descriptionPlainText } from "../../features/site/descriptionLinks";
 import { pageInFooter } from "../../features/site/footerNavigation";
 import { pageBodyText, pageDescription } from "../../features/site/pageBody";
 import { findProduct, resolveProductRoutes } from "../../features/site/productRoutes";
@@ -83,28 +83,40 @@ type Found = {
   body?: { text: string; where: string }; linked?: boolean;
   open: (next: ClimbStep["id"] | undefined) => ClimbOpen;
 };
+/** An artist's Google description is 160 letters, their books first. Past this many, the bio hardly fits, so its place on
+ *  the page is what counts (Google picks its own lines from there). */
+const INTRO_ROOM = 100;
 const live = (x: any) => !!x && (!x.status || x.status === "published");
-const LINK = /\/(?:books|page)\/[^\s"'<>?#&\\)]+/g;
+/** A link inside saved page or Studio content: an address right after a quote, a bracket or an equals sign. */
+const LINK = /(?<=["'(=])(?:https?:\/\/[^\s"'<>/\\]+)?\/(?:books|page)\/[^\s"'<>?#&\\)]+/g;
+const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
 const decoded = (at: string) => { try { return decodeURIComponent(at); } catch { return at; } };
 
 /** Every book and page something else in the shop leads to: descriptions, pages, the menus and the shop's sections. */
-function linkedAddresses({ books, pages, design }: ClimbShop): (address: string[], self: string) => boolean {
+function linkedAddresses({ books, pages, design }: ClimbShop, host: string): (address: string[], self: string) => boolean {
   const from = new Map<string, Set<string>>();
   const add = (to: string, by: string) => from.set(to, (from.get(to) || new Set<string>()).add(by));
-  const read = (text: string, by: string) => { for (const at of text.match(LINK) || []) add(decoded(at.replace(/[/.,;:]+$/, "")), by); };
+  /** Only links into this shop: another website's address can end in the same words. */
+  const to = (href: string, by: string) => {
+    try {
+      const url = new URL(href, `https://${host}`);
+      if (bare(url.host) === bare(host)) add(decoded(url.pathname.replace(/\/+$/, "")), by);
+    } catch { /* not an address */ }
+  };
+  const read = (saved: unknown, by: string) => { for (const href of JSON.stringify(saved).match(LINK) || []) to(href, by); };
   // Links someone wrote. The cards of other books under a book come by themselves, so they are not counted.
-  for (const b of books.filter(live)) read(`${b.description || ""} ${b.artistBio || ""}`, b.id);
-  for (const p of pages.filter(live)) { read(JSON.stringify(p), p.id); if (pageInFooter(p)) add(`/page/${p.slug}`, "menu"); }
-  const menu = (items: MenuItem[] | undefined) => { for (const i of Array.isArray(items) ? items : []) if (i && !i.hidden) { read(resolveHref(i), "menu"); menu(i.children); } };
+  for (const b of books.filter(live)) for (const part of descriptionParts(`${b.description || ""}\n${b.artistBio || ""}`)) if (part.href) to(part.href, b.id);
+  for (const p of pages.filter(live)) { read(p, p.id); if (pageInFooter(p)) add(`/page/${p.slug}`, "menu"); }
+  const menu = (items: MenuItem[] | undefined) => { for (const i of Array.isArray(items) ? items : []) if (i && !i.hidden) { to(resolveHref(i), "menu"); menu(i.children); } };
   menu(design?.menus?.header); menu(design?.menus?.footer);
-  read(JSON.stringify({ ...design, menus: undefined }), "design");
+  read({ ...design, menus: undefined }, "design");
   return (address, self) => address.some(at => [...(from.get(at) || [])].some(by => by !== self));
 }
 
 /** One reader for a whole report, so the shop's text is gone through once. */
-function pageFinder(shop: ClimbShop): (url: string) => Found | null {
+function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | null {
   const { design } = shop, about = (shop.about || "").trim(), books = resolveProductRoutes(shop.books.filter(live)) as any[];
-  const linked = linkedAddresses(shop), artists = artistDirectory(books), categories = normalizeCategories(Array.isArray(design?.categories) ? design.categories : []);
+  const linked = linkedAddresses(shop, host), artists = artistDirectory(books), categories = normalizeCategories(Array.isArray(design?.categories) ? design.categories : []);
   const name = getCopy(design, "siteName");
   return (url): Found | null => {
     let parts: string[];
@@ -162,7 +174,7 @@ function pageFinder(shop: ClimbShop): (url: string) => Found | null {
       const book = artist.books.find((b: any) => String(b.artistBio || "").trim() === artist.bio && artist.bio) || artist.books[0];
       return {
         page: { key: `artist:${artist.slug}`, kind: "artist", name: artist.name, book },
-        google: `${formatPageTitle(design, getCopy(design, "seoArtistTitle", { name: artist.name }))} ${artistDescription(intro, bio)}`,
+        google: `${formatPageTitle(design, getCopy(design, "seoArtistTitle", { name: artist.name }))} ${intro.length > INTRO_ROOM ? `${intro} ${bio}` : artistDescription(intro, bio)}`,
         body: { text: `${intro} ${bio}`, where: "in the artist’s bio" },
         open: () => ({ bookId: String(book.id), tab: "details" }),
       };
@@ -174,7 +186,7 @@ function pageFinder(shop: ClimbShop): (url: string) => Found | null {
 function stepsFor(asked: string, found: Found): ClimbStep[] {
   const steps: ClimbStep[] = [], google = missingWords(asked, found.google), { body, page } = found;
   // An artist's Google words come from the bio, so there is one place to write them, near its start.
-  if (page.kind === "artist") steps.push({ id: "words", done: !google.length, text: google.length ? `Say ${quoted(google)} early in the artist’s bio` : "Its Google title or description says it" });
+  if (page.kind === "artist") steps.push({ id: "words", done: !google.length, text: google.length ? `Say ${quoted(google)} early in the artist’s bio` : "The artist’s page says it" });
   else steps.push({ id: "words", done: !google.length, text: google.length ? `Add ${quoted(google)} to ${found.googleIn || "its Google title or description"}` : "Its Google title or description says it" });
   if (body && page.kind !== "artist") {
     const missing = missingWords(asked, body.text);
@@ -185,6 +197,8 @@ function stepsFor(asked: string, found: Found): ClimbStep[] {
   return steps;
 }
 
+const hostOf = (url: string) => { try { return new URL(url).host; } catch { return ""; } };
+
 /** Fewer than this in 90 days says nothing about a search yet. */
 const MIN_SEEN = 10;
 
@@ -192,7 +206,7 @@ const MIN_SEEN = 10;
  *  search for the same page. */
 export function climbs(report: Report | undefined, shop: ClimbShop, max = 12): Climb[] {
   if (!report?.pageWords?.length) return [];
-  const find = pageFinder(shop), name = getCopy(shop.design, "siteName");
+  const find = pageFinder(shop, hostOf(report.pageWords[0].page)), name = getCopy(shop.design, "siteName");
   const before = new Map((report.queriesBefore || []).map(q => [q.key, q.position]));
   const pagesFor = new Map<string, NonNullable<Report["pageWords"]>>();
   for (const row of report.pageWords) pagesFor.set(row.words, [...(pagesFor.get(row.words) || []), row]);

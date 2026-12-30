@@ -55,7 +55,12 @@ describe("Climb higher on Google", () => {
     expect(linked(s => { s.books[0].description += " /books/the-hound"; })).toBe(false);
     expect(linked(s => { s.books[2].description = "/books/the-hound"; })).toBe(false);
     expect(linked(s => { s.books[1].description = "/books/the-hound-two"; })).toBe(false);
+    expect(linked(s => { s.books[1].description = "Kept at /books/the-hound, https://other.example/books/the-hound"; })).toBe(false);
+    expect(linked(s => { s.pages[0].body = '<a href="https://other.example/books/the-hound">x</a> /books/the-hound'; })).toBe(false);
+    expect(linked(s => { s.pages[0].body = '<a href="https://example.com/books/the-hound/">x</a>'; })).toBe(true);
     expect(linked(s => { s.books[1].description = "See https://www.example.com/books/the-hound."; })).toBe(true);
+    expect(linked(s => { s.books[1].description = "With [The Hound](/books/the-hound)"; })).toBe(true);
+    expect(linked(s => { s.design.menus = { header: [{ id: "m", label: "x", type: "url", value: "/books/the-hound" }] }; })).toBe(true);
   });
   it("reads the home page, shop pages, collections and artists, and opens each in its own place", () => {
     const list = run([["photobook publisher toronto", "/", 90], ["riso printing", "/page/about", 80], ["risograph zines", "/collections/zines", 70], ["ian willms photographer", "/artists/ian-willms", 60]], s => { s.pages[0].showInNav = true; });
@@ -82,6 +87,10 @@ describe("Climb higher on Google", () => {
     const [c] = run([["risograph zines", "/collections/zines"]], s => { s.design.categories[0].description = `${"Short books in small runs. ".repeat(12)}All risograph.`; });
     expect(c.done).toBe(true);
   });
+  it("ticks an artist's step from the bio when a long list of books fills the Google description", () => {
+    const [c] = run([["ian willms photographer", "/artists/ian-willms"]], s => { s.books[0].title = "The Hound, ".repeat(16); s.books[0].artistBio = "Ian Willms is a photographer in Toronto."; });
+    expect(texts(c)).toEqual(["✓ The artist’s page says it"]);
+  });
   it("leaves out the shop's own name, hidden books and pages that are gone", () => {
     expect(run([["lyricalmyrical toronto", "/"], ["lyrical myrical", "/"], ["lyrical myrical books", "/"], ["secret atlas", "/books/draft"], ["quiet atlas", "/books/quiet"], ["old page", "/page/gone"], ["bag", "/cart"]])).toEqual([]);
   });
@@ -91,7 +100,7 @@ describe("Climb higher on Google", () => {
     expect(climbs(r, shop())[0].page.name).toBe("Vegas Zine");
   });
   it("shows each page once first, and finished ones last", () => {
-    const list = run([["hound dog", "/books/the-hound", 90], ["hound road", "/books/the-hound", 80], ["las vegas zine", "/books/vegas", 70], ["riso", "/page/about", 40]], s => { s.pages[0].body += "/books/vegas"; });
+    const list = run([["hound dog", "/books/the-hound", 90], ["hound road", "/books/the-hound", 80], ["las vegas zine", "/books/vegas", 70], ["riso", "/page/about", 40]], s => { s.pages[0].body += '<a href="/books/vegas">x</a>'; });
     expect(list.map(c => c.words)).toEqual(["hound dog", "riso", "hound road", "las vegas zine"]);
     expect(list[3].done).toBe(true);
   });
