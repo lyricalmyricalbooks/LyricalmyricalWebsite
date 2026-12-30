@@ -6,6 +6,7 @@ import { compactDesign } from "../../features/site/designModel";
 import { MAX_BLOCK_DEPTH, normalizeBlocks, resolveSharedBlocks, type SharedBlock, type StudioBlock } from "../../features/site/sharedBlocks";
 import { SECTION_GROUP_KEYS, type SectionGroupKey } from "../../features/site/sectionGroups";
 import { designEqual } from "../../features/site/designEqual";
+import { upgradeDesign } from "../../features/site/designFormat";
 export { MAX_BLOCK_DEPTH, normalizeBlocks, resolveSharedBlocks, type SharedBlock, type StudioBlock };
 
 /** `label` is the owner's own name for a section in Studio; shoppers never see it. */
@@ -100,7 +101,8 @@ export function getPath(obj: any, path: string, fallback?: any) {
  * (heroPage / storefront) carry a `sections` array. Idempotent.
  */
 export function normalizeDesign(incoming: any, defaults: any = {}) {
-  const inc = incoming || {};
+  // Brought to today's shape first, by its own number: the defaults never say what shape a saved design is in.
+  const inc = upgradeDesign(incoming || {});
   const merged = { ...defaults, ...inc };
   // Already-normal parts are kept as the very same objects, so an edit only replaces what it touched and
   // sameDesign can skip everything else (Phase 4 structural sharing).

@@ -107,6 +107,7 @@ pnpm run test:year-ahead         # vitest with shifted clock (CLOCK_SHIFT_DAYS /
 pnpm run test:studio             # Studio Chromium e2e against /studio-fixture.html
 pnpm run test:studio-controls    # Studio control audit
 pnpm run test:storefront         # shopper smoke test against built dist/
+pnpm run test:pages              # pictures of every shop page before and after your change (reads live public data)
 pnpm run test:checkout           # buys books in a private copy of the shop, stand-in Stripe (needs Java)
 ```
 

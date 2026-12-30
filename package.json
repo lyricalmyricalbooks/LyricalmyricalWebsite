@@ -19,6 +19,7 @@
     "test:studio": "node scripts/studio-e2e.mjs",
     "test:storefront": "node scripts/storefront-smoke.mjs",
     "test:checkout": "npx --yes firebase-tools@15.38.1 emulators:exec --only firestore --project demo-checkout \"node scripts/checkout-rehearsal/run.mjs\"",
+    "test:pages": "node scripts/pages-before-after.mjs",
     "test:speed": "node scripts/speed-guard.mjs",
     "test:year-ahead": "vitest run --config scripts/vitest.year-ahead.config.ts",
     "test:studio-controls": "AUDIT_CHECK=1 node scripts/studio-control-audit.mjs"
