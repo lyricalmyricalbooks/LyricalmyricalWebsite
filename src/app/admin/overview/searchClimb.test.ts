@@ -109,6 +109,16 @@ describe("Climb higher on Google", () => {
     expect(said({ text, sections: [{ ...own, settings: { showBody: false } }] })).toBe(false);
   });
 
+  it("counts only links a page shows, and never a page's link to itself", () => {
+    const linked = (path: string, change: (s: ClimbShop) => void) => run([["riso printing", path]], change)[0].steps[2].done;
+    const body = '<a href="/books/the-hound">x</a>', words = (to: string) => ({ sections: [{ id: "a", type: "RichTextSection", settings: { body: `<a href="${to}">x</a>` } }] });
+    for (const hidePageBody of [true, false]) expect(linked("/books/the-hound", s => { s.pages[0].body = body; s.design["page:about"] = { hidePageBody }; })).toBe(!hidePageBody);
+    expect(linked("/books/the-hound", s => { s.design["page:about"] = words("/books/the-hound"); })).toBe(true);
+    expect(linked("/page/about", s => { s.design["page:about"] = words("/page/about"); })).toBe(false);
+    expect(linked("/page/about", s => { s.design.page = words("/page/about"); })).toBe(false);
+    expect(linked("/page/about", s => { s.design.page = words("/page/about"); s.pages.push({ id: "p2", slug: "visit", title: "Visit", status: "published" }); })).toBe(true);
+  });
+
   it("counts a footer-only page as linked unless the owner's own footer menu leaves it out", () => {
     const linked = (footer: any[]) => run([["riso printing", "/page/about"]], s => { s.pages[0].showInFooter = true; s.design.menus = { footer }; })[0].steps[2].done;
     expect(linked([])).toBe(true);

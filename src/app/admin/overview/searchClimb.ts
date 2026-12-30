@@ -104,17 +104,20 @@ function showing(design: any) {
 
 /** Settings that hold words a shopper reads. The others are colours, sizes, ids and addresses. */
 const READS = /title|heading|text|label|body|content|copy|caption|quote|question|answer|description|eyebrow|tagline|intro|bio/i;
-/** The words a page shows: its own text unless Studio hides it, and its sections (as PageView draws them). */
+/** What a page shows (as PageView draws it): the sections that are on, and its own text unless Studio hides it. */
+function pageShown(design: any, page: any): { sections: any[]; body: string } {
+  const own = design?.[`page:${page.slug}`], saved: any[] = (own?.sections?.length ? own : design?.page)?.sections || [];
+  const sections = JSON.parse(JSON.stringify(saved, showing(design))).filter(Boolean) as any[], isBody = (s: any) => s?.type === "PageContentSection";
+  const body = own?.hidePageBody || saved.some(isBody) ? sections.some(s => isBody(s) && s.settings?.showBody !== false) : true;
+  return { sections, body: body ? String(page.body || "") : "" };
+}
 function pageWordsShown(design: any, page: any): string {
-  const own = design?.[`page:${page.slug}`], sections: any[] = (own?.sections?.length ? own : design?.page)?.sections || [];
-  const visible = JSON.parse(JSON.stringify(sections, showing(design))).filter(Boolean) as any[], isBody = (s: any) => s?.type === "PageContentSection";
-  const body = own?.hidePageBody || sections.some(isBody) ? visible.some(s => isBody(s) && s.settings?.showBody !== false) : true;
-  const said: string[] = [String(page.title || ""), ...(body ? [String(page.body || "")] : [])];
+  const { sections, body } = pageShown(design, page), said: string[] = [String(page.title || ""), body];
   const walk = (v: any, key: string) => {
     if (typeof v === "string") { if (READS.test(key) && !/^(#|\/|https?:)/.test(v)) said.push(v); }
     else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, Array.isArray(v) ? key : k);
   };
-  for (const s of visible) walk(s.settings, "");
+  for (const s of sections) walk(s.settings, "");
   return said.map(pageBodyText).join(" ");
 }
 
@@ -133,10 +136,12 @@ function linkedAddresses({ books, pages, design }: ClimbShop, host: string): (ad
   const read = (saved: unknown, by: string) => { for (const href of JSON.stringify(saved, shown).match(LINK) || []) to(href, by); };
   // Links someone wrote. The cards of other books under a book come by themselves, so they are not counted.
   for (const b of books.filter(live)) for (const part of descriptionParts(`${b.description || ""}\n${b.artistBio || ""}`)) if (part.href) to(part.href, b.id);
-  for (const p of pages.filter(live)) { read(p, p.id); if (p.showInNav) add(`/page/${p.slug}`, "menu"); }
+  for (const p of pages.filter(live)) { read(pageShown(design, p), p.id); if (p.showInNav) add(`/page/${p.slug}`, "menu"); }
   const menu = (items: MenuItem[] | undefined) => { for (const i of Array.isArray(items) ? items : []) if (i && !i.hidden) { to(resolveHref(i), "menu"); menu(i.children); } };
   menu(design?.menus?.header); menu(footerItems({ design }, pages));
-  read({ ...design, menus: undefined, sectionPresets: undefined, sharedBlocks: undefined }, "design");
+  // The pages' own sections were read with their page, so a page's link to itself never counts. A policy has no saved page.
+  const rest = Object.fromEntries(Object.entries(design || {}).filter(([key]) => key !== "page" && !/^page:(?!policy-)/.test(key)));
+  read({ ...rest, menus: undefined, sectionPresets: undefined, sharedBlocks: undefined }, "design");
   return (address, self) => address.some(at => [...(from.get(at) || [])].some(by => by !== self));
 }
 
