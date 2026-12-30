@@ -1,7 +1,7 @@
 // Overview › Search & site health › Climb higher on Google (30 December 2026): the searches where the shop comes 5th to
 // 20th, the page Google shows for each, and what that page still lacks. Only things Google says it reads: the words in
 // the title and description, the words on the page, and links between pages. A step ticks itself once it is there. Pure.
-import { bookCreators, bookMetadata, defaultBookTitle, leadSentences, searchText, snippet } from "../../lib/bookSeo";
+import { artistDescription, bookCreators, bookMetadata, defaultBookTitle, leadSentences, searchText } from "../../lib/bookSeo";
 import { formatPageTitle } from "../../lib/seo";
 import { studioHash } from "../../lib/studioLocation";
 import { artistDirectory } from "../../features/site/artistPages.mjs";
@@ -149,7 +149,7 @@ function pageFinder(shop: ClimbShop): (url: string) => Found | null {
       const called = String(category.name || slug), listing = collectionSearchListing(category), intro = collectionIntro(design, slug, category);
       return {
         page: { key: `collection:${slug}`, kind: "collection", name: called },
-        google: `${formatPageTitle(design, listing.title || getCopy(design, "seoCollectionTitle", { category: called }))} ${listing.description || leadSentences(intro) || getCopy(design, "seoCollectionDescription", { category: called })}`,
+        google: `${formatPageTitle(design, listing.title || getCopy(design, "seoCollectionTitle", { category: called }))} ${listing.description || category.description || leadSentences(intro) || getCopy(design, "seoCollectionDescription", { category: called })}`,
         body: { text: `${called} ${intro}`, where: "in the collection’s description" },
         open: () => ({ hash: studioHash({ templateId: "collectionPage", collectionSlug: collectionSlug(called), leftTab: "menus" }) }),
       };
@@ -162,7 +162,7 @@ function pageFinder(shop: ClimbShop): (url: string) => Found | null {
       const book = artist.books.find((b: any) => String(b.artistBio || "").trim() === artist.bio && artist.bio) || artist.books[0];
       return {
         page: { key: `artist:${artist.slug}`, kind: "artist", name: artist.name, book },
-        google: `${formatPageTitle(design, getCopy(design, "seoArtistTitle", { name: artist.name }))} ${snippet(`${intro} ${bio}`)}`,
+        google: `${formatPageTitle(design, getCopy(design, "seoArtistTitle", { name: artist.name }))} ${artistDescription(intro, bio)}`,
         body: { text: `${intro} ${bio}`, where: "in the artist’s bio" },
         open: () => ({ bookId: String(book.id), tab: "details" }),
       };

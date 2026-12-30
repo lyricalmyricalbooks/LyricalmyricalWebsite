@@ -78,6 +78,10 @@ describe("Climb higher on Google", () => {
     // Words only in Studio's default description never reach Google while the publisher description is filled in.
     expect(run([row], s => { s.about = "Art books."; s.design.copy = { siteDefaultDescription: "A photobook publisher in Toronto." }; })[0].done).toBe(false);
   });
+  it("reads a collection's whole description, as its page does", () => {
+    const [c] = run([["risograph zines", "/collections/zines"]], s => { s.design.categories[0].description = `${"Short books in small runs. ".repeat(12)}All risograph.`; });
+    expect(c.done).toBe(true);
+  });
   it("leaves out the shop's own name, hidden books and pages that are gone", () => {
     expect(run([["lyricalmyrical toronto", "/"], ["lyrical myrical", "/"], ["lyrical myrical books", "/"], ["secret atlas", "/books/draft"], ["quiet atlas", "/books/quiet"], ["old page", "/page/gone"], ["bag", "/cart"]])).toEqual([]);
   });
