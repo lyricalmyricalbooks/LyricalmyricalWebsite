@@ -75,6 +75,7 @@ export function healthRoutes(i: RouteInput): { routes: HealthRoute[]; skipped: n
     { id: "account", label: "Customer account", group: "Other", path: "/account" },
     { id: "track", label: "Order tracking", group: "Other", path: "/track" },
     { id: "trade", label: "Bookshops page", group: "Other", path: "/trade" },
+    { id: "links", label: "Link page", group: "Other", path: "/links" },
     { id: "404", label: "Missing page (404)", group: "Other", path: "/studio-missing-page" },
   );
   return { routes, skipped };

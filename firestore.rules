@@ -227,6 +227,10 @@ service cloud.firestore {
     match /rate-limits/{id} {
       allow read, write: if false;
     }
+    // The Instagram link page's counts, kept and read by the Functions only (functions/linkPageStats.js).
+    match /linkPageStats/{day} {
+      allow read, write: if false;
+    }
     // Server-only checkout stock holds (functions/stockHolds.js).
     match /stock-holds/{bookId} {
       allow read, write: if false;

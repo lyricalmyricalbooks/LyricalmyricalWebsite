@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { saleActive, preorderDate } from '../src/app/features/site/merchantFeed.mjs';
+import linkRules from '../functions/shared/linkPage.js';
+import preorderRules from '../functions/shared/preorder.js';
 import { withShownPhotos } from '../src/app/features/site/shownPhotos.mjs';
+
+const { linkPageDayState } = linkRules, { shopDate } = preorderRules;
 
 export function decodeValue(value = {}) {
   if ('mapValue' in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([key, child]) => [key, decodeValue(child)]));
@@ -141,9 +145,11 @@ export function publishedFingerprint({ books, pages, settings, reviews = [], red
   const ratings = reviews.filter(review => review.status === 'approved' && liveIds.has(review.bookId))
     .map(({ id, bookId, rating, title, body, authorName, createdAt }) => ({ id, bookId, rating, title, body, authorName, createdAt }))
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  // A card on the link page that starts or ends today changes the page by itself. Left out while the page is off.
+  const links = linkPageDayState(publishedSettings.linkPage, shopDate(new Date(now)));
   const snapshot = { dated: Object.fromEntries(live.map(book => [book.id, dateDrivenState(book, now)])), reviews: ratings, books: [...live].sort((a, b) => a.id.localeCompare(b.id)), pages: pages.filter(page => page.status === 'published').sort((a, b) => a.id.localeCompare(b.id)), settings: publishedSettings,
     // Hosting answers URL redirects itself (hostingRedirects.mjs), so a changed list redeploys. Left out when empty so
     // a shop without redirects keeps the same fingerprint.
-    ...(redirects.length ? { redirects } : {}) };
+    ...(redirects.length ? { redirects } : {}), ...(links ? { links } : {}) };
   return createHash('sha256').update(JSON.stringify(stable(snapshot))).digest('hex');
 }

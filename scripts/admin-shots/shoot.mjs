@@ -15,7 +15,7 @@ import { launchesAnswer } from "./launches.mjs";
 import { gaAnswer, journeyAnswer } from "./google.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.join("=") || "true"]; }));
-const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,launches,launches/glass-orchard,launches/low-tide,launches/salt-road,discounts,giftCards,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
+const ALL = "overview,overview/sales,overview/titles,overview/visitors,orders,orders/o1266,customers,inventory,inventory/link,catalog,launches,launches/glass-orchard,launches/low-tide,launches/salt-road,discounts,giftCards,linkPage,reviews,messages,design,settings/general,settings/general/details,settings/general/visitors,settings/general/tools,settings/shipping,settings/shipping/profiles,settings/shipping/carrier,settings/shipping/local,settings/payments,settings/payments/methods,settings/payments/more,settings/taxes,settings/notifications,settings/notifications/setup,settings/notifications/deliveries";
 const pages = (args.pages || ALL).split(","), sizes = (args.sizes || "desktop,phone").split(","), themes = (args.themes || "light").split(",");
 const out = resolve(args.out || "/tmp/shots/admin"); mkdirSync(out, { recursive: true });
 process.env.CI = "true";
@@ -49,6 +49,11 @@ for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : siz
       const json = google && ask.action === "ga4Report" ? gaAnswer(ask.range || { startDate: daysAgo(29).slice(0, 10), endDate: daysAgo(0).slice(0, 10), prevStartDate: daysAgo(59).slice(0, 10), prevEndDate: daysAgo(30).slice(0, 10) }, slugs) : google && ask.action === "bigQueryJourneys" ? journeyAnswer({ startDate: ask.startDate, endDate: ask.endDate }, slugs) : ask.action === "backups" ? { backups: [...Array(14).keys()].map((n) => ({ day: daysAgo(n).slice(0, 10), createdAt: daysAgo(n), documents: 1284 - n * 6, complete: n !== 5, downloadable: true, hasExport: true })) } : ask.action !== "searchConsole" ? { connected: false } : { connected: true, site: "example.com", report: {
         totals: { current: row("", 184, 5210, 11.4), previous: row("", 151, 4630, 12.9) },
         queries: [row("lyricalmyrical books", 68, 140, 1.2), row("photobook toronto", 31, 820, 6.1), row("risograph zine", 19, 640, 9.8), row("small press poetry canada", 14, 505, 11.3), row("signed photobook", 9, 310, 14.2), row("artist book shop", 7, 288, 16)], pages: [row("https://example.com/", 96, 1900, 5.4)] } };
+      // Four weeks of the link page (--query=link=on; add stats=none for one nobody has opened yet).
+      if (ask.action === "linkPageAdmin") {
+        const quiet = /stats=none/.test(args.query || ""), [a, b] = [live.books?.[0]?.id || "salt-road", live.books?.[1]?.id || "winter-ledger"];
+        return r.fulfill({ json: { days: quiet ? [] : [...Array(28).keys()].map((n) => ({ day: daysAgo(n).slice(0, 10), visits: 9 + (n * 7) % 11, taps: 8, cards: { "top-1": 3, "products-1": 3, "link-1": 1, "signup-1": n % 2, gone: 1 - (n % 2) }, books: { [a]: 2, [b]: 1 } })) }, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+      }
       return r.fulfill({ json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
     });
     // Shippo's prices and the Assistant's monthly meter, made up.

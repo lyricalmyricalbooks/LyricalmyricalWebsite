@@ -73,8 +73,8 @@ functions/                  Cloud Functions (Node 24, separate package) + shared
 scripts/                    sitemap, readability, typecheck/lint ratchets, studio/storefront checks
 ```
 
-- **Routes (`src/app/App.tsx`):** `/` · `/books/:slug` · `/artists` · `/artists/:slug` · `/collections/:slug` · `/cart` · `/wishlist` · `/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track` · anything else → 404.
-- **Firestore collections:** `books`, `authors`, `orders`, `discounts`, `reviews`, `pages`, `newsletter`, `analytics`, `settings/*`, `adminSecrets/*`, `themes/*`, `savedThemes/*`, `auditLog`.
+- **Routes (`src/app/App.tsx`):** `/` · `/books/:slug` · `/artists` · `/artists/:slug` · `/collections/:slug` · `/cart` · `/wishlist` · `/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track` · `/links` · anything else → 404.
+- **Firestore collections:** `books`, `authors`, `orders`, `discounts`, `reviews`, `pages`, `newsletter`, `analytics`, `settings/*`, `adminSecrets/*`, `themes/*`, `savedThemes/*`, `auditLog`, `linkPageStats/*`.
 
 ## Where the rest lives
 

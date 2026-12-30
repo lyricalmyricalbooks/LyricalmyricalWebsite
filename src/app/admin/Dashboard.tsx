@@ -55,6 +55,7 @@ const PAGE_CODE = {
   launches: () => import("./launches/Launches"),
   discounts: () => import("./Discounts"),
   giftCards: () => import("./GiftCards"),
+  linkPage: () => import("./linkpage/LinkPageEditor"),
   settings: () => import("./ShopSettings"),
   design: () => import("./DesignPage"),
 };
@@ -64,6 +65,7 @@ const BookEditor = lazy(() => import("./BookEditor").then(m => ({ default: m.Boo
 const Launches = lazy(() => PAGE_CODE.launches().then(m => ({ default: m.Launches })));
 const Discounts = lazy(() => PAGE_CODE.discounts().then(m => ({ default: m.Discounts })));
 const GiftCards = lazy(() => PAGE_CODE.giftCards().then(m => ({ default: m.GiftCards })));
+const LinkPageEditor = lazy(() => PAGE_CODE.linkPage().then(m => ({ default: m.LinkPageEditor })));
 const Customers = lazy(() => PAGE_CODE.customers().then(m => ({ default: m.Customers })));
 const Bookshops = lazy(() => PAGE_CODE.bookshops().then(m => ({ default: m.Bookshops })));
 const Inventory = lazy(() => PAGE_CODE.inventory().then(m => ({ default: m.Inventory })));
@@ -522,16 +524,17 @@ export function Dashboard() {
   } as const;
 
   // Leaving a Settings page with unsaved edits asks first; leaving drops those edits.
+  const asksToLeave = isSettingsPage || activeTab === "linkPage";
   const leaveSettings = async (): Promise<boolean> => {
-    if (!isSettingsPage || !anyDirty()) return true;
-    const ok = await confirm({ title: "Leave without saving?", message: "This settings page has changes that haven't been saved. Leaving discards them.", confirmLabel: "Leave without saving" });
+    if (!asksToLeave || !anyDirty()) return true;
+    const ok = await confirm({ title: "Leave without saving?", message: "This page has changes that haven't been saved. Leaving discards them.", confirmLabel: "Leave without saving" });
     if (ok && originalSettings) setSettings(JSON.parse(JSON.stringify(originalSettings)));
     return ok;
   };
   /** Resolves true when the page changed, false when the owner chose to stay on unsaved settings. */
   const goTo = async (id: string): Promise<boolean> => {
     // Nothing unsaved: switch at once (callers such as What's new set a Settings tab right after).
-    if (isSettingsPage && anyDirty() && !(await leaveSettings())) return false;
+    if (asksToLeave && !(id === "linkPage" && activeTab === id) && anyDirty() && !(await leaveSettings())) return false;
     setActiveTab(id);
     setShowEditor(false);
     setSelectedOrder(null);
@@ -677,7 +680,7 @@ export function Dashboard() {
     </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions view={subTab} onView={openSubTab} /></Suspense> : undefined;
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === "launches" || activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "bookshops" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
+  const migrated = activeTab === "launches" || activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "bookshops" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "linkPage" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
   const content = (() => {
     switch (activeTab) {
       case "overview":
@@ -692,6 +695,7 @@ export function Dashboard() {
       case "launches": return <Launches openId={openLaunch} onOpen={setOpenLaunch} />;
       case "discounts": return <Discounts />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
+      case "linkPage": return <LinkPageEditor settings={settings} loading={settingsLoading} onSaved={(linkPage) => { setSettings((p: any) => p && ({ ...p, linkPage })); setOriginalSettings((p: any) => p && ({ ...p, linkPage })); }} />;
       case "reviews": return <ReviewsModeration />;
       case "design": return <DesignPage settings={settings} onOpenStudio={openStudio} />;
       case "messages": return <Messages onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }} onOpenCustomers={() => goTo("customers")} onAssistant={() => setAssistantOpen(true)} />;
