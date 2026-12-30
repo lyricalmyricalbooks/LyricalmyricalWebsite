@@ -19,7 +19,7 @@ import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDevice
  * list closes it, and picking another section of the same kind should open on the same tab. */
 const lastSeen: { type: string; tab: string } = { type: "", tab: "content" };
 
-export function StudioInspector({ section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel }: {
+export function StudioInspector({ section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, docked = false }: {
   section: Section; blockId: string | null; colorSchemes: any[];
   device: "desktop" | "tablet" | "mobile"; sharedBlocks: SharedBlock[];
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
@@ -29,6 +29,8 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
   /** Shown above the name as a Back link to the page list. */
   backLabel?: string;
   onNotice?: (text: string) => void;
+  /** Shown inside Studio's own panel, which has the Close button and never covers the page. */
+  docked?: boolean;
   /** Move the section one place up/down on its page, and whether there is room to (Move up / Move down buttons). */
   onMoveSection?: (direction: -1 | 1) => void; sectionRoom?: { up: boolean; down: boolean };
   /** Flexible composition: whether its blocks are being arranged on the preview's grid (3.0 phase 3). */
@@ -44,7 +46,8 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
   const [search, setSearch] = useState("");
   const [changedOnly, setChangedOnly] = useState(false);
   // Docked in its own resizable panel on tablets and desktops; a full-screen sheet on phones.
-  const [overlay, setOverlay] = useState(() => !!window.matchMedia?.("(max-width: 767px)").matches);
+  const [small, setOverlay] = useState(() => !!window.matchMedia?.("(max-width: 767px)").matches);
+  const overlay = small && !docked;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const media = window.matchMedia?.("(max-width: 767px)");
@@ -106,7 +109,7 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
     {promptNode}
     <header className="studio-inspector-head">
       <div>{backLabel && <button type="button" className="studio-back" onClick={onClose} aria-label={`Back to ${backLabel}`}><ArrowLeft size={14} aria-hidden="true" /> {backLabel}</button>}<h2>{title}</h2><p className="studio-inspector-sub">{block ? `Block in ${meta?.label || "a section"}` : "Section on this page"}</p></div>
-      <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>
+      {!docked && <IconButton label="Close settings" onClick={onClose}><X size={17} /></IconButton>}
     </header>
     <div className="studio-edit-context" role="status">
       <strong>{device === "mobile" ? "Phone" : device === "tablet" ? "Tablet" : "Desktop"} preview</strong>

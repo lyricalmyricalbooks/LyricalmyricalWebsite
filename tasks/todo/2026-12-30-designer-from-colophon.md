@@ -14,7 +14,7 @@ the old designer is one click away, and the public website draws exactly as befo
 ## Plan
 
 - [x] 1. Safety: number saved designs; `pnpm run test:pages` pictures every page before and after
-- [ ] 2. New screen: page fills the window; Parts, Add, Look, Find on top; panel opens on demand; saves by itself; old one kept
+- [x] 2. New screen: page fills the window; Parts, Add, Look, Find on top; panel opens on demand; saves by itself; old one kept
 - [ ] 3. Easier settings: sorted by the thing they change; Find in everyday words; right-click a part for its choices
 - [ ] 4. Design tools: Add and Look show the shop's real parts; own fonts; photo editor
 - Not approved, not built: header/footer/book/shop page redraw and new styles (5), publish check and calendar (6)
@@ -29,6 +29,9 @@ the old designer is one click away, and the public website draws exactly as befo
 
 - Step 1: 46 pictures (every public page, bag and checkout with a book, computer and phone) identical before and after.
 - The new screen has no side menu and no second panel: the page fills the window and one panel opens on the left when needed.
+- Step 2: while typing in a words field its row vanished (words were matched against the changed design). Fixed for both screens.
+
+- Step 2 checks: 46 pages compared; the collection page on a phone differed once by a few pixels of menu scroll while the machine was busy, and matched when run again. No shop file changed.
 
 ## Review
 

@@ -51,6 +51,9 @@ async function check(name, viewport, run, query = "", prepare = null) {
 async function runCheck({ name, viewport, run, query, prepare }) {
   const started = Date.now();
   const page = await browser.newPage({ viewport });
+  // Studio has two screens on the same draft (30 December 2026). A check whose name starts with "new screen" runs in the
+  // new one; the rest keep proving the old one, which stays until the owner is happy.
+  await page.addInitScript(screen => { try { if (!localStorage.getItem("studio-screen")) localStorage.setItem("studio-screen", screen); } catch { /* blocked */ } }, name.startsWith("new screen") ? "new" : "old");
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   try {
@@ -1993,6 +1996,131 @@ await check("phone-sized editor loads without errors", { width: 390, height: 844
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (overflow > 1) throw new Error(`editor scrolls sideways by ${overflow}px`);
 });
+
+// ── The new screen (30 December 2026) ──
+const bar = (page, name) => page.getByRole("button", { name, exact: true });
+const panelShown = page => page.locator("#studio-left").isVisible();
+const previewFrame = async page => {
+  await page.getByText("Preview connected").first().waitFor({ state: "attached", timeout: 30000 });
+  const frame = page.frameLocator("iframe").first();
+  await frame.getByText("Night Pages").first().waitFor({ timeout: 15000 });
+  return frame;
+};
+const savedDesigns = async page => (await calls(page)).filter(c => c.method === "saveDesign");
+
+await check("new screen: the page fills the window and one panel comes and goes", { width: 1440, height: 900 }, async page => {
+  await page.getByText("Preview connected").first().waitFor({ state: "attached" });
+  if (await panelShown(page)) throw new Error("a panel is open before anything was picked");
+  const width = await page.locator(".studio-canvas-col").evaluate(el => el.getBoundingClientRect().width);
+  if (width < 1439) throw new Error(`the page has ${width}px of 1440`);
+  for (const [name, shows] of [["Parts", "Section tools"], ["Add", "Search sections"], ["Look", "Search style settings"]]) {
+    await bar(page, name).click();
+    await page.getByLabel(shows).first().waitFor();
+    if (await bar(page, name).getAttribute("aria-pressed") !== "true") throw new Error(`${name} doesn't show as open`);
+  }
+  await bar(page, "Look").click(); // pressing the open one closes it
+  if (await panelShown(page)) throw new Error("Look didn't close");
+  await bar(page, "Parts").click();
+  await page.keyboard.press("Escape");
+  if (await panelShown(page)) throw new Error("Escape didn't close the panel");
+  await bar(page, "Theme actions").click();
+  for (const item of ["Text & labels", "Pages", "Navigation", "Media", "Themes", "Version history", "Schedule publishing…", "Studio Health", "Use the old designer"])
+    if (!await page.getByRole("menuitem", { name: item }).count()) throw new Error(`${item} is missing from the menu`);
+}, "?live=1");
+
+await check("new screen: a click opens the part, a double-click types, and it all saves as a draft", { width: 1440, height: 900 }, async page => {
+  const frame = await previewFrame(page);
+  const heading = frame.getByText(/^join the catalogue$/i).first();
+  await heading.click();
+  const field = page.locator("#studio-left").getByLabel("Heading", { exact: true });
+  await field.waitFor();
+  await field.fill("Letters from the press");
+  await page.waitForTimeout(300);
+  if (!await field.isVisible()) throw new Error("the field went away while typing in it");
+  await page.waitForTimeout(700); // the preview learns which words are whose a moment after they change
+  await frame.getByText(/^letters from the press$/i).first().dblclick();
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("Hello readers");
+  await bar(page, "Parts").click(); // pressing the bar keeps the words first
+  await page.getByLabel("Section tools").first().waitFor();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign" && JSON.stringify(c.args[0].design).includes("Hello readers")), undefined, { timeout: 15000 });
+  if ((await savedDesigns(page)).some(c => c.args[1]?.publish)) throw new Error("it published by itself");
+  await expectText(page, "Draft saved");
+  // Leaving with a change that isn't saved yet saves it first and asks nothing.
+  await frame.getByText(/^hello readers$/i).first().click();
+  await field.fill("One last thing");
+  await bar(page, "Exit").click();
+  await page.waitForFunction(() => window.__studioExited, undefined, { timeout: 10000 });
+  if (!JSON.stringify((await savedDesigns(page)).pop().args[0].design).includes("One last thing")) throw new Error("the last change was lost on Exit");
+});
+
+await check("new screen: opening Studio or looking around saves nothing", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  await bar(page, "Parts").click(); await bar(page, "Look").click(); await page.keyboard.press("Escape");
+  await page.waitForTimeout(6000);
+  if ((await savedDesigns(page)).length) throw new Error("saved without a change");
+}, "?live=1");
+
+await check("new screen: a refused save says so and is tried again", { width: 1440, height: 900 }, async page => {
+  const frame = await previewFrame(page);
+  await frame.getByText(/^join the catalogue$/i).first().click();
+  await page.evaluate(() => { window.__studioFixture.saveError = new Error("Failed to fetch"); });
+  await page.locator("#studio-left").getByLabel("Heading", { exact: true }).fill("Kept anyway");
+  await expectText(page, "Couldn't save", 15000);
+  await expectText(page, "Draft saved", 30000);
+});
+
+await check("new screen: see it as a shopper, then back; the old designer is one click away", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  await bar(page, "See it as a shopper").click();
+  await expectText(page, "You're seeing it as a shopper");
+  await bar(page, "Back to editing").click();
+  await bar(page, "Theme actions").click();
+  await page.getByRole("menuitem", { name: "Use the old designer" }).click();
+  await page.locator('[data-screen="old"] .studio-rail').waitFor();
+  await page.reload();
+  await page.locator('[data-screen="old"]').waitFor();
+  await bar(page, "Theme actions").click();
+  await page.getByRole("menuitem", { name: "Try the new designer" }).click();
+  await page.locator('[data-screen="new"] [data-studio-nav]').waitFor();
+});
+
+await check("new screen: a page being written survives closing its panel", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  await bar(page, "Theme actions").click();
+  await page.getByRole("menuitem", { name: "Pages" }).click();
+  await page.getByRole("button", { name: "New page" }).click();
+  await page.getByRole("button", { name: /^Blank page/ }).click();
+  const title = page.getByPlaceholder("e.g. About the press");
+  await title.fill("Studio visits");
+  await bar(page, "Close").click();
+  await bar(page, "Theme actions").click();
+  await page.getByRole("menuitem", { name: "Pages" }).click();
+  if (await title.inputValue() !== "Studio visits") throw new Error("the page being written was lost");
+});
+
+await check("new screen: on a phone the tools sit at the bottom and a sheet slides up", { width: 390, height: 844 }, async page => {
+  const frame = await previewFrame(page);
+  const nav = await page.locator("[data-studio-nav]").boundingBox();
+  if (nav.y < 700) throw new Error("the tools aren't at the bottom");
+  await frame.getByText(/^join the catalogue$/i).first().click();
+  await page.locator("#studio-left").getByLabel("Heading", { exact: true }).waitFor();
+  if (await page.locator("[data-studio-nav]").isVisible()) throw new Error("the tools cover the sheet");
+  await bar(page, "Close").click();
+  if (!await page.locator("[data-studio-nav]").isVisible()) throw new Error("the tools didn't come back");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (overflow > 1) throw new Error(`Studio scrolls sideways by ${overflow}px`);
+});
+
+for (const width of [1024, 1280, 1720, 2400]) await check(`new screen: nothing in the bar overlaps at ${width}`, { width, height: 900 }, async page => {
+  const clash = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll(".studio-topbar-wide button, .studio-topbar-wide .studio-picker-trigger")].filter(b => b.offsetWidth).map(b => [b.getAttribute("aria-label") || b.textContent.trim(), b.getBoundingClientRect()]);
+    for (const [a, x] of boxes) for (const [b, y] of boxes) if (a !== b && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) return `${a} and ${b}`;
+    return boxes.some(([, x]) => x.right > innerWidth || x.left < 0) ? "something is cut off" : "";
+  });
+  if (clash) throw new Error(`overlap: ${clash}`);
+}, "?live=1");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
