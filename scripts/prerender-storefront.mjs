@@ -102,6 +102,9 @@ try {
         await page.waitForFunction(slug => document.querySelector('[data-seo-artist]')?.getAttribute('data-seo-artist') === slug && !!document.getElementById('seo-jsonld-page'), decodeURIComponent(route.slice('/artists/'.length)), { timeout: 30000 });
       } else if (route.startsWith('/collections/')) {
         await page.waitForFunction(slug => document.querySelector('[data-seo-collection]')?.getAttribute('data-seo-collection') === slug, decodeURIComponent(route.slice('/collections/'.length)), { timeout: 30000 });
+      } else if (route === '/links') {
+        // Never the home page under this address: /links goes there when the link page is off.
+        await page.locator('.fm-lp-page').first().waitFor({ timeout: 30000 });
       } else {
         await page.locator('[data-fm-store]').first().waitFor();
       }

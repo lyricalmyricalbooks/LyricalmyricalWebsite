@@ -275,6 +275,7 @@ export function previewRoute(href: string, base: string, options: {
   if (path === "account" || path.startsWith("account/")) return { templateId: "accountPage" };
   if (path === "track") return { templateId: "trackingPage" };
   if (path === "trade") return { templateId: "tradePage" };
+  if (path === "links") return { templateId: "linkPage" };
   return { templateId: "page404" };
 }
 

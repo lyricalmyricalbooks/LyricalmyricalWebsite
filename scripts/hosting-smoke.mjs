@@ -119,6 +119,11 @@ check('/collections/zz-hosting-smoke-not-a-collection', { status: 404, body: she
 for (const path of ['/account', '/account/orders', '/admin', '/checkout?cartId=smoke', '/track?orderId=smoke&key=smoke', '/trade', '/wishlist']) {
   check(path, { ...appShell, noindex: true });
 }
+// The Instagram link page: its ready-drawn page while the owner has it on, the app shell while it is off. Never in Google.
+const linkPageFile = routeOutputPath('/links');
+check('/links', existsSync(resolve(dist, linkPageFile))
+  ? { ...page, body: await read(linkPageFile), bodyName: `the prerendered ${linkPageFile}`, noindex: true }
+  : { ...appShell, noindex: true });
 // Unknown URLs: a real 404 that still boots the app (editable missing page; Studio previews it too).
 for (const path of ['/no-such-page-hosting-smoke', '/studio-missing-page?preview=true']) {
   check(path, { status: 404, body: shell, bodyName: 'the app shell (404.html)', security: true });

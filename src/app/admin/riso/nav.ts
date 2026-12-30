@@ -1,6 +1,6 @@
 import {
   BookOpen, Settings, Inbox, LayoutDashboard, BadgePercent, Star, ShoppingCart, Users, Boxes, Gift,
-  SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, Store, Percent, MessageSquare,
+  Link2, SlidersHorizontal, Truck, CreditCard, Receipt, Palette, Mail, Store, Percent, MessageSquare,
 } from "lucide-react";
 import type { NavEntry, RailInfo } from "./components";
 
@@ -14,6 +14,7 @@ export const NAV: NavEntry[] = [
   { id: "catalog", label: "Books", icon: BookOpen },
   { id: "discounts", label: "Discounts", icon: BadgePercent, section: "Promote" },
   { id: "giftCards", label: "Gift cards", icon: Gift },
+  { id: "linkPage", label: "Link page", icon: Link2 },
   { id: "reviews", label: "Reviews", icon: Star },
   { id: "messages", label: "Messages", icon: Inbox },
   // Design is its own page (theme, pages, colours, type); Studio opens from it.
@@ -65,6 +66,7 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   catalog: { title: "Books", description: "Titles, pricing, formats and stock." },
   discounts: { title: "Discounts", description: "Codes, automatic offers and what they earned." },
   giftCards: { title: "Gift cards", description: "Balances, history and resending codes." },
+  linkPage: { title: "Link page", description: "One page for your Instagram bio." },
   reviews: { title: "Reviews", description: "Approve what readers say before it goes live." },
   messages: { title: "Messages", description: "Notes from the contact form on your website." },
   design: { title: "Design", description: "How the storefront looks: pages, colours and type." },

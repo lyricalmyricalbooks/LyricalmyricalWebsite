@@ -57,7 +57,7 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   announcements: { area: "Theme settings · Header & announcement bar", label: "Announcement messages" },
 };
 /** Bookkeeping, not design. */
-const IGNORED = new Set(["publishedAt", "updatedAt", "savedAt", "rev"]);
+const IGNORED = new Set(["designFormat", "publishedAt", "updatedAt", "savedAt", "rev"]);
 
 const humanise = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[._-]+/g, " ").replace(/^./, c => c.toUpperCase());
 const stable = (v: any): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x)

@@ -6,7 +6,7 @@
 
 export type AdminRoute = { tab: string; settingsTab?: string; orderId?: string; giftCardId?: string; subTab?: string; bookId?: string };
 
-export const ADMIN_TABS = ["overview", "assistant", "analytics", "orders", "customers", "bookshops", "inventory", "catalog", "discounts", "giftCards", "reviews", "messages", "design", "settings"] as const;
+export const ADMIN_TABS = ["overview", "assistant", "analytics", "orders", "customers", "bookshops", "inventory", "catalog", "discounts", "giftCards", "linkPage", "reviews", "messages", "design", "settings"] as const;
 /** Old Settings page ids that now open another page (Email sender was merged into the one email page). */
 export const SETTINGS_TAB_ALIASES: Record<string, string> = { communications: "notifications" };
 /** The Settings page an id really opens (an alias resolves to its page). */
@@ -57,6 +57,7 @@ export function routeFromHash(hash: string): AdminRoute | null {
   if (!h) return null;
   const [head, rest] = [h.split("/")[0], h.split("/").slice(1).join("/")];
   if (head === "gift-cards") return { tab: "giftCards", ...(rest ? { giftCardId: decode(rest) } : {}) };
+  if (head === "link-page") return { tab: "linkPage" };
   if (head === "orders") return { tab: "orders", ...(rest ? { orderId: decode(rest) } : {}) };
   // A book opened from the inventory app's search: Books with that book in the editor.
   if (head === "catalog" && rest.startsWith("book/")) {
@@ -98,6 +99,7 @@ export function hashForRoute(r: AdminRoute): string {
   if (r.tab === "settings") return r.settingsTab === "designer" ? "#designer" : `#settings/${page}${sub}`;
   if (r.tab === "orders") return r.orderId ? `#orders/${encodeURIComponent(r.orderId)}` : "#orders";
   if (r.tab === "giftCards") return "#gift-cards";
+  if (r.tab === "linkPage") return "#link-page";
   return TABS.has(r.tab) ? `#${r.tab}${sub}` : "#overview";
 }
 

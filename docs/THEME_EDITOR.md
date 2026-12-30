@@ -63,6 +63,7 @@ The editor is **not** a blank slate. It already supports:
 | File | Owns |
 |------|------|
 | `src/app/admin/studio/StudioEditor.tsx` | Studio shell: top bar (page picker, device, Edit/Browse, undo/redo, Save draft, Publish, Theme actions), left rail (Page layout, Theme settings, Text & labels, Navigation, Pages, Media), preview iframe wiring and the single `change(fn)` edit entry point. |
+| `src/app/admin/studio/StudioTopBar.tsx` / `studio-screen.css` | The new screen (default since 30 December 2026): one bar, the page across the window, one panel on demand, saves by itself. Details: `docs/agent-notes/studio.md` › The new screen. |
 | `src/app/admin/studio/StudioOutline.tsx` / `StudioInspector.tsx` | Section/block outline and the section/block inspector (Content, Layout & style). |
 | `src/app/admin/studio/styleSchema.ts` / `settingsMap.ts` | Every Theme settings control (`STYLE_GROUPS`, region groups) and where each one lives. |
 | `src/app/admin/studio/previewBridge.ts` / `canvasBridge.ts` | Script injected into the preview: click-to-edit, inline text, canvas toolbar, spacing handles. |

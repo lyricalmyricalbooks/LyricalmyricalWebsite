@@ -14,7 +14,7 @@ import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDIN
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sparkles,
   ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Pin, Plus, Redo2, RotateCcw, Search, ShieldCheck, Smartphone,
-  Download, ListChecks, PanelLeftClose, PanelLeftOpen, Tablet, Trash2, Undo2,
+  Download, ListChecks, PanelLeftClose, PanelLeftOpen, Tablet, Trash2, Undo2, X,
   HelpCircle,
 } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
@@ -58,7 +58,7 @@ import { THEME_LIBRARY, PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
 import { StudioElementInspector } from "./StudioElementInspector";
-import { StudioQuickEdit, isShopCard, type PreviewRect, type QuickAction, type QuickColor, type QuickSize, type QuickChoice } from "./StudioQuickEdit";
+import { StudioQuickEdit, PartExtras, isShopCard, type PreviewRect, type QuickAction, type QuickColor, type QuickSize, type QuickChoice } from "./StudioQuickEdit";
 import { elementTabs, type ElementRef, type PickedField } from "./elementCatalog";
 import { buildPageStructure, primaryTarget, readStructure, structurePath, type PageStructure, type StructureItem } from "./pageStructure";
 import { StudioInspector } from "./StudioInspector";
@@ -73,7 +73,7 @@ import type { OutlineActions } from "./StudioOutline";
 import { useStudioPersistence } from "./useStudioPersistence";
 import { friendlyError } from "./friendlyError";
 import { toastDuration } from "./toastTiming";
-import { ActionMenu, Dialog, PrimaryButton, SecondaryButton, useConfirm, usePrompt } from "../riso/components";
+import { ActionMenu, type MenuAction, Dialog, PrimaryButton, SecondaryButton, useConfirm, usePrompt } from "../riso/components";
 import { applyInlineText, INLINE_STYLE_KEYS } from "./inlineText";
 import { filterSettingGroups } from "./studioNavigation";
 import { designChecks as buildDesignChecks, designSize } from "./studioChecks";
@@ -85,7 +85,7 @@ import { writeDesignValue } from "../../features/site/designModel";
 import { StudioPageOverrides, fieldPageOverride, shown as shownValue } from "./StudioPageOverrides";
 import { fineTuneConflict } from "./fineTuneConflicts";
 import { Group as PanelGroup, Panel, Separator, useDefaultLayout, usePanelRef, type LayoutStorage } from "react-resizable-panels";
-import { StudioRail } from "./StudioRail";
+import { RAIL_TABS, StudioRail } from "./StudioRail";
 import { MediaPickerDialog, StudioMediaPanel, useMediaLibrary } from "./StudioMedia";
 import { StudioHistory, versionName, type ThemeVersion } from "./StudioHistory";
 import { HealthFindings, StudioHealth } from "./StudioHealth";
@@ -130,6 +130,8 @@ const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { CANDIDATE_ID, deletePreset, deleteSharedBlock, renamePreset, renameSharedBlock, withCandidate } from "./sectionLibrary";
 import "./studio.css";
 import "../riso/colophon-studio.css";
+import "./studio-screen.css";
+import { StudioTopBar } from "./StudioTopBar";
 
 type LeftTab = "sections" | "style" | "text" | "menus" | "pages" | "media" | "themes";
 /** Whole site: the inspector's first rows when nothing is selected (the settings that shape every page). */
@@ -418,6 +420,9 @@ const PANEL_STORAGE: LayoutStorage = {
   setItem: (key, value) => { try { window.localStorage.setItem(key, value); } catch { /* not remembered */ } },
 };
 
+/** Which screen this browser uses: "old" is remembered, anything else is the new one. */
+const SCREEN_KEY = "studio-screen";
+
 export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation }: {
   appearance?: "light" | "dark";
   /** Opened from a Studio link (#designer?…): start on that page/tool instead of where you left off. */
@@ -485,6 +490,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     media.addEventListener?.("change", update);
     return () => media.removeEventListener?.("change", update);
   }, []);
+  /** The new screen (30 December 2026): the page fills the window, one bar on top, a panel only while it is needed, and
+   *  every change saves itself. "old" is the screen before it, kept until the owner is happy; remembered per browser. */
+  const [screen, setScreen] = useState<"new" | "old">(() => PANEL_STORAGE.getItem(SCREEN_KEY) === "old" ? "old" : "new");
+  const fresh = screen === "new";
+  const freshRef = useRef(fresh); freshRef.current = fresh;
+  /** The tools for looking at the preview (width, zoom, vision, live shop), shown above it in the new screen on request. */
+  const [viewTools, setViewTools] = useState(false);
+  // On a phone the new screen shows the page as a phone has it.
+  const phoneByItself = useRef(false);
+  useEffect(() => {
+    if (fresh && narrow) { setDevice(d => { if (d !== "mobile") phoneByItself.current = true; return "mobile"; }); }
+    else if (phoneByItself.current) { phoneByItself.current = false; setDevice("desktop"); }
+  }, [fresh, narrow]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adding, setAdding] = useState<number | null>(null);
   // Add section › pointing at a card: that section type, shown in the preview only (never in the draft or history).
@@ -495,7 +513,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { if (adding === null) { setCandidate(null); setDraftCandidate(null); } }, [adding]);
   const [blockId, setBlockId] = useState<string | null>(null);
   const [mode, setMode] = useState<"edit" | "browse">("edit");
-  const [mobilePanel, setMobilePanel] = useState("preview");
+  // Which panel shows: the page list or a workspace ("outline"), what is open to edit ("settings"), or only the page ("preview").
+  const [mobilePanel, setMobilePanel] = useState(() => !fresh || !initialLocation?.leftTab ? "preview" : initialLocation.leftTab === "style" || initialLocation.leftTab === "text" ? "settings" : "outline");
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
   const [linkHint, setLinkHint] = useState(false);
   const linkHintShown = useRef(false);
@@ -635,6 +654,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const canvasSelectionRef = useRef<{sectionId: string; blockId: string | null} | null>(null);
   const inlineEditingRef = useRef(false);
   const [inlineEditing, setInlineEditing] = useState<string | null>(null);
+  const afterTypingRef = useRef<(() => void) | null>(null);
+  /** A top-bar press while words are being typed on the page keeps the words first, then does what was pressed. */
+  const afterTyping = (run: () => void) => {
+    if (!inlineEditingRef.current) { run(); return; }
+    afterTypingRef.current = run;
+    postPreview({ type: "FINISH_TEXT" });
+    setTimeout(() => { if (afterTypingRef.current === run) { afterTypingRef.current = null; inlineEditingRef.current = false; setInlineEditing(null); run(); } }, 800);
+  };
   // What the preview actually rendered (Header · Page · Footer · Pop-overs) and the part under the pointer.
   const [structure, setStructure] = useState<PageStructure | null>(null);
   const [hoverKey, setHoverKey] = useState<string | null>(null);
@@ -1187,6 +1214,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "accountPage": return withQ("/account");
       case "trackingPage": return withQ("/track");
       case "tradePage": return withQ("/trade");
+      case "linkPage": return withQ("/links");
       case "artistsPage": return withQ("/artists");
       case "artistPage": return withQ(`/artists/${artistSlug}`);
       case "page": return withQ(`/page/${(sharedPageSlug && pages.some((p) => p.slug === sharedPageSlug) ? sharedPageSlug : pages.find((p) => p.status === "published")?.slug) || ""}`);
@@ -1251,7 +1279,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       : id === "collectionPage" && collectionSlug ? `/collections/${collectionSlug}`
       : id === "storefront" ? "/?catalog=true"
       : id === "artistPage" && artistSlug ? `/artists/${artistSlug}`
-      : ["wishlistPage", "accountPage", "trackingPage", "tradePage", "artistsPage"].includes(id) ? ({ wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track", tradePage: "/trade", artistsPage: "/artists" } as Record<string, string>)[id]
+      : ["wishlistPage", "accountPage", "trackingPage", "tradePage", "linkPage", "artistsPage"].includes(id) ? ({ wishlistPage: "/wishlist", accountPage: "/account", trackingPage: "/track", tradePage: "/trade", linkPage: "/links", artistsPage: "/artists" } as Record<string, string>)[id]
       : id === "page" || template.pageSlug ? (new URL(previewUrl).pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ""), "") || "/")
       : "/";
     return `${base}${path}${path.includes("?") ? "&" : "?"}preview=true`;
@@ -1338,7 +1366,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     try { iframeRef.current?.contentWindow?.postMessage(msg, window.location.origin); } catch { /* ignore */ }
     try { splitIframeRef.current?.contentWindow?.postMessage(msg, window.location.origin); } catch { /* ignore */ }
   }, [simReducedMotion, simFocusRings, simThemeMode, previewStatus, previewRevision]);
-  useEffect(() => { iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }, [mode]);
+  useEffect(() => { iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode, clickOpens: fresh }, window.location.origin); }, [mode, fresh]);
   // Arranging follows the selection: it stops when another section is chosen or Browse mode is on.
   useEffect(() => { if (arrangeId && (selectedId !== arrangeId || mode !== "edit")) setArrangeId(null); }, [selectedId, mode, arrangeId]);
   useEffect(() => {
@@ -1600,13 +1628,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (categoryOverlay) { postPreview({ type: "OPEN_OVERLAY", overlay: categoryOverlay }); return; }
     postPreview({ type: "OPEN_OVERLAY", overlay: "close" });
   }, [editingPopup, categoryOverlay, previewStatus, previewUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Something clicked on the page: its settings open beside it. In the old screen a small box of quick choices opens there first. */
+  const openPicked = (key: string) => {
+    if (freshRef.current) { setAdding(null); setBlockPicker(null); setBrandKit(false); setInspectorTab(undefined); }
+    setQuickFor(freshRef.current ? null : key); setMobilePanel(freshRef.current ? "settings" : "preview");
+  };
   // preview → editor messages
   useEffect(() => {
     const h = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== iframeRef.current?.contentWindow || !e.data) return;
       const d = e.data;
       if (d.type === "PREVIEW_ERROR") say("err", `The preview hit an error: ${String(d.message).slice(0, 200)}`);
-      if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); sendPreviewState(); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode }, window.location.origin); }
+      if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); sendPreviewState(); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode, clickOpens: freshRef.current }, window.location.origin); }
       if (d.type === "STUDIO_ROUTE" && typeof d.href === "string") {
         const route = previewRoute(d.href, import.meta.env.BASE_URL, {
           showHero: designRef.current?.showHero !== false,
@@ -1630,7 +1663,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if ((d.type === "STUDIO_ELEMENT" || d.type === "ELEMENT_INFO") && typeof d.key === "string") {
         const el: ElementRef = { key: d.key, label: String(d.label || "").slice(0, 120), target: String(d.target || "").slice(0, 300),
           region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, text: String(d.text || "").slice(0, 2000) };
-        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); setLeftTab("sections"); setQuickFor(`el:${el.key}`); setMobilePanel("preview"); }
+        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); setLeftTab("sections"); openPicked(`el:${el.key}`); }
         else setSelectedElement(cur => cur?.key === el.key ? { ...cur, ...el, label: cur.label || el.label } : cur);
         return;
       }
@@ -1639,7 +1672,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         if (linkHintShown.current) return;
         linkHintShown.current = true;
         try { if (localStorage.getItem("lm:studio-mode-hint")) return; localStorage.setItem("lm:studio-mode-hint", "1"); } catch { /* private window: hint shows once per visit */ }
-        setLinkHint(true);
+        // The new screen answers the click by opening what was clicked, so it needs no explaining.
+        if (!freshRef.current) setLinkHint(true);
         return;
       }
       if (d.type === "SELECTION_RECT") { const r = d.rect; setSelectionRect(r && [r.top, r.left, r.width, r.height].every(Number.isFinite) ? r : null); return; }
@@ -1655,8 +1689,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setLeftTab("sections");
         setSelectedId(d.instanceId);
         setBlockId(typeof d.blockId === "string" ? d.blockId : null);
-        setQuickFor(d.click ? `s:${d.instanceId}:${typeof d.blockId === "string" ? d.blockId : ""}` : null);
-        setMobilePanel(d.click ? "preview" : "settings");
+        if (d.click) openPicked(`s:${d.instanceId}:${typeof d.blockId === "string" ? d.blockId : ""}`);
+        else { setQuickFor(null); setMobilePanel("settings"); }
       }
       if (d.type === "SECTION_MOVE" && d.sectionId && d.beforeId) {
         change(current => applyCanvasAction(current, d, getBlocksKey));
@@ -1760,7 +1794,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (d.type === "TEXT_EDIT_START") { inlineEditingRef.current = true; setInlineEditing(typeof d.label === "string" ? d.label : "Text"); }
       if (d.type === "TEXT_EDIT_END") {
         inlineEditingRef.current = false; setInlineEditing(null);
-        setTimeout(() => sendPreviewRef.current(), 0);
+        const next = afterTypingRef.current; afterTypingRef.current = null;
+        setTimeout(() => { sendPreviewRef.current(); next?.(); }, 0);
       }
       if (d.type === "INLINE_TEXT_COMMIT") {
         const schema = {
@@ -1770,7 +1805,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         };
         // The preview only sends changed text, so an unchanged draft means the edit was refused (the
         // part moved, or that field can't be typed here): say so instead of letting the words snap back.
-        if (applyInlineText(designRef.current, d, schema) === designRef.current) say("err", "That text couldn't be changed in the preview. Click the part and edit it in the panel on the right.");
+        if (applyInlineText(designRef.current, d, schema) === designRef.current) say("err", "That text couldn't be changed in the preview. Click the part and edit it in its settings.");
         else change(current => applyInlineText(current, d, schema));
       }
       if (d.type === "INLINE_TEXT_UNAVAILABLE") {
@@ -1793,8 +1828,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     return () => window.removeEventListener("message", h);
   }, [templates, selectedId, sendPreviewState, sendCopyMap, highlight, change, mode]);
 
-  const { busy, lastSaved, liveSyncPaused, saveDraft, publish, discard, recovery, recover, dismissRecovery, conflict, resolveConflict, incoming, resolveIncoming } = useStudioPersistence({
-    design, savedDraft, published, setSavedDraft, setPublished, onPersisted, workspace, media: mediaLib.items,
+  const { busy, failed: saveFailed, lastSaved, liveSyncPaused, saveDraft, publish, discard, recovery, recover, dismissRecovery, conflict, resolveConflict, incoming, resolveIncoming } = useStudioPersistence({
+    design, savedDraft, published, setSavedDraft, setPublished, onPersisted, workspace, media: mediaLib.items, savesItself: fresh,
+    // Only after a change made here: opening Studio, or a page being written, never saves by itself.
+    autoSave: fresh && !draftPage && confirmAction !== "publish" && (hist.past.length > 0 || hist.future.length > 0),
     reset: (next) => { setHist(initHistory(next)); setSelectedId(null); setBlockId(null); },
     restore: next => change(() => normalizeDesign(next, defaults)), say,
     normalize: next => normalizeDesign(next, defaults),
@@ -1802,7 +1839,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   });
   // The status pill's hover text: what it means for the shop, and when this tab last saved.
   const statusTitle = [
-    dirtyDraft ? "Your edits are only in this browser tab until you press Save draft. The shop is unchanged."
+    fresh && saveFailed && dirtyDraft ? "Your last change couldn't be saved just now. Studio keeps trying: leave this page open. Shoppers see no change."
+      : fresh && dirtyDraft ? "Saving your changes in a moment. Only you can see them until you press Publish."
+      : dirtyDraft ? "Your edits are only in this browser tab until you press Save draft. The shop is unchanged."
       : unpublished ? "Your draft is saved, but shoppers still see the older design until you press Publish."
       : "Shoppers see exactly this design.",
     lastSaved ? `${lastSaved.kind === "publish" ? "Published" : "Draft saved"} at ${new Date(lastSaved.at).toLocaleTimeString()}.` : "",
@@ -1825,7 +1864,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     void refreshPublished(() => alive);
     return () => { alive = false; };
   }, [confirmAction]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirtyRef = useRef(dirtyDraft); dirtyRef.current = dirtyDraft;
+  /** New screen: the last change is kept first; it only asks when that change could not be saved. */
+  const leaveSaved = async () => {
+    if (pageBusy) { say("err", "Wait for the page save to finish before leaving Studio."); return; }
+    if (draftPage && !await askConfirm({ title: "Leave without saving this page?", message: "The page you are writing isn't saved yet. Everything else is kept as your draft.", confirmLabel: "Leave Studio" })) return;
+    if (dirtyRef.current) {
+      const result = await saveDraft();
+      if (result === "conflict") return;
+      if (result === "failed" && !await askConfirm({ title: "Your last changes aren't saved", message: "They couldn't be saved just now. They stay on this device, and you can pick them up again when you come back.", confirmLabel: "Leave anyway" })) return;
+    }
+    onExit();
+  };
   const exit = () => {
+    if (fresh) { void leaveSaved(); return; }
     if (inlineEditingRef.current) { say("err", "Finish or cancel the preview text edit before leaving Studio."); return; }
     if (pageBusy) { say("err", "Wait for the page save to finish before leaving Studio."); return; }
     if (dirtyDraft || draftPage) {
@@ -1849,6 +1901,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const selectRail = (id: LeftTab) => {
     cancelPendingShow();
     const settingsTab = id === "style" || id === "text";
+    if (fresh) {
+      if (id !== leftTab) restoreScrollFor.current = id;
+      setMode("edit"); setListReturn(false); setQuickFor(null); setStyleFocus(null); setAdding(null); setBlockPicker(null); setBrandKit(false);
+      if (settingsTab) { toSettings(id); return; }
+      setLeftTab(id); letGo(); setMobilePanel("outline");
+      return;
+    }
     // Settings opened from the page list show Layout as the active tab: Theme or Text opens its own home.
     if (!settingsTab) setListReturn(false);
     if (listReturn && settingsTab && !narrow) { setStyleFocus(null); setStyleCategory(null); setTextCategory(null); toSettings(id); return; }
@@ -1879,8 +1938,41 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (index < 0 || to < 0 || to >= sections.length) return;
     setList(l => moveSection(l, index, to), { label: `Move ${sectionTitle(selected).label} ${direction < 0 ? "up" : "down"}` });
   };
+  // ── The new screen's panel: only what was picked or opened, then it goes ──
+  /** Lets go of whatever is picked, here and in the preview. */
+  const letGo = () => {
+    setSelectedId(null); setBlockId(null);
+    if (selectedElement) { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); }
+  };
+  const closePanel = () => {
+    cancelPendingShow();
+    setAdding(null); setBlockPicker(null); setBrandKit(false); setStyleFocus(null); setInspectorReturn(null); letGo();
+    setLeftTab("sections"); setMobilePanel("preview");
+  };
+  /** Parts, Add and Look; pressing the one that is open closes it. */
+  const openParts = () => { if (openNow === "parts") closePanel(); else selectRail("sections"); };
+  const openAdd = () => {
+    if (openNow === "add") { closePanel(); return; }
+    const at = selected ? sections.findIndex(x => x.id === selected.id) : -1;
+    selectRail("sections"); setAdding(at < 0 ? endAt : at + 1);
+  };
+  const openLook = () => {
+    if (openNow === "look") { closePanel(); return; }
+    setStyleCategory(null); setStyleSearch(""); selectRail("style");
+  };
+  /** The new screen and the old one, both on the same draft. */
+  const switchScreen = (next: "new" | "old") => {
+    PANEL_STORAGE.setItem(SCREEN_KEY, next);
+    closePanel(); setMode("edit"); setViewTools(false); setPreviewStatus("loading"); setScreen(next);
+  };
+  const saveNow = () => {
+    if (!dirtyDraft) say("ok", fresh ? "Everything is already saved as your draft." : "No unsaved changes to save.");
+    else if (busy !== null && !fresh) say("err", "Still saving — try again in a moment.");
+    else void saveDraft();
+  };
   const runShortcut = (action: ShortcutAction, forPanel = false) => {
     if (busy === "discard") return;
+    if (fresh && inlineEditingRef.current && action === "save") { afterTyping(() => shortcutRef.current("save")); return; }
     if (inlineEditingRef.current && ["save", "undo", "redo", "delete", "duplicate", "moveUp", "moveDown"].includes(action)) {
       if (action === "save") say("err", "Finish the text edit first: press Done (or Escape to cancel), then save.");
       return;
@@ -1897,9 +1989,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "find": setFindOpen(true); break;
       case "save":
         if (leftTab === "pages") break;
-        if (!dirtyDraft) say("ok", "No unsaved changes to save.");
-        else if (busy !== null) say("err", "Still saving — try again in a moment.");
-        else saveDraft();
+        saveNow();
         break;
       case "undo": stepHistory("undo"); break;
       case "redo": stepHistory("redo"); break;
@@ -1908,7 +1998,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "desktop": case "tablet": case "mobile": setDevice(action); break;
       case "toggleMode": setMode(m => m === "edit" ? "browse" : "edit"); break;
       case "realSize": setZoom(z => z === "fit" ? 100 : "fit"); break;
-      case "focus": if (!narrow) toggleFocus(); break;
+      case "focus": if (fresh) { if (panelOpen) closePanel(); else selectRail("sections"); } else if (!narrow) toggleFocus(); break;
       case "workbench":
         if (narrow) openHealth();
         else if (workbench.open) setWorkbench(w => ({ ...w, open: false }));
@@ -1922,7 +2012,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         if (sections[to]) openSectionAnywhere(sections[to].id);
         break;
       }
-      case "deselect": if (selectedId) { setSelectedId(null); setBlockId(null); } else if (selectedElement) closeElement(); break;
+      case "deselect": if (fresh) { if (mode === "browse") setMode("edit"); else closePanel(); } else if (selectedId) { setSelectedId(null); setBlockId(null); } else if (selectedElement) closeElement(); break;
       case "delete": if (selected && !blockId) delSection(selected.id); break;
       case "duplicate": if (selected) dupSection(selected.id); break;
       case "moveUp": case "moveDown": moveSelectedSection(action === "moveUp" ? -1 : 1); break;
@@ -2285,10 +2375,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   const runAction = (id: string) => {
     switch (id) {
-      case "save": if (dirtyDraft && busy === null) saveDraft(); else say("ok", "No unsaved changes to save."); break;
+      case "save": saveNow(); break;
       case "publish":
         if (inlineEditingRef.current) say("err", "Finish or cancel the preview text edit before publishing.");
-        else if (busy !== null) say("err", "Still saving — try again in a moment.");
+        else if (busy !== null && !(fresh && busy === "draft")) say("err", "Still saving — try again in a moment.");
         else if (unpublished || dirtyDraft) setConfirmAction("publish"); else say("ok", "Nothing to publish — the live shop already matches this draft.");
         break;
       case "discard":
@@ -2312,9 +2402,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "device-mobile": setDevice("mobile"); setMobilePanel("preview"); break;
       case "mode-toggle": setMode(m => m === "edit" ? "browse" : "edit"); break;
       case "autofit-page": setLeftTab("sections"); autoFitPage(false); break;
-      case "add-section": setLeftTab("sections"); setAdding(endAt); break;
-      case "ai-draft": setLeftTab("sections"); setAiDraftOpen(n => n + 1); setAdding(endAt); break;
-      case "fill-page-seo": setLeftTab("pages"); setFillSeoRequest(Date.now()); break;
+      case "add-section": setMobilePanel("outline"); setLeftTab("sections"); setAdding(endAt); break;
+      case "ai-draft": setMobilePanel("outline"); setLeftTab("sections"); setAiDraftOpen(n => n + 1); setAdding(endAt); break;
+      case "fill-page-seo": setMobilePanel("outline"); setLeftTab("pages"); setFillSeoRequest(Date.now()); break;
     }
   };
   // ── Where am I, and the way back (placeHistory.ts) ──────────────────────────────────────────
@@ -2406,7 +2496,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   const goToResult = (entry: SearchEntry, query = "") => {
     const t = entry.target;
-    setMobilePanel("outline");
+    // In the new screen a command, or another page to look at, leaves the page in full view.
+    if (!fresh) setMobilePanel("outline");
+    else if (t.type !== "action" && t.type !== "context") { setAdding(null); setBlockPicker(null); setBrandKit(false); setMobilePanel(t.type === "book" || t.type === "template" ? "preview" : "outline"); }
     if (t.type === "action") { runAction(t.id); return; }
     if (t.type === "context") { runContext(t.id); return; }
     if (t.type === "element") {
@@ -2470,7 +2562,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openPart = (part: PagePart) => {
     postPreview({ type: "HIGHLIGHT_PART", part: part.id });
     openTarget(part.target, part.label);
-    if (!narrow) setListReturn(true);
+    if (!narrow || fresh) setListReturn(true);
   };
   const partHidden = (part: PagePart) => !!part.hide && (readStyle(design[partSurface], part.hide.key) ?? readStyle(design, part.hide.key)) === part.hide.value;
   const togglePart = (part: PagePart) => {
@@ -2605,12 +2697,25 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     goToResult({ target: { type: "section", templateId: place.templateId, sectionId: place.sectionId } } as SearchEntry);
   };
 
+  const sectionTools = (
+              <div className="studio-tools-menu"><ActionMenu label="Section tools" actions={[
+                { label: "Auto-fit page for phones", icon: <Smartphone size={14} />,
+                  onSelect: () => autoFitPage(false) },
+                { label: selected ? "Copy selected section" : "Copy a section (select one first)", icon: <Copy size={14} />,
+                  onSelect: () => { if (!selected) { say("ok", "Select a section in the list or the preview first, then copy it."); return; } setCopiedSection(JSON.parse(JSON.stringify(selected))); say("ok", "Section copied. Open any page, then Section tools › Paste copied section."); } },
+                { label: copiedSection ? "Paste copied section" : "Paste (nothing copied yet)", icon: <Clipboard size={14} />,
+                  onSelect: () => { if (!copiedSection) { say("warn", "Copy a section first with Section tools › Copy selected section."); return; } pasteSection(); } },
+                { label: selected ? "Save selected section for reuse" : "Save a section for reuse (select one first)", icon: <Download size={14} />,
+                  onSelect: () => { if (!selected) { say("ok", "Select a section first, then save it. Saved sections appear in Add section."); return; } saveSection(selected); } },
+              ]} /></div>
+  );
   const sidebarPanel = (
         <div className="studio-sidebar" aria-label="Editor panel" role="region">
-          <div className="studio-panel-context">
-            <strong>{panelTitle}</strong>
+          {!(fresh && (adding !== null || pickerOwner || brandKit)) && <div className="studio-panel-context">
+            <strong>{fresh && structureTab ? "Parts" : panelTitle}</strong>
             <span>{structureTab ? (showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sectionCount} ${sectionCount === 1 ? "section" : "sections"}` : `Previewing: ${showGlobal ? groupLabel(globalGroup) : template.label}`}</span>
-          </div>
+            {fresh && structureTab && sectionTools}
+          </div>}
           <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[navTab] = e.currentTarget.scrollTop; }}>
             {brandKit && <StudioBrandKit design={design} onPreview={setBrandChoice} onApply={applyBrandKit} onClose={() => setBrandKit(false)} />}
             <div hidden={brandKit}>
@@ -2680,25 +2785,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 }}>Make page text movable</button>
               </div>
             )}
-            {structureTab && adding === null && !blockPicker && <div className="studio-section-tools">
+            {structureTab && adding === null && !blockPicker && !fresh && <div className="studio-section-tools">
               <button className={`${btn} studio-add-cta`} onClick={() => setAdding(endAt)}><Plus size={14} /> Add section</button>
-              <div className="studio-tools-menu"><ActionMenu label="Section tools" actions={[
-                { label: "Auto-fit page for phones", icon: <Smartphone size={14} />,
-                  onSelect: () => autoFitPage(false) },
-                { label: selected ? "Copy selected section" : "Copy a section (select one first)", icon: <Copy size={14} />,
-                  onSelect: () => { if (!selected) { say("ok", "Select a section in the list or the preview first, then copy it."); return; } setCopiedSection(JSON.parse(JSON.stringify(selected))); say("ok", "Section copied. Open any page, then Section tools › Paste copied section."); } },
-                { label: copiedSection ? "Paste copied section" : "Paste (nothing copied yet)", icon: <Clipboard size={14} />,
-                  onSelect: () => { if (!copiedSection) { say("warn", "Copy a section first with Section tools › Copy selected section."); return; } pasteSection(); } },
-                { label: selected ? "Save selected section for reuse" : "Save a section for reuse (select one first)", icon: <Download size={14} />,
-                  onSelect: () => { if (!selected) { say("ok", "Select a section first, then save it. Saved sections appear in Add section."); return; } saveSection(selected); } },
-              ]} /></div>
+              {sectionTools}
             </div>}
             {structureTab && adding === null && !blockPicker && <StudioStructure structure={structure} hoverKey={hoverKey} selectedKey={selectedElement?.key || null} deviceLabel={REGION_DEVICE_LABELS[device]}
               pageLabel={template.label} showGlobal={showGlobal} group={globalGroup}
               groupCounts={Object.fromEntries(SECTION_GROUP_KEYS.map(k => [k, Array.isArray(design[k]) ? design[k].length : 0]))}
               onHover={key => postPreview({ type: "HOVER_NODE", key })}
-              onOpen={item => { openStructureItem(item); if (!narrow) setListReturn(true); }}
-              onOpenTarget={(target, label) => { openTarget(target, label); if (!narrow) setListReturn(true); }}
+              onOpen={item => { openStructureItem(item); if (!narrow || fresh) setListReturn(true); }}
+              onOpenTarget={(target, label) => { openTarget(target, label); if (!narrow || fresh) setListReturn(true); }}
               onOverlay={overlay => { if (overlay !== "close") setMode("edit"); postPreview({ type: "OPEN_OVERLAY", overlay }); }}
               regionState={regionToggleState} onToggleRegion={toggleRegion}
               onGlobal={group => { setShowGlobal(true); setGlobalGroup(group); setSelectedId(null); setBlockId(null); }}
@@ -2830,7 +2926,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       else setConfirmAction("publish");
     }
   };
-  const workbenchPanel = !narrow && (
+  // The new screen has no strip under the page: the Workbench is there only while it is open.
+  const workbenchPanel = !narrow && (!fresh || workbench.open) && (
     <StudioWorkbench open={workbench.open} tab={workbench.tab}
       onOpen={openWorkbench} onCollapse={() => setWorkbench(w => ({ ...w, open: false }))}
       healthIssues={healthIssues}
@@ -2854,6 +2951,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     simThemeMode !== "default" ? `Theme: ${simThemeMode}` : "",
   ].filter(Boolean).join(" · ");
 
+  const barShown = !fresh || (viewTools && !narrow) || previewStatus === "error";
   const canvasPanel = (
         <main className="studio-canvas" data-mode={mode} data-compare={compareLive ? "true" : undefined}>
           <svg aria-hidden="true" className="rp-sr-only">
@@ -2863,8 +2961,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <filter id="studio-vision-tritanopia"><feColorMatrix type="matrix" values="0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0" /></filter>
             </defs>
           </svg>
-          <div className="studio-canvas-status">
-            {!narrow && <button type="button" className={`${iconBtn} studio-fold`} onClick={toggleFocus} aria-pressed={folded.left}
+          {fresh && !barShown && <span role="status" className="rp-sr-only">{previewStatus === "loading" ? "Loading preview…" : "Preview connected"}</span>}
+          {barShown && <div className="studio-canvas-status">
+            {fresh && <span className="studio-view-sizes" role="group" aria-label="Preview size">
+              {([["desktop", Monitor, "Computer"], ["tablet", Tablet, "Tablet"], ["mobile", Smartphone, "Phone"]] as const).map(([d, Icon, name]) => (
+                <button key={d} type="button" className={iconBtn} onClick={() => { setSplitView(false); setDevice(d); }} aria-label={`${name} preview`} title={`${name} preview`} aria-pressed={!splitView && device === d}><Icon size={15} aria-hidden="true" /></button>))}
+              <button type="button" className={iconBtn} onClick={() => { setSplitView(on => !on); if (!splitView) setDevice("desktop"); }}
+                aria-label="Split preview (Desktop and Phone)" title="Compare Desktop and Phone side by side" aria-pressed={splitView}><Columns2 size={15} aria-hidden="true" /></button>
+            </span>}
+            {!narrow && !fresh && <button type="button" className={`${iconBtn} studio-fold`} onClick={toggleFocus} aria-pressed={folded.left}
               aria-label={folded.left ? "Show the side panel" : "Hide the side panel"} title={folded.left ? "Show the side panel (\\)" : "Hide the side panel for a bigger preview (\\)"}>
               {folded.left ? <PanelLeftOpen size={15} aria-hidden="true" /> : <PanelLeftClose size={15} aria-hidden="true" />}</button>}<span className="studio-canvas-where">{template.label}{device === "desktop" && !splitView ? "" : splitView && !narrow ? " · Desktop + Phone" : ` · ${REGION_DEVICE_LABELS[device]} ${canvasWidth}px`}</span>{linkHint && mode === "edit" && <span role="status" data-studio-link-hint>Links don't open while you're editing. Press Browse to follow them.</span>}<span role="status" className={previewStatus === "ready" ? "rp-sr-only" : undefined}>{previewStatus === "loading" ? "Loading preview…" : previewStatus === "error" ? "Preview unavailable" : "Preview connected"}</span>{previewStatus === "error" && <button className={btn} onClick={() => setPreviewRevision(r => r + 1)}>Retry preview</button>}
             <button type="button" className="studio-compare-btn" data-studio-compare-live aria-pressed={compareLive}
@@ -2919,7 +3024,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             {device === "desktop" && <label className="studio-zoom"><select className="studio-width-select" aria-label="Desktop preview screen width" title="Screen width" value={String(desktopWidth)} onChange={e => setDesktopWidth(Number(e.target.value) as DesktopWidth)}>
               {DESKTOP_WIDTHS.map(w => <option key={w} value={w}>{DESKTOP_WIDTH_LABELS[w]}</option>)}</select></label>}
             <ZoomControl zoom={zoom} fitPercent={Math.round(fitScale * 100)} onZoom={setZoom} />
-            </div>
+            {fresh && <button type="button" className={iconBtn} aria-label="Close preview tools" title="Close preview tools" onClick={() => { setViewTools(false); setSplitView(false); setZoom("fit"); }}><X size={15} aria-hidden="true" /></button>}
+            </div>}
           {simActive && (
             <div className="studio-sim-banner" role="status" data-studio-sim-banner>
               <span>Simulating: {simSummary}</span>
@@ -2932,7 +3038,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <button type="button" onClick={() => setCompareLive(false)}>Back to draft</button>
             </div>
           )}
-          {mode === "browse" && !compareLive && (
+          {mode === "browse" && !compareLive && !fresh && (
             <div className="studio-browse-banner" role="status" data-studio-browse-banner>
               <span>Browsing live links — switch to Edit to click &amp; select parts</span>
               <button type="button" onClick={() => setMode("edit")}>Switch to Edit</button>
@@ -2940,7 +3046,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           )}
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
           <div className="studio-preview-row" data-split={splitView && !narrow ? "true" : undefined} style={simFilter ? { filter: simFilter } : undefined}>
-            <StudioPreviewFrame deviceWidth={canvasWidth} zoom={splitView && !narrow ? "fit" : zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
+            <StudioPreviewFrame deviceWidth={canvasWidth} fill={fresh && zoom === "fit" && !splitView && (narrow || (device === "desktop" && desktopWidth === 1200))} zoom={splitView && !narrow ? "fit" : zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
               <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
             </StudioPreviewFrame>
             {splitView && !narrow && (
@@ -2976,8 +3082,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onToggle={() => setList((l) => toggleSection(l, selected.id))} onNotice={(text) => say("ok", text)}
             onMoveSection={moveSelectedSection} sectionRoom={(() => { const i = sections.findIndex(x => x.id === selected?.id); return { up: i > 0, down: i >= 0 && i < sections.length - 1 }; })()}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
-            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel("preview"); }}
-            backLabel={narrow ? undefined : showGlobal ? groupLabel(globalGroup) : template.label} />
+            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} docked={fresh} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel(fresh ? "outline" : "preview"); }}
+            backLabel={narrow && !fresh ? undefined : showGlobal ? groupLabel(globalGroup) : template.label} />
           </>
   );
 
@@ -2989,7 +3095,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const settingsInspector = settingsView && (
           <aside className="studio-inspector studio-settings-inspector" aria-label={settingsView === "text" ? "Text & labels" : "Theme settings"} data-studio-settings-inspector={settingsView}>
             {styleHome && <header className="studio-inspector-head studio-settings-head">
-              <div>{!narrow && <button type="button" className="studio-back" onClick={() => selectRail("sections")} aria-label={`Back to ${showGlobal ? groupLabel(globalGroup) : template.label}`}><ArrowLeft size={14} aria-hidden="true" /> {showGlobal ? groupLabel(globalGroup) : template.label}</button>}<h2>Whole site</h2><p>Applies to every page.</p></div>
+              <div>{!narrow && !fresh && <button type="button" className="studio-back" onClick={() => selectRail("sections")} aria-label={`Back to ${showGlobal ? groupLabel(globalGroup) : template.label}`}><ArrowLeft size={14} aria-hidden="true" /> {showGlobal ? groupLabel(globalGroup) : template.label}</button>}<h2>Whole site</h2><p>Applies to every page.</p></div>
             </header>}
             {settingsView === "text" && !textCategory && <header className="studio-inspector-head studio-settings-head">
               <div><button type="button" className="studio-back" onClick={backToWholeSite}><ArrowLeft size={14} aria-hidden="true" /> Whole site</button><h2>Text &amp; labels</h2></div>
@@ -3269,7 +3375,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           </aside>
   );
 
-  const selectedTabs = useMemo(() => selectedElement ? elementTabs(selectedElement, device, design) : null, [selectedElement, device, design]);
+  const pickedDesign = useMemo(() => design, [selectedElement]);
+  const selectedTabs = useMemo(() => selectedElement ? elementTabs(selectedElement, device, design, pickedDesign) : null, [selectedElement, device, design, pickedDesign]);
   /**
    * The open part's tools (parts with their own styling only): how many of its own settings are set in the
    * current scope and screen size, Reset part, and Copy look / Paste look between parts.
@@ -3317,7 +3424,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const clearSelection = () => { setQuickFor(null); setSelectedId(null); setBlockId(null); setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); };
   const numberOr = (raw: any) => raw === "" || raw === undefined || raw === null || !Number.isFinite(Number(raw)) ? undefined : Number(raw);
   const quickEdit = (() => {
-    if (!quickOpen) return null;
+    if (fresh ? !selectedElement : !quickOpen) return null;
     if (selectedElement && selectedTabs) {
       const e = splitEssentials([...selectedTabs.style, ...selectedTabs.layout]);
       const own = (x: PickedField) => readStyle(styleScope === "page" && PAGE_STYLE_GROUPS.has(x.group.id) ? design[template.id] : design, x.field.key);
@@ -3371,7 +3478,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             renderField={({ group, field }) => renderStyleField(group, field)}
             renderFields={renderPartFields}
             tools={partTools}
-            initialTab={inspectorTab}
+            initialTab={inspectorTab} docked={fresh}
+            extras={fresh && quickEdit ? <PartExtras choice={quickEdit.choice?.key === "imageAspectRatio" ? quickEdit.choice : undefined} actions={quickEdit.actions.filter(a => !/^(Edit words|More…)$/.test(a.label))} /> : undefined}
             onCopy={(key, value) => setCopy(key, value)}
             onOpenTheme={() => openElementInTheme(selectedElement)}
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); toSettings("text", selectedElement); }}
@@ -3381,21 +3489,100 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onClose={closeElement} />
   );
 
+  const crumbs = placeCrumbs(place, placeLabels);
   const breadcrumbNode = (
     <StudioBreadcrumb
-      crumbs={placeCrumbs(place, placeLabels).map(c => ({ label: c.label, onSelect: crumbAction(c.level) }))}
+      crumbs={crumbs.map(c => ({ label: c.label, onSelect: crumbAction(c.level) }))}
       onBack={goBackPlace} canBack={placeHist.back.length > 0}
       backTitle={backTarget ? `Back to ${describePlace(backTarget, placeLabels)} (Alt+←)` : "Nothing to go back to yet. Back returns you to where you were before your last jump (Alt+←)"} />
   );
+
+  const statusChip = (
+        <div className="studio-status-wrap" ref={statusRef}>
+          <button
+            type="button"
+            className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100"
+            role="status"
+            data-studio-status={fresh && saveFailed && dirtyDraft ? "error" : dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
+            aria-expanded={statusOpen}
+            title={statusTitle}
+            onClick={() => (dirtyDraft || unpublished) && setStatusOpen(o => !o)}
+          >
+            {fresh ? <strong>{saveFailed && dirtyDraft ? "Couldn't save" : dirtyDraft && draftPage ? "Not saved yet" : dirtyDraft || busy === "draft" ? "Saving…" : unpublished ? "Draft saved" : "Published"}</strong>
+              : <><strong>{dirtyDraft ? "Not saved yet" : unpublished ? "Saved as draft" : "Live"}</strong><span className="studio-status-sep"> · </span><span>{dirtyDraft || unpublished ? "shop unchanged" : "the shop shows this"}</span></>}
+          </button>
+          {statusOpen && (dirtyDraft || unpublished) && (
+            <div className="studio-status-popover" data-studio-status-popover role="dialog" aria-label="Changes since live">
+              <strong>{liveDiffCount} {liveDiffCount === 1 ? "change" : "changes"} since live</strong>
+              <ul>
+                {diffDesigns(normalizeForDiff(published), normalizeForDiff(design), diffContext).slice(0, 8).map((item, i) => (
+                  <li key={`${item.label}:${i}`}>{item.label}</li>
+                ))}
+              </ul>
+              {!narrow && (
+                <button type="button" className="studio-undo-footer" onClick={() => { setStatusOpen(false); openWorkbench("changes"); }}>
+                  Review all in Changes
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+  );
+  const publishButton = (
+        <button className={btnPrimary} aria-label={busy === "publish" ? "Publishing…" : "Publish"} data-studio-publish disabled={fresh ? (!unpublished && !dirtyDraft && !inlineEditing) || (busy !== null && busy !== "draft") : Boolean(inlineEditing) || (!unpublished && !dirtyDraft) || busy !== null} onClick={() => afterTyping(() => setConfirmAction("publish"))}
+          title={inlineEditing && !fresh ? "Finish the text edit first" : !unpublished && !dirtyDraft ? "No changes to publish yet: the shop already shows this design" : "Review and put your changes on the live shop"}>
+          {busy === "publish" ? "Publishing…" : <>Publish{liveDiffCount > 0 && <span className="studio-publish-count" aria-hidden="true" data-studio-publish-count>{liveDiffCount}</span>}</>}
+        </button>
+  );
+  // ── The new screen: what its panel shows, and its menu ──
+  const settingsTab = leftTab === "style" || leftTab === "text";
+  const libraryOpen = adding !== null || !!pickerOwner || brandKit;
+  const picked = !fresh || libraryOpen || mobilePanel === "preview" ? null
+    : settingsTab && !selected && !selectedElement ? settingsInspector
+    : mobilePanel === "settings" ? (selected ? inspectorPanel : elementPanel) || null : null;
+  const panelOpen = fresh && mode === "edit" && (libraryOpen || mobilePanel === "outline" || !!picked || (mobilePanel === "settings" && leftTab !== "sections"));
+  const openNow: "parts" | "add" | "look" | null = !panelOpen ? null : adding !== null ? "add" : libraryOpen ? null
+    : picked ? (leftTab === "style" && !selected && !selectedElement ? "look" : null) : leftTab === "sections" ? "parts" : null;
+  const shopperView = fresh && mode === "browse";
+  const goTo = (id: LeftTab) => () => afterTyping(() => selectRail(id));
+  const studioActions: MenuAction[] = fresh ? [
+    { label: "View website", icon: <Eye size={14} />, onSelect: openPreviewTab },
+    ...(narrow ? [
+      { label: "See it as a shopper", icon: <Eye size={14} />, onSelect: () => afterTyping(() => setMode("browse")) },
+      ...(hist.future.length ? [{ label: "Redo", icon: <Redo2 size={14} />, onSelect: () => afterTyping(() => stepHistory("redo")) }] : []),
+    ] : []),
+    ...RAIL_TABS.filter(t => t.id !== "sections" && t.id !== "style").map(({ id, label, Icon }) => ({ label, icon: <Icon size={14} />, onSelect: goTo(id) })),
+    { label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOpen(true); loadVersions(); } },
+    { label: "Brand kit…", icon: <Sparkles size={14} />, onSelect: () => afterTyping(openBrandKit) },
+    { label: "Schedule publishing…", icon: <Clock size={14} />, onSelect: () => setSchedule({ themeId: null }) },
+    { label: "Studio Health", icon: <ShieldCheck size={14} />, onSelect: openHealth },
+    ...(!narrow ? [
+      { label: "What's left to do", icon: <ListChecks size={14} />, onSelect: () => openWorkbench("setup") },
+      { label: "Preview tools", icon: <Monitor size={14} />, onSelect: () => setViewTools(true) },
+    ] : []),
+    { label: "Help & shortcuts", icon: <HelpCircle size={14} />, onSelect: () => setShortcutsOpen(true) },
+    { label: "Use the old designer", icon: <Undo2 size={14} />, onSelect: () => afterTyping(() => switchScreen("old")) },
+    ...(unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
+  ] : [];
 
   return (
     <StudioPickerProvider value={pickerData}>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
-    <div className="rp rp-calm studio-editor" data-rp-appearance={appearance} data-studio-editor data-mobile-panel={mobilePanel}>
-          {quickEdit && !inlineEditing && <StudioQuickEdit key={selectionKey} {...quickEdit} rect={selectionRect} frame={iframeRef} swatches={shopSwatches} onClose={clearSelection} />}
+    <div className="rp rp-calm studio-editor" data-rp-appearance={appearance} data-studio-editor data-screen={screen}
+      data-mobile-panel={fresh ? undefined : mobilePanel} data-panel={panelOpen || undefined} data-typing={(fresh && !!inlineEditing) || undefined} data-shopper={shopperView || undefined}>
+          {!fresh && quickEdit && !inlineEditing && <StudioQuickEdit key={selectionKey} {...quickEdit} rect={selectionRect} frame={iframeRef} swatches={shopSwatches} onClose={clearSelection} />}
       {/* top bar */}
-      <header className="studio-topbar">
+      {shopperView ? <div className="studio-shopper-pill" role="status"><span>You're seeing it as a shopper</span>
+        <button type="button" className={btnPrimary} data-studio-mode-switch aria-pressed="true" onClick={() => setMode("edit")}>Back to editing</button></div>
+      : fresh ? <StudioTopBar compact={narrow} onExit={() => afterTyping(exit)}
+        picker={<TemplatePicker options={pickerList} current={pickerCurrent} onPick={pickPage} />}
+        open={openNow} onParts={() => afterTyping(openParts)} onAdd={() => afterTyping(openAdd)} onLook={() => afterTyping(openLook)} onFind={() => afterTyping(() => setFindOpen(true))}
+        status={statusChip} undo={hist.past.length ? undoLabel(hist) : null} redo={hist.future.length ? redoLabel(hist) : null}
+        onUndo={() => afterTyping(() => stepHistory("undo"))} onRedo={() => afterTyping(() => stepHistory("redo"))}
+        onShopper={() => afterTyping(() => setMode("browse"))} phone={device === "mobile" && !splitView} onPhone={() => { setSplitView(false); setDevice(device === "mobile" ? "desktop" : "mobile"); }}
+        actions={studioActions} publish={publishButton} />
+      : <header className="studio-topbar">
         <button className={btn} disabled={Boolean(inlineEditing)} onClick={exit}><ArrowLeft size={14} /> Exit</button>
         <strong className="studio-title">Design studio</strong>
         <button className={btn} onClick={() => setFindOpen(true)} aria-label="Find anything (Ctrl+K)" title="Find any setting, word, page, section or action"><Search size={14} /> <span className="studio-topbar-label">Find</span> <kbd aria-hidden="true">Ctrl K</kbd></button>
@@ -3450,34 +3637,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           )}
         </div>
         <div className="flex-1" />
-        <div className="studio-status-wrap" ref={statusRef}>
-          <button
-            type="button"
-            className="studio-status text-xs px-2 py-1 rounded-full bg-neutral-100"
-            role="status"
-            data-studio-status={dirtyDraft ? "unsaved" : unpublished ? "draft" : "live"}
-            aria-expanded={statusOpen}
-            title={statusTitle}
-            onClick={() => (dirtyDraft || unpublished) && setStatusOpen(o => !o)}
-          >
-            <strong>{dirtyDraft ? "Not saved yet" : unpublished ? "Saved as draft" : "Live"}</strong><span className="studio-status-sep"> · </span><span>{dirtyDraft || unpublished ? "shop unchanged" : "the shop shows this"}</span>
-          </button>
-          {statusOpen && (dirtyDraft || unpublished) && (
-            <div className="studio-status-popover" data-studio-status-popover role="dialog" aria-label="Changes since live">
-              <strong>{liveDiffCount} {liveDiffCount === 1 ? "change" : "changes"} since live</strong>
-              <ul>
-                {diffDesigns(normalizeForDiff(published), normalizeForDiff(design), diffContext).slice(0, 8).map((item, i) => (
-                  <li key={`${item.label}:${i}`}>{item.label}</li>
-                ))}
-              </ul>
-              {!narrow && (
-                <button type="button" className="studio-undo-footer" onClick={() => { setStatusOpen(false); openWorkbench("changes"); }}>
-                  Review all in Changes
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        {statusChip}
         <div className="studio-tools-menu"><span>Theme actions</span><ActionMenu label="Theme actions" actions={[
           { label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOpen(true); loadVersions(); } },
           { label: "Brand kit…", icon: <Sparkles size={14} />, onSelect: openBrandKit },
@@ -3485,6 +3645,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           { label: "Studio Health", icon: <ShieldCheck size={14} />, onSelect: openHealth },
           ...(!narrow ? [{ label: workbench.open ? "Close the Workbench" : "Open the Workbench", icon: <ListChecks size={14} />, onSelect: () => (workbench.open ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench(workbench.tab)) }] : []),
           { label: "Help & shortcuts", icon: <HelpCircle size={14} />, onSelect: () => setShortcutsOpen(true) },
+          { label: "Try the new designer", icon: <Sparkles size={14} />, onSelect: () => { if (inlineEditingRef.current) say("err", "Finish the text edit first."); else switchScreen("new"); } },
           ...(unpublished && busy === null && !inlineEditing ? [{ label: "Discard saved draft…", tone: "danger" as const, onSelect: () => setConfirmAction("discard") }] : []),
         ]} /></div>
         <button className={btn} onClick={openPreviewTab} data-studio-view-website aria-label="View website"
@@ -3492,15 +3653,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <Eye size={14} aria-hidden="true" /> <span className="studio-topbar-label">View website</span></button>
         <button className={btn} disabled={Boolean(inlineEditing) || !dirtyDraft || busy !== null} onClick={saveDraft}
           title={inlineEditing ? "Finish the text edit first" : !dirtyDraft ? "Nothing new to save" : "Save your changes without putting them on the shop"}>{busy === "draft" ? "Saving…" : "Save draft"}</button>
-        <button className={btnPrimary} aria-label={busy === "publish" ? "Publishing…" : "Publish"} disabled={Boolean(inlineEditing) || (!unpublished && !dirtyDraft) || busy !== null} onClick={() => setConfirmAction("publish")}
-          title={inlineEditing ? "Finish the text edit first" : !unpublished && !dirtyDraft ? "No changes to publish yet: the shop already shows this design" : "Review and put your changes on the live shop"}>
-          {busy === "publish" ? "Publishing…" : <>Publish{liveDiffCount > 0 && <span className="studio-publish-count" aria-hidden="true" data-studio-publish-count>{liveDiffCount}</span>}</>}
-        </button>
-      </header>
+        {publishButton}
+      </header>}
 
-      {narrow && breadcrumbNode}
-      <div className="studio-mobile-tabs" role="tablist" aria-label="Studio workspace">{[["outline", "Sections"], ["preview", "Preview"], ["settings", "Edit"]].map(([panel, name]) => <button key={panel} role="tab" aria-selected={mobilePanel === panel} onClick={() => setMobilePanel(panel)}>{name}</button>)}</div>
-      {inlineEditing && <div className="studio-inline-status" role="status">Editing {inlineEditing} in the preview. Finish the text edit or release the spacing handle to keep it; Escape cancels.</div>}
+      {narrow && !fresh && breadcrumbNode}
+      {!fresh && <div className="studio-mobile-tabs" role="tablist" aria-label="Studio workspace">{[["outline", "Sections"], ["preview", "Preview"], ["settings", "Edit"]].map(([panel, name]) => <button key={panel} role="tab" aria-selected={mobilePanel === panel} onClick={() => setMobilePanel(panel)}>{name}</button>)}</div>}
+      {inlineEditing && <div className={fresh ? "rp-sr-only" : "studio-inline-status"} role="status">Editing {inlineEditing} in the preview. Finish the text edit or release the spacing handle to keep it; Escape cancels.</div>}
       {recovery && <div className="studio-recovery" role="status"><span>Local edits from {new Date(recovery.savedAt).toLocaleString()}.{recovery.conflict ? " The server draft has changed; recovering will load your local version as unsaved edits." : " Recover your unsaved work?"}</span><SecondaryButton onClick={recover}>Recover local changes</SecondaryButton><SecondaryButton onClick={() => { void askConfirm({ title: "Discard local edits?", message: "The unsaved edits kept on this device will be deleted. This can't be undone.", confirmLabel: "Discard local edits" }).then(ok => { if (ok) dismissRecovery(); }); }}>Discard local recovery</SecondaryButton></div>}
       {liveSyncPaused && <div className="studio-recovery" role="status" data-studio-live-sync-paused><span>Live updates from other tabs are paused. Reload Studio before publishing to be safe.</span></div>}
       {themePreview && <div className="studio-recovery studio-incoming" role="status" data-studio-theme-preview>
@@ -3521,7 +3679,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         }}>Use their version</SecondaryButton>
         <SecondaryButton size="sm" onClick={() => resolveIncoming("later")}>Later</SecondaryButton>
       </div>}
-      {draftPage && leftTab !== "pages" && <div className="studio-recovery" role="status"><span>{pageBusy ? "Saving" : "Unsaved edits to"} page “{draftPage.title || draftPage.slug || "Untitled"}”. {pageBusy ? "Wait for the save to finish." : "Return to Pages to review and save it."}</span>{!pageBusy && <SecondaryButton onClick={() => setLeftTab("pages")}>Return to Pages</SecondaryButton>}</div>}
+      {draftPage && leftTab !== "pages" && <div className="studio-recovery" role="status"><span>{pageBusy ? "Saving" : "Unsaved edits to"} page “{draftPage.title || draftPage.slug || "Untitled"}”. {pageBusy ? "Wait for the save to finish." : "Return to Pages to review and save it."}</span>{!pageBusy && <SecondaryButton onClick={() => (fresh ? selectRail("pages") : setLeftTab("pages"))}>Return to Pages</SecondaryButton>}</div>}
       {toast && (
         <div role={toast.kind === "err" ? "alert" : "status"} data-studio-toast={toast.kind}
           // A message that is being read stays up: it waits while the pointer or keyboard focus is on it.
@@ -3540,6 +3698,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
       <FocusContext.Provider value={focus}>
       <div className="studio-workspace" {...inertWhen(busy === "discard")}>
+        {fresh ? (
+          <div className="studio-panels">
+            {/* Here only while something is picked or opened; the page has the whole width the rest of the time. The page
+                list and the page being written stay mounted underneath, so nothing in them is lost. */}
+            <div id="studio-left" className="studio-left-col" hidden={!panelOpen} data-studio-left={picked ? "edit" : "structure"} data-workspace={leftTab}
+              data-wide={(!picked && !libraryOpen && ["pages", "menus", "media", "themes"].includes(leftTab)) || undefined}>
+              {!picked && !libraryOpen && leftTab !== "sections" && crumbs.length > 1 && breadcrumbNode}
+              <div className="studio-left-structure" hidden={!!picked}>{sidebarPanel}</div>
+              {picked}
+              <button type="button" className="studio-panel-close" aria-label="Close" title="Close (Esc)" onClick={() => afterTyping(closePanel)}><X size={18} aria-hidden="true" /></button>
+            </div>
+            <div id="studio-canvas" className="studio-canvas-col">{canvasPanel}</div>
+          </div>
+        ) : <>
         <StudioRail active={listReturn && !narrow ? "sections" : leftTab} onSelect={selectRail}
           onFind={() => setFindOpen(true)}
           onHealth={() => narrow ? openHealth() : (workbench.open ? setWorkbench(w => ({ ...w, open: false })) : openWorkbench("health"))}
@@ -3566,6 +3738,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             <Panel id="studio-canvas" minSize="40%" style={PANEL_STYLE}>{canvasPanel}</Panel>
           </PanelGroup>
         )}
+        </>}
       </div>
       </FocusContext.Provider>
       </MediaPickerContext.Provider>
@@ -3590,7 +3763,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         })()}
       </Dialog>
       <Dialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} title="Help & keyboard shortcuts" description="Plain-key shortcuts work when you aren't typing in a field.">
-        <StudioQuickGuide />
+        <StudioQuickGuide newScreen={fresh} />
         <div className="studio-shortcuts">
           {[...new Set(SHORTCUTS.map(x => x.group))].map(group => <section key={group}>
             <h3>{group}</h3>

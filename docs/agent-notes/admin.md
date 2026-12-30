@@ -623,3 +623,17 @@ Labels without a saved buying day count from the order's day. Photograph with `s
 - `studioHash({ words: "site" })` opens Studio on the home page's Google title and description. `BookEditor` takes `startTab`. A book saved
   over the Overview is read again (`booksSaved`), so a step ticks straight away.
 - Photograph the states with `shoot.mjs --query=climb=none|few|fail|wait`.
+## Link page for Instagram (30 December 2026)
+
+Promote › Link page edits `/links`, the page behind the link in the Instagram bio. Plan: KTnqwpkLoQzVnweDbbUR6F (look A, poster first).
+Off until the owner turns it on; while off, `/links` opens the home page. QR codes and short links were not picked: don't add them.
+- **Rules:** `src/shared/linkPage.ts` (`cleanLinkPage`, caps, `movedCard`, `starterLinkPage`), server copy in `functions/shared/`. Stored in the public
+  shop settings as `linkPage`. Only `adminApi.saveLinkPage` writes it; `updateSettings` drops the field so an old tab can't undo it.
+- **Page:** `features/site/links/`. A card shows only when it is on, inside its days (Toronto) and leads somewhere a visitor can open
+  (`linkCards.ts`). Books come from the live catalog, so price and stock are today's. No menu or footer. Words and colours: Design › Link page.
+- **Admin:** `admin/linkpage/`. The phone is the real page in an iframe (`/links?preview=true`), fed over the Studio preview messages.
+  Dates are typed in words (`readDay`), never a browser date box. A box that can't be read blocks Save.
+- **Counts:** `functions/linkPageStats.js`, one `linkPageStats/{day}` document with totals only: no cookie, address or person. Rate limited; unknown
+  cards and books are refused. The owner's signed-in browser, previews and robots are not counted (`lib/linkPageTap.ts`).
+- **Sales:** a tap by someone who accepted cookies is kept as the visit's source (`recordLinkTap`), so a paid order says which card sold it.
+- Photograph with `shoot.mjs --pages=linkPage --query=link=on` (add `&stats=none` for no visits yet).
