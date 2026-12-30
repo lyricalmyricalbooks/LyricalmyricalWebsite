@@ -44,7 +44,7 @@ regions `after`) names a key or id another folder adds applies after that folder
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/agent-notes/site.md) (read the section before changing that feature; Grep its heading). Sections:
+Details of each feature live in [`docs/agent-notes/site.md`](../../../../docs/agent-notes/site.md) (read the section before changing that feature; Grep its heading). Newer ones each have their own file in `docs/agent-notes/site/` (the file name says what it is about, so list them nowhere). Sections of the older file:
 - Public storefront readiness repairs (2 October 2026)
 - Checkout order slip (22 October 2026)
 - Checkout carrier delivery estimates

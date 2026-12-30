@@ -103,6 +103,36 @@ function readBootRoute() {
   return { ...(routeFromHash(hash) || { tab: "overview" }), studio: null as StudioLocation | null };
 }
 
+/** Pages in the new look, one to a line so two new pages never clash. */
+const MIGRATED_TABS = new Set<string>([
+  "launches",
+  "assistant",
+  "reviews",
+  "messages",
+  "design",
+  "orders",
+  "customers",
+  "bookshops",
+  "inventory",
+  "overview",
+  "analytics",
+  "catalog",
+  "discounts",
+  "seo",
+  "giftCards",
+  "linkPage",
+  "payments",
+  "shipping",
+]);
+const MIGRATED_SETTINGS = new Set<string>([
+  "general",
+  "notifications",
+  "payments",
+  "shipping",
+  "taxes",
+  "communications",
+]);
+
 export function Dashboard() {
   const online = useOnline();
   useAdminAppManifest();
@@ -685,7 +715,7 @@ export function Dashboard() {
     </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions view={subTab} onView={openSubTab} /></Suspense> : undefined;
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === "launches" || activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "bookshops" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "seo" || activeTab === "giftCards" || activeTab === "linkPage" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
+  const migrated = MIGRATED_TABS.has(activeTab) || (activeTab === "settings" && MIGRATED_SETTINGS.has(settingsTab));
   const content = (() => {
     switch (activeTab) {
       case "overview":

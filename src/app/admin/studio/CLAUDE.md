@@ -61,7 +61,7 @@ Studio is the only designer. `docs/THEME_EDITOR.md` is long: read its "Architect
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/agent-notes/studio.md) (read the section before changing that feature; Grep its heading). Sections:
+Details of each feature live in [`docs/agent-notes/studio.md`](../../../../docs/agent-notes/studio.md) (read the section before changing that feature; Grep its heading). Newer ones each have their own file in `docs/agent-notes/studio/` (the file name says what it is about, so list them nowhere). Sections of the older file:
 - Theme editor
 - Studio organization
 - Public designer coverage (2 October 2026)

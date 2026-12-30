@@ -2,7 +2,7 @@
 
 The dated feature notes that used to live in `functions/CLAUDE.md`, kept verbatim. That guide holds the standing rules and is
 loaded whenever work happens in its folder; this file is read on demand. Find a feature's section by its heading (Grep).
-Add new feature notes here, newest last, and put any new must-follow rule in the guide itself.
+Add new feature notes as a new file, `docs/agent-notes/functions/YYYY-MM-DD-<topic>.md`, never here (GitHub shows a conflict when two are added here), and put any new must-follow rule in the guide itself.
 
 ## Cloud Functions (`functions/index.js`)
 
