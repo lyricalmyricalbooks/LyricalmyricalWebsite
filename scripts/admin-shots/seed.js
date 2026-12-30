@@ -2,6 +2,7 @@
 // it is there (a local copy of the public catalogue, never committed), else from the few sample books below.
 // `?big=1` fills the shop with years of a busy shop's records (about 3,000 orders, 120 books): judge speed on that.
 import { addressKey, packingKey } from "../../src/app/admin/fulfillment";
+import { starterLinkPage } from "../../src/shared/linkPage.ts";
 import { templateBoard, TEMPLATES } from "../../src/app/admin/overview/overviewBoard.ts";
 const BOARD = typeof location !== "undefined" && TEMPLATES.find((t) => t.id === new URLSearchParams(location.search).get("board"));
 const BIG = typeof location !== "undefined" && new URLSearchParams(location.search).has("big");
@@ -61,6 +62,9 @@ if (typeof location !== "undefined" && /labels=unused/.test(location.search)) {
   operations.push({ id, status: "new", notes: [], events: [{ at: day(ago), message: "Order placed" }] });
 });
 orders.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+// `?link=on`: the link page switched on, with a few sales that came through it.
+const LINK_ON = typeof location !== "undefined" && new URLSearchParams(location.search).get("link") === "on";
+if (LINK_ON) orders.filter((o) => o.paymentStatus === "paid").slice(-9).forEach((o, i) => { if (i % 2) o.acquisition = JSON.stringify({ source: "instagram", medium: "social", landingPage: "/links", content: i === 3 ? "link-1" : `products-1.${books[i % 3].id}`, firstSeenAt: o.createdAt }); });
 const asOrder = (o) => o.reverse();
 const ids = books.map((b) => b.id);
 const analytics = Array.from({ length: DAYS + 10 }, (_, i) => { const v = Math.round(60 + 40 * Math.sin(i / 5) + rand(i) * 50); return { id: day(i).slice(0, 10), date: day(i).slice(0, 10), visits: v, visitors: Math.round(v * 0.7), pageViews: v * 3, views: v * 3, sources: { google: Math.round(v * 0.4), direct: Math.round(v * 0.3), instagram: Math.round(v * 0.2), newsletter: Math.round(v * 0.1) },
@@ -78,8 +82,8 @@ const analytics = Array.from({ length: DAYS + 10 }, (_, i) => { const v = Math.r
 
 export const seed = {
   books, orders: asOrder(orders), "order-operations": operations, analytics,
-  settings: [{ id: "parcelPresets", presets: [["One paperback", 9, 6, 1, 320], ["Two paperbacks", 9, 6, 2, 620], ["Large photobook", 13, 10, 2, 1450]].map(([name, length, width, height, weight]) => ({ name, parcel: { length, width, height, weight } })) }, { id: "website", ...(live?.settings || { info: { storeName: "Lyricalmyrical Books", email: "hello@example.com" }, inventory: { lowStockThreshold: 5 } }), analytics: { ...(live?.settings?.analytics || {}), clarityProjectId: "abcd1234ef" }, taxes: { collect: true, rates: [{ country: "Canada", region: "", rate: 5 }, { country: "Canada", region: "Ontario", rate: 13 }, { country: "Canada", region: "Quebec", rate: 14.98 }, { country: "United States", region: "New York", rate: 8.88 }] } }, { id: "notifications" }],
-  "shipping-profiles": live?.shipping || [], pages: live?.pages || [{ id: "p1", title: "About", slug: "about", status: "published" }], authors: [],
+  settings: [{ id: "parcelPresets", presets: [["One paperback", 9, 6, 1, 320], ["Two paperbacks", 9, 6, 2, 620], ["Large photobook", 13, 10, 2, 1450]].map(([name, length, width, height, weight]) => ({ name, parcel: { length, width, height, weight } })) }, { id: "website", ...(LINK_ON ? { linkPage: { ...starterLinkPage(live?.pages || [], day(0).slice(0, 10)), on: true } } : {}), ...(live?.settings || { info: { storeName: "Lyricalmyrical Books", email: "hello@example.com" }, inventory: { lowStockThreshold: 5 } }), analytics: { ...(live?.settings?.analytics || {}), clarityProjectId: "abcd1234ef" }, taxes: { collect: true, rates: [{ country: "Canada", region: "", rate: 5 }, { country: "Canada", region: "Ontario", rate: 13 }, { country: "Canada", region: "Quebec", rate: 14.98 }, { country: "United States", region: "New York", rate: 8.88 }] } }, { id: "notifications" }],
+  "shipping-profiles": live?.shipping || [], pages: live?.pages || [["about", "About"], ["open-call", "Open call"], ["stockists", "Stockists"]].map(([slug, title], i) => ({ id: `p${i + 1}`, title, slug, status: "published" })), authors: [],
   discounts: [
     { id: "d1", code: "WINTER15", type: "percentage", value: 15, appliesTo: "all", isActive: true, usageCount: 23, usageLimit: 100, method: "code", expiryDate: day(-20).slice(0, 10), createdAt: day(30) },
     { id: "d2", code: "FAIR10", type: "fixed", value: 10, appliesTo: "all", minOrderAmount: 60, isActive: true, usageCount: 8, method: "code", createdAt: day(44) },

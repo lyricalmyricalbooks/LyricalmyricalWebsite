@@ -42,6 +42,7 @@ const PARTS: Record<string, PagePart[]> = {
   accountPage: only("account", "Customer account", "style:accounts"),
   trackingPage: only("tracking", "Order tracking", "copy:Order tracking"),
   tradePage: only("trade", "Bookshops page", "copy:Bookshops page"),
+  linkPage: only("links", "Link page", "copy:Link page"),
   page404: only("notfound", "Not-found message", "copy:Custom pages & 404"),
 };
 
