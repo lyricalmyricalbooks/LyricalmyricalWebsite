@@ -558,6 +558,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
       reloadKey, mix: insights ? insights.mix : null, startKey: range.startKey, startMs: periods ? periods.start : 0, reviews, subs, audienceFailed: !!audience.error,
       newsletter: audience.data ? { subscribers: audience.data.subscribers, pending: audience.data.pendingSubscribers || [] } : null,
     },
+    about: launch.parts?.settings?.info?.description,
     design: launch.parts ? launch.parts.settings?.design || {} : launch.error ? null : undefined,
     search: { daily: daily.rows ? dailyCurrent : null, dailyAll: daily.rows || [], failed: !!daily.error },
     setActiveTab, onEditBook: onEditBook ? (id: string, startTab?: BookTab) => { void handleEditClick(id, startTab); } : undefined, onRetry: refresh,

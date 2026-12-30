@@ -55,7 +55,7 @@ export type PagesInput = {
   books: any[] | null; booksFailed: boolean; lowAt: number;
   recentOrders: Order[] | null;
   people: PeopleInput; search: SearchInput;
-  /** The live design; undefined while it loads, null when it could not be read. */ design?: any;
+  /** The live design; undefined while it loads, null when it could not be read. */ design?: any; /** Settings › General › Publisher description. */ about?: string;
   openPage: (page: BandId) => void;
   setActiveTab?: (tab: string) => void;
   onEditBook?: (id: string, startTab?: BookTab) => void;

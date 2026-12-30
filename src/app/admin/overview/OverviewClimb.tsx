@@ -35,9 +35,9 @@ export function ClimbHigher({ input }: { input: PagesInput }) {
   const { state, retry } = useSearchConsole(range, true);
   const { pages, retry: retryPages } = usePages();
   const [all, setAll] = useState(false);
-  const { books, booksFailed, design } = input;
+  const { books, booksFailed, design, about } = input;
   const answer = state.status === "done" ? state.answer : null, report = answer?.connected ? answer.report : undefined;
-  const list = useMemo(() => (report?.pageWords && books && pages && design ? climbs(report, { books, pages, design }) : null), [report, books, pages, design]);
+  const list = useMemo(() => (report?.pageWords && books && pages && design ? climbs(report, { books, pages, design, about }) : null), [report, books, pages, design, about]);
   // Not connected: "Found on Google" just above already says so and has the button.
   if (answer && !answer.connected) return null;
 
@@ -64,7 +64,7 @@ export function ClimbHigher({ input }: { input: PagesInput }) {
 
 function Card({ climb: c, onOpen }: { climb: Climb; onOpen: () => void }) {
   const { page } = c, Mark = page.kind === "book" || page.kind === "artist" ? null : MARK[page.kind];
-  const places = Math.abs(c.moved), studio = "hash" in c.open;
+  const places = Math.abs(c.moved), label = !("hash" in c.open) ? "Open the book" : c.open.hash.startsWith("#settings") ? "Open settings" : "Open in Studio";
   return (
     <li>
       <div className="ovp-climb-top">
@@ -83,7 +83,7 @@ function Card({ climb: c, onOpen }: { climb: Climb; onOpen: () => void }) {
         {c.steps.map(s => <li key={s.id} data-done={s.done || undefined}><i aria-hidden="true">{s.done && <Check size={12} strokeWidth={3.2} />}</i><span>{s.done && <span className="sr-only">Done: </span>}{s.text}</span></li>)}
       </ul>
       {c.done && <p className="ovp-climb-done">All done here. A link from another website helps most now.</p>}
-      <SecondaryButton size="sm" onClick={onOpen} aria-label={`${studio ? "Open in Studio" : "Open the book"}: ${page.name}`}>{studio ? "Open in Studio" : "Open the book"}</SecondaryButton>
+      <SecondaryButton size="sm" onClick={onOpen} aria-label={`${label}: ${page.name}`}>{label}</SecondaryButton>
     </li>
   );
 }

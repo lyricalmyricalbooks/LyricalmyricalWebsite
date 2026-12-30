@@ -68,6 +68,16 @@ describe("Climb higher on Google", () => {
       { hash: "#designer?t=collectionPage&c=zines&tab=menus" }, { bookId: "b1", tab: "details" },
     ]);
   });
+  it("reads the publisher description before Studio's default one, as the home page does", () => {
+    const row: Row = ["photobook publisher toronto", "/"];
+    const [c] = run([row], s => { s.about = "Art books from Italy."; });
+    expect(texts(c)).toEqual(["○ Add “photobook publisher toronto” to the publisher description"]);
+    expect(c.open).toEqual({ hash: "#settings/general/details" });
+    const [later] = run([row], s => { s.about = "A photobook publisher in Toronto."; });
+    expect(later.done).toBe(true);
+    // Words only in Studio's default description never reach Google while the publisher description is filled in.
+    expect(run([row], s => { s.about = "Art books."; s.design.copy = { siteDefaultDescription: "A photobook publisher in Toronto." }; })[0].done).toBe(false);
+  });
   it("leaves out the shop's own name, hidden books and pages that are gone", () => {
     expect(run([["lyricalmyrical toronto", "/"], ["lyrical myrical", "/"], ["lyrical myrical books", "/"], ["secret atlas", "/books/draft"], ["quiet atlas", "/books/quiet"], ["old page", "/page/gone"], ["bag", "/cart"]])).toEqual([]);
   });

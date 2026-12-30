@@ -618,6 +618,8 @@ Labels without a saved buying day count from the order's day. Photograph with `s
 - The server answers `pageWords` and `queriesBefore` only when asked with `detail: true` (`functions/searchConsole.js`). Without
   `pageWords` (refused, or an older server) the card says it couldn't be loaded.
 - Only links someone wrote count as links; the cards of other books under a book come by themselves.
+- The home page's description on Google is `info.description` (Settings › General › Shop info › Publisher description); Studio's
+  `siteDefaultDescription` only counts while that is empty. The card reads and opens whichever one is in use.
 - `studioHash({ words: "site" })` opens Studio on the home page's Google title and description. `BookEditor` takes `startTab`. A book saved
   over the Overview is read again (`booksSaved`), so a step ticks straight away.
 - Photograph the states with `shoot.mjs --query=climb=none|few|fail|wait`.
