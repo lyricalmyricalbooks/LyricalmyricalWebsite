@@ -611,6 +611,18 @@ order page: late ones above the next step with a message for Shippo support, the
 days. It feeds the alert `label-unused` (its `key` brings a hidden one back for the last 14 days) and `UnusedLabelCard` on the order page.
 Labels without a saved buying day count from the order's day. Photograph with `shoot.mjs --query=labels=unused` (orders o1265, o1268).
 
+## Climb higher on Google (30 December 2026)
+
+- `overview/OverviewClimb.tsx` (card) and `overview/searchClimb.ts` (rules, pure), under "Found on Google". Always its own 90 days, ending
+  three days back. Lists searches at 5th to 20th place seen 10 times or more; the shop's own name is left out.
+- The server answers `pageWords` and `queriesBefore` only when asked with `detail: true` (`functions/searchConsole.js`). Without
+  `pageWords` (refused, or an older server) the card says it couldn't be loaded.
+- Only links someone wrote count as links; the cards of other books under a book come by themselves.
+- The home page's description on Google is `info.description` (Settings › General › Shop info › Publisher description); Studio's
+  `siteDefaultDescription` only counts while that is empty. The card reads and opens whichever one is in use.
+- `studioHash({ words: "site" })` opens Studio on the home page's Google title and description. `BookEditor` takes `startTab`. A book saved
+  over the Overview is read again (`booksSaved`), so a step ticks straight away.
+- Photograph the states with `shoot.mjs --query=climb=none|few|fail|wait`.
 ## Link page for Instagram (30 December 2026)
 
 Promote › Link page edits `/links`, the page behind the link in the Instagram bio. Plan: KTnqwpkLoQzVnweDbbUR6F (look A, poster first).

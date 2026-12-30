@@ -7,6 +7,7 @@ import { rankMap, recordedSince, sumMap } from "./overviewTraffic";
 import { useSearchConsole } from "./OverviewMarketingExtras";
 import { percentChange } from "./overviewPages";
 import { Failed, Mono, Pill, Wait } from "./OverviewPageParts";
+import { ClimbHigher } from "./OverviewClimb";
 import type { PagesInput } from "./OverviewPages";
 
 export type SearchInput = { daily: Array<Record<string, any>> | null; dailyAll: Array<Record<string, any>>; failed: boolean };
@@ -58,6 +59,7 @@ export function SearchHealth({ input }: { input: PagesInput }) {
         </section>
       </div>
       <Google input={input} />
+      <ClimbHigher input={input} />
       <section className="ovp-card ovp-pad28" aria-label="Page speed">
         <div className="ovp-card-head"><h2 className="ovp-h2">Page speed for real shoppers</h2><span className="ovp-muted ovp-small">Google's pass mark is {PASS_SHARE}% good visits</span></div>
         {failed ? <Failed what="Page speed" onRetry={input.onRetry} /> : !speed ? <Wait /> : !speed.recorded ? <Wait>Not recorded in this period. Speed is measured on the first page of each visit.</Wait> : (

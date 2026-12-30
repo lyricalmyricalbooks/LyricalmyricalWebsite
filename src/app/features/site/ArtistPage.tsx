@@ -13,7 +13,7 @@ import { useMissingRedirect } from "./useMissingRedirect";
 import { ga4PageNotFound } from "../../lib/ga4";
 import { prerenderedHtml } from "../../lib/prerenderedPage";
 import { useSEO } from "../../lib/seo";
-import { artistStructuredData, breadcrumbData, leadSentences, searchText, snippet, splitPress } from "../../lib/bookSeo";
+import { artistDescription, artistStructuredData, breadcrumbData, leadSentences, searchText, splitPress } from "../../lib/bookSeo";
 import { getCopy } from "./storeCopy";
 import { sitePageStyle } from "./PageView";
 import { breakableTitle, phoneTitleFitCss } from "./titleBreaks";
@@ -62,14 +62,6 @@ export function artistIntro(design: any, artist: Pick<Artist, "name" | "books">,
   const line = getCopy(design, "artistPageIntro", { name: artist.name, shop: getCopy(design, "siteName"), titles: TITLES_MARK });
   const [before, ...rest] = line.split(TITLES_MARK);
   return rest.length ? [before, ...parts, rest.join("")] : [line];
-}
-
-/** Google's summary of an artist page: the line naming their books, then their bio. When the bio's first sentence
- *  doesn't fit after that line, it is cut on a word instead of dropped, so the snippet still says who they are. */
-export function artistDescription(intro: string, bio: string, max = 160): string {
-  const both = [intro, bio].filter(Boolean).join(" ");
-  const lead = leadSentences(both, max);
-  return bio && lead.length < both.length && !lead.includes(bio.slice(0, 24)) ? snippet(both, max) : lead;
 }
 
 /** Articles about the artist's books (each description's opening "Press:" line), once each. */

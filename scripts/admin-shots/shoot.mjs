@@ -38,7 +38,7 @@ for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : siz
     page.on("pageerror", (e) => errs.push(e.message));
     // Pictures and fonts may load; every call to the shop's server or Google's APIs is refused.
     await page.route("**/*", (r) => { const u = r.request().url(); return u.startsWith(base) || /^(data|blob):/.test(u) || (r.request().method() === "GET" && /firebasestorage|fonts\.(googleapis|gstatic)/.test(u)) ? r.continue() : r.abort(); });
-    // Google's answers, made up (google.mjs). --query=ga=off shows the Overview before Google Analytics is connected.
+    // Google's answers, made up (google.mjs). --query=ga=off shows the Overview before Google Analytics is connected. climb=none, climb=few, climb=fail and climb=wait: the states of Climb higher on Google.
     await page.route("**/createStripeCheckoutSession", (r) => {
       const ask = r.request().postDataJSON?.() || {};
       const row = (key, clicks, impressions, position) => ({ key, clicks, impressions, ctr: (clicks / impressions) * 100, position });
@@ -47,6 +47,16 @@ for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : siz
       const json = google && ask.action === "ga4Report" ? gaAnswer(ask.range || { startDate: daysAgo(29).slice(0, 10), endDate: daysAgo(0).slice(0, 10), prevStartDate: daysAgo(59).slice(0, 10), prevEndDate: daysAgo(30).slice(0, 10) }, slugs) : google && ask.action === "bigQueryJourneys" ? journeyAnswer({ startDate: ask.startDate, endDate: ask.endDate }, slugs) : ask.action === "backups" ? { backups: [...Array(14).keys()].map((n) => ({ day: daysAgo(n).slice(0, 10), createdAt: daysAgo(n), documents: 1284 - n * 6, complete: n !== 5, downloadable: true, hasExport: true })) } : ask.action !== "searchConsole" ? { connected: false } : { connected: true, site: "example.com", report: {
         totals: { current: row("", 184, 5210, 11.4), previous: row("", 151, 4630, 12.9) },
         queries: [row("lyricalmyrical books", 68, 140, 1.2), row("photobook toronto", 31, 820, 6.1), row("risograph zine", 19, 640, 9.8), row("small press poetry canada", 14, 505, 11.3), row("signed photobook", 9, 310, 14.2), row("artist book shop", 7, 288, 16)], pages: [row("https://example.com/", 96, 1900, 5.4)] } };
+      // Climb higher on Google asks with `detail`: which page each search led to, and the days before.
+      const climb = /climb=(\w+)/.exec(args.query || "")?.[1];
+      if (ask.detail && climb === "wait") return; // never answered
+      if (ask.detail && climb === "fail") return r.fulfill({ status: 500, json: { error: "Google didn't answer." }, headers: { "access-control-allow-origin": "*" } });
+      if (ask.detail && json.report) {
+        const rows = [["italian photobook", 214, 6.2, 9.1, "books/un-fantastico-altrove"], ["photobook publisher toronto", 168, 9, 0, ""], ["canadian photojournalism book", 96, 12.1, 10.8, "books/the-hound"], ["tree planting photobook", 71, 8.3, 13, "books/cream-show"], ["las vegas zine", 44, 5.1, 7.2, "books/injured-zine"]].slice(0, climb === "none" ? 0 : climb === "few" ? 1 : 9);
+        json.report.queries = [row("lyricalmyrical books", 68, 140, 1.2), ...rows.map(([words, seen, place]) => row(words, 2, seen, place))];
+        json.report.queriesBefore = rows.filter((x) => x[3]).map(([words, seen, , was]) => row(words, 1, seen, was));
+        json.report.pageWords = rows.map(([words, impressions, , , page]) => ({ page: `https://example.com/${page}`, words, clicks: 2, impressions }));
+      }
       // Four weeks of the link page (--query=link=on; add stats=none for one nobody has opened yet).
       if (ask.action === "linkPageAdmin") {
         const quiet = /stats=none/.test(args.query || ""), [a, b] = [live.books?.[0]?.id || "salt-road", live.books?.[1]?.id || "winter-ledger"];

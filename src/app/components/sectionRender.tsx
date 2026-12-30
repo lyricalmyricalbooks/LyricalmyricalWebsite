@@ -1,3 +1,4 @@
+import { sectionInWindow } from "../lib/sectionWindow";
 import { reportClientError } from "../lib/errorReport";
 import { sectionSpacingCss } from "./sectionSpacing";
 import { sectionStepCss } from "../features/site/designTokens";
@@ -10,7 +11,6 @@ import { useNavigate } from "react-router";
 import * as Sections from "./SectionComponents";
 import { hexToRgbTriplet } from "../features/site/themeTokens";
 import { googleFontHref } from "../features/site/fonts";
-import { shopInstant } from "../features/site/shopTime";
 import { findScheme, schemeList } from "../features/site/colorSchemes";
 import { resolveSectionSharedBlocks } from "../features/site/sharedBlocks";
 import { UP_TO } from "../features/site/breakpoints";
@@ -61,15 +61,7 @@ function GoogleFontLoader({ font }: { font: string }) {
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/** Per-section publish window: only render between showFrom and showUntil (if set). */
-export function sectionInWindow(section: any): boolean {
-  const s = section?.settings || {};
-  // Typed without a zone, so these are Toronto times for every shopper and for the prerender (shopTime.ts).
-  const from = shopInstant(s.showFrom), until = shopInstant(s.showUntil);
-  if (s.showFrom && Date.now() < from) return false;
-  if (s.showUntil && Date.now() > until) return false;
-  return true;
-}
+export { sectionInWindow };
 
 /** Scoped style + font loading for a section's heading/body font overrides. */
 

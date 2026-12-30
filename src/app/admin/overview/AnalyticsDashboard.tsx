@@ -1,3 +1,4 @@
+import type { BookTab } from "../BookEditor";
 import { openFirstActionQueue, openOrdersQueue } from "../Orders";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { adminApi } from "../api";
@@ -67,7 +68,7 @@ const PERIOD_BUTTONS: Array<{ id: Preset; label: string; title: string; phone?: 
   { id: "90d", label: "90d", title: "The last 90 days" }, { id: "mtd", label: "MTD", title: "This month so far" }, { id: "lastMonth", label: "Last month", title: "Last calendar month", more: true },
   { id: "ytd", label: "YTD", title: "This year so far", phone: "Year", more: true }, { id: "365d", label: "12m", title: "The last 12 months" }, { id: "custom", label: "Custom", title: "Pick your own dates", more: true },
 ];
-export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?: (tab: string) => void; onEditBook?: (book: any) => void }) {
+export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }: { setActiveTab?: (tab: string) => void; onEditBook?: (book: any, startTab?: BookTab) => void; /** Goes up each time the book editor opened from here saves. */ booksSaved?: number }) {
   const saved = useMemo(readPrefs, []);
   const [preset, setPreset] = useState<Preset>(saved.preset && PRESETS.some(p => p.id === saved.preset) ? saved.preset : "30d");
   const [compareMode, setCompareMode] = useState<CompareMode>(saved.compare === "lastYear" ? "lastYear" : "previous");
@@ -191,16 +192,26 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
     setReloadKey(k => k + 1);
   };
 
+  // A book saved in the editor over this page: read the books again quietly, so stock and "Climb higher on Google" follow.
+  const savedSeen = useRef(booksSaved);
+  useEffect(() => {
+    if (savedSeen.current === booksSaved) return;
+    savedSeen.current = booksSaved;
+    let live = true;
+    adminApi.getAllBooks().then((b: any[]) => { if (live) setStock({ books: b, error: false }); }).catch(() => { /* the books already shown stay */ });
+    return () => { live = false; };
+  }, [booksSaved]);
+
   // Only the latest Edit click may open the editor: a slower earlier read is ignored.
   const editRequest = useRef(0);
-  const handleEditClick = async (id: string) => {
+  const handleEditClick = async (id: string, startTab?: BookTab) => {
     if (!onEditBook) return;
     const request = ++editRequest.current;
     setFetchingBookId(id);
     try {
       const book = await adminApi.getBook(id);
       if (request !== editRequest.current) return;
-      if (book) onEditBook(book); else toast.error("Could not find book records");
+      if (book) onEditBook(book, startTab); else toast.error("Could not find book records");
     } catch {
       if (request === editRequest.current) toast.error("Failed to load book records");
     } finally {
@@ -547,8 +558,10 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook }: { setActiveTab?
       reloadKey, mix: insights ? insights.mix : null, startKey: range.startKey, startMs: periods ? periods.start : 0, reviews, subs, audienceFailed: !!audience.error,
       newsletter: audience.data ? { subscribers: audience.data.subscribers, pending: audience.data.pendingSubscribers || [] } : null,
     },
+    about: launch.parts?.settings?.info?.description,
+    design: launch.parts ? launch.parts.settings?.design || {} : launch.error ? null : undefined,
     search: { daily: daily.rows ? dailyCurrent : null, dailyAll: daily.rows || [], failed: !!daily.error },
-    setActiveTab, onEditBook: onEditBook ? (id: string) => { void handleEditClick(id); } : undefined, onRetry: refresh,
+    setActiveTab, onEditBook: onEditBook ? (id: string, startTab?: BookTab) => { void handleEditClick(id, startTab); } : undefined, onRetry: refresh,
   };
 
   // The board's header (design B4): the period buttons and comparison every figure follows. The board adds the

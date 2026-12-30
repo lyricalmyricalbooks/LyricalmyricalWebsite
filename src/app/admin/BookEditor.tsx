@@ -90,7 +90,7 @@ const MAX_BOOK_PHOTOS = 50;
 /** The photo shown on the website again (no `hidden` key left behind). */
 const showPhoto = ({ hidden: _hidden, ...photo }: any) => photo;
 
-type BookTab = "details" | "media" | "pricing" | "inventory" | "editions" | "addons" | "boxset" | "organize" | "more" | "seo";
+export type BookTab = "details" | "media" | "pricing" | "inventory" | "editions" | "addons" | "boxset" | "organize" | "more" | "seo";
 
 function SortablePhoto({ photo, index, coverIndex, onlyShown, onRemove, onAlt, onMakeCover, onToggleHidden, onCrop, onDescribe, describing, aiLocked }: {
   photo: any; index: number; coverIndex: number; onlyShown: boolean; onRemove: (id: string) => void; onAlt: (id: string, alt: string) => void; onMakeCover: (id: string) => void;
@@ -148,6 +148,8 @@ interface BookEditorProps {
   prefill?: Record<string, any> | null;
   /** A new book only: called once with its id after the first save creates it. */
   onCreated?: (id: string) => void;
+  /** The tab to open on (Overview › Climb higher on Google opens a book on its Google words). */
+  startTab?: BookTab;
 }
 
 const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] = [
@@ -161,7 +163,7 @@ const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] =
   { action: "divider", label: "Divider line", Icon: Minus },
 ];
 
-export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, onCreated }: BookEditorProps) {
+export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, onCreated, startTab = "details" }: BookEditorProps) {
   const { rates } = useCurrency();
   // The record being edited: the opened book, or the new one once a first Save has created it.
   const [book, setBook] = useState<Book | null>(bookProp);
@@ -266,7 +268,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   const variantFileInputRef = useRef<HTMLInputElement>(null);
   const variantFileTarget = useRef<string>("");
   const [uploadingVariantFile, setUploadingVariantFile] = useState("");
-  const [tab, setTab] = useState<BookTab>("details");
+  const [tab, setTab] = useState<BookTab>(startTab);
   // Details is split into sub tabs (bookDetailsTabs.ts); jumping to a Details field opens the sub tab holding it.
   const [detailsSub, setDetailsSub] = useState<DetailsSubTab>("bd-basics");
   const goTo = (next: BookTab, field?: string) => {

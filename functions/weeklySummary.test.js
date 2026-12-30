@@ -106,6 +106,29 @@ describe("Search Console", () => {
     expect(calls.some(c => c.url.includes(encodeURIComponent("sc-domain:lyricalmyricalbooks.com")))).toBe(true);
   });
 
+  it("with detail, also says which page each search led to and the days before, or leaves them out when refused", async () => {
+    const run = async (refuse, detail = true) => {
+      const asked = [];
+      const { body } = await handleSearchConsole({ op: "report", range: RANGE, detail }, deps(async (url, init) => {
+        if (url.endsWith("/sites")) return reply(200, { siteEntry: [{ siteUrl: "sc-domain:lyricalmyricalbooks.com", permissionLevel: "siteOwner" }] });
+        const q = JSON.parse(init.body); asked.push(q);
+        const both = q.dimensions?.length === 2;
+        if (both && refuse) return reply(500, { error: { message: "busy" } });
+        return reply(200, { rows: [{ keys: both ? ["https://lyricalmyricalbooks.com/books/x", "riso zine"] : ["riso zine"], clicks: 2, impressions: 40, ctr: 0.05, position: q.startDate === RANGE.startDate ? 8 : 11 }] });
+      }));
+      return { asked, report: body.report };
+    };
+    const { report } = await run(false);
+    expect(report.pageWords).toEqual([{ page: "https://lyricalmyricalbooks.com/books/x", words: "riso zine", clicks: 2, impressions: 40 }]);
+    expect(report.queriesBefore[0]).toMatchObject({ key: "riso zine", position: 11 });
+    const refused = (await run(true)).report;
+    expect(refused.pageWords).toBeUndefined();
+    expect(refused.queries).toHaveLength(1);
+    const plain = await run(false, false);
+    expect(plain.asked).toHaveLength(4);
+    expect(plain.report).not.toHaveProperty("pageWords");
+  });
+
   it("asks for the service account to be added when Google lists no property", async () => {
     const { body } = await handleSearchConsole({ op: "status" }, deps(async () => reply(200, {})));
     expect(body.connected).toBe(false);
