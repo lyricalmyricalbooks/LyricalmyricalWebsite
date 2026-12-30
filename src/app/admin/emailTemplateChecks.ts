@@ -7,7 +7,8 @@
 export type TemplateId =
   | "order_confirmation" | "order_pending_payment" | "shipping_confirmation" | "abandoned_cart" | "order_cancelled"
   | "order_refunded" | "customer_welcome" | "delivery_update" | "contact_reply" | "gift_card" | "review_request"
-  | "trade_approved" | "trade_declined" | "trade_order";
+  | "trade_approved" | "trade_declined" | "trade_order"
+  | "launch_joined" | "launch_early" | "launch_out" | "launch_reminder";
 
 /** The other words of the receipt and "on its way" emails in the Order slip look (emailTheme › SLIP_WORDS). */
 export const SLIP_FIELDS = { boxTitle: "Box heading", packTitle: "First step", packText: "First step, line under it", arriveTitle: "Second step", arriveText: "Delivery time", goingTitle: "Address heading" } as const;
@@ -31,6 +32,10 @@ export const PLACEHOLDERS: Record<TemplateId, string[]> = {
   trade_approved: ["customer_name", "shop_name", "discount", "email"],
   trade_declined: ["customer_name", "shop_name", "email"],
   trade_order: ["customer_name", "shop_name", "order_id", "total_price", "due_date", "order_url", "items_table"],
+  launch_joined: ["item_title", "launch_date", "items_table"],
+  launch_early: ["customer_name", "item_title", "launch_date", "items_table"],
+  launch_out: ["item_title", "items_table"],
+  launch_reminder: ["item_title", "items_table"],
 };
 
 /** A line the server adds back when an edit drops it — without it the email is useless. */
@@ -43,7 +48,7 @@ const SAMPLE: Record<string, string> = {
   total_price: "CA$45.00", payment_method: "Interac e-Transfer", email: "julianne.smith@gmail.com", status: "out for delivery",
   tracking_url: "#", cart_url: "#", order_url: "#", shipping_method: "Canada Post Expedited Parcel",
   delivery_estimate: "2-4 business days after dispatch", recipient_name: "Sam", sender_name: "Julianne", amount: "CA$50.00",
-  code: "ABCD-EFGH-JKMN-PQRS", expires: "It never expires.", shop_url: "#", shop_name: "Harbour Books", discount: "40%", due_date: "January 22, 2027", items_table: "",
+  code: "ABCD-EFGH-JKMN-PQRS", expires: "It never expires.", shop_url: "#", shop_name: "Harbour Books", discount: "40%", due_date: "January 22, 2027", items_table: "", item_title: "Winter Ledger", launch_date: "on January 29",
 };
 
 const TOKEN = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
@@ -82,7 +87,7 @@ export function templateProblems(templateId: TemplateId, fields: TemplateFields)
     out.push({ tone: "warning", text: `${[...unknown].map(n => `{{${n}}}`).join(", ")} ${unknown.size === 1 ? "isn't a placeholder" : "aren't placeholders"} for this email, so ${unknown.size === 1 ? "it" : "they"} will be left blank. Check the spelling against the list below.` });
   }
   const outsideBody = [fields.subject, fields.buttonText, fields.signoff].some(v => /\{\{\s*items_table\s*\}\}/.test(String(v ?? "")));
-  if (outsideBody) out.push({ tone: "warning", text: "{{items_table}} is the order table, so it only works in the body copy. Anywhere else it will be left blank." });
+  if (outsideBody) out.push({ tone: "warning", text: "{{items_table}} is a picture or a table, so it only works in the body copy. Anywhere else it will be left blank." });
   if (!String(fields.subject ?? "").trim()) out.push({ tone: "danger", text: "The subject line is empty, so the default subject will be used." });
   if (!String(fields.body ?? "").trim()) out.push({ tone: "danger", text: "The body copy is empty, so the default text will be used." });
   for (const token of Object.keys(REQUIRED_PLACEHOLDERS[templateId] || {})) {

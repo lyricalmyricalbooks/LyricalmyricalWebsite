@@ -78,6 +78,8 @@ const { checkoutAdminActions } = require("./checkoutAdmin");
 const { checkoutPaymentActions } = require("./checkoutPayment");
 const { shippoEndpoints } = require("./shippoEndpoints");
 const { scheduledJobs } = require("./scheduledJobs");
+const { checkLine: checkEarlyLine, earlyOf } = require("./earlyAccess");
+const { LAUNCH_TEMPLATES, launchDesk } = require("./launches");
 const { shopEmails } = require("./shopEmails");
 const { digitalDownloadEndpoint } = require("./digitalDownloadEndpoint");
 const { privacyActions } = require("./privacyRequests");
@@ -1222,7 +1224,11 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
     const label = requested.title || requested.id;
     const book = await getBook(requested.id);
     if (!book) throw new PricingError(`Book ${label} not found in library catalog.`);
-    const problem = purchaseProblem(book, requested.variantId);
+    // A Coming soon book is only for sale to the readers the owner let in early (earlyAccess.js), read again here every time.
+    const early = !tradeAccount && requested.earlyPass && book.comingSoon === true
+      ? await checkEarlyLine(db, { key: marketingUnsubscribeKey, bookId: requested.id, book, pass: requested.earlyPass, email: order.customer.email, copies: Math.max(1, Math.min(99, Math.floor(Number(requested.quantity) || 1))), optOutId }) : null;
+    if (early?.message) throw new PricingError(early.message, early.code);
+    const problem = purchaseProblem(early ? { ...book, comingSoon: false } : book, requested.variantId);
     if (problem === "choose_edition") throw new PricingError(`Choose an edition of "${book.title || label}" before checking out.`);
     if (problem) throw new PricingError(`"${book.title || label}" is not available to buy right now. Please remove it from your bag.`);
     const quantity = Math.max(1, Math.min(99, Math.floor(Number(requested.quantity) || 1)));
@@ -1263,7 +1269,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
       }
     }
     // Only fields the browser may describe are kept; everything that prices or ships comes from the catalog.
-    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, listPrice: _lp, ...rest } = requested;
+    const { components: _c, promoGift: _p, giftCard: _g, giftCardDetails: _d, addOns: _a, bundle: _b, basePrice: _bp, listPrice: _lp, earlyGuest: _eg, ...rest } = requested;
     // Each part weighs what its chosen edition weighs (falling back to the book).
     const partWeights = components.map(part => {
       const partBook = booksById[part.id] || {};
@@ -1284,6 +1290,7 @@ async function priceOrder(order, { orderId = "", settings: knownSettings = null 
         photoUrl: variant?.photoUrl || (book.photos || []).find(p => p && p.hidden !== true && p.url)?.url || "",
       } : {}),
       ...(components.length ? { bundle: true, components } : {}),
+      ...(early ? { earlyGuest: early.guest } : {}),
       ...(giftCard ? { giftCard: true, giftCardDetails: giftCardInfo } : {}),
       format: giftCard ? "Gift card" : catalogFormat(book, variant),
       digital: catalogDigital(book, variant),
@@ -1507,7 +1514,7 @@ async function loadHoldLimits() {
 }
 
 async function reserveCheckout(orderId, items, order, giftCardRedemptions, testMode, req = null) {
-  await reserveStock(db, orderId, items, Date.now(), holdOwner(order), { limits: !order.trade?.account, ip: req ? clientIpOf(req) : "", holdLimits: await loadHoldLimits() });
+  await reserveStock(db, orderId, items, Date.now(), holdOwner(order), { limits: !order.trade?.account, ip: req ? clientIpOf(req) : "", holdLimits: await loadHoldLimits(), early: true });
   if (!(giftCardRedemptions || []).length) return;
   try {
     await reserveGiftCards(db, orderId, giftCardRedemptions, { testMode, owner: holdOwner(order) });
@@ -1831,6 +1838,12 @@ const { handleTrade, handleTradeAdmin, tradeAccountFor } = tradeActions({
   reserveStock, sendEmail: lateSendEmail, shopDate, siteLink,
 });
 
+// Promote › Launches and early buying (launches.js, earlyAccess.js).
+const launches = launchDesk({
+  db, requireAdmin, optOutId, signingKey: marketingUnsubscribeKey, siteLink, escapeHtml, loadNotificationSettings, compileEmailTemplate,
+  sendEmail: message => sendEmail({ ...message, secret: RESEND_API_KEY.value() }), claimEmailSend, footerAddress, unsubscribeToken, purposeToken,
+  purposeTokenMatches, runInBatches, identityOf: orderRequestIdentity, allowed: req => hitLimit(db, "track", req, LIMITS.track),
+});
 // The Instagram link page's visits and taps (linkPageStats.js).
 const linkStats = linkPageStats({ db, requireAdmin, hitLimit, LIMITS, increment: n => admin.firestore.FieldValue.increment(n) });
 
@@ -1862,6 +1875,9 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   verifyStripeKeys: handleVerifyStripeKeys,
   trade: handleTrade,
   tradeAdmin: handleTradeAdmin,
+  launches: launches.handleLaunches,
+  launchEarly: launches.handleLaunchEarly,
+  launchLeave: launches.handleLaunchLeave,
   linkPageAdmin: linkStats.results,
   libraryPhoto: ownFiles.libraryPhoto,
 };
@@ -2682,7 +2698,8 @@ exports.cartShippingPreview = onBrowserRequest({}, async (req, res) => {
       if (typeof item?.id !== "string" || !item.id || item.id.includes("/") || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) throw new Error("invalid_cart");
       const snap = await db.collection("books").doc(item.id).get();
       const book = snap.data();
-      if (!snap.exists || purchaseProblem(book, item.variantId)) throw new Error("invalid_cart");
+      // Someone buying early has the book in their bag already; this is only an estimate, and checkout checks their pass.
+      if (!snap.exists || purchaseProblem(earlyOf(book) ? { ...book, comingSoon: false } : book, item.variantId)) throw new Error("invalid_cart");
       const variant = item.variantId ? (book.variants || []).find(value => value.id === item.variantId) : null;
       // An edition that no longer exists is refused here exactly as checkout refuses it.
       if (item.variantId && !variant) throw new Error("invalid_cart");
@@ -3001,6 +3018,8 @@ const DEFAULT_NOTIFICATIONS = {
     signoff: "Thanks,\nThe Lyricalmyrical Team",
     enabled: true
   },
+  // Promote › Launches (functions/launches.js).
+  ...LAUNCH_TEMPLATES,
   delivery_update: {
     subject: "Delivery Update: Your order is {{status}}",
     body: "Hi {{customer_name}},\n\nYour package tracking status has been updated: {{status}}.\n\nCarrier: {{tracking_carrier}}\nTracking: {{tracking_number}}",
@@ -3151,6 +3170,7 @@ const SLIP_HEADLINES = {
   abandoned_cart: "Still thinking?", customer_welcome: "Welcome", contact_reply: "Message received",
   gift_card: "A gift for you", review_request: "How's the book?",
   trade_approved: "You're in", trade_declined: "Your request", trade_order: "Order received",
+  launch_joined: "You're on the list", launch_early: "You can buy it first", launch_out: "It's out", launch_reminder: "Still thinking about it?",
 };
 const slipStyleOf = brand => (brand?.emailStyle === "slip" ? "slip" : "classic");
 // The order's slip for compileEmailTemplate when the Order slip look is on; null keeps today's look.
@@ -3776,7 +3796,7 @@ const jobs = scheduledJobs({
   buildOrderDigest, catalogUnitPrice, claimEmailSend, compileEmailTemplate, dailyDigestEnabled,
   digestNeedsOperations, digestSince, escapeHtml, footerAddress, loadNotificationSettings,
   marketingUnsubscribeKey, moneyFmt, nextDailyCount, normMarketingEmail, optOutId, pruneOldCarts,
-  reminderFirstName, runInBatches, sendEmail: lateSendEmail, sendRestockAlerts, sendWeeklySummary, sendCheckupEmail, siteLink,
+  reminderFirstName, runInBatches, sendEmail: lateSendEmail, sendRestockAlerts, sendWeeklySummary, sendCheckupEmail, siteLink, finishLaunchMail: launches.finishMail,
   stockOf, unsubscribeToken, weeklySummaryEnabled, isJanuaryCheckup, beat,
 });
 
@@ -4187,12 +4207,18 @@ function stockOf(item, fallback) {
   return fallback;
 }
 
-async function sendRestockAlerts({ bookId, book, docs, deadline, released = false }) {
+async function sendRestockAlerts({ bookId, book, docs, deadline, released = false, releasedAt = 0 }) {
   // released = the book just stopped being "Coming soon": signups made on that page get "Out now" wording.
   // (backInStockSweep can't see the switch any more; it reads the releasePending stamp set below.)
   const stuckBefore = Date.now() - 15 * 60 * 1000;
   const link = siteLink(`/books/${encodeURIComponent(book.slug || bookId)}`);
   const restockSettings = await loadNotificationSettings();
+  // "Out now" is one of the launch emails: its own words, its own allowance, and nobody who bought early or unsubscribed since.
+  const isRelease = alert => released || alert.releasePending === true;
+  // Sending deletes the sign-ups, so who was waiting has to be kept first. If that fails, nothing goes and the sweep tries again.
+  const keptAt = releasedAt || Math.max(0, ...docs.map(doc => (isRelease(doc.data()) && Number(doc.data().releasedAt)) || 0));
+  if (keptAt) await launches.recordRelease(bookId, book, keptAt);
+  const release = docs.some(doc => isRelease(doc.data())) ? { skip: await launches.skipOut(bookId), key: await marketingUnsubscribeKey() } : null;
   const esc = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const keyOf = alert => `${String(alert.email || "").trim().toLowerCase()}|${String(alert.variantId || "")}`;
   // One email per address per book edition, however many signups exist for it: the first signup sends,
@@ -4219,29 +4245,31 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
       return true;
     });
     if (!claimed) return;
+    if (isRelease(alert) && (restockSettings.launch_out?.enabled === false || release.skip(alert.email, alert.createdAt))) {
+      emailedThisRun.add(keyOf(alert));
+      await doc.ref.delete().catch(() => {});
+      return;
+    }
     // Anyone can sign up (new guests included), so no proof is required, but every send takes
     // from the shop-wide budget. Over it, the signup keeps waiting for the next restock.
-    if (!(await claimEmailSend(db, "backInStock", "", { failOpen: false }))) {
+    if (!(await claimEmailSend(db, isRelease(alert) ? "launchMail" : "backInStock", "", { failOpen: false }))) {
       await doc.ref.update({ status: "waiting" }).catch(() => {});
       return;
     }
     try {
       const title = esc(book.title || alert.bookTitle);
       const variant = alert.variantName ? ` (${esc(alert.variantName)})` : "";
-      const isRelease = released || alert.releasePending === true;
-      await sendEmail({
-        // Both senders down: the retry queue delivers it later (this trigger won't run again).
-        queue: "backInStock",
-        to: alert.email,
-        subject: isRelease ? `Out now: ${book.title || alert.bookTitle}` : `Back in stock: ${book.title || alert.bookTitle}`,
+      const mail = isRelease(alert) ? launches.outMail(restockSettings, book, bookId, alert.email, release.key) : {
+        subject: `Back in stock: ${book.title || alert.bookTitle}`,
         html: `<div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:24px;">
-            <h2 style="margin-top:0;">${isRelease ? "It's here!" : "It's back!"}</h2>
-            <p style="font-size:15px;line-height:1.6;"><strong>${title}</strong>${variant} ${isRelease ? "is out now and ready to order." : "is available again. Stock is limited, so grab your copy while you can."}</p>
+            <h2 style="margin-top:0;">It's back!</h2>
+            <p style="font-size:15px;line-height:1.6;"><strong>${title}</strong>${variant} is available again. Stock is limited, so grab your copy while you can.</p>
             ${risoButton(link, "Shop now", restockSettings.brand?.brandColor, restockSettings.brand?.emailTheme)}
             <p style="font-size:12px;color:#888;">You received this because you asked to be notified. This is a one-time message.</p>
           </div>`,
-        secret: RESEND_API_KEY.value(),
-      });
+      };
+      // Both senders down: the retry queue delivers it later (this trigger won't run again).
+      await sendEmail({ queue: isRelease(alert) ? "launchMail" : "backInStock", to: alert.email, ...mail, secret: RESEND_API_KEY.value() });
       emailedThisRun.add(keyOf(alert));
     } catch (err) {
       console.error("Back-in-stock email failed:", err.message);
@@ -4284,8 +4312,12 @@ exports.onBookRestocked = onDocumentUpdated(
     const afterVariants = Array.isArray(after.variants) ? after.variants : [];
     // Coming soon switched off = the book is out: everyone who asked on its page hears, for every edition
     // in stock. Signups there are for the book as a whole (""), so "" counts when any edition can be bought.
-    const released = before.comingSoon === true;
+    const released = before.comingSoon === true, releasedAt = Date.parse(event.time || "") || Date.now();
     if (released) {
+      // Who was waiting is kept before a single sign-up is emailed and deleted (launches.js), even when nobody can be told yet.
+      await launches.recordRelease(bookId, after, releasedAt).catch(err => console.error(`Launch record for ${bookId}, tried again before the emails:`, err));
+      // Untracked books and books that sell past zero (pre-orders before the copies arrive) can be bought at any count.
+      if (after.trackInventory !== true || after.allowBackorder === true) { restocked.add(""); for (const v of afterVariants) restocked.add(String(v.id)); }
       const anyEdition = afterVariants.some(v => stockOf(v, 999) > 0);
       if (stockOf(after, 999) > 0 || anyEdition) restocked.add("");
       for (const v of afterVariants) if (stockOf(v, 999) > 0) restocked.add(String(v.id));
@@ -4304,21 +4336,27 @@ exports.onBookRestocked = onDocumentUpdated(
       .collection("stockAlerts")
       .where("bookId", "==", bookId)
       .where("status", "in", ["waiting", "sending"])
-      .limit(500)
+      .limit(released ? 5000 : 500)
       .get();
     if (snap.empty) return;
     const docs = snap.docs.filter(doc => restocked.has(String(doc.data().variantId || "")));
     if (!docs.length) return;
     // Mark them pending first: whatever this run cannot reach is finished by backInStockSweep.
-    await Promise.all(docs.map(doc => doc.ref.update({ restockPending: true, ...(released ? { releasePending: true } : {}) }).catch(() => {})));
-    await sendRestockAlerts({ bookId, book: after, docs, deadline: Date.now() + RESTOCK_BUDGET_MS, released });
+    await Promise.all(docs.map(doc => doc.ref.update({ restockPending: true, ...(released ? { releasePending: true, releasedAt } : {}) }).catch(() => {})));
+    await sendRestockAlerts({ bookId, book: after, docs, deadline: Date.now() + RESTOCK_BUDGET_MS, released, releasedAt });
   },
 );
 
-/**
- * Finishes back-in-stock emails a restock run could not reach in time (every 15 minutes). A pending
- * alert is only sent while its book is still published and in stock; otherwise it simply waits for the next restock.
- */
+// Promote › Launches: "You're on the list" to someone who just joined, and the emails the owner's press asked for.
+exports.onLaunchSignup = onDocumentCreated(
+  { document: "stockAlerts/{alertId}", secrets: [RESEND_API_KEY] },
+  async event => { if (event.data?.ref) await launches.onSignup(event.data.ref); },
+);
+exports.onLaunchWritten = onDocumentWritten(
+  { document: "launches/{bookId}", secrets: [RESEND_API_KEY], timeoutSeconds: 300 },
+  async event => launches.onWritten(event.params.bookId, event.data?.before?.data(), event.data?.after?.data(), Date.now() + RESTOCK_BUDGET_MS),
+);
+
 // Website sales → inventory app (docs/INVENTORY_LINK.md): every write to a counted order (paid, refunded,
 // shipped…) is sent to the inventory app's inbox. Only reads the order; inventoryLinkSweep retries failures.
 let inventoryLinkStateCache = { at: 0, state: null };

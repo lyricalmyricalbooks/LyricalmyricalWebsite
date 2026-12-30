@@ -34,3 +34,13 @@ export async function newsletterLinkAction(action: "confirm" | "unsubscribe", em
   });
   return response.ok;
 }
+
+/** "Leave the list" in a coming book's joining email: takes this address off that book's list (functions/launches.js). */
+export async function leaveLaunchList(bookId: string, email: string, token: string): Promise<boolean> {
+  const response = await functionFetch("createStripeCheckoutSession", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "launchLeave", bookId, email, token }),
+  });
+  return response.ok;
+}

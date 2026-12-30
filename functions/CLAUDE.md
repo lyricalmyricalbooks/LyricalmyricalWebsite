@@ -90,3 +90,4 @@ Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-
 - Live carrier choices (moved from the root guide)
 - Bookshops' trade orders (23 December 2026)
 - The shop's own files (30 December 2026)
+- Launches and early buying (30 December 2026)

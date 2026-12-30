@@ -28,6 +28,9 @@ import { useMissingRedirect } from "./useMissingRedirect";
 import { getCopy } from "./storeCopy";
 import { preorderActive, releaseDateOf, formatReleaseDate } from "./preorder";
 import { comingSoonActive } from "./comingSoon";
+import { useEarlyAccess } from "./earlyAccess";
+import { earlyCopiesLeft, earlyLimit } from "./earlyLine";
+import EarlyAccessBox, { SAMPLE_READER, type EarlyState } from "./extras/pdp-early-access/EarlyAccessBox";
 import { designNumber } from "./designNumber";
 import { placeholderImage } from "./constants";
 import type { Book } from "./types";
@@ -562,7 +565,7 @@ export default function BookDetail() {
     setAddOnError("");
     if (isGiftCard && !giftFormValid(giftForm)) { setGiftError(getCopy(settings?.design, "pdpGiftEmailError")); return null; }
     setGiftError("");
-    return { addOns: addOnRequest(addOns, addOnPicks), ...(isGiftCard ? { giftCardDetails: giftForm } : {}) };
+    return { addOns: addOnRequest(addOns, addOnPicks), ...(isGiftCard ? { giftCardDetails: giftForm } : {}), ...(buysEarly ? { early: { pass: early!.pass, bought: early!.bought } } : {}) };
   };
 
   // Coming soon button: open the signup and put the cursor in its email box; a second press closes it.
@@ -679,7 +682,12 @@ export default function BookDetail() {
   // Copies of this edition already in the bag count toward its stock and the 99-per-line limit.
   // Lines of this edition with different extras share its stock, so all of them count.
   const inBag = cart.filter(item => item.id === book?.id && (item.variantId || undefined) === (selectedVariant?.id || undefined)).reduce((n, item) => n + item.quantity, 0);
-  const qtyMax = Math.max(1, lineQuantityCap(stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel)) - inBag);
+  // Early buying (Promote › Launches): a reader the shop let in buys a Coming soon book now; everyone else sees Coming soon.
+  const early = useEarlyAccess(book);
+  const earlyState: EarlyState | null = !early ? null : early.max > 0 && early.bought >= early.max ? "done" : earlyCopiesLeft(book) === 0 ? "gone" : "open";
+  const buysEarly = earlyState === "open";
+  const stockCap = stockLevel === 999 || backorderable(book, selectedVariant) ? undefined : Number(stockLevel);
+  const qtyMax = Math.max(1, lineQuantityCap(buysEarly ? earlyLimit(book, stockCap, early!.bought) : stockCap) - inBag);
   useEffect(() => { setQty(q => Math.min(q, qtyMax)); }, [qtyMax]);
   // The sticky bar shows only after the real Add to bag button has scrolled out of view (and not while it is below the fold).
   const [buyEl, setBuyEl] = useState<HTMLElement | null>(null);
@@ -695,7 +703,8 @@ export default function BookDetail() {
   // Oversold stock goes below zero: that is sold out too, not "in stock".
   // An edition with no usable price can't be bought either; treat it like sold out rather than fake an add.
   // Coming soon (Books › Inventory › Coming soon): not for sale yet, so never "sold out" — the buy button opens the signup instead.
-  const isComingSoon  = comingSoonActive(book);
+  const notOutYet     = comingSoonActive(book);
+  const isComingSoon  = notOutYet && !buysEarly;
   const isOutOfStock  = !isComingSoon && (Number(stockLevel) <= 0 || (!!book && !Number.isFinite(catalogUnitPrice(book, selectedVariant || undefined))));
   const retailPrice   = selectedVariant ? selectedVariant.price : ((book as any)?.retailPrice ?? 0);
   const salePrice     = selectedVariant ? 0 : ((book as any)?.salePrice   ?? 0);
@@ -790,10 +799,10 @@ export default function BookDetail() {
   const isLowStock    = stockLevel > 0 && stockLevel !== 999 && stockLevel <= designNumber(settings?.design, "lowStockProductThreshold", 10);
   const isBackorder   = !!(selectedVariant ? (selectedVariant as any).onBackorder : (book as any)?.onBackorder);
   // Pre-order (Books › Inventory › Pre-order): sold before its publication date.
-  const isPreorder    = !isComingSoon && preorderActive(book);
+  const isPreorder    = !notOutYet && preorderActive(book);
   const preorderDate  = isPreorder ? formatReleaseDate(releaseDateOf(book)) : "";
-  const comingDate    = isComingSoon ? formatReleaseDate(releaseDateOf(book)) : "";
-  const stockText     = isComingSoon
+  const comingDate    = notOutYet ? formatReleaseDate(releaseDateOf(book)) : "";
+  const stockText     = notOutYet
     ? (comingDate ? getCopy(settings?.design, "pdpComingSoonDate", { date: comingDate }) : getCopy(settings?.design, "pdpComingSoon"))
     : isOutOfStock
     ? getCopy(settings?.design, "soldOutLabel")
@@ -1064,7 +1073,7 @@ export default function BookDetail() {
     }
   };
   const stockLine = pdpShowStock && !isGiftCard ? (
-    <span className="fm-pdp-meta fm-pdp-stock" data-state={isComingSoon ? "soon" : isOutOfStock ? "out" : isPreorder ? "preorder" : isLowStock ? "low" : "in"}>
+    <span className="fm-pdp-meta fm-pdp-stock" data-state={notOutYet ? "soon" : isOutOfStock ? "out" : isPreorder ? "preorder" : isLowStock ? "low" : "in"}>
       {isPreorder && !isOutOfStock && preorderDate
         ? <ReleaseCountdownText releaseDate={releaseDateOf(book)} fallback={stockText} design={settings?.design} look={storefrontDesign} />
         : stockText}
@@ -1236,6 +1245,9 @@ export default function BookDetail() {
       }
       case "buy": {
         return <Fragment key={block.id}>
+                  {storefrontDesign.showPdpEarlyAccess !== false && notOutYet && (earlyState || inPreview) && regionVisible(regionDesign, "productEarlyAccess") && (
+                    <EarlyAccessBox design={regionDesign} look={storefrontDesign} early={early || SAMPLE_READER} state={earlyState || "open"} />
+                  )}
                   {/* CTA */}
                   <div
                     className={`flex flex-wrap gap-2.5 w-full ${
@@ -1385,7 +1397,7 @@ export default function BookDetail() {
                     <PdpFreeShipping info={freeShipInfo} design={settings?.design} formatPrice={formatPrice} />
                   )}
                   {/* Ships-by line (off by default): printed copies in stock now only (not pre-orders or backorders). */}
-                  {showPdpShipBy && !isOutOfStock && !isComingSoon && !isPreorder && !isBackorder && stockLevel > 0 && book && isPickupItem(book, selectedVariant) && regionVisible(regionDesign, "productShipBy") && (
+                  {showPdpShipBy && !isOutOfStock && !notOutYet && !isPreorder && !isBackorder && stockLevel > 0 && book && isPickupItem(book, selectedVariant) && regionVisible(regionDesign, "productShipBy") && (
                     <PdpShipBy design={settings?.design} look={storefrontDesign} />
                   )}
                   {showPdpPickup && !isOutOfStock && !isComingSoon && regionVisible(regionDesign, "productPickup") && (
