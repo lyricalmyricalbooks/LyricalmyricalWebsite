@@ -96,6 +96,19 @@ describe("Climb higher on Google", () => {
     const [c] = run([["ian willms photographer", "/artists/ian-willms"]], s => { s.books[0].title = "The Hound, ".repeat(16); s.books[0].artistBio = "Ian Willms is a photographer in Toronto."; });
     expect(texts(c)).toEqual(["✓ The artist’s page says it"]);
   });
+  it("reads a page's words as shoppers see them, sections included", () => {
+    const said = (page: any) => run([["riso workshops", "/page/about"]], s => { s.pages[0].body = page.text || "<p>Hello</p>"; delete page.text; s.design["page:about"] = page; })[0].steps[1].done;
+    const words = { id: "a", type: "RichTextSection", settings: { body: "<p>Riso workshops</p>" } }, own = { id: "c", type: "PageContentSection", settings: {} };
+    expect(said({ sections: [words] })).toBe(true);
+    expect(said({ sections: [{ ...words, visible: false }] })).toBe(false);
+    const text = "<p>Riso workshops</p>";
+    expect(said({ text })).toBe(true);
+    expect(said({ text, hidePageBody: true })).toBe(false);
+    expect(said({ text, sections: [own] })).toBe(true);
+    expect(said({ text, sections: [{ ...own, visible: false }] })).toBe(false);
+    expect(said({ text, sections: [{ ...own, settings: { showBody: false } }] })).toBe(false);
+  });
+
   it("counts a footer-only page as linked unless the owner's own footer menu leaves it out", () => {
     const linked = (footer: any[]) => run([["riso printing", "/page/about"]], s => { s.pages[0].showInFooter = true; s.design.menus = { footer }; })[0].steps[2].done;
     expect(linked([])).toBe(true);

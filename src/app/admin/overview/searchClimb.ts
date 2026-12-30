@@ -93,6 +93,31 @@ const LINK = /(?<=["'(=])(?:https?:\/\/[^\s"'<>/\\]+)?\/(?:books|page)\/[^\s"'<>
 const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
 const decoded = (at: string) => { try { return decodeURIComponent(at); } catch { return at; } };
 
+/** Reads saved Studio content the way the shop shows it: a section switched off counts for nothing, and a shared block
+ *  counts in the places it is used. For JSON.stringify. */
+function showing(design: any) {
+  const shared = Array.isArray(design?.sharedBlocks) ? design.sharedBlocks : [];
+  /** The blocks with their shared content in place, no longer marked as shared, so nothing is filled in twice. */
+  const filled = (blocks: any[]) => JSON.parse(JSON.stringify(resolveSharedBlocks(blocks, shared), (key, v) => (key === "sharedBlockId" ? undefined : v)));
+  return (_: string, v: any) => (v?.visible === false ? undefined : Array.isArray(v) && v.some(b => b?.sharedBlockId) ? filled(v) : v);
+}
+
+/** Settings that hold words a shopper reads. The others are colours, sizes, ids and addresses. */
+const READS = /title|heading|text|label|body|content|copy|caption|quote|question|answer|description|eyebrow|tagline|intro|bio/i;
+/** The words a page shows: its own text unless Studio hides it, and its sections (as PageView draws them). */
+function pageWordsShown(design: any, page: any): string {
+  const own = design?.[`page:${page.slug}`], sections: any[] = (own?.sections?.length ? own : design?.page)?.sections || [];
+  const visible = JSON.parse(JSON.stringify(sections, showing(design))).filter(Boolean) as any[], isBody = (s: any) => s?.type === "PageContentSection";
+  const body = own?.hidePageBody || sections.some(isBody) ? visible.some(s => isBody(s) && s.settings?.showBody !== false) : true;
+  const said: string[] = [String(page.title || ""), ...(body ? [String(page.body || "")] : [])];
+  const walk = (v: any, key: string) => {
+    if (typeof v === "string") { if (READS.test(key) && !/^(#|\/|https?:)/.test(v)) said.push(v); }
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, Array.isArray(v) ? key : k);
+  };
+  for (const s of visible) walk(s.settings, "");
+  return said.map(pageBodyText).join(" ");
+}
+
 /** Every book and page something else in the shop leads to: descriptions, pages, the menus and the shop's sections. */
 function linkedAddresses({ books, pages, design }: ClimbShop, host: string): (address: string[], self: string) => boolean {
   const from = new Map<string, Set<string>>();
@@ -104,11 +129,7 @@ function linkedAddresses({ books, pages, design }: ClimbShop, host: string): (ad
       if (bare(url.host) === bare(host)) add(decoded(url.pathname.replace(/\/+$/, "")), by);
     } catch { /* not an address */ }
   };
-  // A section switched off in Studio links to nothing, and a shared block links from the places it is used, as on the shop.
-  const shared = Array.isArray(design?.sharedBlocks) ? design.sharedBlocks : [];
-  /** The blocks with their shared content in place, no longer marked as shared, so nothing is filled in twice. */
-  const filled = (blocks: any[]) => JSON.parse(JSON.stringify(resolveSharedBlocks(blocks, shared), (key, v) => (key === "sharedBlockId" ? undefined : v)));
-  const shown = (_: string, v: any) => (v?.visible === false ? undefined : Array.isArray(v) && v.some(b => b?.sharedBlockId) ? filled(v) : v);
+  const shown = showing(design);
   const read = (saved: unknown, by: string) => { for (const href of JSON.stringify(saved, shown).match(LINK) || []) to(href, by); };
   // Links someone wrote. The cards of other books under a book come by themselves, so they are not counted.
   for (const b of books.filter(live)) for (const part of descriptionParts(`${b.description || ""}\n${b.artistBio || ""}`)) if (part.href) to(part.href, b.id);
@@ -156,7 +177,7 @@ function pageFinder(shop: ClimbShop, host: string): (url: string) => Found | nul
       return {
         page: { key: `page:${slug}`, kind: "page", name: String(page.title || slug) },
         google: `${formatPageTitle(design, searchText(page.seoTitle) || searchText(page.title))} ${searchText(page.metaDescription) || pageDescription(String(page.body || ""))}`,
-        body: { text: `${page.title || ""} ${pageBodyText(String(page.body || ""))}`, where: "on the page" },
+        body: { text: pageWordsShown(design, page), where: "on the page" },
         linked: linked([`/page/${slug}`], page.id),
         open: () => ({ hash: studioHash({ templateId: `page:${slug}`, leftTab: "pages" }) }),
       };
