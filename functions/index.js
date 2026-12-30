@@ -46,6 +46,7 @@ const { addressMissing } = require("./shared/addressRules");
 const { discountedPhysicalSubtotal, resolveLocalSelection, resolveTradeDelivery, isPhysicalItem } = require("./shared/localFulfillment");
 const { catalogUnitPrice } = require("./catalogPrice");
 const { expandDiscountCategories } = require("./shared/discountCategories");
+const { linkPageStats } = require("./linkPageStats");
 const { discountableItems, discountAmountFor, pickAutomaticDiscount } = require("./shared/discountMath");
 const { addOnSelection, bundleComponents, bundleAvailable, isGiftCardProduct, giftCardDetails } = require("./shared/promotions");
 const { expiryChange } = require("./giftCards");
@@ -1829,6 +1830,9 @@ const { handleTrade, handleTradeAdmin, tradeAccountFor } = tradeActions({
   reserveStock, sendEmail: lateSendEmail, shopDate, siteLink,
 });
 
+// The Instagram link page's visits and taps (linkPageStats.js).
+const linkStats = linkPageStats({ db, requireAdmin, hitLimit, LIMITS, increment: n => admin.firestore.FieldValue.increment(n) });
+
 // The actions createStripeCheckoutSession answers before its checkout rate limit, by body.action. Payment
 // creation, manual local orders, unsubscribe and free orders (checkoutPayment.js) run below the limit.
 const CHECKOUT_FUNCTION_ACTIONS = {
@@ -1854,6 +1858,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   verifyStripeKeys: handleVerifyStripeKeys,
   trade: handleTrade,
   tradeAdmin: handleTradeAdmin,
+  linkPageAdmin: linkStats.results,
 };
 
 const { handleManualLocalOrder, handleUnsubscribe, handleCompleteFreeOrder, handleStripeCheckout } = checkoutPaymentActions({
@@ -3935,6 +3940,7 @@ exports.validateDiscountCode = onBrowserRequest(async (req, res) => {
   }
 
   if (req.body?.action === "clientError") return handleClientError(req, res);
+  if (req.body?.action === "linkPageHit") return linkStats.hit(req, res);
 
   // Checkout's automatic offers (no code): the conditions checkout needs to show the same saving
   // the server will charge. Customer lists and usage counts stay private.

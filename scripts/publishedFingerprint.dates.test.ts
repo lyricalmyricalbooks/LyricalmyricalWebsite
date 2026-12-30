@@ -43,3 +43,11 @@ it('reads approved reviews with a status == "approved" query, the only public re
   expect(query.where.fieldFilter.value).toEqual({ stringValue: 'approved' });
   expect(reviews[0]).toMatchObject({ id: 'r1', rating: 5 });
 });
+
+it('changes the day a link page card starts or ends, only while that page is on', () => {
+  const shop = (on: boolean): any => ({ ...source(), settings: { design: {}, linkPage: { on, cards: [{ id: 'top-1', kind: 'top', to: '/page/open-call', until: '2027-02-28' }] } } });
+  // Toronto days: 03:00 UTC on March 1 is still February 28 there.
+  expect(publishedFingerprint(shop(true), '2027-02-20T18:00:00Z')).toBe(publishedFingerprint(shop(true), '2027-03-01T03:00:00Z'));
+  expect(publishedFingerprint(shop(true), '2027-02-28T18:00:00Z')).not.toBe(publishedFingerprint(shop(true), '2027-03-01T18:00:00Z'));
+  expect(publishedFingerprint(shop(false), '2027-02-28T18:00:00Z')).toBe(publishedFingerprint(shop(false), '2027-03-01T18:00:00Z'));
+});

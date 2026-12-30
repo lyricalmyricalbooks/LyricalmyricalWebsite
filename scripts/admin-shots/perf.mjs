@@ -11,7 +11,7 @@ import { gzipSync } from "node:zlib";
 import { extname, join, resolve } from "node:path";
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.join("=") || "true"]; }));
 const dist = resolve(args.dist || process.env.PERF_DIST || join(import.meta.dirname, "../../node_modules/.admin-perf"));
-const pages = (args.pages || "orders,orders/o1266,customers,inventory,catalog,discounts,giftCards,reviews,messages,design,settings/general,settings/shipping,settings/notifications,overview,overview/sales,overview/titles,overview/visitors").split(",");
+const pages = (args.pages || "orders,orders/o1266,customers,inventory,catalog,discounts,giftCards,linkPage,reviews,messages,design,settings/general,settings/shipping,settings/notifications,overview,overview/sales,overview/titles,overview/visitors").split(",");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png" };
 const server = createServer((req, res) => {
   const path = join(dist, decodeURIComponent(new URL(req.url, "http://x").pathname));

@@ -9,6 +9,7 @@ const names = (s) => s.trim().split(/\s*\n\s*/);
 export const LOOKS = names(`
   admin/aiWriter › askAi
   admin/api › getSettings
+  admin/api › linkPageCounts
   admin/api › getShippoConfig
   admin/api › getCanadaPostLabelRates
   admin/api › fulfillmentAction
@@ -260,7 +261,12 @@ export const OWN = {
 };
 
 /** The Assistant can't do these yet. Each one that can't be undone needs a named button of its own (assistantPress.js). */
-export const NOT_YET = {};
+export const NOT_YET = {
+  // Undone by saving again; the page has its own screen with a preview.
+  "Promote › Link page": names(`
+    admin/api › saveLinkPage
+  `),
+};
 
 /** Written, but on no screen today, or run by the app itself: nothing to teach until a button uses it. */
 export const UNUSED = names(`

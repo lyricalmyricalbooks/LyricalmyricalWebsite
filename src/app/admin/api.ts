@@ -106,6 +106,8 @@ import type { Page } from "../features/site/types";
 import { validateLocalFulfillment } from "../features/site/localFulfillment";
 import type { LocalFulfillmentConfig } from "../features/site/types";
 import { dailyTrafficBetween } from "./dailyTrafficCache";
+import { cleanLinkPage, type LinkPage } from "../../shared/linkPage";
+import type { LinkCounts } from "./linkpage/linkPageResults";
 import { readAllPages } from "./readAllPages";
 
 /** books/{id}/private/admin: cost prices, shelf codes and other fields shoppers must not read (bookPrivate.ts). */
@@ -752,6 +754,28 @@ export const adminApi = {
     await setDoc(doc(db, "settings", "website"), { localFulfillment: JSON.parse(JSON.stringify(config)) }, { mergeFields: ["localFulfillment"] });
   },
 
+  /** Promote › Link page: only this writes `linkPage`, cleaned the way the website reads it. */
+  saveLinkPage: async (page: LinkPage): Promise<LinkPage> => {
+    const linkPage = JSON.parse(JSON.stringify(cleanLinkPage(page))) as LinkPage;
+    await setDoc(doc(db, "settings", "website"), { linkPage }, { mergeFields: ["linkPage"] });
+    await adminApi.recordAuditLog("settings", `Saved the link page (${linkPage.on ? "on" : "off"}, ${linkPage.cards.length} cards)`).catch(error => console.warn("Link page saved; audit log unavailable", error));
+    return linkPage;
+  },
+
+  /** The link page's visits and taps over the last four weeks (functions/linkPageStats.js). */
+  linkPageCounts: async (): Promise<LinkCounts> => {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) throw new Error("You must be signed in as admin.");
+    const response = await functionFetch("createStripeCheckoutSession", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
+      body: JSON.stringify({ action: "linkPageAdmin" }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "These numbers couldn't be loaded.");
+    return { days: Array.isArray(result.days) ? result.days : [] };
+  },
+
   updateSettings: async (settings: any, options: { publish?: boolean } = {}) => {
     const docRef = doc(db, "settings", "website");
     const { publicSettings, secrets } = splitWebsiteSecrets(settings);
@@ -759,7 +783,8 @@ export const adminApi = {
     // `analytics` (the Google Analytics measurement ID and the Microsoft Clarity project ID) is written only by
     // Settings › General › Google Analytics / Microsoft Clarity (googleAnalyticsApi.save, clarityApi.save); a settings
     // form holding an older copy must never put either back.
-    const { analytics: _ownedByGaCard, ...ownedHere } = publicSettings as Record<string, any>;
+    // The link page is written only by saveLinkPage below, for the same reason.
+    const { analytics: _ownedByGaCard, linkPage: _ownedByLinkPage, ...ownedHere } = publicSettings as Record<string, any>;
     const { payload, options: writeOptions } = themeWrite(ownedHere, options.publish);
     await setDoc(docRef, payload, writeOptions);
     // The primary write already succeeded. An audit failure must not report a

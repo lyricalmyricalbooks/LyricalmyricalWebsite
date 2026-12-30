@@ -2,6 +2,7 @@ import { deliveryTemplate } from "./spokenDays";
 import { AppVerificationError } from "../../../lib/appVerification";
 import { withFeatureCopy } from "./extras/featureKit";
 import { TRADE_COPY } from "./trade/tradeCopy";
+import { LINK_COPY } from "./links/linkCopy";
 import { STOREFRONT_FEATURES } from "./extras/registry";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -587,6 +588,7 @@ export const COPY_SCHEMA: CopyGroup[] = withFeatureCopy<CopyGroup>([
     ],
   },
   TRADE_COPY,
+  LINK_COPY,
   {
     group: "Order tracking",
     fields: [

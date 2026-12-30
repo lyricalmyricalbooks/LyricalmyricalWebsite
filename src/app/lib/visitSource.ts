@@ -5,6 +5,7 @@
 // carry emailed tokens, order keys and sign-in codes. The order stores it as one JSON string of at most
 // ACQUISITION_JSON_MAX characters (`encodeAcquisition`; firestore.rules checks only that, because a per-key check
 // of a map went past the rules' expression budget). functions/acquisition.js is the server's copy.
+import { LINK_PATH } from "../../shared/linkPage";
 import { referralSourceOf } from "./referralSource";
 
 export type Acquisition = {
@@ -24,6 +25,8 @@ export const ACQUISITION_MAX = 200;
 export const ACQUISITION_JSON_MAX = 2000;
 export const VISIT_SOURCE_KEY = "lm:visit-source";
 export const VISIT_SOURCE_DAYS = 30;
+/** The source of a tap on the link page when the visit itself said nothing about where it came from. */
+export const LINK_SOURCE = "link_page";
 
 const SEARCH = ["google", "bing", "duckduckgo", "yahoo", "ecosia", "baidu", "yandex", "qwant", "startpage", "brave"];
 const SOCIAL = ["instagram", "facebook", "twitter", "tiktok", "pinterest", "linkedin", "reddit", "threads", "bsky", "youtube", "x.com", "lnkd", "messenger", "whatsapp"];
@@ -130,6 +133,17 @@ export function recordVisitSource(): void {
   } catch {
     // Storage blocked: the order simply carries no source.
   }
+}
+
+/** A tap on the link page (/links), after the caller has checked consent: an order then says it came through that page, and
+ *  which card (`content`; a book in a books card is "card.book"). Where the visit came from is kept when this same visit landed on the page (Instagram, say). */
+export function afterLinkTap(saved: Acquisition | null, card: string, now: Date = new Date()): Acquisition {
+  const here = saved && saved.landingPage === LINK_PATH && saved.source !== "direct" ? saved : null;
+  return { ...(here || { source: LINK_SOURCE, medium: "social", landingPage: LINK_PATH, firstSeenAt: now.toISOString() }), content: clip(card) };
+}
+export function recordLinkTap(card: string): void {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.setItem(VISIT_SOURCE_KEY, JSON.stringify(afterLinkTap(readSaved(), card))); } catch { /* storage blocked: no note */ }
 }
 
 /** The saved source for a new order, as the order's JSON string, or null. */

@@ -14,6 +14,7 @@ export function resolveSurfaceDesign(design: any, pathname: string) {
     : pathname === "/account" || pathname.startsWith("/account/") ? "accountPage"
     : pathname === "/track" ? "trackingPage"
     : pathname === "/trade" ? "tradePage"
+    : pathname === "/links" ? "linkPage"
     : pathname.startsWith("/artists/") ? "artistPage"
     : pathname === "/artists" ? "artistsPage"
     : pathname !== "/" && !pathname.startsWith("/admin") ? "page404" : null;

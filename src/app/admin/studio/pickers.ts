@@ -27,6 +27,7 @@ export const FIXED_LINKS: { value: string; label: string; hint?: string }[] = [
   { value: "/account", label: "Customer account" },
   { value: "/track", label: "Order tracking" },
   { value: "/trade", label: "Bookshops page" },
+  { value: "/links", label: "Link page", hint: "Your Instagram page" },
 ];
 
 /**
