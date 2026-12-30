@@ -1,4 +1,5 @@
 import { googleFontHref } from "./fonts";
+import { ownFontsCss } from "./ownFonts";
 import { cardFontNames, cardTypographyCss } from "./cardTypography";
 import { smallPrintCss, smallPrintFontNames } from "./smallPrint";
 import { photoOutlineCss } from "./photoShapes";
@@ -19,7 +20,7 @@ import { shopTypographyCss } from "./shopTypography";
 /** CSS for the merchant overrides. Empty until a control is set, so defaults are untouched — except the
  *  wordmark's pointed-at/clicked colour, which defaults to the link hover colour. */
 // Colour schemes (`[data-scheme]` and element-scheme variables) come first; see colorSchemes.ts.
-export const storefrontOverridesCss = (design: any): string => schemeCss(design) + shopTypographyCss(design) + smallPrintCss(design) + cardTypographyCss(design) + photoOutlineCss(design) + storefrontRegionCss(design) + logoHoverCss(design) + phoneHeaderCss(design) + tabletHeaderCss(design) + designTokensCss(design) + shopFilterBarCss(design);
+export const storefrontOverridesCss = (design: any): string => ownFontsCss(design) + schemeCss(design) + shopTypographyCss(design) + smallPrintCss(design) + cardTypographyCss(design) + photoOutlineCss(design) + storefrontRegionCss(design) + logoHoverCss(design) + phoneHeaderCss(design) + tabletHeaderCss(design) + designTokensCss(design) + shopFilterBarCss(design);
 
 /** Google Fonts the override controls may ask for. */
 export const storefrontOverridesFontNames = (design: any): string[] => [...cardFontNames(design), ...smallPrintFontNames(design), ...regionFontNames(design), ...shopFilterBarFontNames(design)];

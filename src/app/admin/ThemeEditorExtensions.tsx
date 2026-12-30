@@ -18,7 +18,8 @@ import RichTextEditor from "../components/RichTextEditor";
 import { uploadErrorMessage } from "./studio/mediaUpload";
 import { PHOTO_RATIO_OPTIONS } from "../features/site/photoShapes";
 import { IMAGE_FILTER_PRESETS } from "../components/sectionStyleHelpers";
-import { isPickerKind, LinkPicker, PickerField, type PickerKind } from "./studio/StudioPickers";
+import { withOwnFonts } from "./studio/fontFile";
+import { isPickerKind, useStudioPickerData, LinkPicker, PickerField, type PickerKind } from "./studio/StudioPickers";
 
 function normalizeHexForColorInput(hex: string): string {
   let clean = (hex || "").trim().toLowerCase();
@@ -1386,6 +1387,12 @@ export function BlockListFieldEditor({
   );
 }
 
+/** A list's choices; a font setting's start with the shop's own fonts (ownFonts.ts). */
+function FieldOptions({ field }: { field: { key: string; options: readonly { value: string; label: string }[] } }) {
+  const { ownFonts = [] } = useStudioPickerData();
+  return <>{withOwnFonts(field.key, [...field.options], ownFonts).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</>;
+}
+
 export function BlockFieldEditor({
   field,
   value,
@@ -1502,11 +1509,7 @@ export function BlockFieldEditor({
           className="studio-input"
         >
           {needsDefaultOption(field.options, value) && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
-          {field.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
+          <FieldOptions field={field} />
         </select>
       </div>
     );
@@ -2380,11 +2383,7 @@ export function SectionFieldEditor({
             className={canSegment ? "rp-sr-only" : "studio-select-input"}
           >
             {needsDef && <option value="" disabled>{UNSET_OPTION_LABEL}</option>}
-            {field.options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
+            <FieldOptions field={field} />
           </select>
         </div>
       );

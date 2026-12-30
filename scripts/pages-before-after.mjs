@@ -71,7 +71,8 @@ try {
       if (withBook) {
         await page.goto(`${site.base}/books/${buyable.slug}`);
         await page.locator(".fm-pdp-card button", { hasText: /ADD TO BAG/i }).first().click({ force: true });
-        await page.waitForSelector(".fm-bag", { timeout: 10000 });
+        // The bag itself, not the drawer: the owner may have chosen a small notice instead (`cartAddAction`).
+        await page.waitForFunction(() => (localStorage.getItem("fm_cart") || "[]").length > 2, null, { timeout: 10000 });
       }
       await page.goto(site.base + to);
       await page.waitForSelector("header, main", { timeout: 30000 });

@@ -1,12 +1,47 @@
 // Add section, Studio 2.6: a panel beside the preview (not a pop-up that covers it). Pointing at a card shows that
 // section on the page at the spot it would be added; clicking adds it. Saved sections and shared blocks are managed here.
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowLeft, Pencil, Search, Trash2 } from "lucide-react";
 import type { SharedBlock } from "../../features/site/sharedBlocks";
 import { libraryGroups, placementHint, sharedBlockUsage, type LibraryMeta } from "./sectionLibrary";
 import { SectionThumb } from "./sectionThumbs";
 import { StudioAiDraft } from "./StudioAiDraft";
 import type { Section } from "./studioModel";
+import { AHEAD, PagePicture } from "./PagePicture";
+import type { Snap } from "./pageCamera";
+
+/** Draws sections as the shop would (null: it has no place of its own on a page, such as a pop-up). */
+export type DrawParts = (sections: Section[], wanted: () => boolean) => Promise<(Snap | null)[]>;
+/** Nothing to see until they are filled in (a video, a map, code), or they float over the page: these keep their drawing. */
+const DRAWN_ONLY = new Set(["VideoSection", "VideoHeroSection", "MapSection", "CustomHTMLSection", "StickyAddToBagSection", "NewsletterPopupSection", "PageContentSection"]);
+
+/** A group of cards that takes its pictures together, once it is about to be seen. */
+function PictureGroup({ draw, parts, className, children }: { draw?: DrawParts; parts: { id: string; section: () => Section }[]; className?: string; children: (shot: (id: string, type: string) => ReactNode) => ReactNode }) {
+  const box = useRef<HTMLElement>(null), make = useRef(parts);
+  make.current = parts;
+  const [pictures, setPictures] = useState<Record<string, Snap | null>>({});
+  const taken = useRef(pictures);
+  taken.current = pictures;
+  const keys = parts.map(x => x.id).join("|");
+  useEffect(() => {
+    if (!draw || !box.current || typeof IntersectionObserver === "undefined") return;
+    let open = true, timer = 0;
+    const seen = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return;
+      seen.disconnect();
+      // A moment's wait, so typing in the search asks once.
+      timer = window.setTimeout(() => {
+        const wanted = make.current.filter(x => !(x.id in taken.current));
+        if (wanted.length) void draw(wanted.map(x => x.section()), () => open).then(snaps => { if (open && snaps.length) setPictures(was => ({ ...was, ...Object.fromEntries(wanted.map((x, i) => [x.id, snaps[i] ?? null])) })); });
+      }, 120);
+    }, AHEAD);
+    seen.observe(box.current);
+    return () => { open = false; window.clearTimeout(timer); seen.disconnect(); };
+  }, [draw, keys]);
+  return <section ref={box} className={className}>{children((id, type) => <div className="studio-library-shot" data-picture={pictures[id] ? "real" : undefined}>
+    {pictures[id] ? <PagePicture snap={pictures[id]} fit="whole" /> : <SectionThumb type={type} />}
+  </div>)}</section>;
+}
 
 export type LibraryProps = {
   registry: LibraryMeta[];
@@ -16,6 +51,9 @@ export type LibraryProps = {
   at: number;
   total: number;
   design: any;
+  /** Real pictures of the sections, and the section a card adds. Without them the cards keep their drawings. */
+  draw?: DrawParts;
+  make?: (type: string) => Section;
   onPreview: (type: string | null) => void;
   onPick: (type: string) => void;
   /** Adds the section where it works best (its `bestIn` group or page) instead of here. */
@@ -74,12 +112,12 @@ export function StudioSectionLibrary(p: LibraryProps) {
       <div className="studio-library-body" onMouseLeave={() => point(null)}>
         {p.onDraftPreview && p.onAddDraft && !q && <StudioAiDraft key={p.draftOpen || 0} startOpen={Boolean(p.draftOpen)} onPreview={p.onDraftPreview} onAdd={p.onAddDraft} />}
         {presets.length > 0 && (
-          <section className="studio-library-group">
+          <PictureGroup className="studio-library-group" draw={p.draw} parts={presets.filter(x => x.section?.type && !DRAWN_ONLY.has(x.section.type)).map(x => ({ id: String(x.id), section: () => x.section }))}>{shot => <>
             <h3>Your saved sections</h3>
             {presets.map(preset => (
               <div key={preset.id} className="studio-library-saved">
                 <button type="button" className="studio-library-card" onClick={() => p.onPickPreset(preset)}>
-                  <SectionThumb type={preset.section?.type} />
+                  {shot(String(preset.id), preset.section?.type)}
                   <span className="studio-library-name">{preset.name}</span>
                   <small>Saved with Section tools › Save section for reuse</small>
                 </button>
@@ -89,10 +127,10 @@ export function StudioSectionLibrary(p: LibraryProps) {
                 </div>
               </div>
             ))}
-          </section>
+          </>}</PictureGroup>
         )}
         {groups.map(group => (
-          <section key={group.category} className="studio-library-group">
+          <PictureGroup key={group.category} className="studio-library-group" draw={p.make && p.draw} parts={group.items.filter(m => !DRAWN_ONLY.has(m.type)).map(m => ({ id: m.type, section: () => p.make!(m.type) }))}>{shot => <>
             <h3>{group.category}</h3>
             <div className="studio-library-grid">
               {group.items.map(meta => {
@@ -101,7 +139,7 @@ export function StudioSectionLibrary(p: LibraryProps) {
                   <div key={meta.type} className="studio-library-item" data-library-type={meta.type}>
                     <button type="button" className="studio-library-card" aria-pressed={pointed === meta.type}
                       onMouseEnter={() => point(meta.type)} onFocus={() => point(meta.type)} onClick={() => p.onPick(meta.type)}>
-                      <SectionThumb type={meta.type} />
+                      {shot(meta.type, meta.type)}
                       <span className="studio-library-name">{meta.label}</span>
                       <small>{meta.description}</small>
                       {hint && <span className={`studio-library-hint${hint.elsewhere ? " is-elsewhere" : ""}`}>{hint.note}</span>}
@@ -115,7 +153,7 @@ export function StudioSectionLibrary(p: LibraryProps) {
                 );
               })}
             </div>
-          </section>
+          </>}</PictureGroup>
         ))}
         {!groups.length && !presets.length && <p className="studio-hint">No sections match “{q}”.</p>}
 

@@ -10,6 +10,7 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { listCovers } from "../.github/scripts/affected.mjs";
 
 let server;
@@ -93,13 +94,13 @@ const desktop = { width: 1440, height: 900 };
 
 await check("preview connects with the unsaved design", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.getByText("Night Pages").first().waitFor({ timeout: 15000 });
 });
 
 await check("click in the preview: quick controls appear beside the part and the page list stays", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   const title = frame.locator(".fm-card-title").first();
   await title.waitFor({ timeout: 15000 });
   const size = () => title.evaluate(n => parseFloat(getComputedStyle(n).fontSize));
@@ -191,7 +192,7 @@ await check("page picker searches pages, collections and books, and keeps the wo
   await page.waitForFunction(() => document.querySelector("[aria-label='Page to edit']")?.textContent?.includes("Paper Weather"));
   const pressed = await page.getByRole("button", { name: "Theme settings" }).getAttribute("aria-pressed");
   if (pressed !== "true") throw new Error("switching page left Theme settings");
-  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/books/paper-weather"));
+  await page.waitForFunction(() => document.querySelector("iframe[title=\"Live preview\"]")?.getAttribute("src")?.includes("/books/paper-weather"));
 });
 
 await check("find anything opens a setting", desktop, async page => {
@@ -270,7 +271,7 @@ await check("clicking a section in the preview opens its settings", desktop, asy
   await expectText(page, "Preview connected", 30000);
   // Studio sends its click-to-edit maps shortly after the preview connects.
   await page.waitForTimeout(1500);
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("[data-fm-section]").first().click({ position: { x: 8, y: 8 }, timeout: 15000 });
   await more(page);
   await page.getByRole("button", { name: "Close settings" }).waitFor({ timeout: 8000 });
@@ -292,7 +293,7 @@ await check("page structure lists the header, follows the pointer and opens the 
   const masthead = panel.getByRole("button", { name: /^Masthead/ }).first();
   await masthead.waitFor({ timeout: 15000 });
   await masthead.hover();
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("[data-studio-overlay]", { hasText: "Masthead" }).first().waitFor({ state: "visible", timeout: 5000 });
   await panel.locator("summary", { hasText: "Pop-ups" }).click();
   await panel.getByRole("button", { name: "Open in preview" }).first().click();
@@ -339,7 +340,7 @@ await check("Back returns to where you were after a Find jump, and the path show
 
 await check("Back closes a page part opened by clicking the preview", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   const crumbs = () => page.locator("[data-studio-breadcrumb] .studio-crumbs").innerText().then(t => t.replace(/\s+/g, " ").trim());
   await page.waitForTimeout(1000);
   await frame.locator("header [data-studio-copy='navSearch']").first().click({ timeout: 15000 });
@@ -428,7 +429,7 @@ await check("a page part opens in the inspector with its words, and an edit show
   }
   if (!edited) throw new Error("no plain word to edit in the Header words");
   await fields.nth(edited.i).fill(edited.value + " Zq");
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.getByText(edited.value + " Zq").first().waitFor({ state: "attached", timeout: 8000 });
   await page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
   if ((await fields.nth(edited.i).inputValue()) !== edited.value) throw new Error("Undo did not restore the word");
@@ -477,7 +478,7 @@ await check("link and book pickers save the same strings as typed links", deskto
   const grid = sections.find(s => s.type === "ProductShowcaseGridSection");
   if (grid?.settings?.productSource !== "manual" || grid?.settings?.manualSlugs !== "paper-weather") throw new Error(`saved grid source ${grid?.settings?.productSource} / ${grid?.settings?.manualSlugs}`);
   // The preview shows only the picked book.
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("[data-fm-section] .fm-card-title", { hasText: "Paper Weather" }).first().waitFor({ timeout: 15000 });
   if (await frame.locator("[data-fm-section] .fm-card-title", { hasText: "Night Pages" }).count()) throw new Error("the grid still shows a book that was not picked");
 });
@@ -519,7 +520,7 @@ await check("Theme settings › Show on page selects that part, opening the bag 
   await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 10000 });
   await page.getByRole("button", { name: "Theme settings", exact: true }).first().click();
   await page.getByRole("button", { name: "Show Cart drawer (shopping bag) on the page" }).click();
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("[role=dialog][data-studio-label='Cart drawer']").waitFor({ state: "visible", timeout: 10000 });
   await page.locator("[data-studio-element-inspector][aria-label='Cart drawer settings']").waitFor({ timeout: 10000 });
 });
@@ -633,7 +634,7 @@ await check("an image field picks from the library; the preview gets srcset", de
   const dialog = page.getByRole("dialog", { name: /Choose an image/ });
   await dialog.locator("[data-media-id='m-riso-print']").click();
   await dialog.waitFor({ state: "detached", timeout: 5000 });
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("img[srcset*='480w']").first().waitFor({ state: "attached", timeout: 15000 });
 });
 
@@ -762,7 +763,7 @@ await check("Block picker: pointing at a block tries it on the page, clicking ad
   const picker = page.locator("[data-studio-block-picker]");
   await picker.getByText(/Adding to/).waitFor({ timeout: 5000 });
   await picker.locator("[data-block-choice='new:image']").hover();
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("[data-fm-block='__studio-block-candidate']").first().waitFor({ state: "attached", timeout: 10000 });
   await picker.getByText("Showing Picture on the page").waitFor({ timeout: 5000 });
   await picker.locator("[data-block-choice='new:image']").click();
@@ -923,7 +924,7 @@ await check("a new colour scheme reaches a section in the preview, and deleting 
 
 await check("the wishlist page shows the one shop header and footer, listed in Page layout", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("header[data-section=navigation] [data-studio-label='Category bar']").first().waitFor({ state: "attached", timeout: 15000 });
   await frame.locator("footer[data-studio-label='Footer']").waitFor({ state: "attached", timeout: 5000 });
   // The wishlist's own title bar sits under the shop header as a plain row, not a second <header>.
@@ -941,7 +942,7 @@ await check("a Newsletter in the Pop-up group opens as a pop-up in the preview a
   await panel.locator("summary", { hasText: "Every page · Pop-up" }).waitFor({ timeout: 5000 });
   await showList(page); await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: /^Newsletter/ }).first().click();
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("[role=dialog][data-studio-label='Pop-up'] [data-fm-section]").first().waitFor({ state: "visible", timeout: 10000 });
   await page.getByRole("button", { name: "Save draft" }).click();
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
@@ -959,7 +960,7 @@ await check("two announcement messages take turns in the preview", desktop, asyn
   await editor.getByLabel("Message 1", { exact: true }).fill("First message");
   await editor.getByRole("button", { name: "Add message" }).click();
   await editor.getByLabel("Message 2", { exact: true }).fill("Second message");
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   const bar = frame.locator("[data-studio-label='Announcement bar']").first();
   await bar.getByText("First message").first().waitFor({ timeout: 10000 });
   await bar.getByText("Second message").first().waitFor({ timeout: 10000 });
@@ -986,7 +987,7 @@ await check("Add section tries a section on the page while pointing at it, and a
   const library = page.locator("[data-studio-library]");
   await library.getByText(/position 1 of 1/).waitFor({ timeout: 5000 });
   await library.locator("[data-library-type=PraiseQuotesSection] .studio-library-card").hover();
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("[data-fm-section='__studio-candidate']").first().waitFor({ state: "visible", timeout: 10000 });
   await library.getByText("Showing Praise & press quotes on the page").waitFor({ timeout: 5000 });
   await library.locator("[data-library-type=PraiseQuotesSection] .studio-library-card").click();
@@ -1004,7 +1005,7 @@ await check("+ Section above on the canvas opens Add section at that spot", desk
   await expectText(page, "Preview connected", 30000);
   await showList(page); await page.getByRole("button", { name: "Add section" }).first().click();
   await page.locator("[data-library-type=NewsletterSection] .studio-library-card").click();
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.getByRole("button", { name: "+ Section above" }).click({ timeout: 10000 });
   await page.locator("[data-studio-library]").getByText(/position 1 of 2/).waitFor({ timeout: 5000 });
 });
@@ -1017,7 +1018,7 @@ await check("a Promo strip goes under the header on every page with Add it there
   await item.getByRole("button", { name: "Add it there instead" }).click();
   await showList(page);
   await page.locator(".studio-structure summary", { hasText: "Every page · Under the header" }).waitFor({ timeout: 5000 });
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.getByText("New releases every month").first().waitFor({ timeout: 10000 });
 });
 
@@ -1027,7 +1028,7 @@ await check("a section title on book pages connects to a custom book field", des
   await page.locator("[data-library-type=TextContentSection] .studio-library-card").click();
   await page.getByLabel("Connect Title to a detail", { exact: true }).selectOption({ label: "Series" });
   await page.locator("[data-connected-field='book.custom.series']").getByText("Connected to Book › Series").waitFor({ timeout: 5000 });
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.getByText("The Night Series").first().waitFor({ timeout: 10000 });
   await page.getByRole("button", { name: "Save draft" }).click();
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
@@ -1046,7 +1047,7 @@ await check("a new book page template gets its own sections and is listed in the
   if ((await card.getByLabel("Book page template to edit").inputValue()) !== "productPage~poetry") throw new Error("did not switch to the new template");
   await showList(page); await page.getByRole("button", { name: "Add section" }).first().click();
   await page.locator("[data-library-type=PromoStripSection] .studio-library-card").click();
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.getByText("New releases every month").first().waitFor({ timeout: 10000 });
   await page.getByRole("button", { name: "Save draft" }).click();
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign"));
@@ -1458,11 +1459,11 @@ await check("Pages shows the page being edited in the canvas, with unsaved words
   await expectText(page, "Preview connected", 30000);
   await page.getByRole("button", { name: "Pages", exact: true }).click();
   await page.getByRole("button", { name: "Edit About" }).click();
-  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/page/about"), null, { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector("iframe[title=\"Live preview\"]")?.getAttribute("src")?.includes("/page/about"), null, { timeout: 5000 });
   await expectText(page, "Preview connected", 30000);
   await page.locator(".studio-page-body .ql-editor").click();
   await page.keyboard.type(" Unsaved canvas words");
-  await page.frameLocator("iframe").first().getByText("Unsaved canvas words").first().waitFor({ timeout: 10000 });
+  await page.frameLocator("iframe[title=\"Live preview\"]").first().getByText("Unsaved canvas words").first().waitFor({ timeout: 10000 });
 });
 
 await check("a page that loads after the draft changed still shows the unsaved draft", desktop, async page => {
@@ -1475,13 +1476,13 @@ await check("a page that loads after the draft changed still shows the unsaved d
   await page.getByRole("button", { name: "Page to edit" }).click();
   await page.getByRole("combobox", { name: "Find a page, collection or book" }).fill("Order tracking");
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.querySelector("iframe")?.getAttribute("src")?.includes("/track"), null, { timeout: 5000 });
-  await page.frameLocator("iframe").first().getByText("Where is my parcel").first().waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector("iframe[title=\"Live preview\"]")?.getAttribute("src")?.includes("/track"), null, { timeout: 5000 });
+  await page.frameLocator("iframe[title=\"Live preview\"]").first().getByText("Where is my parcel").first().waitFor({ timeout: 15000 });
 });
 
 await check("a single click on header words opens that header part, not the search", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("header [data-studio-copy='navSearch']").first().click({ timeout: 15000 });
   await more(page);
   await page.locator("[data-studio-element-inspector]").waitFor({ timeout: 8000 });
@@ -1490,7 +1491,7 @@ await check("a single click on header words opens that header part, not the sear
 
 await check("Pop-ups opens the cookie banner in the preview even after it was answered", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   if (await frame.getByText("your call.").count()) throw new Error("the answered cookie banner showed before Studio asked for it");
   const panel = page.locator(".studio-structure");
   await panel.locator("summary", { hasText: "Pop-ups" }).click();
@@ -1653,7 +1654,7 @@ const openStyleField = async (page, key) => {
 await check("full width and the shop filter bar: off until switched on, then the shop runs to the edges with All · categories · In stock (no numbers)", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
   const preview = () => page.frames().find(f => /preview=true/.test(f.url()));
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("[data-studio-label='Product grid']").first().waitFor({ timeout: 15000 });
   if (await frame.locator(".fm-filter-bar").count()) throw new Error("the filter bar shows before it is switched on");
   const toggle = async (label, key) => { await findStyleField(page, label, key); await page.locator(`[data-style-key="${key}"] [role=switch]`).first().click(); };
@@ -1676,7 +1677,7 @@ await check("full width and the shop filter bar: off until switched on, then the
 
 await check("the default shop header follows the Header menu, link colour, sticker pills and the category limit", desktop, async page => {
   await expectText(page, "Preview connected", 30000);
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   const bar = frame.locator("header [data-studio-label='Category bar']");
   await bar.waitFor({ timeout: 15000 });
   // Navigation › Header menu: a new link shows in the Reference header (it used to show only in Modern).
@@ -1765,7 +1766,7 @@ await check("Escape cancels a spacing drag even when Studio had the keyboard foc
   await page.waitForTimeout(1500);
   await showList(page);
   await page.locator(".studio-outline .studio-tree-label").first().click();
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.locator("[data-studio-overlay][role=toolbar] button").filter({ hasText: /^Spacing$/ }).first().click({ timeout: 10000 });
   const handle = frame.locator('[role=slider][data-spacing-key="paddingBottom"]').first();
   await handle.waitFor({ timeout: 5000 });
@@ -1813,7 +1814,7 @@ await check("a custom page takes a page layout, key facts and a button, and the 
   const layouts = page.locator("[data-studio-panel=page-layouts]");
   await layouts.first().waitFor({ timeout: 10000 });
   await layouts.first().getByRole("button", { name: /^Poster/ }).click();
-  const preview = page.frameLocator("iframe").first();
+  const preview = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await preview.locator('[data-page-layout="poster"] .pl-picture[data-empty]').waitFor({ timeout: 15000 });
   const settings = page.locator(".studio-inspector");
   await settings.getByRole("textbox", { name: "Opening line", exact: true }).fill("Send us your book.");
@@ -1877,7 +1878,7 @@ await check("View website opens the shop in a new tab with the draft and says wh
   if (!/[?&]preview=true/.test(tab.url())) throw new Error(`View website opened ${tab.url()}`);
   await tab.locator('[data-draft-preview-banner="unsaved"]').waitFor({ timeout: 30000 });
   // The newsletter section exists only in the unsaved draft, so seeing it proves the tab shows the draft.
-  const added = await page.evaluate(() => document.querySelector("iframe")?.contentDocument?.querySelector("[data-fm-section]")?.getAttribute("data-fm-section"));
+  const added = await page.evaluate(() => document.querySelector("iframe[title=\"Live preview\"]")?.contentDocument?.querySelector("[data-fm-section]")?.getAttribute("data-fm-section"));
   if (!added) throw new Error("the canvas has no section to look for");
   await tab.locator(`[data-fm-section="${added}"]`).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Save draft" }).click();
@@ -2002,7 +2003,7 @@ const bar = (page, name) => page.getByRole("button", { name, exact: true });
 const panelShown = page => page.locator("#studio-left").isVisible();
 const previewFrame = async page => {
   await page.getByText("Preview connected").first().waitFor({ state: "attached", timeout: 30000 });
-  const frame = page.frameLocator("iframe").first();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
   await frame.getByText("Night Pages").first().waitFor({ timeout: 15000 });
   return frame;
 };
@@ -2157,6 +2158,86 @@ await check("new screen: a page being written survives closing its panel", { wid
   await bar(page, "Theme actions").click();
   await page.getByRole("menuitem", { name: "Pages" }).click();
   if (await title.inputValue() !== "Studio visits") throw new Error("the page being written was lost");
+  // Changing designer asks first, and Cancel keeps the page.
+  await bar(page, "Theme actions").click();
+  await page.getByRole("menuitem", { name: "Use the old designer" }).click();
+  const ask = page.getByRole("alertdialog").or(page.getByRole("dialog")).filter({ hasText: "Change designer without saving this page?" });
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await ask.waitFor({ state: "detached" });
+  if (await title.inputValue() !== "Studio visits") throw new Error("Cancel lost the page being written");
+  await bar(page, "Theme actions").click();
+  await page.getByRole("menuitem", { name: "Use the old designer" }).click();
+  await ask.getByRole("button", { name: "Change without saving" }).click();
+  await page.locator('[data-screen="old"] .studio-rail').waitFor();
+});
+
+// Own fonts and the photo editor (30 December 2026) are in both screens.
+const OWN_FONT = fileURLToPath(new URL("../src/app/admin/riso/fonts/PermanentMarker-label.woff2", import.meta.url));
+for (const fresh of [true, false]) await check(`${fresh ? "new screen: " : ""}your own font can be added, used and removed`, { width: 1440, height: 900 }, async page => {
+  await page.context().route("**/shopFont?**", route => route.fulfill({ path: OWN_FONT, contentType: "font/woff2", headers: { "access-control-allow-origin": "*" } }));
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: /^Find a setting/ }).fill("use your own font");
+  await page.getByRole("option", { name: /Use your own font/ }).first().click();
+  await page.getByLabel("Your own font files").setInputFiles(OWN_FONT);
+  const card = page.locator("[data-own-font]");
+  await card.waitFor();
+  const name = await card.getAttribute("data-own-font");
+  await card.getByRole("button", { name: "Headings", exact: true }).click();
+  const frame = await page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
+  await frame.waitForFunction(font => [...document.fonts].some(f => f.family.replace(/"/g, "") === font && f.status === "loaded"), name, { timeout: 15000 });
+  await page.getByRole("button", { name: `Remove ${name}` }).click();
+  await card.waitFor({ state: "detached" });
+});
+
+for (const fresh of [true, false]) await check(`${fresh ? "new screen: " : ""}a photo can be turned, cropped and saved as a copy`, { width: 1440, height: 900 }, async page => {
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: /^Find a setting/ }).fill("edit photo");
+  await page.getByRole("option", { name: /Edit a photo/ }).first().click();
+  await page.locator(".studio-media-card").first().click();
+  await page.locator("[data-photo-edit]").click();
+  const picture = page.locator("[data-photo-preview] canvas"), shape = () => picture.evaluate(c => c.width / c.height);
+  await picture.waitFor();
+  if (!await page.locator("[data-photo-copy]").isDisabled()) throw new Error("it can be saved before anything changed");
+  await page.locator('[data-crop-shape="wide"]').click();
+  await page.waitForFunction(() => { const c = document.querySelector("[data-photo-preview] canvas"); return Math.abs(c.width / c.height - 16 / 9) < 0.05; });
+  await page.getByRole("button", { name: "Right", exact: true }).click();
+  if (Math.abs(await shape() - 16 / 9) > 0.05) throw new Error("the crop shape was lost when the photo turned");
+  await page.locator("[data-photo-copy]").click();
+  await expectText(page, "Edited copy added to your library.");
+  if (!(await calls(page)).some(c => c.method === "uploadFile")) throw new Error("the edited photo was not uploaded");
+});
+
+for (const fresh of [true, false]) await check(`${fresh ? "new screen: " : ""}Add shows each section as the shop draws it, and adds that one`, { width: 1440, height: 900 }, async page => {
+  await page.getByRole("button", { name: fresh ? "Add" : "Add section", exact: true }).first().click();
+  const card = page.locator('[data-library-type="ImageWithTextSection"]');
+  await card.scrollIntoViewIfNeeded();
+  await card.locator('[data-picture="real"] .studio-page-picture[data-drawn] iframe').waitFor({ timeout: 30000 });
+  const drawn = card.frameLocator("iframe");
+  await drawn.getByText("About the collection").waitFor();
+  const alt = await drawn.locator("img").first().getAttribute("alt");
+  if (!/^Cover of /.test(alt)) throw new Error(`the picture doesn't use a book's photo: ${alt}`);
+  if (await drawn.locator("script").count()) throw new Error("a picture can run code");
+  if ((await calls(page)).some(c => c.method === "saveDesign")) throw new Error("taking pictures saved something");
+  await card.locator(".studio-library-card").click();
+  await page.locator(".studio-library").waitFor({ state: "detached" });
+  if (!fresh) await page.getByRole("button", { name: "Save draft" }).click();
+  await page.waitForFunction(text => window.__studioFixture.calls.some(c => c.method === "saveDesign" && JSON.stringify(c.args[0].design).includes(text)), alt, { timeout: 15000 });
+}, "?photos=1");
+
+await check("new screen: Look shows your own page in each ready look, and Undo brings yours back", { width: 1440, height: 900 }, async page => {
+  await bar(page, "Look").click();
+  const left = page.locator("#studio-left");
+  await left.locator('[data-look="yours"] [data-picture="real"], [data-look][data-on] [data-picture="real"]').waitFor({ timeout: 30000 });
+  await left.getByRole("button", { name: /^See all \d+ looks/ }).click();
+  const look = left.locator('[data-look="editorial-luxe"]');
+  await look.scrollIntoViewIfNeeded();
+  await look.locator('.studio-page-picture[data-drawn] iframe').waitFor({ timeout: 30000 });
+  await look.frameLocator("iframe").getByText("Night Pages").first().waitFor();
+  await look.click();
+  await expectText(page, "“Editorial Luxe” applied");
+  await left.locator('[data-look="editorial-luxe"][data-on]').waitFor();
+  await page.getByRole("button", { name: "Undo" }).first().click();
+  await left.locator('button[data-look="editorial-luxe"]').waitFor();
 });
 
 await check("new screen: on a phone the tools sit at the bottom and a sheet slides up", { width: 390, height: 844 }, async page => {

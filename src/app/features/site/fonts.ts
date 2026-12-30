@@ -1,3 +1,5 @@
+import { isOwnFont } from "./ownFonts";
+
 /**
  * Curated Google Fonts for the Studio font pickers (Style › Typography).
  * The Riso Press trio comes first. `weights` lists only weights Google actually
@@ -26,8 +28,9 @@ export const FONT_CHOICES: FontChoice[] = [
 
 export const FONT_SELECT_OPTIONS = FONT_CHOICES.map(f => ({ value: f.name, label: f.note ? `${f.name} — ${f.note}` : f.name }));
 
-/** Google Fonts CSS URL for a family; unknown (typed-in) families get the safe common set. */
+/** Google Fonts CSS URL for a family; unknown (typed-in) families get the safe common set. Nothing for the shop's own font: its faces come with StorefrontOverrides. */
 export function googleFontHref(name: string): string {
+  if (isOwnFont(name)) return "data:text/css,";
   // Reuse the shell's preloaded stylesheet. A slow first visit keeps the fallback until navigation.
   if (["Anton", "Archivo", "DM Mono"].includes(name)) {
     return "https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=optional";
