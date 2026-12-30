@@ -35,3 +35,9 @@ test("a scope takes in the pages behind it, and a picture that failed or went mi
   expect(r.rows.map((x) => x.name)).toEqual(["orders/o1 › Refund"]);
   expect(r.dropped).toEqual(["orders/o1 › Refund: phone", "orders › Help: no picture was taken before"]);
 });
+
+test("a scope takes in a screen named for what it does, by the page it is reached from", () => {
+  const before = { screens: [{ key: "r", name: "refund an order", page: "orders/o1262", views: { day: view("a") } }] };
+  const r = judge(before, { screens: [] }, { scope: ["orders"], same: () => true });
+  expect(r.missing).toEqual(["refund an order"]);
+});

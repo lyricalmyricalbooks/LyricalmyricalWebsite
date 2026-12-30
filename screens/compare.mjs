@@ -17,7 +17,8 @@ export function retired(before, after) {
 
 export function judge(before, after, { scope, reviewed = {}, same, never = [] }) {
   const gone = retired(before, after), now = new Map(after.screens.map((s) => [s.key, s])), then = new Map(before.screens.map((s) => [s.key, s]));
-  const inScope = (s) => !scope || scope.some((x) => s.name === x || s.name.startsWith(`${x} `) || s.name.startsWith(`${x}/`));
+  // A screen with written steps is named for what it does ("refund an order"), so its page is matched as well.
+  const inScope = (s) => !scope || scope.some((x) => [s.name, s.page].some((n) => n === x || n?.startsWith(`${x} `) || n?.startsWith(`${x}/`)));
   const rows = [], unchanged = [], old = [], missing = [], added = [], dropped = [];
   for (const was of before.screens.filter(inScope)) {
     const is = now.get(was.key);
