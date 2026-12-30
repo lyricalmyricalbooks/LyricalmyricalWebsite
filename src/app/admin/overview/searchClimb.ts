@@ -9,7 +9,7 @@ import { categoryNames, normalizeCategories } from "../../features/site/category
 import { collectionIntro, collectionSearchListing } from "../../features/site/collectionIntro";
 import { collectionSlug } from "../../features/site/collectionPath";
 import { descriptionParts, descriptionPlainText } from "../../features/site/descriptionLinks";
-import { pageInFooter } from "../../features/site/footerNavigation";
+import { footerItems } from "../../features/site/footerNavigation";
 import { pageBodyText, pageDescription } from "../../features/site/pageBody";
 import { findProduct, resolveProductRoutes } from "../../features/site/productRoutes";
 import { getCopy } from "../../features/site/storeCopy";
@@ -103,13 +103,14 @@ function linkedAddresses({ books, pages, design }: ClimbShop, host: string): (ad
       if (bare(url.host) === bare(host)) add(decoded(url.pathname.replace(/\/+$/, "")), by);
     } catch { /* not an address */ }
   };
-  const read = (saved: unknown, by: string) => { for (const href of JSON.stringify(saved).match(LINK) || []) to(href, by); };
+  // A section switched off in Studio links to nothing.
+  const read = (saved: unknown, by: string) => { for (const href of JSON.stringify(saved, (_, v) => (v?.visible === false ? undefined : v)).match(LINK) || []) to(href, by); };
   // Links someone wrote. The cards of other books under a book come by themselves, so they are not counted.
   for (const b of books.filter(live)) for (const part of descriptionParts(`${b.description || ""}\n${b.artistBio || ""}`)) if (part.href) to(part.href, b.id);
-  for (const p of pages.filter(live)) { read(p, p.id); if (pageInFooter(p)) add(`/page/${p.slug}`, "menu"); }
+  for (const p of pages.filter(live)) { read(p, p.id); if (p.showInNav) add(`/page/${p.slug}`, "menu"); }
   const menu = (items: MenuItem[] | undefined) => { for (const i of Array.isArray(items) ? items : []) if (i && !i.hidden) { to(resolveHref(i), "menu"); menu(i.children); } };
-  menu(design?.menus?.header); menu(design?.menus?.footer);
-  read({ ...design, menus: undefined }, "design");
+  menu(design?.menus?.header); menu(footerItems({ design }, pages));
+  read({ ...design, menus: undefined, sectionPresets: undefined }, "design");
   return (address, self) => address.some(at => [...(from.get(at) || [])].some(by => by !== self));
 }
 

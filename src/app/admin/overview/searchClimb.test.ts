@@ -60,6 +60,7 @@ describe("Climb higher on Google", () => {
     expect(linked(s => { s.pages[0].body = '<a href="https://example.com/books/the-hound/">x</a>'; })).toBe(true);
     expect(linked(s => { s.books[1].description = "See https://www.example.com/books/the-hound."; })).toBe(true);
     expect(linked(s => { s.books[1].description = "With [The Hound](/books/the-hound)"; })).toBe(true);
+    for (const visible of [true, false]) expect(linked(s => { s.design.heroPage = { sections: [{ id: "x", visible, link: "/books/the-hound" }] }; })).toBe(visible);
     expect(linked(s => { s.design.menus = { header: [{ id: "m", label: "x", type: "url", value: "/books/the-hound" }] }; })).toBe(true);
   });
   it("reads the home page, shop pages, collections and artists, and opens each in its own place", () => {
@@ -90,6 +91,12 @@ describe("Climb higher on Google", () => {
   it("ticks an artist's step from the bio when a long list of books fills the Google description", () => {
     const [c] = run([["ian willms photographer", "/artists/ian-willms"]], s => { s.books[0].title = "The Hound, ".repeat(16); s.books[0].artistBio = "Ian Willms is a photographer in Toronto."; });
     expect(texts(c)).toEqual(["✓ The artist’s page says it"]);
+  });
+  it("counts a footer-only page as linked unless the owner's own footer menu leaves it out", () => {
+    const linked = (footer: any[]) => run([["riso printing", "/page/about"]], s => { s.pages[0].showInFooter = true; s.design.menus = { footer }; })[0].steps[2].done;
+    expect(linked([])).toBe(true);
+    expect(linked([{ id: "m", label: "Shop", type: "home" }])).toBe(false);
+    expect(linked([{ id: "m", label: "About", type: "page", value: "about" }])).toBe(true);
   });
   it("leaves out the shop's own name, hidden books and pages that are gone", () => {
     expect(run([["lyricalmyrical toronto", "/"], ["lyrical myrical", "/"], ["lyrical myrical books", "/"], ["secret atlas", "/books/draft"], ["quiet atlas", "/books/quiet"], ["old page", "/page/gone"], ["bag", "/cart"]])).toEqual([]);
