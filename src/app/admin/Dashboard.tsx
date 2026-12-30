@@ -52,6 +52,7 @@ const PAGE_CODE = {
   bookshops: () => import("./Bookshops"),
   messages: () => import("./Messages"),
   reviews: () => import("./ReviewsModeration"),
+  launches: () => import("./launches/Launches"),
   discounts: () => import("./Discounts"),
   giftCards: () => import("./GiftCards"),
   settings: () => import("./ShopSettings"),
@@ -60,6 +61,7 @@ const PAGE_CODE = {
 const PRELOAD_AFTER_MS = 2500;
 const preload = (page: keyof typeof PAGE_CODE) => PAGE_CODE[page]().then(() => {}, () => {}); // a failure is the click's to report
 const BookEditor = lazy(() => import("./BookEditor").then(m => ({ default: m.BookEditor })));
+const Launches = lazy(() => PAGE_CODE.launches().then(m => ({ default: m.Launches })));
 const Discounts = lazy(() => PAGE_CODE.discounts().then(m => ({ default: m.Discounts })));
 const GiftCards = lazy(() => PAGE_CODE.giftCards().then(m => ({ default: m.GiftCards })));
 const Customers = lazy(() => PAGE_CODE.customers().then(m => ({ default: m.Customers })));
@@ -111,6 +113,7 @@ export function Dashboard() {
   const [studioLocation, setStudioLocation] = useState<(StudioLocation & { key: number }) | null>(boot.studio ? { ...boot.studio, key: 1 } : null);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(boot.orderId ? { id: boot.orderId } : null);
   const [openGiftCard, setOpenGiftCard] = useState<string | null>(boot.giftCardId || null);
+  const [openLaunch, setOpenLaunch] = useState<string | undefined>(boot.launchId);
   const [settingsTab, setSettingsTab] = useState(boot.settingsTab || "general");
   // The open sub tab of a page split into sub tabs (General, Payments, Email sender, Shipping, Inventory), with the
   // page it belongs to: any other page shows its first tab, so leaving a page and coming back starts on its first tab.
@@ -183,6 +186,7 @@ export function Dashboard() {
       setSubTabState({ page: subTabPage(route), id: route.subTab });
       setSelectedOrder(route.orderId ? { id: route.orderId } : null);
       setOpenGiftCard(route.giftCardId || null);
+      setOpenLaunch(route.launchId);
       if (route.bookId) openBookById.current(route.bookId);
     };
     // The Overview names its sub tab in the address itself; remember it as seen.
@@ -206,7 +210,7 @@ export function Dashboard() {
   // between orders or sub tabs, or tidying a link that already opened this page, replaces it.
   useEffect(() => {
     if (!user) return;
-    const next = hashForRoute({ tab: activeTab, settingsTab, subTab, orderId: activeTab === "orders" ? selectedOrder?.id : undefined });
+    const next = hashForRoute({ tab: activeTab, settingsTab, subTab, orderId: activeTab === "orders" ? selectedOrder?.id : undefined, launchId: openLaunch });
     const current = window.location.hash;
     // The Overview keeps its own sub tab after the page name (#overview/visitors/move).
     if (current === next || keepsSubTab(current, next)) { lastHash.current = current; return; }
@@ -217,7 +221,7 @@ export function Dashboard() {
     if (replace) history.replaceState(null, "", url);
     else history.pushState(null, "", url);
     lastHash.current = next;
-  }, [user, activeTab, settingsTab, subTab, selectedOrder?.id]);
+  }, [user, activeTab, settingsTab, subTab, selectedOrder?.id, openLaunch]);
 
   // Orders waiting on the publisher, shown as a badge on the Orders nav item.
   const [ordersBadge, setOrdersBadge] = useState(0);
@@ -531,6 +535,7 @@ export function Dashboard() {
     setActiveTab(id);
     setShowEditor(false);
     setSelectedOrder(null);
+    setOpenLaunch(undefined);
     if (id === "settings") setSettingsTab("general");
     setSidebarOpen(false);
     return true;
@@ -672,7 +677,7 @@ export function Dashboard() {
     </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions view={subTab} onView={openSubTab} /></Suspense> : undefined;
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "bookshops" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
+  const migrated = activeTab === "launches" || activeTab === "assistant" || activeTab === "reviews" || activeTab === "messages" || activeTab === "design" || activeTab === "orders" || activeTab === "customers" || activeTab === "bookshops" || activeTab === "inventory" || activeTab === "overview" || activeTab === "analytics" || activeTab === "catalog" || activeTab === "discounts" || activeTab === "giftCards" || activeTab === "payments" || activeTab === "shipping" || (activeTab === "settings" && (settingsTab === "general" || settingsTab === "notifications" || settingsTab === "payments" || settingsTab === "shipping" || settingsTab === "taxes" || settingsTab === "communications"));
   const content = (() => {
     switch (activeTab) {
       case "overview":
@@ -684,6 +689,7 @@ export function Dashboard() {
       case "customers": return <Customers initialQuery={searchCustomerQuery} />;
       case "bookshops": return <Bookshops onChanged={() => { adminApi.getAdminBadgeCounts().then(setOtherBadges).catch(() => {}); }} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} onAddBook={handleAddBookFrom} subTab={subTab} onSubTabChange={openSubTab} />;
+      case "launches": return <Launches openId={openLaunch} onOpen={setOpenLaunch} />;
       case "discounts": return <Discounts />;
       case "giftCards": return <GiftCards openId={openGiftCard} onOpened={() => setOpenGiftCard(null)} />;
       case "reviews": return <ReviewsModeration />;
@@ -719,10 +725,10 @@ export function Dashboard() {
     }
   })();
 
-  // The Overview draws its own masthead and shows the alerts under it (PageAlertsSlot); every other page gets them under its PageHeader.
+  // The Overview and Launches draw their own masthead and show the alerts under it (PageAlertsSlot); every other page gets them under its PageHeader.
   // The Overview redesign (owner's handoff, 3 December 2026): its header sits beside the page list, with each page's own
   // title, so the shell's header steps aside there. Every other page gets the one-row header (calm v4).
-  const ownMasthead = (activeTab === "overview" || activeTab === "analytics") && !selectedOrder;
+  const ownMasthead = (activeTab === "launches" || activeTab === "overview" || activeTab === "analytics") && !selectedOrder;
   const pageAlerts = (
     <AdminAlerts
       alerts={[...settingsAlerts(originalSettings), ...alerts]}

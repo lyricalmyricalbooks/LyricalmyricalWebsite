@@ -131,6 +131,7 @@ stripe.use((req, res) => { errors.push(`Stripe was asked for something the rehea
 module.exports = {
   EMULATOR, PROJECT, STRIPE_PORT, db, errors, emails,
   giftCards: require(path.join(functionsDir, "giftCards.js")),
+  early: require(path.join(functionsDir, "earlyAccess.js")), addressHash: require(path.join(functionsDir, "marketingOptOut.js")).optOutId,
   payments: () => [...intents.values()],
   settle: async () => { await new Promise((r) => setTimeout(r, 300)); await working; },
   async start() {

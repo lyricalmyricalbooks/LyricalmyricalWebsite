@@ -22,6 +22,10 @@ const CONTACT_LIMITS = {
   // Reminder / alert emails to addresses the shop only knows because a visitor typed them.
   abandonedCart: { perAddress: false },
   backInStock: { perAddress: false },
+  // Launches (launches.js): "You're on the list" to an address somebody typed on a Coming soon page, and the emails the owner
+  // sends by pressing a button (buy it first, out now, one reminder). Each has its own allowance (EMAIL_BUDGETS below).
+  launchJoined: { max: 3, windowMs: 24 * 60 * 60 * 1000, perAddress: true, budget: "launchJoined" },
+  launchMail: { perAddress: false, budget: "launchMail" },
 };
 
 // One budget shared by EVERY anonymous-triggered email. The per-address counters above are keyed on
@@ -31,6 +35,14 @@ const CONTACT_LIMITS = {
 const GLOBAL_EMAIL_BUDGET = {
   hour: { max: 40, windowMs: 60 * 60 * 1000 },
   day: { max: 150, windowMs: 24 * 60 * 60 * 1000 },
+};
+
+// Launch emails never eat into the budget above, and it never holds them up: a launch with 200 people waiting used to take two
+// days. Together the three stay under Gmail's daily 500 with room left for order email.
+const EMAIL_BUDGETS = {
+  global: GLOBAL_EMAIL_BUDGET,
+  launchMail: { hour: { max: 120, windowMs: 60 * 60 * 1000 }, day: { max: 220, windowMs: 24 * 60 * 60 * 1000 } },
+  launchJoined: { hour: { max: 30, windowMs: 60 * 60 * 1000 }, day: { max: 60, windowMs: 24 * 60 * 60 * 1000 } },
 };
 
 const normaliseEmail = email => String(email || "").trim().toLowerCase();
@@ -54,19 +66,20 @@ async function claimEmailSendDetailed(db, purpose, email, { now = Date.now(), fa
   if (!limits || (limits.perAddress && !normaliseEmail(email))) return { allowed: false, reason: "address" };
   const coll = db.collection("contact-email-throttle");
   const addressRef = limits.perAddress ? coll.doc(`${purpose}_${emailKey(email)}`) : null;
-  const hourRef = coll.doc("_global_hour");
-  const dayRef = coll.doc("_global_day");
+  const pot = limits.budget || "global", budget = EMAIL_BUDGETS[pot];
+  const hourRef = coll.doc(`_${pot}_hour`);
+  const dayRef = coll.doc(`_${pot}_day`);
   try {
     return await db.runTransaction(async tx => {
       const [addressSnap, hourSnap, daySnap] = await Promise.all([addressRef ? tx.get(addressRef) : null, tx.get(hourRef), tx.get(dayRef)]);
       const own = addressRef ? nextEmailWindow(addressSnap.exists ? addressSnap.data() : null, now, limits) : { allowed: true };
       if (!own.allowed) return { allowed: false, reason: "address" };
-      const hour = nextEmailWindow(hourSnap.exists ? hourSnap.data() : null, now, GLOBAL_EMAIL_BUDGET.hour);
-      const day = nextEmailWindow(daySnap.exists ? daySnap.data() : null, now, GLOBAL_EMAIL_BUDGET.day);
+      const hour = nextEmailWindow(hourSnap.exists ? hourSnap.data() : null, now, budget.hour);
+      const day = nextEmailWindow(daySnap.exists ? daySnap.data() : null, now, budget.day);
       if (!hour.allowed || !day.allowed) return { allowed: false, reason: "budget" };
       if (addressRef) tx.set(addressRef, { ...own.record, purpose, expiresAt: new Date(own.record.windowStart + limits.windowMs * 2) });
-      tx.set(hourRef, { ...hour.record, purpose: "global", expiresAt: new Date(hour.record.windowStart + GLOBAL_EMAIL_BUDGET.hour.windowMs * 2) });
-      tx.set(dayRef, { ...day.record, purpose: "global", expiresAt: new Date(day.record.windowStart + GLOBAL_EMAIL_BUDGET.day.windowMs * 2) });
+      tx.set(hourRef, { ...hour.record, purpose: pot, expiresAt: new Date(hour.record.windowStart + budget.hour.windowMs * 2) });
+      tx.set(dayRef, { ...day.record, purpose: pot, expiresAt: new Date(day.record.windowStart + budget.day.windowMs * 2) });
       return { allowed: true, reason: "" };
     });
   } catch (err) {
@@ -94,4 +107,4 @@ function nextDailyCount(saved, day, cap = ABANDONED_CART_DAILY_CAP) {
   return count >= cap ? null : { day, count: count + 1 };
 }
 
-module.exports = { GLOBAL_EMAIL_BUDGET, claimEmailSendDetailed, reminderFirstName, ABANDONED_CART_DAILY_CAP, nextDailyCount, CONTACT_LIMITS, emailKey, normaliseEmail, nextEmailWindow, claimEmailSend };
+module.exports = { GLOBAL_EMAIL_BUDGET, EMAIL_BUDGETS, claimEmailSendDetailed, reminderFirstName, ABANDONED_CART_DAILY_CAP, nextDailyCount, CONTACT_LIMITS, emailKey, normaliseEmail, nextEmailWindow, claimEmailSend };

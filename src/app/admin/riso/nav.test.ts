@@ -3,7 +3,7 @@ import { NAV, PAGE_COPY, pageEyebrow, sidebarItems } from "./nav";
 
 describe("admin navigation", () => {
   it("lists the primary modules in order", () => {
-    expect(NAV.map((n) => n.id)).toEqual(["overview", "assistant", "orders", "customers", "bookshops", "inventory", "catalog", "discounts", "giftCards", "reviews", "messages", "design", "settings"]);
+    expect(NAV.map((n) => n.id)).toEqual(["overview", "assistant", "orders", "customers", "bookshops", "inventory", "catalog", "launches", "discounts", "giftCards", "reviews", "messages", "design", "settings"]);
   });
 
   it("has unique ids across modules and settings children", () => {
@@ -35,7 +35,7 @@ describe("sidebar items", () => {
 
   it("groups the pages under Sell, Promote and Shop after Overview (bento shell, 12 November 2026)", () => {
     const heads = NAV.filter((n) => n.section).map((n) => [n.section, n.id]);
-    expect(heads).toEqual([["Sell", "orders"], ["Promote", "discounts"], ["Shop", "design"]]);
+    expect(heads).toEqual([["Sell", "orders"], ["Promote", "launches"], ["Shop", "design"]]);
   });
 });
 

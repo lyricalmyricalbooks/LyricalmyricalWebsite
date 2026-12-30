@@ -25,6 +25,10 @@ export type NotificationSettings = {
   trade_approved: TemplateFields;
   trade_declined: TemplateFields;
   trade_order: TemplateFields;
+  launch_joined: TemplateFields;
+  launch_early: TemplateFields;
+  launch_out: TemplateFields;
+  launch_reminder: TemplateFields;
   /** Off unless switched on (server checks enabled === true); sent delayDays after shipping. */
   review_request: TemplateFields & { delayDays?: number };
   /** Older saved switch for the shop's new-order email; read only as shopAlerts.newOrder's fallback. */
@@ -128,6 +132,35 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
     signoff: "Thanks,\nThe Lyricalmyrical Team",
     enabled: true
   },
+  // Promote › Launches, the same words as functions/launches.js (emailDefaults.test.ts).
+  launch_joined: {
+    subject: "You're on the list for {{item_title}}",
+    body: "{{items_table}}\n\n{{item_title}} comes out {{launch_date}}. We'll write to you when it does.",
+    buttonText: "See the book",
+    signoff: "Warmly,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
+  launch_early: {
+    subject: "You can buy {{item_title}} first",
+    body: "{{items_table}}\n\nHi {{customer_name}},\n\n{{item_title}} is yours to buy today, before it opens to everyone.",
+    buttonText: "Buy it now",
+    signoff: "Warmly,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
+  launch_out: {
+    subject: "Out now: {{item_title}}",
+    body: "{{items_table}}\n\nYou asked us to tell you about {{item_title}}. You can buy it now.",
+    buttonText: "See the book",
+    signoff: "Warmly,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
+  launch_reminder: {
+    subject: "{{item_title}} is out",
+    body: "{{items_table}}\n\nYou asked us about {{item_title}} before it came out. There are still copies if you'd like one.",
+    buttonText: "See the book",
+    signoff: "Warmly,\nThe Lyricalmyrical Team",
+    enabled: true
+  },
   delivery_update: {
     subject: "Delivery Update: Your order is {{status}}",
     body: "Hi {{customer_name}},\n\nYour package tracking status has been updated: {{status}}.\n\nCarrier: {{tracking_carrier}}\nTracking: {{tracking_number}}",
@@ -164,4 +197,8 @@ export const TAB_META: Record<string, { label: string; group: string }> = {
   trade_approved: { label: "Bookshop approved", group: "bookshops" },
   trade_declined: { label: "Bookshop declined", group: "bookshops" },
   trade_order: { label: "Bookshop order on invoice", group: "bookshops" },
+  launch_joined: { label: "On the list", group: "launches" },
+  launch_early: { label: "Buy it first", group: "launches" },
+  launch_out: { label: "Out now", group: "launches" },
+  launch_reminder: { label: "Reminder", group: "launches" },
 };

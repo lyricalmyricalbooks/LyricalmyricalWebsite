@@ -27,6 +27,7 @@ function checkoutPaymentActions({
           id: item.id,
           variantId: typeof item.variantId === 'string' ? item.variantId.slice(0, 160) : null,
           quantity: item.quantity,
+          ...(typeof item.earlyPass === 'string' && item.earlyPass ? { earlyPass: item.earlyPass.slice(0, 120) } : {}),
           ...(Array.isArray(item.addOns) && item.addOns.length ? { addOns: item.addOns.slice(0, 12) } : {}),
           ...(item.giftCardDetails && typeof item.giftCardDetails === 'object' && !Array.isArray(item.giftCardDetails) ? { giftCardDetails: item.giftCardDetails } : {}),
         };
@@ -68,7 +69,7 @@ function checkoutPaymentActions({
       if (refusePreviousAttemptPaid(res, await releaseSupersededAttempt(req, order.customer.email, orderId, items))) return;
       // Hold the priced lines (box-set parts and the free gift included), not the browser's raw list.
       const heldItems = Array.isArray(trusted.items) && trusted.items.length ? trusted.items : items;
-      await reserveStock(db, orderId, heldItems, Date.now(), holdOwner(order), { limits: true, ip: clientIpOf(req), holdLimits: await loadHoldLimits() });
+      await reserveStock(db, orderId, heldItems, Date.now(), holdOwner(order), { limits: true, ip: clientIpOf(req), holdLimits: await loadHoldLimits(), early: true });
       try {
         await db.collection('orders').doc(orderId).create({ ...order, ...trusted, orderId, trackingKey, paymentStatus: 'pending', status: 'pending_payment', paymentMethod: manual.name, paymentInstructions: manual.instructions || '', createdAt: now, updatedAt: now, activity: [{ type: 'event', message: 'Order created', createdAt: now }] });
       } catch (createErr) {
@@ -77,7 +78,7 @@ function checkoutPaymentActions({
       }
       return res.status(200).json({ orderId, trackingKey, shipping: trusted.shipping, tax: trusted.tax, total: trusted.total, fulfillment: trusted.fulfillment });
     } catch (err) {
-      return res.status(400).json({ error: publicErrorMessage(err, "We could not place this order. Please check your details and try again."), ...(["hold_limit", "store_closed", "shipping_rates_changed"].includes(err.code) ? { code: err.code } : {}) });
+      return res.status(400).json({ error: publicErrorMessage(err, "We could not place this order. Please check your details and try again."), ...(/^(hold_limit|store_closed|shipping_rates_changed|early_\w+)$/.test(err.code || "") ? { code: err.code } : {}) });
     }
   }
 
@@ -119,7 +120,7 @@ function checkoutPaymentActions({
       if (!paidNow) return res.status(409).json({ error: "Your gift card balance changed. Review your order and try again.", code: "gift_card_rejected" });
       return res.status(200).json({ paid: true });
     } catch (err) {
-      return res.status(400).json({ error: publicErrorMessage(err, "We could not complete this order. Please check your details and try again."), ...(err.code && /^(gift_card|discount_|hold_limit|store_closed|shipping_rates_changed)/.test(err.code) ? { code: err.code.startsWith("gift_card") ? "gift_card_rejected" : err.code } : {}) });
+      return res.status(400).json({ error: publicErrorMessage(err, "We could not complete this order. Please check your details and try again."), ...(err.code && /^(gift_card|discount_|hold_limit|store_closed|shipping_rates_changed|early_)/.test(err.code) ? { code: err.code.startsWith("gift_card") ? "gift_card_rejected" : err.code } : {}) });
     }
   }
 

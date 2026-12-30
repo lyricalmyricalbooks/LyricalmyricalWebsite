@@ -4,6 +4,7 @@ import { useStudioOverlay } from "./features/site/studioOverlay";
 import { createContext, useContext, useState, useEffect, useMemo, useRef, ReactNode } from "react";
 import { preorderActive, releaseDateOf } from "./features/site/preorder";
 import { comingSoonActive } from "./features/site/comingSoon";
+import { earlyLimit, earlyRound, isEarlyPass } from "./features/site/earlyLine";
 import { clearBagNote } from "./features/site/bagNote";
 import { forgetDetails } from "./features/site/checkoutDraft";
 import { addOnSelection, bundleComponents, giftCardDetails, isGiftCardProduct, saleActive, type GiftCardDetails } from "./features/site/promotions";
@@ -13,7 +14,7 @@ import { smallPhotoUrl } from "./features/site/photoSources";
 export type CartAddOn = { id: string; label: string; price: number; text?: string };
 export type CartGiftCardDetails = GiftCardDetails;
 /** What the shopper chose for a line beyond the book and edition. Only ids/texts and the gift form are kept. */
-export type CartLineOptions = { addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails> };
+export type CartLineOptions = { addOns?: { id: string; text?: string }[]; giftCardDetails?: Partial<GiftCardDetails>; /** Early buying: the reader's pass, and how many copies they already have (features/site/earlyAccess.ts). */ early?: { pass: string; bought: number } };
 
 export interface CartItem {
   id: string;
@@ -39,6 +40,8 @@ export interface CartItem {
   /** Display only: a box set, and how many books one set holds. */
   bundle?: boolean;
   bundleCount?: number;
+  /** Early buying: lets the server sell a Coming soon book to this reader (Promote › Launches). */
+  earlyPass?: string;
   /** Identity of the line (book + edition + add-ons + gift recipient). Derived; see cartLineKey. */
   lineKey?: string;
 }
@@ -150,9 +153,14 @@ export function repriceCart(cart: CartItem[], books: any[]): { cart: CartItem[];
     const price = round2(base + picked.price);
     const tracked = !giftCard && book.trackInventory === true && book.allowBackorder !== true && !(variant?.allowBackorder);
     const stock = Number(variant ? (variant.stock ?? variant.stockLevel) : book.stockLevel);
-    const stockLimit = tracked && Number.isFinite(stock) ? Math.max(0, stock) : 999;
-    // A book switched back to Coming soon can't be bought until it is out (the server refuses it too).
-    if (stockLimit === 0 || comingSoonActive(book)) { drop(line); continue; }
+    const soon = comingSoonActive(book);
+    // A book switched back to Coming soon can't be bought until it is out (the server refuses it too), except by a
+    // reader with a pass while early buying is open.
+    if (soon && !(line.earlyPass && earlyRound(book))) { drop(line); continue; }
+    const inStock = tracked && Number.isFinite(stock) ? Math.max(0, stock) : 999;
+    const stockLimit = soon ? earlyLimit(book, inStock) ?? 999 : inStock;
+    if (stockLimit === 0) { drop(line); continue; }
+    if (!soon && line.earlyPass) changed = true;
     const quantity = Math.min(line.quantity, lineQuantityCap(stockLimit));
     if (quantity < line.quantity) reduced.push(line.title || line.id);
     // Pre-order wording follows the live catalog: a book released since it was added loses it.
@@ -167,6 +175,7 @@ export function repriceCart(cart: CartItem[], books: any[]): { cart: CartItem[];
     if (!!line.giftCard !== giftCard || !!line.bundle !== bundleCount > 0 || (line.bundleCount || 0) !== bundleCount) changed = true;
     const next: CartItem = { ...line, price, quantity, stockLimit, preorder, releaseDate };
     delete next.addOns; delete next.giftCardDetails; delete next.giftCard; delete next.bundle; delete next.bundleCount;
+    if (!soon) delete next.earlyPass;
     if (addOns) next.addOns = addOns;
     if (gift) { next.giftCardDetails = gift; next.giftCard = true; }
     if (bundleCount > 0) { next.bundle = true; next.bundleCount = bundleCount; }
@@ -202,8 +211,8 @@ export function sanitizeCart(raw: unknown): CartItem[] {
     const quantity = Math.floor(Number(i.quantity));
     if (typeof i.id !== "string" || !i.id) continue;
     if (!Number.isFinite(price) || price < 0 || !Number.isFinite(quantity) || quantity < 1) continue;
-    const { addOns: rawAddOns, giftCardDetails: rawGift, lineKey: _key, ...rest } = i;
-    const next: CartItem = { ...rest, price, quantity, title: String(i.title ?? ""), photoUrl: String(i.photoUrl ?? "") };
+    const { addOns: rawAddOns, giftCardDetails: rawGift, lineKey: _key, earlyPass, ...rest } = i;
+    const next: CartItem = { ...rest, price, quantity, title: String(i.title ?? ""), photoUrl: String(i.photoUrl ?? ""), ...(isEarlyPass(earlyPass) ? { earlyPass } : {}) };
     // Extras: only well-formed ones survive (the server re-prices them anyway).
     if (Array.isArray(rawAddOns)) {
       const addOns = rawAddOns
@@ -289,10 +298,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addToCart = (product: any, variant?: any, quantity: number = 1, options?: CartLineOptions): boolean => {
     // Coming soon books are shown, never sold (Books › edit › Inventory › Coming soon).
-    if (!product || comingSoonActive(product)) return false;
+    // Except to a reader with a pass, while early buying is open for the book.
+    const early = product && comingSoonActive(product) && earlyRound(product) ? options?.early : undefined;
+    if (!product || (comingSoonActive(product) && !early)) return false;
     const giftCard = isGiftCardProduct(product);
     // Gift cards have no stock; backorderable lines have no stock cap (same rule as repriceCart and the server).
-    const stockLimit = giftCard || backorderable(product, variant) ? undefined : (variant ? (variant.stockLevel ?? variant.stock) : product.stockLevel);
+    const inStock = giftCard || backorderable(product, variant) ? undefined : (variant ? (variant.stockLevel ?? variant.stock) : product.stockLevel);
+    const stockLimit = early ? earlyLimit(product, inStock, early.bought) : inStock;
     if (typeof stockLimit === "number" && stockLimit <= 0) return false;
     const base = catalogUnitPrice(product, variant);
     // A book with no usable price can't be charged; never put a NaN line in the bag.
@@ -323,6 +335,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       ...(picked.addOns.length ? { addOns: picked.addOns } : {}),
       ...(gift ? { giftCardDetails: gift, giftCard: true } : {}),
       ...(bundleCount > 0 ? { bundle: true, bundleCount } : {}),
+      ...(early ? { earlyPass: early.pass } : {}),
     };
     const key = cartLineKey(draft);
     draft.lineKey = key;
@@ -337,7 +350,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const existing = prev.find(i => lineKeyOf(i) === key);
       if (existing) {
         if (existing.quantity >= lineQuantityCap(limit)) return prev;
-        return prev.map(i => i === existing ? { ...i, lineKey: key, quantity: nextCartQuantity(existing.quantity, quantity, limit) } : i);
+        return prev.map(i => i === existing ? { ...i, lineKey: key, ...(early ? { earlyPass: early.pass } : {}), quantity: nextCartQuantity(existing.quantity, quantity, limit) } : i);
       }
       if (lineQuantityCap(limit) <= 0) return prev;
       return [...prev, { ...draft, quantity: nextCartQuantity(0, quantity, limit) }];
