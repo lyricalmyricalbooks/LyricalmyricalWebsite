@@ -678,3 +678,13 @@ setting, `pageLayout`, on the **Page content** section; unset or unknown = Class
 
 Page to edit › Bookshops page (`/trade`, surface `tradePage`, part `trade`, regions `tradeSignIn` … `tradeDone`). The dashed buttons at the top
 of the preview switch between its steps and exist only in the preview. Footer › Show the Bookshops link is `showFooterBookshops`.
+
+## Designs carry a version number (30 December 2026)
+
+`features/site/designFormat.ts`: every design Studio saves has `designFormat`. No number = format 0. To change how designs are stored,
+add one step to the end of `STEPS`; never change an old one. `normalizeDesign` and `themeStore` run `upgradeDesign`, so an old draft,
+saved theme or version always opens. It is never listed as a change (`designDiff.ts` `IGNORED`) and a page can't carry its own.
+
+`pnpm run test:pages` (`scripts/pages-before-after.mjs`) builds the shop from the branch's starting commit and as it is now, pictures every
+public page (bag and checkout with a book too) on a computer and a phone with the live catalog, and fails when one looks different. Run it
+for every Studio change that is not meant to change the shop. It only reads: writes, analytics and function calls are cut off.

@@ -1,3 +1,4 @@
+import { DESIGN_FORMAT } from "../features/site/designFormat";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A tiny in-memory Firestore: enough for the theme store's reads, field-path merges,
@@ -114,15 +115,15 @@ describe("Studio theme store", () => {
     const ws = await openWorkspace(clone(store.get("settings/website")));
     const next = { ...draft, primaryColor: "navy" };
     expect(await publishDesign(ws, next, ws.rev)).toBe(2);
-    expect(store.get("settings/website").design).toEqual(next);
+    expect(store.get("settings/website").design).toEqual({ ...next, designFormat: DESIGN_FORMAT });
     expect(store.get("settings/website").designPublishedAt).toMatch(/^\d{4}-/);
-    expect(store.get("themes/workspace").draft).toEqual(next);
+    expect(store.get("themes/workspace").draft).toEqual({ ...next, designFormat: DESIGN_FORMAT });
   });
 
   it("discard puts the published design back into the draft", async () => {
     const ws = await openWorkspace(clone(store.get("settings/website")));
     await discardDraft(ws, live, ws.rev);
-    expect(store.get("themes/workspace").draft).toEqual(live);
+    expect(store.get("themes/workspace").draft).toEqual({ ...live, designFormat: DESIGN_FORMAT });
     expect(store.get("settings/website").design).toEqual(live);
   });
 

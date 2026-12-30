@@ -1,0 +1,35 @@
+# Bring Colophon's designer to the website's Studio
+
+**Asked for:** "Can we add all the improvements we made to the designer in colophon to the designer in my website?" The owner
+then chose "Steps 1 to 4 first": "You get the new screen, settings and design tools; the header, footer and page changes wait
+for another yes."
+**Done means:** Studio opens in the new screen with the easier settings and design tools, every feature it had is still there,
+the old designer is one click away, and the public website draws exactly as before until the owner presses Publish.
+
+## Before starting
+
+- [x] Reviewed `CLAUDE.md` and `tasks/lessons.md` (say back the layout; build all of a picked concept; a makeover covers every state)
+- [x] Read the area guide(s): `src/app/admin/studio/CLAUDE.md`
+
+## Plan
+
+- [x] 1. Safety: number saved designs; `pnpm run test:pages` pictures every page before and after
+- [ ] 2. New screen: page fills the window; Parts, Add, Look, Find on top; panel opens on demand; saves by itself; old one kept
+- [ ] 3. Easier settings: sorted by the thing they change; Find in everyday words; right-click a part for its choices
+- [ ] 4. Design tools: Add and Look show the shop's real parts; own fonts; photo editor
+- Not approved, not built: header/footer/book/shop page redraw and new styles (5), publish check and calendar (6)
+
+## Verification
+
+- [ ] Tests, typecheck and lint for each step
+- [ ] `pnpm run test:pages` for each step: every page looks the same
+- [ ] Screenshots of Studio on computer and phone for each step
+
+## Progress notes
+
+- Step 1: 46 pictures (every public page, bag and checkout with a book, computer and phone) identical before and after.
+- The new screen has no side menu and no second panel: the page fills the window and one panel opens on the left when needed.
+
+## Review
+
+(Filled in when step 4 is done.)
