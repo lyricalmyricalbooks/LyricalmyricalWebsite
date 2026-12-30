@@ -41,6 +41,14 @@ export function leadSentences(text: string, max = 160): string {
   return out || snippet(clean, max);
 }
 
+/** Google's summary of an artist page: the line naming their books, then their bio. When the bio's first sentence
+ *  doesn't fit after that line, it is cut on a word instead of dropped, so the snippet still says who they are. */
+export function artistDescription(intro: string, bio: string, max = 160): string {
+  const both = [intro, bio].filter(Boolean).join(" ");
+  const lead = leadSentences(both, max);
+  return bio && lead.length < both.length && !lead.includes(bio.slice(0, 24)) ? snippet(both, max) : lead;
+}
+
 /** The first of `candidates` whose finished tab title (`format`) fits in `max`; else the last (shortest)
  *  one, cut on a word only if it alone is longer than `max` (a title is never chopped just to fit the shop name). */
 export function fittingTitle(candidates: string[], format: (title: string) => string = t => t, max = 60): string {
