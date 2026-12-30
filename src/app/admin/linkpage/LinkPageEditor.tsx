@@ -108,7 +108,8 @@ export function LinkPageEditor({ settings, loading, onSaved }: { settings: any; 
   const setCards = (cards: LinkCard[]) => setDraft({ ...draft, cards });
   const setCard = (id: string, patch: Partial<LinkCard>) => setDraft(d => d && { ...d, cards: d.cards.map(c => (c.id === id ? { ...c, ...patch } : c)) });
   const save = async (next: LinkPage, done: string): Promise<boolean> => {
-    if (Object.values(bad).some(Boolean)) { toast.error("One box can't be read yet. It's marked in the open card."); return false; }
+    const stuck = Object.keys(bad).find(box => bad[box]);
+    if (stuck) { setOpen(stuck.split(" ")[0]); toast.error("One box can't be read yet. It's marked in the card that just opened."); return false; }
     setSaving(true);
     try {
       const kept = await adminApi.saveLinkPage(next);
@@ -119,7 +120,8 @@ export function LinkPageEditor({ settings, loading, onSaved }: { settings: any; 
     finally { setSaving(false); }
   };
   const add = (kind: LinkCardKind) => {
-    const card = newLinkCard(kind, draft.cards.map(c => c.id));
+    // Never an id this page had before: a removed card's taps and sales stay with it (linkPageResults).
+    const card = newLinkCard(kind, [], { id: `${kind}-${Date.now().toString(36)}` });
     setCards(kind === "top" ? [card, ...draft.cards] : [...draft.cards, card]);
     setOpen(card.id);
     setSheet(null);
@@ -188,8 +190,9 @@ export function LinkPageEditor({ settings, loading, onSaved }: { settings: any; 
                         </button>
                         <button type="button" role="switch" aria-checked={!card.off} aria-label={`Show ${name}`} className="rp-toggle-track" onClick={() => setCard(card.id, { off: !card.off })} />
                       </div>
+                      {/* A form with a box that can't be read stays, closed, so what was typed isn't lost. */}
                       <div id={`lkp-${card.id}`} hidden={!isOpen}>
-                        {isOpen && <LinkCardForm key={round} card={card} shop={site} places={places} today={today} siteUrl={SITE} set={patch => setCard(card.id, patch)}
+                        {(isOpen || Object.keys(bad).some(box => bad[box] && box.startsWith(`${card.id} `))) && <LinkCardForm key={round} card={card} shop={site} places={places} today={today} siteUrl={SITE} set={patch => setCard(card.id, patch)}
                           trouble={(box, is) => setBad(b => (!!b[`${card.id} ${box}`] === is ? b : { ...b, [`${card.id} ${box}`]: is }))}
                           remove={() => { setCards(draft.cards.filter(c => c.id !== card.id)); setOpen(null); }} />}
                       </div>
