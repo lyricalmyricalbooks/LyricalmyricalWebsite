@@ -721,8 +721,8 @@ old one, remembered per browser in `studio-screen` (`old`). Theme actions › **
   family (its name ends " (yours)", so it never clashes with a listed font) and its files; `features/site/ownFonts.ts` checks and draws them and is
   the only place that writes `@font-face`. Files go to `assets/fonts/` and are served by the `shopFont` function, because Storage sends no
   cross-origin header and browsers refuse fonts without one. Stripe's card boxes can't load them and fall back to plain letters.
-- **Photo editor** `StudioPhotoEditor.tsx` over the pure sums in `photoEdit.ts`: turn, flip, straighten, crop, light. It always saves a copy; the picture
-  you started from stays. It reads pixels through the `libraryPhoto` action for the same cross-origin reason.
+- **Photo editor** `StudioPhotoEditor.tsx` over the pure sums in `photoEdit.ts`: turn, flip, straighten, crop, light. Save as a copy adds a picture; Save
+  changes swaps it everywhere in the draft (one undoable change, like Replace image). It reads pixels through the `libraryPhoto` action for the same cross-origin reason.
 - **Real pictures** `pageCamera.ts` is one hidden storefront frame (`data-studio-camera`) that draws a page or a section with a given design and copies it
   as a still. It is dropped after a minute unused. `PagePicture.tsx` asks only for what is near the view. A script that wants the preview must pick
   `iframe[title="Live preview"]`, never the first frame. `DRAWN_ONLY` sections (video, map, own code, pop-ups and the like) keep their drawing.
