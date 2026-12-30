@@ -4212,7 +4212,7 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
   const isRelease = alert => released || alert.releasePending === true;
   // Sending deletes the sign-ups, so who was waiting has to be kept first. If that fails, nothing goes and the sweep tries again.
   const keptAt = releasedAt || Math.max(0, ...docs.map(doc => (isRelease(doc.data()) && Number(doc.data().releasedAt)) || 0));
-  if (keptAt) await launches.ensureRelease(bookId, book, keptAt);
+  if (keptAt) await launches.recordRelease(bookId, book, keptAt);
   const release = docs.some(doc => isRelease(doc.data())) ? { skip: await launches.skipOut(bookId), key: await marketingUnsubscribeKey() } : null;
   const esc = t => String(t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const keyOf = alert => `${String(alert.email || "").trim().toLowerCase()}|${String(alert.variantId || "")}`;

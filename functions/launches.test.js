@@ -358,10 +358,10 @@ describe("going on sale and after", () => {
     await release();
     const kept = get("launches/ledger");
     db.store.delete("launches/ledger");
-    await desk.ensureRelease("ledger", get("books/ledger"), Date.parse(kept.launchedAt));
+    await desk.recordRelease("ledger", get("books/ledger"), Date.parse(kept.launchedAt));
     expect(get("launches/ledger")).toMatchObject({ launchedAt: kept.launchedAt, waited: 2 });
     db.store.delete(`stockAlerts/${MAYA}__ledger__`);
-    await desk.ensureRelease("ledger", get("books/ledger"), Date.parse(kept.launchedAt));
+    await desk.recordRelease("ledger", get("books/ledger"), Date.parse(kept.launchedAt));
     expect(get("launches/ledger").waited).toBe(2);
   });
   test("two tabs pressing at once: one press counts, and nobody already written to goes back in line", async () => {
@@ -372,6 +372,14 @@ describe("going on sale and after", () => {
     expect((await ask({ op: "remind", id: "ledger" })).data.error).toMatch(/already/);
     db.store.set("launches/ledger", { ...get("launches/ledger"), reminder: null, busyAt: now - 6 * 60000 });
     expect((await ask({ op: "remind", id: "ledger" })).code).toBe(200); // a press that died isn't in the way for good
+  });
+  test("the same release heard of twice leaves a reminder under way alone", async () => {
+    await release();
+    now = NOW + 2 * DAY;
+    await ask({ op: "remind", id: "ledger" });
+    await desk.recordRelease("ledger", get("books/ledger"), Date.parse(get("launches/ledger").launchedAt));
+    await desk.finishMail(Infinity);
+    expect(sent.map(m => m.to).sort()).toEqual([MAYA, RUTH]);
   });
   test("a reminder held back for weeks still goes", async () => {
     await release();

@@ -249,30 +249,24 @@ function launchDesk(deps) {
 
   /**
    * Keeps who was waiting when a book went on sale, however it happened (this page or the book editor), and tidies the early
-   * buying that led to it. Safe to run twice for the same change. `at`: when the change was made.
+   * buying that led to it. Its sign-ups must not be emailed, and so deleted, before it is kept. A release kept already (or a later
+   * one) is left alone: its reminder may be under way. `at`: when the change was made.
    */
   async function recordRelease(bookId, book, at) {
-    const launchedAt = new Date(at).toISOString();
+    const launchedAt = new Date(at).toISOString(), kept = (await launchRef(bookId).get()).data();
+    if (Date.parse(kept?.launchedAt || "") >= at) return kept;
     const people = peopleOf(await waiting(bookId));
     for (let i = 0; i < people.length; i += 400) {
       const batch = db.batch();
       for (const p of people.slice(i, i + 400)) batch.set(db.collection(PEOPLE).doc(`${bookId}__${optOutId(p.email)}`), { bookId, email: p.email, joinedAt: p.joinedAt, launch: launchedAt, remind: "" });
       await batch.commit();
     }
-    const kept = (await launchRef(bookId).get()).data(), again = kept?.launchedAt === launchedAt;
-    if (again) return kept;
     const plan = kept?.plan?.openedAt ? { ...kept.plan, picked: [], open: false } : null;
     const record = { bookId, title: titleOf(book), launchedAt, waited: people.length, firstDay: null, reminder: null, early: plan, plan: null };
     await launchRef(bookId).set(record);
     // The book editor's own switch leaves this behind; a later launch of the same book must start from nothing.
     if (book.early) await bookRef(bookId).update({ early: null });
     return record;
-  }
-
-  /** The same, unless this release (or a later one) is kept already. Its sign-ups must not be emailed, and so deleted, before it is. */
-  async function ensureRelease(bookId, book, at) {
-    const kept = (await launchRef(bookId).get()).data();
-    if (!(Date.parse(kept?.launchedAt || "") >= at)) await recordRelease(bookId, book, at);
   }
 
   /** Who the "Out now" email leaves out: they bought it early already, or unsubscribed since they joined. */
@@ -588,7 +582,7 @@ function launchDesk(deps) {
     }
   }
 
-  return { handleLaunches, handleLaunchEarly, handleLaunchLeave, ensureRelease, finishMail, onSignup, onWritten, outMail, recordRelease, sendInvites, sendReminders, skipOut };
+  return { handleLaunches, handleLaunchEarly, handleLaunchLeave, finishMail, onSignup, onWritten, outMail, recordRelease, sendInvites, sendReminders, skipOut };
 }
 
 module.exports = { LAUNCH_TEMPLATES, PEOPLE, joinedByWeek, launchDesk, launchWhen, peopleOf };
