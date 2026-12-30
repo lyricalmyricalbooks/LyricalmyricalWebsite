@@ -1,0 +1,355 @@
+ask:src/app/admin/AddressFinderCard.tsx#AddressFinderCard/ask[Remove the Google key?]
+ask:src/app/admin/AiWriterCard.tsx#AiWriterCard/ask[Remove the old AI keys?]
+ask:src/app/admin/AiWriterCard.tsx#InventoryClaude/ask[Remove the Claude key?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Improve the description with AI?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Remove this *?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Remove this download file?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Replace this description?]
+ask:src/app/admin/BookEditor.tsx#BookEditor/ask[Stop selling this as a box set?]
+ask:src/app/admin/BookSeoPane.tsx#BookSeoPane/ask[Replace the search listing?]
+ask:src/app/admin/BookSeoPane.tsx#BookSeoPane/ask[Rewrite the search listing with AI?]
+ask:src/app/admin/Bookshops.tsx#Bookshops/ask[Decline *?]
+ask:src/app/admin/Bookshops.tsx#Bookshops/ask[Pause *?]
+ask:src/app/admin/Customers.tsx#Customers/ask[Discard your note changes?]
+ask:src/app/admin/Dashboard.tsx#Dashboard/ask[Leave without saving?]
+ask:src/app/admin/Discounts.tsx#DiscountDialog/ask[Discard your changes? or Discard this discount?]
+ask:src/app/admin/GiftCards.tsx#CardDrawer/ask[Disable this gift card?]
+ask:src/app/admin/GiftCards.tsx#GiftCards/ask[Export with full codes?]
+ask:src/app/admin/GmailSendingCard.tsx#GmailSendingCard/ask[Remove the Gmail app password?]
+ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Back in stock]
+ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Readers will be emailed]
+ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Stock changed since you opened the page]
+ask:src/app/admin/InventoryLinkPanel.tsx#InventoryLinkPanel/ask[Use the app's *?]
+ask:src/app/admin/LocalFulfillmentSettings.tsx#LocalFulfillmentSettings/ask[Remove this *?]
+ask:src/app/admin/NotificationEditor.tsx#NotificationEditor/ask[Remove the stored Resend key?]
+ask:src/app/admin/NotificationEditor.tsx#NotificationEditor/ask[Stop sending this email?]
+ask:src/app/admin/PrivacyRequestsCard.tsx#PrivacyRequestsCard/ask[Close this request without acting?]
+ask:src/app/admin/PrivacyRequestsCard.tsx#PrivacyRequestsCard/ask[Delete *'s data?]
+ask:src/app/admin/RedirectsCard.tsx#RedirectsCard/ask[Delete this redirect?]
+ask:src/app/admin/ShopSettings.tsx#PaymentsSettings/ask[Delete this payment method?]
+ask:src/app/admin/ShopSettings.tsx#PaymentsSettings/ask[Remove the stored * PayPal client secret?]
+ask:src/app/admin/ShopSettings.tsx#PaymentsSettings/ask[Remove the stored * secret key?]
+ask:src/app/admin/ShopSettings.tsx#ShippingSettings/ask[* blocking issue* — save anyway?]
+ask:src/app/admin/ShopSettings.tsx#ShippingSettings/ask[Delete this shipping profile?]
+ask:src/app/admin/ShopSettings.tsx#ShippingSettings/ask[Delete this shipping rate?]
+ask:src/app/admin/ShopSettings.tsx#ShippingSettings/ask[Delete this zone?]
+ask:src/app/admin/ShopSettings.tsx#ShippingSettings/ask[Leave without saving?]
+ask:src/app/admin/StripeWebhookHealth.tsx#StripeWebhookHealth/ask[Replace the * Stripe webhook? or Replace the Stripe webhook?]
+ask:src/app/admin/TaxesSettings.tsx#TaxesSettings/ask[Remove this tax rate?]
+ask:src/app/admin/launches/OneLaunch.tsx#OneLaunchPage/ask[Close early buying?]
+ask:src/app/admin/launches/OneLaunch.tsx#OneLaunchPage/ask[Open early buying?]
+ask:src/app/admin/launches/OneLaunch.tsx#OneLaunchPage/ask[Send one reminder?]
+ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Delete “*”?]
+ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Put “*” back to the * board?]
+ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Rename this board]
+ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Rename this widget]
+ask:src/app/admin/overview/OverviewMarketing.tsx#OverviewMarketing/ask[Start traffic counts again?]
+fold:src/app/admin/AdminAlerts.tsx#AdminAlerts/SecondaryButton
+fold:src/app/admin/BackupsExportCard.tsx#BackupsExportCard/GhostButton~5
+fold:src/app/admin/BackupsExportCard.tsx#BackupsExportCard/details
+fold:src/app/admin/BackupsExportCard.tsx#BackupsExportCard/details~2
+fold:src/app/admin/BookCatalog.tsx#BookCatalog/SecondaryButton~3
+fold:src/app/admin/BookCatalog.tsx#BookCatalog/SectionCard[Catalog]
+fold:src/app/admin/BookEditor.tsx#BookEditor/details
+fold:src/app/admin/BookImportDialog.tsx#BookImportDialog/details
+fold:src/app/admin/Bookshops.tsx#Bookshops/SectionCard[Asking for access]
+fold:src/app/admin/Bookshops.tsx#Bookshops/SectionCard[Your shops]
+fold:src/app/admin/Customers.tsx#Customers/SectionCard[Everyone]
+fold:src/app/admin/Dashboard.tsx#Dashboard/IconButton[Open navigation]
+fold:src/app/admin/GiftCards.tsx#GiftCards/SectionCard[All cards or * of * cards]
+fold:src/app/admin/GmailSendingCard.tsx#GmailSendingCard/details
+fold:src/app/admin/Inventory.tsx#InventoryPage/IconButton[Stock options]
+fold:src/app/admin/InventoryLinkPanel.tsx#InventoryLinkPanel/details
+fold:src/app/admin/LabelBuyer.tsx#LabelBuyer/details
+fold:src/app/admin/LocalFulfillmentSettings.tsx#LocalFulfillmentSettings/SectionCard[Fix before saving]
+fold:src/app/admin/Messages.tsx#Inbox/details
+fold:src/app/admin/NotificationEditor.tsx#NotificationEditor/SectionCard[Waiting to send]
+fold:src/app/admin/NotificationEditor.tsx#NotificationEditor/SectionCard[Waiting to send]~2
+fold:src/app/admin/NotificationEditor.tsx#NotificationEditor/details
+fold:src/app/admin/NotificationEditor.tsx#NotificationEditor/details~2
+fold:src/app/admin/OrderDetail.tsx#OrderDetail/details
+fold:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/details
+fold:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/details~2
+fold:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/details~3
+fold:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/details~4
+fold:src/app/admin/PrivacyRequestsCard.tsx#PrivacyRequestsCard/details
+fold:src/app/admin/RedirectsCard.tsx#RedirectsCard/details
+fold:src/app/admin/ReturnWorkbench.tsx#ReturnWorkbench/details
+fold:src/app/admin/ShopErrorsCard.tsx#ShopErrorsCard/GhostButton
+fold:src/app/admin/TaxesSettings.tsx#TaxesSettings/details
+fold:src/app/admin/ThemeEditorExtensions.tsx#ShortLabel/button[About *]
+fold:src/app/admin/assistant/AssistantButton.tsx#AssistantButton/button[Close the Assistant or Ask the Assistant]
+fold:src/app/admin/assistant/AssistantChat.tsx#ChangeCard/details
+fold:src/app/admin/assistant/AssistantChat.tsx#Jobs/button[Add a file or pick a job]
+fold:src/app/admin/assistant/AssistantGiven.tsx#GivenChip/button~2
+fold:src/app/admin/assistant/AssistantJobs.tsx#Job/button
+fold:src/app/admin/assistant/AssistantPage.tsx#Waiting/button
+fold:src/app/admin/assistant/AssistantParts.tsx#Folded/button
+fold:src/app/admin/assistant/AssistantPlan.tsx#Draft/button
+fold:src/app/admin/launches/Launches.tsx#Launches/SectionCard[Already out]
+fold:src/app/admin/launches/Launches.tsx#Launches/SectionCard[Coming up]
+fold:src/app/admin/launches/OneLaunch.tsx#TheList/SecondaryButton~2
+fold:src/app/admin/linkpage/LinkNumbers.tsx#LinkNumbers/GhostButton
+fold:src/app/admin/linkpage/LinkPageEditor.tsx#LinkPageEditor/button~3
+fold:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/button[* *]
+fold:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/button[* *]~2
+fold:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/button~10
+fold:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/button~2
+fold:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/button~8
+fold:src/app/admin/overview/OverviewChart.tsx#OverviewChart/details
+fold:src/app/admin/overview/OverviewMarketing.tsx#ChannelsViz/button
+fold:src/app/admin/overview/OverviewMarketing.tsx#OverviewMarketing/button
+fold:src/app/admin/overview/OverviewMarketingExtras.tsx#CampaignsCard/button
+fold:src/app/admin/overview/OverviewParts.tsx#BarRow/button
+fold:src/app/admin/overview/OverviewParts.tsx#ReadinessStrip/GhostButton
+fold:src/app/admin/overview/OverviewParts.tsx#ReadinessStrip/GhostButton~2
+fold:src/app/admin/overview/OverviewParts.tsx#StatRow/button
+fold:src/app/admin/overview/OverviewSales.tsx#Fold/button
+fold:src/app/admin/overview/OverviewViz.tsx#FunnelLine/button
+fold:src/app/admin/overview/OverviewViz.tsx#RankLine/button
+fold:src/app/admin/overview/OverviewViz.tsx#VizTable/details
+fold:src/app/admin/riso/shellParts.tsx#GlobalSearch/SearchField[Search books, orders, customers and admin screens]
+fold:src/app/admin/riso/shellParts.tsx#GlobalSearch/button[Search books, orders, customers and admin pages]
+fold:src/app/admin/settingsLayout.tsx#HowTo/details
+layer:src/app/admin/WhatsNew.tsx#WhatsNew/portal
+menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu[Actions for *]
+menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu[More actions for the selected books]
+menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu[More catalog actions]
+menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu[More catalog actions]~2
+menu:src/app/admin/BookEditor.tsx#BookEditor/ActionMenu[More for this book]
+menu:src/app/admin/BookEditor.tsx#SortablePhoto/ActionMenu[More for *]
+menu:src/app/admin/Dashboard.tsx#Dashboard/button[Administrator menu]
+menu:src/app/admin/Dashboard.tsx#Dashboard/div~6
+menu:src/app/admin/Discounts.tsx#Discounts/ActionMenu[Actions for *]
+menu:src/app/admin/OrderDetail.tsx#OrderDetail/ActionMenu[More order actions]
+menu:src/app/admin/OrdersDesk.tsx#OrdersDesk/ActionMenu[More order actions]
+menu:src/app/admin/ReviewsModeration.tsx#Queue/ActionMenu[More actions for review by *]
+menu:src/app/admin/ShopSettings.tsx#ShippingSettings/ActionMenu[More for *]
+menu:src/app/admin/ShopSettings.tsx#ShippingSettings/ActionMenu[More for rate *]
+menu:src/app/admin/ShopSettings.tsx#ShippingSettings/ActionMenu[More for zone *]
+menu:src/app/admin/WhatsNew.tsx#WhatsNew/button[What's new**]
+menu:src/app/admin/launches/Launches.tsx#Launches/ActionMenu[More for *]
+menu:src/app/admin/launches/Launches.tsx#Launches/ActionMenu[More for *]~2
+menu:src/app/admin/launches/OneLaunch.tsx#OneLaunchPage/ActionMenu[More for *]
+menu:src/app/admin/linkpage/LinkPageEditor.tsx#LinkPageEditor/ActionMenu[More for your link page]
+menu:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ActionMenu[Board actions]
+menu:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ActionMenu[More for *]
+menu:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ActionMenu[More for *]~2
+menu:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ActionMenu[View options]
+menu:src/app/admin/riso/shellParts.tsx#DrawerAccount/button[Account actions]
+menu:src/app/admin/riso/shellParts.tsx#DrawerAccount/div~2
+menu:src/app/admin/riso/shellParts.tsx#ShopStatusMenu/button[*. Change shop status]
+menu:src/app/admin/riso/shellParts.tsx#ShopStatusMenu/div[Shop status]
+menu:src/app/admin/seo/SeoPage.tsx#SeoPage/ActionMenu[More SEO tools]
+page:assistant
+page:bookshops
+page:catalog
+page:customers
+page:design
+page:discounts
+page:giftCards
+page:inventory
+page:launches
+page:linkPage
+page:messages
+page:orders
+page:overview
+page:reviews
+page:seo
+page:settings
+page:settings/general
+page:settings/notifications
+page:settings/payments
+page:settings/shipping
+page:settings/taxes
+popup:src/app/admin/BackupsExportCard.tsx#BackupsExportCard/Dialog[Restore shop from backup]
+popup:src/app/admin/BookCatalog.tsx#BookCatalog/ConfirmDialog[Delete * title*?]
+popup:src/app/admin/BookCatalog.tsx#BookCatalog/ConfirmDialog[Delete this title?]
+popup:src/app/admin/BookCatalog.tsx#BookCatalog/Dialog[Bulk edit * title*]
+popup:src/app/admin/BookCatalog.tsx#BookCatalog/Dialog[Change price for * title*]
+popup:src/app/admin/BookCatalog.tsx#BookCatalog/Dialog[Export books]
+popup:src/app/admin/BookEditor.tsx#BookEditor/ConfirmDialog[Change this book's web address?]
+popup:src/app/admin/BookEditor.tsx#BookEditor/ConfirmDialog[Discard unsaved changes?]
+popup:src/app/admin/BookEditorFields.tsx#DescriptionLinkDialog/Dialog[Add link]
+popup:src/app/admin/BookEditorFields.tsx#MediaLibraryDialog/Dialog[Choose from library]
+popup:src/app/admin/BookImportDialog.tsx#BookImportDialog/Dialog[Import books from a spreadsheet]
+popup:src/app/admin/Bookshops.tsx#AddDialog/Dialog[Add a shop]
+popup:src/app/admin/Bookshops.tsx#ApproveDialog/Dialog[Approve *]
+popup:src/app/admin/Bookshops.tsx#ShopDialog/Dialog
+popup:src/app/admin/CatalogReviewDialog.tsx#CatalogReviewDialog/Dialog[Review before publishing or Review before moving to draft]
+popup:src/app/admin/Customers.tsx#Customers/Dialog
+popup:src/app/admin/Customers.tsx#Customers/Dialog[Export customers]
+popup:src/app/admin/Dashboard.tsx#Dashboard/Dialog[Couldn't open that book]
+popup:src/app/admin/Dashboard.tsx#Dashboard/Dialog[Help & shortcuts]
+popup:src/app/admin/Dashboard.tsx#Dashboard/m.div[Edit book or New book]
+popup:src/app/admin/Discounts.tsx#DiscountDialog/Dialog[Edit discount or New discount]
+popup:src/app/admin/Discounts.tsx#Discounts/ConfirmDialog[Delete this automatic offer? or Delete this discount code?]
+popup:src/app/admin/Discounts.tsx#ShareDiscountDialog/Dialog[Share *]
+popup:src/app/admin/EditionStockDialog.tsx#EditionStockDialog/Dialog[Stock · *]
+popup:src/app/admin/GiftCards.tsx#AdjustDialog/Dialog[Adjust balance · *]
+popup:src/app/admin/GiftCards.tsx#CardDrawer/Drawer[Gift card *]
+popup:src/app/admin/GiftCards.tsx#ExpiryDialog/Dialog[Change expiry · *]
+popup:src/app/admin/GiftCards.tsx#GiftCards/Dialog[Export gift cards]
+popup:src/app/admin/GiftCards.tsx#GiftCards/Dialog[Gift card not found]
+popup:src/app/admin/GiftCards.tsx#IssueDialog/Dialog[Gift card created]
+popup:src/app/admin/GiftCards.tsx#IssueDialog/Dialog[Issue a gift card]
+popup:src/app/admin/GiftCards.tsx#ResendDialog/Dialog[Resend email · *]
+popup:src/app/admin/GoogleIndexDialog.tsx#GoogleIndexDialog/Dialog[Google indexing]
+popup:src/app/admin/Inventory.tsx#InventoryPage/Drawer[Stock history · * or Stock history]
+popup:src/app/admin/Inventory.tsx#file/Dialog
+popup:src/app/admin/InventoryLinkPanel.tsx#InventoryLinkPanel/Dialog[Apply these stock numbers?]
+popup:src/app/admin/InventoryLinkPanel.tsx#InventoryLinkPanel/Dialog[Send older website orders too? or Start sending website sale]
+popup:src/app/admin/InventoryLinkPanel.tsx#InventoryLinkPanel/Dialog[Unmatch all books?]
+popup:src/app/admin/MerchantFeedDialog.tsx#MerchantFeedDialog/Dialog[Google Shopping feed]
+popup:src/app/admin/Messages.tsx#Inbox/ConfirmDialog[Delete * messages? or Delete this message?]
+popup:src/app/admin/NewShippingProfileDialog.tsx#NewShippingProfileDialog/Dialog[New shipping profile]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Allow a new label?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Cancel this bookshop's order? or Cancel this unpaid order?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Mark the customer's request handled?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Mark this gift card problem resolved?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Mark this payment refunded?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Payment received?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Put the books back in stock?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Refund this order?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Remove the inventory app label?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Resend order confirmation?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Reset download limits?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/ConfirmDialog[Ship this pre-order now?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Confirm this step?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Correct shipping address]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Edit tracking link or number or Correct tracking or Confirm ]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Mark delivered? or Mark out for delivery?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Place order on hold]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Refund order]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Resend shipping email?]
+popup:src/app/admin/OrderDetail.tsx#OrderDetail/Dialog[Void this unused label? or Void or replace this label?]
+popup:src/app/admin/Orders.tsx#Orders/ConfirmDialog[Delete test orders?]
+popup:src/app/admin/Orders.tsx#Orders/Dialog
+popup:src/app/admin/Orders.tsx#Orders/Dialog[Delete orders?]
+popup:src/app/admin/Orders.tsx#Orders/Dialog[Filter & sort orders]
+popup:src/app/admin/PhotoCropDialog.tsx#PhotoCropDialog/Dialog[Crop & edit · *]
+popup:src/app/admin/ReturnWorkbench.tsx#ReturnWorkbench/ConfirmDialog[Close this request without a return?]
+popup:src/app/admin/ReturnWorkbench.tsx#ReturnWorkbench/ConfirmDialog[Close this return without a refund?]
+popup:src/app/admin/ReturnWorkbench.tsx#ReturnWorkbench/ConfirmDialog[Decline this return?]
+popup:src/app/admin/ReturnWorkbench.tsx#ReturnWorkbench/ConfirmDialog[Refund the full order? or Refund the returned books?]
+popup:src/app/admin/ReviewsModeration.tsx#Queue/ConfirmDialog[Delete this review?]
+popup:src/app/admin/ReviewsModeration.tsx#Queue/Dialog[Reply publicly]
+popup:src/app/admin/SeoAuditDialog.tsx#SeoAuditDialog/Dialog[SEO audit]
+popup:src/app/admin/ShopErrorsCard.tsx#ShopErrorsCard/ConfirmDialog[Clear every shop error?]
+popup:src/app/admin/ShopSettings.tsx#GeneralSettings/ConfirmDialog[Turn on maintenance mode?]
+popup:src/app/admin/ShopSettings.tsx#PaymentsSettings/Dialog[Edit payment method or Add payment method]
+popup:src/app/admin/ShopSettings.tsx#ShippingSettings/Dialog[Assign products]
+popup:src/app/admin/ShopSettings.tsx#ShippingSettings/Dialog[Shipping rate]
+popup:src/app/admin/ShopSettings.tsx#ShippingSettings/Dialog[Shipping zone]
+popup:src/app/admin/WhatsNew.tsx#WhatsNew/Dialog[What's new]
+popup:src/app/admin/launches/PlanLaunch.tsx#ChangeDate/Dialog[Change the date or Add a date]
+popup:src/app/admin/launches/PlanLaunch.tsx#GoOnSale/Dialog[Put * on sale?]
+popup:src/app/admin/launches/PlanLaunch.tsx#PlanLaunch/Dialog[Plan a launch]
+popup:src/app/admin/linkpage/InstagramSteps.tsx#InstagramSteps/Dialog[Add the link in Instagram]
+popup:src/app/admin/linkpage/LinkPageEditor.tsx#LinkPageEditor/Dialog[Add something]
+popup:src/app/admin/linkpage/LinkPageEditor.tsx#LinkPageEditor/Dialog[Your page]
+popup:src/app/admin/overview/OverviewBoard.tsx#AddWidgetTray/Dialog[Add widgets]
+popup:src/app/admin/overview/OverviewBoard.tsx#NewBoardDialog/Dialog[New board]
+popup:src/app/admin/overview/OverviewBoard.tsx#WidgetSettingsDialog/Dialog[Settings: *]
+popup:src/app/admin/overview/OverviewClimb.tsx#ClimbHigher/Dialog
+popup:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/Dialog[Activity logs]
+popup:src/app/admin/seo/SeoFound.tsx#SendDialog/Dialog[Send this address to a page]
+popup:src/app/admin/seo/SeoLists.tsx#WhatPeopleTyped/Dialog[What people typed]
+print:src/app/admin/orderPage.css
+print:src/app/admin/orderPrint.ts
+print:src/app/admin/overview/overviewNewLive.css
+print:src/app/admin/overview/overviewViz.css
+print:src/app/admin/riso/riso.css
+print:src/styles/theme.css
+tab:src/app/admin/BookCatalog.tsx#BookCatalog/tabs[Publication status]:All
+tab:src/app/admin/BookCatalog.tsx#BookCatalog/tabs[Publication status]:Archived
+tab:src/app/admin/BookCatalog.tsx#BookCatalog/tabs[Publication status]:Coming soon
+tab:src/app/admin/BookCatalog.tsx#BookCatalog/tabs[Publication status]:Draft
+tab:src/app/admin/BookCatalog.tsx#BookCatalog/tabs[Publication status]:Pre-order
+tab:src/app/admin/BookCatalog.tsx#BookCatalog/tabs[Publication status]:Published
+tab:src/app/admin/BookCatalog.tsx#BookCatalog/tabs[Publication status]:Scheduled
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Book editor sections]:boxset
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Book editor sections]:details
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Book editor sections]:editions
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Book editor sections]:inventory
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Book editor sections]:media
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Book editor sections]:more
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Book editor sections]:organize
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Book editor sections]:pricing
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Book editor sections]:seo
+tab:src/app/admin/BookEditor.tsx#BookEditor/tabs[Details sections]:?
+tab:src/app/admin/Customers.tsx#CustomerDetail/tabs[Customer details]:cust-notes
+tab:src/app/admin/Customers.tsx#CustomerDetail/tabs[Customer details]:cust-orders
+tab:src/app/admin/Customers.tsx#CustomerDetail/tabs[Customer details]:cust-summary
+tab:src/app/admin/Dashboard.tsx#Dashboard/tabs[Settings pages]:?
+tab:src/app/admin/Discounts.tsx#Discounts/tabs[Discount status]:active
+tab:src/app/admin/Discounts.tsx#Discounts/tabs[Discount status]:all
+tab:src/app/admin/Discounts.tsx#Discounts/tabs[Discount status]:exhausted
+tab:src/app/admin/Discounts.tsx#Discounts/tabs[Discount status]:expired
+tab:src/app/admin/Discounts.tsx#Discounts/tabs[Discount status]:paused
+tab:src/app/admin/Discounts.tsx#Discounts/tabs[Discount status]:scheduled
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Inventory]:inv-link
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Inventory]:inv-stock
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Stock status]:all
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Stock status]:digital
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Stock status]:low
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Stock status]:ok
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Stock status]:other
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Stock status]:out
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Stock status]:reprint
+tab:src/app/admin/Inventory.tsx#InventoryPage/tabs[Stock status]:untracked
+tab:src/app/admin/Messages.tsx#Inbox/tabs[Message folder]:archived
+tab:src/app/admin/Messages.tsx#Inbox/tabs[Message folder]:inbox
+tab:src/app/admin/Messages.tsx#Inbox/tabs[Message folder]:replied
+tab:src/app/admin/Messages.tsx#Inbox/tabs[Message folder]:unread
+tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Email sender]:email-deliveries
+tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Email sender]:email-setup
+tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Email sender]:email-templates
+tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Event group]:shopAlerts
+tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Show deliveries]:all
+tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Show deliveries]:attention
+tab:src/app/admin/OrderDetail.tsx#OrderDetail/tabs[Activity filter]:all
+tab:src/app/admin/OrderDetail.tsx#OrderDetail/tabs[Activity filter]:event
+tab:src/app/admin/OrderDetail.tsx#OrderDetail/tabs[Activity filter]:note
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:All orders
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:Awaiting release
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:Completed
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:In transit
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:Needs attention
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:Ready for local delivery
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:Ready for pickup
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:Ready to pack
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:Ready to ship
+tab:src/app/admin/Orders.tsx#Orders/tabs[Order status]:Unpaid
+tab:src/app/admin/OrdersDesk.tsx#OrdersDesk/tabs[Order lists]:all
+tab:src/app/admin/OrdersDesk.tsx#OrdersDesk/tabs[Order lists]:completed
+tab:src/app/admin/OrdersDesk.tsx#OrdersDesk/tabs[Order lists]:open
+tab:src/app/admin/OrdersDesk.tsx#OrdersDesk/tabs[Order lists]:ship
+tab:src/app/admin/ReviewsModeration.tsx#Queue/tabs[Review status]:all
+tab:src/app/admin/ReviewsModeration.tsx#Queue/tabs[Review status]:approved
+tab:src/app/admin/ReviewsModeration.tsx#Queue/tabs[Review status]:pending
+tab:src/app/admin/ReviewsModeration.tsx#Queue/tabs[Review status]:rejected
+tab:src/app/admin/SeoAuditDialog.tsx#SeoAuditDialog/tabs[SEO audit scope]:books
+tab:src/app/admin/SeoAuditDialog.tsx#SeoAuditDialog/tabs[SEO audit scope]:pages
+tab:src/app/admin/ShopSettings.tsx#ShippingSettings/tabs[Profile]:books
+tab:src/app/admin/ShopSettings.tsx#ShippingSettings/tabs[Profile]:rules
+tab:src/app/admin/ShopSettings.tsx#ShippingSettings/tabs[Profile]:test
+tab:src/app/admin/ShopSettings.tsx#ShippingSettings/tabs[Profile]:zones
+tab:src/app/admin/ShopSettings.tsx#ShippingSettings/tabs[Shipping settings]:carrier
+tab:src/app/admin/ShopSettings.tsx#ShippingSettings/tabs[Shipping settings]:local
+tab:src/app/admin/ShopSettings.tsx#ShippingSettings/tabs[Shipping settings]:overview
+tab:src/app/admin/ShopSettings.tsx#ShippingSettings/tabs[Shipping settings]:profiles
+tab:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/tabs[Overview topics]:?
+tab:src/app/admin/overview/OverviewChart.tsx#OverviewChart/tabs:aov
+tab:src/app/admin/overview/OverviewChart.tsx#OverviewChart/tabs:conversion
+tab:src/app/admin/overview/OverviewChart.tsx#OverviewChart/tabs:orders
+tab:src/app/admin/overview/OverviewChart.tsx#OverviewChart/tabs:revenue
+tab:src/app/admin/overview/OverviewChart.tsx#OverviewChart/tabs:units
+tab:src/app/admin/overview/OverviewChart.tsx#OverviewChart/tabs:visitors
+tab:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/tabs[Log category]:all
+tab:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/tabs[Log category]:campaigns
+tab:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/tabs[Log category]:catalog
+tab:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/tabs[Log category]:inventory
+tab:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/tabs[Log category]:settings
+tab:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/tabs[Log category]:shipping
+tab:src/app/admin/settingsLayout.tsx#SettingsTabs/tabs:?

@@ -1,0 +1,35 @@
+/* Every corner size the admin and Studio style sheets draw, in one place: change one here and every part that uses it
+   follows. A new size is added here by name, never typed into a sheet (screens/corners.test.mjs).
+   Near-duplicates are recorded in screens/README.md; shoppers' corners are set in Studio, not here. */
+:root {
+  --corner-2: 2px;
+  --corner-3: 3px;
+  --corner-4: 4px;
+  --corner-5: 5px;
+  --corner-6: 6px;
+  --corner-7: 7px;
+  --corner-8: 8px;
+  --corner-9: 9px;
+  --corner-10: 10px;
+  --corner-11: 11px;
+  --corner-12: 12px;
+  --corner-13: 13px;
+  --corner-14: 14px;
+  --corner-15: 15px;
+  --corner-16: 16px;
+  --corner-17: 17px;
+  --corner-18: 18px;
+  --corner-20: 20px;
+  --corner-22: 22px;
+  --corner-23: 23px;
+  --corner-24: 24px;
+  --corner-25: 25px;
+  --corner-26: 26px;
+  --corner-28: 28px;
+  --corner-34: 34px;
+  --corner-36: 36px;
+  --corner-44: 44px;
+  --corner-99: 99px;
+  --corner-pill: 999px;
+  --corner-round: 50%;
+}

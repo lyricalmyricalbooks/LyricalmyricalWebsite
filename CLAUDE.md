@@ -33,6 +33,7 @@ What counts as proof:
 - **Anything a shopper or the owner can see** (shop, checkout, admin, Studio): use `/run-lyricalmyrical` (`.claude/skills/run-lyricalmyrical/driver.mjs`). Screenshot phone and desktop (dark too where it applies), or run `flow` for the purchase path, and look at the shots before merging.
 - **jsdom is not proof for interactive UI**: focus, text selection, rich-text editors (Quill / `contentEditable`), popovers, tooltips, drag-and-drop and sidebar layout need the real flow in a real browser.
 - **Studio and Pages edits need the round trip**: edit in Studio → save → see it on the storefront → use it as a shopper.
+- **A redesign is not finished until the screen compare is clean** (`screens/README.md`); shoot the screens before you start.
 
 ## Project guardrails (do not violate)
 

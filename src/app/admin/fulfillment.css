@@ -549,7 +549,7 @@ ul.fw-problems {
   width: 22px;
   height: 22px;
   border: 1px solid currentColor;
-  border-radius: 50%;
+  border-radius: var(--corner-round);
   font-family: var(--rp-font-mono, monospace);
   font-size: var(--rp-text-xs);
 }

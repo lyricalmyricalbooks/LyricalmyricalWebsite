@@ -1,0 +1,142 @@
+ask:src/app/admin/studio/StudioCategories.tsx#StudioCategories/ask[Move books now? or Remove books now?]
+ask:src/app/admin/studio/StudioCategories.tsx#StudioCategories/ask[Move the books now? or Remove the books now?]
+ask:src/app/admin/studio/StudioColorSchemes.tsx#StudioColorSchemes/ask[Delete colour scheme?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Change designer without saving this page?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Delete * sections?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Delete saved theme?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Delete this template?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Discard local edits?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Leave without saving this page?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Leave without saving?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[New * template]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename saved section]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename section]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename shared block]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename template]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename theme]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Replace saved theme?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Save section for reuse]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Save to My themes]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Use their version?]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Your last changes aren't saved]
+ask:src/app/admin/studio/StudioInspector.tsx#StudioInspector/ask[Save as reusable block]
+ask:src/app/admin/studio/StudioMedia.tsx#MediaDetails/ask[Delete this image?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Delete page?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Discard page changes?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Discard page changes?]~2
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Fill in missing search listings?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Replace your Google listing?]
+ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Rewrite your Google listing with AI?]
+fold:src/app/admin/studio/PageBodyEditor.tsx#PageBodyEditor/button~3
+fold:src/app/admin/studio/StudioAiDraft.tsx#StudioAiDraft/details
+fold:src/app/admin/studio/StudioAiRewrite.tsx#StudioAiRewrite/button[Rewrite * with AI]
+fold:src/app/admin/studio/StudioColorSchemes.tsx#StudioColorSchemes/button[* colour scheme *]
+fold:src/app/admin/studio/StudioEditor.tsx#Group/button
+fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button[Simulate vision conditions, reduced motion, or light/dark th]
+fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button~44
+fold:src/app/admin/studio/StudioInspectorParts.tsx#AllSettings/button
+fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/button[Matching sections stay open while you search or Hide this se]
+fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/details
+fold:src/app/admin/studio/StudioPageOverrides.tsx#StudioPageOverrides/details
+fold:src/app/admin/studio/StudioPages.tsx#StudioPages/button~11
+fold:src/app/admin/studio/StudioPickers.tsx#BooksPicker/button[Add a book: *]
+fold:src/app/admin/studio/StudioPickers.tsx#FontPicker/button
+fold:src/app/admin/studio/StudioPickers.tsx#LinkPicker/button[Choose link: *]
+fold:src/app/admin/studio/StudioPickers.tsx#SinglePicker/button[*: *]
+fold:src/app/admin/studio/StudioSearch.tsx#StudioSearch/input[Find a setting, text, page, section or action]
+fold:src/app/admin/studio/StudioSectionLibrary.tsx#StudioSectionLibrary/details
+fold:src/app/admin/studio/StudioSectionStyle.tsx#StudioSectionStyle/button
+fold:src/app/admin/studio/StudioSettingsHome.tsx#SettingsHome/button~5
+fold:src/app/admin/studio/StudioSettingsHome.tsx#SettingsSubsection/button
+fold:src/app/admin/studio/StudioSiteHealth.tsx#SiteHealthPanel/details
+fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details
+fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~2
+fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~3
+fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~4
+fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~5
+fold:src/app/admin/studio/StudioWorkbench.tsx#StudioWorkbench/button[Open or close the Workbench (W)]
+menu:src/app/admin/studio/StudioCategories.tsx#StudioCategories/ActionMenu[More for *]
+menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ActionMenu[Section tools]
+menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ActionMenu[Theme actions]
+menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button[Jump to a recent edit]
+menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/div[Recent edits]
+menu:src/app/admin/studio/StudioHistory.tsx#StudioHistory/ActionMenu[More actions for *]
+menu:src/app/admin/studio/StudioPageMenu.tsx#MenuList/button
+menu:src/app/admin/studio/StudioPageMenu.tsx#MenuList/div
+menu:src/app/admin/studio/StudioPages.tsx#StudioPages/ActionMenu[More for *]
+menu:src/app/admin/studio/StudioThemes.tsx#StudioThemes/ActionMenu[More actions for *]
+menu:src/app/admin/studio/StudioTopBar.tsx#StudioTopBar/ActionMenu[Theme actions]
+menu:src/app/admin/studio/TemplatePicker.tsx#TemplatePicker/button[Choose the page you are designing]
+page:design/accountPage
+page:design/artistPage
+page:design/artistsPage
+page:design/cartPage
+page:design/collectionPage
+page:design/heroPage
+page:design/linkPage
+page:design/page
+page:design/page404
+page:design/productPage
+page:design/storefront
+page:design/tab/media
+page:design/tab/menus
+page:design/tab/pages
+page:design/tab/sections
+page:design/tab/style
+page:design/tab/text
+page:design/tab/themes
+page:design/trackingPage
+page:design/tradePage
+page:design/wishlistPage
+popup:src/app/admin/studio/StudioBlockPicker.tsx#StudioBlockPicker/div[Add block]
+popup:src/app/admin/studio/StudioBrandKit.tsx#StudioBrandKit/div[Brand kit]
+popup:src/app/admin/studio/StudioCategories.tsx#StudioCategories/Dialog[Delete *?]
+popup:src/app/admin/studio/StudioCategories.tsx#StudioCategories/Dialog[Edit * or Add category]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/Dialog[Help & keyboard shortcuts]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/Dialog[Move block to another section or Move * to another page]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/Dialog[Publish this design? or Discard this draft?]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/Dialog[Saved in another tab or device]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/div[Changes since live]
+popup:src/app/admin/studio/StudioEditor.tsx#StudioEditor/div[Preview simulator]
+popup:src/app/admin/studio/StudioElementInspector.tsx#StudioElementInspector/aside[* settings]
+popup:src/app/admin/studio/StudioHealth.tsx#StudioHealth/Dialog[Studio Health]
+popup:src/app/admin/studio/StudioHistory.tsx#StudioHistory/Dialog[Compare “*” or Version history]
+popup:src/app/admin/studio/StudioInspector.tsx#StudioInspector/aside[Content settings]
+popup:src/app/admin/studio/StudioMedia.tsx#MediaPickerDialog/Dialog
+popup:src/app/admin/studio/StudioQuickEdit.tsx#StudioQuickEdit/div[Quick edit: *]
+popup:src/app/admin/studio/StudioSchedule.tsx#StudioSchedule/Dialog[Schedule publishing]
+popup:src/app/admin/studio/StudioSearch.tsx#StudioSearch/Dialog[Find anything]
+popup:src/app/admin/studio/StudioSectionLibrary.tsx#StudioSectionLibrary/div[Add section]
+popup:src/app/admin/studio/StudioThemes.tsx#StudioThemes/Dialog[Share a preview of “*”]
+tab:src/app/admin/studio/StudioEditor.tsx#MenusPanel/tabs:footer
+tab:src/app/admin/studio/StudioEditor.tsx#MenusPanel/tabs:header
+tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:all
+tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:categories
+tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:changed
+tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:links
+tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:order
+tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:outline
+tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:page
+tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:preview
+tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:settings
+tab:src/app/admin/studio/StudioElementInspector.tsx#StudioElementInspector/tabs:layout
+tab:src/app/admin/studio/StudioElementInspector.tsx#StudioElementInspector/tabs:style
+tab:src/app/admin/studio/StudioElementInspector.tsx#StudioElementInspector/tabs:visibility
+tab:src/app/admin/studio/StudioElementInspector.tsx#StudioElementInspector/tabs:words
+tab:src/app/admin/studio/StudioInspector.tsx#StudioInspector/tabs:content
+tab:src/app/admin/studio/StudioInspector.tsx#StudioInspector/tabs:layout
+tab:src/app/admin/studio/StudioInspector.tsx#StudioInspector/tabs:style
+tab:src/app/admin/studio/StudioInspector.tsx#StudioInspector/tabs:visibility
+tab:src/app/admin/studio/StudioPickers.tsx#FontPicker/tabs:All
+tab:src/app/admin/studio/StudioPickers.tsx#FontPicker/tabs:Display
+tab:src/app/admin/studio/StudioPickers.tsx#FontPicker/tabs:Mono
+tab:src/app/admin/studio/StudioPickers.tsx#FontPicker/tabs:Sans
+tab:src/app/admin/studio/StudioPickers.tsx#FontPicker/tabs:Serif
+tab:src/app/admin/studio/StudioSearch.tsx#StudioSearch/tabs:action
+tab:src/app/admin/studio/StudioSearch.tsx#StudioSearch/tabs:all
+tab:src/app/admin/studio/StudioSearch.tsx#StudioSearch/tabs:page
+tab:src/app/admin/studio/StudioSearch.tsx#StudioSearch/tabs:style
+tab:src/app/admin/studio/StudioSearch.tsx#StudioSearch/tabs:text
+tab:src/app/admin/studio/StudioWorkbench.tsx#StudioWorkbench/tabs:changes
+tab:src/app/admin/studio/StudioWorkbench.tsx#StudioWorkbench/tabs:health
+tab:src/app/admin/studio/StudioWorkbench.tsx#StudioWorkbench/tabs:setup

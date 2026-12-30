@@ -1,0 +1,87 @@
+email:functions/index.js[**]
+email:functions/index.js[*[NEW *] * · paid · * · *]
+email:functions/index.js[Back in stock: *]
+email:functions/index.js[Delivery Update: Your order is {{status}}]
+email:functions/index.js[Did you forget something?]
+email:functions/index.js[Order cancelled: {{order_id}}]
+email:functions/index.js[Order confirmed: {{order_id}}]
+email:functions/index.js[Order received — payment needed: {{order_id}}]
+email:functions/index.js[Order refunded: {{order_id}}]
+email:functions/index.js[Refund failed: order * needs a new refund]
+email:functions/index.js[We got your message]
+email:functions/index.js[We have your order: {{order_id}}]
+email:functions/index.js[Welcome to Lyricalmyrical Books!]
+email:functions/index.js[You can now order from Lyricalmyrical Books]
+email:functions/index.js[You've received a {{amount}} gift card]
+email:functions/index.js[Your bookshop request]
+email:functions/index.js[Your order is on the way!]
+email:functions/index.js[[INVENTORY ALERT] *]
+email:functions/index.js[[NEW ORDER] *]
+email:functions/index.js[[SHIPPED] * · *]
+email:functions/index.js[⚠ Order * was paid twice]
+email:functions/index.js[⚠ Stripe webhook missed * paid order*]
+email:functions/launches.js[Out now: {{item_title}}]
+email:functions/launches.js[You can buy {{item_title}} first]
+email:functions/launches.js[You're on the list for {{item_title}}]
+email:functions/launches.js[{{item_title}} is out]
+email:functions/newsletter.js[Confirm your subscription to *]
+email:functions/orderRequests.js[* request · order *]
+email:functions/privacyRequests.js[Privacy request (*) · *]
+email:functions/reviewRequests.js[How are you finding your book?]
+email:functions/scheduledJobs.js[[TO DO] * order* need attention]
+email:functions/shopEmails.js[*]
+email:functions/shopEmails.js[Stocking your books]
+email:functions/shopEmails.js[[CONTACT] *]
+email:functions/shopEmails.js[[TEST] *]
+email:functions/shopEmails.js[[TEST] *]~2
+email:functions/trade.js[A bookshop is asking for access: *]
+email:functions/weeklyProblems.js[[CHECK-UP] Your * shop check-up]
+fold:src/app/components/CartDiscountCode.tsx#CartDiscountCode/details
+fold:src/app/components/CartOrderNote.tsx#CartOrderNote/details
+fold:src/app/components/RichTextEditor.tsx#RichTextEditor/button[Email link (mailto:)]
+fold:src/app/components/SectionComponents.tsx#CollapsibleSection/details
+fold:src/app/components/SectionComponents.tsx#FAQSection/details
+fold:src/app/features/site/Account.tsx#AccountContent/div~45
+fold:src/app/features/site/BookDetail.tsx#BookDetail/button~3
+fold:src/app/features/site/BookDetail.tsx#BookDetail/details
+fold:src/app/features/site/BookDetail.tsx#BookDetail/m.button
+fold:src/app/features/site/CheckoutOrderSummary.tsx#CheckoutOrderSummary/button
+fold:src/app/features/site/DescriptionFold.tsx#DescriptionFold/button
+fold:src/app/features/site/MobileStorefrontNav.tsx#MobileStorefrontNav/details
+fold:src/app/features/site/PickupAvailability.tsx#PickupAvailability/details
+fold:src/app/features/site/SearchOverlay.tsx#SearchOverlay/input
+fold:src/app/features/site/extras/pdp-ask-question/PdpAskQuestion.tsx#PdpAskQuestion/details
+layer:src/app/features/site/NavDropdown.tsx#NavDropdown/portal
+layer:src/app/features/site/PhotoLightbox.tsx#PhotoLightbox/portal
+layer:src/app/features/site/PopupSections.tsx#PopupSections/portal
+layer:src/app/features/site/extras/card-quick-view/QuickView.tsx#QuickView/portal
+menu:src/app/components/MainSite.tsx#MainSite/button~5
+menu:src/app/features/site/BookDetail.tsx#BookDetail/button~11
+menu:src/app/features/site/NavDropdown.tsx#NavDropdown/button
+menu:src/app/features/site/NavDropdown.tsx#NavDropdown/div~2
+page:*
+page:/
+page:/account/*
+page:/artists
+page:/artists/:slug
+page:/books/:slug
+page:/cart
+page:/checkout
+page:/collections/:slug
+page:/links
+page:/page/:slug
+page:/track
+page:/trade
+page:/wishlist
+popup:src/app/components/CartDrawer.tsx#CartDrawer/m.div~2
+popup:src/app/components/CookieConsent.tsx#CookieConsent/m.div
+popup:src/app/components/UnderConstructionWall.tsx#UnderConstructionWall/div
+popup:src/app/components/ui/command.tsx#CommandDialog/Dialog
+popup:src/app/components/ui/sidebar.tsx#Sidebar/Sheet
+popup:src/app/features/site/PhotoLightbox.tsx#PhotoLightbox/div
+popup:src/app/features/site/PopupSections.tsx#PopupSections/div~2
+popup:src/app/features/site/SearchOverlay.tsx#SearchOverlay/m.div
+popup:src/app/features/site/extras/card-quick-view/QuickView.tsx#QuickView/div~2
+print:src/styles/theme.css
+tab:src/app/components/SectionComponents.tsx#PhotomontageSection/tabs:?
+tab:src/app/features/site/BookDetail.tsx#BookDetail/tabs:?
