@@ -502,7 +502,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { if (mode !== "edit") setLinkHint(false); }, [mode]);
   useEffect(() => { if (!linkHint) return; const t = setTimeout(() => setLinkHint(false), 12000); return () => clearTimeout(t); }, [linkHint]);
   const [styleCategory, setStyleCategory] = useState<string | null>(null);
-  const [textCategory, setTextCategory] = useState<string | null>(null);
+  const [textCategory, setTextCategory] = useState<string | null>(initialLocation?.words === "site" ? "Site & sharing" : null);
   // Field Find anything is jumping to, so its collapsed sub-section opens first.
   const [fieldFocus, setFieldFocus] = useState<{ key: string; nonce: number } | null>(null);
   const sidebarScrollRef = useRef<HTMLDivElement>(null);
@@ -662,7 +662,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [askText, promptNode] = usePrompt();
   // Studio › Media (2.4): the image library, also behind every image field's "Choose from library".
   const mediaLib = useMediaLibrary();
-  const [copyFilter, setCopyFilter] = useState("");
+  // "siteDefault" shows just the home page's title and description, as Find anything does for one field.
+  const [copyFilter, setCopyFilter] = useState(initialLocation?.words === "site" ? "siteDefault" : "");
   const [savedThemes, setSavedThemes] = useState<SavedTheme[]>(() => (Array.isArray(settings?.savedThemes) ? settings.savedThemes : []));
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const postPreview = (message: any) => { try { iframeRef.current?.contentWindow?.postMessage(message, window.location.origin); } catch { /* preview not ready */ } };

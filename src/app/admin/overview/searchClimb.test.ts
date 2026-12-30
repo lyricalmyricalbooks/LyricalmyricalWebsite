@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { climbRange, climbs, missingWords, type ClimbShop } from "./searchClimb";
+
+const shop = (): ClimbShop => ({
+  design: { categories: [{ id: "z", name: "Zines", description: "Short books in small runs." }] },
+  books: [
+    { id: "b1", slug: "the-hound", title: "The Hound", subtitle: "Ian Willms", status: "published", description: "Ten years on the road with one dog.", artistBio: "Ian Willms works in Toronto." },
+    { id: "b2", slug: "vegas", title: "Vegas Zine", status: "published", metaTitle: "Las Vegas zine", metaDescription: "A zine made in Las Vegas.", description: "Made in Las Vegas." },
+    { id: "b3", slug: "draft", title: "Secret atlas", status: "draft" },
+    { id: "b4", slug: "quiet", title: "Quiet atlas", status: "published", seoNoindex: true },
+  ],
+  pages: [{ id: "p1", slug: "about", title: "About", status: "published", body: "<p>We print in Toronto.</p>" }],
+});
+type Row = [words: string, path: string, seen?: number, position?: number, was?: number];
+const report = (rows: Row[]) => ({
+  totals: {} as any, pages: [],
+  queries: rows.map(([key, , impressions = 50, position = 9]) => ({ key, clicks: 1, impressions, ctr: 1, position })),
+  pageWords: rows.map(([words, path, impressions = 50]) => ({ words, page: `https://www.example.com${path}`, clicks: 1, impressions })),
+  queriesBefore: rows.filter(r => r[4]).map(r => ({ key: r[0], clicks: 1, impressions: 9, ctr: 1, position: r[4]! })),
+});
+const run = (rows: Row[], change: (s: ClimbShop) => void = () => {}) => { const s = shop(); change(s); return climbs(report(rows), s); };
+const texts = (c: any) => c.steps.map((s: any) => `${s.done ? "✓" : "○"} ${s.text}`);
+
+describe("missingWords", () => {
+  it("names only what the text lacks, neighbours together", () => {
+    expect(missingWords("canadian photojournalism book", "A Canadian book")).toEqual(["photojournalism"]);
+    expect(missingWords("tree planting photobook", "Cream Show")).toEqual(["tree planting photobook"]);
+    expect(missingWords("tree planting photobook", "planting")).toEqual(["tree", "photobook"]);
+    expect(missingWords("Books of the sea", "books")).toEqual(["sea"]);
+  });
+  it("takes plurals, accents and split words as said", () => {
+    expect(missingWords("photo book toronto", "Photobooks from Toronto")).toEqual([]);
+    expect(missingWords("photobook", "a photo book")).toEqual([]);
+    expect(missingWords("montreal zine", "Zines, Montréal")).toEqual([]);
+    expect(missingWords("art zine", "party zine")).toEqual(["art"]);
+  });
+});
+
+describe("Climb higher on Google", () => {
+  it("keeps 5th to 20th place, seen enough, most seen first", () => {
+    const list = run([["one", "/books/the-hound", 60, 4.4], ["two", "/books/vegas", 60, 4.6], ["three", "/", 90, 20.4], ["four", "/", 90, 20.6], ["five", "/page/about", 9, 9]]);
+    expect(list.map(c => [c.words, c.place])).toEqual([["three", 20], ["two", 5]]);
+  });
+  it("names the missing words and ticks a step once they are there", () => {
+    const row: Row = ["photojournalism toronto", "/books/the-hound", 50, 12, 11];
+    const [c] = run([row]);
+    expect(c).toMatchObject({ moved: -1, done: false, open: { bookId: "b1", tab: "seo" }, page: { name: "The Hound" } });
+    expect(texts(c)).toEqual(["○ Add “photojournalism toronto” to its Google title or description", "○ Say it in the book’s description too", "○ Link to it in the text of another book or page"]);
+    const [later] = run([row], s => { s.books[0].metaDescription = "Photojournalism from Toronto."; s.books[0].description += " In Toronto."; s.pages[0].body += '<a href="/books/the-hound">The Hound</a>'; });
+    expect(texts(later)).toEqual(["✓ Its Google title or description says it", "○ Say “photojournalism” in the book’s description", "✓ Another book or page links to it"]);
+    expect(later.open).toEqual({ bookId: "b1", tab: "details" });
+  });
+  it("does not count a book's link to itself, a draft's link or a longer address", () => {
+    const linked = (change: (s: ClimbShop) => void) => run([["hound photos", "/books/the-hound"]], change)[0].steps[2].done;
+    expect(linked(s => { s.books[0].description += " /books/the-hound"; })).toBe(false);
+    expect(linked(s => { s.books[2].description = "/books/the-hound"; })).toBe(false);
+    expect(linked(s => { s.books[1].description = "/books/the-hound-two"; })).toBe(false);
+    expect(linked(s => { s.books[1].description = "See https://www.example.com/books/the-hound."; })).toBe(true);
+  });
+  it("reads the home page, shop pages, collections and artists, and opens each in its own place", () => {
+    const list = run([["photobook publisher toronto", "/", 90], ["riso printing", "/page/about", 80], ["risograph zines", "/collections/zines", 70], ["ian willms photographer", "/artists/ian-willms", 60]], s => { s.pages[0].showInNav = true; });
+    expect(texts(list[0])).toEqual(["○ Add “publisher” to its Google title or description"]);
+    expect(texts(list[1])).toEqual(["○ Add “riso printing” to its Google title or description", "○ Say it on the page too", "✓ Another book or page links to it"]);
+    expect(texts(list[2])).toEqual(["○ Add “risograph” to its Google title or description", "○ Say it in the collection’s description too"]);
+    expect(texts(list[3])).toEqual(["○ Say “photographer” early in the artist’s bio"]);
+    expect(list.map(c => c.open)).toEqual([
+      { hash: "#designer?t=heroPage&tab=text&words=site" }, { hash: "#designer?t=page%3Aabout&tab=pages" },
+      { hash: "#designer?t=collectionPage&c=zines&tab=menus" }, { bookId: "b1", tab: "details" },
+    ]);
+  });
+  it("leaves out the shop's own name, hidden books and pages that are gone", () => {
+    expect(run([["lyricalmyrical toronto", "/"], ["lyrical myrical", "/"], ["lyrical myrical books", "/"], ["secret atlas", "/books/draft"], ["quiet atlas", "/books/quiet"], ["old page", "/page/gone"], ["bag", "/cart"]])).toEqual([]);
+  });
+  it("uses the next page Google showed when the first can't be changed", () => {
+    const r = report([["las vegas trip", "/books/gone", 60]]);
+    r.pageWords.push({ words: "las vegas trip", page: "https://example.com/books/vegas", clicks: 0, impressions: 20 });
+    expect(climbs(r, shop())[0].page.name).toBe("Vegas Zine");
+  });
+  it("shows each page once first, and finished ones last", () => {
+    const list = run([["hound dog", "/books/the-hound", 90], ["hound road", "/books/the-hound", 80], ["las vegas zine", "/books/vegas", 70], ["riso", "/page/about", 40]], s => { s.pages[0].body += "/books/vegas"; });
+    expect(list.map(c => c.words)).toEqual(["hound dog", "riso", "hound road", "las vegas zine"]);
+    expect(list[3].done).toBe(true);
+  });
+  it("never asks a page to say near me", () => {
+    expect(texts(run([["photobooks near me", "/"]])[0])).toEqual(["✓ Its Google title or description says it"]);
+  });
+  it("says nothing until Google names the page for each search", () => {
+    expect(climbs({ ...report([["one", "/"]]), pageWords: undefined }, shop())).toEqual([]);
+  });
+  it("compares two whole stretches of 90 days that end three days back", () => {
+    expect(climbRange(Date.parse("2026-12-30T12:00:00Z"))).toEqual({ startDate: "2026-09-29", endDate: "2026-12-27", prevStartDate: "2026-07-01", prevEndDate: "2026-09-28" });
+  });
+});

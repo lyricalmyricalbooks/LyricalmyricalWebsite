@@ -34,6 +34,7 @@ import { AssistantButton } from "./assistant/AssistantButton";
 import { loadAssistant, useAssistant, waitingChanges } from "./assistant/assistantStore";
 import { assistantTitle } from "./assistant/assistantView";
 import { AdminPageBoundary } from "./AdminPageBoundary";
+import type { BookTab } from "./BookEditor";
 import { parseStudioLocation, type StudioLocation } from "../lib/studioLocation";
 import { useAdminAppManifest } from "./adminApp";
 import { isHelpShortcut } from "./riso/helpShortcut";
@@ -105,6 +106,7 @@ export function Dashboard() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [editingBook, setEditingBook] = useState<any | null>(null);
+  const [editorTab, setEditorTab] = useState<BookTab | undefined>(undefined);
   const [showEditor, setShowEditor] = useState(false);
   // The column beside the page that holds its section menu (calm v4); pages draw into it through `RailHost`.
   const [railEl, setRailEl] = useState<HTMLDivElement | null>(null);
@@ -490,8 +492,9 @@ export function Dashboard() {
     }
   };
 
-  const handleEditBook = (book: any) => {
+  const handleEditBook = (book: any, startTab?: BookTab) => {
     setEditingBook(book);
+    setEditorTab(startTab);
     setShowEditor(true);
   };
   openBookById.current = (id: string) => {
@@ -677,7 +680,7 @@ export function Dashboard() {
     switch (activeTab) {
       case "overview":
       case "analytics":
-        return <AnalyticsDashboard setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} onEditBook={handleEditBook} />;
+        return <AnalyticsDashboard setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} onEditBook={handleEditBook} booksSaved={catalogRefreshKey} />;
       case "assistant":
         return <AssistantPage view={subTab} onView={openSubTab} onOpenTab={openPage} />;
       case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} />;
@@ -927,12 +930,13 @@ export function Dashboard() {
               <Suspense fallback={<div className="cb-opening"><LoadingState label="Opening book editor…" /></div>}>
               <BookEditor
                 book={editingBook}
+                startTab={editingBook ? editorTab : undefined}
                 prefill={editingBook ? null : newBookStart?.prefill}
                 onCreated={editingBook ? undefined : newBookStart?.onCreated}
                 onClose={() => setShowEditor(false)}
                 onSave={(opts) => {
                   if (!opts?.stayOpen) setShowEditor(false);
-                  if (activeTab === "catalog") {
+                  if (activeTab === "catalog" || activeTab === "overview" || activeTab === "analytics") {
                     setCatalogRefreshKey(prev => prev + 1);
                   }
                 }}
