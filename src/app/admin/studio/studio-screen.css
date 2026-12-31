@@ -167,6 +167,18 @@
   --rp-picker-any: conic-gradient(from 210deg, #f4c7c1, #f6e3b4, #cfe8c9, #c3dcf3, #dccbf0, #f4c7c1); --rp-picker-edge: rgba(31, 30, 27, .38);
   --rp-picker-hues: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000); --rp-picker-ink: #1f1e1b; --rp-picker-ring: #ffffff;
   .studio-choice { margin: 0 0 22px; }
+  /* A closed row at the top of a part's panel, with what it is set to now: Layout, and Finishing touches. */
+  .studio-part-fold { margin: 0 0 12px; border-radius: var(--corner-14); background: var(--os-inset); }
+  .studio-part-fold-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-radius: var(--corner-14) !important; background: none; color: var(--os-ink); text-align: left; cursor: pointer; }
+  .studio-part-fold-head:hover { background: var(--os-hover); }
+  .studio-part-fold-head > span { display: grid; gap: 2px; min-width: 0; }
+  .studio-part-fold-head strong { font-size: 14px; font-weight: 600; }
+  .studio-part-fold-head small { font-size: 13px; line-height: 1.35; color: var(--os-second); }
+  .studio-part-fold-head > svg { flex: none; transition: transform .18s; }
+  .studio-part-fold-head[aria-expanded=true] > svg { transform: rotate(180deg); }
+  .studio-part-fold-body { padding: 2px 12px 12px; }
+  .studio-part-fold-body > .studio-hint { margin: 0 2px 12px; }
+  .studio-part-fold-body .studio-library-shot { border-radius: var(--corner-9); }
   .studio-section-choices { margin-bottom: 22px; border-bottom: 1px solid var(--os-hair); } .studio-section-choices > :first-child > .studio-part-sub { margin-top: 6px; }
   /* Another photo for phones, under a photo's own settings: a phone-shaped frame to point at, its few actions beside it. */
   .studio-phone-photo { margin-top: 10px; padding: 12px; border-radius: var(--corner-14); background: var(--os-inset); }

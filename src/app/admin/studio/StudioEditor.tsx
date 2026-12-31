@@ -160,6 +160,7 @@ import type { MenuAddress, SettingAddress, StudioLocation, StudioReturn } from "
 import { LinkPicker, StudioPickerProvider } from "./StudioPickers";
 import { StudioAddPart } from "./StudioAddPart";
 import { partType } from "./partDesigns";
+import { leftWaiting, partLayouts, withLayout } from "./partLayouts";
 import { StudioSectionLibrary } from "./StudioSectionLibrary";
 import { readySection, shopPhotos, type ShopPhoto } from "./readySection";
 import { StudioLooks } from "./StudioLooks";
@@ -947,6 +948,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // A named one-off action (a block move) gets its own undo step; typing merges into one.
   const patchSelected = (patch: Record<string, any>, meta?: { label: string; coalesce?: string }) => selectedId && setList((l) => patchSectionSettings(l, selectedId, patch),
     meta || { label: `Edit ${selected ? sectionTitle(selected).label : "section"}`, coalesce: `patch:${selectedId}:${Object.keys(patch).sort().join(",")}` });
+  /** Another layout for the picked part: its words and photos move along (partLayouts.ts). */
+  const selectedLayouts = useMemo(() => selected ? partLayouts(SECTION_REGISTRY, selected.type) : [], [selected?.type]); // eslint-disable-line react-hooks/exhaustive-deps
+  const asLayout = (id: string): Section => withLayout(selected!, id, selectedLayouts, { shared: design.sharedBlocks, photos: photosRef.current });
+  const pickLayout = (id: string) => {
+    if (!selected) return;
+    const next = asLayout(id), label = selectedLayouts.find(d => d.id === id)?.label || "another layout", waiting = leftWaiting(selected, next);
+    setList(l => l.map(s => s.id === selected.id ? next : s), { label: `Layout: ${label}` });
+    setBlockId(null);
+    say("ok", waiting ? `Now showing “${label}”. It has no place for your ${waiting}, so that is kept for when you change back.` : `Now showing “${label}”. Everything in it came along.`, undoAction());
+  };
   const saveSharedBlock = (id: string, name: string) => {
     if (!selected) return;
     const key = getBlocksKey(selected.type), blocks = selected.settings[key] || selected.settings.blocks || [];
@@ -3549,7 +3560,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onToggle={() => setList((l) => toggleSection(l, selected.id))} onNotice={(text) => say("ok", text)}
             onMoveSection={moveSelectedSection} sectionRoom={(() => { const i = sections.findIndex(x => x.id === selected?.id); return { up: i > 0, down: i >= 0 && i < sections.length - 1 }; })()}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
-            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} docked={fresh} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel(fresh ? "outline" : "preview"); }}
+            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} docked={fresh} partLayout={{ list: selectedLayouts, make: asLayout, draw: drawParts, onPick: pickLayout }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel(fresh ? "outline" : "preview"); }}
             backLabel={narrow && !fresh ? undefined : showGlobal ? groupLabel(globalGroup) : template.label} />
           </>
   );

@@ -17,6 +17,8 @@ import { blockLabel } from "./StudioOutline";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { ColourChoice } from "./StudioColourChoice";
 import { lostWords, plainWords, sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from "./sectionLooks";
+import { PartLayoutChoice, type PartLayoutPicker } from "./StudioPartLayout";
+import { isLayoutKey } from "./partLayouts";
 import { PhonePhotoField } from "./PhonePhotoField";
 import { phonePhotoFits } from "./mediaLibrary";
 import type { OwnColours } from "../../features/site/colorSchemes";
@@ -27,7 +29,9 @@ import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDevice
  * list closes it, and picking another section of the same kind should open on the same tab. */
 const lastSeen: { type: string; tab: string } = { type: "", tab: "content" };
 
-export function StudioInspector({ section, blockId, colorSchemes, design, onSaveColours, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, openAt, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, docked = false }: {
+export function StudioInspector({ section, blockId, colorSchemes, design, onSaveColours, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, openAt, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, docked = false, partLayout }: {
+  /** Docked: the other layouts this part can have (partLayouts.ts). */
+  partLayout?: PartLayoutPicker;
   section: Section; blockId: string | null; colorSchemes: any[];
   /** Docked: the website's own colours, for the pictures under Colours, and keeping three picked colours for other parts. */
   design?: any; onSaveColours?: (colours: OwnColours) => void;
@@ -88,7 +92,8 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
   const block = placement ? resolveSharedBlocks([placement], sharedBlocks)[0] : undefined;
   // A selected block always shows its Content; the section's tab is remembered for when the owner goes back.
   const tab: InspectorTab = block || docked ? "content" : sectionTab;
-  const fields = (block ? getBlockFields(section.type) : getSectionFields(section.type).filter(f => sectionFieldShows(section.type, f.key, section.settings))).filter(f => `${f.label} ${f.key}`.toLowerCase().includes(search.toLowerCase()));
+  const layouts = docked && !block && partLayout ? partLayout.list : [];
+  const fields = (block ? getBlockFields(section.type) : getSectionFields(section.type).filter(f => sectionFieldShows(section.type, f.key, section.settings) && !(layouts.length && isLayoutKey(f.key)))).filter(f => `${f.label} ${f.key}`.toLowerCase().includes(search.toLowerCase()));
   const patchBlock = (patch: any) => {
     if (placement?.sharedBlockId && !Object.keys(patch).some(k => k === "grid" || k === "responsive" || k === "hidden")) onPatchShared(placement.sharedBlockId, patch);
     else if (block) onPatch(updateBlocks(section, key, list => mapBlock(list, block.id, b => ({ ...b, ...patch }))));
@@ -209,6 +214,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
       {listed && (q || changedOnly) && lookFound.map(styleRow)}
       {listed && changedOnly && !lookFound.length && <p className="studio-hint">Nothing here has its own look yet.</p>}
       {listed && !q && !changedOnly && <div className="studio-section-choices">
+        {layouts.length > 0 && <PartLayoutChoice key={`layout:${section.id}`} section={section} layouts={layouts} make={partLayout!.make} draw={partLayout!.draw} onPick={partLayout!.onPick} />}
         <ColourChoice key={section.id} now={sectionColours(section.settings)} schemes={colorSchemes} design={design} onSave={onSaveColours}
           onPick={(pick, meta) => onPatch(sectionColourPatch(section.settings, pick), { ...meta, coalesce: meta.coalesce && `${meta.coalesce}:${section.id}` })}
           lost={lostWords(section.settings) ? () => onPatch(plainWords(section.settings), { label: "Words in this part's colour" }) : undefined} />
