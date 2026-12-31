@@ -40,12 +40,15 @@ let browser;
 const servers = [], broken = [], different = [];
 let compared = 0;
 try {
-  fs.symlinkSync(fs.realpathSync(path.join(root, "node_modules")), path.join(old, "node_modules"));
+  // The libraries of each side are its own: with one copy for both, a library update always looked the same (31 December 2026).
+  const lock = (dir) => fs.readFileSync(path.join(dir, "pnpm-lock.yaml"), "utf8");
+  if (lock(old) === lock(root)) fs.symlinkSync(fs.realpathSync(path.join(root, "node_modules")), path.join(old, "node_modules"));
+  else execFileSync("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"], { cwd: old, stdio: ["ignore", "ignore", "inherit"], shell: process.platform === "win32" });
   const project = fs.readFileSync(path.join(root, "src/lib/firebaseApp.ts"), "utf8").match(/projectId:\s*"([^"]+)"/)[1];
   const data = await readStorefrontData(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents`, project);
   for (const [name, cwd] of [["before", old], ["after", root]]) {
     const dist = path.join(work, name);
-    execFileSync(process.execPath, [path.join(root, "node_modules/vite/bin/vite.js"), "build", "--outDir", dist, "--emptyOutDir", "--logLevel", "error"], { cwd, stdio: ["ignore", "ignore", "inherit"] });
+    execFileSync(process.execPath, [path.join(cwd, "node_modules/vite/bin/vite.js"), "build", "--outDir", dist, "--emptyOutDir", "--logLevel", "error"], { cwd, stdio: ["ignore", "ignore", "inherit"] });
     fs.writeFileSync(path.join(dist, STOREFRONT_DATA_FILE), JSON.stringify(data));
     const server = await preview({ root: cwd, build: { outDir: dist }, preview: { port: 0, strictPort: false }, logLevel: "error" });
     servers.push({ server, base: server.resolvedUrls.local[0].replace(/\/$/, "") });
