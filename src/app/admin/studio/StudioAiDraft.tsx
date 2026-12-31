@@ -10,7 +10,7 @@ import { sanitizeRichText } from "./richText";
 import { StudioAiContext } from "./StudioAiRewrite";
 import type { Section } from "./studioModel";
 
-export function StudioAiDraft({ onPreview, onAdd, startOpen = false }: { onPreview: (section: Section | null) => void; onAdd: (section: Section) => void; startOpen?: boolean }) {
+export function StudioAiDraft({ onPreview, onAdd, startOpen = false, sheet = false }: { onPreview: (section: Section | null) => void; onAdd: (section: Section) => void; startOpen?: boolean; /** In Add's own window: the draft is drawn beside the form, not on the page. */ sheet?: boolean }) {
   const ai = useContext(StudioAiContext);
   const types = Object.entries(DRAFT_TYPES);
   const [type, setType] = useState(types[0][0]);
@@ -43,7 +43,7 @@ export function StudioAiDraft({ onPreview, onAdd, startOpen = false }: { onPrevi
   return (
     <details className="studio-library-group studio-ai-draft" data-studio-ai-draft open={startOpen || undefined}>
       <summary><Sparkles size={14} aria-hidden /> Draft a section with AI</summary>
-      <p className="studio-hint">Say what it should be about; the AI writes the words and the section shows on the page to try. Nothing is added until you choose Add to page. It never adds prices, dates, reviews or quotes you didn't give it.</p>
+      <p className="studio-hint">Say what it should be about; the AI writes the words and you see the section before it is added. Nothing is added until you choose Add to page. It never adds prices, dates, reviews or quotes you didn't give it.</p>
       <label className="studio-field">Kind of section
         <select value={type} disabled={busy} onChange={e => { setType(e.target.value); show(null); }} aria-label="Kind of section to draft">
           {types.map(([t, spec]) => <option key={t} value={t}>{spec.label}</option>)}
@@ -61,7 +61,7 @@ export function StudioAiDraft({ onPreview, onAdd, startOpen = false }: { onPrevi
           <button type="button" className="studio-link-button" onClick={() => show(null)}>Cancel</button>
         </>}
       </div>
-      {draft && !busy && <p className="studio-hint" role="status">Showing the draft on the page. Read it through, then Add to page.</p>}
+      {draft && !busy && <p className="studio-hint" role="status">{sheet ? "Read it through, then Add to page." : "Showing the draft on the page. Read it through, then Add to page."}</p>}
       {error && <p className="studio-hint" role="alert">{error.text}{error.needsSettings && <> <a href={settingsHref} target="_blank" rel="noopener">Open AI settings</a></>}</p>}
     </details>
   );

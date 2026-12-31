@@ -41,6 +41,7 @@ fold:src/app/components/CartOrderNote.tsx#CartOrderNote/details
 fold:src/app/components/RichTextEditor.tsx#RichTextEditor/button[Email link (mailto:)]
 fold:src/app/components/SectionComponents.tsx#CollapsibleSection/details
 fold:src/app/components/SectionComponents.tsx#FAQSection/details
+fold:src/app/components/moreParts.tsx#Look/button
 fold:src/app/features/site/Account.tsx#AccountContent/div~47
 fold:src/app/features/site/BookDetail.tsx#BookDetail/button~3
 fold:src/app/features/site/BookDetail.tsx#BookDetail/details

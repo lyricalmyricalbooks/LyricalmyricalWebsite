@@ -1,4 +1,3 @@
-import { backgroundImageValue } from "../features/site/backgroundSources";
 import { m, useMotionValue, useSpring } from "motion/react";
 import { quickAddChoice } from "../features/site/buyable";
 import { displayPrice, salePercentOff, showsSale } from "../features/site/displayPrice";
@@ -22,7 +21,7 @@ import CardRatingStars from "../features/site/CardRatingStars";
 import { describedAlt } from "../features/site/photoAlt";
 import { bookSlug } from "../features/site/staffNotes";
 import { resolveStaffNoteRows } from "../features/site/staffNotes";
-import { textGradientStyle, hoverEffectClassName, hoverEffectGlowStyle, imageFilterCss, imageObjectPositionFromFocal } from "./sectionStyleHelpers";
+import { hoverEffectClassName, hoverEffectGlowStyle } from "./sectionStyleHelpers";
 import { resolveSharedBlocks } from "../features/site/sharedBlocks";
 import { UP_TO } from "../features/site/breakpoints";
 import { fb } from "./sectionFallbacks";
@@ -42,35 +41,9 @@ import { unwrapEmptyLinks } from "../lib/emptyLinks";
 import { hideBlankHeadings } from "../lib/blankHeadings";
 import { leadPicture, longestWord, pageLayout } from "../features/site/pageLayouts";
 import { PageLayout } from "./PageLayout";
+import { AnimationContainer, MW_MAP, StyledImage, aClass, bStyle, bgStyle, blockEditAttrs, bookHref, btnS, hStyle, heroCtaHref, inStudioPreview, keepPreviewParam, mw, newTabAttrs, normalizeHref, openInApp, productSlug, sampleHtml, sampleInPreview, siteHref, spacingStyle, visibleBlocks } from "./sectionKit";
 
-// ──────────────────────────────
-// Animation helper
-// ──────────────────────────────
-
-function AnimationContainer({ children, enabled, delay = 0, className }: any) {
-  if (!enabled) return children;
-  return (
-    <m.div
-      className={className}
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-100px" }}
-      transition={{ duration: 0.8, delay, ease: [0.215, 0.61, 0.355, 1] }}
-    >
-      {children}
-    </m.div>
-  );
-}
-
-// Blocks can be hidden from the editor's outline tree without deleting them.
-function visibleBlocks(list: any[]): any[] {
-  return (list || []).filter((b: any) => !b?.hidden);
-}
-
-function blockEditAttrs(block: any, idx: number) {
-  const id = block?.id || `block-${idx}`;
-  return { "data-fm-block": id, "data-block-id": id };
-}
+export * from "./moreParts";
 
 /** Rotate / size / see-through for one block at one screen size (3.0 phase 3), or nothing when unset. */
 export function compositionLook(look: any): { transform?: string; opacity?: number } {
@@ -151,99 +124,6 @@ export function CompositionSection({ settings }: any) {
 }
 
 // ──────────────────────────────
-// Per-section style helpers
-// ──────────────────────────────
-
-function hStyle(s: any) {
-  return {
-    ...(s.headingColor && { color: s.headingColor }),
-    ...(s.headingSize && { fontSize: `${s.headingSize}px` }),
-    ...(s.headingWeight && { fontWeight: s.headingWeight }),
-    ...(s.textTransform && { textTransform: s.textTransform }),
-    ...(s.letterSpacingOverride != null && s.letterSpacingOverride !== 0 && { letterSpacing: `${s.letterSpacingOverride}em` }),
-    ...(s.lineHeightOverride != null && { lineHeight: s.lineHeightOverride }),
-    // Gradient wins over solid headingColor when both are configured.
-    ...textGradientStyle(s.headingGradientFrom, s.headingGradientTo),
-  };
-}
-
-function bStyle(s: any) {
-  return {
-    ...(s.bodyColor && { color: s.bodyColor }),
-    ...(s.lineHeightOverride != null && { lineHeight: s.lineHeightOverride }),
-  };
-}
-
-function aClass(s: any) {
-  return s.align === "left" ? "text-left" : s.align === "right" ? "text-right" : "text-center";
-}
-
-// Background: gradient > solid color > image > nothing
-function bgStyle(s: any): Record<string, any> {
-  if (s.bgGradientFrom && s.bgGradientTo) {
-    return { background: `linear-gradient(${s.bgGradientDir || "to bottom"}, ${s.bgGradientFrom}, ${s.bgGradientTo})` };
-  }
-  if (s.bgColor) return { backgroundColor: s.bgColor };
-  // Only one gradient end set: show it as a solid colour instead of nothing.
-  if (s.bgGradientFrom || s.bgGradientTo) return { backgroundColor: s.bgGradientFrom || s.bgGradientTo };
-  if (s.bgImageUrl) {
-    return {
-      // Library pictures read a screen-sized copy from --fm-bg-img (features/site/backgroundSources.ts).
-      backgroundImage: backgroundImageValue(s),
-      backgroundSize: s.bgImageSize || "cover",
-      backgroundPosition: s.bgImagePosition || "center",
-      backgroundRepeat: "no-repeat",
-    };
-  }
-  return {};
-}
-
-// Spacing overrides (applied to the inner content container)
-function spacingStyle(s: any) {
-  return {
-    ...(s.paddingTop != null && { paddingTop: `${s.paddingTop}px` }),
-    ...(s.paddingBottom != null && { paddingBottom: `${s.paddingBottom}px` }),
-    ...(s.paddingLeft != null && { paddingLeft: `${s.paddingLeft}px` }),
-    ...(s.paddingRight != null && { paddingRight: `${s.paddingRight}px` }),
-  };
-}
-
-// Container max-width: section setting (containerWidth) > content field (maxWidth) > default
-const MW_MAP: Record<string, string> = {
-  xs: "max-w-2xl",  narrow: "max-w-2xl",
-  sm: "max-w-4xl",  normal: "max-w-4xl",
-  md: "max-w-5xl",
-  lg: "max-w-6xl",  wide: "max-w-6xl",
-  xl: "max-w-7xl",
-  full: "max-w-none",
-};
-
-function mw(s: any, fallback = "max-w-7xl"): string {
-  return MW_MAP[s.containerWidth] || MW_MAP[s.maxWidth] || fallback;
-}
-
-// Button overrides (spread on top of default button style)
-function btnS(s: any): Record<string, any> {
-  const r: Record<string, any> = {};
-  const st = s.btnStyle;
-  if (st === "outline") {
-    r.backgroundColor = "transparent";
-    r.border = `1.5px solid ${s.btnBg || "currentColor"}`;
-    r.color = s.btnText || s.btnBg || undefined;
-  } else if (st === "ghost") {
-    r.backgroundColor = "transparent";
-    r.border = "none";
-    r.color = s.btnText || s.btnBg || undefined;
-  } else {
-    if (s.btnBg) r.backgroundColor = s.btnBg;
-    if (s.btnText) r.color = s.btnText;
-  }
-  if (s.btnRadius != null) r.borderRadius = `${s.btnRadius}px`;
-  if (s.btnUppercase != null) r.textTransform = s.btnUppercase ? "uppercase" : "none";
-  return r;
-}
-
-// ──────────────────────────────
 // Magnetic button — small cursor-tracking spring-physics wrapper used by any
 // section's primary CTA button when settings.btnMagnetic is true. Renders a
 // plain <button> with zero motion overhead when `magnetic` is falsy.
@@ -251,23 +131,6 @@ function btnS(s: any): Record<string, any> {
 
 const MAGNETIC_SPRING = { damping: 15, stiffness: 150, mass: 0.6 };
 const MAGNETIC_PULL = 0.35; // fraction of cursor offset the button translates by
-
-/** The hero button's link as the browser follows it: outside links as typed, shop paths under the site's sub-path. */
-function normalizeHref(url: unknown): string {
-  const u = String(url || "").trim();
-  if (!u) return "";
-  if (/^mailto:/i.test(u)) return u.replace(/ /g, "%20");
-  if (/^[^\s@/:\\]+@[^\s@/:\\]+\.[^\s@/:\\]+(\?.*)?$/i.test(u)) return `mailto:${u.replace(/ /g, "%20")}`;
-  return u;
-}
-
-function heroCtaHref(url: unknown): string | undefined {
-  const u = normalizeHref(url);
-  if (!u) return undefined;
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(u)) return u;
-  const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
-  return u.startsWith("/") ? base + u : u;
-}
 
 /** A section button. With `href` it is a real link (crawlers follow only <a href>) that looks the same;
  *  `onClick` decides whether a plain click stays inside the app (see `openInApp`). */
@@ -319,49 +182,6 @@ function MagneticButton({ magnetic, children, className, style, onClick, href, .
     >
       {children}
     </Tag>
-  );
-}
-
-// ──────────────────────────────
-// Styled image — applies the optional per-field image style companion keys
-// (`${fieldKey}__fit`, `__focalX`/`__focalY`, `__filter`, `__overlayColor`/
-// `__overlayOpacity`, `__hoverZoom`) written by the editor's "Image style"
-// panel (ThemeEditorExtensions.tsx `ImageStyleControls`). `settings` is
-// whichever record owns the field — section settings for a section-level
-// `imageUrl`, or the block/slide object for a block-level one. Renders a
-// plain, behavior-preserving `<img>` (wrapped in a sizing div) when none of
-// the companion keys are set.
-// ──────────────────────────────
-
-function StyledImage({ src, alt = "", settings, fieldKey, className = "", imgClassName = "", loading, decoding, fetchPriority, sizes }: any) {
-  if (!src) return null;
-  const s = settings || {};
-  const k = (suffix: string) => `${fieldKey}__${suffix}`;
-  const fit = s[k("fit")] || "cover";
-  const filter = imageFilterCss(s[k("filter")]);
-  const objectPosition = imageObjectPositionFromFocal(s[k("focalX")], s[k("focalY")]);
-  const overlayColor = s[k("overlayColor")];
-  const overlayOpacity = s[k("overlayOpacity")] ?? 0;
-  const hoverZoom = !!s[k("hoverZoom")];
-
-  return (
-    <div className={`relative w-full h-full ${hoverZoom ? "group overflow-hidden" : ""} ${className}`}>
-      <ResponsiveImage
-        src={src}
-        media={s[k("media")]}
-        phone={phonePhoto(s, fieldKey)}
-        sizes={sizes}
-        alt={alt}
-        loading={loading}
-        decoding={decoding}
-        fetchPriority={fetchPriority}
-        className={`w-full h-full ${hoverZoom ? "transition-transform duration-500 group-hover:scale-110" : ""} ${imgClassName}`}
-        style={{ objectFit: fit, objectPosition, ...(filter ? { filter } : {}) }}
-      />
-      {overlayColor && overlayOpacity > 0 && (
-        <div className="absolute inset-0 pointer-events-none" style={{ backgroundColor: overlayColor, opacity: overlayOpacity }} />
-      )}
-    </div>
   );
 }
 
@@ -486,36 +306,6 @@ const BANNER_POSITIONS: Record<string, string> = {
   "bottom-right": "items-end justify-end",
 };
 
-const inStudioPreview = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "true";
-/** Empty sections show a "how to fill me" sample only in the Studio preview — shoppers never see sample content. */
-const sampleInPreview = <T,>(items: T[], sample: T[]): T[] => (items.length ? items : inStudioPreview() ? sample : []);
-const sampleHtml = (html: string | undefined, sample: string) => html || (inStudioPreview() ? sample : "");
-
-/** Site-relative links keep ?preview=true so a Studio preview never reloads into the live design. */
-/**
- * Links typed in Studio ("/page/news", "/?catalog=true") are paths within the shop,
- * which lives under a sub-path on GitHub Pages; a raw href would leave the site.
- */
-function siteHref(url: string | undefined | null): string | undefined {
-  // No link set: no href at all, so the button/card renders the same but isn't a dead "#" jump to the top.
-  const u = normalizeHref(url);
-  if (!u) return undefined;
-  if (/^(mailto:|tel:)/i.test(u)) return u;
-  if (!u.startsWith("/") || u.startsWith("//")) return u;
-  const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
-  return keepPreviewParam(base + u);
-}
-
-function keepPreviewParam(href: string) {
-  if (typeof window === "undefined" || new URLSearchParams(window.location.search).get("preview") !== "true") return href;
-  try {
-    const next = new URL(href, window.location.href);
-    if (next.origin !== window.location.origin) return href;
-    next.searchParams.set("preview", "true");
-    return next.pathname + next.search + next.hash;
-  } catch { return href; }
-}
-
 function followBannerLink(url: string | undefined, fallback?: () => void) {
   const u = normalizeHref(url);
   if (!u) return fallback?.();
@@ -532,7 +322,6 @@ const bannerClick = (url: string | undefined, fallback?: () => void) => (e: any)
   e.preventDefault?.();
   followBannerLink(u || url, fallback);
 };
-const newTabAttrs = (url: unknown) => (/^https?:\/\//i.test(String(url || "")) ? { target: "_blank", rel: "noopener" } : {});
 /** A banner button: a real link when it has somewhere to go (crawlers follow only <a href>), else a button. */
 function BannerButton({ url, fallback, className, style, children }: { url?: string; fallback?: () => void; className?: string; style?: any; children: any }) {
   const href = heroCtaHref(url);
@@ -1288,16 +1077,6 @@ export function FeaturedProductSection({ settings, books, onProductClick, enable
 // REFERENCE PRODUCT GRID
 // ──────────────────────────────
 
-const productSlug = (book: any) => book?.slug || book?.title?.toLowerCase?.().replace(/[^a-z0-9]+/g, "-");
-// Book cards are real links (search engines follow only <a href>, so the home page passes its weight to the books);
-// a plain click still opens the book inside the app through the section's own handler.
-const bookHref = (book: any) => `${import.meta.env.BASE_URL}books/${encodeURIComponent(productSlug(book) || book?.id || "")}`;
-const openInApp = (open: () => void) => (e: any) => {
-  e.stopPropagation(); // the card around a title link must not open the book a second time
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // new tab/window: let the browser follow the link
-  e.preventDefault();
-  open();
-};
 function BookTitleLink({ book, onOpen }: { book: any; onOpen: () => void }) {
   return <a href={bookHref(book)} onClick={openInApp(onOpen)}>{book.title}</a>;
 }
@@ -1890,7 +1669,6 @@ export function CustomHTMLSection({ settings }: any) {
     </section>
   );
 }
-
 
 // ──────────────────────────────
 // BLOG POSTS

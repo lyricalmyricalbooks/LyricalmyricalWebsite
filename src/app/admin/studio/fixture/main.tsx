@@ -21,6 +21,8 @@ const fixture = createStudioFixture({
   // `?photos=1` gives every book a photo, as a real shop has.
   ...(new URLSearchParams(location.search).has("photos") ? { books: fixtureBooksWithPhotos() } : {}),
 });
+// `?homeOff=1`: the site opens straight on the Shop page.
+if (new URLSearchParams(location.search).has("homeOff")) for (const k of ["design", "draftDesign"]) if (fixture.settings[k]) fixture.settings[k] = { ...fixture.settings[k], showHero: false };
 // Version history starts with the published design kept once (Studio › Theme actions › Version history).
 fixture.versions = [{ id: "v-published", kind: "published", label: "Published 8 Oct 2026", createdAt: "2026-10-08T15:00:00.000Z", design: JSON.parse(JSON.stringify(fixture.settings.design)) }];
 installFakeStudioApi(adminApi as any, fixture);

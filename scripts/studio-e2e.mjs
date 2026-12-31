@@ -1014,7 +1014,7 @@ await check("a Promo strip goes under the header on every page with Add it there
   await expectText(page, "Preview connected", 30000);
   await showList(page); await page.getByRole("button", { name: "Add section" }).first().click();
   const item = page.locator("[data-library-type=PromoStripSection]");
-  await item.getByText("Best under the header (every page)").waitFor({ timeout: 5000 });
+  await item.getByText("Best under the header, on every page").waitFor({ timeout: 5000 });
   await item.getByRole("button", { name: "Add it there instead" }).click();
   await showList(page);
   await page.locator(".studio-structure summary", { hasText: "Every page · Under the header" }).waitFor({ timeout: 5000 });
@@ -2017,10 +2017,12 @@ await check("new screen: the page fills the window and one panel comes and goes"
   if (await panelShown(page)) throw new Error("a panel is open before anything was picked");
   const width = await page.locator(".studio-canvas-col").evaluate(el => el.getBoundingClientRect().width);
   if (width < 1439) throw new Error(`the page has ${width}px of 1440`);
-  for (const [name, shows] of [["Parts", "Section tools"], ["Add", "Search sections"], ["Look", "Search style settings"]]) {
+  for (const [name, shows] of [["Parts", "Section tools"], ["Add", "Find a part"], ["Look", "Search style settings"]]) {
     await bar(page, name).click();
     await page.getByLabel(shows).first().waitFor();
     if (await bar(page, name).getAttribute("aria-pressed") !== "true") throw new Error(`${name} doesn't show as open`);
+    // Add is a window over the page, so it is closed before the next one is pressed.
+    if (name === "Add") await page.locator("[data-studio-add]").getByRole("button", { name: "Close", exact: true }).click();
   }
   await bar(page, "Look").click(); // pressing the open one closes it
   if (await panelShown(page)) throw new Error("Look didn't close");
@@ -2248,6 +2250,7 @@ for (const fresh of [true, false]) await check(`${fresh ? "new screen: " : ""}a 
 
 for (const fresh of [true, false]) await check(`${fresh ? "new screen: " : ""}Add shows each section as the shop draws it, and adds that one`, { width: 1440, height: 900 }, async page => {
   await page.getByRole("button", { name: fresh ? "Add" : "Add section", exact: true }).first().click();
+  if (fresh) await page.locator("[data-add-view=story]").click();
   const card = page.locator('[data-library-type="ImageWithTextSection"]');
   await card.scrollIntoViewIfNeeded();
   await card.locator('[data-picture="real"] .studio-page-picture[data-drawn] iframe').waitFor({ timeout: 30000 });
@@ -2262,6 +2265,52 @@ for (const fresh of [true, false]) await check(`${fresh ? "new screen: " : ""}Ad
   if (!fresh) await page.getByRole("button", { name: "Save draft" }).click();
   await page.waitForFunction(text => window.__studioFixture.calls.some(c => c.method === "saveDesign" && JSON.stringify(c.args[0].design).includes(text)), alt, { timeout: 15000 });
 }, "?photos=1");
+
+await check("new screen: Add asks what the part should do, and adds the design in the picture", { width: 1440, height: 900 }, async page => {
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  const add = page.locator("[data-studio-add]");
+  await add.getByRole("heading", { name: "What should this part do?" }).waitFor();
+  await add.locator("[data-add-view=photos]").click();
+  await add.locator('[data-library-design="ImageCollageSection~strip"]').waitFor();
+  // Search looks through every kind, and an empty answer says so.
+  await add.getByLabel("Find a part").fill("zzzz");
+  await add.getByText(/Nothing matches/).waitFor();
+  await add.getByLabel("Find a part").fill("team one under");
+  await add.locator('[data-library-design="TeamSection~rows"] .studio-library-card').click();
+  await add.waitFor({ state: "detached" });
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign" && JSON.stringify(c.args[0].design).includes('"type":"TeamSection"') && JSON.stringify(c.args[0].design).includes('"layout":"rows"')), null, { timeout: 15000 });
+});
+
+await check("new screen: with Home switched off, the designer opens on the Shop page and a new part shows there", { width: 1440, height: 900 }, async page => {
+  await page.waitForFunction(() => document.querySelector("[data-studio-editor]"));
+  await page.locator(".studio-topbar").getByText("Shop page", { exact: true }).first().waitFor();
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.locator('[data-add-view=announce]').click();
+  await page.locator('[data-library-design="ColourBandSection"] .studio-library-card').click();
+  await page.locator("[data-studio-add]").waitFor({ state: "detached" });
+  await page.frameLocator('iframe[title="Live preview"]').first().locator(".fm-band").first().waitFor({ timeout: 15000 });
+}, "?homeOff=1");
+
+await check("new screen: a question form asks for the missing answer, then says thank you", { width: 1440, height: 900 }, async page => {
+  const frame = await previewFrame(page), form = frame.locator(".fm-form");
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.locator("[data-add-view=touch]").click();
+  await page.locator('[data-library-design="QuestionFormSection"] .studio-library-card').click();
+  await page.locator("[data-studio-add]").waitFor({ state: "detached" });
+  await bar(page, "See it as a shopper").click();
+  await form.locator("[autocomplete=name]").fill("Ana Example");
+  await form.locator("[type=email]").fill("ana@example.com");
+  await form.getByRole("button", { name: /send/i }).click();
+  const alert = form.locator("[role=alert]").first();
+  await alert.waitFor();
+  await form.getByText("Other", { exact: true }).first().click();
+  await form.locator("fieldset input[type=text]").first().fill("A poster");
+  await alert.waitFor({ state: "detached" });
+  await form.getByRole("button", { name: /send/i }).click();
+  const thanks = form.locator("[role=status]");
+  await thanks.waitFor();
+  if (!await thanks.evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; })) throw new Error("the thank-you is out of sight");
+});
 
 await check("new screen: Look shows your own page in each ready look, and Undo brings yours back", { width: 1440, height: 900 }, async page => {
   await bar(page, "Look").click();

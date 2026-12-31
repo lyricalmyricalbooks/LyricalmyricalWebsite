@@ -9,7 +9,7 @@ type State = ReturnType<typeof buildPreviewState>;
 
 export const PICTURE_WIDTH = 1280;
 /** Parts are taken on a narrower page, so their words can be read on a card. */
-export const PART_WIDTH = 900;
+export const PART_WIDTH = 1100;
 const TALL = 900, TALLER = 1340;
 const QUIET = 220, MOVING = 1500, EMPTY = 1200, LONGEST = 8000, FIRST_LOAD = 20000, IDLE = 60000;
 

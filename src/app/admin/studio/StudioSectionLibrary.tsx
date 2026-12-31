@@ -13,10 +13,10 @@ import type { Snap } from "./pageCamera";
 /** Draws sections as the shop would (null: it has no place of its own on a page, such as a pop-up). */
 export type DrawParts = (sections: Section[], wanted: () => boolean) => Promise<(Snap | null)[]>;
 /** Nothing to see until they are filled in (a video, a map, code), or they float over the page: these keep their drawing. */
-const DRAWN_ONLY = new Set(["VideoSection", "VideoHeroSection", "MapSection", "CustomHTMLSection", "StickyAddToBagSection", "NewsletterPopupSection", "PageContentSection"]);
+export const DRAWN_ONLY = new Set(["VideoSection", "VideoHeroSection", "MapSection", "CustomHTMLSection", "StickyAddToBagSection", "NewsletterPopupSection", "PageContentSection"]);
 
 /** A group of cards that takes its pictures together, once it is about to be seen. */
-function PictureGroup({ draw, parts, className, children }: { draw?: DrawParts; parts: { id: string; section: () => Section }[]; className?: string; children: (shot: (id: string, type: string) => ReactNode) => ReactNode }) {
+export function PictureGroup({ draw, parts, className, children }: { draw?: DrawParts; parts: { id: string; section: () => Section }[]; className?: string; children: (shot: (id: string, type: string) => ReactNode) => ReactNode }) {
   const box = useRef<HTMLElement>(null), make = useRef(parts);
   make.current = parts;
   const [pictures, setPictures] = useState<Record<string, Snap | null>>({});
