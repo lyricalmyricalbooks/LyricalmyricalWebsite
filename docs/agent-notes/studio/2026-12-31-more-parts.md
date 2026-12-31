@@ -12,4 +12,5 @@ Nothing on the public website changes until a part is added and published.
 - `features/site/formBuilder.ts`: the owner's questions. Answers are written into an ordinary contact message, so Messages, its email and
   privacy requests cover them with no new rule or server code. Never sends from Studio's preview.
 - The Lookbook's button uses the same `quickAddChoice` as the book cards: a book with something to choose opens its page instead.
+- The new screen opens on the Shop page when Home is switched off (`homeOff` in `StudioEditor.tsx`), so a new part lands where it shows.
 - `ThemeEditorExtensions.tsx` › `partFieldShows` hides a field its layout has no place for; the value stays saved.

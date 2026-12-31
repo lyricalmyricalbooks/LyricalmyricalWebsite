@@ -2279,6 +2279,16 @@ await check("new screen: Add asks what the part should do, and adds the design i
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign" && JSON.stringify(c.args[0].design).includes('"type":"TeamSection"') && JSON.stringify(c.args[0].design).includes('"layout":"rows"')), null, { timeout: 15000 });
 });
 
+await check("new screen: with Home switched off, the designer opens on the Shop page and a new part shows there", { width: 1440, height: 900 }, async page => {
+  await page.waitForFunction(() => document.querySelector("[data-studio-editor]"));
+  await page.locator(".studio-topbar").getByText("Shop page", { exact: true }).first().waitFor();
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.locator('[data-add-view=announce]').click();
+  await page.locator('[data-library-design="ColourBandSection"] .studio-library-card').click();
+  await page.locator("[data-studio-add]").waitFor({ state: "detached" });
+  await page.frameLocator('iframe[title="Live preview"]').first().locator(".fm-band").first().waitFor({ timeout: 15000 });
+}, "?homeOff=1");
+
 await check("new screen: a question form asks for the missing answer, then says thank you", { width: 1440, height: 900 }, async page => {
   const frame = await previewFrame(page), form = frame.locator(".fm-form");
   await page.getByRole("button", { name: "Add", exact: true }).first().click();

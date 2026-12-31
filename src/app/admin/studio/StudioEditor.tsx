@@ -573,6 +573,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
    *  every change saves itself. "old" is the screen before it, kept until the owner is happy; remembered per browser. */
   const [screen, setScreen] = useState<"new" | "old">(() => PANEL_STORAGE.getItem(SCREEN_KEY) === "old" ? "old" : "new");
   const fresh = screen === "new";
+  // A site that opens straight on the Shop page never shows its Home sections, so the designer opens on the page shoppers see. Otherwise
+  // the first part added would go where nobody, the owner included, can see it.
+  const homeOff = fresh && design ? design.showHero === false : null;
+  useEffect(() => { if (homeOff && initialLocation?.templateId !== "heroPage") setTemplateId(id => id === "heroPage" ? "storefront" : id); }, [homeOff === null]); // eslint-disable-line react-hooks/exhaustive-deps
   const freshRef = useRef(fresh); freshRef.current = fresh;
   /** The tools for looking at the preview (width, zoom, vision, live shop), shown above it in the new screen on request. */
   const [viewTools, setViewTools] = useState(false);
