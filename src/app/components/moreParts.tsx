@@ -8,10 +8,8 @@ import { quickAddChoice } from "../features/site/buyable";
 import { comingSoonActive } from "../features/site/comingSoon";
 import { submitContactMessage } from "../features/site/contactMessages";
 import { OTHER, formMessage, missingAnswers, questionsOf, tooLong, type Question, type Reply } from "../features/site/formBuilder";
-import { mediaKey, phonePhoto } from "../features/site/mediaRef";
 import { pickBook, selectBooks } from "../features/site/merchandising";
 import { smallPhotoUrl } from "../features/site/photoSources";
-import { ResponsiveImage } from "./ResponsiveImage";
 import { useSectionCopy } from "./sectionCopy";
 import { fb } from "./sectionFallbacks";
 import { AnimationContainer, StyledImage, aClass, bStyle, bgStyle, blockEditAttrs, bookHref, btnS, hStyle, inStudioPreview, mw, newTabAttrs, openInApp, sampleInPreview, siteHref, spacingStyle, visibleBlocks } from "./sectionKit";
@@ -204,7 +202,7 @@ function Look({ block, index, dots, image, alt, settings, onOpen, sizes }: { blo
   return (
     <figure className="fm-look" {...blockEditAttrs(block, index)} onKeyDown={e => { if (e.key === "Escape" && open !== null) { e.stopPropagation(); setOpen(null); } }}>
       <div className="fm-look-photo" data-photo-frame="">
-        {image ? <ResponsiveImage src={image} media={block.imageUrl ? block[mediaKey("imageUrl")] : undefined} phone={block.imageUrl ? phonePhoto(block, "imageUrl") : undefined} sizes={sizes} alt={alt} loading="lazy" decoding="async" /> : <EmptyPhoto />}
+        {image ? <StyledImage src={image} settings={block.imageUrl ? block : undefined} fieldKey="imageUrl" sizes={sizes} alt={alt} loading="lazy" decoding="async" /> : <EmptyPhoto />}
         {dots.map((d, i) => (
           <button key={i} type="button" className="fm-look-dot" style={{ left: `${d.x}%`, top: `${d.y}%` }} aria-expanded={open === i} aria-controls={open === i ? id : undefined}
             aria-label={sc("sectionViewBook", { title: d.book.title })} onClick={() => setOpen(open === i ? null : i)}><span aria-hidden="true" /></button>
@@ -255,7 +253,7 @@ export function TeamSection({ settings, enableAnimations }: any) {
             <li key={p.id || i} {...blockEditAttrs(p, i)}>
               {settings.showPhotos !== false && (p.imageUrl || inStudioPreview()) && (
                 <div className="fm-team-photo" data-round={settings.photoShape === "round" || undefined} data-photo-frame="">
-                  {p.imageUrl ? <ResponsiveImage src={p.imageUrl} media={p[mediaKey("imageUrl")]} phone={phonePhoto(p, "imageUrl")} sizes="(min-width: 768px) 33vw, 50vw" alt={p.imageAlt || p.name || ""} loading="lazy" decoding="async" /> : <EmptyPhoto />}
+                  {p.imageUrl ? <StyledImage src={p.imageUrl} settings={p} fieldKey="imageUrl" sizes="(min-width: 768px) 33vw, 50vw" alt={p.imageAlt || p.name || ""} loading="lazy" decoding="async" /> : <EmptyPhoto />}
                 </div>
               )}
               <div>

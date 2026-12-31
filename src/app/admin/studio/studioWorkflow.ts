@@ -338,7 +338,7 @@ export function openInFrame(win: Window, address: string): boolean {
     if (from.origin !== to.origin || !win.document.querySelector("#root")?.childElementCount) return false;
     if (SHOP_ITSELF.test(from.pathname) && SHOP_ITSELF.test(to.pathname) || from.pathname === to.pathname) return false;
     // Home opens as Home, also when the shop page was the last thing shown. Replaced, not added, as above.
-    win.history.replaceState({ ...(win.history.state || {}), usr: to.searchParams.has("catalog") ? null : HOME_LINK_STATE, key: Math.random().toString(36).slice(2, 10) }, "", to.pathname + to.search);
+    win.history.replaceState({ ...(win.history.state || {}), usr: to.searchParams.has("catalog") || !/\/$/.test(to.pathname) ? null : HOME_LINK_STATE, key: Math.random().toString(36).slice(2, 10) }, "", to.pathname + to.search);
     win.dispatchEvent(new (win as any).PopStateEvent("popstate", { state: win.history.state }));
     win.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     return true;

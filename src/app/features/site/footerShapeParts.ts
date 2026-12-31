@@ -20,7 +20,7 @@ const BASE = `${X}{border-top-width:0;background-color:var(--fx-bg);color:var(--
   + `${X} .fm-footer-list{display:grid;gap:var(--fx-gap);overflow-wrap:anywhere;}${X} .fm-footer-list a{text-underline-offset:.25em;}${X} .fm-footer-list a:hover{text-decoration:underline;}`
   + `${X} .fm-footer-list>*+*{margin-top:0;}${X} .fm-footer-hours{min-width:0;}${X} .fm-footer-hour-list{gap:var(--fx-gap);}`
   + `${X} .fm-fx-name{margin:0;${HEAD}font-size:var(--fx-name);line-height:.9;letter-spacing:-.045em;}`
-  + `${X} .fm-fx-name img{display:block;max-width:100%;height:auto;object-fit:contain;}`
+  + `${X} .fm-fx-name img{display:block;max-width:100%;height:auto;object-fit:contain;}${X} img+span{display:block;margin-top:14px;}`
   + `${X} .fm-fx-words{display:grid;gap:6px;max-width:34em;}`
   // The small print, and the pieces beside it.
   + `${X} .fm-fx-small{display:flex;flex-direction:column;gap:12px;}${X} .fm-fx-laws{display:flex;flex-direction:column;gap:var(--fx-gap);}`

@@ -34,6 +34,12 @@ const send = (el: Element) => act(async () => { el.querySelector("form")!.dispat
 beforeEach(() => { cart.addToCart.mockClear(); contact.submitContactMessage.mockClear(); });
 afterEach(async () => { await act(async () => root?.unmount()); root = null; document.body.innerHTML = ""; window.history.replaceState(null, "", "/"); });
 
+it("keeps a face in the picture: the photo's own crop, filter and zoom are used", async () => {
+  const photo = { imageUrl: "https://example.com/p.jpg", imageUrl__focalX: 20, imageUrl__focalY: 10 };
+  const crop = async (type: string) => { const el = await render(type, { items: [{ id: "a", name: "Zqx", ...photo }] }); const at = el.querySelector("img")!.style.objectPosition; await act(async () => root!.unmount()); root = null; return at; };
+  expect([await crop("TeamSection"), await crop("LookbookSection")]).toEqual(["20% 10%", "20% 10%"]);
+});
+
 describe("parts with nothing in them", () => {
   for (const part of ["LookbookSection", "TeamSection", "StockistsSection", "TableSection"]) it(`${part} shows shoppers nothing, and a sample in Studio`, async () => {
     expect((await render(part, { items: [] })).querySelector("section")).toBeNull();

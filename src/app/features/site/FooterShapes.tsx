@@ -12,7 +12,7 @@ import type { MenuItem } from "./storeMenu";
 
 /** What the footer has to show, each piece drawn once by StoreFooter. A piece the shop doesn't show is empty. */
 export type FooterPieces = {
-  shape: FooterShape; design: any; groups: FooterGroupShown[]; name: string; nameStyle: CSSProperties; logo: ReactNode; about: string; place: string; email: string;
+  shape: FooterShape; design: any; groups: FooterGroupShown[]; name: string; nameStyle: CSSProperties; logo: ReactNode; /** The name stays under the logo. */ both?: boolean; about: string; place: string; email: string;
   signup: ReactNode; hours: ReactNode; laws: ReactNode; smallPrint: ReactNode; bits: ReactNode; photo: { url: string } | null;
   /** The shop's email, said beside its Contact link. */
   contact: string;
@@ -40,7 +40,7 @@ export function FooterShapes(p: FooterPieces) {
 
 function drawn(p: FooterPieces) {
   const { design: d, shape, groups } = p;
-  const name = (most: number) => (p.logo || p.name) && <p className="fm-fx-name" style={{ ...p.nameStyle, ...boxedName(p.name, d, most) }} data-studio-target="style:footer|style:logo" data-studio-label="Footer big name">{p.logo || <span>{p.name}</span>}</p>;
+  const name = (most: number) => (p.logo || p.name) && <p className="fm-fx-name" style={{ ...p.nameStyle, ...boxedName(p.name, d, most) }} data-studio-target="style:footer|style:logo" data-studio-label="Footer big name">{p.logo}{(!p.logo || p.both) && <span>{p.name}</span>}</p>;
   const words = (p.about || p.place || p.email) && <div {...regionProps("footerBrand")} className="fm-fx-words" data-studio-target="copy:Footer|style:logo|style:catalogElements" data-studio-label="Footer brand">
     {p.about && <p><span data-studio-copy="footerAbout">{p.about}</span></p>}
     {p.place && <p><span data-studio-copy="footerLocation">{p.place}</span></p>}
@@ -93,7 +93,7 @@ function drawn(p: FooterPieces) {
       {(picture || named) && <div className="fm-fx-pic" data-studio-target="style:footer" data-studio-label="Footer photo">{picture || name(200)}</div>}
       <div className="fm-fx-side">
         <div>
-          {invite ? <h3 className="fm-fx-invite"><span data-studio-copy="footerInviteHeading">{invite}</span></h3> : !named && p.name && <p className="fm-fx-invite" style={p.nameStyle}>{p.logo || p.name}</p>}
+          {invite ? <h3 className="fm-fx-invite"><span data-studio-copy="footerInviteHeading">{invite}</span></h3> : !named && p.name && <p className="fm-fx-invite" style={p.nameStyle}>{p.logo}{(!p.logo || p.both) && <span>{p.name}</span>}</p>}
           {text && <p className="fm-fx-words"><span data-studio-copy="footerInviteText">{text}</span></p>}{words}
         </div>
         {p.signup}

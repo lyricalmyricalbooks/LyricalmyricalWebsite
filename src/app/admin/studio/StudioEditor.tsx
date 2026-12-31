@@ -1390,10 +1390,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [books, pages, settings, productSlug, collectionSlug, artistSlug, sharedPageSlug, wholePhone, wholeSite && design]); // eslint-disable-line react-hooks/exhaustive-deps
   const previewAddress = (path: string) => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}${path.includes("?") ? "&" : "?"}preview=true`;
   const addressOf = (t: { id: string; pageSlug?: string }) => previewAddress(previewPath(t, { productSlug, collectionSlug, artistSlug, sharedPageSlug, pages }));
+  /** A written page that shows what all written pages share. */
+  const sharedLook = (d: any) => templates.find(t => t.id.startsWith("page:") && !d[t.id]?.sections?.length) || templates.find(t => t.id.startsWith("page:"));
   /** Publish: the page the changes show most on, as it is and as it will be. */
   const publishPicture = (side: "live" | "draft", wanted: () => boolean) => {
     const live = normalizeForDiff(published), draft = normalizeForDiff(designRef.current);
-    const shown = [template, ...templates.filter(t => t.id === "storefront"), ...templates].find(t => t.id !== "page" && !sameDesign(live[t.id], draft[t.id])) || template;
+    const shown = [template, ...templates.filter(t => t.id === "storefront"), ...templates].find(t => t.id !== "page" && !sameDesign(live[t.id], draft[t.id])) || (!sameDesign(live.page, draft.page) && sharedLook(draft)) || template;
     return camera().page(addressOf(shown), pictureState.current(side === "live" ? published : designRef.current), wanted);
   };
   /** What the changes make worse on the pages they touch, on a computer and a phone (publishCheck.ts). */
@@ -1401,8 +1403,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const live = normalizeForDiff(published), draft = normalizeForDiff(designRef.current), options = { base: import.meta.env.BASE_URL, known: healthKnown() };
     const differs = (key: string) => !sameDesign(live[key], draft[key]);
     const everywhere = [...new Set([...Object.keys(draft), ...Object.keys(live)])].some(key => differs(key) && !templates.some(t => t.id === key));
-    const checks: PageCheck[] = [];
-    for (const t of pagesToCheck(templates.filter(t => t.id !== "page"), t => differs(t.id), everywhere)) {
+    const checks: PageCheck[] = [], shared = differs("page") ? sharedLook(draft)?.id : undefined;
+    for (const t of pagesToCheck(templates.filter(t => t.id !== "page"), t => differs(t.id) || t.id === shared, everywhere)) {
       const name = pageName(t.id, t.label), label = /page$|^Page /i.test(name) ? `${name[0].toLowerCase()}${name.slice(1)}` : `${name} page`;
       for (const on of ["computer", "phone"] as const) {
         const seen = (d: any) => camera().look(addressOf(t), pictureState.current(d), on === "phone" ? 390 : PICTURE_WIDTH, (doc, win) => publishFindings(doc, win, { ...options, device: on === "phone" ? "mobile" : "desktop" }), wanted);
@@ -1679,13 +1681,25 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     menuToOpen.current = undefined;
     openMenu(at, to ? linksTo(menus, to).find(l => l.at === at)?.key : undefined);
   }, [structure, pagesReady, pageLoadError]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Back from a page of the admin that a piece of the footer opened.
+  const footerToOpen = useRef(fresh ? initialLocation?.footer : undefined);
+  useEffect(() => {
+    if (!footerToOpen.current || !structure) return;
+    const view = footerToOpen.current; footerToOpen.current = undefined;
+    openFooter(view, true);
+  }, [structure]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** A category's page in the layout shoppers see it in: the usual one, or its own. */
+  const layoutOfCategory = (d: any, slug: string): string => {
+    const cat = normalizeCategories(Array.isArray(d?.categories) ? d.categories : []).find((c: any) => c?.name && slugify(c.name) === slug);
+    return cat ? categoryTemplateSurface(d, cat) : "collectionPage";
+  };
   /** The button in a link's own settings that opens what it leads to. */
   const linkLeads = (to: string): { label: string; open: () => void } | null => {
     const lead = leadsTo(to, { pages, categories: normalizeCategories(Array.isArray(design?.categories) ? design.categories : []).map((c: any) => slugify(c?.name || "")),
       bookId: slug => books.find(b => b.slug === slug || b.id === slug)?.id });
     if (!lead) return null;
     if (lead.kind === "book") return onOpenAdmin ? { label: "Open this book", open: () => openAdmin(`catalog/book/${encodeURIComponent(lead.id)}`) } : null;
-    const page = lead.kind === "own" ? lead.templateId : lead.kind === "page" ? `page:${lead.slug}` : "collectionPage";
+    const page = lead.kind === "own" ? lead.templateId : lead.kind === "page" ? `page:${lead.slug}` : layoutOfCategory(design, lead.slug);
     if (!templates.some(t => t.id === page) || (page === template.id && !(lead.kind === "category" && lead.slug !== collectionSlug))) return null;
     return { label: "Open this page", open: () => {
       closeElement(); setShowGlobal(false); setSelectedId(null); setBlockId(null); setLeftTab("sections");
@@ -1818,10 +1832,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (!route) { window.open(previewHref(r.path), "_blank"); return false; }
     // A category opens in the layout it was checked in (its own alternate, as shoppers see it).
     let templateId = route.templateId;
-    if (route.collection && templateId === "collectionPage") {
-      const cat = normalizeCategories(Array.isArray(d?.categories) ? d.categories : []).find((c: any) => c?.name && slugify(c.name) === route.collection);
-      if (cat) templateId = categoryTemplateSurface(d, cat);
-    }
+    if (route.collection && templateId === "collectionPage") templateId = layoutOfCategory(d, route.collection);
     if (!templates.some(t => t.id === templateId)) { window.open(previewHref(r.path), "_blank"); return false; }
     // Already on the canvas: nothing will reload, so act now (never leave a pending action for some later page).
     const here = !showGlobal && template.id === templateId && (!route.product || route.product === productSlug) && (!route.collection || route.collection === collectionSlug);
@@ -2977,7 +2988,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // ── The whole website at once (StudioWholeSite.tsx) ──
   /** A page's parts as they are drawn: its own sections, and its built-in parts, which move only within it. */
   const wholeId = (section: Section) => isPart(section) ? partId(String(section.settings?.part)) : section.id;
-  const wholeList = (d: any, surface: string) => (withParts(surface, getSections(d, { kind: "template", id: sectionsSurface(d, surface) })) as Section[])
+  /** Whose parts a page shows: a written page without any of its own shows the ones all written pages share (PageView.tsx). */
+  const listOf = (d: any, surface: string) => surface.startsWith("page:") && !d?.[surface]?.sections?.length && d?.page?.sections?.length ? "page" : sectionsSurface(d, surface);
+  const wholeList = (d: any, surface: string) => (withParts(surface, getSections(d, { kind: "template", id: listOf(d, surface) })) as Section[])
     .map(section => ({ section, id: wholeId(section) }));
   /** Where a page's parts are kept: Home shows the shop page while its own opening is off. */
   const partsHome = (d: any, card: PageCard) => card.templateId === "heroPage" && d?.showHero === false ? "storefront" : card.templateId;
@@ -2991,7 +3004,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     };
   }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
   /** A template without parts of its own shows the usual page's, so a part goes to the usual page. */
-  const takesParts = (card: PageCard) => sectionsSurface(design, card.templateId) === card.templateId;
+  const takesParts = (card: PageCard) => listOf(design, card.templateId) === card.templateId;
   // Turning to another page puts away what was open: a part of that page opens once it is the one being designed.
   const [openNext, setOpenNext] = useState<{ page: string; open: () => void } | null>(null);
   const openNextRef = useRef<Record<"part" | "header" | "footer", (part?: PagePart) => void>>(null!);
@@ -3125,14 +3138,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const whereNow = (setting?: SettingAddress): StudioReturn => {
     const group = !selectedElement && leftTab === "style" ? STYLE_GROUPS.find(g => g.id === styleCategory) : undefined;
     const topic = group && (topicAt?.at === `style:${group.id}` ? topicAt.id : styleTopicsFor(group).length === 1 ? styleTopicsFor(group)[0].id : undefined);
-    const view = selectedElement?.view || selectedElement?.footerView || "", at: MenuAt = selectedElement?.footerView ? "bottom" : "top";
+    const footer = footerViewOf(selectedElement), view = selectedElement?.view || footer || "", at: MenuAt = footer ? "bottom" : "top";
     const link = view.startsWith("link:") ? menus.find(l => l.at === at && l.key === view.slice(5)) : undefined;
     return {
       location: {
         templateId: template.id, ...(template.id === "productPage" && productSlug ? { productSlug } : {}), ...(template.id === "collectionPage" ? { collectionSlug } : {}),
         ...(after ? { after: "paid" as const } : {}), device, leftTab: leftTab === "media" || leftTab === "themes" ? "sections" : leftTab,
         ...(setting ? { setting, leftTab: "style" as const } : group && topic ? { setting: `${group.id}/${topic}` as SettingAddress } : {}),
-        ...(view === "links" || link ? { menu: (link?.to.startsWith("/") ? `${at}:${link.to}` : at) as MenuAddress, leftTab: "sections" as const } : {}),
+        ...(view === "links" || link ? { menu: (link?.to.startsWith("/") ? `${at}:${link.to}` : at) as MenuAddress, leftTab: "sections" as const }
+          : footer && /^[a-z]\w*$/i.test(footer) ? { footer, leftTab: "sections" as const } : {}),
       },
       label: template.label,
     };
@@ -4502,7 +4516,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 whole={narrow ? undefined : { on: wholeSite, onChange: on => { closePanel(); setWholeSite(on); }, phone: device === "mobile", lookOpen: openNow === "look",
                   partsOf: wholeParts, takes: takesParts, onOpen: openFromWhole, onMove: moveOnWhole, onEdge: openEdge }} />}
               {schedule && <StudioPlan onClose={() => setSchedule(null)} draft={design} live={published} savedThemes={savedThemes} startWith={schedule.themeId || (schedule.plan ? "" : undefined)} firstDay={schedule.day}
-                api={{ ...scheduleApi, change: adminApi.changeThemeSchedule, design: adminApi.scheduledDesign }} picture={planPicture} partName={type => getSectionMeta(type)?.label || "A part"}
+                api={{ ...scheduleApi, change: adminApi.changeThemeSchedule, design: adminApi.scheduledDesign, publishedAt: adminApi.getPublishedAt }} picture={planPicture} partName={type => getSectionMeta(type)?.label || "A part"}
                 placeOf={surface => { const t = templates.find(x => x.id === surface); return t ? pageName(t.id, t.label) : groupLabel(surface); }}
                 onLookAround={(shown, label, day) => { setSchedule(null); closePanel(); setThemePreview({ id: "plan", label, design: designAt(shown, day), day }); }}
                 askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />}
@@ -4596,7 +4610,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         actions={{ saveCheckpoint: (name, d) => adminApi.saveThemeCheckpoint(name, d) as Promise<ThemeVersion>, update: adminApi.updateThemeVersion, remove: adminApi.deleteThemeVersion }}
         askText={askText} askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />
       {fresh && confirmAction === "publish" && <StudioPublish items={publishItems} picture={publishPicture} check={checkChanges} onFix={showNewProblem}
-        onUndo={item => change(d => restoreItem(d, normalizeForDiff(published), item), { label: `Undo ${item.label}` })} name={releaseLabel} onName={setReleaseLabel}
+        live={published} onUndo={item => change(d => restoreItem(d, normalizeForDiff(published), item), { label: `Undo ${item.label}` })} name={releaseLabel} onName={setReleaseLabel}
         warning={liveCheckFailed ? "The live website couldn’t be read just now, so this compares with the last version Studio saw." : null}
         busy={(busy !== null && busy !== "draft") || Boolean(inlineEditing)} onSchedule={() => { setConfirmAction(null); openSchedule(null, true); }} onPublish={publishNow} onClose={() => setConfirmAction(null)} />}
       <Dialog open={confirmAction !== null && !(fresh && confirmAction === "publish")} onClose={() => setConfirmAction(null)} title={confirmAction === "publish" ? "Publish this design?" : "Discard this draft?"}>

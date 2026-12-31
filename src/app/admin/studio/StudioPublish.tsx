@@ -12,7 +12,7 @@ import { changeChips, whereChanged } from "./publishWords";
 
 type Side = "live" | "draft";
 
-export function StudioPublish({ items, picture, warning, check, onFix, onUndo, busy, name, onName, onSchedule, onPublish, onClose }: {
+export function StudioPublish({ items, live, picture, warning, check, onFix, onUndo, busy, name, onName, onSchedule, onPublish, onClose }: {
   items: DiffItem[];
   picture: (side: Side, wanted: () => boolean) => Promise<Snap | null>;
   /** The live website couldn't be read again just now. */
@@ -23,6 +23,8 @@ export function StudioPublish({ items, picture, warning, check, onFix, onUndo, b
   /** Puts one change back as shoppers see it now. */
   onUndo: (item: DiffItem) => void;
   busy: boolean;
+  /** What shoppers have now. It can change while the window is open (a planned look that began): the pictures and the check follow. */
+  live: unknown;
   /** What this version is called in Version history. */
   name: string; onName: (name: string) => void;
   onSchedule: () => void; onPublish: () => void; onClose: () => void;
@@ -40,7 +42,6 @@ export function StudioPublish({ items, picture, warning, check, onFix, onUndo, b
     const run = async () => {
       const wanted = () => open;
       for (const side of ["draft", "live"] as const) {
-        if (undone && side === "live") continue;
         const snap = await picture(side, wanted);
         if (open) setShot(s => ({ ...s, [side]: snap }));
       }
@@ -50,7 +51,7 @@ export function StudioPublish({ items, picture, warning, check, onFix, onUndo, b
     setFound("looking");
     void run();
     return () => { open = false; };
-  }, [undone]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [undone, live]); // eslint-disable-line react-hooks/exhaustive-deps
   const frame = (side: Side) => <div className="studio-publish-shot" data-publish-shot={side} data-waiting={shot[side] === undefined || undefined}>
     {shot[side] ? <PagePicture snap={shot[side]} /> : shot[side] === null ? <p>This page couldn’t be pictured just now.</p> : <span className="rp-sr-only">Drawing the page</span>}
   </div>;

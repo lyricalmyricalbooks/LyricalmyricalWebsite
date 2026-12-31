@@ -40,7 +40,7 @@ export function barsOf(week: string[], entries: ScheduleEntry[]): Bar[] {
 
 /** The look shoppers see then. `live` = the one that is live now; `back` = the one a running look gives way to. */
 export type Shown = { look: "live" } | { look: "back"; entry: ScheduleEntry } | { look: "entry"; entry: ScheduleEntry };
-export function shownAt(entries: ScheduleEntry[], at: number, now = Date.now()): Shown {
+export function shownAt(entries: ScheduleEntry[], at: number, now = Date.now(), /** When what is live now went live: something published after a look began stays when it ends. */ publishedAt?: string | null): Shown {
   type Step = { at: number; end: boolean; entry: ScheduleEntry };
   const t = (iso?: string | null) => Date.parse(String(iso || ""));
   const running = entries.find(e => e.status === "live" && e.kind === "campaign");
@@ -49,7 +49,7 @@ export function shownAt(entries: ScheduleEntry[], at: number, now = Date.now()):
     if (entry.status !== "scheduled" || (entry.kind === "campaign" && t(entry.endAt) <= now)) return [];
     return [{ at: t(entry.startAt), end: false, entry }, ...(entry.kind === "campaign" ? [{ at: t(entry.endAt), end: true, entry }] : [])];
   }).filter(s => Number.isFinite(s.at) && s.at <= at).sort((a, b) => a.at - b.at || Number(b.end) - Number(a.end));
-  let shown: Shown = { look: "live" }, under: { of: string; look: Shown } | null = running ? { of: running.id, look: { look: "back", entry: running } } : null;
+  let shown: Shown = { look: "live" }, under: { of: string; look: Shown } | null = running && (!publishedAt || publishedAt === running.startedAt) ? { of: running.id, look: { look: "back", entry: running } } : null;
   for (const step of steps) {
     if (step.end) { if (under?.of === step.entry.id) { shown = under.look; under = null; } continue; }
     // Anything that goes live while a look runs is kept when that look ends.

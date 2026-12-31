@@ -14,6 +14,8 @@ export type StudioLocation = {
   setting?: SettingAddress;
   /** One of the two menus (`m=top`), or its link to one address (`m=top:/page/about`). */
   menu?: MenuAddress;
+  /** One piece of the footer (`f=contact`). */
+  footer?: string;
   /** Checkout, turned to the page shown after paying (`p=paid`). */
   after?: "paid";
 };
@@ -45,6 +47,7 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   if (q.get("words") === "site") loc.words = "site";
   const o = q.get("o"); if (o && SETTING.test(o)) { loc.setting = o as SettingAddress; loc.leftTab = "style"; }
   const menu = q.get("m"); if (menu && MENU.test(menu)) { loc.menu = menu as MenuAddress; loc.leftTab = "sections"; }
+  const f = q.get("f"); if (f && /^[a-z]\w{0,40}$/i.test(f)) { loc.footer = f; loc.leftTab = "sections"; }
   if (q.get("p") === "paid" && (loc.templateId ??= "cartPage") === "cartPage") loc.after = "paid";
   return loc;
 }
@@ -60,6 +63,7 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.words) q.set("words", loc.words);
   if (loc.setting) q.set("o", loc.setting);
   if (loc.menu) q.set("m", loc.menu);
+  if (loc.footer) q.set("f", loc.footer);
   if (loc.after) q.set("p", loc.after);
   const query = q.toString();
   return `#designer${query ? "?" + query : ""}`;

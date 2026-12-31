@@ -18,7 +18,7 @@ import { MobileStorefrontNav, PhoneHeaderMenu, phoneMenuInHeader, phoneMenuWord,
 import { NavDropdown, selectInPlace, type NavDropdownEntry } from "./NavDropdown";
 import { SEARCH_BOX_CSS, headerButtonTo, headerSearchLook, storefrontCategories, type HeaderSearchLook } from "./headerPieces";
 import { chosenHeaderLayout, headerLayout, headerShape, railNameSize, MARKET_HEADER_CSS, RAIL_HEADER_CSS, SHELF_HEADER_CSS } from "./headerLayout";
-import { headerOnPhoto, openingPhoto } from "./headerOnPhoto";
+import { darkInk, headerOnPhoto, openingPhoto } from "./headerOnPhoto";
 import { headerPlaces, OWN_HEADER_CSS, phoneLogoSide, type PlacedPiece } from "./headerPlaces";
 import { linkTone, shapeLinks, shapeLinkStyle, shapeVars } from "./headerShapes";
 import { HeaderShapes, useFrameShape } from "./frameShapes";
@@ -816,7 +816,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   // Theme settings › Colour schemes › Header: while the header follows a scheme, its colours replace the header's own
   // (a transparent header stays see-through until the page scrolls).
   const headerScheme = elementScheme(sf, "header");
-  const headerTextColor = headerScheme && !(photoInk && isHeaderTransparent) ? "var(--text-color)" : isHeaderTransparent ? (photoInk === "light" ? "var(--photo-ink, #fff)" : storefrontText) : (sf?.headerColor || storefrontText);
+  const headerTextColor = headerScheme && !(photoInk && isHeaderTransparent) ? "var(--text-color)" : isHeaderTransparent ? (photoInk === "light" ? "var(--photo-ink, #fff)" : photoInk === "dark" ? darkInk(storefrontText) : storefrontText) : (sf?.headerColor || storefrontText);
   const headerBgColor = isHeaderTransparent ? "transparent" : headerScheme ? "var(--bg-color)" : (sf?.headerBg || see(storefrontBg, (sf?.headerStyle || "minimal") === "full" ? "f5" : "b3"));
   const headerBorderColor = isHeaderTransparent ? "transparent" : sf?.headerLineColor ? String(sf.headerLineColor) : headerScheme ? "var(--border-color)" : see(sf?.headerColor || storefrontText, "1a");
   const activeName = typeof activeCategory === "string" ? activeCategory : activeCategory?.name;
@@ -862,7 +862,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const around = aroundLogo(sf, logoPosition, minimal, navBelow, primaryNav);
   // "Links in the middle": a left logo, the links centred between it and the icons.
   const linksMiddle = sf?.navCentred === true && logoPosition === "left" && !minimal;
-  const ownLogo = headerScheme || (onPhoto && photoInk === "light") ? { ...shop.logoDesign, logoColor: undefined } : shop.logoDesign;
+  const ownLogo = headerScheme || (onPhoto && (photoInk === "light" || headerTextColor !== storefrontText)) ? { ...shop.logoDesign, logoColor: undefined } : shop.logoDesign;
   const logo = (
     <Link to="/" state={HOME_LINK_STATE} aria-label={getCopy(design, "logoAlt")} style={{ color: headerTextColor }} data-hdr-fixed className={`${chosen ? "min-w-0 md:shrink-0" : "shrink-0"} text-xs tracking-[0.3em] font-semibold hover:opacity-80 transition-opacity flex items-center`}>
       <span className={chosen ? "min-w-0" : undefined} data-studio-target="style:logo" data-studio-label="Logo"><LogoMark design={ownLogo} /></span>

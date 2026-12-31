@@ -1,5 +1,6 @@
 // "On your opening photo" (Header and menu, 24 December 2026): the home page's header lies over the first photo, in light
 // or dark words, until the page scrolls. One rule for the header, the panel and the tests.
+import { readableOn } from "./colorSchemes";
 import { groupSections } from "./sectionGroups";
 
 export type HeaderOnPhoto = "" | "light" | "dark";
@@ -12,3 +13,6 @@ export function openingPhoto(design: any): any | null {
   const lit = first.type === "ImageBannerSection" && !!s.imageUrl;
   return lit ? first : null;
 }
+
+/** "On it, dark": the shop's own words where they are dark, black where the shop writes in a light colour. */
+export const darkInk = (text: string): string => { const ink = readableOn(text); return ink.endsWith("000000") ? ink : text; };
