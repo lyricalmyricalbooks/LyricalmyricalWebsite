@@ -252,6 +252,8 @@ const STYLE_GROUP_WORDS: Record<string, string> = {
   accounts: "customer login sign in account",
   layout: "width margin spacing space padding wide narrow full screen container gap",
   tokens: "scale size spacing corners radius rounded",
+  artistPages: "artist photographer author page list layout",
+  bookshops: "bookshop trade wholesale order page layout",
   customPages: "about page journal custom page title",
   products: "book cards grid shop columns cover covers price title photo images",
   header: "top announcement logo search icons sticky transparent",

@@ -1,3 +1,5 @@
+import { ARTIST_LAYOUTS, ARTISTS_LAYOUTS } from "../../features/site/artistLayouts";
+import { TRADE_CARDS, TRADE_LISTS, TRADE_ORDER_BOXES } from "../../features/site/trade/tradeStyle";
 import type { HeaderLayout } from "../../features/site/headerLayout";
 import { FOOTER_DESIGN_OPTIONS, footerBigName, footerDesign, footerHalftoneOn } from "../../features/site/footerStyle";
 import { shopPageLayout } from "../../features/site/shopPage";
@@ -251,6 +253,23 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "focusRingWidth", label: "Keyboard focus ring width (its colour: Printed-paper look (Riso) › Keyboard focus ring)", kind: "range", min: 1, max: 6, step: 1, suffix: "px", defaultValue: 2 },
       { key: "inputFocusColor", label: "Box border while typing in it", kind: "color" },
       { key: "buttonPress", label: "Buttons when pressed", kind: "select", options: [{ value: "", label: "No change" }, { value: "shrink", label: "Shrink slightly" }, { value: "sink", label: "Sink into their shadow" }] },
+    ],
+  },
+  {
+    id: "artistPages",
+    title: "Artist pages",
+    fields: [
+      { key: "artistPageLayout", label: "An artist's page: layout", kind: "select", defaultValue: "", options: ARTIST_LAYOUTS.map(l => ({ value: l.id, label: l.label })) },
+      { key: "artistsPageLayout", label: "All artists: layout", kind: "select", defaultValue: "", options: ARTISTS_LAYOUTS.map(l => ({ value: l.id, label: l.label })) },
+    ],
+  },
+  {
+    id: "bookshops",
+    title: "Bookshops page",
+    fields: [
+      { key: "tradeListLayout", label: "The order list", kind: "select", defaultValue: "", options: TRADE_LISTS.map(l => ({ value: l.id, label: l.label })) },
+      { key: "tradeOrderBox", label: "“Your order” on a computer", kind: "select", defaultValue: "", options: TRADE_ORDER_BOXES.map(l => ({ value: l.id, label: l.label })) },
+      { key: "tradeCardPlace", label: "The sign-in card on a computer", kind: "select", defaultValue: "", options: TRADE_CARDS.map(l => ({ value: l.id, label: l.label })) },
     ],
   },
   {

@@ -30,6 +30,7 @@ import { PhotoToneDefs } from "./PhotoToneDefs";
 import { SoldOutBadge, SoldOutVeil } from "./SoldOutBadge";
 import { aspectRatioValue } from "./imageAspect";
 import { layerDesign } from "./designModel";
+import { artistLayout, gridSteps } from "./artistLayouts";
 import { findArtist, type Artist } from "./artistPages.mjs";
 import { describedAlt } from "./photoAlt";
 
@@ -41,7 +42,6 @@ const clampNum = (v: unknown, min: number, max: number) => {
   const n = Number(v);
   return v === "" || v == null || !Number.isFinite(n) ? undefined : Math.max(min, Math.min(max, n));
 };
-const GRID_STEPS = [{ from: 0, cols: 2 }, { from: 768, cols: 3 }, { from: 1024, cols: 4 }];
 const TITLES_MARK = "\u0000titles\u0000";
 
 /** "A", "A and B", "A, B and C" (the joining word is Text & labels › Artist pages). */
@@ -120,12 +120,11 @@ export default function ArtistPage() {
     keep: !!held,
   });
 
-  const root = "style:artistLayout|copy:Artist pages|style:customPages|style:colors";
   if (!artist && loadError) {
     if (held) return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: held }} />;
     // The read failed: an error with Retry, not a false 404.
     return (
-      <div data-fm-store data-studio-target={root} data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
+      <div data-fm-store data-studio-target="style:artistPages|style:artistLayout|copy:Artist pages|style:customPages|style:colors" data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
         <StorefrontThemeStyle design={design} />
         <StoreHeader design={design} pages={pages} books={books} />
         <div className="flex-1 flex flex-col items-center justify-center gap-5 px-6 text-center">
@@ -138,7 +137,7 @@ export default function ArtistPage() {
   if (!artist && (siteLoading || !fresh)) {
     if (held) return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: held }} />;
     return (
-      <div data-fm-store data-studio-target={root} data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
+      <div data-fm-store data-studio-target="style:artistPages|style:artistLayout|copy:Artist pages|style:customPages|style:colors" data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
         <StorefrontThemeStyle design={design} />
         <StoreHeader design={design} pages={pages} books={books} />
         <p className="flex-1 flex items-center justify-center text-white/40 text-[10px] tracking-[0.4em] uppercase animate-pulse">
@@ -150,7 +149,7 @@ export default function ArtistPage() {
   if (!artist) return <StoreChrome surface="page404"><NotFoundContent design={design} books={books} /></StoreChrome>;
 
   return (
-    <div data-seo-artist={artist.slug} data-fm-store data-studio-target={root} data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
+    <div data-seo-artist={artist.slug} data-fm-store data-studio-target="style:artistPages|style:artistLayout|copy:Artist pages|style:customPages|style:colors" data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
       <StorefrontThemeStyle design={design} />
       <StoreHeader design={design} pages={pages} books={books} />
       <main className="w-full flex-1">
@@ -185,32 +184,9 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
   const aspect = aspectRatioValue(d.imageAspectRatio || "3:4");
   const fit = d.catalogImageFit === "contain" ? "object-contain" : "object-cover";
   const titleLink = (book: any) => <Link key={book.id} to={bookPath(book)} className="text-inherit underline decoration-1 underline-offset-[0.2em] hover:text-[var(--accent)]">{book.title}</Link>;
-
-  return (
-    <div className="mx-auto px-6 pb-20 md:pb-28" style={{ maxWidth: headerWidth, paddingTop: topSpacing ?? 32 }}>
-      <nav {...regionProps("artistBreadcrumb")} aria-label={getCopy(design, "breadcrumbAria")}
-        className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] tracking-[0.3em] uppercase text-white/50">
-        <Link to="/" className="text-inherit hover:text-white transition-colors">{getCopy(design, "pdpCrumbShop")}</Link>
-        {separator && <span aria-hidden="true">{separator}</span>}
-        <Link to="/artists" className="text-inherit hover:text-white transition-colors">{getCopy(design, "artistPageCrumbArtists")}</Link>
-        {separator && <span aria-hidden="true">{separator}</span>}
-        <span aria-current="page" className="min-w-0 truncate text-white/80">{artist.name}</span>
-      </nav>
-
-      {(sizeD || sizeM || titleFit) ? <style>{`${sizeM ? `@media (max-width:767px){[data-artist-title]{font-size:${sizeM}px !important;}}` : ""}${sizeD ? `@media (min-width:768px){[data-artist-title]{font-size:${sizeD}px !important;}}` : ""}${titleFit}`}</style> : null}
-      <h1 {...regionProps("artistHeading")} data-artist-title=""
-        className={`mt-10 md:mt-14 ${TITLE_SIZES[look.titleSize] || TITLE_SIZES.md} ${look.titleWeight ? "" : "font-black"} tracking-tight leading-[0.95] break-words ${look.titleUppercase === false ? "" : "uppercase"}`}
-        style={{
-          ...(look.titleUppercase === false ? { textTransform: "none" } : {}),
-          ...(look.titleFont ? { fontFamily: `'${String(look.titleFont).replace(/['"\\;{}<>]/g, "")}', var(--heading-font, sans-serif)` } : {}),
-          ...(look.titleWeight ? { fontWeight: Number(look.titleWeight) || undefined } : {}),
-          ...(look.showRule ? {} : { marginBottom: ruleSpacing }),
-        }}>
-        {title}
-      </h1>
-      {look.showRule && <hr aria-hidden="true" style={{ border: 0, borderTop: `${ruleWidth}px solid ${look.ruleColor || "rgb(var(--fg-rgb, 255, 255, 255))"}`, marginBlock: `${ruleSpacing}px` }} />}
-
-      <div className={`grid gap-10 ${artist.links.length || press.length ? "lg:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)] lg:gap-20" : ""}`}>
+  const layout = artistLayout(design, artist);
+  const words = (
+      <div className={`grid gap-10 ${(artist.links.length || press.length) && (!layout || layout === "books") ? "lg:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)] lg:gap-20" : ""}`}>
         <div style={{ maxWidth: textMax }}>
           <p {...regionProps("artistIntro")} className="text-[20px] md:text-[24px] leading-[1.4] tracking-tight font-medium">
             {artistIntro(design, artist, titleLink).map((part, i) => <Fragment key={i}>{part}</Fragment>)}
@@ -244,14 +220,15 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
           </aside>
         )}
       </div>
-
-      <section className="mt-16 md:mt-24" aria-labelledby="artist-books-heading">
+  );
+  const shelf = (
+      <section className={layout === "beside" ? "mt-16 lg:mt-1.5" : layout === "books" ? "" : "mt-16 md:mt-24"} aria-labelledby="artist-books-heading">
         <div {...regionProps("artistBooksHeading")} className="flex items-center gap-4 mb-8">
           <h2 id="artist-books-heading" className="text-[10px] font-black tracking-[0.5em] uppercase text-white/40">{getCopy(design, "artistPageBooksHeading")}</h2>
           <span className="font-mono text-[10px] text-white/40">{getCopy(design, "artistPageBooksCount", { count: artist.books.length })}</span>
           <div aria-hidden="true" className="flex-1 h-px bg-white/10" />
         </div>
-        <div {...regionProps("artistBooks")} data-ga-list="Artist" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-12">
+        <div {...regionProps("artistBooks")} data-ga-list="Artist" className={layout === "beside" ? "grid grid-cols-2 gap-x-6 gap-y-12" : "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-12"}>
           {artist.books.map(book => {
             const choice = quickAddChoice(book);
             const out = !choice.inStock && !choice.comingSoon;
@@ -262,7 +239,7 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
                   <div {...regionProps("artistPhoto")} className="relative fm-surface fm-photo-frame mb-4 overflow-hidden" style={{ aspectRatio: aspect }}>
                     <img loading="lazy" decoding="async"
                       src={photo?.url || placeholderImage(design)}
-                      {...photoSrcSet(photo, gridPhotoSizes(GRID_STEPS, { photo, frame: d.imageAspectRatio || "3:4", cover: fit === "object-cover" }))}
+                      {...photoSrcSet(photo, gridPhotoSizes(gridSteps(design, layout === "beside" ? 2 : 4), { photo, frame: d.imageAspectRatio || "3:4", cover: fit === "object-cover" }))}
                       alt={describedAlt(photo?.altText) || book.title}
                       className={`w-full h-full ${fit} transition-transform duration-700 ease-out group-hover:scale-[1.03]`}
                       style={framingStyle(photo)}
@@ -285,6 +262,44 @@ export function ArtistContent({ design, artist, bookPath }: { design: any; artis
           })}
         </div>
       </section>
+  );
+  const front = artist.books.find(b => b.photos?.[0]?.url), frontPhoto = front?.photos?.[0];
+  // Its first photo at its own shape, so a cover is never cut.
+  const cover = front && frontPhoto && (
+    <Link to={bookPath(front)} {...regionProps("artistCover")} className="block fm-surface fm-photo-frame overflow-hidden max-lg:order-first">
+      <img src={frontPhoto.url} {...photoSrcSet(frontPhoto, "(min-width: 1024px) 46vw, 92vw")} alt={describedAlt(frontPhoto.altText) || front.title} className="block w-full h-auto max-h-[78vh] object-contain" style={framingStyle(frontPhoto)} />
+      <PhotoToneDefs photo={frontPhoto} />
+    </Link>
+  );
+
+
+  return (
+    <div className="mx-auto px-6 pb-20 md:pb-28" style={{ maxWidth: headerWidth, paddingTop: topSpacing ?? 32 }}>
+      <nav {...regionProps("artistBreadcrumb")} aria-label={getCopy(design, "breadcrumbAria")}
+        className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] tracking-[0.3em] uppercase text-white/50">
+        <Link to="/" className="text-inherit hover:text-white transition-colors">{getCopy(design, "pdpCrumbShop")}</Link>
+        {separator && <span aria-hidden="true">{separator}</span>}
+        <Link to="/artists" className="text-inherit hover:text-white transition-colors">{getCopy(design, "artistPageCrumbArtists")}</Link>
+        {separator && <span aria-hidden="true">{separator}</span>}
+        <span aria-current="page" className="min-w-0 truncate text-white/80">{artist.name}</span>
+      </nav>
+
+      {(sizeD || sizeM || titleFit) ? <style>{`${sizeM ? `@media (max-width:767px){[data-artist-title]{font-size:${sizeM}px !important;}}` : ""}${sizeD ? `@media (min-width:768px){[data-artist-title]{font-size:${sizeD}px !important;}}` : ""}${titleFit}`}</style> : null}
+      <h1 {...regionProps("artistHeading")} data-artist-title=""
+        className={`mt-10 md:mt-14 ${TITLE_SIZES[look.titleSize] || TITLE_SIZES.md} ${look.titleWeight ? "" : "font-black"} tracking-tight leading-[0.95] break-words ${look.titleUppercase === false ? "" : "uppercase"}`}
+        style={{
+          ...(look.titleUppercase === false ? { textTransform: "none" } : {}),
+          ...(look.titleFont ? { fontFamily: `'${String(look.titleFont).replace(/['"\\;{}<>]/g, "")}', var(--heading-font, sans-serif)` } : {}),
+          ...(look.titleWeight ? { fontWeight: Number(look.titleWeight) || undefined } : {}),
+          ...(look.showRule ? {} : { marginBottom: ruleSpacing }),
+        }}>
+        {title}
+      </h1>
+      {look.showRule && <hr aria-hidden="true" style={{ border: 0, borderTop: `${ruleWidth}px solid ${look.ruleColor || "rgb(var(--fg-rgb, 255, 255, 255))"}`, marginBlock: `${ruleSpacing}px` }} />}
+
+      {layout === "beside" ? <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-20 items-start"><div className="lg:sticky lg:top-28">{words}</div>{shelf}</div>
+        : layout === "books" ? <>{shelf}<div className="mt-16 md:mt-24">{words}</div></>
+        : <>{layout === "cover" ? <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20 items-start"><div>{words}</div>{cover}</div> : words}{shelf}</>}
     </div>
   );
 }

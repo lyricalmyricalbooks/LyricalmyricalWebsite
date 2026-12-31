@@ -87,10 +87,11 @@ const product = books[0]?.slug || books[0]?.id;
 const ROUTES = {
   heroPage: "/", storefront: "/?catalog=true", productPage: `/books/${product}`, cartPage: "/checkout",
   accountPage: "/account", page: "/page/about", wishlistPage: "/wishlist", trackingPage: "/track", tradePage: "/trade", linkPage: "/links", page404: "/nope-404",
+  artistsPage: "/artists", artistPage: `/artists/${String(books[0]?.subtitle || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
 };
 // Site-wide controls whose only drawing on the home page is a loading placeholder (gone once photos load,
 // so the result depended on the network): check them where they are drawn at rest.
-const KEY_ROUTES = { surfaceRaisedColor: ROUTES.cartPage }; // checkout's order summary panel
+const KEY_ROUTES = { artistsPageLayout: ROUTES.artistsPage, surfaceRaisedColor: ROUTES.cartPage }; // checkout's order summary panel
 const pageFor = (f) => {
   if (KEY_ROUTES[f.key]) return { route: KEY_ROUTES[f.key] };
   const where = f.where || {};
