@@ -2506,7 +2506,7 @@ export const PAGE_TEMPLATES: PageTemplateMeta[] = [
   { id: "storefront", label: "Catalog / Shop", description: "Sections for the product catalog page.", previewMode: "shop" },
   { id: "productPage", label: "Product", description: "Sections shown on individual product pages.", previewMode: "product" },
   { id: "collectionPage", label: "Collection", description: "Sections for category/collection pages.", previewMode: "collection" },
-  { id: "cartPage", label: "Cart", description: "Sections shown on the cart drawer/page.", previewMode: "cart" },
+  { id: "cartPage", label: "Checkout", description: "Where shoppers pay, and the thank-you page after it.", previewMode: "cart" },
   { id: "page", label: "Custom Pages", description: "Default sections for editorial/custom pages.", previewMode: "page" },
   { id: "page404", label: "404", description: "Sections shown when a URL is not found.", previewMode: "homepage" },
   { id: "wishlistPage", label: "Wishlist", description: "Saved books and wishlist sections.", previewMode: "wishlist" },

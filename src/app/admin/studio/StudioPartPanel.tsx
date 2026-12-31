@@ -6,6 +6,7 @@ import { StudioCopyField } from "./StudioCopyField";
 import { styleGroupTitle, type ElementPanelProps } from "./StudioElementInspector";
 import { ScopeChips } from "./StudioInspectorParts";
 import { splitEssentials } from "./essentials";
+import { SampleNote, samplesForKeys } from "./settingSamples";
 import { topicsFor } from "./settingTopics";
 import { SettingValues, TopicHead, TopicList, TopicSettings, topicPages, type TopicPage } from "./StudioTopics";
 import { TARGET_LABELS } from "./targetLabels";
@@ -30,6 +31,7 @@ export function StudioPartPanel(p: ElementPanelProps & {
   // Hide is one of the buttons at the top, so the same switch is not listed again.
   const rest = (everyday ? everyday.rest : all).filter(x => !p.canHide || !/^regions\..*Visible$/.test(x.field.key)), topics = topicsFor(rest);
   const manyWords = p.tabs.words.length > FEW_WORDS, flat = topics.length === 1 || rest.length <= FEW_SETTINGS;
+  const flatSamples = samplesForKeys(all.map(x => x.field.key));
   const words = () => <>{p.tabs.words.map(f => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />)}
     <p className="studio-hint">Words change on every page.</p></>;
   const pages: TopicPage[] = [
@@ -61,6 +63,7 @@ export function StudioPartPanel(p: ElementPanelProps & {
         {q ? <>{found.map(p.renderField)}{!found.length && <p className="studio-empty">No settings match “{search}”.</p>}</> : <>
           {!manyWords && p.tabs.words.length > 0 && <div className="studio-part-words" data-part-words>{words()}</div>}
           {everyday && p.renderEssentials(all)}
+          {flat && flatSamples && <SampleNote key={p.element.key} choices={flatSamples} />}
           {flat && topics.map(t => <TopicSettings key={t.id} topic={t} renderField={p.renderField} />)}
           {pages.length > 0 && <TopicList pages={pages} onOpen={setOpen} label={`More about ${name}`} />}
           {!styled && !p.tabs.words.length && <p className="studio-hint">This part is edited elsewhere. Use the links below.</p>}

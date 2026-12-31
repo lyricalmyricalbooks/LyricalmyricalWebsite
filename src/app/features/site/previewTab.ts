@@ -6,6 +6,8 @@
 // Only runs when the page is top-level AND the URL has ?preview=true — shoppers never receive anything,
 // because nothing posts on the channel unless Studio is open in the same browser.
 
+import { takeSampleMessage } from "./previewSample";
+
 export const PREVIEW_CHANNEL = "studio_preview";
 
 type Win = Window & typeof globalThis & { __studioPreviewTab?: boolean; __studioPreviewDesign?: any; __studioPreviewStatus?: StudioDraftStatus };
@@ -87,6 +89,7 @@ function listen(win: Win): () => void {
   if (installed.has(win)) return () => {};
   installed.add(win);
   const onMessage = (event: MessageEvent) => {
+    if (takeSampleMessage(event, win)) return;
     const message = readPreviewMessage(event, win);
     if (!message) return;
     if (message.type === "STUDIO_PREVIEW_STATE") {

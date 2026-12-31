@@ -21,9 +21,18 @@ export function addToBagOverride(design: any): boolean {
   return [design, design?.storefront, design?.productPage].some(d => typeof d?.addToBagLabel === "string" && d.addToBagLabel.trim() !== "");
 }
 
+/** The word as shoppers read it now: the owner's own, else the shop's, else the default. */
+export function shownCopy(design: any, settings: any, key: string): string {
+  const own = design.copy?.[key];
+  return typeof own === "string" ? own : shopCopyFallback(settings, key) ?? getCopyTemplate(design, key);
+}
+
 /** Missing copy inherits its default; a deliberately empty string remains empty. */
-export function StudioCopyField({ field, design, settings, onChange, aiWhere }: {
-  field: CopyField; design: any; onChange: (value: string | undefined) => void;
+export function StudioCopyField({ field, name, design, settings, onChange, aiWhere }: {
+  field: CopyField;
+  /** Its short name under a heading that already says the rest (wordTopics.ts). Without it: the whole label. */
+  name?: string;
+  design: any; onChange: (value: string | undefined) => void;
   /** The Text & labels group, told to the AI when the owner chooses Rewrite with AI (3.0 phase 8). */
   aiWhere?: string;
   /** Published shop settings, for defaults that come from the shop's own text (`shopCopyFallback`). */
@@ -34,11 +43,11 @@ export function StudioCopyField({ field, design, settings, onChange, aiWhere }: 
   const override = design.copy?.[field.key];
   const customized = typeof override === "string";
   const Tag = field.multiline ? "textarea" : "input";
-  const shown = customized ? override : shopCopyFallback(settings, field.key) ?? getCopyTemplate(design, field.key);
+  const shown = shownCopy(design, settings, field.key);
   const tokens = copyPlaceholders(field);
   return <div data-copy-key={field.key} className="studio-copy-field">
     <div className="studio-copy-head">
-      <label htmlFor={id}>{field.label}</label>
+      <label htmlFor={id} title={name && name !== field.label ? field.label : undefined}>{name || field.label}</label>
       {customized && (
         <button
           type="button"

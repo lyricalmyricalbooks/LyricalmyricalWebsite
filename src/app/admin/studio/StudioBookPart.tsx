@@ -17,6 +17,7 @@ import { getCopy } from "../../features/site/storeCopy";
 import type { PickedField } from "./elementCatalog";
 import type { StructureItem } from "./pageStructure";
 import { pieceCopy, pieceFields } from "./pieceTabs";
+import { PIECE_SAMPLES } from "./settingSamples";
 import { ConnectableField, DynamicSourcesContext } from "./StudioConnect";
 import { PiecePanel, PiecePills } from "./StudioPiecePanel";
 import { LinkPicker } from "./StudioPickers";
@@ -154,7 +155,7 @@ export function StudioBookPart(p: BookPartProps) {
     const show = () => piece ? p.change(d => toggleBookPiece(d, p.surface, piece.id), { label: `Show ${name}` }) : view === "bundle" ? set("showBundleWidget", true, "Show Bought together") : p.onShowRow();
     return <>
       {hidden && <div className="studio-note-row"><span>Hidden on your website.</span><button type="button" className="studio-text-button" onClick={show}>Show it</button></div>}
-      {(INTRO[type] || isSometimes(type)) && <p className="studio-hint studio-piece-intro">{INTRO[type] || `${sometimesHint(type)}.`}</p>}
+      {(INTRO[type] || (isSometimes(type) && !PIECE_SAMPLES[type])) && <p className="studio-hint studio-piece-intro">{INTRO[type] || `${sometimesHint(type)}.`}</p>}
       {type === "photos" && (layout === "column"
         ? <div className="studio-note-row"><span>This layout shows every photo, one under another.</span><button type="button" className="studio-text-button" onClick={() => p.change(d => pickBookLayout(d, p.surface, "left"), { label: "Book page: Photo on the left" })}>Show one at a time</button></div>
         : <PiecePills label="Show them" group="photos" options={PHOTO_WAYS} value={look.productImageLayout === "grid" ? "grid" : "slider"} onPick={way => set("productImageLayout", way, `Photos: ${PHOTO_WAYS.find(w => w.id === way)!.label.toLowerCase()}`)} />)}
@@ -170,7 +171,7 @@ export function StudioBookPart(p: BookPartProps) {
     </>;
   };
 
-  return <PiecePanel {...base} title={name} up={view === "main" || row ? undefined : up} words={words} more={Number(look.pdpTitleSize) > 0 ? more.filter(x => x.field.key !== "productTitleSize") : more}
+  return <PiecePanel {...base} samples={PIECE_SAMPLES[type]} title={name} up={view === "main" || row ? undefined : up} words={words} more={Number(look.pdpTitleSize) > 0 ? more.filter(x => x.field.key !== "productTitleSize") : more}
     pages={p.inside.length ? [{ id: "inside", title: "Smaller parts", icon: "layout", hint: "Room, size and colour of each", render: () => <div className="studio-piece-inside">{p.inside.map(item => <button key={item.key} type="button" className="studio-piece-link" onClick={() => p.onInside(item)}><span>{item.label}</span><ChevronRight size={16} aria-hidden="true" /></button>)}</div> }] : []}>
     {view === "main" ? main() : lead()}
   </PiecePanel>;

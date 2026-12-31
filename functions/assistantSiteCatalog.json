@@ -1896,7 +1896,7 @@
 {"id":"storefront","label":"Catalog / Shop"},
 {"id":"productPage","label":"Product"},
 {"id":"collectionPage","label":"Collection"},
-{"id":"cartPage","label":"Cart"},
+{"id":"cartPage","label":"Checkout"},
 {"id":"page","label":"Custom Pages"},
 {"id":"page404","label":"404"},
 {"id":"wishlistPage","label":"Wishlist"},
