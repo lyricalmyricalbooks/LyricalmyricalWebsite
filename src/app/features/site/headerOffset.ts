@@ -25,7 +25,9 @@ export function useHeaderOffset(ref: RefObject<HTMLElement | null>, layoutKey: s
     const root = document.documentElement;
     const measure = () => {
       const style = getComputedStyle(el);
-      root.style.setProperty(HEADER_OFFSET_VAR, `${stuckHeaderBottom(style.position, style.top, el.offsetHeight)}px`);
+      // The side menu (Header layout › Side menu) stands beside the page, so it covers nothing above it.
+      const beside = el.dataset.hdrLayout === "rail" && style.position === "fixed";
+      root.style.setProperty(HEADER_OFFSET_VAR, `${beside ? 0 : stuckHeaderBottom(style.position, style.top, el.offsetHeight)}px`);
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
@@ -54,6 +56,21 @@ export function useAnnouncementHeight(ref: RefObject<HTMLElement | null>, shown:
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
     return () => observer.disconnect();
+  }, [ref, shown]);
+  return height;
+}
+
+/** An element's height, kept up to date while it is `shown`; 0 until it is measured. */
+export function useHeight(ref: RefObject<HTMLElement | null>, shown: boolean): number {
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const el = shown ? ref.current : null;
+    if (!el) { setHeight(0); return; }
+    const measure = () => setHeight(Math.floor(el.getBoundingClientRect().height));
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => observer?.disconnect();
   }, [ref, shown]);
   return height;
 }

@@ -13,6 +13,7 @@ export function phoneHeaderCss(design: any): string {
     + `.fm-announce.fm-announce{padding:6px 12px;font-size:11px;letter-spacing:0.04em !important;line-height:1.4;text-wrap:balance;overflow:hidden;}`
     + `.fm-hdr-row.fm-hdr-row{padding:6px 8px 6px 16px;gap:8px;}`
     + `.fm-hdr-row .fm-logo{font-size:min(22px,5.2vw) !important;white-space:nowrap;}`
+    + `[data-hdr-layout="minimal"] .fm-hdr-row .fm-logo{font-size:min(20px,4.6vw) !important;}`
     + `.fm-hdr-cart.fm-hdr-cart{padding:8px 12px;gap:6px;}`
     + `}`;
 }
@@ -23,5 +24,7 @@ export function tabletHeaderCss(design: any): string {
   return `@media ${DEVICE_MEDIA.tablet}{`
     + `.fm-hdr-row [data-hdr-fixed]{gap:12px !important;}`
     + (design?.wordmarkStyle === "two-part" ? `.fm-hdr-row .fm-logo{font-size:min(${size}rem,4.4vw) !important;}` : "")
-    + `}`;
+    + `}`
+    // A picked layout that stands more beside the name: smaller letters on a small laptop.
+    + (design?.wordmarkStyle === "two-part" ? `@media (min-width:768px) and (max-width:1279.98px){header:is([data-hdr-layout="minimal"],[data-hdr-layout="market"],[data-hdr-layout="shelf"],[data-hdr-layout="split"]) .fm-hdr-row .fm-logo{font-size:min(${size}rem,3vw) !important;}}` : "");
 }

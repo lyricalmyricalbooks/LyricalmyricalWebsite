@@ -16,6 +16,7 @@ ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename template]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename theme]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Replace saved theme?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Save section for reuse]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Save these colours]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Save to My themes]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Use their version?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Your last changes aren't saved]
@@ -31,6 +32,7 @@ fold:src/app/admin/studio/PageBodyEditor.tsx#PageBodyEditor/button~3
 fold:src/app/admin/studio/StudioAiDraft.tsx#StudioAiDraft/details
 fold:src/app/admin/studio/StudioAiRewrite.tsx#StudioAiRewrite/button[Rewrite * with AI]
 fold:src/app/admin/studio/StudioColorSchemes.tsx#StudioColorSchemes/button[* colour scheme *]
+fold:src/app/admin/studio/StudioColour.tsx#ColourRow/button
 fold:src/app/admin/studio/StudioEditor.tsx#Group/button
 fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button[Simulate vision conditions, reduced motion, or light/dark th]
 fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button~44
@@ -54,6 +56,7 @@ fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~2
 fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~3
 fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~4
 fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~5
+fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~6
 fold:src/app/admin/studio/StudioWorkbench.tsx#StudioWorkbench/button[Open or close the Workbench (W)]
 menu:src/app/admin/studio/StudioCategories.tsx#StudioCategories/ActionMenu[More for *]
 menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ActionMenu[Section tools]

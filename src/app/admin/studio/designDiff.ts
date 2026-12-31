@@ -47,6 +47,10 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   menus: { area: "Navigation", label: "Menus" },
   categories: { area: "Navigation", label: "Shop categories" },
   navOrder: { area: "Navigation", label: "Header bar order" },
+  navOneList: { area: "Header and menu", label: "Menu links in one list" },
+  navLinkOverrides: { area: "Header and menu", label: "Menu links: your own words, pictures and hidden links" },
+  headerPlaces: { area: "Header and menu", label: "What sits left, in the middle and on the right" },
+  elementOwnColours: { area: "Header and menu", label: "Your own colours" },
   secondaryNavKeys: { area: "Navigation", label: "Publisher navigation row" },
   footerBadges: { area: "Navigation", label: "Footer badges" },
   sectionPresets: { area: "Page layout", label: "Saved sections" },
@@ -58,7 +62,7 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   announcements: { area: "Theme settings · Header & announcement bar", label: "Announcement messages" },
 };
 /** Bookkeeping, not design. */
-const IGNORED = new Set(["designFormat", "publishedAt", "updatedAt", "savedAt", "rev"]);
+const IGNORED = new Set(["designFormat", "headerBefore", "publishedAt", "updatedAt", "savedAt", "rev"]);
 
 const humanise = (key: string) => key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[._-]+/g, " ").replace(/^./, c => c.toUpperCase());
 const stable = (v: any): string => JSON.stringify(v, (_k, x) => (x && typeof x === "object" && !Array.isArray(x)

@@ -135,7 +135,7 @@ export function naturalNavWidth(scrollWidth: number, extent: number, current: nu
 export function navLineProps(design: any, below: boolean, fit: number) {
   const mode = navLineMode(design);
   const cls = !below ? "flex-nowrap" : mode === "wrap" ? "max-w-full flex-wrap gap-y-3 py-3" : "max-w-full flex-nowrap py-3 overflow-x-auto";
-  return { className: cls, style: { columnGap: navGapCss(design), ["--nav-fit" as any]: String(fit) } };
+  return { className: cls, style: { columnGap: navGapCss(design), ["--nav-fit" as any]: String(fit), ["--nav-gap" as any]: `${navGap(design)}px` } }; // --nav-gap: the side menu stacks its links
 }
 
 /** Measures the nav and returns the --nav-fit factor for "fit" mode (only when it sits on its own row). */
@@ -177,14 +177,27 @@ export function navNeedsOwnRow(navWidth: number, fixedWidth: number, availableWi
 }
 
 /**
+ * How wide a row's contents are, side by side. The box itself says nothing: in its own row the category bar fills the
+ * page, and the icons' side stretches to the logo, so measuring boxes kept a short menu in a row of its own for good.
+ */
+export function naturalRowWidth(el: HTMLElement): number {
+  const shown = [...el.children].map((c) => (c as HTMLElement).offsetWidth || 0).filter((w) => w > 0);
+  if (!shown.length) return el.offsetWidth;
+  const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+  return shown.reduce((sum, w) => sum + w, 0) + gap * (shown.length - 1);
+}
+
+/**
  * Decide whether the category bar fits on the header's single line.
  * Studio › Style › Navigation links › "Category bar position": auto (default) moves
  * the bar to its own full-width row only when the links would collide with the
  * logo/icons; "inline" and "below" force a placement.
- * Mark the logo and right-hand controls with `data-hdr-fixed`; pass the nav ref.
+ * Mark the logo and right-hand controls with `data-hdr-fixed`; pass the nav ref. `rowName` names a picked header
+ * layout's row: another name measures again, and its contents are measured instead of its boxes. `centred`: the logo
+ * stands in the middle, so the links share the room on its left, or both sides (`half`) with the icons on the right.
  */
-export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, navRef: RefObject<HTMLElement | null>) {
-  const mode = design?.navPlacement || "auto";
+export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, navRef: RefObject<HTMLElement | null>, rowName = "", centred?: { half: boolean; right: RefObject<HTMLElement | null> }) {
+  const mode = design?.navPlacement || "auto", centreHalf = centred?.half, rightRef = centred?.right;
   // Auto starts on the safe row. The first layout measurement may move it inline,
   // but a slow webfont or restored page data can never briefly make links overlap
   // the account/currency/cart controls.
@@ -196,15 +209,26 @@ export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, 
     const measure = () => {
       const nav = navRef.current;
       if (!nav) return;
-      let fixedWidth = 0;
+      let fixedWidth = 0, logoWidth = 0;
       // Only count top-level fixed regions. A right-positioned logo is itself
       // marked fixed inside the fixed controls region and must not be counted twice.
       row.querySelectorAll<HTMLElement>(":scope > * [data-hdr-fixed], :scope > [data-hdr-fixed]").forEach((el) => {
-        if (!el.parentElement?.closest("[data-hdr-fixed]")) fixedWidth += el.offsetWidth;
+        if (el.parentElement?.closest("[data-hdr-fixed]")) return;
+        const width = rowName ? naturalRowWidth(el) : el.offsetWidth;
+        fixedWidth += width;
+        if (el.tagName === "A") logoWidth += width;
       });
+      // A search box standing in the row gives way to the links down to a size it can still be read at.
+      if (rowName && row.querySelector<HTMLElement>(":scope > .fm-hdr-searchbox")?.offsetWidth) fixedWidth += 260;
       const styles = getComputedStyle(row);
       const avail = row.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
-      setBelow(navNeedsOwnRow(nav.scrollWidth, fixedWidth, avail));
+      if (centreHalf !== undefined) {
+        // Half the bar's links, plus the drop-downs' uneven widths, on each side; or all of them on the left.
+        const other = rightRef?.current, links = naturalRowWidth(nav) + (other ? naturalRowWidth(other) : 0), icons = fixedWidth - logoWidth - (other ? naturalRowWidth(other) : 0);
+        setBelow((centreHalf ? Math.max(links * 0.58, links * 0.5 + icons + 40) : Math.max(links, icons)) + 24 > (avail - logoWidth) / 2);
+        return;
+      }
+      setBelow(navNeedsOwnRow(rowName ? naturalRowWidth(nav) : nav.scrollWidth, fixedWidth, avail));
     };
     measure();
     const frame = requestAnimationFrame(measure);
@@ -229,7 +253,7 @@ export function useNavBelow(design: any, rowRef: RefObject<HTMLElement | null>, 
       window.removeEventListener("resize", measure);
       fonts?.removeEventListener?.("loadingdone", measure);
     };
-  }, [mode, rowRef, navRef]);
+  }, [mode, rowRef, navRef, rowName, centreHalf, rightRef]);
   return below;
 }
 

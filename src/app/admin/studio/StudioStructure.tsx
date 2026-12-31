@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Eye, EyeOff, Lock, PanelTop, PanelBottom, Layers, MessageSquare } from "lucide-react";
+import { ChevronRight, Eye, EyeOff, Lock, PanelTop, PanelBottom, Layers, MessageSquare } from "lucide-react";
 import { IconButton } from "../riso/components";
 import { STUDIO_OVERLAYS, type PageStructure, type StructureItem } from "./pageStructure";
 import type { StudioOverlay } from "../../features/site/studioOverlay";
@@ -24,6 +24,8 @@ type Props = {
   onOpen: (item: StructureItem) => void;
   onOverlay: (overlay: StudioOverlay | "close") => void;
   onOpenTarget: (target: string, label: string) => void;
+  /** Opens "Header and menu" (the new screen). */
+  onHeader?: () => void;
   regionState: (region: string) => RegionToggle;
   onToggleRegion: (region: string, visible: boolean) => void;
   onGlobal: (group: SectionGroupKey) => void;
@@ -83,11 +85,18 @@ export function StudioStructure(p: Props) {
     <button className="studio-structure-switch" onClick={() => p.onGlobal(key)}>{text} ({p.groupCounts[key] || 0}) — shown on every page</button>;
 
   return <div className="studio-structure">
-    <details className="studio-structure-group">
+    {p.onHeader ? <div className="studio-structure-group">
+      <button type="button" className="studio-structure-open-part" data-studio-header-open onClick={p.onHeader}><PanelTop size={14} aria-hidden="true" /><span>Header and menu</span><ChevronRight size={16} aria-hidden="true" /></button>
+      <details className="studio-structure-builtin">
+        <summary className="studio-structure-sub">Its pieces, one by one</summary>
+        {list(s?.header, "This page has no header.")}
+        {groupButton("headerSections", "Shared sections under the header")}
+      </details>
+    </div> : <details className="studio-structure-group">
       <summary><PanelTop size={14} /> Header{s ? <small>{count(s.header)}</small> : null}</summary>
       {list(s?.header, "This page has no header.")}
       {groupButton("headerSections", "Shared sections under the header")}
-    </details>
+    </details>}
 
     <details className="studio-structure-group" open>
       <summary><Layers size={14} /> {p.showGlobal ? `Every page · ${groupLabel(p.group)}` : `Page · ${p.pageLabel}`}</summary>

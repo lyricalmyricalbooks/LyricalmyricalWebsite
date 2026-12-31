@@ -154,6 +154,10 @@ describe("menus", () => {
     }
     expect(INSTAGRAM).toBe(DEFAULT_SOCIAL.instagram);
   });
+  it("keeps the Shop link and the owner's own links where they are when the menu is one list", async () => {
+    site().design.navOneList = true; site().design.navOrder = ["menu:x", "cat:zines", "shop", "page:about"];
+    await there(setup("menus", [{ do: "order", menu: "top", ids: ["page:about", "cat:zines"] }]), () => expect(site().design.navOrder.slice(0, 4)).toEqual(["menu:x", "page:about", "shop", "cat:zines"]));
+  });
   it("orders the bar, hides and shows, and adds, changes and removes links", async () => {
     await there(setup("menus", [{ do: "order", menu: "top", ids: ["page:about", "cat:zines"] }]), () => expect(site().design.navOrder.slice(0, 2)).toEqual(["page:about", "cat:zines"]));
     await there(setup("menus", [{ do: "hide", id: "cat:zines" }, { do: "show", id: "page:press" }]), () => { expect(site().design.categories[2].showInNav).toBe(false); expect(at("pages/press").showInNav).toBe(true); });

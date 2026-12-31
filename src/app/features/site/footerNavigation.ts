@@ -5,7 +5,7 @@ import { childCategories, normalizeCategories, parentOf } from "./categoryMember
 
 export type FooterGroup = "explore" | "connect";
 export function footerGroup(item: MenuItem): FooterGroup {
-  return item.footerGroup ?? (/submission|open[-\s]?call|contact|instagram|mailto:|\/track/i.test(`${item.value || ""} ${item.label}`) ? "connect" : "explore");
+  return (item.footerGroup as FooterGroup | undefined) ?? (/submission|open[-\s]?call|contact|instagram|mailto:|\/track/i.test(`${item.value || ""} ${item.label}`) ? "connect" : "explore");
 }
 
 /** A published page linked from the footer: every page in the header menu, plus "footer only" pages

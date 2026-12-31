@@ -15,6 +15,8 @@ export type StudioUiState = {
   pinnedSettings?: string[];
   /** Opt-in Brand Guardrails toggle highlighting approved brand palette colors. */
   brandGuardrails?: boolean;
+  /** The page on a phone beside the computer one while the header is open; kept only when it was put away. */
+  phoneBeside?: boolean;
 };
 
 const TABS = new Set(["sections", "style", "text", "menus", "pages", "media", "themes"]);
@@ -42,6 +44,7 @@ export function parseUiState(raw: string | null): StudioUiState {
         ? v.pinnedSettings.filter((x: any) => typeof x === "string" && x.includes(":") && x.length < 100).slice(0, 12)
         : undefined,
       brandGuardrails: v.brandGuardrails === true ? true : undefined,
+      phoneBeside: v.phoneBeside === false ? false : undefined,
     };
   } catch { return {}; }
 }

@@ -27,7 +27,7 @@ import {
 } from "../ThemeEditorExtensions";
 import { CATEGORIES } from "../../features/site/constants";
 import { designEqual } from "../../features/site/designEqual";
-import { splitNavigation, buildNavItems, moveNavItem, normalizeCategories, parentOf, reslotPages } from "../../features/site/navItems";
+import { splitNavigation, buildNavItems, intoWholeOrder, moveNavItem, normalizeCategories, parentOf, reslotPages } from "../../features/site/navItems";
 import { COPY_SCHEMA, DEFAULT_COPY, getCopy } from "../../features/site/storeCopy";
 import { formatPageTitle } from "../../lib/seo";
 import { automaticFooterItems, footerGroup } from "../../features/site/footerNavigation";
@@ -58,6 +58,15 @@ import { applyThemeKeysToSurfaces } from "../themeScope";
 import { THEME_LIBRARY, PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
+import { headerLook, headerViewOf, LABELS_OF, type HeaderView } from "./headerPanel";
+import { StudioHeaderPart } from "./StudioHeaderPart";
+import { ShowPhoneBeside, StudioPhoneBeside, useRoomBeside, type PhoneBesideHandle } from "./StudioPhoneBeside";
+import { WebsiteColoursProvider } from "./StudioColour";
+import { websiteColours } from "./colourMath";
+import { lastPickShows } from "./lastPick";
+import { writePlaceColours } from "./partColours";
+import { editableSchemes, newSchemeId, writeSchemes } from "./colorSchemeOps";
+import { ownScheme, type OwnColours } from "../../features/site/colorSchemes";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { StudioQuickEdit, PartExtras, isShopCard, type PreviewRect, type QuickAction, type QuickColor, type QuickSize, type QuickChoice } from "./StudioQuickEdit";
 import { elementTabs, type ElementRef, type PickedField } from "./elementCatalog";
@@ -142,6 +151,7 @@ import { CANDIDATE_ID, deletePreset, deleteSharedBlock, renamePreset, renameShar
 import "./studio.css";
 import "../riso/colophon-studio.css";
 import "./studio-screen.css";
+import "./studio-part.css";
 import { StudioTopBar } from "./StudioTopBar";
 
 type LeftTab = "sections" | "style" | "text" | "menus" | "pages" | "media" | "themes";
@@ -462,7 +472,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** The design that is live right now (settings/website). Fresh from the server, normalised like the rest. */
   const readPublished = useCallback(async () => normalizeDesign(await adminApi.getLiveDesign(), defaults), [defaults]);
   const [pages, setPages] = useState<any[]>([]);
-  const [pageLoadError, setPageLoadError] = useState(false);
+  const [pageLoadError, setPageLoadError] = useState(false), [pagesReady, setPagesReady] = useState(false);
   const [pageBusy, setPageBusy] = useState(false);
   const [books, setBooks] = useState<any[]>([]);
   const booksRef = useRef(books); booksRef.current = books;
@@ -711,6 +721,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [toast, setToast] = useState<Toast>(null);
   const [askConfirm, confirmNode] = useConfirm();
   const [askText, promptNode] = usePrompt();
+  // The page on a phone, beside the computer one, while the header is open (StudioPhoneBeside.tsx).
+  const [phoneBeside, setPhoneBeside] = useState(remembered.phoneBeside !== false), roomBeside = useRoomBeside();
+  const besideRef = useRef<PhoneBesideHandle>(null), lastState = useRef<ReturnType<typeof buildPreviewState> | null>(null);
+  const latestState = useCallback(() => lastState.current, []);
   // Studio › Media (2.4): the image library, also behind every image field's "Choose from library".
   const mediaLib = useMediaLibrary();
   // "siteDefault" shows just the home page's title and description, as Find anything does for one field.
@@ -825,7 +839,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // load pages + books for the preview pickers
   const loadPages = useCallback(async () => {
     setPageLoadError(false);
-    try { setPages(await adminApi.getPages() || []); }
+    try { setPages(await adminApi.getPages() || []); setPagesReady(true); }
     catch { setPageLoadError(true); say("err", "Could not load pages for Studio preview. Check your connection and retry."); }
   }, []);
   useEffect(() => {
@@ -898,7 +912,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     sharedBlocks: (d.sharedBlocks || []).map((shared: SharedBlock) => shared.id === sharedId
       ? { ...shared, block: { ...shared.block, ...patch }, updatedAt: new Date().toISOString() } : shared),
   }));
-  const setStyle = (path: string, value: any) => change((d) => applyGlobalStyle(d, path, value, surfaceIds), { label: `Change ${settingLabel(path)}`, coalesce: `style:${path}` });
+  const setStyle = (path: string, value: any) => change((d) => { const next = applyGlobalStyle(d, path, value, surfaceIds); return fresh ? lastPickShows(next, path, value) : next; }, { label: `Change ${settingLabel(path)}`, coalesce: `style:${path}` });
   /** Text & labels edits; Reset to default offers Undo, which puts the owner's own wording back. */
   const setCopy = (key: string, value: string | undefined) => {
     const prev = designRef.current.copy?.[key];
@@ -1057,7 +1071,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     || f.visibleWhen({ ...defaults, ...design, ...(styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id) ? design[template.id] : {}) });
   /** `custom` swaps the plain control for another (a slider, swatches) and keeps the field's notes and resets. */
   const renderStyleField = (g: StyleGroup, field: StyleField, custom?: (p: { value: any; set: (v: any) => void; editor: ReactNode }) => ReactNode) => {
-    const f = schemeFieldOptions(field, colorSchemes);
+    const f = schemeFieldOptions(field, colorSchemes, readStyle(design, field.key));
     const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id);
     if (f.visibleWhen && !styleSearch.trim() && fieldFocus?.key !== f.key) {
       const effectiveDesign = { ...defaults, ...design, ...(local ? design[template.id] : {}) };
@@ -1229,8 +1243,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => {
     saveUiState(uiKey, { leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug,
-      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(pinnedSettings.length ? { pinnedSettings } : {}), ...(brandGuardrails ? { brandGuardrails } : {}) });
-  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, pinnedSettings, brandGuardrails]);
+      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(pinnedSettings.length ? { pinnedSettings } : {}), ...(brandGuardrails ? { brandGuardrails } : {}), ...(phoneBeside ? {} : { phoneBeside }) });
+  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, pinnedSettings, brandGuardrails, phoneBeside]);
   useEffect(() => { if (device === "mobile") setPhoneSeen(true); }, [device]);
 
   // ── preview wiring ──
@@ -1320,6 +1334,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     catch (err) { console.warn("[Studio] preview snapshot could not be built", err); return; }
     try {
       deliverPreviewState(iframeRef.current?.contentWindow, state, window.location.origin);
+      lastState.current = state;
+      besideRef.current?.show(state);
       if (splitIframeRef.current?.contentWindow) {
         deliverPreviewState(splitIframeRef.current.contentWindow, state, window.location.origin);
       }
@@ -1463,6 +1479,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** `keepElement`: called from the open part's own inspector ("Open in Theme settings"), so that part stays open. */
   const openTarget = (target: string, label = "", keepElement = false) => {
     const [kind, rest = ""] = target.split(":");
+    if (fresh && kind === "menus" && rest === "header") { setLeftTab("sections"); openHeader("links", true); return; }
     const tab: LeftTab | null = kind === "style" ? "style" : kind === "copy" ? "text" : kind === "menus" ? "menus" : kind === "pages" ? "pages" : null;
     if (!tab) return;
     // Settings open in the inspector, in place of the part or section selected there; opened from that
@@ -1492,6 +1509,21 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openElement = (el: ElementRef, scroll = false) => {
     setQuickFor(null); setInspectorTab(undefined); setSelectedId(null); setBlockId(null); setSelectedElement(el); setMobilePanel("settings");
     postPreview({ type: "SELECT_NODE", key: el.key, scroll });
+  };
+  /** "Header and menu": opens one of its views, with the matching part of the header outlined in the preview. */
+  const openHeader = (view: HeaderView, scroll = false) => {
+    const flat = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flat(i.children)]);
+    const parts = flat(structure?.header || []), labels = LABELS_OF[view.startsWith("link:") ? "links" : view] || LABELS_OF.main;
+    const part = labels.map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean) || parts.find(i => i.label === "Header");
+    openElement({ key: part?.key || `t:header:${view}`, label: part?.label || "Header", target: part?.target || "copy:Header", view }, scroll);
+  };
+  /** Keeps colours made for one part as a scheme every part can use. */
+  const saveColoursAs = async (colours: OwnColours, use: (d: any, id: string) => any) => {
+    const name = (await askText({ title: "Save these colours", label: "Name", defaultValue: "My colours", confirmLabel: "Save colours" }))?.trim();
+    if (!name) return;
+    const list = editableSchemes(designRef.current), id = newSchemeId(list), { id: _own, ...full } = ownScheme(colours)!;
+    change(d => use(writeSchemes(d, [...list, { ...full, id, name }]), id), { label: `Save colours: ${name}` });
+    say("ok", `“${name}” is now under Colours on every part.`, undoAction());
   };
   // ── Studio Health (3.3): audit the page the preview rendered ─────────────────────────────────
   /** Slugs that exist, so Health can spot links to missing books, pages and collections. */
@@ -2882,6 +2914,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               pageLabel={template.label} showGlobal={showGlobal} group={globalGroup}
               groupCounts={Object.fromEntries(SECTION_GROUP_KEYS.map(k => [k, Array.isArray(design[k]) ? design[k].length : 0]))}
               onHover={key => postPreview({ type: "HOVER_NODE", key })}
+              onHeader={fresh ? () => openHeader("main", true) : undefined}
               onOpen={item => { openStructureItem(item); if (!narrow || fresh) setListReturn(true); }}
               onOpenTarget={(target, label) => { openTarget(target, label); if (!narrow || fresh) setListReturn(true); }}
               onOverlay={overlay => { if (overlay !== "close") setMode("edit"); postPreview({ type: "OPEN_OVERLAY", overlay }); }}
@@ -2920,7 +2953,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 onReorder={(ordered) => {
                   const raw: any[] = Array.isArray(design.categories) ? design.categories : [...CATEGORIES];
                   const cats = raw.map((c, i) => (typeof c === "string" ? { id: `cat-${i}`, name: c, description: "", showInNav: true } : c));
-                  setStyle("navOrder", reslotPages(buildNavItems(cats, ordered, design.navOrder), ordered));
+                  setStyle("navOrder", intoWholeOrder(design, reslotPages(buildNavItems(cats, ordered, design.navOrder), ordered)));
                 }}
                 onEditSections={(slug) => { setShowGlobal(false); setTemplateId(`page:${slug}`); setSelectedId(null); setLeftTab("sections"); }} />
             </div>
@@ -2959,11 +2992,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 </div>
                 <div hidden={menusView !== "all" && menusView !== "categories"}>
                   <StudioCategories design={design} published={published} confirm={askConfirm} onChange={(c) => setStyle("categories", c)}
-                    onReorder={(c) => change(d => ({ ...d, categories: c, navOrder: categoryNavOrder(d.categories ?? [...CATEGORIES], c, pages, d.navOrder) }))}
+                    onReorder={(c) => change(d => ({ ...d, categories: c, navOrder: intoWholeOrder(d, categoryNavOrder(d.categories ?? [...CATEGORIES], c, pages, d.navOrder)) }))}
                     onBooksChanged={(all) => setBooks(all.filter(b => b.status === "published" || !b.status))} />
                 </div>
                 <div hidden={menusView !== "all" && menusView !== "order"}>
-                  <NavOrderPanel design={design} pages={pages} onChange={(o) => setStyle("navOrder", o)} onSecondaryChange={(keys) => setStyle("secondaryNavKeys", keys)} />
+                  <NavOrderPanel design={design} pages={pages} onChange={(o) => setStyle("navOrder", intoWholeOrder(design, o))} onSecondaryChange={(keys) => setStyle("secondaryNavKeys", keys)} />
                 </div>
                 <div hidden={menusView !== "all" && menusView !== "links"}>
                   <MenusPanel design={design} settings={settings} pages={pages} onChange={(m) => setStyle("menus", m)}
@@ -3714,6 +3747,24 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onClose={closeElement} />
   );
 
+  const headerView = fresh && selectedElement && (structurePath(structure, selectedElement.key)[0] || "Header") === "Header" ? headerViewOf(selectedElement) : null;
+  // The header is the same on every page, so its settings always change every page.
+  useEffect(() => { if (headerView && styleScope !== "all") setStyleScope("all"); }, [headerView, styleScope]);
+  const headerPanel = headerView && (
+          <StudioHeaderPart view={headerView} onView={view => openHeader(view)} design={design} settings={settings} pages={pages} pagesReady={pagesReady} pagesFailed={pageLoadError} onLoadPages={loadPages} change={change}
+            onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
+            renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
+            onOpenCategories={() => openTarget("menus:categories")} onOpenSocial={() => openTarget("style:footer", "Your accounts", true)}
+            schemes={colorSchemes} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePlaceColours(d, "header", { scheme: id }))}
+            sharedCount={Array.isArray(design.headerSections) ? design.headerSections.length : 0}
+            onOpenShared={() => { closeElement(); setLeftTab("sections"); setShowGlobal(true); setGlobalGroup("headerSections"); setMobilePanel("outline"); }}
+            onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
+            backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
+  );
+  const partPanel = headerPanel || elementPanel;
+  const besidePart = headerView && device === "desktop" && roomBeside && !narrow && !splitView && mode === "edit" && previewStatus !== "error";
+  const siteColours = useMemo(() => websiteColours(design, colorSchemes), [design.backgroundColor, design.textColor, design.primaryColor, design.buttonColor, colorSchemes]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const crumbs = placeCrumbs(place, placeLabels);
   const breadcrumbNode = (
     <StudioBreadcrumb
@@ -3764,7 +3815,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const libraryOpen = adding !== null || !!pickerOwner || brandKit;
   const picked = !fresh || libraryOpen || mobilePanel === "preview" ? null
     : settingsTab && !selected && !selectedElement ? settingsInspector
-    : mobilePanel === "settings" ? (selected ? inspectorPanel : elementPanel) || null : null;
+    : mobilePanel === "settings" ? (selected ? inspectorPanel : partPanel) || null : null;
   const panelOpen = fresh && mode === "edit" && (libraryOpen || mobilePanel === "outline" || !!picked || (mobilePanel === "settings" && leftTab !== "sections"));
   const openNow: "parts" | "add" | "look" | null = !panelOpen ? null : adding !== null ? "add" : libraryOpen ? null
     : picked ? (leftTab === "style" && !selected && !selectedElement ? "look" : null) : leftTab === "sections" ? "parts" : null;
@@ -3924,6 +3975,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
       <FocusContext.Provider value={focus}>
       <SettingValues.Provider value={styleValues}>
+      <WebsiteColoursProvider value={siteColours}>
       <div className="studio-workspace" {...inertWhen(busy === "discard")}>
         {fresh ? (
           <div className="studio-panels">
@@ -3936,7 +3988,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               {picked}
               <button type="button" className="studio-panel-close" aria-label="Close" title="Close (Esc)" onClick={() => afterTyping(closePanel)}><X size={18} aria-hidden="true" /></button>
             </div>
-            <div id="studio-canvas" className="studio-canvas-col">{canvasPanel}</div>
+            <div id="studio-canvas" className="studio-canvas-col">{canvasPanel}{besidePart && !phoneBeside && <ShowPhoneBeside onShow={() => setPhoneBeside(true)} />}</div>
+            {besidePart && phoneBeside && <StudioPhoneBeside ref={besideRef} src={previewUrl} look={headerLook(design)} part="header" latest={latestState} onClose={() => setPhoneBeside(false)} />}
           </div>
         ) : <>
         <StudioRail active={listReturn && !narrow ? "sections" : leftTab} onSelect={selectRail}
@@ -3967,6 +4020,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         )}
         </>}
       </div>
+      </WebsiteColoursProvider>
       </SettingValues.Provider>
       </FocusContext.Provider>
       </MediaPickerContext.Provider>
