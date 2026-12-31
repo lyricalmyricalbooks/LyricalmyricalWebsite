@@ -97,7 +97,7 @@ import { buildStudioIndex, contextCommands, searchedDevice, type SearchEntry } f
 import { resolveProductRoutes } from "../../features/site/productRoutes";
 import { groupLabel, isGroupSurface, SECTION_GROUP_KEYS, type SectionGroupKey } from "../../features/site/sectionGroups";
 import { autoFitSections, autoFitRegions } from "./autoMobile";
-import { applyCanvasAction, applyPageStyle, buildPreviewState, deliverPreviewState, findSectionOwner, moveBlockTo, moveSectionTo, PAGE_STYLE_GROUPS, PREVIEW_CHANNEL, previewRoute, samePreviewPage, sectionEntries, updateSectionsById, withDraftPage, writeSections, updateBlocks } from "./studioWorkflow";
+import { applyCanvasAction, applyPageStyle, buildPreviewState, deliverPreviewState, findSectionOwner, framePage, turnInFrame, moveBlockTo, moveSectionTo, PAGE_STYLE_GROUPS, PREVIEW_CHANNEL, previewRoute, samePreviewPage, sectionEntries, updateSectionsById, withDraftPage, writeSections, updateBlocks } from "./studioWorkflow";
 import { sectionStyleFields, SPACING_CARD_KEYS } from "./sectionStyleSchema";
 import type { OutlineActions } from "./StudioOutline";
 import { useStudioPersistence } from "./useStudioPersistence";
@@ -154,6 +154,13 @@ import { StudioBlockPicker } from "./StudioBlockPicker";
 import { StudioBrandKit } from "./StudioBrandKit";
 import { brandKitDesign, type BrandKitChoice } from "./brandKit";
 import { BLOCK_CANDIDATE_ID, blockChoices, canPasteBlock, copyBlock, fitsAfter, pasteBlock, withBlockCandidate, type BlockChoice, type BlockClip } from "./blockLibrary";
+import { bookAddOns, isBundle, isGiftCardProduct } from "../../features/site/promotions";
+import { SampleOnPage, type SampleChoice } from "./settingSamples";
+import type { ProductSample } from "../../features/site/productSamples";
+import type { AfterPaying } from "../../features/site/previewSampleCart";
+import { troubleOf } from "../../features/site/previewCheckoutTrouble";
+import { afterPayingAs, previewPath, showsAfterPaying } from "./previewPaths";
+import { StudioCheckoutSide } from "./StudioCheckoutSide";
 import { StudioTemplateCard } from "./StudioTemplateCard";
 import { StudioPageLayouts } from "./StudioPageLayouts";
 import { isProductTemplate, StudioProductBlocks } from "./StudioProductBlocks";
@@ -1278,32 +1285,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { if (template.pageSlug) setSharedPageSlug(template.pageSlug); }, [template.pageSlug]);
   // The artist shown while designing the artist page: the first one with a published book.
   const artistSlug = useMemo(() => [...artistDirectory(books).values()][0]?.slug || "", [books]);
+  // Checkout: its form (null), or the page a shopper sees after paying, by how the order stands.
+  const [after, setAfter] = useState<AfterPaying | null>(null);
+  // Before paying: the form as usual (null), or with something wrong, such as a card that did not go through or an empty bag.
+  const [trouble, setTrouble] = useState<string | null>(null);
+  useEffect(() => { if (template.id !== "cartPage") { setAfter(null); setTrouble(null); } }, [template.id]);
   const previewUrl = useMemo(() => {
-    const base = window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, "");
-    const withQ = (p: string) => `${base}${p}${p.includes("?") ? "&" : "?"}preview=true`;
-    switch (template.id) {
-      case "storefront": return withQ("/?catalog=true");
-      // "template=default" keeps the default layout even for a book or category that uses an alternate.
-      case "productPage": return withQ(`/books/${productSlug || ""}?template=default`);
-      case "collectionPage": return withQ(`/collections/${collectionSlug}?template=default`);
-      case "cartPage": return withQ("/checkout");
-      case "page404": return withQ("/studio-missing-page");
-      case "wishlistPage": return withQ("/wishlist");
-      case "accountPage": return withQ("/account");
-      case "trackingPage": return withQ("/track");
-      case "tradePage": return withQ("/trade");
-      case "linkPage": return withQ("/links");
-      case "artistsPage": return withQ("/artists");
-      case "artistPage": return withQ(`/artists/${artistSlug}`);
-      case "page": return withQ(`/page/${(sharedPageSlug && pages.some((p) => p.slug === sharedPageSlug) ? sharedPageSlug : pages.find((p) => p.status === "published")?.slug) || ""}`);
-      default: {
-        const alt = parseAltSurface(template.id);
-        if (alt?.base === "productPage") return withQ(`/books/${productSlug || ""}?template=${alt.id}`);
-        if (alt?.base === "collectionPage") return withQ(`/collections/${collectionSlug}?template=${alt.id}`);
-        return withQ(template.pageSlug ? `/page/${template.pageSlug}` : "/");
-      }
-    }
-  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, artistSlug]);
+    const path = previewPath(template, { productSlug, collectionSlug, artistSlug, sharedPageSlug, pages, after, trouble });
+    return `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}${path.includes("?") ? "&" : "?"}preview=true`;
+  }, [template.id, template.pageSlug, productSlug, collectionSlug, pages, sharedPageSlug, artistSlug, after, trouble]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Checkout's states turn inside the page that is already open (`turnInFrame`), so the frame keeps the address it was loaded with.
+  const frameKey = framePage(previewUrl) + previewRevision, loadedAt = useRef({ key: "", url: "" });
+  if (loadedAt.current.key !== frameKey) loadedAt.current = { key: frameKey, url: previewUrl };
+  const frameUrl = loadedAt.current.url;
+  useEffect(() => { [iframeRef, splitIframeRef].forEach(frame => turnInFrame(frame.current?.contentWindow, previewUrl)); }, [previewUrl]);
   const previewUrlRef = useRef(previewUrl); previewUrlRef.current = previewUrl;
 
   // ── Real pictures of the shop's own pages and parts (pageCamera.ts): Add, Look and Themes ──
@@ -1480,14 +1475,35 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     try { splitIframeRef.current?.contentWindow?.postMessage(msg, window.location.origin); } catch { /* ignore */ }
   }, [simReducedMotion, simFocusRings, simThemeMode, previewStatus, previewRevision]);
   useEffect(() => { iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode, clickOpens: fresh }, window.location.origin); }, [mode, fresh]);
+  // A book shown sold out, on sale… while that is being styled (settingSamples.tsx). It goes only to the page being edited,
+  // never into the draft or the View website tab, and stops while the owner tries the page as a shopper.
+  const [askedSample, setAskedSample] = useState<ProductSample | null>(null), [samplesHidden, setSamplesHidden] = useState(false);
+  const sampleNow = mode === "edit" && !historyPreview && !themePreview && !compareLive ? askedSample : null, sampleRef = useRef(sampleNow);
+  sampleRef.current = sampleNow;
+  useEffect(() => { postPreview({ type: "PRODUCT_SAMPLE", sample: sampleNow }); }, [sampleNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sampleBook: any = books.find(b => b.slug === productSlug || b.id === productSlug);
+  const pageKind = parseAltSurface(template.id)?.base || template.id;
+  const samplePage = useMemo(() => ({ show: setAskedSample, hidden: samplesHidden, onHidden: setSamplesHidden, isOn: (key: string) => design?.[key] === true,
+    away: (on: SampleChoice["on"]) => {
+      const to = on === "cards" && pageKind !== "storefront" && pageKind !== "collectionPage" ? "storefront" : on === "book" && pageKind !== "productPage" && books.length > 0 ? "productPage" : "";
+      return to ? () => { setShowGlobal(false); setTemplateId(to); } : undefined;
+    },
+    fits: ({ sample, on }: SampleChoice) => {
+      if (on === "bag") return pageKind !== "cartPage";
+      if (on === "cards") return pageKind === "storefront" || pageKind === "collectionPage";
+      if (pageKind !== "productPage") return false;
+      const many = (sampleBook?.variants?.length ?? 0) > 1;
+      return sample === "choiceGone" ? many : sample === "choices" ? !many : sample === "addOns" ? !bookAddOns(sampleBook).length : sample === "giftCard" ? !isGiftCardProduct(sampleBook) : sample === "boxSet" ? !isBundle(sampleBook) && books.length > 1 : true;
+    },
+  }), [samplesHidden, design, pageKind, sampleBook, books.length]);
   // Arranging follows the selection: it stops when another section is chosen or Browse mode is on.
   useEffect(() => { if (arrangeId && (selectedId !== arrangeId || mode !== "edit")) setArrangeId(null); }, [selectedId, mode, arrangeId]);
   useEffect(() => {
     postPreview({ type: "GRID_ARRANGE", sectionId: arrangeId, device });
   }, [arrangeId, device, previewStatus, previewRevision]); // eslint-disable-line react-hooks/exhaustive-deps
   // A new page in the preview: its structure is re-read, and a part selected on the old page closes.
-  useEffect(() => { setStructure(null); setHoverKey(null); setSelectedElement(null); }, [previewUrl, previewRevision]);
-  useEffect(() => { setPreviewStatus("loading"); const timer = setTimeout(() => setPreviewStatus(s => s === "loading" ? "error" : s), 15000); return () => clearTimeout(timer); }, [previewUrl, previewRevision]);
+  useEffect(() => { setStructure(null); setHoverKey(null); setSelectedElement(null); }, [frameKey]);
+  useEffect(() => { setPreviewStatus("loading"); const timer = setTimeout(() => setPreviewStatus(s => s === "loading" ? "error" : s), 15000); return () => clearTimeout(timer); }, [frameKey]);
 
   /**
    * Every setting opens in the right-hand inspector (concept A, 30 November 2026): Theme settings and
@@ -1824,7 +1840,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         return;
       }
       if (d.type === "PREVIEW_ERROR") say("err", `The preview hit an error: ${String(d.message).slice(0, 200)}`);
-      if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); sendPreviewState(); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode, clickOpens: freshRef.current }, window.location.origin); }
+      if (d.type === "PREVIEW_READY") { setPreviewStatus("ready"); turnInFrame(iframeRef.current?.contentWindow, previewUrlRef.current); sendPreviewState(); if (sampleRef.current) postPreview({ type: "PRODUCT_SAMPLE", sample: sampleRef.current }); sendCopyMap(); highlight(selectedId); iframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode, clickOpens: freshRef.current }, window.location.origin); }
       if (d.type === "STUDIO_ROUTE" && typeof d.href === "string") {
         const route = previewRoute(d.href, import.meta.env.BASE_URL, {
           showHero: designRef.current?.showHero !== false,
@@ -1836,6 +1852,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         // Only a real page change resets the selection: the preview also reports its route when it
         // finishes loading, which can arrive after the owner has already selected something.
         if (route && !asked && templates.some(t => t.id === route.templateId) && route.templateId !== templateIdRef.current) { setTemplateId(route.templateId); setShowGlobal(false); setSelectedId(null); setBlockId(null); }
+        if (route?.templateId === "cartPage" && !asked) { setAfter(("after" in route && route.after) || null); setTrouble(("trouble" in route && route.trouble) || null); }
         if (route?.product) setProductSlug(route.product);
         if (route?.collection) setCollectionSlug(route.collection);
         sendPreviewState();
@@ -2699,7 +2716,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const t = entry.target;
     // In the new screen a command, or another page to look at, leaves the page in full view.
     if (!fresh) setMobilePanel("outline");
-    else if (t.type !== "action" && t.type !== "context") { setAdding(null); setBlockPicker(null); setBrandKit(false); setMobilePanel(t.type === "book" || t.type === "template" ? "preview" : "outline"); }
+    else if (t.type !== "action" && t.type !== "context") { setAdding(null); setBlockPicker(null); setBrandKit(false); setMobilePanel(t.type === "book" || t.type === "template" || t.type === "checkout" ? "preview" : "outline"); }
     if (t.type === "action") { runAction(t.id); return; }
     if (t.type === "context") { runContext(t.id); return; }
     if (t.type === "add") { setLeftTab("sections"); setSelectedElement(null); addSection(t.section); say("ok", `${getSectionMeta(t.section)?.label || "Section"} added at the end of the page.`, undoAction()); return; }
@@ -2707,6 +2724,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const item = structure && [...structure.header, ...structure.main, ...structure.footer, ...structure.overlay, ...structure.page]
         .flatMap(function all(i: StructureItem): StructureItem[] { return [i, ...i.children.flatMap(all)]; }).find(i => i.key === t.key);
       if (item) { setLeftTab("sections"); openStructureItem(item); } else say("err", "That part isn't on the page in the preview any more.");
+      return;
+    }
+    if (t.type === "checkout") {
+      // The list beside the page says which of checkout's pages this is, and offers the others.
+      if (fresh && !narrow) selectRail("sections"); else setLeftTab("sections");
+      setSelectedId(null); setBlockId(null); setStyleFocus(null);
+      if (t.state === "paid") openPaid("paid"); else openTrouble(t.state.slice("trouble:".length));
       return;
     }
     if (t.type === "book") { setSelectedId(null); setBlockId(null); setShowGlobal(false); setProductSlug(t.slug); setTemplateId("productPage"); setLeftTab("sections"); return; }
@@ -2742,6 +2766,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (t.type === "copy") {
       toSettings("text"); setTextCategory(t.group);
       setCopyFilter(t.key || "");
+      if (t.key) turnCheckout(t.key);
       if (t.key) setFieldFocus({ key: t.key, nonce: Date.now() });
       setFocus(f => ({ id: `copy:${t.group}`, nonce: f.nonce + 1 }));
       flashPanel(t.key ? `[data-copy-key="${CSS.escape(t.key)}"]` : `[data-studio-panel="${CSS.escape(`copy:${t.group}`)}"]`, Boolean(t.key));
@@ -2859,6 +2884,14 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       onUnpin: () => togglePin(groupId, fieldKey),
     }];
   });
+  /** Turns to a page after paying: the one named, or the one already shown when what was opened is on all of them. */
+  const openPaid = (as?: AfterPaying) => { if (template.id !== "cartPage") { setShowGlobal(false); setTemplateId("cartPage"); } setTrouble(null); setAfter(now => as || now || "paid"); };
+  const openTrouble = (as: string) => { if (template.id !== "cartPage") { setShowGlobal(false); setTemplateId("cartPage"); } setAfter(null); setTrouble(as); };
+  /** Turns checkout to the page a word or setting is on, when it is not on the form as usual. */
+  const turnCheckout = (key: string) => {
+    const wrong = troubleOf(key);
+    if (showsAfterPaying(key)) openPaid(afterPayingAs(key)); else if (wrong) openTrouble(wrong);
+  };
   const onHoverStyleCategory = (id: string | null) => {
     if (!id || !structure) { postPreview({ type: "HOVER_NODE", key: null }); return; }
     const match = [...structure.header, ...structure.main, ...structure.footer, ...structure.overlay].find(n => n.target === `style:${id}`);
@@ -2915,7 +2948,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               ]} /></div>
   );
   const sidebarPanel = (
-        <div className="studio-sidebar" aria-label="Editor panel" role="region">
+        <div className="studio-sidebar" aria-label="Editor panel" role="region" onFocusCapture={e => {
+          // Stepping into a word that only one of checkout's pages has turns the page to it.
+          const box = (e.target as Element).closest?.("[data-copy-key], [data-style-key]");
+          const key = (box?.getAttribute("data-copy-key") || box?.getAttribute("data-style-key") || "").replace(/^regions\./, "");
+          if (key && (showsAfterPaying(key) || troubleOf(key))) turnCheckout(key);
+        }}>
           {!(fresh && (adding !== null || pickerOwner || brandKit)) && <div className="studio-panel-context">
             <strong>{fresh && structureTab ? "Parts" : panelTitle}</strong>
             <span>{structureTab ? (showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label) + ` · ${sectionCount} ${sectionCount === 1 ? "section" : "sections"}` : `Previewing: ${showGlobal ? groupLabel(globalGroup) : template.label}`}</span>
@@ -2945,6 +2983,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <StudioBlockPicker key={blockPicker!} sectionLabel={sectionTitle(pickerOwner.section).label} choices={pickerChoices}
                 onPreview={choice => setBlockCandidate(choice ? choice.make() : null)} onPick={addBlockFromPicker}
                 onClose={() => setBlockPicker(null)} />
+            )}
+            {fresh && structureTab && adding === null && !blockPicker && !showGlobal && template.id === "cartPage" && (
+              <StudioCheckoutSide after={after} trouble={trouble} onChange={(nextAfter, nextTrouble) => { setAfter(nextAfter); setTrouble(nextTrouble); }} />
             )}
             {structureTab && adding === null && !blockPicker && !showGlobal && (
               <StudioTemplateCard design={design} templateId={template.id} books={books} previewBookSlug={productSlug}
@@ -3255,13 +3296,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           {template.id === "productPage" && !books.some(b => b.slug === productSlug) ? <p className="studio-empty">Choose a book in “Page to edit” to preview this template.</p> :
           <div className="studio-preview-row" data-split={splitView && !narrow ? "true" : undefined} style={simFilter ? { filter: simFilter } : undefined}>
             <StudioPreviewFrame deviceWidth={canvasWidth} fill={fresh && zoom === "fit" && !splitView && (narrow || (device === "desktop" && desktopWidth === 1200))} zoom={splitView && !narrow ? "fit" : zoom} onFitScale={setFitScale} loading={previewStatus === "loading"} loadingText="Loading your shop preview…">
-              <iframe ref={iframeRef} key={previewUrl + previewRevision} src={previewUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
+              <iframe ref={iframeRef} key={frameKey} src={frameUrl} title="Live preview" onLoad={onIframeLoad} className="w-full h-full border-0" />
             </StudioPreviewFrame>
             {splitView && !narrow && (
               <div className="studio-split-pane">
                 <span className="studio-split-label">Phone · 390px</span>
                 <StudioPreviewFrame deviceWidth={390} zoom="fit">
-                  <iframe ref={splitIframeRef} key={`split:${previewUrl}:${previewRevision}`} src={previewUrl} title="Phone split preview"
+                  <iframe ref={splitIframeRef} key={`split:${frameKey}`} src={frameUrl} title="Phone split preview"
                     onLoad={() => { sendPreviewRef.current(); try { splitIframeRef.current?.contentWindow?.postMessage({ type: "STUDIO_MODE", mode: "browse" }, window.location.origin); } catch { /* ignore */ } }}
                     className="w-full h-full border-0" />
                 </StudioPreviewFrame>
@@ -4154,7 +4195,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <CopyTargetContext.Provider value={openTarget}>
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
       <FocusContext.Provider value={focus}>
-      <SettingValues.Provider value={styleValues}>
+      <SettingValues.Provider value={styleValues}><SampleOnPage.Provider value={samplePage}>
       <WebsiteColoursProvider value={siteColours}>
       <div className="studio-workspace" {...inertWhen(busy === "discard")}>
         {fresh ? (
@@ -4201,7 +4242,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </>}
       </div>
       </WebsiteColoursProvider>
-      </SettingValues.Provider>
+      </SampleOnPage.Provider></SettingValues.Provider>
       </FocusContext.Provider>
       </MediaPickerContext.Provider>
       </CopyTargetContext.Provider>

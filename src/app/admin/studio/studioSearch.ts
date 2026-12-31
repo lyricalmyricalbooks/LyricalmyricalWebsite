@@ -30,6 +30,8 @@ export type SearchTarget =
   | { type: "tab"; tab: StudioTab }
   | { type: "menus"; panel: string }
   | { type: "template"; id: string }
+  /** Checkout after paying ("paid"), or its form with something wrong ("trouble:empty"). */
+  | { type: "checkout"; state: string }
   | { type: "section"; templateId: string; sectionId: string }
   | { type: "page"; slug: string }
   | { type: "action"; id: StudioActionId }
@@ -302,6 +304,9 @@ export function buildStudioIndex(input: IndexInput): SearchEntry[] {
   for (const t of input.templates) {
     out.push(staticEntry(`template:${t.id}`, "page", t.label, "Pages you can design", `edit sections ${t.pageSlug || ""}`, { type: "template", id: t.id }, undefined, { trail: `Page layout › ${t.label}` }));
   }
+  if (input.templates.some(t => t.id === "cartPage")) for (const [state, title, words] of CHECKOUT_PAGES) {
+    out.push(staticEntry(`checkout:${state}`, "page", title, "Pages you can design", words, { type: "checkout", state }, undefined, { trail: `Checkout › ${title}` }));
+  }
   const seenSlug = new Set<string>();
   for (const p of input.pages) {
     if (!p.slug || seenSlug.has(p.slug)) continue;
@@ -362,6 +367,14 @@ export function buildStudioIndex(input: IndexInput): SearchEntry[] {
   }
   return out;
 }
+
+/** Checkout's other pages, each opened as a shopper would see it. */
+const CHECKOUT_PAGES: [string, string, string][] = [
+  ["paid", "Thank-you page", "order confirmed confirmation after paying receipt success"],
+  ["trouble:coCardPaymentError", "Checkout when a card is declined", "card error refused payment did not go through failed"],
+  ["trouble:missing", "Checkout with boxes left empty", "missing address error required fields"],
+  ["trouble:empty", "Checkout with an empty bag", "nothing in cart basket"],
+];
 
 const KIND_ORDER: Record<SearchKind, number> = { action: 0, area: 1, element: 2, page: 3, section: 4, book: 5, menu: 6, style: 7, text: 8 };
 

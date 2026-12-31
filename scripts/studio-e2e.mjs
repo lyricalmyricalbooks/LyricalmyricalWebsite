@@ -2629,6 +2629,45 @@ await check("new screen: a colour the footer's dots print over says why, and one
   await left.locator('[data-quiet-note="footer-dots"]').first().waitFor({ state: "detached" });
 });
 
+await check("new screen: checkout turns to the thank-you page and to a declined card, and a word brings its page up", { width: 1440, height: 900 }, async page => {
+  const left = page.locator("#studio-left"), dialog = page.getByRole("dialog");
+  const find = async words => { await page.keyboard.press("Control+k"); await dialog.getByRole("combobox").fill(words); };
+  await find("thank-you page");
+  await page.locator("[role=option]", { hasText: "Thank-you page" }).first().click();
+  let frame = await previewFrame(page);
+  await frame.getByText("alex@example.com").first().waitFor();
+  const shown = left.locator(".studio-checkout-side select");
+  // The states turn inside the page that is open: nothing loads again.
+  const root = frame.locator("#root");
+  await root.evaluate(() => { window.__samePage = true; });
+  await shown.selectOption({ label: "Still processing" });
+  await frame.getByText("bank payment is processing").waitFor();
+  if (!(await root.evaluate(() => window.__samePage))) throw new Error("another payment state loaded the whole page again");
+  await left.getByRole("button", { name: "Before paying" }).click();
+  await page.waitForFunction(() => /\/checkout\?preview=true/.test(document.querySelector('iframe[title="Live preview"]').contentWindow.location.href));
+  await shown.selectOption({ label: "Card didn’t go through" });
+  frame = await previewFrame(page);
+  await frame.getByText("We couldn’t confirm your payment").waitFor();
+  await shown.selectOption({ label: "An empty bag" });
+  await frame.locator("input[type=email]").first().waitFor({ state: "detached" });
+});
+
+await check("new screen: styling the sold-out badge shows it on one of the shop's own books, and Hide puts the real one back", { width: 1440, height: 900 }, async page => {
+  const left = page.locator("#studio-left");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").getByRole("combobox").fill("sold-out badge look");
+  await page.locator("[role=option]", { hasText: "Sold-out badge look" }).first().click();
+  const strip = left.locator("[data-studio-sample]");
+  await strip.waitFor();
+  if (await strip.getAttribute("data-studio-sample") === "away") await strip.getByRole("button", { name: "Show it" }).click();
+  await left.locator('[data-studio-sample="soldOut"]').waitFor();
+  const card = (await previewFrame(page)).locator("article.fm-card").first();
+  await card.locator("[data-studio-label=\"Sold-out badge\"], .fm-sold-out-badge").first().waitFor();
+  await strip.getByRole("button", { name: "Hide" }).click();
+  await card.locator("[data-studio-label=\"Sold-out badge\"], .fm-sold-out-badge").first().waitFor({ state: "detached" });
+  if ((await savedDesigns(page)).length) throw new Error("an example was saved");
+});
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];

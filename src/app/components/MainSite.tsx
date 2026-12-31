@@ -47,6 +47,7 @@ import RecentlyViewedRow from "../features/site/RecentlyViewedRow";
 import { StoreHeader } from "../features/site/StoreHeader";
 import { StoreFooter } from "../features/site/StoreFooter";
 import { designNumber } from "../features/site/designNumber";
+import { useSampleCards } from "../features/site/previewSample";
 import { catalogAutoLoadOn, catalogPageSize, nextShown, shouldAutoLoad, visibleCount } from "../features/site/catalogPaging";
 import { resolveMainDesign } from "../features/site/surfaceDesign";
 import { categoryTemplateSurface, previewTemplate } from "../features/site/templateAlternates";
@@ -505,10 +506,11 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const [autoRounds, setAutoRounds] = useState(0);
   // A new category, search, sort or filter starts again from the first page.
   useEffect(() => { setShownCount(0); setAutoRounds(0); }, [baseFilteredItems, searchQuery, sort, inStockOnly, catalogFilters]);
-  const shownItems = useMemo(
+  // In Studio, the first cards can look sold out or on sale while that is being styled (previewSample.ts).
+  const shownItems = useSampleCards(useMemo(
     () => filteredItems.slice(0, visibleCount(filteredItems.length, pageSize, shownCount)),
     [filteredItems, pageSize, shownCount],
-  );
+  ));
   // Studio › Style › Shop page heading & filters › Show more button › load by themselves (off by default).
   const autoLoad = catalogAutoLoadOn(storefrontDesign);
   const showMoreRef = useRef<HTMLDivElement>(null);

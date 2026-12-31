@@ -1348,3 +1348,17 @@ button.studio-look-card:is(:hover, :focus-visible) .studio-design-picture { box-
 .studio-look-name strong { font-weight: 600; }
 .studio-look-name small { flex: none; font-size: 12px; color: var(--os-muted); }
 .studio-looks-all { justify-self: start; display: inline-flex; align-items: center; gap: 4px; }
+
+/* An example on the page while a sold-out tag, a sale or a pre-order is styled (settingSamples.tsx), and which of checkout's pages shows (StudioCheckoutSide.tsx). */
+.studio-sample { display: grid; gap: 10px; margin: 4px 0 18px; padding: 12px 14px; border-radius: var(--corner-14); background: var(--os-mint); color: var(--os-on-colour); }
+.studio-sample:is([data-studio-sample=off], [data-studio-sample=away]) { background: var(--os-inset); color: var(--os-second); }
+.studio-sample-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.studio-sample p { margin: 0; font-size: 13px; line-height: 1.4; color: inherit; }
+.studio-sample strong { font-weight: 600; }
+.studio-sample-line > button { min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--corner-pill); background: var(--os-tile); color: var(--os-ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.studio-sample-line > button:hover { background: var(--os-hover); }
+.studio-checkout-side { display: grid; gap: 12px; margin: 12px; }
+.studio-checkout-side > label { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.studio-checkout-side > label > span { flex: none; color: var(--os-second); }
+.studio-checkout-side > label > select { flex: 1; min-width: 0; width: 100%; max-width: none; min-height: 38px; }
+@media (pointer: coarse) { .studio-sample-line > button, .studio-checkout-side > label > select { min-height: 44px; } }

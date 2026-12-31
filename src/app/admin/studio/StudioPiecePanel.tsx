@@ -4,6 +4,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import type { CopyField } from "../../features/site/storeCopySchema";
 import type { PickedField } from "./elementCatalog";
+import { SampleNote, type SampleChoice } from "./settingSamples";
 import { topicsFor } from "./settingTopics";
 import { StudioCopyField } from "./StudioCopyField";
 import { SettingValues, TopicHead, TopicList, topicPages, type TopicPage } from "./StudioTopics";
@@ -17,7 +18,7 @@ export const PiecePills = <T extends string | number>({ label, group, options, v
     </div>
   </div>;
 
-export function PiecePanel({ hook, viewKey, title, up, back, words = [], more = [], pages = [], design, settings, renderField, onCopy, children }: {
+export function PiecePanel({ hook, viewKey, title, up, back, words = [], more = [], pages = [], samples, design, settings, renderField, onCopy, children }: {
   /** The part's own data attribute, saying which view is open. */
   hook: Record<string, string>;
   /** Changes with the piece: its lists start closed and at the top. */
@@ -27,6 +28,8 @@ export function PiecePanel({ hook, viewKey, title, up, back, words = [], more = 
   words?: CopyField[]; more?: PickedField[];
   /** The caller's own rows, after the settings. */
   pages?: TopicPage[];
+  /** What the preview shows while this piece is open, when only some books have it. */
+  samples?: SampleChoice[];
   design: any; settings?: any; renderField: (picked: PickedField) => ReactNode; onCopy: (key: string, value: string | undefined) => void;
   children: ReactNode;
 }) {
@@ -36,7 +39,7 @@ export function PiecePanel({ hook, viewKey, title, up, back, words = [], more = 
   const topics: TopicPage[] = [
     ...(words.length ? [{ id: "words", title: "Words", icon: "words" as const, hint: words.length === 1 ? "One place to type" : `${words.length} places to type`, changed: words.filter(f => typeof design.copy?.[f.key] === "string").length,
       render: () => <div className="studio-part-words">{words.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} onChange={value => onCopy(f.key, value)} />)}</div> }] : []),
-    ...topicPages(topicsFor(more), renderField, now?.changed),
+    ...topicPages(topicsFor(more), renderField, now?.changed, undefined, !samples),
     ...pages,
   ];
   const page = topics.find(x => x.id === topic);
@@ -49,6 +52,7 @@ export function PiecePanel({ hook, viewKey, title, up, back, words = [], more = 
   return <aside className="studio-inspector studio-element-inspector" aria-label={title} tabIndex={-1} {...hook}>
     {head}
     <div className="studio-inspector-body" ref={body}>
+      {samples && <SampleNote key={viewKey} choices={samples} />}
       {page ? page.render() : <>
         {children}
         {topics.length > 0 && <><h3 className="studio-part-sub">More</h3><TopicList pages={topics} onOpen={setTopic} label={`More about ${title}`} /></>}

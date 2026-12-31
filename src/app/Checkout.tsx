@@ -63,7 +63,8 @@ import { reportClientError } from "./lib/errorReport";
 import { checkoutFailureText, faultDetail, isShopFault, saveOrder } from "./features/site/checkoutFault";
 import { isGiftCardProduct, bundleComponents, bundleWeightGrams } from "./features/site/promotions";
 import { isLiveBook } from "./features/site/liveBook";
-import { previewSampleCart } from "./features/site/previewSampleCart";
+import { previewSampleCart, PREVIEW_ORDER_ID, afterPayingFrom, previewLanding, previewSampleOrder, shownOrderNumber } from "./features/site/previewSampleCart";
+import { FIELDS_LINE, checkoutTrouble, troubleFrom } from "./features/site/previewCheckoutTrouble";
 import { inEditorPreview } from "./lib/trackingGuard";
 import { bestFirst, type FulfillmentSelection } from "./features/site/FulfillmentMethodPicker";
 import { smallPhotoUrl } from "./features/site/photoSources";
@@ -1161,6 +1162,22 @@ export function Checkout() {
     () => (catalogState === "ready" ? holdWarnings(cart, booksMap, holdLimitsFrom(settings)) : []),
     [cart, booksMap, settings?.stockHolds, catalogState],
   );
+  // Studio: checkout with something wrong, as the preview's address asks (previewCheckoutTrouble.ts). Shoppers never get it.
+  const [troubleState, setTroubleState] = useState(() => (inEditorPreview() ? troubleFrom(window.location.search) : null));
+  useEffect(() => {
+    if (!inEditorPreview()) return;
+    const turn = () => { setNotice(null); setTroubleState(troubleFrom(window.location.search)); };
+    window.addEventListener("popstate", turn);
+    return () => window.removeEventListener("popstate", turn);
+  }, []);
+  const trouble = checkoutTrouble(troubleState, checkoutDesign, { amount: formatPrice(cartTotal), title: cart[0]?.title || "" });
+  const bagShown = cart.length > 0;
+  useEffect(() => {
+    if (!troubleState || !bagShown) return;
+    const field = troubleState === FIELDS_LINE ? undefined : Object.keys(trouble?.fields || {})[0] as DetailField | undefined;
+    const at = field ? document.getElementById(detailInputId(field)) : [...document.querySelectorAll<HTMLElement>("[data-code-problem], [data-store-region=checkoutHoldWarning]"), noticeRef.current].find(el => el?.offsetParent);
+    at?.scrollIntoView({ block: "center" });
+  }, [troubleState, bagShown]); // eslint-disable-line react-hooks/exhaustive-deps
   // A field's message goes away as soon as it is fixed.
   useEffect(() => {
     setFieldErrors(prev => {
@@ -1618,6 +1635,19 @@ export function Checkout() {
 
     let cancelled = false;
     const { orderId: oid, stripeSessionId, stripeIntentId, settledUrl, paypal: isPayPalReturn, manual: isManualReturn, previousPaid: isPreviousPaid } = landing;
+    // Studio's sample order: the thank-you page with nothing read, charged or cleared, before any of a real return's steps.
+    if (oid === PREVIEW_ORDER_ID && inEditorPreview()) {
+      const show = () => {
+        if (readReturn(window.location.search, window.location.pathname).orderId !== PREVIEW_ORDER_ID) return;
+        const as = afterPayingFrom(window.location.search);
+        setSuccessOrder(previewSampleOrder((window as any).__studioPreviewState?.books || [], as));
+        previewLanding(as).forEach(dispatchFlow);
+      };
+      show();
+      // Studio turns from one of these pages to another in place, without loading the shop again.
+      window.addEventListener("popstate", show);
+      return () => window.removeEventListener("popstate", show);
+    }
     // Drop the one-time return flags so a refresh doesn't replay this landing. A PayPal return keeps its token in the
     // URL until the capture has run, so a refresh mid-capture retries it instead of losing the payment.
     if (!isPayPalReturn) window.history.replaceState(null, "", settledUrl);
@@ -1722,14 +1752,19 @@ export function Checkout() {
     return () => { cancelled = true; };
   }, []);
 
+  // The sample order's books: read after it was shown.
+  useEffect(() => {
+    if (successOrder?.sample && !successOrder.items.length && books.length) setSuccessOrder(previewSampleOrder(books, afterPayingFrom(window.location.search)));
+  }, [successOrder, books]);
+
   // ── Success screen ──────────────────────────────────────────────────────────
   if (flow.step === "confirming") {
-    return <CheckoutThanks c={c} design={checkoutDesign} view={confirmationView(flow, successOrder)} order={successOrder} orderNumber={flow.orderId} previousPaid={flow.previousPaid}
+    return <CheckoutThanks c={c} design={checkoutDesign} view={confirmationView(flow, successOrder)} order={successOrder} orderNumber={shownOrderNumber(successOrder, flow.orderId)} previousPaid={flow.previousPaid}
       email={successOrder?.customer?.email || customer.email || ""} offerAccount={!currentUser && accountsEnabled(checkoutDesign)} booksMap={booksMap} formatPrice={formatPrice} shopEmail={settings?.info?.email || ""} />;
   }
 
   // ── Empty cart ──────────────────────────────────────────────────────────────
-  if (cart.length === 0) {
+  if (cart.length === 0 || trouble?.empty) {
     return (
       <div data-fm-store data-studio-target="copy:Checkout|style:checkout" data-studio-label="Checkout" data-fm-checkout className="h-screen fm-surface text-white flex flex-col items-center justify-center p-8 text-center relative overflow-hidden">
         <StorefrontThemeStyle design={checkoutDesign} />
@@ -1785,8 +1820,8 @@ export function Checkout() {
   const mark = (key: string) => checkoutMarker(checkoutDesign, sectionOrder.indexOf(key));
   const itemCount = c(cartCount === 1 ? "coItemCountOne" : "coItemCountMany", { count: cartCount });
   const slipDate = new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-  const discountBoxOn = checkoutDesign.showCheckoutDiscountBox !== false || Boolean(appliedDiscount) || Boolean(discountCode);
-  const giftCardBoxOn = checkoutDesign.showCheckoutGiftCardBox !== false;
+  const discountBoxOn = checkoutDesign.showCheckoutDiscountBox !== false || Boolean(appliedDiscount) || Boolean(discountCode) || Boolean(trouble?.code);
+  const giftCardBoxOn = checkoutDesign.showCheckoutGiftCardBox !== false || Boolean(trouble?.giftCard);
   const noteBoxOn = orderNoteBoxOn(checkoutDesign);
   const policyLinks = checkoutPolicies.map((k, i) => (
     <span key={k}>
@@ -1811,7 +1846,7 @@ export function Checkout() {
       {/* Hidden in Studio, the box still appears for a code already in play (a shared discount link or an applied code), so the shopper can always see and remove it. */}
       {discountBoxOn && (
         <div {...regionProps("checkoutDiscount")}>
-          {!(checkoutDesign.openCheckoutDiscountBox || discountOpen || appliedDiscount || discountCode) ? (
+          {!(checkoutDesign.openCheckoutDiscountBox || discountOpen || appliedDiscount || discountCode || trouble?.code) ? (
             <button type="button" onClick={() => setDiscountOpen(true)} data-studio-target="copy:Checkout" data-studio-label="Discount code link" className="fm-co-link">
               {c("coHaveCode")}
             </button>
@@ -1841,7 +1876,7 @@ export function Checkout() {
               )}
             </div>
           )}
-          {discountError && <p role="alert" className="fm-co-error flex items-center gap-1.5"><AlertCircle size={14} className="shrink-0" />{discountError}</p>}
+          {(discountError || trouble?.code) && <p role="alert" data-code-problem className="fm-co-error flex items-center gap-1.5"><AlertCircle size={14} className="shrink-0" />{discountError || trouble?.code}</p>}
           {appliedDiscount && <p className="fm-co-good mt-2 flex items-center gap-1.5 text-sm font-medium"><CheckCircle2 size={13} />{c("coDiscountApplied", { code: appliedDiscount.code })}</p>}
         </div>
       )}
@@ -1853,7 +1888,7 @@ export function Checkout() {
       )}
       {giftCardBoxOn && (
         <div {...regionProps("checkoutGiftCard")}>
-          {!(giftCardOpen || giftCards.length || giftCardInput) ? (
+          {!(giftCardOpen || giftCards.length || giftCardInput || trouble?.giftCard) ? (
             <button type="button" onClick={() => setGiftCardOpen(true)} className="fm-co-link">
               {c("coGiftCardOpen")}
             </button>
@@ -1878,7 +1913,7 @@ export function Checkout() {
                   {giftCardApplying ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /><span className="sr-only">{c("coGiftCardApplying")}</span></> : c("coGiftCardApply")}
                 </button>
               </div>
-              {giftCardError && <p role="alert" className="fm-co-error flex items-center gap-1.5"><AlertCircle size={14} className="shrink-0" />{giftCardError}</p>}
+              {(giftCardError || trouble?.giftCard) && <p role="alert" data-code-problem className="fm-co-error flex items-center gap-1.5"><AlertCircle size={14} className="shrink-0" />{giftCardError || trouble?.giftCard}</p>}
               {giftCards.map(card => (
                 <p key={card.code} className="mt-2 flex items-center justify-between gap-2 text-xs font-medium" style={{ color: "var(--success)" }}>
                   <span className="flex items-center gap-1.5"><CheckCircle2 size={13} />{c("coGiftCardApplied", { last4: card.last4, balance: formatPrice(card.balanceMinor / 100) })}</span>
@@ -1958,7 +1993,7 @@ export function Checkout() {
             )}
 
             <CheckoutAddressStep c={c} mark={mark} checkoutDesign={checkoutDesign} currentUser={currentUser} handleGoogleLogin={handleGoogleLogin} customer={customer} setCustomer={setCustomer}
-              fieldErrors={fieldErrors} checkField={checkField} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly} />
+              fieldErrors={trouble?.fields || fieldErrors} checkField={checkField} labelsAbove={labelsAbove} pinnedCountryCodes={pinnedCountryCodes} showShipTo={showShipTo} digitalOnly={digitalOnly} />
 
             {!digitalOnly && (
             <CheckoutDeliveryStep c={c} mark={mark} checkoutDesign={checkoutDesign} physicalItems={physicalItems} fulfillmentSelection={fulfillmentSelection} selectFulfillment={selectFulfillment}
@@ -1968,7 +2003,7 @@ export function Checkout() {
 
             <CheckoutPaymentStep c={c} mark={mark} checkoutDesign={checkoutDesign} needsDeliveryChoice={needsDeliveryChoice} formatPrice={formatPrice} finalTotal={finalTotal}
               payTabs={payTabs} hasStripe={hasStripe} hasPaypal={hasPaypal} isCompleting={isCompleting} selectedPaymentMethod={selectedPaymentMethod} setSelectedPaymentMethod={setSelectedPaymentMethod}
-              enabledManualMethods={enabledManualMethods} hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} holdIssues={holdIssues} notice={nothingToPay && notice?.about === "card" ? null : notice} noticeRef={noticeRef} catalogState={catalogState}
+              enabledManualMethods={enabledManualMethods} hasCodeBoxes={hasCodeBoxes} codeBoxes={codeBoxes} holdIssues={trouble?.holds || holdIssues} notice={trouble?.notice || (nothingToPay && notice?.about === "card" ? null : notice)} noticeRef={noticeRef} catalogState={catalogState}
               termsRequired={termsRequired} termsAccepted={termsAccepted} setTermsAccepted={setTermsAccepted} termsError={termsError} policyLinks={policyLinks}
               payFine={payFine} payDisabled={payDisabled} payLabel={barLabel} nothingToPay={nothingToPay}
               stripeOption={hasStripe && (

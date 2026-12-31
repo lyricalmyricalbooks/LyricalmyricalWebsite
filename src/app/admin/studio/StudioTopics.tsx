@@ -7,6 +7,7 @@ import {
   Palette, PenLine, Search, Smartphone, Sparkles, SquareDashed, Star, Tag, TagsIcon, Type, type LucideIcon,
 } from "lucide-react";
 import { partFieldLabel, splitFieldLabel } from "./fieldLabel";
+import { SampleNote, samplesForKeys } from "./settingSamples";
 import type { DrawnTopic } from "./settingTopics";
 import type { TopicIcon } from "./topicSpec";
 import type { PickedField } from "./elementCatalog";
@@ -70,9 +71,9 @@ export function topicHint(topic: DrawnTopic, name: (picked: PickedField) => stri
 }
 
 /** Topics as pages of the list, with how many of their settings the owner changed. */
-export const topicPages = (topics: DrawnTopic[], renderField: (picked: PickedField) => ReactNode, changed?: (picked: PickedField) => boolean, showKey?: string): TopicPage[] =>
+export const topicPages = (topics: DrawnTopic[], renderField: (picked: PickedField) => ReactNode, changed?: (picked: PickedField) => boolean, showKey?: string, /** False where the panel already shows a sample of its own. */ withSample = true): TopicPage[] =>
   topics.map(t => ({ id: t.id, title: t.title, icon: t.icon, hint: topicHint(t), changed: changed ? t.fields.filter(changed).length : 0,
-    render: () => <TopicSettings topic={t} renderField={renderField} showKey={showKey} /> }));
+    render: () => { const samples = withSample ? samplesForKeys(t.fields.map(x => x.field.key)) : undefined; return <>{samples && <SampleNote key={t.id} choices={samples} />}<TopicSettings topic={t} renderField={renderField} showKey={showKey} /></>; } }));
 
 /** The topic holding a setting (where Find lands). */
 export const topicWith = (topics: DrawnTopic[], key?: string) => (key ? topics.find(t => t.fields.some(x => x.field.key === key))?.id : undefined);

@@ -1,3 +1,5 @@
+import { troubleFrom } from "../../features/site/previewCheckoutTrouble";
+import { afterPayingFrom } from "../../features/site/previewSampleCart";
 import { findBlock, moveBlockBefore, patchSectionSettings, removeBlock, sameDesign, setPath, type Section, type StudioBlock } from "./studioModel";
 import { MAX_BLOCK_DEPTH } from "../../features/site/sharedBlocks";
 import { REGION_GROUPS } from "../../features/site/storefrontRegions";
@@ -270,7 +272,7 @@ export function previewRoute(href: string, base: string, options: {
   if (path.startsWith("page/")) return { templateId: `page:${decodeURIComponent(path.slice(5))}` };
   if (path === "artists") return { templateId: "artistsPage" };
   if (path.startsWith("artists/")) return { templateId: "artistPage" };
-  if (path === "checkout") return { templateId: "cartPage" };
+  if (path === "checkout") return url.searchParams.get("success") === "true" ? { templateId: "cartPage", after: afterPayingFrom(url.search) } : { templateId: "cartPage", trouble: troubleFrom(url.search) };
   if (path === "wishlist") return { templateId: "wishlistPage" };
   if (path === "account" || path.startsWith("account/")) return { templateId: "accountPage" };
   if (path === "track") return { templateId: "trackingPage" };
@@ -288,6 +290,27 @@ export function samePreviewPage(a: string, b: string) {
     return `${url.pathname.replace(/\/$/, "")}?${url.searchParams.toString()}`;
   };
   return key(a) === key(b);
+}
+
+/** The page a frame has to be loaded for. Only how checkout stands is turned in place (`turnInFrame`), but checkout reads whether
+ *  it was paid once, as it opens, so its form and the pages after paying stay two pages. */
+export function framePage(address: string): string {
+  const url = new URL(address);
+  if (url.pathname.endsWith("/checkout")) url.searchParams.delete("state");
+  return url.href;
+}
+
+/** Turns the page in a frame to another state of itself, without loading the shop again. False when it can't. */
+export function turnInFrame(win: Window | null | undefined, address: string): boolean {
+  try {
+    if (!win || framePage(win.location.href) !== framePage(address)) return false;
+    if (win.location.href === address) return true;
+    const to = new URL(address);
+    // Replaced, not added: the browser's own Back button must not walk through the states that were looked at.
+    win.history.replaceState(win.history.state, "", to.pathname + to.search);
+    win.dispatchEvent(new (win as any).PopStateEvent("popstate", { state: win.history.state }));
+    return true;
+  } catch { return false; }
 }
 
 // These groups are consumed through per-page theme tokens. Other controls stay

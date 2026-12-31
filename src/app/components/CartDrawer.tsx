@@ -29,6 +29,7 @@ import { bagFreeShipThreshold, shippableBagTotal } from "../features/site/freeSh
 import { loadShippingProfiles } from "../features/site/shippingProfilesLoad";
 import { X, ShoppingBag, Minus, Plus as PlusIcon, Trash2, ArrowRight, ShieldCheck, Truck, Lock } from "lucide-react";
 import { smallPhotoUrl } from "../features/site/photoSources";
+import { useSampleEmptyBag } from "../features/site/previewSample";
 import { previewSampleCart } from "../features/site/previewSampleCart";
 import { inEditorPreview } from "../lib/trackingGuard";
 import { ga4ViewCart } from "../lib/ga4";
@@ -59,9 +60,11 @@ export function CartDrawer() {
   // line, total and suggestion controls can be seen while editing them. Removing it shows the empty
   // bag. Nothing is ever written to the shopper's bag: every change below is a no-op for the sample.
   const [sampleRemoved, setSampleRemoved] = useState(false);
-  const sample = useMemo(() => (inEditorPreview() && shopper.cart.length === 0 && !sampleRemoved
-    ? previewSampleCart(books?.length ? books : (window as any).__studioPreviewState?.books || []) : []), [shopper.cart.length, books, sampleRemoved]);
-  const isSample = sample.length > 0;
+  // Studio › Empty bag shows it with nothing in it, whatever this browser's own bag holds (previewSample.ts).
+  const showEmpty = useSampleEmptyBag();
+  const sample = useMemo(() => (inEditorPreview() && !showEmpty && shopper.cart.length === 0 && !sampleRemoved
+    ? previewSampleCart(books?.length ? books : (window as any).__studioPreviewState?.books || []) : []), [shopper.cart.length, books, sampleRemoved, showEmpty]);
+  const isSample = sample.length > 0 || showEmpty;
   const cart = isSample ? sample : shopper.cart;
   const cartTotal = isSample ? sample.reduce((n, i) => n + i.price * i.quantity, 0) : shopper.cartTotal;
   const setCart: typeof shopper.setCart = (next) => { if (!isSample) shopper.setCart(next); };
