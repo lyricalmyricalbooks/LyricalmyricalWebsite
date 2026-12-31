@@ -164,7 +164,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       {photo && !photoInside && <div className="fm-footer-photo" data-studio-target="style:footer" data-studio-label="Footer photo"><ResponsiveImage src={photo.url} media={d.footerPhotoUrl__media} alt="" loading="lazy" decoding="async" sizes="100vw" /></div>}
       {/* One padded column: the top band, legal row and bottom bar share the same left/right edge, and the
           divider lines start and end exactly where the text does. */}
-      {shape ? shapeHere && <FooterShapes shape={shape} design={look} groups={groups} photo={photo} name={showNameWords ? shopName : ""} logo={showNameWords && footerLogoMode === "image" && footerLogoSrc && logoPicture("")}
+      {shape ? shapeHere && <FooterShapes shape={shape} design={look} groups={groups} photo={photo} name={showNameWords ? shopName : ""} logo={showNameWords && footerLogoSrc && logoPicture("")} both={footerLogoMode === "both"}
         nameStyle={{ fontFamily: wordmarkFontFamily, ...(d.wordmarkWeight ? { fontWeight: d.wordmarkWeight } : {}) }}
         about={showNameWords ? footerAbout.trim() : ""} place={d.showFooterLocation !== false ? footerLocation.trim() : ""} email={d.footerShowEmail === true ? email : ""} contact={email}
         signup={signupHere && <NewsletterBox design={d} inFooter footerLook />} hours={hours && <FooterHours design={d} headingClass="fm-footer-heading" />}

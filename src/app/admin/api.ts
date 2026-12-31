@@ -931,6 +931,8 @@ export const adminApi = {
     const snap = await getDoc(doc(db, "settings", "website"));
     return snap.exists() ? ((snap.data() as any)?.design ?? {}) : {};
   },
+  /** When it went live: the scheduler keeps a design published after a campaign began (functions/themeSchedule.js). */
+  getPublishedAt: async (): Promise<string | null> => ((await getDoc(doc(db, "settings", "website"))).data() as any)?.designPublishedAt ?? null,
 
   /**
    * Every design stored for later use that could put a picture back on the shop: scheduled and running

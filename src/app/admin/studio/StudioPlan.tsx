@@ -22,6 +22,8 @@ export type ScheduleApi = {
   cancel: (id: string) => Promise<void>;
   endNow: (id: string) => Promise<void>;
   status: () => Promise<{ lastRunAt?: string } | null>;
+  /** When what shoppers see now was published. */
+  publishedAt: () => Promise<string | null>;
   /** A planned look's own design, and the one it gives way to. */
   design: (id: string) => Promise<{ design: any; back: any }>;
 };
@@ -90,6 +92,7 @@ export function StudioPlan(p: PlanProps) {
 function Calendar(p: PlanProps) {
   const today = dayOf(Date.now()), first = p.firstDay ? dayOf(p.firstDay) : today;
   const [entries, setEntries] = useState<ScheduleEntry[] | null>(null);
+  const [publishedAt, setPublishedAt] = useState<string | null>(null);
   const [lastRunAt, setLastRunAt] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<"off" | "failed" | null>(null);
   const [month, setMonth] = useState(first.slice(0, 7));
@@ -101,8 +104,8 @@ function Calendar(p: PlanProps) {
 
   const load = useCallback(async () => {
     try {
-      const [list, status] = await Promise.all([p.api.list(), p.api.status().catch(() => null)]);
-      setEntries(list); setLastRunAt(status?.lastRunAt || null); setTrouble(null);
+      const [list, status, live] = await Promise.all([p.api.list(), p.api.status().catch(() => null), p.api.publishedAt().catch(() => null)]);
+      setPublishedAt(live); setEntries(list); setLastRunAt(status?.lastRunAt || null); setTrouble(null);
     } catch (err) { setEntries([]); setTrouble(denied(err) ? "off" : "failed"); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // On a phone the picture is under the calendar.
@@ -120,7 +123,7 @@ function Calendar(p: PlanProps) {
   const all = entries || [], changes = partChanges(p.live);
   const tones = new Map(all.filter(e => e.status !== "cancelled" && e.status !== "skipped").sort((a, b) => a.startAt.localeCompare(b.startAt)).map((e, i) => [e.id, TONES[i % TONES.length]]));
   const running = all.find(e => e.status === "live" && e.kind === "campaign");
-  const at = Math.max(instantOf(day, time), opened.current), shown = shownAt(all, at);
+  const at = Math.max(instantOf(day, time), opened.current), shown = shownAt(all, at, undefined, publishedAt);
   const designOf = async (s: Shown) => {
     if (s.look === "live") return p.live;
     if (!designs.current.has(s.entry.id)) designs.current.set(s.entry.id, p.api.design(s.entry.id));

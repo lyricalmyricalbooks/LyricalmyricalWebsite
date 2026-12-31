@@ -86,6 +86,7 @@ export function installFakeStudioApi(api: Record<string, any>, fixture: StudioFi
       return (fixture.previewLinks || []).map(({ design: _d, ...rest }) => rest);
     },
     getLiveDesign: async () => clone(fixture.settings.design ?? {}),
+    getPublishedAt: async () => (fixture.settings as any).designPublishedAt ?? null,
     listStoredDesigns: async () => [
       ...(fixture.schedule || []).filter(e => e.status === "scheduled" || e.status === "live").flatMap(e => [
         { label: `Scheduled › ${e.name}`, design: e.design },

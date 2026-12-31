@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import { ChevronDown } from "lucide-react";
 import { resolveHref, isExternal, isDirectProtocol, normalizeMenuUrl, type MenuItem } from "../features/site/storeMenu";
@@ -61,11 +61,28 @@ function FeaturedLink({ href, className, style, children }: { href: string; clas
 
 /** Mega menu panel: child items become link-group columns (their own children are
  *  the group links), plus an optional featured image card on the right. */
-function MegaMenuPanel({ item, design, left }: { item: MenuItem; design?: any; /** Where the panel starts beside its link; unset = lined up with the link's right end. */ left?: number }) {
+function MegaMenuPanel({ item, design, by }: { item: MenuItem; design?: any; /** The link it hangs from, on the screen itself (its row may scroll sideways, which would cut it off); unset = lined up with the link's right end. */ by?: RefObject<HTMLElement | null> }) {
   const groups = item.children || [];
   const linkStyle = panelLinkStyle(design);
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!by) return undefined;
+    const place = () => {
+      const el = panel.current, link = by.current?.getBoundingClientRect();
+      if (!el || !link) return;
+      // A blurred or moving header is what "fixed" is measured from, so it is put right from where it really is.
+      const is = el.getBoundingClientRect(), up = link.top > window.innerHeight / 2;
+      const left = Math.max(24, Math.min(link.left, window.innerWidth - is.width - 24)), top = up ? link.top - is.height : link.bottom;
+      el.style.left = `${parseFloat(el.style.left) + left - is.left}px`;
+      el.style.top = `${parseFloat(el.style.top) + top - is.top}px`;
+    };
+    place();
+    window.addEventListener("scroll", place, { capture: true, passive: true });
+    window.addEventListener("resize", place);
+    return () => { window.removeEventListener("scroll", place, { capture: true }); window.removeEventListener("resize", place); };
+  }, [by]);
   return (
-    <div className={`absolute ${left == null ? "right-0 " : ""}top-full pt-3 z-50`} style={left == null ? undefined : { left }}>
+    <div ref={panel} className={by ? "fixed z-50 py-3" : "absolute right-0 top-full pt-3 z-50"} style={by ? { left: 0, top: 0 } : undefined}>
       <div {...PANEL_TARGET} style={headerMenuPanelStyle(design)} className="w-[min(760px,calc(100vw-3rem))] bg-black/95 backdrop-blur-2xl border border-white/10 rounded-3xl p-8 shadow-2xl">
         <div className="flex gap-10">
           <div
@@ -123,15 +140,11 @@ function MegaMenuPanel({ item, design, left }: { item: MenuItem; design?: any; /
 /** A link of the header's one list whose sub-links open as columns: hover, click or keyboard; the panel stays on the screen. */
 export function MegaMenuItem({ item, design, linkStyle, className = "" }: { item: MenuItem; design?: any; linkStyle: CSSProperties; className?: string }) {
   const [open, setOpen] = useState(false);
-  const [left, setLeft] = useState(0);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const openedAt = useRef(0);
   const show = () => {
     if (!open) openedAt.current = Date.now();
-    const at = wrap.current?.getBoundingClientRect();
-    const width = Math.min(760, window.innerWidth - 48);
-    if (at) setLeft(Math.max(24, Math.min(at.left, window.innerWidth - width - 24)) - at.left);
     setOpen(true);
   };
   // A press anywhere else closes it (a tapped button takes no focus on an iPad, so leaving it can't be noticed).
@@ -150,7 +163,7 @@ export function MegaMenuItem({ item, design, linkStyle, className = "" }: { item
       <button ref={button} type="button" aria-haspopup="true" aria-expanded={open} onClick={press} style={linkStyle} className={`inline-flex items-center gap-1.5 ${className}`}>
         {item.label}<ChevronDown size="1.2em" strokeWidth={3} aria-hidden="true" />
       </button>
-      {open && <MegaMenuPanel item={item} design={design} left={left} />}
+      {open && <MegaMenuPanel item={item} design={design} by={button} />}
     </div>
   );
 }

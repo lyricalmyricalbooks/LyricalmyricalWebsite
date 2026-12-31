@@ -93,14 +93,16 @@ function asText(html: string): string {
 
 /** Under this name wait the bold and links of words that a layout shows as plain text. */
 const RICH = "~formatted";
+/** And under this one the word styles of words the layout has no place for. */
+const STYLES = "~styles";
 
 /** Moves one record's words and photos under their names in another layout. `waiting` is what was already put aside for it. */
 function moveWords(record: Record<string, any>, waiting: Record<string, any>, from: Names, to: Names, fromFields: Fields, toFields: Fields) {
-  const { [RICH]: rich = {}, ...put } = waiting, words: Record<string, any> = put, rest: Record<string, any> = {}, styles: Record<string, any> = {};
+  const { [RICH]: rich = {}, [STYLES]: unworn = {}, ...put } = waiting, words: Record<string, any> = put, rest: Record<string, any> = {}, styles: Record<string, any> = Object.fromEntries(Object.entries(unworn).filter(([name]) => !(name in from))), own: Record<string, any> = {};
   // What the old layout has a place for is said there now, blank included; only the rest still waits.
   for (const key of Object.keys(words)) if (key.split("__")[0] in from) delete words[key];
   for (const [key, value] of Object.entries(record)) {
-    if (key === "wordStyles") { for (const [k, v] of Object.entries(value || {})) styles[owner(from, k)?.[0] || k] = v; continue; }
+    if (key === "wordStyles") { for (const [k, v] of Object.entries(value || {})) { const name = owner(from, k)?.[0]; if (name) styles[name] = v; else own[k] = v; } continue; }
     const mine = owner(from, key);
     if (mine) words[mine[0] + mine[1]] = value; else rest[key] = value;
   }
@@ -116,7 +118,9 @@ function moveWords(record: Record<string, any>, waiting: Record<string, any>, fr
     if (!was && is) { out[target] = formatted[name]?.text === value ? formatted[name].html : asHtml(value); delete formatted[name]; }
   }
   if (Object.keys(formatted).length) kept[RICH] = formatted;
-  if (Object.keys(styles).length) out.wordStyles = Object.fromEntries(Object.entries(styles).map(([k, v]) => [to[k] || k, v]));
+  const wait = Object.entries(styles).filter(([name]) => !to[name]), worn = { ...own, ...Object.fromEntries(Object.entries(styles).filter(([name]) => to[name]).map(([name, v]) => [to[name], v])) };
+  if (wait.length) kept[STYLES] = Object.fromEntries(wait);
+  if (Object.keys(worn).length) out.wordStyles = worn;
   return { out, kept };
 }
 

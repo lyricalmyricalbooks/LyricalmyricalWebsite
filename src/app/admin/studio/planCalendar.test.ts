@@ -46,6 +46,11 @@ describe("what shoppers see on a date", () => {
     expect(name(shownAt([running, next], at("2026-12-06T12:00:00Z"), now))).toBe("entry:next");
     expect(name(shownAt([running, next], at("2026-12-10T12:00:00Z"), now))).toBe("back:holiday");
   });
+  it("keeps what was published after a running look began, as the server does", () => {
+    const began = "2026-11-20T14:00:03Z", running = { ...holiday, status: "live" as const, startedAt: began, endAt: "2026-12-05T14:00:00Z" }, after = at("2026-12-06T12:00:00Z");
+    expect(name(shownAt([running], after, now, began))).toBe("back:holiday");
+    expect(name(shownAt([running], after, now, "2026-11-25T10:00:00Z"))).toBe("live");
+  });
 });
 
 it("lists the parts that come and go by themselves", () => {

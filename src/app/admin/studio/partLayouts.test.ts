@@ -31,6 +31,12 @@ describe("another layout for a part", () => {
     const back = swap(hero, "ImageWithTextSection~words-left");
     expect(back.settings).toMatchObject(before.settings);
   });
+  it("keeps the look of words a layout has no place for apart from the ones it shows", () => {
+    const wordStyles = { subtitle: { size: "S" }, content: { size: "L" } };
+    const text = part("TextContentSection", { title: "T", subtitle: "Sub", content: "<p>Words</p>", wordStyles }), hero = swap(text, "HeroSection");
+    expect(hero.settings.wordStyles).toEqual({ subtitle: { size: "L" } });
+    expect(swap(hero, "TextContentSection").settings.wordStyles).toEqual(wordStyles);
+  });
   it("keeps what has no place, says so, and brings it back", () => {
     const photo = part("PhotoOpeningSection", { layout: "tall", height: "tall", title: "T", body: "B", imageUrl: "a.jpg", imageUrl__focalX: 10, imageAlt: "x", secondText: "More", secondUrl: "/m" });
     const words = swap(photo, "BigIntroSection");

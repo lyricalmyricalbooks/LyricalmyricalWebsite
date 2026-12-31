@@ -14,7 +14,7 @@ import type { OwnColours } from "../../features/site/colorSchemes";
 import { writeDesignValue } from "../../features/site/designModel";
 import { isAutomatic } from "../../features/site/footerNavigation";
 import { FOOTER_SPOTS, type FooterSpot } from "../../features/site/footerPlaces";
-import { inviteHeading, movingLine, shapeHoldsSignup } from "../../features/site/footerShapes";
+import { inviteHeading, movingLine } from "../../features/site/footerShapes";
 import { footerSignup } from "../../features/site/footerStyle";
 import { socialLinks } from "../../features/site/socialLinks";
 import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
@@ -293,10 +293,10 @@ export function StudioFooterPart(p: FooterPartProps) {
       {key === "brand" && <>{look.footerLogo !== "image" && word("footerWordmark", "Name")}{word("footerAbout", "A few words under it")}</>}
       {key === "signup" && <>
         {tile === "card" ? <p className="studio-hint studio-piece-intro">The Card layout holds the sign-up, in place of your name and words.</p>
-          : shapeHoldsSignup(look) ? <p className="studio-hint studio-piece-intro">This layout has a place for the sign-up.</p>
+          : madeForSignup(look) ? <p className="studio-hint studio-piece-intro">This layout has a place for the sign-up.</p>
           : pills("Where it sits", "signup", [{ id: "in", label: "In the footer" }, { id: "above", label: "Just above it" }], hidden ? null : inside ? "in" : "above",
             next => p.change(d => setSignupPlace(d, next === "in"), { label: next === "in" ? "Sign-up in the footer" : "Sign-up just above the footer" }))}
-        {tile !== "card" && !shapeHoldsSignup(look) && <p className="studio-hint">{inside && shape ? "It shows in the footer, on every page." : inside ? "It takes the place of your name and words, on every page." : "It shows under the books on your shop page."}</p>}
+        {!madeForSignup(look) && <p className="studio-hint">{inside && shape ? "It shows in the footer, on every page." : inside ? "It takes the place of your name and words, on every page." : "It shows under the books on your shop page."}</p>}
         {word("newsletterHeading", "Heading")}{word("newsletterText", "Words")}{word("newsletterPlaceholder", "Hint inside the box")}{word("newsletterButton", "Button")}
       </>}
       {key === "contact" && <>

@@ -12,7 +12,7 @@ const theme = { id: "t1", name: "Autumn", savedAt: "2026-10-01T00:00:00Z", desig
 const settle = () => act(async () => { await new Promise(r => setTimeout(r, 0)); });
 function api(entries: any[] = [], lastRunAt: string | null = new Date().toISOString()) {
   return { list: vi.fn(async () => entries), add: vi.fn(async () => ({})), change: vi.fn(async () => {}), cancel: vi.fn(async () => {}), endNow: vi.fn(async () => {}),
-    status: vi.fn(async () => (lastRunAt ? { lastRunAt } : null)), design: vi.fn(async () => ({ design: { planned: 1 }, back: { before: 1 } })) };
+    publishedAt: vi.fn(async () => null), status: vi.fn(async () => (lastRunAt ? { lastRunAt } : null)), design: vi.fn(async () => ({ design: { planned: 1 }, back: { before: 1 } })) };
 }
 async function mount(props: any) {
   const host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);

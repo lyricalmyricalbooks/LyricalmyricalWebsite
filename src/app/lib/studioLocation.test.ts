@@ -13,6 +13,8 @@ describe("Studio links", () => {
   it("opens one exact setting, or checkout after paying", () => {
     const at = { templateId: "productPage", productSlug: "night-pages", leftTab: "style" as const, setting: "productCard/price" as const };
     expect(parseStudioLocation(studioHash(at))).toEqual(at);
+    const footer = { templateId: "heroPage", leftTab: "sections" as const, footer: "contact" };
+    expect(parseStudioLocation(studioHash(footer))).toEqual(footer);
     expect(parseStudioLocation("#designer?p=paid")).toEqual({ templateId: "cartPage", after: "paid" });
     expect(parseStudioLocation("#designer?t=heroPage&p=paid")).toEqual({ templateId: "heroPage" });
     expect(parseStudioLocation("#designer?o=../../x&p=free")).toEqual({});
