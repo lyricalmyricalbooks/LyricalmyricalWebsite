@@ -18,6 +18,7 @@ import { SectionDesignContext, useSectionPage } from "./sectionCopy";
 import { HTML_SETTING_KEYS, resolveDynamicSettings } from "../features/site/dynamicSources";
 import { sectionsSurface } from "../features/site/templateAlternates";
 import { canHang, finishingCss } from "./finishingTouches";
+import { contentMaxWidth } from "../features/site/headerNav";
 import { wordStyleCss } from "../features/site/wordStyles";
 import { SectionPriorityContext, sectionHasPriority } from "./ResponsiveImage";
 import {
@@ -64,6 +65,13 @@ const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export { sectionInWindow };
+
+/** Content width › Line up with the header: this part is as wide as the header and a page's own words. */
+const lineUpCss = (id: string, s: any, design: any): string => {
+  if (s.containerWidth !== "page") return "";
+  const width = contentMaxWidth({ ...design, ...design?.storefront });
+  return `[data-fm-section="${id}"] .fm-line-up{max-width:${typeof width === "number" ? `${width}px` : width}}`;
+};
 
 /** Scoped style + font loading for a section's heading/body font overrides. */
 
@@ -374,7 +382,7 @@ export function SectionList({
             }}
           >
             <SectionFontOverride sectionId={section.id} settings={s} />
-            <style>{sectionSpacingCss(section.id, s) + sectionStepCss(section.id, s.spacingStep) + sectionMotionCss(section.id, s, enableAnimations) + backgroundImageCss(section.id, s) + sectionHtmlHeadingCss(section.id, s) + finishingCss(section.id, section.type, s)}</style>
+            <style>{sectionSpacingCss(section.id, s) + sectionStepCss(section.id, s.spacingStep) + sectionMotionCss(section.id, s, enableAnimations) + backgroundImageCss(section.id, s) + sectionHtmlHeadingCss(section.id, s) + finishingCss(section.id, section.type, s) + lineUpCss(section.id, s, design)}</style>
             {wantsReveal(s, enableAnimations) && <MotionWatcher sectionId={section.id} />}
             {(s.mobilePaddingTop != null || s.mobilePaddingBottom != null || s.mobileFontScale != null || s.mobileColumns != null || s.mobileHeadingSize != null) && <style>{`@media${UP_TO.mobile}{${s.mobileHeadingSize != null ? `#section-${section.id} :is(h1,h2){font-size:${Math.max(12, Math.min(120, Number(s.mobileHeadingSize)))}px!important;}` : ""}#section-${section.id}{${s.mobileFontScale != null ? `font-size:${Number(s.mobileFontScale)}%;` : ""}}${s.mobileColumns != null ? `#section-${section.id} .grid{grid-template-columns:repeat(${Math.max(1, Math.min(4, Number(s.mobileColumns)))},minmax(0,1fr))!important;}` : ""}}`}</style>}
             <SectionScopedCss sectionId={section.id} css={s.customCss} />

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import live from "./__fixtures__/liveDesign.json";
 import { layerDesign, STATIC_SURFACES, surfaceChain } from "./designModel";
-import {
+import { pageSchemes,
   accessibleText, contrastLevel, contrastRatio, DEFAULT_COLOR_SCHEMES, ELEMENT_SCHEME_TARGETS, mixColors, parseColor, resolveScheme, schemeContrast,
   schemeButtonColors, schemeCss, schemeList, schemeVars, upgradeScheme, usesAllRoles, SCHEME_ROLES,
 } from "./colorSchemes";
@@ -225,4 +225,11 @@ it("keeps readable colours and lifts the storefront's low-contrast pairs to AA",
   }
   expect(accessibleText("#ddd", "#000")).toBe("#ddd");
   expect(accessibleText("var(--text)", "#000")).toBe("var(--text)");
+});
+
+it("gives a page its own colour sets first, and the website's other ones after", () => {
+  const all = [{ id: "a", n: 1 }, { id: "b", n: 1 }];
+  expect(pageSchemes({ colorSchemes: all }, {})).toBe(all);
+  expect(pageSchemes({ colorSchemes: all }, { colorSchemes: [{ id: "b", n: 2 }] })).toEqual([{ id: "b", n: 2 }, { id: "a", n: 1 }]);
+  expect(pageSchemes({}, { colorSchemes: [{ id: "b" }] })).toEqual([{ id: "b" }]);
 });

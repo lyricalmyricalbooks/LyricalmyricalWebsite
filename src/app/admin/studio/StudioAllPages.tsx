@@ -13,7 +13,7 @@ import { filterOptions, type PickerOption } from "./templatePicker";
 export function AllPagesButton({ current, open, onToggle }: { current?: PickerOption; open: boolean; onToggle: () => void }) {
   return <button type="button" className="studio-picker-trigger" data-pages aria-label="Page to edit" aria-expanded={open} title="All your pages" onClick={onToggle}>
     <LayoutGrid size={16} aria-hidden />
-    <span className="studio-picker-label">{current ? current.global ? "Header and footer" : current.productSlug || current.collectionSlug ? current.label : pageName(current.templateId, current.label) : "Choose a page"}</span>
+    <span className="studio-picker-label">{current ? current.global ? "Header and footer" : current.productSlug || current.collectionSlug ? current.label : pageName(current.templateId, current.label).replace(/ \(draft\)$/, "") : "Choose a page"}</span>
     <ChevronDown size={14} aria-hidden />
   </button>;
 }

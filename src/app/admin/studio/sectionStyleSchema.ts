@@ -96,7 +96,7 @@ export function sectionStyleFields(colorSchemes: { id: string; name: string }[] 
 
     layout("Width", { key: "containerWidth", label: "Content width", kind: "select", options: inherit([
       { value: "xs", label: "XS · Narrow" }, { value: "sm", label: "SM · Small" }, { value: "md", label: "MD · Medium" },
-      { value: "lg", label: "LG · Wide" }, { value: "xl", label: "XL · Extra wide" }, { value: "full", label: "Full · No limit" }]) }),
+      { value: "lg", label: "LG · Wide" }, { value: "xl", label: "XL · Extra wide" }, { value: "full", label: "Full · No limit" }, { value: "page", label: "Line up with the header" }]) }),
     layout("Spacing", { key: "spacingStep", label: "Space above and below (from Design scales)", kind: "select",
       options: [{ value: "", label: "— Use the padding numbers —" }, ...SPACE_STEPS.map(s => ({ value: s.value, label: `${s.label} (${s.units} units)` }))],
       hint: "Uses the spacing unit set in Theme settings › Design scales, so every section stays in step. Padding numbers typed in Spacing still win." }),

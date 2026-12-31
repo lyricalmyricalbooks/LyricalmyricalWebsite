@@ -39,12 +39,15 @@ type Say = (kind: "ok" | "err", text: string) => void;
 const asIs = (title: string) => title;
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ menuLinks, onOpenMenu, startNew, pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest }: {
+export function StudioPages({ menuLinks, onOpenMenu, startNew, onNewPage, pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest }: {
   /** The links of the website's two menus that lead to a page, and the way to open one of them. */
   menuLinks?: (slug: string) => MenuPlace[];
   onOpenMenu?: (at: MenuAt, key?: string) => void;
   /** Counts up each time "Add a page" is chosen in All pages: the ways to start one show. */
+  /** Changing nonce = start a blank page. */
   startNew?: number;
+  /** New page opens the finished pages (StudioAddPage.tsx) in place of the outlines here. */
+  onNewPage?: () => void;
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
   /** A saved page moved from /page/<from> to /page/<to>: Studio repoints menu links and forwards the old address. */
   onAddressChange?: (from: string, to: string, wasPublished: boolean) => Promise<string | void> | string | void;
@@ -82,7 +85,6 @@ export function StudioPages({ menuLinks, onOpenMenu, startNew, pages, setPages, 
   const [submitFeedback, setSubmitFeedback] = useState<ReturnType<typeof summarizeSubmitAnswer> | null>(null);
   // New page › the starter gallery (Block library 3.0).
   const [starters, setStarters] = useState(false);
-  useEffect(() => { if (startNew) setStarters(true); }, [startNew]);
   const dirty = !!editing && JSON.stringify(editing) !== original;
   useEffect(() => { onDraft?.(dirty ? editing : null); }, [dirty, editing, onDraft]);
   useEffect(() => () => onDraft?.(null), [onDraft]);
@@ -96,6 +98,7 @@ export function StudioPages({ menuLinks, onOpenMenu, startNew, pages, setPages, 
     open(pageFromStarter(starter, pages), true);
     if (starter.id !== "blank") say("ok", `${starter.label} page started as a draft. Replace the words in [brackets], then tick Published and Save.`);
   };
+  useEffect(() => { if (startNew) openStarter(PAGE_STARTERS[0]); }, [startNew]); // eslint-disable-line react-hooks/exhaustive-deps
   // Requests already handled, so a page list refresh doesn't reopen the page; an unmatched request waits for the pages to load.
   const handledOpen = useRef<number | null>(null);
   useEffect(() => {
@@ -412,7 +415,7 @@ export function StudioPages({ menuLinks, onOpenMenu, startNew, pages, setPages, 
       {loadError && <div role="alert" className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg p-3 flex items-center justify-between gap-3"><span>Pages could not be loaded. Your existing list is preserved.</span><button className={btn} onClick={onRetryLoad}>Retry</button></div>}
       <p className="studio-hint">Write About, Shipping or Journal pages. A page saves straight away; it doesn't wait for Publish.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <button className={btnPrimary} onClick={() => setStarters(v => !v)} disabled={filling} aria-expanded={starters} aria-controls="studio-page-starters"><Plus size={14} /> New page</button>
+        <button className={btnPrimary} onClick={() => onNewPage ? onNewPage() : setStarters(v => !v)} disabled={filling} aria-expanded={onNewPage ? undefined : starters} aria-controls={onNewPage ? undefined : "studio-page-starters"}><Plus size={14} /> New page</button>
         {needsSeo.length > 0 && (
           <button className={btn} onClick={fillAllSeo} disabled={filling}>
             <Sparkles size={13} aria-hidden /> {filling ? "Filling in…" : `Fill in missing search listings (${needsSeo.length})`}

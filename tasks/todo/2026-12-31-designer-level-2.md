@@ -18,7 +18,7 @@
 - [x] 4. See every page
 - [x] 5. Before and after at Publish, a calendar, faster opening
 - [x] 6. Admin and designer lead to each other
-- [ ] 7. More parts to build pages with
+- [x] 7. More parts to build pages with
 
 ## Verification (each step)
 
@@ -34,4 +34,7 @@
 
 ## Review
 
-_Written when the last step is live._
+All seven steps are built, each in its own pull request (#1102 to #1113, then this one). The old designer stays one click away until
+the owner says the new one is good. Left out on purpose: website starters, bookings and classes, languages and the chat helper.
+What helped most: drawing every choice with the shop's own design and books. It showed faults that sample data hid, such as
+corners forced square, a page with its own colour sets, and long words cut in two.

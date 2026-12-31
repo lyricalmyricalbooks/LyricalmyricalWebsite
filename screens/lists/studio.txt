@@ -9,6 +9,7 @@ ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Discard local edits?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Leave without saving this page?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Leave without saving?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[New * template]
+ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Put “*” online?]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename saved section]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename section]
 ask:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ask[Rename shared block]
@@ -39,11 +40,13 @@ fold:src/app/admin/studio/StudioColour.tsx#ColourRow/button
 fold:src/app/admin/studio/StudioEditor.tsx#Group/button
 fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button[Simulate vision conditions, reduced motion, or light/dark th]
 fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button~45
+fold:src/app/admin/studio/StudioFinishing.tsx#FinishingTouches/button
 fold:src/app/admin/studio/StudioInspectorParts.tsx#AllSettings/button
 fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/button[Matching sections stay open while you search or Hide this se]
 fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/details
 fold:src/app/admin/studio/StudioPageOverrides.tsx#StudioPageOverrides/details
 fold:src/app/admin/studio/StudioPages.tsx#StudioPages/button~12
+fold:src/app/admin/studio/StudioPartLayout.tsx#PartLayoutChoice/button
 fold:src/app/admin/studio/StudioPickers.tsx#BooksPicker/button[Add a book: *]
 fold:src/app/admin/studio/StudioPickers.tsx#FontPicker/button
 fold:src/app/admin/studio/StudioPickers.tsx#LinkPicker/button[Choose link: *]
