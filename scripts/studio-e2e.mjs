@@ -569,8 +569,8 @@ await check("Show on page works when that custom page is already open", desktop,
 await check("long text groups open as short sub-sections", desktop, async page => {
   await page.getByRole("button", { name: "Text & labels", exact: true }).first().click();
   await page.getByRole("button", { name: /^Checkout/ }).first().click();
-  await page.getByRole("button", { name: /Payment & the Pay button/ }).waitFor({ timeout: 5000 });
-  await page.getByRole("button", { name: /Error messages/ }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: /^Pay button/ }).waitFor({ timeout: 5000 });
+  await page.getByRole("button", { name: /^Payment didn’t work/ }).waitFor({ timeout: 5000 });
 });
 
 await check("page-only overrides are listed and can follow all pages", desktop, async page => {
@@ -1279,6 +1279,7 @@ await check("Rewrite with AI: a section title is rewritten as one undoable chang
   // Text & labels: the {year} placeholder survives, and an answer that drops it changes nothing.
   await page.getByRole("button", { name: "Text & labels", exact: true }).first().click();
   await page.getByRole("button", { name: /^Footer/ }).first().click();
+  await page.getByRole("button", { name: /^Bottom row/ }).click();
   const field = page.locator('[data-copy-key="footerCopyright"]');
   // The button shows while the pointer is on its field, wherever the list has put it.
   await field.hover();
