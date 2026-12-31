@@ -12,7 +12,7 @@
 
 - [ ] 1. Header and footer picked from pictures
   - [x] Header and menu: fifteen layouts, colours, pieces, one menu list, the phone beside the page
-  - [ ] Footer: fourteen layouts beside the footer the shop has now
+  - [x] Footer: thirteen layouts beside the footer the shop has now, its links in named groups
 - [ ] 2. Shop page and book page, piece by piece; artist pages and Bookshops
 - [ ] 3. Click words or a photo and change them there
 - [ ] 4. See every page
@@ -30,6 +30,7 @@
 ## Progress notes
 
 - Step 1, header: notes in `docs/agent-notes/studio/2026-12-31-header-and-menu.md`.
+- Step 1, footer: notes in `docs/agent-notes/studio/2026-12-31-footer.md`.
 
 ## Review
 

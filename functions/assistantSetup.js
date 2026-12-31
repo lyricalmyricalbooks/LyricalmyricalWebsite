@@ -196,6 +196,11 @@ function automaticFooter(settings, pages) {
     ...(!inFooter.some((p) => /^(contact|contact-us)$/i.test(p.slug)) && settings.info?.email ? [{ id: "footer-contact", label: copyOf(d, "footerLinkContact"), type: "url", value: `mailto:${settings.info.email}`, footerGroup: "connect" }] : []),
   ];
 }
+const FOOTER_WORDS = { "footer-shop": "footerLinkShop", "footer-artists": "footerLinkArtists", "footer-track": "footerLinkTrack", "footer-trade": "footerLinkTrade", "footer-instagram": "footerLinkInstagram", "footer-contact": "footerLinkContact" };
+/** In a footer with groups of the owner's own, a link the shop makes keeps no words of its own unless the owner typed some. */
+const byItself = (design, item) => Array.isArray(design?.footerGroups) && (item.id in FOOTER_WORDS || /^footer-(page|collection)-/.test(item.id));
+const footerName = (design, item, pages) => (byItself(design, item) && FOOTER_WORDS[item.id] ? copyOf(design, FOOTER_WORDS[item.id]) : item.label)
+  || pages.find((p) => item.id === `footer-page-${p.id}`)?.title || list(design?.categories).find((c) => item.id === `footer-collection-${c?.id}`)?.name || "";
 const pagesOf = async ({ db, get }) => (await get(db.collection("pages").limit(200))).docs.map((d) => ({ id: d.id, ...d.data() }));
 const slugOf = (name) => fold(name).replace(/ /g, "-");
 const linkSays = (item) => (item.type === "home" ? "the home page" : item.type === "page" ? `/page/${item.value}` : item.type === "collection" ? `/collections/${slugOf(item.value)}` : item.value || "nowhere");
@@ -221,7 +226,7 @@ const menus = {
   how: `Steps: {do:"order", menu:"top"|"extra"|"footer", ids:[first…]} · {do:"show"|"hide", id:"cat:…"|"page:…"|a link's id, menu:"footer" for a page's footer link} · {do:"add_link", menu:"extra"|"footer", name, to:"/page/about", under:id, after|before:id} · {do:"change_link", id, name, to} · {do:"remove_link", id}. The top bar is made of collections and pages; a collection goes under another with look_at collections. Extra links stand beside it.`,
   async look(ctx) {
     const doc = await ctx.open(SITE), d = doc.design || {}, pages = await pagesOf(ctx);
-    const one = (item) => ({ id: item.id, name: item.label, goesTo: linkSays(item), ...(item.hidden ? { hidden: true } : {}), ...(list(item.children).length ? { under: item.children.map(one) } : {}) });
+    const one = (item) => ({ id: item.id, name: footerName(d, item, pages), goesTo: linkSays(item), ...(item.hidden ? { hidden: true } : {}), ...(list(item.children).length ? { under: item.children.map(one) } : {}) });
     const top = topBar(d, pages), footer = list(d.menus?.footer);
     return {
       topBar: top.map(({ key, name, under }) => ({ id: key, name, ...(under?.length ? { under } : {}) })),
@@ -239,7 +244,7 @@ const menus = {
     const open = (menu) => { if (menu === "footer" && !list(readPath(doc, pathOf(menu))).length) paper.set(SITE, pathOf(menu), automaticFooter(doc, pages), { label: NAME.footer, product: "Footer", quiet: true }); return list(readPath(doc, pathOf(menu))); };
     const where = (id) => {
       for (const menu of ["header", "footer"]) for (const item of open(menu)) {
-        if (item.id === id) return { menu, path: [...pathOf(menu), `#${id}`], item };
+        if (item.id === id) return { menu, path: [...pathOf(menu), `#${id}`], item: { ...item, label: footerName(design(), item, pages) } };
         const child = list(item.children).find((c) => c.id === id);
         if (child) return { menu, path: [...pathOf(menu), `#${item.id}`, "children", `#${id}`], item: child };
       }
@@ -259,7 +264,7 @@ const menus = {
         paper.set(SITE, ["design", "navOrder"], intoWholeOrder(design(), reorder(refuse, bar.map((b) => b.key), step)), { label: "Order", product: "Top menu", from: names(bar.map((b) => b.key)), show: (all) => names(all.filter((k) => bar.some((b) => b.key === k))) });
       } else if (step.do === "order") {
         const items = open(menu);
-        moved(ctx, paper, SITE, pathOf(menu), items.map((i) => i.id), step, { label: "Order", product: NAME[menu], nameOf: (x) => items.find((i) => i.id === x)?.label || "" });
+        moved(ctx, paper, SITE, pathOf(menu), items.map((i) => i.id), step, { label: "Order", product: NAME[menu], nameOf: (x) => { const i = items.find((one) => one.id === x); return i ? footerName(design(), i, pages) : ""; } });
       } else if (step.do === "show" || step.do === "hide") {
         const on = step.do === "show", say = (v) => (v ? "Shown" : "Hidden");
         const [, kind, key] = /^(cat|page):(.+)$/.exec(id) || [];
@@ -285,8 +290,9 @@ const menus = {
         const link = { id: newId(), label: name, ...target(step.to) };
         paper.set(SITE, [...path, `#${link.id}`], link, { label: "New link", product: holder ? `${NAME[holder.menu]}, under ${holder.item.label}` : NAME[menu], place: placeIn(refuse, items.map((i) => i.id), step) ?? items.length, show: (v) => `${v.label} (${linkSays(v)})` });
       } else if (step.do === "change_link") {
-        const found = where(id), product = `${NAME[found.menu]}: ${found.item.label}`;
-        if (step.name !== undefined) paper.set(SITE, [...found.path, "label"], words(step.name, 80) || refuse("Give the link's name."), { label: "Name", product });
+        const found = where(id), product = `${NAME[found.menu]}: ${found.item.label}`, auto = byItself(design(), found.item);
+        if (auto && step.to !== undefined) refuse(`${found.item.label} always goes to ${linkSays(found.item)}. Hide it and add a new link instead.`);
+        if (step.name !== undefined) paper.set(SITE, auto && FOOTER_WORDS[found.item.id] ? ["design", "copy", FOOTER_WORDS[found.item.id]] : [...found.path, "label"], words(step.name, 80) || refuse("Give the link's name."), { label: "Name", product });
         if (step.to !== undefined) {
           const to = target(step.to), before = linkSays(found.item);
           paper.set(SITE, [...found.path, "type"], to.type, { label: "Goes to", product, quiet: true });
@@ -294,7 +300,9 @@ const menus = {
         }
       } else if (step.do === "remove_link") {
         const found = where(id);
-        paper.set(SITE, found.path, null, { label: found.item.label, product: NAME[found.menu], from: linkSays(found.item) });
+        // One the shop makes would come straight back: it is put aside instead.
+        if (byItself(design(), found.item)) paper.set(SITE, [...found.path, "hidden"], true, { label: found.item.label, product: NAME[found.menu], from: "Shown", show: () => "Hidden" });
+        else paper.set(SITE, found.path, null, { label: found.item.label, product: NAME[found.menu], from: linkSays(found.item) });
       } else refuse(`The menus can't do “${short(step.do, 40)}”. ${menus.how}`);
     }
     return designFree(ctx);

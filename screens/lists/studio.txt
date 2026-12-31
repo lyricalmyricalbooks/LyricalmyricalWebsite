@@ -57,6 +57,7 @@ fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~3
 fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~4
 fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~5
 fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~6
+fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~7
 fold:src/app/admin/studio/StudioWorkbench.tsx#StudioWorkbench/button[Open or close the Workbench (W)]
 menu:src/app/admin/studio/StudioCategories.tsx#StudioCategories/ActionMenu[More for *]
 menu:src/app/admin/studio/StudioEditor.tsx#StudioEditor/ActionMenu[Section tools]

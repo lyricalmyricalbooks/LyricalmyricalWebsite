@@ -26,6 +26,8 @@ type Props = {
   onOpenTarget: (target: string, label: string) => void;
   /** Opens "Header and menu" (the new screen). */
   onHeader?: () => void;
+  /** The same for "Footer". */
+  onFooter?: () => void;
   regionState: (region: string) => RegionToggle;
   onToggleRegion: (region: string, visible: boolean) => void;
   onGlobal: (group: SectionGroupKey) => void;
@@ -112,11 +114,18 @@ export function StudioStructure(p: Props) {
       </details>}
     </details>
 
-    <details className="studio-structure-group">
+    {p.onFooter ? <div className="studio-structure-group">
+      <button type="button" className="studio-structure-open-part" data-studio-footer-open onClick={p.onFooter}><PanelBottom size={14} aria-hidden="true" /><span>Footer</span><ChevronRight size={16} aria-hidden="true" /></button>
+      <details className="studio-structure-builtin">
+        <summary className="studio-structure-sub">Its pieces, one by one</summary>
+        {groupButton("globalSections", "Shared sections above the footer")}
+        {list(s?.footer, "This page has no footer.")}
+      </details>
+    </div> : <details className="studio-structure-group">
       <summary><PanelBottom size={14} /> Footer{s ? <small>{count(s.footer)}</small> : null}</summary>
       {groupButton("globalSections", "Shared sections above the footer")}
       {list(s?.footer, "This page has no footer.")}
-    </details>
+    </details>}
 
     <details className="studio-structure-group">
       <summary><MessageSquare size={14} /> Pop-ups</summary>

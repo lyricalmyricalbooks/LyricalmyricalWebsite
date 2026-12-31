@@ -1,5 +1,6 @@
 import type { HeaderLayout } from "../../features/site/headerLayout";
-import { footerHalftoneOn } from "../../features/site/footerStyle";
+import { FOOTER_DESIGN_OPTIONS, footerBigName, footerDesign, footerHalftoneOn } from "../../features/site/footerStyle";
+import { footerShape } from "../../features/site/footerShapes";
 import { STATIC_SURFACES, writeDesignValue } from "../../features/site/designModel";
 // Declarative list of every site-wide style control in Studio › Style.
 // Fields use the same shape as section fields, so they render through the
@@ -457,12 +458,33 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     fields: [
       { key: "hideNewsletter", label: "Hide the “Join the Catalogue” sign-up box", kind: "toggle" },
       { key: "hideRecentlyViewed", label: "Hide the “Recently viewed” row on the shop page", kind: "toggle" },
+      { key: "footerDesign", label: "Footer layout", kind: "select", defaultValue: "", options: FOOTER_DESIGN_OPTIONS },
+      { key: "footerGiantSize", label: "Large name: its size (lower it for a wide font so the whole name fits)", kind: "range", defaultValue: 100, min: 30, max: 100, step: 5, suffix: "%", visibleWhen: (d) => footerBigName(d) || footerShape(d) !== "" },
+      { key: "footerNameFit", label: "Big name always reaches from edge to edge", kind: "toggle", defaultValue: false, visibleWhen: (d) => footerDesign(d) === "wordmark" },
+      { key: "footerNameLast", label: "Big name at the very bottom, under everything else", kind: "toggle", defaultValue: false, visibleWhen: (d) => footerDesign(d) === "wordmark" },
+      { key: "footerBigName", label: "Your name large at the foot", kind: "toggle", defaultValue: true, visibleWhen: (d) => footerDesign(d) === "sides" },
+      { key: "footerCardRadius", label: "Card corners (0 = a plain band from edge to edge)", kind: "range", defaultValue: 32, min: 0, max: 48, step: 4, suffix: "px", visibleWhen: (d) => footerDesign(d) === "card" },
+      { key: "footerLinksSpace", label: "Space above the links", kind: "range", defaultValue: 120, min: 24, max: 300, step: 4, suffix: "px", visibleWhen: (d) => ["signup", "sides"].includes(footerDesign(d)) },
+      { key: "footerPictureSide", label: "Which side the picture stands on", kind: "select", defaultValue: "", options: [{ value: "", label: "Left" }, { value: "right", label: "Right" }], visibleWhen: (d) => footerDesign(d) === "picture" },
+      { key: "footerPaperColor", label: "Colour of the ticket's paper (blank = your page colour)", kind: "color", visibleWhen: (d) => footerDesign(d) === "ticket" },
+      { key: "footerMovingSpeed", label: "Moving line: seconds for one round (higher = slower)", kind: "range", defaultValue: 40, min: 10, max: 120, step: 5, suffix: "s", visibleWhen: (d) => footerDesign(d) === "moving" },
+      { key: "footerPhotoUrl", label: "Footer photo: behind it, or in its own place in Tiles and Picture beside (empty = no photo)", kind: "image" },
+      { key: "footerPhotoShade", label: "How much of the footer colour lies over that photo", kind: "range", defaultValue: 50, min: 0, max: 90, step: 2, suffix: "%", nested: true, visibleWhen: (d) => !!d.footerPhotoUrl && !["tiles", "picture"].includes(footerDesign(d)) },
+      { key: "footerSignup", label: "Newsletter sign-up in the footer, in place of the name and words (some layouts always hold it)", kind: "toggle", defaultValue: false, visibleWhen: (d) => !d.hideNewsletter },
+      { key: "footerSignupSize", label: "Size of the sign-up line", kind: "range", defaultValue: 64, min: 20, max: 140, step: 2, suffix: "px", visibleWhen: (d) => ["signup", "sides"].includes(footerDesign(d)) },
+      { key: "footerSignupBox", label: "Email box of the sign-up", kind: "select", defaultValue: "", options: [{ value: "", label: "A line" }, { value: "box", label: "A filled box with the button inside" }], visibleWhen: (d) => footerDesign(d) === "sides" },
+      { key: "footerSignupBoxBg", label: "Colour of the filled email box", kind: "color", nested: true, visibleWhen: (d) => footerDesign(d) === "sides" && d.footerSignupBox === "box" },
+      { key: "hideFooterBrand", label: "Hide the name and words", kind: "toggle", defaultValue: false },
+      { key: "hideFooterLinks", label: "Hide the footer links", kind: "toggle", defaultValue: false },
+      { key: "hideFooterPolicies", label: "Hide the policy links", kind: "toggle", defaultValue: false },
+      { key: "footerShowEmail", label: "Show your email under the name", kind: "toggle", defaultValue: false },
+      { key: "showFooterHours", label: "Show your opening hours (words: Text & labels › Footer)", kind: "toggle", defaultValue: false },
       { key: "footerNavigationLayout", label: "Footer navigation layout", kind: "select", defaultValue: "grouped", options: [{ value: "grouped", label: "Grouped links + legal row" }, { value: "columns", label: "Classic columns" }] },
       { key: "showFooterCollections", label: "Show Collections link group (every shop category in the menu)", kind: "toggle", defaultValue: true },
       { key: "showFooterArtists", label: "Show Artists directory link in footer", kind: "toggle", defaultValue: true },
       { key: "showFooterBookshops", label: "Show Bookshops link in footer (where shops order at trade prices)", kind: "toggle", defaultValue: true },
-      { key: "showFooterExplore", label: "Show Explore link group", kind: "toggle", defaultValue: true },
-      { key: "showFooterConnect", label: "Show Participate & connect link group", kind: "toggle", defaultValue: true },
+      { key: "showFooterExplore", label: "Show Explore link group", kind: "toggle", defaultValue: true, visibleWhen: (d) => !d.footerGroups },
+      { key: "showFooterConnect", label: "Show Participate & connect link group", kind: "toggle", defaultValue: true, visibleWhen: (d) => !d.footerGroups },
       { key: "showFooterLegalHeading", label: "Show legal row heading", kind: "toggle", defaultValue: true },
       { key: "showFooterLocation", label: "Show footer location", kind: "toggle", defaultValue: true },
       { key: "footerColumns", label: "Multi-column footer", kind: "toggle" },
@@ -500,6 +522,8 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "footerNameSizeMobile", label: "Shop name size in the footer on phones (0 = same as above)", kind: "range", defaultValue: 0, min: 0, max: 64, step: 1, suffix: "px" },
       { key: "footerNameColor", label: "Shop name colour in the footer (a two-part name keeps its second word's own colour)", kind: "color", visibleWhen: (d) => !footerHalftoneOn(d) },
       { key: "showSocialInFooter", label: "Show social links", kind: "toggle" },
+      { key: "footerSocialPlace", label: "Where the social icons sit", kind: "select", defaultValue: "", options: [{ value: "", label: "Bottom line, beside the email icon" }, { value: "brand", label: "Under the shop name" }], nested: true, visibleWhen: (d) => d.showSocialInFooter !== false },
+      { key: "footerSocialIconSize", label: "Social and email icon size", kind: "range", defaultValue: 14, min: 12, max: 28, step: 1, suffix: "px" },
       { key: "showPaymentBadges", label: "Show payment-method icons row", kind: "toggle" },
       { key: "footerPaymentIconOpacity", label: "Payment icons: how strongly they show (%)", kind: "range", defaultValue: 30, min: 10, max: 100, step: 5, suffix: "%", visibleWhen: (d) => !footerHalftoneOn(d) },
       { key: "footerPaymentIconHoverOpacity", label: "Payment icons: how strongly they show with the mouse over one (%)", kind: "range", defaultValue: 100, min: 10, max: 100, step: 5, suffix: "%", visibleWhen: (d) => !footerHalftoneOn(d) },

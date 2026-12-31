@@ -20,7 +20,7 @@ import { chosenHeaderLayout, headerLayout, headerShape, railNameSize, MARKET_HEA
 import { headerOnPhoto, openingPhoto } from "./headerOnPhoto";
 import { headerPlaces, OWN_HEADER_CSS, phoneLogoSide, type PlacedPiece } from "./headerPlaces";
 import { linkTone, shapeLinks, shapeLinkStyle, shapeVars } from "./headerShapes";
-import { HeaderShapes } from "./HeaderShapes.tsx";
+import { HeaderShapes, useFrameShape } from "./frameShapes";
 import { buildNavItems, catName as nameOf, childCategories, headerNav, navWord, referenceNavCategories, splitNavigation, usesReferenceHeader, type NavItem } from "./navItems";
 import { socialLinks } from "./socialLinks";
 import { isExternal, resolveHref, type MenuItem } from "./storeMenu";
@@ -733,6 +733,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const centered = layout === "centered", minimal = layout === "minimal", market = layout === "market";
   // Six layouts aren't one straight row: HeaderShapes.tsx places the same links and pieces.
   const shape = headerShape(layout);
+  const shapeHere = useFrameShape("header", Boolean(shape));
   const keepRef = useRef<HTMLDivElement>(null);
   const slimRef = useRef<HTMLDivElement>(null);
   const [shapePast, setShapePast] = useState(false);
@@ -801,9 +802,10 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
   const sticky = sticks && shape !== "dock" && shape !== "notice";
   // Edge to edge, Boxes on phones and Tabs keep only their first row: the header sticks that much higher up.
   const folds = sticky && (shape === "giant" || shape === "tabs" || (shape === "boxes" && !wide));
-  const wholeHeight = useHeight(headerRef, folds), keptHeight = useHeight(keepRef, folds);
+  const drawnFolds = folds && shapeHere; // its first row is there to measure
+  const wholeHeight = useHeight(headerRef, drawnFolds), keptHeight = useHeight(keepRef, drawnFolds);
   const stickTop = barHeight - (folds && keptHeight ? Math.max(0, wholeHeight - keptHeight) : 0);
-  useHeaderOffset(shape === "notice" && shapePast ? slimRef : headerRef, `${sticky}|${announcementShown}|${stickTop}|${shapePast}|${layout}`);
+  useHeaderOffset(shape === "notice" && shapePast ? slimRef : headerRef, `${sticky}|${announcementShown}|${stickTop}|${shapePast}|${layout}|${shapeHere}`);
   const overPhoto = !!photoInk || islandsOver;
   const overHeight = useHeight(headerRef, overPhoto);
   const revealOnScrollUp = sticky && !folds && sf?.stickyHeaderHideOnScroll === true;
@@ -946,7 +948,7 @@ function ShopHeader({ design, pages, books, shop, onSearch }: { design: any; pag
             button: { line: bag.button.backgroundColor === "transparent", bg: bag.button.backgroundColor === "transparent" ? shapeBg : bag.button.backgroundColor, ink: bag.button.color, radius: bag.button.borderRadius } }) : {}),
         }}
       >
-        {shape ? (
+        {shape ? shapeHere && (
           <HeaderShapes shape={shape} bigName={bigName} design={design} sf={sf} logo={ownLogo} items={shapeLinks(shape, sf, nav, categories)} nav={shapeNav}
             search={searchBox} actions={actions(undefined, search, null, showSys, "inherit")}
             menu={<MobileStorefrontNav design={design} pages={pages || []} onSearch={onSearch} showThemeToggle={!flags?.hideThemeToggle} everywhere asWord />}

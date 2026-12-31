@@ -8,6 +8,8 @@
   import { installTranslateSafeDom } from "./app/lib/translateSafeDom";
   import { arrivedPrerendered, keepPrerenderedPage } from "./app/lib/prerenderedPage";
   import { preloadSiteData } from "./app/features/site/useSiteData";
+  import { loadFrameShapes } from "./app/features/site/frameShapes";
+  import { readSiteCache } from "./app/features/site/siteCache";
   import { takeOwnerDeviceLink } from "./app/lib/ownerDevice";
   import { listenShopSignals } from "./app/lib/shopSignals";
   import { watchPageSpeed } from "./app/lib/pageSpeed";
@@ -40,6 +42,8 @@
   // Landing on a server-rendered page: keep showing it while the app loads, and start reading the shop data now.
   keepPrerenderedPage(document.getElementById("root"));
   if (arrivedPrerendered()) preloadSiteData()?.catch(() => {});
+  // This tab already knows the design (a reload): fetch the header and footer it draws alongside the page.
+  void loadFrameShapes(readSiteCache()?.settings?.design);
   if (/\/links\/?$/.test(window.location.pathname)) void import("./app/lib/linkPageTap").then(m => m.watchLinkPage(), () => {});
 
   // The outermost guard: an error in the shop's providers (bag, currency, theme) shows a reload button, not a blank page.

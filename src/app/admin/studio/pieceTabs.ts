@@ -1,4 +1,4 @@
-// The settings behind one piece of the header (Studio › Header and menu): the same Theme settings and Text & labels fields
+// The settings behind one piece of the header or the footer (Studio › Header and menu, Studio › Footer): the same Theme settings and Text & labels fields
 // as everywhere else, picked here by name so each shows beside the thing it changes. Pure.
 import type { PickedField } from "./elementCatalog";
 import { COPY_SCHEMA, type CopyField } from "../../features/site/storeCopy";
@@ -14,24 +14,42 @@ export const PIECE_SETTINGS: Record<string, PieceSettings> = {
   search: { first: [], more: /^search/, words: /^search(?!Placeholder)/, copy: "Search & filters" },
   bag: { first: ["cartLabel"], more: /^catalogCart/, words: /^ariaCart$/, copy: "Header" },
   button: { first: ["headerButtonLink"], more: /^$/ },
+  // The footer's pieces (footerPanel.ts, StudioFooterPart.tsx).
+  ftrMain: { first: [], more: /^(footer(Bg|Columns|Layout|NavigationLayout|PaddingY|LinksSpace|TextSize|TextColor|HeadingColor|LinkHoverColor|DividerColor|Halftone.|Accent|GiantSize|Name(Fit|Last)|BigName|CardRadius|Photo)|showFooter(Dividers|AccentLine)|hideRecentlyViewed)/ },
+  ftrBrand: { first: ["footerLogo"], more: /^(footer(Logo|Brand|Name(Size|Color))|showFooterBrandDivider)/ },
+  ftrSignup: { first: [], more: /^footerSignup./, words: /^newsletter(Loading|Success|Error)$/, copy: "Newsletter" },
+  ftrLinks: { first: [], more: /^footer(LinksAlign|ColumnGap|LinkGap|GroupHeadingsAccent)$/ },
+  ftrContact: { first: [], more: /^$/, words: /^footer(LocationHeading|LinkContact|EmailAria)$/, copy: "Footer" },
+  ftrSmall: { first: [], more: /^(showFooterAdminLink|showPoweredBy|footerBarPaddingY)$/, words: /^footerAdmin$/, copy: "Footer" },
+  ftrSocial: { first: ["social.instagram", "social.twitter", "social.facebook", "social.tiktok"], more: /^footerSocial/, words: /^footer(Instagram|Facebook|Twitter|Tiktok)Aria$/, copy: "Footer" },
+  ftrPayment: { first: [], more: /^footerPaymentIcon/ },
+  ftrPolicies: { first: ["showFooterLegalHeading"], more: /^$/, words: /^(footerLegalHeading|policyTitle)/, copy: "Footer" },
+  ftrCurrency: { first: [], more: /^$/, words: /^footerCurrency/, copy: "Footer" },
+  ftrTop: { first: ["backToTopPosition"], more: /^$/ },
 };
+/** The same for the footer: its layout, what each layout asks under its picture, the pieces' eyes and the link groups. */
+export const FOOTER_BUTTONS = /^(footer(Design|PictureSide|PaperColor|MovingSpeed|Halftone|Signup|ShowEmail)|hideNewsletter|hideFooter(Brand|Links|Policies)|showFooter(Hours|Location|Currency|Collections|Artists|Bookshops|Explore|Connect)|showSocialInFooter|showPaymentBadges|showBackToTop)$/;
 /** Settings the panel's own pictures and buttons write, so they are not listed a second time. */
 export const HEADER_BUTTONS = /^(headerLayout|headerName|headerCategoryColours|headerBarLook|showHeaderHours|headerOnPhoto|showAnnouncement|navShopLink|navLinkTransform|mobileNavStyle|phoneMenuFullScreen|headerActionsAsWords|headerSearch|showHeaderButton|showSocialInHeader|headerBg$|headerColor$|hide(MenuLinks|HeaderSearch|HeaderWishlist|HeaderAccount|CurrencySelector|ThemeToggle|CartButton))/;
 
 /** Said short where the piece's own panel already says what it is about; Theme settings keeps the full names. */
 const SHORT: Record<string, string> = {
   announcementText: "Words", logoUrl: "Picture", logoHeight: "Picture height", cartLabel: "Word", headerButtonLink: "Where it goes",
+  footerLogo: "Logo or name", showFooterLegalHeading: "Heading before them", backToTopPosition: "Corner",
 };
 const FIELDS: PickedField[] = STYLE_GROUPS.flatMap(group => group.fields.filter(f => !f.key.startsWith("regions.")).map(field => ({ group, field })));
 
-export function pieceFields(id: string): { first: PickedField[]; more: PickedField[] } {
+export const pieceField = (key: string): PickedField | undefined => FIELDS.find(x => x.field.key === key);
+
+/** With the design, only the settings that do something in it: one for another layout would open an empty page. */
+export function pieceFields(id: string, look?: any): { first: PickedField[]; more: PickedField[] } {
   const spec = PIECE_SETTINGS[id];
   if (!spec) return { first: [], more: [] };
   const seen = new Set<string>();
   const take = (x: PickedField) => !seen.has(x.field.key) && !!seen.add(x.field.key);
   const first = spec.first.flatMap(key => FIELDS.filter(x => x.field.key === key).slice(0, 1)).filter(take)
     .map(x => (SHORT[x.field.key] ? { ...x, field: { ...x.field, label: SHORT[x.field.key], short: undefined, nested: undefined } } : x));
-  return { first, more: FIELDS.filter(x => spec.more.test(x.field.key) && take(x)) };
+  return { first, more: FIELDS.filter(x => spec.more.test(x.field.key) && (!look || !x.field.visibleWhen || x.field.visibleWhen(look)) && take(x)) };
 }
 
 /** The piece's words, by name: a piece is often not on the page being previewed. */

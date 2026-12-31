@@ -10,7 +10,7 @@ import { categoryNames, normalizeCategories } from "../../features/site/category
 import { collectionIntro, collectionSearchListing } from "../../features/site/collectionIntro";
 import { collectionSlug } from "../../features/site/collectionPath";
 import { descriptionParts, descriptionPlainText } from "../../features/site/descriptionLinks";
-import { footerItems } from "../../features/site/footerNavigation";
+import { footerItems, namedFooterItems, namedGroups } from "../../features/site/footerNavigation";
 import { isLiveBook } from "../../features/site/liveBook";
 import { pageBodyText, pageDescription } from "../../features/site/pageBody";
 import { findProduct, resolveProductRoutes } from "../../features/site/productRoutes";
@@ -141,7 +141,7 @@ function linkedAddresses({ books, pages, design }: ClimbShop, host: string): (ad
   for (const b of books.filter(b => isLiveBook(b))) for (const part of descriptionParts(`${b.description || ""}\n${b.artistBio || ""}`)) if (part.href) to(part.href, b.id);
   for (const p of pages.filter(live)) { read(pageShown(design, p), p.id); if (p.showInNav) add(`/page/${p.slug}`, "menu"); }
   const menu = (items: MenuItem[] | undefined) => { for (const i of Array.isArray(items) ? items : []) if (i && !i.hidden) { to(resolveHref(i), "menu"); menu(i.children); } };
-  menu(design?.menus?.header); menu(footerItems({ design }, pages));
+  menu(design?.menus?.header); menu(namedGroups(design) ? namedFooterItems({ design }, pages) : footerItems({ design }, pages));
   // The pages' own sections were read with their page, so a page's link to itself never counts. A policy has no saved page.
   // An extra book or collection layout counts once something uses it.
   const used = new Set([...books.filter(b => isLiveBook(b)).map(b => bookTemplateSurface(design, b)), ...normalizeCategories(Array.isArray(design?.categories) ? design.categories : []).map((c: any) => categoryTemplateSurface(design, c))]);

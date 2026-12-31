@@ -11,13 +11,15 @@ const ROWS: { key: keyof OwnColours; label: string }[] = [{ key: "background", l
 const ColourPicture = ({ design, background, text }: { design: any; background: string; text: string }) =>
   <span className="studio-choice-aa" aria-hidden="true" style={{ background, color: text, fontFamily: design?.headingFont ? `"${design.headingFont}", serif` : undefined }}>Aa</span>;
 
-export function ColourChoice({ now, schemes, design, onPick, onSave }: {
+export function ColourChoice({ now, schemes, design, noPage, onPick, onSave }: {
   now: PlaceColours; schemes: any[]; design: any;
+  /** Leaves out the page's own colours: a footer of rising dots needs a colour the page doesn't have. */
+  noPage?: boolean;
   onPick: (pick: { scheme: string; own?: OwnColours }, meta: { label: string; coalesce?: string }) => void;
   /** Keeps the part's own colours as a scheme every part can use. */
   onSave?: (colours: OwnColours) => void;
 }) {
-  const tiles = colourTiles(schemes, design), picked = colourNow(now), mine = picked === "yours", yours = yoursFrom(now, tiles, design);
+  const every = colourTiles(schemes, design), tiles = every.filter(t => t.id || !noPage), picked = colourNow(now), mine = picked === "yours", yours = yoursFrom(now, every, design);
   const [open, setOpen] = useState<keyof OwnColours | null>(null);
   const set = (key: keyof OwnColours, colour: string) => onPick({ scheme: OWN_SCHEME_ID, own: { ...yours, [key]: colour } },
     { label: `Your colours: ${ROWS.find(r => r.key === key)!.label.toLowerCase()}`, coalesce: `own-colour:${key}` });
