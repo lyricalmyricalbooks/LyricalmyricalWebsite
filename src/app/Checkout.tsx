@@ -1175,8 +1175,13 @@ export function Checkout() {
   useEffect(() => {
     if (!troubleState || !bagShown) return;
     const field = troubleState === FIELDS_LINE ? undefined : Object.keys(trouble?.fields || {})[0] as DetailField | undefined;
-    const at = field ? document.getElementById(detailInputId(field)) : [...document.querySelectorAll<HTMLElement>("[data-code-problem], [data-store-region=checkoutHoldWarning]"), noticeRef.current].find(el => el?.offsetParent);
-    at?.scrollIntoView({ block: "center" });
+    const find = () => field ? document.getElementById(detailInputId(field)) : [...document.querySelectorAll<HTMLElement>("[data-code-problem], [data-store-region=checkoutHoldWarning]"), noticeRef.current].find(el => el?.offsetParent);
+    const show = () => find()?.scrollIntoView({ block: "center" });
+    show();
+    // Delivery prices and the card form arrive a moment later and push the message down: follow it until the page settles.
+    const grown = new ResizeObserver(show), settled = window.setTimeout(() => grown.disconnect(), 4000);
+    grown.observe(document.querySelector("main") || document.body);
+    return () => { grown.disconnect(); window.clearTimeout(settled); };
   }, [troubleState, bagShown]); // eslint-disable-line react-hooks/exhaustive-deps
   // A field's message goes away as soon as it is fixed.
   useEffect(() => {
