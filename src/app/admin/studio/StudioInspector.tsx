@@ -18,6 +18,7 @@ import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { ColourChoice } from "./StudioColourChoice";
 import { lostWords, plainWords, sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from "./sectionLooks";
 import { FinishingTouches } from "./StudioFinishing";
+import { touchFits } from "../../components/finishingTouches";
 import { PartLayoutChoice, type PartLayoutPicker } from "./StudioPartLayout";
 import { isLayoutKey } from "./partLayouts";
 import { PhonePhotoField } from "./PhonePhotoField";
@@ -85,7 +86,8 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
     lastType.current = section.type;
   }, [section.id, section.type]);
   useEffect(() => { setSearch(""); }, [section.id, blockId]);
-  const styleFields = useMemo(() => sectionStyleFields(colorSchemes), [colorSchemes]);
+  const kind = section?.type || "";
+  const styleFields = useMemo(() => sectionStyleFields(colorSchemes).filter(f => touchFits(f.key, kind)), [colorSchemes, kind]);
   const meta = getSectionMeta(section.type);
   const key = getBlocksKey(section.type);
   const blocks = section.settings[key] || section.settings.blocks || [];
@@ -139,7 +141,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
     const row = (x: PickedField) => styleRow(x.field as unknown as SectionStyleField), page = (id: keyof typeof SECTION_PAGES, list: SectionStyleField[], above?: ReactNode): TopicPage =>
       ({ id, ...SECTION_PAGES[id], changed: set(list), render: () => <div className="studio-topic studio-topic-fields" data-topic-page={id}>{above}{list.map(styleRow)}</div> });
     return [
-      ...topicPages(topicsFor(sectionLook(colorSchemes), SECTION_TOPICS), row, values.changed).map(t => t.id !== "move" || !onReplayMotion ? t
+      ...topicPages(topicsFor(sectionLook(colorSchemes).filter(x => touchFits(x.field.key, kind)), SECTION_TOPICS), row, values.changed).map(t => t.id !== "move" || !onReplayMotion ? t
         : { ...t, render: () => <>{motionCard}{t.render()}</> }),
       page("space", inGroups("Width", "Spacing"), <>{sizeNote}<StudioSpacingControls section={section} device={device} onPatch={onPatch} /></>),
       page("phones", inGroups("Phones", "Screen sizes"), phoneCard),

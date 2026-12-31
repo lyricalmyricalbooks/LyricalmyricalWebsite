@@ -44,6 +44,8 @@ export const FRAMED_PHOTO_TYPES = new Set(["ImageWithTextSection", "MulticolumnS
 /** The photo stands free on the part's own colour, so it can hang over the next part. */
 export const canHang = (type: string): boolean => type === "ImageWithTextSection";
 export const hasFramedPhoto = (type: string): boolean => FRAMED_PHOTO_TYPES.has(type);
+/** A setting that would do nothing on this kind of part is not offered for it. */
+export const touchFits = (key: string, type: string): boolean => key === "photoFrame" ? hasFramedPhoto(type) : key === "photoHang" ? canHang(type) : true;
 
 /** What comes right after a part, each followed by `inside`. A part can be the last of its run, before a piece of the page's own (the book
  *  grid) or the footer; the Studio preview wraps such a piece in a box that isn't drawn (PageStack.tsx), so its first child counts. */
