@@ -209,6 +209,14 @@ function topBar(design, pages) {
   const order = list(design?.navOrder), rank = (k) => { const n = order.indexOf(k); return n < 0 ? 1e9 : n; };
   return order.length ? [...items].sort((a, b) => rank(a.key) - rank(b.key)) : items;
 }
+/** The bar's new order inside the whole menu's (`navOneList`, navItems.ts): the Shop link and the owner's own links keep their places. */
+function intoWholeOrder(design, next) {
+  const order = list(design?.navOrder);
+  if (design?.navOneList !== true) return next;
+  const moved = next.filter((k) => order.includes(k));
+  let n = 0;
+  return [...order.map((k) => (next.includes(k) ? moved[n++] : k)), ...next.filter((k) => !order.includes(k))];
+}
 const menus = {
   how: `Steps: {do:"order", menu:"top"|"extra"|"footer", ids:[first…]} · {do:"show"|"hide", id:"cat:…"|"page:…"|a link's id, menu:"footer" for a page's footer link} · {do:"add_link", menu:"extra"|"footer", name, to:"/page/about", under:id, after|before:id} · {do:"change_link", id, name, to} · {do:"remove_link", id}. The top bar is made of collections and pages; a collection goes under another with look_at collections. Extra links stand beside it.`,
   async look(ctx) {
@@ -248,7 +256,7 @@ const menus = {
       const id = String(step.id || ""), menu = step.menu === "footer" ? "footer" : "header";
       if (step.do === "order" && step.menu !== "footer" && step.menu !== "extra") {
         const bar = topBar(design(), pages), name = (k) => bar.find((b) => b.key === k)?.name || k, names = (all) => all.map(name).join(", ");
-        paper.set(SITE, ["design", "navOrder"], reorder(refuse, bar.map((b) => b.key), step), { label: "Order", product: "Top menu", from: names(bar.map((b) => b.key)), show: names });
+        paper.set(SITE, ["design", "navOrder"], intoWholeOrder(design(), reorder(refuse, bar.map((b) => b.key), step)), { label: "Order", product: "Top menu", from: names(bar.map((b) => b.key)), show: (all) => names(all.filter((k) => bar.some((b) => b.key === k))) });
       } else if (step.do === "order") {
         const items = open(menu);
         moved(ctx, paper, SITE, pathOf(menu), items.map((i) => i.id), step, { label: "Order", product: NAME[menu], nameOf: (x) => items.find((i) => i.id === x)?.label || "" });

@@ -17,11 +17,17 @@ export type MenuItem = {
   /** page slug, collection slug, or URL. Unused for "home". */
   value?: string;
   children?: MenuItem[];
-  /** Footer placement and optional visibility, edited in Studio. */
-  footerGroup?: "explore" | "connect";
+  /** Footer placement (`explore`, `connect` or one of `footerGroups`) and optional visibility, edited in Studio. */
+  footerGroup?: string;
   hidden?: boolean;
+  /** Footer-only ("Big links"): a few words beside the link, and whether it takes the accent colour. */
+  note?: string;
+  strong?: boolean;
   /** Header-only: render children as a full mega-menu panel instead of a dropdown. */
   mega?: boolean;
+  /** Header-only: the links under it open as photo cards; each one's own picture is its `image`. */
+  photos?: boolean;
+  image?: string;
   /** Mega menu featured card (optional). */
   featuredImage?: string;
   featuredTitle?: string;

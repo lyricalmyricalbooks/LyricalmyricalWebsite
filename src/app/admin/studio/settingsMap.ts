@@ -154,15 +154,15 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Text wordmark", keys: ["logoText", "wordmarkStyle", "wordmarkPrimary", "wordmarkSecondary", "wordmarkSecondaryMuted", "wordmarkSecondaryColor", "wordmarkSize", "wordmarkWeight"] },
   ],
   header: [
-    { title: "Header layout", keys: ["headerStyle", "logoPosition", "logoHeight", "stickyHeader", "stickyHeaderHideOnScroll", "transparentHeader", "navStyle", "showMobileNavigation", "phoneCompactHeader", "mobileNavStyle", "mobileNavTabSize", "showSecondaryNavigation", "showStoreChromeOnUtilityPages"] },
-    { title: "Header colours", keys: ["headerBg", "headerColor"] },
-    { title: "Announcement bar", keys: ["showAnnouncement", "announcementText", "announcementBg", "announcementColor", "announcementScrolling", "announcementFontSize", "announcementWeight", "announcementTracking", "announcementSpeed", "announcementRotateSeconds", "announcementCountdown", "announcementCountdownWithin", "announcementDismissible"] },
-    { title: "Icons & buttons in the header", keys: ["hideHeaderSearch", "hideHeaderWishlist", "hideHeaderAccount", "hideCurrencySelector", "hideThemeToggle", "hideAdminLink", "hideCartButton"] },
+    { title: "Header layout", keys: ["headerLayout", "headerNameWidth", "headerNameHomeOnly", "headerBarLook", "showHeaderHours", "headerStyle", "logoPosition", "navAroundLogo", "logoHeight", "stickyHeader", "stickyHeaderHideOnScroll", "headerFloating", "transparentHeader", "headerOnPhoto", "navStyle", "navShopLink", "showMobileNavigation", "phoneCompactHeader", "mobileNavStyle", "mobileNavTabSize", "classicPhoneMenu", "phoneMenuWord", "phoneMenuLinkSize", "phoneMenuFullScreen", "phoneMenuFoldSubs", "showSocialInMobileMenu", "phoneHeaderBagOnly", "phoneNameSide", "showSecondaryNavigation", "showStoreChromeOnUtilityPages"] },
+    { title: "Header colours", keys: ["headerBg", "headerColor", "hideHeaderLine", "headerLineColor", "headerCategoryColours", "categoryColor1", "categoryColor2", "categoryColor3", "categoryColor4"] },
+    { title: "Announcement bar", keys: ["showAnnouncement", "announcementText", "announcementBg", "announcementColor", "announcementScrolling", "announcementFontSize", "announcementWeight", "announcementTracking", "announcementCase", "announcementSpeed", "announcementRotateSeconds", "announcementCountdown", "announcementCountdownWithin", "announcementDismissible"] },
+    { title: "Icons & buttons in the header", keys: ["headerSearch", "headerActionsAsWords", "showHeaderButton", "headerButtonLink", "showSocialInHeader", "hideMenuLinks", "hideHeaderSearch", "hideHeaderWishlist", "hideHeaderAccount", "hideCurrencySelector", "hideThemeToggle", "hideAdminLink", "hideCartButton"] },
   ],
   navlinks: [
     { title: "Link look", keys: ["navLinkColor", "navLinkActiveColor", "navLinkSize", "navLinkWeight", "navLinkSpacing", "navLinkTransform", "navLinkOpacity"] },
-    { title: "Placement & fitting on one line", keys: ["navPlacement", "navGap", "navLineMode", "navFitMin"] },
-    { title: "Drop-down menus", keys: ["navFlatSubcategories", "navDropdownHideAll", "navDropdownBg", "navDropdownTextColor", "navDropdownBorderColor", "navDropdownBorderWidth", "navDropdownTransform", "headerMenuPanelBg", "headerMenuPanelTextColor", "headerMenuPanelBorderColor", "headerMenuPanelRadius"] },
+    { title: "Placement & fitting on one line", keys: ["navPlacement", "navCentred", "navGap", "navLineMode", "navFitMin"] },
+    { title: "Drop-down menus", keys: ["navFlatSubcategories", "navDropdownLayout", "navDropdownHideAll", "navDropdownBg", "navDropdownTextColor", "navDropdownBorderColor", "navDropdownBorderWidth", "navDropdownTransform", "headerMenuPanelBg", "headerMenuPanelTextColor", "headerMenuPanelBorderColor", "headerMenuPanelRadius"] },
     { title: "Sticker pills", keys: ["navPillRadius", "navPillRotate", "navPillActivePalette"] },
   ],
   footer: [
@@ -327,6 +327,13 @@ export const TEXT_BLURBS: Record<string, string> = {
  */
 type TextSub = { title: string; match: RegExp; order?: number };
 export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
+  Header: [
+    { title: "Menu and phone menu", match: /^nav(?!Dropdown)|^secondaryNav/ },
+    { title: "Drop-down menus", match: /^navDropdown/ },
+    { title: "Extra words some headers have", match: /^header/ },
+    { title: "Announcement bar", match: /^announce/ },
+    { title: "Read aloud by screen readers", match: /^aria|^logoAlt/ },
+  ],
   "Site & sharing": [
     { title: "Preview banners & checks", match: /^(themePreview|draftPreview|appVerification|googleSiteVerification|bingSiteVerification)/ },
     { title: "Shop name & search listings", match: /^(site|seo)/ },

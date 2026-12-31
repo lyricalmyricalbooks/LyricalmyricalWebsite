@@ -2264,6 +2264,52 @@ for (const width of [1024, 1280, 1720, 2400]) await check(`new screen: nothing i
   if (clash) throw new Error(`overlap: ${clash}`);
 }, "?live=1");
 
+const openHeaderPanel = async page => { await bar(page, "Parts").click(); await page.locator("[data-studio-header-open]").click(); await page.locator('[data-studio-header-panel="main"]').waitFor(); };
+await check("new screen: a header picked from its picture shows on the page, and the first picture brings the old one back", desktop, async page => {
+  await openHeaderPanel(page);
+  const frame = await page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
+  const pick = async (id, layout) => {
+    await page.locator(`[data-header-layout-choice="${id}"]`).click();
+    await frame.waitForFunction(want => (document.querySelector("[data-fm-header]")?.getAttribute("data-hdr-layout") || "") === want, layout, { timeout: 10000 });
+  };
+  const layoutNow = () => frame.evaluate(() => document.querySelector("[data-fm-header]")?.getAttribute("data-hdr-layout") || "");
+  await frame.waitForSelector("header");
+  const was = await layoutNow();
+  await pick("tabs", "tabs"); await pick("islands", "islands");
+  await pick("now", was);
+}, "?live=1");
+await check("new screen: a menu link is renamed, moved to the phone menu and taken out from Header and menu", desktop, async page => {
+  await openHeaderPanel(page);
+  const panel = page.locator("[data-studio-header-panel]"), rows = panel.locator(".studio-tree-label");
+  await rows.filter({ hasText: "Menu links" }).click();
+  await panel.locator(".studio-tree-label", { hasText: "Page" }).first().click();
+  await panel.locator("input").first().fill("Our story");
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
+  await frame.locator("header").getByText("Our story").first().waitFor({ timeout: 10000 });
+  await panel.getByRole("button", { name: "Take it out of the menu" }).click();
+  await page.locator('[data-studio-header-panel="links"]').waitFor();
+  await frame.locator("header").getByText("Our story").first().waitFor({ state: "detached", timeout: 10000 });
+}, "?live=1");
+await check("new screen: the phone beside the page follows the header, and can be put away", { width: 1440, height: 900 }, async page => {
+  await openHeaderPanel(page);
+  const phone = page.locator(".studio-phone-beside iframe");
+  await phone.waitFor();
+  await page.locator('[data-header-layout-choice="tabs"]').click();
+  await page.frameLocator(".studio-phone-beside iframe").locator('[data-hdr-layout="tabs"]').waitFor({ timeout: 20000 });
+  // "Menu" really opens the menu inside the phone.
+  await page.frameLocator(".studio-phone-beside iframe").locator('[data-ga-menu="phone"] nav, .fm-menu-panel').first().waitFor({ state: "visible", timeout: 20000 });
+  await page.locator(".studio-phone-beside-close").click();
+  await phone.waitFor({ state: "detached" });
+  await page.locator(".studio-phone-beside-show").waitFor();
+}, "?live=1");
+await check("new screen: Header and menu works on a phone", { width: 390, height: 844 }, async page => {
+  await openHeaderPanel(page);
+  await page.locator('[data-header-layout-choice="own"]').click();
+  await page.locator('[data-board-spot="left"]').waitFor();
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (wide > 1) throw new Error(`Studio scrolls sideways by ${wide}px`);
+}, "?live=1");
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];

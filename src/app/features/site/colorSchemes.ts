@@ -195,6 +195,29 @@ export function findScheme(schemes: ColorScheme[] | undefined, id: unknown): Col
   return schemes.find((s) => s && s.id === id) || null;
 }
 
+/** "Soft" (a picked part's Colours): the page's own colours with a light tint behind. Worked out from the design, never stored, so it follows every colour change. */
+export const SOFT_SCHEME_ID = "scheme-soft";
+export function softScheme(design: any): FullScheme {
+  const page = resolveScheme(schemeList(design).find((s) => s?.id === "scheme-default") || DEFAULT_COLOR_SCHEMES[0]);
+  const hex = (v: unknown, or: string) => (typeof v === "string" && parseColor(v) ? v : or);
+  const background = hex(design?.backgroundColor, page.background), text = hex(design?.textColor, page.text), accent = hex(design?.primaryColor, page.accent);
+  return resolveScheme({
+    id: SOFT_SCHEME_ID, name: "Soft", v: 2, background: mixColors(text, background, 0.07), surface: background, text, accent,
+    buttonBg: hex(design?.buttonColor, accent), ...(parseColor(design?.buttonTextColor || "") ? { buttonText: design.buttonTextColor } : {}),
+  });
+}
+/** "Yours" (a picked part's Colours): the three colours the owner chose for this one part, kept on it as `settings.ownColours`. */
+export const OWN_SCHEME_ID = "scheme-yours";
+export type OwnColours = { background: string; text: string; button: string };
+export function ownScheme(own: Partial<OwnColours> | null | undefined): FullScheme | null {
+  const background = own?.background, text = own?.text, button = own?.button;
+  if (!parseColor(background) || !parseColor(text)) return null;
+  const buttonBg = parseColor(button) ? button! : text!;
+  // The accent also colours small words, so a button colour that disappears on this background stays on the buttons.
+  const accent = (contrastRatio(buttonBg, background!) ?? 0) >= 3 ? buttonBg : text!;
+  return resolveScheme({ id: OWN_SCHEME_ID, name: "Yours", v: 2, background, text, accent, buttonBg, buttonText: readableOn(buttonBg), surface: mixColors(text!, background!, 0.07) });
+}
+
 // ── CSS ──────────────────────────────────────────────────────────────────────
 
 /**
@@ -217,8 +240,11 @@ export type ElementSchemeTarget = keyof typeof ELEMENT_SCHEME_TARGETS;
  * productPageStyle skip their palette keys; schemeCss outranks the card title/price colour), so
  * picking a scheme always shows.
  */
-export const elementScheme = (design: any, target: ElementSchemeTarget): ColorScheme | null =>
-  findScheme(schemeList(design), design?.elementSchemes?.[target]);
+export const elementScheme = (design: any, target: ElementSchemeTarget): ColorScheme | null => {
+  const id = design?.elementSchemes?.[target], saved = findScheme(schemeList(design), id);
+  if (saved) return saved;
+  return id === OWN_SCHEME_ID ? ownScheme(design?.elementOwnColours?.[target]) : id === SOFT_SCHEME_ID ? softScheme(design) : null;
+};
 
 /**
  * Button colours for a button inside a part that may follow a scheme. Buttons that paint the
@@ -273,7 +299,7 @@ export function schemeCss(design: any): string {
   const chosen = design?.elementSchemes;
   if (chosen && typeof chosen === "object") {
     for (const [key, target] of Object.entries(ELEMENT_SCHEME_TARGETS)) {
-      const s = findScheme(schemes, chosen[key]);
+      const s = elementScheme(design, key as ElementSchemeTarget);
       if (!s) continue;
       // Variables on the element itself: its own Studio rules fall back to these tokens, and skip
       // their colour keys while the part follows a scheme (elementScheme), so the scheme shows.

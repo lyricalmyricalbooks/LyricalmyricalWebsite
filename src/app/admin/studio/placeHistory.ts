@@ -6,7 +6,7 @@
 // the rail, the page picker, a link followed in the preview) is recorded without each call site doing anything.
 // Back pops the last place; a section or block that has since been deleted is dropped from it, never restored.
 
-export type PlaceElement = { key: string; label: string; target: string; region?: string; text?: string };
+export type PlaceElement = { key: string; label: string; target: string; region?: string; text?: string; view?: string };
 
 export type Place = {
   /** Rail workspace: sections (Page layout), style (Theme settings), text, menus, pages, media, themes. */
@@ -43,14 +43,14 @@ export function normalizePlace(p: Place): Place {
     globalGroup: p.globalGroup,
     selectedId: p.selectedId || null,
     blockId: p.selectedId ? p.blockId || null : null,
-    element: p.element ? { key: p.element.key, label: p.element.label, target: p.element.target, region: p.element.region, text: p.element.text } : null,
+    element: p.element ? { key: p.element.key, label: p.element.label, target: p.element.target, region: p.element.region, text: p.element.text, view: p.element.view } : null,
   };
 }
 
 export function placeKey(place: Place): string {
   const p = normalizePlace(place);
   return [p.leftTab, p.styleCategory || "", p.textCategory || "", p.styleFocus?.id || "", p.showGlobal ? `g:${p.globalGroup}` : `t:${p.templateId}`,
-    p.selectedId || "", p.blockId || "", p.element?.key || ""].join("|");
+    p.selectedId || "", p.blockId || "", p.element?.key || "", p.element?.view || ""].join("|");
 }
 
 export const samePlace = (a: Place | null | undefined, b: Place | null | undefined) => !!a && !!b && placeKey(a) === placeKey(b);

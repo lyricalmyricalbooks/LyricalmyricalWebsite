@@ -26,7 +26,7 @@
 
 /* A phone held sideways: a header that stays put would cover nearly half the screen, so there it scrolls away. */
 @media (max-height: 500px) {
-  [data-fm-store] :is(header.sticky, .fm-announce) {
+  [data-fm-store] :is(header.sticky:not([data-hdr-layout="rail"]), .fm-announce) {
     position: relative !important;
     top: 0 !important;
   }
@@ -76,3 +76,23 @@
 .fm-mobile-tabs::-webkit-scrollbar { display: none; }
 /* Fade the right edge so shoppers can tell the row scrolls; the end padding keeps the last tab clear of it. */
 .fm-mobile-tabs { padding-right: 48px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+
+/* ── Header layouts (Studio › Header and menu; features/site/headerLayout.ts) ── */
+@media (min-width: 768px) {
+  header[data-hdr-floating] { padding: 14px 24px 0; backdrop-filter: none; border-bottom-width: 0; }
+  header[data-hdr-floating] .fm-hdr-row { border-radius: 999px; padding-left: 28px; padding-right: 14px; box-shadow: 0 6px 24px rgba(var(--fg-rgb), .08); }
+  /* A row under the name (links on their own row) floats as a second rounded bar, never as bare words over the page. */
+  header[data-hdr-floating] > .border-t { margin-top: 8px; border-top-width: 0; }
+  header[data-hdr-floating] > .border-t > div, header[data-hdr-floating] > nav:not(.md\:hidden) { background-color: var(--hdr-float); border-radius: 28px; padding-left: 28px; padding-right: 28px; box-shadow: 0 6px 24px rgba(var(--fg-rgb), .08); }
+  header[data-hdr-floating] > nav:not(.md\:hidden) { margin-top: 8px; }
+}
+/* On the opening photo: a soft shade behind light words, and links keep the words' colour when pointed at. */
+[data-hdr-ink] a:hover { color: inherit; }
+[data-hdr-ink="light"]::before { content: ""; position: absolute; inset: 0 0 -60%; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(var(--photo-shade-rgb, 0, 0, 0), .5), transparent); }
+[data-hdr-ink].backdrop-blur-xl { backdrop-filter: none; }
+.fm-menu-name { font-family: var(--heading-font); font-weight: 500; font-size: 25px; letter-spacing: -.03em; color: inherit; text-decoration: none; }
+@media (max-width: 767px) {
+  [data-fm-header][data-phone-name="left"] .fm-hdr-row.fm-hdr-row { display: flex; justify-content: flex-start; gap: 0; }
+  [data-fm-header][data-phone-name="left"] .fm-hdr-row > * { flex: 0 1 auto; }
+  [data-fm-header][data-phone-name="left"] .fm-hdr-row > :last-child { flex: 0 0 auto; margin-left: auto; padding-left: 16px; }
+}

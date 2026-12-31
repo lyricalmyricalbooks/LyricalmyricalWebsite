@@ -1,3 +1,4 @@
+import type { HeaderLayout } from "../../features/site/headerLayout";
 import { footerHalftoneOn } from "../../features/site/footerStyle";
 import { STATIC_SURFACES, writeDesignValue } from "../../features/site/designModel";
 // Declarative list of every site-wide style control in Studio › Style.
@@ -7,7 +8,7 @@ import { STATIC_SURFACES, writeDesignValue } from "../../features/site/designMod
 import { FONT_SELECT_OPTIONS } from "../../features/site/fonts";
 import { PHOTO_OUTLINE_OPTIONS, PHOTO_RATIO_OPTIONS } from "../../features/site/photoShapes";
 import { REGION_GROUPS, REGION_DEVICES, REGION_DEVICE_LABELS, REGION_SUFFIXES, regionKey, regionFieldDevice, type RegionDevice } from "../../features/site/storefrontRegions";
-import { ELEMENT_SCHEME_TARGETS } from "../../features/site/colorSchemes";
+import { ELEMENT_SCHEME_TARGETS, OWN_SCHEME_ID, SOFT_SCHEME_ID } from "../../features/site/colorSchemes";
 import { RADIUS_SCALES, TYPE_SCALES } from "../../features/site/designTokens";
 import { withFeatureStyle } from "../../features/site/extras/featureKit";
 import { STOREFRONT_FEATURES } from "../../features/site/extras/registry";
@@ -34,10 +35,13 @@ export type StyleGroup = { id: string; title: string; hint?: string; fields: Sty
 
 /** "No scheme": the part keeps the theme's own colours. */
 export const NO_SCHEME = { value: "", label: "Theme colours (no scheme)" };
+const PART_SCHEMES = [{ value: OWN_SCHEME_ID, label: "Your own colours" }, { value: SOFT_SCHEME_ID, label: "Soft" }];
 /** A colour-scheme select (Theme settings › Colour schemes) with the design's current schemes as choices. */
-export function schemeFieldOptions(field: StyleField, schemes: { id: string; name: string }[]): StyleField {
+export function schemeFieldOptions(field: StyleField, schemes: { id: string; name: string }[], now?: string): StyleField {
   if (!field.key.startsWith("elementSchemes.") || field.kind !== "select") return field;
-  return { ...field, options: [NO_SCHEME, ...schemes.map((s) => ({ value: s.id, label: s.name || s.id }))] };
+  return { ...field, options: [NO_SCHEME, ...schemes.map((s) => ({ value: s.id, label: s.name || s.id })),
+    // Picked in the part's own Colours (StudioColourChoice.tsx), shown here only while it is the choice.
+    ...PART_SCHEMES.filter(o => o.value === now && !schemes.some(s => s.id === now))] };
 }
 
 const opts = (...v: string[]) => v.map((x) => ({ value: x, label: x[0].toUpperCase() + x.slice(1) }));
@@ -71,6 +75,26 @@ export const STYLE_TARGET_FIELDS: Record<string, RegExp> = {
   "Added-to-bag notice": /^(cartAdd(Action|NoticeSeconds)$|cartDrawer(Side|Bg|Text|Muted|Surface|Edge|Checkout|Meta|Title|Thumb))/,
   "Bag total & checkout": /^(cartDrawer(ShowSummary|TotalSize|Checkout|ShowCheckoutArrow|ShowDeliveryNote|ShowTermsCheckbox|Show(Secure|Tracked|Returns)Badge)|showCartTrustBadges)/,
 };
+
+/** The choices for Header layout; empty keeps the header the website always had. */
+export const HEADER_LAYOUT_OPTIONS: { value: "" | HeaderLayout; label: string }[] = [
+  { value: "", label: "Your header as it is now" },
+  { value: "classic", label: "Classic: big masthead over a ruled category bar" },
+  { value: "modern", label: "Modern: logo, links and bag in one bar" },
+  { value: "centered", label: "Centred: logo in the middle, links in a row below" },
+  { value: "minimal", label: "Minimal: logo and bag, links behind a Menu button" },
+  { value: "rail", label: "Side menu: shop name and links down the left on computers" },
+  { value: "market", label: "Search bar: logo, a search box in the middle, links in a row below" },
+  { value: "shelf", label: "Search beside the bag: logo and links on the left, a search box and bag on the right" },
+  { value: "split", label: "Split: links on the left, logo in the middle, search and bag on the right" },
+  { value: "own", label: "Your own: you choose what sits left, in the middle, on the right and in a row below" },
+  { value: "giant", label: "Edge to edge: your name across the whole page, a slim bar once shoppers scroll" },
+  { value: "boxes", label: "Boxes: your name, each link, search and the bag in ruled boxes" },
+  { value: "islands", label: "Islands: three rounded pieces floating over the page" },
+  { value: "dock", label: "Bottom bar: your name at the top, everything else in a bar at the bottom of the screen" },
+  { value: "tabs", label: "Tabs: your categories as folder tabs" },
+  { value: "notice", label: "Noticeboard: your name, a line about the shop, links in columns and your opening hours" },
+];
 
 export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
   ...REGION_GROUPS.map(group => ({ id: group.id, title: group.title,
@@ -317,13 +341,28 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     id: "header",
     title: "Header & announcement bar",
     fields: [
+      { key: "headerLayout", label: "Header layout (every page except checkout; empty = your header as it is now)", kind: "select", defaultValue: "", options: HEADER_LAYOUT_OPTIONS },
+      { key: "headerNameWidth", label: "Edge to edge header: how wide your name goes across the page", kind: "range", defaultValue: 100, min: 40, max: 100, step: 5, suffix: "%" },
+      { key: "headerNameHomeOnly", label: "Edge to edge header: the big name on the home page only", kind: "toggle", defaultValue: false },
+      { key: "headerCategoryColours", label: "Boxes and Tabs headers: each category in its own colour", kind: "toggle", defaultValue: true },
+      { key: "headerBarLook", label: "Bottom bar header: the bar's colours", kind: "select", defaultValue: "", options: [{ value: "", label: "Strong, the header's two colours swapped" }, { value: "plain", label: "The header's own colours" }] },
+      { key: "showHeaderHours", label: "Noticeboard header: your opening hours (words: Text & labels › Footer)", kind: "toggle", defaultValue: true },
+      { key: "categoryColor1", label: "Boxes and Tabs headers: colour 1 of your categories", kind: "color" },
+      { key: "categoryColor2", label: "Boxes and Tabs headers: colour 2 of your categories", kind: "color" },
+      { key: "categoryColor3", label: "Boxes and Tabs headers: colour 3 of your categories", kind: "color" },
+      { key: "categoryColor4", label: "Boxes and Tabs headers: colour 4 of your categories", kind: "color" },
       { key: "headerStyle", label: "Header style (see-through amount when background colour is empty)", kind: "select", options: opts("minimal", "centered", "full") },
       { key: "showSecondaryNavigation", label: "Show publisher navigation row", kind: "toggle", defaultValue: true },
       { key: "logoPosition", label: "Logo alignment", kind: "select", options: opts("left", "center", "right") },
+      { key: "navAroundLogo", label: "With the logo centred, put the menu links on both sides of it (computers only)", kind: "toggle", defaultValue: false },
       { key: "logoHeight", label: "Logo height", kind: "range", min: 12, max: 120, step: 1, suffix: "px" },
       { key: "stickyHeader", label: "Stick header to top", kind: "toggle" },
+      { key: "headerFloating", label: "Float the header as a rounded bar over the page (computers; phones keep a full-width bar)", kind: "toggle", defaultValue: false },
       { key: "stickyHeaderHideOnScroll", label: "Hide on scroll down (slides back when scrolling up)", kind: "toggle", defaultValue: false, visibleWhen: (d) => Boolean(d.stickyHeader), nested: true },
       { key: "transparentHeader", label: "Transparent header over hero", kind: "toggle" },
+      { key: "headerOnPhoto", label: "On the home page's opening photo", kind: "select", defaultValue: "", options: [{ value: "", label: "The header sits above it" }, { value: "light", label: "The header lies on it, light words" }, { value: "dark", label: "The header lies on it, dark words" }] },
+      { key: "hideHeaderLine", label: "Leave out the thin line under the header", kind: "toggle", defaultValue: false },
+      { key: "headerLineColor", label: "Colour of the thin line under the header (empty = a faint one)", kind: "color" },
       { key: "headerBg", label: "Header background", kind: "color" },
       { key: "headerColor", label: "Header text", kind: "color" },
       { key: "showAnnouncement", label: "Show announcement bar", kind: "toggle" },
@@ -334,6 +373,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "announcementFontSize", label: "Announcement text size", kind: "range", min: 9, max: 20, step: 1, suffix: "px", visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
       { key: "announcementWeight", label: "Announcement weight", kind: "select", options: weights, visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
       { key: "announcementTracking", label: "Announcement letter spacing", kind: "range", min: 0, max: 0.5, step: 0.02, suffix: "em", visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
+      { key: "announcementCase", label: "Announcement letter case", kind: "select", defaultValue: "", options: [{ value: "", label: "Capitals" }, { value: "none", label: "As typed" }] },
       { key: "announcementSpeed", label: "Ticker speed (seconds per loop)", kind: "range", min: 5, max: 90, step: 1, visibleWhen: (d) => Boolean(d.showAnnouncement && d.announcementScrolling), nested: true },
       { key: "announcementRotateSeconds", label: "Seconds each message shows (several messages)", kind: "range", min: 2, max: 20, step: 1, suffix: "s", defaultValue: 5, visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
       { key: "announcementCountdown", label: "Announcement countdown (shows “Ends in 5h 12m” near Show until)", kind: "toggle", defaultValue: false, visibleWhen: (d) => Boolean(d.showAnnouncement), nested: true },
@@ -342,9 +382,24 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "navStyle", label: "Nav link style", kind: "select", options: [{ value: "default", label: "Plain" }, { value: "stickers", label: "Sticker pills" }] },
       { key: "showMobileNavigation", label: "Show phone navigation", kind: "toggle", defaultValue: true },
       { key: "phoneCompactHeader", label: "Compact header on phones (thin announcement, one-line logo, search & bag)", kind: "toggle", defaultValue: true, visibleWhen: (d) => d.showMobileNavigation !== false, nested: true },
-      { key: "mobileNavStyle", label: "Phone navigation style", kind: "select", options: [{ value: "tabs", label: "Tabs across the top" }, { value: "menu", label: "Drop-down menu" }], defaultValue: "tabs", visibleWhen: (d) => d.showMobileNavigation !== false, nested: true },
+      { key: "mobileNavStyle", label: "Phone navigation style", kind: "select", options: [{ value: "tabs", label: "Tabs across the top" }, { value: "menu", label: "Drop-down menu" }, { value: "icon", label: "Menu button beside the name (one row)" }], defaultValue: "tabs", visibleWhen: (d) => d.showMobileNavigation !== false, nested: true },
+      { key: "classicPhoneMenu", label: "Classic header: fold its links into the menu button on phones (with Menu button beside the name)", kind: "toggle", defaultValue: false },
+      { key: "phoneMenuWord", label: "Menu button as a word at the end of the phone header, after the bag (with Menu button beside the name)", kind: "toggle", defaultValue: false },
+      { key: "phoneMenuLinkSize", label: "Full-screen phone menu: size of the links", kind: "range", defaultValue: 28, min: 18, max: 64, step: 1, suffix: "px" },
+      { key: "phoneMenuFullScreen", label: "Menu button opens a full-screen panel with big links instead of a small box (with Phone navigation style › Menu button beside the name, or the Minimal header)", kind: "toggle", defaultValue: false },
+      { key: "phoneMenuFoldSubs", label: "Phone menu: sub-categories fold under a + beside their category", kind: "toggle", defaultValue: false },
+      { key: "navShopLink", label: "Shop link in the menu (words: Text & labels › Header; not on the Classic header)", kind: "select", options: [{ value: "off", label: "None" }, { value: "link", label: "A Shop link to every product" }, { value: "menu", label: "A Shop drop-down with your categories" }, { value: "only", label: "A Shop link, and your categories only on the shop page" }], defaultValue: "off" },
+      { key: "showSocialInMobileMenu", label: "Social media icons in the phone menu", kind: "toggle", defaultValue: false },
       { key: "mobileNavTabSize", label: "Phone tab text size", kind: "range", min: 11, max: 22, step: 1, suffix: "px", defaultValue: 14, visibleWhen: (d) => d.showMobileNavigation !== false && (d.mobileNavStyle ?? "tabs") === "tabs", nested: true },
       { key: "showStoreChromeOnUtilityPages", label: "Show header & footer on account & utility pages", kind: "toggle", defaultValue: true },
+      { key: "phoneHeaderBagOnly", label: "On phones, only the menu button, your name and the bag in the header (search and account stay in the phone menu)", kind: "toggle", defaultValue: false },
+      { key: "phoneNameSide", label: "Your name in the phone header (with the logo in the middle on computers)", kind: "select", defaultValue: "", options: [{ value: "", label: "In the middle" }, { value: "left", label: "On the left" }] },
+      { key: "headerActionsAsWords", label: "Search and bag as plain words (“Search”, “Bag (2)”) instead of an icon and a button; words: Text & labels › Header", kind: "toggle", defaultValue: false },
+      { key: "headerSearch", label: "Search in the header (computers; phones keep the small icon)", kind: "select", defaultValue: "", options: [{ value: "", label: "As the header layout draws it" }, { value: "word", label: "A word" }, { value: "icon", label: "An icon" }, { value: "box", label: "A box to type in" }] },
+      { key: "showHeaderButton", label: "Button in the header (words: Text & labels › Header; phones have it in the menu)", kind: "toggle", defaultValue: false },
+      { key: "headerButtonLink", label: "Where the header button goes (empty = every book)", kind: "link" },
+      { key: "showSocialInHeader", label: "Social media icons in the header (computers)", kind: "toggle", defaultValue: false },
+      { key: "hideMenuLinks", label: "Hide the menu links (pages, categories and your own links; the logo, search and bag stay)", kind: "toggle", defaultValue: false },
       { key: "hideHeaderSearch", label: "Hide search icon", kind: "toggle" },
       { key: "hideHeaderWishlist", label: "Hide wishlist (heart) icon", kind: "toggle" },
       { key: "hideHeaderAccount", label: "Hide account icon", kind: "toggle" },
@@ -545,6 +600,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "navLinkSpacing", label: "Link letter spacing", kind: "range", defaultValue: 0.22, min: 0, max: 0.6, step: 0.02, suffix: "em" },
       { key: "navLinkActiveColor", label: "Current page link color (empty = link hover color)", kind: "color" },
       { key: "navLinkOpacity", label: "Inactive link brightness", kind: "range", defaultValue: 0.6, min: 0.1, max: 1, step: 0.05 },
+      { key: "navCentred", label: "Links in the middle (logo on the left)", kind: "toggle", defaultValue: false },
       { key: "navPlacement", label: "Category bar position", kind: "select", options: [{ value: "auto", label: "Auto (own row when it doesn’t fit)" }, { value: "inline", label: "Always beside logo" }, { value: "below", label: "Always full-width row below" }] },
       { key: "navGap", label: "Space between links (the category bar uses Shop page masthead & covers › Space between category links when that is set)", kind: "range", defaultValue: 28, min: 4, max: 64, step: 1, suffix: "px" },
       { key: "navLineMode", label: "When links don’t fit on one line", kind: "select", options: [{ value: "fit", label: "Shrink to fit on one line" }, { value: "scroll", label: "One line, scroll sideways" }, { value: "wrap", label: "Wrap onto a second line" }] },
@@ -554,6 +610,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "navPillRotate", label: "Tilt sticker pills", kind: "toggle" },
       { key: "navPillActivePalette", label: "Colorful sticker pills", kind: "toggle" },
       { key: "navFlatSubcategories", label: "Show sub-categories as their own links (no drop-down)", kind: "toggle" },
+      { key: "navDropdownLayout", label: "Category drop-down style on computers", kind: "select", defaultValue: "list", options: [{ value: "list", label: "Simple list (default)" }, { value: "mega", label: "Visual menu with featured photos" }, { value: "columns", label: "Two link columns and one large photo" }] },
       { key: "navDropdownHideAll", label: "Hide the “All” link at the top of drop-downs", kind: "toggle" },
       { key: "navDropdownBg", label: "Drop-down background", kind: "color" },
       { key: "navDropdownTextColor", label: "Drop-down link color", kind: "color" },
