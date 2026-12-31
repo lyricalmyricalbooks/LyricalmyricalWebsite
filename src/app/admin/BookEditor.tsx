@@ -1,3 +1,4 @@
+import "./look/books.css";
 import { CatalogReviewDialog } from "./CatalogReviewDialog";
 import { useState, useEffect, useRef } from "react";
 import { 
@@ -55,7 +56,6 @@ import { BookCustomFields } from "./BookCustomFields";
 import { BookTemplatePicker } from "./BookTemplatePicker";
 import { BUILTIN_DETAILS, builtinDetailValue, editorDetailRows, type DetailRow } from "../features/site/detailRows";
 import { ActionMenu, ConfirmDialog, SectionCard, TextField, TextArea, SelectField, Toggle, StatusBadge, Tabs, useConfirm } from "./riso/components";
-import "./books.css";
 import { uploadBookPhoto } from "./bookPhotoUpload";
 import { BOOK_VIDEO_ACCEPT, MAX_BOOK_VIDEOS, MAX_BOOK_VIDEO_BYTES, formatMegabytes, isVideoFile, uploadBookVideo, videoProblem } from "./bookVideoUpload";
 import { isVideoItem } from "../features/site/bookVideo";
@@ -1168,7 +1168,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   const shownTab: BookTab = tabs.some((t) => t.id === tab) ? (tab === "addons" ? "boxset" : tab) : "details";
   // Tabs with their own state (More details, Search) stay mounted once opened, so switching tabs keeps it.
   if (!visited.has(shownTab)) setVisited(new Set([...visited, shownTab]));
-  const statusTone = formData.status === "published" ? "success" : formData.status === "archived" ? "neutral" : "warning";
+  const statusTone = formData.status === "published" ? "success" : formData.status === "archived" ? "neutral" : formData.status === "draft" ? "neutral" : "warning";
   const STATUS_WORDS: Record<string, string> = { published: "Published", draft: "Draft", archived: "Archived" };
 
   const money = (label: string, name: string, symbol: string, opts: { disabled?: boolean; hint?: string } = {}) => (

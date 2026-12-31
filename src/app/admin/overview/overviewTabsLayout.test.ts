@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // The Overview topic tabs must never break into two ragged rows (Overview UX, 21 October 2026).
-const css = readFileSync(new URL("../riso/riso.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../look/parts.css", import.meta.url), "utf8")
+  + readFileSync(new URL("../look/overview.css", import.meta.url), "utf8");
 
 describe("Overview topic tabs layout", () => {
   it("keeps the tabs on one line that scrolls sideways when it can't fit", () => {

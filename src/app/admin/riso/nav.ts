@@ -79,13 +79,13 @@ export function pageEyebrow(nav: NavEntry[], id: string, child?: string): string
 }
 
 export const PAGE_COPY: Record<string, { title: string; description: string }> = {
-  overview: { title: "Overview", description: "Sales, orders and stock at a glance." },
+  overview: { title: "Overview", description: "" },
   assistant: { title: "Assistant", description: "Ask about either app, or ask for a change." },
-  orders: { title: "Orders", description: "Review payments, fulfillment, and shipping for every order." },
-  customers: { title: "Customers", description: "Who buys, how often, and who to win back." },
+  orders: { title: "Orders", description: "Every order, and what to do next." },
+  customers: { title: "Customers", description: "Everyone who bought from you." },
   bookshops: { title: "Bookshops", description: "Shops that order from you at trade prices." },
   inventory: { title: "Inventory", description: "Stock on hand, reprints and quick count fixes." },
-  catalog: { title: "Books", description: "Titles, pricing, formats and stock." },
+  catalog: { title: "Books", description: "" },
   launches: { title: "Launches", description: "Who is waiting for each coming book." },
   discounts: { title: "Discounts", description: "Codes, automatic offers and what they earned." },
   seo: { title: "SEO", description: "How people find you on Google, and what to fix next." },
@@ -94,15 +94,15 @@ export const PAGE_COPY: Record<string, { title: string; description: string }> =
   reviews: { title: "Reviews", description: "Approve what readers say before it goes live." },
   messages: { title: "Messages", description: "Notes from the contact form on your website." },
   design: { title: "Design", description: "How the storefront looks: pages, colours and type." },
-  settings: { title: "Settings", description: "Store identity, shipping, payments and email." },
-  shipping: { title: "Shipping", description: "Where you deliver, what it costs, and how parcels are labelled." },
+  settings: { title: "Settings", description: "Shop details, shipping, payments and email." },
+  shipping: { title: "Shipping", description: "Where you deliver, what it costs, and labels." },
   payments: { title: "Payments", description: "How shoppers pay, and when the money reaches your bank." },
 };
 
 /** Settings sub-pages: the one line under the title and the page's own secondary action. */
 export const SETTINGS_COPY: Record<string, { description: string; action?: { label: string; kind: "storefront" | "stripe" | "designer" | "label" | "taxReport" | "testEmail" } }> = {
   general: { description: "Your store’s name, contact details and whether the shop is open.", action: { label: "View storefront ↗", kind: "storefront" } },
-  shipping: { description: "Where you deliver, what it costs, and how parcels are labelled.", action: { label: "Test a label", kind: "label" } },
+  shipping: { description: "Where you deliver, what it costs, and labels.", action: { label: "Test a label", kind: "label" } },
   payments: { description: "How shoppers pay, and when the money reaches your bank.", action: { label: "Open Stripe ↗", kind: "stripe" } },
   taxes: { description: "Whether prices include tax, and the rates for each region.", action: { label: "Download tax report", kind: "taxReport" } },
   notifications: { description: "The account order emails come from, and which emails customers get.", action: { label: "Send a test email", kind: "testEmail" } },

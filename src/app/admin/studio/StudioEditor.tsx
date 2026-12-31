@@ -149,7 +149,7 @@ import { hasTokens, isDynamic } from "../../features/site/dynamicSources";
 const isConnectedValue = (v: any) => isDynamic(v) || hasTokens(v);
 import { CANDIDATE_ID, deletePreset, deleteSharedBlock, renamePreset, renameSharedBlock, withCandidate } from "./sectionLibrary";
 import "./studio.css";
-import "../riso/colophon-studio.css";
+import "./studio-look.css";
 import "./studio-screen.css";
 import "./studio-part.css";
 import { StudioTopBar } from "./StudioTopBar";
@@ -3846,7 +3846,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     {design?.ownFonts?.length > 0 && <style>{ownFontsCss(design)}</style>}
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
-    <div className="rp rp-calm studio-editor" data-rp-appearance={appearance} data-studio-editor data-screen={screen}
+    <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-screen={screen}
       data-mobile-panel={fresh ? undefined : mobilePanel} data-panel={panelOpen || undefined} data-typing={(fresh && !!inlineEditing) || undefined} data-shopper={shopperView || undefined}>
           {!fresh && quickEdit && !inlineEditing && <StudioQuickEdit key={selectionKey} {...quickEdit} rect={selectionRect} frame={iframeRef} swatches={shopSwatches} onClose={clearSelection} />}
       {/* top bar */}

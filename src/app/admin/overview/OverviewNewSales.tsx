@@ -1,3 +1,4 @@
+import "../look/overview.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { EmptyState, GhostButton, PrimaryButton, SecondaryButton, StatusBadge, TextField } from "../riso/components";
 import type { Book, Order } from "./overviewInsights";
@@ -11,7 +12,6 @@ import {
   bookOfTheWeek, calendarLegend, calendarLevel, calendarMonths, goalGap, launchCurves, monthGoal, niceTicks, parseGoal, salesCalendar, shipHeadline,
   shipWeeks, signedMix,
 } from "./overviewNewSales";
-import "./overviewNew.css";
 
 export type NewSalesWidget = "calendar" | "goal" | "shipDays" | "launches" | "bookOfWeek" | "signed";
 

@@ -128,7 +128,7 @@ export function BookImportDialog({ books, onClose, onDone }: { books: any[]; onC
           </div>
         </>}
 
-        {readError && <p role="alert" className="rp-hint" style={{ color: "var(--rp-danger)", margin: 0 }}>{readError}</p>}
+        {readError && <p role="alert" className="rp-hint" style={{ color: "var(--os-text-bad)", margin: 0 }}>{readError}</p>}
 
         {plan && !results && (plan.problems.length
           ? <div role="alert" className="rp-stack">
@@ -159,7 +159,7 @@ export function BookImportDialog({ books, onClose, onDone }: { books: any[]; onC
                     </div>
                     {(row.errors.length > 0 || row.warnings.length > 0 || (row.action === "update" && row.changes.length > 0)) && (
                       <ul className="rp-hint" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                        {row.errors.map(e => <li key={e} style={{ color: "var(--rp-danger)" }}>{e}</li>)}
+                        {row.errors.map(e => <li key={e} style={{ color: "var(--os-text-bad)" }}>{e}</li>)}
                         {row.action === "update" && row.changes.map(c => (
                           <li key={c.field}>{c.label}: <span style={{ textDecoration: "line-through" }}>{clip(c.from) || "blank"}</span> → <strong>{clip(c.to)}</strong></li>
                         ))}

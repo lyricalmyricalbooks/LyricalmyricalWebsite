@@ -1,7 +1,7 @@
+import "../look/overview.css";
 import { Flame, LayoutDashboard, Video } from "lucide-react";
 import { EmptyState, ErrorState, LoadingState, SecondaryButton } from "../riso/components";
 import { clarityIdOf, clarityUrls } from "../clarityAdmin";
-import "./overviewVisitors.css";
 
 // Overview › Traffic: Microsoft Clarity's heatmaps and recordings live on Clarity's own site (it has no reporting API
 // worth drawing here), so this widget is a doorway: three links into the project, or how to connect it.

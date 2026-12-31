@@ -12,7 +12,6 @@
     "dev": "vite",
     "preview": "vite preview",
     "deploy:github": "git push origin main",
-    "check:readability": "node scripts/check-readability.mjs",
     "test": "vitest run",
     "typecheck": "node scripts/typecheck-ratchet.mjs",
     "lint": "node scripts/lint-ratchet.mjs",

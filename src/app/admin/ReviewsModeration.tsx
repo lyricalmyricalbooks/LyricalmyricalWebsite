@@ -21,7 +21,7 @@ function Stars({ rating }: { rating: number }) {
   return (
     <span role="img" aria-label={`${rating} out of 5 stars`} style={{ display: "inline-flex", gap: 2 }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} size={14} aria-hidden style={{ color: n <= rating ? "var(--rp-warning)" : "var(--rp-border)" }}
+        <Star key={n} size={14} aria-hidden style={{ color: n <= rating ? "var(--os-text-warn)" : "var(--rp-border)" }}
           fill={n <= rating ? "currentColor" : "none"} />
       ))}
     </span>
@@ -208,7 +208,7 @@ function Queue() {
 
   return (
     <div className="rp-stack">
-      <Tabs<Filter> variant="tiles" label="Review status" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
+      <Tabs<Filter> variant="pills" label="Review status" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
         tabs={(["pending", "approved", "rejected", "all"] as const).map((f) => {
           const label = f[0].toUpperCase() + f.slice(1);
           // Only pending is complete once the newest-200 cap is hit; say so instead of a wrong total.
@@ -313,7 +313,7 @@ function Queue() {
               return (
                 <li key={n} style={{ display: "grid", gridTemplateColumns: "56px 1fr 40px", gap: 8, alignItems: "center" }}>
                   <span className="rp-hint">{n} star{n === 1 ? "" : "s"}</span>
-                  <span aria-hidden style={{ height: 10, borderRadius: 999, overflow: "hidden", background: "var(--rp-surface-inset)" }}>
+                  <span aria-hidden style={{ height: 10, borderRadius: 999, overflow: "hidden", background: "var(--rp-track)" }}>
                     <span style={{ display: "block", height: "100%", width: `${(count / max) * 100}%`, borderRadius: 999, background: "#f8a052" }} />
                   </span>
                   <span style={{ textAlign: "right", fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{count}</span>

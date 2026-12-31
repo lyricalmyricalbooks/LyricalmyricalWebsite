@@ -89,3 +89,7 @@ short; edit an old rule instead of adding a near-duplicate.
   figures too. **Why:** 23 Dec 2026, nine rounds never opened "Your widgets", so 75 widgets kept their old look until Julian pointed at them.
 - **List every screen from the code before a restyle, Studio included, and open pop-ups with records in them.** **Why:** 23 Dec
   2026, ten rounds passed over the whole Studio, and orders were never looked at with a return open.
+- **"One style" means replacing the old layers, never adding a newer one on top.** Change the rule that draws a thing in
+  `src/app/admin/look/`. **Why:** 31 Dec 2026, Julian: "replacing the stacked layers of styling into one colophon Bento style".
+- **Improve the real screens before offering a new look.** Show before and after of the page Julian already uses. **Why:** 31
+  Dec 2026, five new layouts were turned down: "we just need to improve what is already in the website and inventory app".

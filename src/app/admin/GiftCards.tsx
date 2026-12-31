@@ -288,7 +288,7 @@ function CardDrawer({ card, onClose, onChanged }: { card: any; onClose: () => vo
             {history.length === 0 ? <p className="rp-hint">Nothing recorded yet.</p> : (
               <ol style={{ listStyle: "none", padding: 0, margin: "8px 0 0", display: "grid", gap: 8 }}>
                 {history.map((h, i) => (
-                  <li key={i} style={{ borderTop: "1px solid var(--rp-divider)", paddingTop: 8 }}>
+                  <li key={i} style={{ borderTop: "1px solid var(--os-hair)", paddingTop: 8 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                       <strong>{historyLabel(h.type)}</strong>
                       {historyAmount(h) ? <span className="rp-mono">{historyAmount(h)}</span> : null}

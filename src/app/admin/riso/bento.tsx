@@ -108,7 +108,7 @@ const TILES: Record<string, Mark> = {
   "to ship": { icon: Package, tint: "apricot" }, "labels today": { icon: Truck, tint: "sky" }, oldest: { icon: Hourglass, tint: "lilac" },
   pending: { icon: Clock3, tint: "apricot" }, approved: { icon: Check, tint: "mint" }, rejected: { icon: CircleX, tint: "alert" },
   inbox: { icon: Inbox, tint: "sky" }, unread: { icon: MailOpen, tint: "apricot" }, replied: { icon: Reply, tint: "mint" },
-  champions: { icon: Crown, tint: "mint" }, repeat: { icon: RotateCcw, tint: "sky" }, new: { icon: UserPlus, tint: "lilac" }, "win back": { icon: UserRound, tint: "apricot" },
+  "best customers": { icon: Crown, tint: "mint" }, "came back": { icon: RotateCcw, tint: "sky" }, new: { icon: UserPlus, tint: "lilac" }, "gone quiet": { icon: UserRound, tint: "apricot" },
   "active cards": { icon: Gift, tint: "lilac" }, "balance outstanding": { icon: Coins, tint: "apricot" }, "sold in the shop": { icon: ShoppingBag, tint: "mint" },
   zones: { icon: MapPin, tint: "sky" }, rates: { icon: Tag, tint: "apricot" }, books: { icon: BookOpen, tint: "mint" }, "needs attention": { icon: BellRing, tint: "apricot" }, "in transit": { icon: Truck, tint: "sky" }, unpaid: { icon: CreditCard, tint: "lilac" },
   "on the site now": { icon: Radio, tint: "mint" }, visitors: { icon: UsersRound, tint: "sky" }, sessions: { icon: Footprints, tint: "apricot" }, "stayed a while": { icon: Timer, tint: "lilac" }, "returning visitors": { icon: Repeat, tint: "mint" },

@@ -108,7 +108,7 @@ export function AddressFinderCard() {
         error={problem || undefined}
         onChange={(e) => setDraft(e.target.value)} />
       {readFailed && (
-        <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--rp-danger)" }}>
+        <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--os-text-bad)" }}>
           <Glyph k="✕" /> Couldn't read the saved key status. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={loadStored}>Try again</button>
         </p>
       )}

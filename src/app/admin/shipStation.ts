@@ -2,7 +2,7 @@
 // and the Open / Completed / All orders tabs of the covers page. Pure; the queues come from fulfillment.queueOf.
 import { queueOf, terminal } from "./fulfillment";
 import { openTradeInvoice } from "../../shared/tradeOrder";
-import { deskOrders, deskQueue, rowStatus } from "./ordersDesk";
+import { deskOrders, deskQueue } from "./ordersDesk";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { isArchived, orderTime } from "./orderListHelpers";
 import { shopDayKey } from "../lib/shopDay";
@@ -13,18 +13,6 @@ type Tone = "danger" | "warning" | "info" | "success" | "neutral";
 /** The station's queue: every order the shop has to do something with, problems first, then oldest first. */
 export const stationQueue = (orders: any[], query = "", showTest = false, catalog?: CatalogSearchIndex | null) =>
   deskOrders(orders, "needs", query, showTest, catalog);
-
-/** The short step a queue row shows: what happens next to this order. */
-export function stationStep(o: any): { tone: Tone; text: string } {
-  const q = deskQueue(o);
-  if (q === "Ready to pack") return { tone: "neutral", text: "Pack" };
-  if (q === "Ready to ship") return o?.labelUrl ? { tone: "info", text: "Hand over" } : { tone: "warning", text: "Label" };
-  if (q === "Ready for pickup") return { tone: "warning", text: "Pickup" };
-  if (q === "Ready for local delivery") return { tone: "warning", text: "Deliver" };
-  const s = rowStatus(o);
-  // Needs attention: the full reason sits on the order itself; the row only says where to look.
-  return { tone: s.tone === "danger" ? "danger" : "warning", text: /address/i.test(s.text) ? "Address" : "Check" };
-}
 
 /** Where the books go, for a queue row: "Toronto" in the shop's own country, "Portland, US" abroad. */
 export function shipsTo(o: any, homeCountry = "CA"): string {
@@ -95,9 +83,6 @@ export function itemCount(o: any): string {
   const n = (o?.items || []).reduce((sum: number, i: any) => sum + (Number(i?.quantity) || 0), 0);
   return `${n} item${n === 1 ? "" : "s"}`;
 }
-
-/** A status line for a StatusBadge, which draws its own glyph: drops the one at the start of the words. */
-export const badgeText = (text: string) => String(text || "").replace(/^[⚠●○◷✓✕]\s*/u, "");
 
 /** The payment chip on a card: paid, refunded, or not (yet) paid. */
 export function paymentChip(o: any): { tone: Tone; text: string } {

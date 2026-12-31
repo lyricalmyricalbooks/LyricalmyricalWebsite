@@ -2,6 +2,7 @@
 // zoom to crop its edges, straighten it or show it whole, adjust light, colour and detail or mirror it, and see it in the shop's own frame shapes. Nothing
 // is changed in the uploaded file: the choices are saved on the photo as `framing` and `adjust` and drawn by the
 // shop (features/site/photoFraming.ts).
+import "./look/books.css";
 import React, { useEffect, useRef, useState } from "react";
 import { Dialog, PrimaryButton, SecondaryButton } from "./riso/components";
 import {

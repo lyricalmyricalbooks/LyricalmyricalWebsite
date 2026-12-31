@@ -1,8 +1,7 @@
+import "../look/overview.css";
 import { Glyph } from "../riso/bento";
 import { Fragment, useId, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
-import "./overviewViz.css";
-import "../riso/colophon-widgets.css";
 
 /** The arrow on a row that opens: it turns down when the row is open. */
 export function DrillMark({ open }: { open: boolean }) {
@@ -401,7 +400,7 @@ export function ShadeGrid({ head, rows, label }: { head: string[]; rows: Array<{
               {r.cells.map((c, i) => (
                 <td key={i} data-none={c === null ? "" : undefined} data-zero={c === 0 ? "" : undefined}
                   title={c === null ? "Not yet" : undefined}
-                  style={c ? { background: `color-mix(in srgb, var(--wt) ${Math.round(28 + Math.min(1, c / 40) * 72)}%, var(--rp-surface))` } : undefined}>
+                  style={c ? { background: `color-mix(in srgb, var(--wt) ${Math.round(28 + Math.min(1, c / 40) * 72)}%, var(--os-tile))` } : undefined}>
                   {c === null ? <span className="rp-sr-only">not yet</span> : c === 0 ? "0" : `${Math.round(c)}%`}
                 </td>
               ))}

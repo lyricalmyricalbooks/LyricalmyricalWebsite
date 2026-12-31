@@ -89,9 +89,9 @@ export function OverviewCustomers({ paid, current, startKey, mix, startMs, revie
       {show("kpis") && <div className="rp-kpi-grid">
         <MetricCard label="Returning readers" value={percent(mix.returningRate, 0)}
           footer={`${mix.returning} returning · ${mix.fresh} new of ${mix.total} buyers this period`} />
-        <MetricCard label="Repeat customers" value={percent(stats.repeatRate * 100, 0)}
+        <MetricCard label="Came back" value={percent(stats.repeatRate * 100, 0)}
           footer={`${stats.repeat} of ${stats.total} customers ever bought twice`} />
-        <MetricCard label="Lifetime value" value={money(stats.avgLtv)} footer="average spend per customer, all time" />
+        <MetricCard label="Spent per customer" value={money(stats.avgLtv)} footer="average spend per customer, all time" />
         <MetricCard label="Revenue from returning" value={percent(split.returningShare, 0)} footer={`${money(split.returning)} returning · ${money(split.fresh)} new this period`} />
         <MetricCard label="Time to come back" value={timing.medianDays === null ? "—" : `${timing.medianDays} days`}
           footer={timing.within90Rate === null ? "typical wait for a second order" : `typical · ${percent(timing.within90Rate, 0)} back within 90 days`} />
@@ -117,7 +117,7 @@ export function OverviewCustomers({ paid, current, startKey, mix, startMs, revie
               ))}
             </ul>
           )}
-          {inWidget && allCustomers && <div style={{ padding: "10px 20px 14px", borderTop: "1px solid var(--rp-divider)" }}>{allCustomers}</div>}
+          {inWidget && allCustomers && <div style={{ padding: "10px 20px 14px", borderTop: "1px solid var(--os-hair)" }}>{allCustomers}</div>}
         </SectionCard>}
 
         {show("carts") && <SectionCard flush title="Abandoned carts" description="Carts left with an email address, started in this period">
@@ -162,13 +162,13 @@ export function OverviewCustomers({ paid, current, startKey, mix, startMs, revie
             : (
               <ul className="rp-list" aria-label="Newsletter sign-ups by week">
                 {weeks.map(w => (
-                  <BarRow key={w.week} label={`Week of ${w.label}`} share={((w.confirmed + w.waiting) / weekTop) * 100} color="var(--rp-success)"
-                    value={<>{w.confirmed} confirmed{w.waiting > 0 && <span style={{ color: "var(--rp-warning)" }}> · {w.waiting} waiting</span>}</>} />
+                  <BarRow key={w.week} label={`Week of ${w.label}`} share={((w.confirmed + w.waiting) / weekTop) * 100} color="var(--os-text-good)"
+                    value={<>{w.confirmed} confirmed{w.waiting > 0 && <span style={{ color: "var(--os-text-warn)" }}> · {w.waiting} waiting</span>}</>} />
                 ))}
               </ul>
             )}
           {weeks && weeks.reduce((s, w) => s + w.waiting, 0) > weeks.reduce((s, w) => s + w.confirmed, 0) && (
-            <p className="rp-hint" style={{ padding: "12px 20px 16px", margin: 0, color: "var(--rp-warning)" }}>! More sign-ups are waiting than confirmed: the confirmation email may be landing in spam folders.</p>
+            <p className="rp-hint" style={{ padding: "12px 20px 16px", margin: 0, color: "var(--os-text-warn)" }}>! More sign-ups are waiting than confirmed: the confirmation email may be landing in spam folders.</p>
           )}
         </SectionCard>}
 

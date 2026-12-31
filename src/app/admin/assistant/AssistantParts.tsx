@@ -1,3 +1,4 @@
+import "../look/assistant.css";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import type { Change } from "./assistantApi";
@@ -5,7 +6,6 @@ import { answerChange, markWrong, rewordChange, useAssistant } from "./assistant
 import { boldParts, finishLink, rowsFor, type Row, tagFor, undoLabel, yesLabel } from "./assistantView";
 import { answerBlocks, type Block } from "./answerShape";
 import { PressAnswer } from "./AssistantPress";
-import "./assistant.css";
 
 /** The Assistant's face: a mint speech bubble that smiles. */
 export function Face({ size = 36, className }: { size?: number; className?: string }) {

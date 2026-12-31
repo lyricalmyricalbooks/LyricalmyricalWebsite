@@ -1,3 +1,4 @@
+import "./look/books.css";
 import { Sparkles } from "lucide-react";
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';

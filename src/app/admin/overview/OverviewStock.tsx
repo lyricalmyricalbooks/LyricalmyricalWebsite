@@ -47,7 +47,7 @@ export function OverviewStock({ books, shelf, reprint, dormant, setActiveTab, da
   const inWidget = useContext(CardInWidget);
   const act = (label: string, tab: string) => (setActiveTab ? <SecondaryButton size="sm" onClick={() => setActiveTab(tab)}>{label}</SecondaryButton> : undefined);
   const head = (node: ReactNode) => (inWidget ? undefined : node);
-  const foot = (node: ReactNode) => (inWidget && node ? <div className="rp-ov-card-foot" style={{ padding: "10px 20px 14px", borderTop: "1px solid var(--rp-divider)" }}>{node}</div> : null);
+  const foot = (node: ReactNode) => (inWidget && node ? <div className="rp-ov-card-foot" style={{ padding: "10px 20px 14px", borderTop: "1px solid var(--os-hair)" }}>{node}</div> : null);
 
   const lowStock = useMemo(
     // Tracked print books/editions only (stockRules): never digital, untracked, gift cards, box sets or archived.

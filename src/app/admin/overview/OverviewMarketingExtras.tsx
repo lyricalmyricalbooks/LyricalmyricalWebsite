@@ -41,7 +41,7 @@ export function useFirstOfKind(kind: string, active = true): boolean {
 export function SetUpLine({ needs, onSetUp }: { needs: string; onSetUp?: () => void }) {
   return (
     <p className="rp-hint" style={{ margin: 0 }}>
-      Needs {needs}.{onSetUp && <> <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={onSetUp} style={{ padding: "0 4px", minHeight: 0 }}>Set up →</button></>}
+      Needs {needs}.{onSetUp && <> <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={onSetUp} style={{ padding: "0 4px", minHeight: 0 }}>Set up</button></>}
     </p>
   );
 }
@@ -59,8 +59,8 @@ export function CheckoutJourneyCard({ dailyCurrent }: { dailyCurrent: Daily[] })
         <>
           <ol className="rp-list rp-wide" aria-label="Checkout steps">
             {j.steps.map(s => (
-              <BarRow key={s.key} label={s.label} color="var(--rp-info)" share={(s.count / top) * 100}
-                value={<>{s.count.toLocaleString()}{s.ofPrevious !== null && <span style={{ color: "var(--rp-text-muted)" }}> · {percent(s.ofPrevious, 0)}</span>}</>}
+              <BarRow key={s.key} label={s.label} color="var(--os-focus)" share={(s.count / top) * 100}
+                value={<>{s.count.toLocaleString()}{s.ofPrevious !== null && <span style={{ color: "var(--os-second)" }}> · {percent(s.ofPrevious, 0)}</span>}</>}
                 details={s.count > 0 ? <DrillList label={`${s.label} by day`} items={countsByDay(dailyCurrent, s.key === "start" ? "funnel" : s.key === "bought" ? "funnel" : "checkout", s.key === "start" ? "checkout_start" : s.key === "bought" ? "purchase" : s.key)} /> : undefined} />
             ))}
           </ol>
@@ -132,7 +132,7 @@ export function LandingSalesCard({ current, books }: { current: Order[]; books: 
       {rows.length === 0 ? <EmptyState title="No landing pages recorded yet" description="Orders placed from 18 October 2026 remember the page the shopper arrived on." /> : (
         <ul className="rp-list" aria-label="Pages that start sales">
           {rows.slice(0, 10).map((r: LandingRow) => (
-            <BarRow key={r.page} label={<span title={r.page}>{pageLabel(r.page, books)}</span>} share={(r.revenue / top) * 100} color="var(--rp-success)"
+            <BarRow key={r.page} label={<span title={r.page}>{pageLabel(r.page, books)}</span>} share={(r.revenue / top) * 100} color="var(--os-text-good)"
               value={`${money(r.revenue)} · ${r.orders} ${r.orders === 1 ? "order" : "orders"}`}
               details={<OrdersDrill label={`Orders that started on ${pageLabel(r.page, books)}`} orders={current.filter(o => isRealPaidOrder(o) && landingOf(o) === r.page)} />} />
           ))}

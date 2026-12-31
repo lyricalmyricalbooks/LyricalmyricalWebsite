@@ -1,8 +1,9 @@
+import "./look/books.css";
+import "./look/orders.css";
 import { CatalogReviewDialog } from "./CatalogReviewDialog";
 import { catalogPublishIssues } from "./catalogPublishReview";
 import { useState, useEffect, useMemo } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Plus, SlidersHorizontal, Upload, X } from "lucide-react";
-import "./books.css";
 import { EditionStockDialog } from "./EditionStockDialog";
 import { inventoryLinkApi } from "./inventoryLinkApi";
 import { type InventoryLinks } from "./inventoryLink";
@@ -515,7 +516,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger, onOpenSeo }: BookCa
 
   return (
     <div className="rp-stack">
-      <Tabs variant="tiles" label="Publication status" value={statusFilter} onChange={setStatusFilter}
+      <Tabs variant="pills" label="Publication status" value={statusFilter} onChange={setStatusFilter}
         tabs={STATUS_CHIPS.map((v) => ({ id: v, label: v, count: statusCounts[v], tone: v === "Published" ? "good" as const : undefined }))} />
       <div className="bk-filters" data-open={filtersOpen}>
       <FilterBar>

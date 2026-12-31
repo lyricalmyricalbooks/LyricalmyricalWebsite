@@ -1,5 +1,4 @@
-import "../../styles/adminCompat.css";
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { markOwnerDeviceOnSignIn, SHOP_OWNER_EMAIL } from "../lib/ownerDevice";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
@@ -26,7 +25,7 @@ import toast from "react-hot-toast";
 import { shopDayKey } from "../lib/shopDay";
 import {
   AppShell, Sidebar, Topbar, PageHeader, Breadcrumbs, PrimaryButton, SecondaryButton,
-  IconButton, Dialog, ToastProvider, Tabs, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, RailHost, FlatSubTabs,
+  IconButton, Dialog, ToastProvider, Tabs, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageWarningsSlot, RailHost, FlatSubTabs,
 } from "./riso/components";
 import { GlobalSearch, ActivityLogDialog, ShopStatusMenu, DrawerAccount } from "./riso/shellParts";
 import { WhatsNew } from "./WhatsNew";
@@ -103,41 +102,13 @@ function readBootRoute() {
   return { ...(routeFromHash(hash) || { tab: "overview" }), studio: null as StudioLocation | null };
 }
 
-/** Pages in the new look, one to a line so two new pages never clash. */
-const MIGRATED_TABS = new Set<string>([
-  "launches",
-  "assistant",
-  "reviews",
-  "messages",
-  "design",
-  "orders",
-  "customers",
-  "bookshops",
-  "inventory",
-  "overview",
-  "analytics",
-  "catalog",
-  "discounts",
-  "seo",
-  "giftCards",
-  "linkPage",
-  "payments",
-  "shipping",
-]);
-const MIGRATED_SETTINGS = new Set<string>([
-  "general",
-  "notifications",
-  "payments",
-  "shipping",
-  "taxes",
-  "communications",
-]);
-
 export function Dashboard() {
   const online = useOnline();
   useAdminAppManifest();
   useWebsiteTabName();
   const [boot] = useState(readBootRoute);
+  const [warningCount, setWarningCount] = useState(0), [warningsOpen, setWarningsOpen] = useState(false), [warningsClaimed, setWarningsClaimed] = useState(false);
+  const warnings = useMemo(() => ({ count: warningCount, open: warningsOpen, toggle: () => setWarningsOpen((v) => !v), claim: setWarningsClaimed }), [warningCount, warningsOpen]);
   const [activeTab, setActiveTab] = useState(boot.tab);
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -504,7 +475,7 @@ export function Dashboard() {
 
   if (loading) {
     return (
-      <div className="rp rp-calm" data-rp-appearance={adminTheme === "dark" ? "dark" : "light"}>
+      <div className="rp" data-rp-appearance={adminTheme === "dark" ? "dark" : "light"}>
         <div className="rp-poster" data-loading role="status" aria-live="polite">
           <div className="rp-poster-name" aria-hidden><span>Lyrical</span><span>Myrical</span><span>Books</span></div>
           <p className="rp-poster-foot">Opening the admin…</p>
@@ -553,10 +524,6 @@ export function Dashboard() {
   };
 
   const appearance = adminTheme === "dark" ? "dark" : "light";
-  const legacyProps = {
-    className: `${adminTheme === "light" ? "admin-light" : ""} admin-reso`,
-    "data-admin-theme": adminTheme === "light" ? "reso" : "dark",
-  } as const;
 
   // Leaving a Settings page with unsaved edits asks first; leaving drops those edits.
   const asksToLeave = isSettingsPage || activeTab === "linkPage";
@@ -652,8 +619,7 @@ export function Dashboard() {
 
   // The Overview draws its own bento page (`.rp-ovb`); every other page, Orders included since 12 November 2026,
   // takes the Riso redesign layer and the bento layer over it (owner chose "Overview now, others next PR").
-  const keepsOldLook = activeTab === "overview" || activeTab === "analytics";
-  const settingsCopy = SETTINGS_COPY[navChild];
+    const settingsCopy = SETTINGS_COPY[navChild];
   const settingsAction = settingsCopy?.action;
   // Save changes in the header saves whatever the page's save bar holds (the same path as Ctrl/⌘+S).
   const saveSettings = () => {
@@ -715,7 +681,6 @@ export function Dashboard() {
     </> : activeTab === "assistant" ? <Suspense fallback={null}><AssistantHeaderActions view={subTab} onView={openSubTab} /></Suspense> : undefined;
 
   // Pages fully built from Riso components render outside the legacy compatibility layer.
-  const migrated = MIGRATED_TABS.has(activeTab) || (activeTab === "settings" && MIGRATED_SETTINGS.has(settingsTab));
   const content = (() => {
     switch (activeTab) {
       case "overview":
@@ -771,6 +736,8 @@ export function Dashboard() {
   const ownMasthead = (activeTab === "launches" || activeTab === "overview" || activeTab === "analytics") && !selectedOrder;
   const pageAlerts = (
     <AdminAlerts
+      quiet={warningsClaimed ? { open: warningsOpen } : undefined}
+      onCount={setWarningCount}
       alerts={[...settingsAlerts(originalSettings), ...alerts]}
       onOpenNotifications={() => { setActiveTab("settings"); setSettingsTab("notifications"); setShowEditor(false); setSelectedOrder(null); }}
       onOpenOrder={(id) => { setActiveTab("orders"); setShowEditor(false); setSelectedOrder({ id }); }}
@@ -796,7 +763,6 @@ export function Dashboard() {
         <p style={{ margin: 0 }}>{bookLinkProblem}</p>
       </Dialog>
       <AppShell
-        className="rp-calm"
         appearance={appearance}
         aside={assistantOpen && assistant.status?.on && activeTab !== "assistant" && !showEditor ? (
           <Suspense fallback={null}><AssistantPanel onClose={() => setAssistantOpen(false)} onOpenTab={openPage} onFullPage={() => { setAssistantOpen(false); void goTo("assistant"); }} /></Suspense>
@@ -895,7 +861,7 @@ export function Dashboard() {
       >
         <RailHost.Provider value={railEl}>
         <FlatSubTabs.Provider value={isSettingsPage}>
-        <div className={keepsOldLook ? "rp-page" : "rp-page rp-rs"} data-page={activeTab}>
+        <div className="rp-page" data-page={activeTab}>
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {/* An open order draws its own header (customer name, one status, its actions): no "Orders" title above it. */}
         {!ownMasthead && !(selectedOrder && activeTab === "orders") && (settingsHeader || <PageHeader
@@ -913,7 +879,7 @@ export function Dashboard() {
         <div className="rp-page-body">
         <div className="rp-subrail-slot" ref={setRailEl} />
         {/* Feature pages still use legacy utility classes; scope the compatibility layer to them only. */}
-        <div className={migrated ? "rp-page-main" : `rp-page-main ${legacyProps.className}`} data-admin-theme={migrated ? undefined : legacyProps["data-admin-theme"]} style={{ background: "transparent", minHeight: 480 }}>
+        <div className="rp-page-main" style={{ background: "transparent", minHeight: 480 }}>
           <AnimatePresence mode="wait">
             <m.div
               key={activeTab + (selectedOrder ? "-detail" : "") + settingsTab}
@@ -921,7 +887,7 @@ export function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
             >
-              <PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><AdminPageBoundary resetKey={activeTab + (selectedOrder ? "-detail" : "") + settingsTab}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{content}</Suspense></AdminPageBoundary></PageAlertsSlot.Provider>
+              <PageWarningsSlot.Provider value={warnings}><PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><AdminPageBoundary resetKey={activeTab + (selectedOrder ? "-detail" : "") + settingsTab}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{content}</Suspense></AdminPageBoundary></PageAlertsSlot.Provider></PageWarningsSlot.Provider>
             </m.div>
           </AnimatePresence>
         </div>
@@ -959,7 +925,7 @@ export function Dashboard() {
       {/* Book Editor Takeover */}
       <AnimatePresence>
         {showEditor && (
-          <div className="rp rp-calm rp-dialog-root rp-editor-root rp-rs" data-variant="drawer" data-rp-appearance={appearance} style={{ background: "transparent" }}>
+          <div className="rp rp-dialog-root rp-editor-root" data-variant="drawer" data-rp-appearance={appearance} style={{ background: "transparent" }}>
             <div className="rp-dialog-scrim" aria-hidden="true" />
             <m.div
               initial={{ opacity: 0, x: 32 }}
@@ -994,7 +960,7 @@ export function Dashboard() {
       {/* Theme Editor Takeover */}
       <AnimatePresence>
         {activeTab === "settings" && settingsTab === "designer" && settings && (
-          <div {...legacyProps} style={{ background: "transparent" }}>
+          <div style={{ background: "transparent" }}>
             <m.div
               initial={{ opacity: 0, scale: 1.05 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -1004,7 +970,7 @@ export function Dashboard() {
             >
               <AdminPageBoundary label="Design studio" closeLabel="Back to Design" onClose={closeStudio}
                 frame={appearance}>
-              <Suspense fallback={<div className="rp rp-calm" data-rp-appearance={appearance} style={{ height: "100%", display: "grid", placeItems: "center" }}><LoadingState label="Opening Design studio…" /></div>}>
+              <Suspense fallback={<div className="rp" data-rp-appearance={appearance} style={{ height: "100%", display: "grid", placeItems: "center" }}><LoadingState label="Opening Design studio…" /></div>}>
               <StudioEditor
                 key={studioLocation?.key}
                 initialLocation={studioLocation || undefined}

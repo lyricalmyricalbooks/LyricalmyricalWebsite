@@ -50,7 +50,7 @@ const STATUS_PILL: Record<string, { tone: BadgeTone; glyph: string; word: string
   Completed: { tone: "neutral", glyph: "✓", word: "Completed" },
   Refunded: { tone: "warning", glyph: "↺", word: "Refunded" },
   "Partly refunded": { tone: "warning", glyph: "↺", word: "Partly refunded" },
-  "Needs attention": { tone: "danger", glyph: "!", word: "Needs attention" },
+  "Needs attention": { tone: "danger", glyph: "!", word: "Needs you" },
 };
 const itemsOf = (o: Order) => (o.items || []).reduce((n: number, i: any) => n + (Number(i?.quantity) || 0), 0);
 const placeOf = (o: Order) => {
