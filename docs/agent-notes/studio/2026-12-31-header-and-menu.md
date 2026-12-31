@@ -17,7 +17,7 @@ Studio (new screen) › Parts › **Header and menu**, or a click on the header 
   `elementSchemes.<part>` = `scheme-yours`; "Soft" = `scheme-soft` (worked out from the page's colours, never saved).
 - `studio/lastPick.ts`: what is picked last always shows (it clears whatever would hide it).
 - `StudioPhoneBeside.tsx`: the page on a phone beside the computer one while the header is open (1280px and wider).
-- `studio-part.css`: the panel's look, tokens only. Its small layout drawings are `.studio-header-art[data-art=…]`.
+- `studio-screen.css`: the panel's look, tokens only. Its small layout drawings are `.studio-header-art[data-art=…]`.
 
 ## On the shop
 - `features/site/headerLayout.ts` lists the layouts. The six that are not one row (giant, boxes, islands, dock, tabs, notice) are

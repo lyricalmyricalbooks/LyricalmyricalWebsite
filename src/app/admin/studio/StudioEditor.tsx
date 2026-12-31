@@ -151,7 +151,6 @@ import { CANDIDATE_ID, deletePreset, deleteSharedBlock, renamePreset, renameShar
 import "./studio.css";
 import "./studio-look.css";
 import "./studio-screen.css";
-import "./studio-part.css";
 import { StudioTopBar } from "./StudioTopBar";
 
 type LeftTab = "sections" | "style" | "text" | "menus" | "pages" | "media" | "themes";
