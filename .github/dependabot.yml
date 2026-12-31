@@ -29,6 +29,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "vite"
         update-types: ["version-update:semver-major"]
+      # Only runs in tests. 31 lists text-align as two properties, which no browser does, so the Studio's rich text tests fail.
+      - dependency-name: "jsdom"
+        versions: ["31.x"]
   - package-ecosystem: npm
     directory: "/functions"
     schedule:
