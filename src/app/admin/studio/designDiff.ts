@@ -55,6 +55,8 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   shopPieces: { area: "Shop page", label: "The pieces among your books, in order" },
   footerPlaces: { area: "Footer", label: "What sits left, in the middle and on the right of the bottom line" },
   elementOwnColours: { area: "Header and footer", label: "Your own colours" },
+  smallPageScheme: { area: "Account, tracking, wishlist & missing page", label: "Colours" },
+  smallPageColours: { area: "Account, tracking, wishlist & missing page", label: "Your own colours" },
   secondaryNavKeys: { area: "Navigation", label: "Publisher navigation row" },
   footerBadges: { area: "Navigation", label: "Footer badges" },
   sectionPresets: { area: "Page layout", label: "Saved sections" },

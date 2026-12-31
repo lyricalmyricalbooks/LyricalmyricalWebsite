@@ -16,13 +16,13 @@ export const FooterPicture = ({ art }: { art: string }) => <span className="stud
 export const ShopPicture = ({ art }: { art: string }) => <span className="studio-shop-art" data-art={art} aria-hidden="true"><i /><i /><i /></span>;
 export const BookPicture = ({ id }: { id: string }) => <span className="studio-book-art" data-art={id} aria-hidden="true"><i /><b><i /><i /><i /></b></span>;
 export const PagePicture = ({ surface, id }: { surface: string; id: string }) =>
-  <span className="studio-page-art" data-art={`${surface}-${id || "usual"}`} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>;
+  <span className="studio-page-art" data-art={`${smallPage(surface)?.layout.own ? "small" : surface}-${id || "usual"}`} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>;
 
 /** Header layouts that write the whole menu down when they are picked: they wait until the pages in it are known. */
 export const WRITES_MENU: string[] = ["name", "own"];
 export type LayoutPick = { id: string; label: string; on: boolean; art: ReactNode; /** The named step to undo. */ step: string; /** Writes the menu, so the pages the owner wrote have to be there first. */ needsPages?: boolean; write: (design: any) => any };
 /** Every layout of the part a right click landed on: the header's, the footer's, or the page's own. */
-export function layoutPicks(part: "header" | "footer" | "page", design: any, surface: string, pages: any[]): { title: string; picks: LayoutPick[] } | null {
+export function layoutPicks(part: "header" | "footer" | "page", design: any, surface: string, pages: any[], cover = ""): { title: string; picks: LayoutPick[] } | null {
   if (part === "header") {
     const now = headerTile(design);
     return { title: "Header layout", picks: HEADER_TILES.map(t => ({ id: t.id || "now", label: t.label, on: now === t.id, art: <HeaderPicture id={t.id} design={design} />, step: `Header layout: ${t.label}`, needsPages: [t.id, now].some(x => WRITES_MENU.includes(x)), write: d => pickHeaderTile(d, t.id, pages) })) };
@@ -42,5 +42,5 @@ export function layoutPicks(part: "header" | "footer" | "page", design: any, sur
   const page = smallPage(surface);
   if (!page) return null;
   const now = chosen(pageLook(design, surface), page.layout);
-  return { title: "Page layout", picks: page.layout.options.map(l => ({ id: l.id || "usual", label: l.label, on: now === l.id, art: <PagePicture surface={surface} id={l.id} />, step: `${page.title}: ${l.label}`, write: d => choose(d, page.layout, l.id) })) };
+  return { title: "Page layout", picks: page.layout.options.map(l => ({ id: l.id || "usual", label: l.label, on: now === l.id, art: <PagePicture surface={surface} id={l.id} />, step: `${page.title}: ${l.label}`, write: d => choose(d, page.layout, l.id, surface, cover) })) };
 }

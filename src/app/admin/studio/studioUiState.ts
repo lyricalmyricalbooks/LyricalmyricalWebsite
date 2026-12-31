@@ -17,6 +17,8 @@ export type StudioUiState = {
   brandGuardrails?: boolean;
   /** The page on a phone beside the computer one while the header is open; kept only when it was put away. */
   phoneBeside?: boolean;
+  /** All pages shows every page whole, side by side. */
+  wholeSite?: boolean;
 };
 
 const TABS = new Set(["sections", "style", "text", "menus", "pages", "media", "themes"]);
@@ -45,6 +47,7 @@ export function parseUiState(raw: string | null): StudioUiState {
         : undefined,
       brandGuardrails: v.brandGuardrails === true ? true : undefined,
       phoneBeside: v.phoneBeside === false ? false : undefined,
+      wholeSite: v.wholeSite === true ? true : undefined,
     };
   } catch { return {}; }
 }

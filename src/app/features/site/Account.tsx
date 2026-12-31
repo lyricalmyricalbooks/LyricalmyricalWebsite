@@ -4,11 +4,15 @@ import { digitalEntries, downloadBookIds, UNREADABLE_BOOK, type DigitalEntry } f
 import { publicApi } from "../../lib/publicApi";
 import { orderLineNotes } from "./orderLineNotes";
 import { regionProps } from "./storefrontRegions";
+import { smallPagePhoto, smallPageStyle } from "./smallPageLook";
+import { BesidePhoto } from "./SmallPagePhoto";
+import { usePreviewStep } from "./previewStep";
+import { SAMPLE_CUSTOMER, sampleTrackedOrder } from "./trackingSample";
 import { getTrackingUrl } from "../../lib/tracking";
 import { accountsEnabled } from "./customerAccounts";
 import { openTradeInvoice } from "../../../shared/tradeOrder";
 import { statusCopyKey, statusTone, trackLink } from "./orderStatus";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   GoogleAuthProvider,
@@ -81,10 +85,10 @@ export default function AccountPage() {
 function AccountContent() {
   // Under the shop header this title bar is a plain row, not a second <header>.
   const TitleBar = useInStoreChrome() ? "div" : "header";
-  const [user, setUser] = useState<User | null>(null);
+  const [signedIn, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [orders, setOrders] = useState<any[]>([]);
-  const [profile, setProfile] = useState<CustomerProfile | null>(null);
+  const [ownOrders, setOrders] = useState<any[]>([]);
+  const [ownProfile, setProfile] = useState<CustomerProfile | null>(null);
   const [loadingData, setLoadingData] = useState(false);
   // The order list couldn't be read: say so with Try again instead of looking like "no orders".
   const [ordersError, setOrdersError] = useState(false);
@@ -111,6 +115,11 @@ function AccountContent() {
   const { ids: wishedIds } = useWishlist();
   const { settings, books } = useSiteData();
   const { addToCart } = useCart();
+  // Studio can ask its preview for the sign-in, or for a made-up reader's account (never a real one, never saved).
+  const step = usePreviewStep(), sample = step === "account";
+  const user = step === "signin" ? null : sample ? SAMPLE_CUSTOMER as User : signedIn;
+  const profile: CustomerProfile | null = sample ? { uid: SAMPLE_CUSTOMER.uid, email: SAMPLE_CUSTOMER.email, name: SAMPLE_CUSTOMER.displayName, defaultAddress: { ...EMPTY_ADDRESS, city: "Halifax", country: "Canada" } } : ownProfile;
+  const orders = useMemo(() => (sample ? [sampleTrackedOrder(books || [])] : ownOrders), [sample, books, ownOrders]);
   const wishlistCount = liveWishlistCount(wishedIds, books, isLiveBook);
   const { formatPrice } = useCurrency();
   // Sign-in toasts run after awaits (and from mount effects): read the latest Text & labels, not the first render's.
@@ -381,7 +390,7 @@ function AccountContent() {
 
   async function handleSaveAddress(e: React.FormEvent) {
     e.preventDefault();
-    if (!user || savingAddress) return;
+    if (!user || sample || savingAddress) return;
     setSavingAddress(true);
     try {
       const updatedProfile: CustomerProfile = {
@@ -442,7 +451,7 @@ function AccountContent() {
 
   if (authLoading) {
     return (
-      <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts" data-studio-label="Account page" className="min-h-screen fm-page text-white flex items-center justify-center">
+      <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts|style:smallPages" data-studio-label="Account page" className="min-h-screen fm-page text-white flex items-center justify-center">
         <StorefrontThemeStyle design={settings?.design} />
         <Loader2 size={24} className="animate-spin" style={{ color: "var(--accent)" }} />
       </div>
@@ -450,40 +459,101 @@ function AccountContent() {
   }
 
   if (!user) {
-    return (
-      <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts" data-studio-label="Account page" className="min-h-screen fm-page text-white flex flex-col items-center justify-center px-6 relative overflow-hidden">
-        <StorefrontThemeStyle design={settings?.design} />
-        <PartPage design={settings?.design} surface="accountPage" part="account" books={books} sectionsFirst>
-        <GlobalSections design={settings?.design} books={books} />
-        {/* Glow Effects */}
-        <div {...regionProps("accountGlow")} className="absolute top-0 right-0 w-[500px] h-[500px] blur-[120px] rounded-full pointer-events-none" style={{ backgroundColor: "rgba(var(--accent-rgb), 0.05)" }} />
-        <div {...regionProps("accountGlow")} className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-cyan-600/5 blur-[120px] rounded-full pointer-events-none" />
-
-        <div {...regionProps("accountLogin")} className="glass-card max-w-md w-full border border-white/10 p-8 sm:p-10 relative z-10 space-y-7 shadow-2xl">
-          <div {...regionProps("accountIntro")} className="text-center space-y-3">
-            <div className="w-12 h-12 border border-white/10 flex items-center justify-center mx-auto">
-              <UserIcon size={22} style={{ color: "var(--accent)" }} strokeWidth={1.5} />
-            </div>
-            <h1 className="text-3xl font-black tracking-tight uppercase leading-none">{getCopy(settings?.design, "accountTitle")}</h1>
-            <p className="text-sm fm-muted leading-relaxed max-w-xs mx-auto">{getCopy(settings?.design, "accountSubtitle")}</p>
+    const place = smallPagePhoto(settings?.design)?.place, beside = place === "left" || place === "right";
+    const card = (
+      <div {...regionProps("accountLogin")} className="glass-card max-w-md w-full border border-white/10 p-8 sm:p-10 relative z-10 space-y-7 shadow-2xl">
+        <div {...regionProps("accountIntro")} className="text-center space-y-3">
+          <div className="w-12 h-12 border border-white/10 flex items-center justify-center mx-auto">
+            <UserIcon size={22} style={{ color: "var(--accent)" }} strokeWidth={1.5} />
           </div>
+          <h1 className="text-3xl font-black tracking-tight uppercase leading-none">{getCopy(settings?.design, "accountTitle")}</h1>
+          <p className="text-sm fm-muted leading-relaxed max-w-xs mx-auto">{getCopy(settings?.design, "accountSubtitle")}</p>
+        </div>
 
-          {confirmingLink ? (
-            <form
-              onSubmit={async (e) => { e.preventDefault(); if (!emailLinkInput.trim()) return; setSendingLink(true); await completeEmailLinkSignIn(emailLinkInput); setSendingLink(false); }}
-              className="space-y-4 text-center"
+        {confirmingLink ? (
+          <form
+            onSubmit={async (e) => { e.preventDefault(); if (!emailLinkInput.trim()) return; setSendingLink(true); await completeEmailLinkSignIn(emailLinkInput); setSendingLink(false); }}
+            className="space-y-4 text-center"
+          >
+            <h2 className="text-lg font-black uppercase tracking-wide">{getCopy(settings?.design, "accountConfirmEmailTitle")}</h2>
+            <p className="text-sm fm-muted leading-relaxed">{getCopy(settings?.design, "accountConfirmEmailPrompt")}</p>
+            <div className="relative text-left">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 fm-muted pointer-events-none" size={16} aria-hidden="true" />
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                required
+                aria-label={getCopy(settings?.design, "accountSignInLabel")}
+                placeholder={getCopy(settings?.design, "accountEmailPlaceholder")}
+                value={emailLinkInput}
+                onChange={(e) => setEmailLinkInput(e.target.value)}
+                className="w-full bg-white/[0.03] border border-white/10 py-3.5 pl-11 pr-4 text-sm text-white outline-none focus:border-white/40 transition-all"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={sendingLink || !emailLinkInput.trim()}
+              className="w-full fm-active py-4 text-[11px] font-black tracking-[0.2em] uppercase hover:bg-white/90 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
             >
-              <h2 className="text-lg font-black uppercase tracking-wide">{getCopy(settings?.design, "accountConfirmEmailTitle")}</h2>
-              <p className="text-sm fm-muted leading-relaxed">{getCopy(settings?.design, "accountConfirmEmailPrompt")}</p>
-              <div className="relative text-left">
+              {sendingLink ? <Loader2 size={14} className="animate-spin" /> : getCopy(settings?.design, "accountConfirmEmailButton")}
+            </button>
+          </form>
+        ) : linkSentTo ? (
+          <div className="space-y-5 text-center" role="status" aria-live="polite">
+            <div className="w-12 h-12 border border-white/10 flex items-center justify-center mx-auto">
+              <Mail size={20} style={{ color: "var(--accent)" }} strokeWidth={1.5} />
+            </div>
+            <h2 className="text-lg font-black uppercase tracking-wide">{getCopy(settings?.design, "accountCheckInboxTitle")}</h2>
+            <p className="text-sm fm-muted leading-relaxed">
+              {getCopy(settings?.design, "accountCheckInboxText").replace("{email}", linkSentTo)}
+            </p>
+            <button
+              type="button"
+              disabled={sendingLink}
+              onClick={() => handleSendMagicLink(undefined, linkSentTo)}
+              className="w-full bg-white/5 border border-white/10 hover:bg-white/10 text-white py-3.5 text-[11px] font-black tracking-[0.2em] uppercase transition-all flex items-center justify-center gap-2"
+            >
+              {sendingLink ? <Loader2 size={14} className="animate-spin" /> : getCopy(settings?.design, "accountResendLink")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setLinkSentTo("")}
+              className="text-[11px] tracking-[0.2em] text-white/40 hover:text-white uppercase transition-colors"
+            >
+              {getCopy(settings?.design, "accountUseDifferentEmail")}
+            </button>
+          </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={googleBusy}
+              aria-busy={googleBusy}
+              className="w-full disabled:opacity-60 fm-active py-4 text-[11px] font-black tracking-[0.2em] uppercase hover:bg-white/90 transition-all flex items-center justify-center gap-2"
+            >
+              {getCopy(settings?.design, "accountGoogle")}
+            </button>
+
+            <div className="relative flex items-center" aria-hidden="true">
+              <div className="flex-grow border-t border-white/10"></div>
+              <span className="flex-shrink mx-4 text-[11px] tracking-[0.2em] text-white/40 uppercase">{getCopy(settings?.design, "accountOr")}</span>
+              <div className="flex-grow border-t border-white/10"></div>
+            </div>
+
+            <form onSubmit={handleSendMagicLink} className="space-y-3" noValidate={false}>
+              <label htmlFor="account-email" className="text-[11px] font-bold fm-muted uppercase tracking-[0.15em] block">{getCopy(settings?.design, "accountSignInLabel")}</label>
+              <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 fm-muted pointer-events-none" size={16} aria-hidden="true" />
                 <input
+                  id="account-email"
                   type="email"
                   name="email"
                   autoComplete="email"
                   inputMode="email"
                   required
-                  aria-label={getCopy(settings?.design, "accountSignInLabel")}
                   placeholder={getCopy(settings?.design, "accountEmailPlaceholder")}
                   value={emailLinkInput}
                   onChange={(e) => setEmailLinkInput(e.target.value)}
@@ -493,96 +563,39 @@ function AccountContent() {
               <button
                 type="submit"
                 disabled={sendingLink || !emailLinkInput.trim()}
-                className="w-full fm-active py-4 text-[11px] font-black tracking-[0.2em] uppercase hover:bg-white/90 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
+                className="w-full bg-white/5 border border-white/10 hover:bg-white/10 disabled:opacity-50 text-white py-3.5 text-[11px] font-black tracking-[0.2em] uppercase transition-all flex items-center justify-center gap-2"
               >
-                {sendingLink ? <Loader2 size={14} className="animate-spin" /> : getCopy(settings?.design, "accountConfirmEmailButton")}
+                {sendingLink ? <Loader2 size={14} className="animate-spin" /> : getCopy(settings?.design, "accountMagicLink")}
               </button>
+              <p className="text-xs fm-muted leading-relaxed text-center">{getCopy(settings?.design, "accountEmailHint")}</p>
             </form>
-          ) : linkSentTo ? (
-            <div className="space-y-5 text-center" role="status" aria-live="polite">
-              <div className="w-12 h-12 border border-white/10 flex items-center justify-center mx-auto">
-                <Mail size={20} style={{ color: "var(--accent)" }} strokeWidth={1.5} />
-              </div>
-              <h2 className="text-lg font-black uppercase tracking-wide">{getCopy(settings?.design, "accountCheckInboxTitle")}</h2>
-              <p className="text-sm fm-muted leading-relaxed">
-                {getCopy(settings?.design, "accountCheckInboxText").replace("{email}", linkSentTo)}
-              </p>
-              <button
-                type="button"
-                disabled={sendingLink}
-                onClick={() => handleSendMagicLink(undefined, linkSentTo)}
-                className="w-full bg-white/5 border border-white/10 hover:bg-white/10 text-white py-3.5 text-[11px] font-black tracking-[0.2em] uppercase transition-all flex items-center justify-center gap-2"
-              >
-                {sendingLink ? <Loader2 size={14} className="animate-spin" /> : getCopy(settings?.design, "accountResendLink")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setLinkSentTo("")}
-                className="text-[11px] tracking-[0.2em] text-white/40 hover:text-white uppercase transition-colors"
-              >
-                {getCopy(settings?.design, "accountUseDifferentEmail")}
-              </button>
-            </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                disabled={googleBusy}
-                aria-busy={googleBusy}
-                className="w-full disabled:opacity-60 fm-active py-4 text-[11px] font-black tracking-[0.2em] uppercase hover:bg-white/90 transition-all flex items-center justify-center gap-2"
-              >
-                {getCopy(settings?.design, "accountGoogle")}
-              </button>
+          </>
+        )}
 
-              <div className="relative flex items-center" aria-hidden="true">
-                <div className="flex-grow border-t border-white/10"></div>
-                <span className="flex-shrink mx-4 text-[11px] tracking-[0.2em] text-white/40 uppercase">{getCopy(settings?.design, "accountOr")}</span>
-                <div className="flex-grow border-t border-white/10"></div>
-              </div>
-
-              <form onSubmit={handleSendMagicLink} className="space-y-3" noValidate={false}>
-                <label htmlFor="account-email" className="text-[11px] font-bold fm-muted uppercase tracking-[0.15em] block">{getCopy(settings?.design, "accountSignInLabel")}</label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 fm-muted pointer-events-none" size={16} aria-hidden="true" />
-                  <input
-                    id="account-email"
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    inputMode="email"
-                    required
-                    placeholder={getCopy(settings?.design, "accountEmailPlaceholder")}
-                    value={emailLinkInput}
-                    onChange={(e) => setEmailLinkInput(e.target.value)}
-                    className="w-full bg-white/[0.03] border border-white/10 py-3.5 pl-11 pr-4 text-sm text-white outline-none focus:border-white/40 transition-all"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={sendingLink || !emailLinkInput.trim()}
-                  className="w-full bg-white/5 border border-white/10 hover:bg-white/10 disabled:opacity-50 text-white py-3.5 text-[11px] font-black tracking-[0.2em] uppercase transition-all flex items-center justify-center gap-2"
-                >
-                  {sendingLink ? <Loader2 size={14} className="animate-spin" /> : getCopy(settings?.design, "accountMagicLink")}
-                </button>
-                <p className="text-xs fm-muted leading-relaxed text-center">{getCopy(settings?.design, "accountEmailHint")}</p>
-              </form>
-            </>
-          )}
-
-          <div className="text-center">
-            <Link to="/" className="text-[11px] tracking-[0.2em] text-white/40 hover:text-white uppercase transition-colors">
-              {getCopy(settings?.design, "accountBackToStore")}
-            </Link>
-          </div>
+        <div className="text-center">
+          <Link to="/" className="text-[11px] tracking-[0.2em] text-white/40 hover:text-white uppercase transition-colors">
+            {getCopy(settings?.design, "accountBackToStore")}
+          </Link>
         </div>
+      </div>
+    );
+    return (
+      <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts|style:smallPages" data-studio-label="Account page" className="min-h-screen fm-page text-white flex flex-col items-center justify-center px-6 relative overflow-hidden" style={smallPageStyle(settings?.design)}>
+        <StorefrontThemeStyle design={settings?.design} />
+        <PartPage design={settings?.design} surface="accountPage" part="account" books={books} sectionsFirst>
+        <GlobalSections design={settings?.design} books={books} />
+        {/* Glow Effects */}
+        <div {...regionProps("accountGlow")} className="absolute top-0 right-0 w-[500px] h-[500px] blur-[120px] rounded-full pointer-events-none" style={{ backgroundColor: "rgba(var(--accent-rgb), 0.05)" }} />
+        <div {...regionProps("accountGlow")} className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-cyan-600/5 blur-[120px] rounded-full pointer-events-none" />
+
+        {beside ? <div className="fm-beside-out"><BesidePhoto design={settings?.design}><div className="fm-beside-centre">{card}</div></BesidePhoto></div> : card}
         </PartPage>
       </div>
     );
   }
 
   return (
-    <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts" data-studio-label="Account page" className="min-h-screen fm-page text-white relative overflow-hidden pb-24">
+    <div data-fm-store data-studio-target="copy:Customer account|style:colors|style:accounts|style:smallPages" data-studio-label="Account page" className="min-h-screen fm-page text-white relative overflow-hidden pb-24" style={smallPageStyle(settings?.design)}>
       <StorefrontThemeStyle design={settings?.design} />
       <PartPage design={settings?.design} surface="accountPage" part="account" books={books}>
       {/* Background glow */}
@@ -811,7 +824,7 @@ function AccountContent() {
           ) : (
             <ul className="space-y-6">
               {orders.map(o => {
-                const isExpanded = expandedOrderId === o.id;
+                const isExpanded = sample || expandedOrderId === o.id;
                 const orderDigitalAssets = digitalItems[o.id] || [];
                 
                 return (

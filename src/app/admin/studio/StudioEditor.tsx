@@ -64,7 +64,7 @@ import { isShopSurface, SHOP_LABELS_OF, shopPieceList, shopViewOf, type ShopView
 import { FOOTER_LABELS_OF, dotsOn, footerColours, footerViewOf, footerLook, writeFooterColours, type FooterView } from "./footerPanel";
 import { footerSignup } from "../../features/site/footerStyle";
 import { StudioFooterPart } from "./StudioFooterPart";
-import { findPagePiece, pageLook, pageViewOf, smallPage, type PageRegion, type PageView } from "./smallPages";
+import { findPagePiece, firstCover, pageLook, pageViewOf, smallPage, writePageColours, type PageRegion, type PageView } from "./smallPages";
 import { BOOK_LABELS_OF, bookPieceName, bookViewOf, findBookPiece, bookPieceList, isBookRow, isBookSurface, isInnerPart, type BookView } from "./bookPanel";
 import { StudioBookPart } from "./StudioBookPart";
 import { StudioPagePart } from "./StudioPagePart";
@@ -140,6 +140,10 @@ import type { UsagePlace } from "./mediaLibrary";
 import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { ZoomControl } from "./StudioZoomControl";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
+import { AllPagesButton, StudioAllPages } from "./StudioAllPages";
+import { allPages, type PageCard } from "./allPages";
+import type { WholePart } from "./StudioWholeSite";
+import { partId } from "./wholeSite";
 import { TemplatePicker } from "./TemplatePicker.tsx";
 import { currentOption, pickerOptions, type PickerOption } from "./templatePicker";
 import { loadUiState, saveUiState, uiStateKey, type Zoom } from "./studioUiState";
@@ -166,7 +170,7 @@ import { StudioCheckoutSide } from "./StudioCheckoutSide";
 import { StudioTemplateCard } from "./StudioTemplateCard";
 import { StudioPageLayouts } from "./StudioPageLayouts";
 import { isProductTemplate, StudioProductBlocks } from "./StudioProductBlocks";
-import { ALT_BASE_LABELS, ALT_BASES, alternatesFor, altSurface, bookTemplateSurface, categoryTemplateSurface, createAlternate, deleteAlternate, isAltSurface, parseAltSurface, renameAlternate, type AltBase } from "../../features/site/templateAlternates";
+import { sectionsSurface, ALT_BASE_LABELS, ALT_BASES, alternatesFor, altSurface, bookTemplateSurface, categoryTemplateSurface, createAlternate, deleteAlternate, isAltSurface, parseAltSurface, renameAlternate, type AltBase } from "../../features/site/templateAlternates";
 import { DynamicSourcesContext } from "./StudioConnect";
 import type { BookFieldDef } from "../../features/site/bookFields";
 import { hasTokens, isDynamic } from "../../features/site/dynamicSources";
@@ -751,6 +755,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [askText, promptNode] = usePrompt();
   // The page on a phone, beside the computer one, while the header is open (StudioPhoneBeside.tsx).
   const [phoneBeside, setPhoneBeside] = useState(remembered.phoneBeside !== false), roomBeside = useRoomBeside();
+  /** All pages is open, over the page being designed; and whether it shows every page whole, side by side. */
+  const [pagesOpen, setPagesOpen] = useState(false), [wholeSite, setWholeSite] = useState(remembered.wholeSite === true);
   const besideRef = useRef<PhoneBesideHandle>(null), lastState = useRef<ReturnType<typeof buildPreviewState> | null>(null);
   const latestState = useCallback(() => lastState.current, []);
   // Studio › Media (2.4): the image library, also behind every image field's "Choose from library".
@@ -1148,7 +1154,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onChange={v => setScopedStyle(g.id, f.key, v)} uploadFile={uploadStudioImage} />;
           return custom ? custom({ value: effective ?? f.defaultValue, set: v => setScopedStyle(g.id, f.key, v), editor }) : editor;
         })()}
-        {(region || local) && <div className="studio-field-status">
+        {(region || (local && g.id !== "smallPages")) && <div className="studio-field-status">
           {(() => {
             // Desktop is the largest screen: its own value simply goes back to the default.
             const top = region && !local && regionFieldDevice(f.key) === "desktop";
@@ -1267,7 +1273,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const pickerList = useMemo(() => pickerOptions({ templates, books, collections: previewCollections }), [templates, books, previewCollections]);
   const pickerCurrent = currentOption(pickerList, { templateId: template.id, showGlobal, productSlug, collectionSlug });
   // Choosing a page keeps the current workspace (Theme settings stays open on the new page).
+  /** Add a page, asked for from All pages: Pages opens with its choices showing. */
+  const [newPageAsked, setNewPageAsked] = useState(0);
   const pickPage = (o: PickerOption) => {
+    setPagesOpen(false);
     setSelectedId(null); setBlockId(null);
     if (o.global) { setShowGlobal(true); return; }
     setShowGlobal(false); setTemplateId(o.templateId);
@@ -1276,8 +1285,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   useEffect(() => {
     saveUiState(uiKey, { leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug,
-      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(pinnedSettings.length ? { pinnedSettings } : {}), ...(brandGuardrails ? { brandGuardrails } : {}), ...(phoneBeside ? {} : { phoneBeside }) });
-  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, pinnedSettings, brandGuardrails, phoneBeside]);
+      workbenchOpen: workbench.open, workbenchTab: workbench.tab, ...(phoneSeen ? { phoneSeen } : {}), ...(pinnedSettings.length ? { pinnedSettings } : {}), ...(brandGuardrails ? { brandGuardrails } : {}), ...(phoneBeside ? {} : { phoneBeside }), ...(wholeSite ? { wholeSite } : {}) });
+  }, [uiKey, leftTab, templateId, showGlobal, globalGroup, device, zoom, desktopWidth, productSlug, collectionSlug, workbench, phoneSeen, pinnedSettings, brandGuardrails, phoneBeside, wholeSite]);
   useEffect(() => { if (device === "mobile") setPhoneSeen(true); }, [device]);
 
   // ── preview wiring ──
@@ -1323,6 +1332,22 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     }
     return taken.get(id) ?? null;
   }, [design, books, pages, settings, previewUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** A page of the website for All pages, kept until the draft, the books, the pages or the shop's details change. */
+  const pagePictures = useRef({ of: [] as unknown[], taken: new Map<string, Snap | null>() });
+  // The whole website shows the pages as wide as the page being designed: a computer's or a phone's.
+  const wholePhone = pagesOpen && wholeSite && !narrow && device === "mobile";
+  const pageOf = useCallback(async (card: PageCard, wanted: () => boolean) => {
+    const of = [designRef.current, books, pages, settings];
+    if (of.some((x, i) => x !== pagePictures.current.of[i])) pagePictures.current = { of, taken: new Map() };
+    const { taken } = pagePictures.current, path = previewPath({ id: card.templateId, pageSlug: card.pageSlug }, { productSlug, collectionSlug, artistSlug, sharedPageSlug, pages });
+    const key = wholePhone ? `phone ${path}` : path;
+    if (!taken.has(key)) {
+      const snap = await camera().page(`${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}${path.includes("?") ? "&" : "?"}preview=true`, pictureState.current(designRef.current), wanted, wholePhone ? 390 : undefined);
+      if (!wanted()) return null;
+      taken.set(key, snap);
+    }
+    return taken.get(key) ?? null;
+  }, [books, pages, settings, productSlug, collectionSlug, artistSlug, sharedPageSlug, wholePhone, wholeSite && design]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Sections drawn by the shop, alone on its home page, in the draft's look. [] when the list was closed first. */
   const drawParts = useCallback(async (parts: Section[], wanted: () => boolean) => {
     const { taken } = pictures.current, key = (part: Section) => `part:${JSON.stringify([part.type, part.settings])}`;
@@ -1584,9 +1609,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** The same for the one part of an artist's page, the list of artists and the Bookshops page. */
   const openPagePiece = (view: PageView, scroll = false) => {
     const page = smallPage(template.id), piece = page && findPagePiece(page, view), region = piece?.regions?.[0];
-    if (piece?.step) postPreview({ type: "SHOW_STEP", step: piece.step });
+    const step = piece?.step || (piece?.id === "photo" ? page?.layout.step : undefined);
+    if (step) postPreview({ type: "SHOW_STEP", step });
     openElement({ key: region ? `r:${region.id}` : "t:page", label: region?.label || page?.title || "", target: page ? `copy:${page.copy}` : "", region: region?.id, pageView: view }, scroll);
   };
+  /** The top of the page, once it has been drawn again: a photo across it, or large words, start there. */
+  const showPageTop = () => { setTimeout(() => postPreview({ type: "SHOW_TOP" }), 450); };
   /** One place of a piece: its own room, sizes and colours, with the way back to the piece. */
   const openPageRegion = (region: PageRegion, from: PageView) => {
     const group = REGION_GROUPS.find(g => g.regions.some(r => r.id === region.id));
@@ -2793,9 +2821,65 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     postPreview({ type: "HIGHLIGHT_PART", part: part.id });
     if (fresh && part.id === "catalog") { openShop("main"); setListReturn(true); return; }
     if (fresh && isBookSurface(template.id)) { openBook(part.id === "book" ? "main" : part.id); setListReturn(true); return; }
-    if (fresh && smallPage(template.id)) { openPagePiece("main"); setListReturn(true); return; }
+    if (fresh && smallPage(template.id)) { openPagePiece("main"); if (smallPage(template.id)!.layout.own) showPageTop(); setListReturn(true); return; }
     openTarget(part.target, part.label);
     if (!narrow || fresh) setListReturn(true);
+  };
+  // ── The whole website at once (StudioWholeSite.tsx) ──
+  /** A page's parts as they are drawn: its own sections, and its built-in parts, which move only within it. */
+  const wholeId = (section: Section) => isPart(section) ? partId(String(section.settings?.part)) : section.id;
+  const wholeList = (d: any, surface: string) => (withParts(surface, getSections(d, { kind: "template", id: sectionsSurface(d, surface) })) as Section[])
+    .map(section => ({ section, id: wholeId(section) }));
+  /** Where a page's parts are kept: Home shows the shop page while its own opening is off. */
+  const partsHome = (d: any, card: PageCard) => card.templateId === "heroPage" && d?.showHero === false ? "storefront" : card.templateId;
+  const wholeParts = useMemo(() => {
+    const read = new Map<string, WholePart[]>();
+    return (card: PageCard): WholePart[] => {
+      const surface = partsHome(design, card);
+      if (!read.has(surface)) read.set(surface, wholeList(design, surface).map(({ section, id }) => isPart(section)
+        ? { id, stays: true, name: pageParts(surface).find(x => partId(x.id) === id)?.label || "Part" } : { id, name: sectionTitle(section).label }));
+      return read.get(surface)!;
+    };
+  }, [design]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** A template without parts of its own shows the usual page's, so a part goes to the usual page. */
+  const takesParts = (card: PageCard) => sectionsSurface(design, card.templateId) === card.templateId;
+  // Turning to another page puts away what was open: a part of that page opens once it is the one being designed.
+  const [openNext, setOpenNext] = useState<{ page: string; open: () => void } | null>(null);
+  const openNextRef = useRef<Record<"part" | "header" | "footer", (part?: PagePart) => void>>(null!);
+  openNextRef.current = { part: part => part && openPart(part), header: () => openHeader("main", true), footer: () => openFooter("main", true) };
+  useEffect(() => {
+    if (!openNext || showGlobal || template.id !== openNext.page) return;
+    setOpenNext(null); openNext.open(); reveal.current = { open: openNext.open, was: structure };
+  }, [openNext, template.id, showGlobal]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The page is still loading then: it moves to that part once it has said what is on it, unless that was closed meanwhile.
+  const revealNow = useRef<(open: () => void) => void>(null!); revealNow.current = open => { if (selectedElement) open(); };
+  const reveal = useRef<{ open: () => void; was: typeof structure } | null>(null);
+  useEffect(() => {
+    const next = reveal.current;
+    if (!next || !structure || structure === next.was) return;
+    // Photos and words still arriving push the part away again: it moves once they have settled.
+    const timer = window.setTimeout(() => { reveal.current = null; revealNow.current(next.open); }, 700);
+    return () => window.clearTimeout(timer);
+  }, [structure]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openFromWhole = (card: PageCard, id?: string) => {
+    const surface = partsHome(design, card), part = pageParts(surface).find(x => partId(x.id) === id);
+    reveal.current = null;
+    pickPage(surface === card.templateId ? card.option : pickerList.find(o => o.templateId === surface) || card.option); closePanel();
+    if (part) setOpenNext({ page: surface, open: () => openNextRef.current.part(part) }); else if (id) openSectionAnywhere(id);
+  };
+  const openEdge = (card: PageCard, edge: "header" | "footer") => { pickPage(card.option); closePanel(); setOpenNext({ page: card.templateId, open: () => openNextRef.current[edge]() }); };
+  const moveOnWhole = (id: string, card: PageCard, before: string | null) => {
+    const surface = partsHome(designRef.current, card), own = wholeList(designRef.current, surface).find(x => x.id === id);
+    const part = own?.section || findSectionOwner(designRef.current, id)?.section;
+    if (!part || !takesParts(card)) return;
+    const name = own && isPart(part) ? pageParts(surface).find(x => partId(x.id) === id)?.label || "Part" : sectionTitle(part).label;
+    change(d => {
+      const list = wholeList(d, surface), rest = withPageText(list.filter(x => x.id !== id).map(x => x.section), surface, getSectionMeta("PageContentSection")?.defaults || {});
+      const next = before ? rest.findIndex(x => wholeId(x) === before) : -1, at = next < 0 ? rest.length : next;
+      const from = list.some(x => x.id === id) ? d : updateSectionsById(d, [id], () => null);
+      return writeSections(from, surface, withoutDefaultParts(surface, [...rest.slice(0, at), part, ...rest.slice(at)]));
+    }, { label: `Move ${name} on “${card.label}”` });
+    say("ok", `${name} is now on “${card.label}”.`, undoAction());
   };
   const partHidden = (part: PagePart) => !!part.hide && (readStyle(design[partSurface], part.hide.key) ?? readStyle(design, part.hide.key)) === part.hide.value;
   const togglePart = (part: PagePart) => {
@@ -3063,7 +3147,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               parts={{ surface: partSurface, onOpen: openPart, hidden: partHidden, onToggle: togglePart }} />
             </StudioStructure>}
             <div hidden={leftTab !== "pages"}>
-              <StudioPages pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
+              <StudioPages startNew={newPageAsked} pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
                 loadError={pageLoadError} onRetryLoad={loadPages}
                 active={leftTab === "pages"}
                 formatTitle={pageTitleFormat} fillSeoRequest={fillSeoRequest}
@@ -3814,7 +3898,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const topics = topicsFor([...tabs.visibility, ...tabs.style, ...tabs.layout]);
       // The header and the footer are picked as a whole from any of their pieces; elsewhere the layout is the page's own.
       const root = structurePath(structure, el.key)[0], frame = root === "Header" ? "header" as const : root === "Footer" ? "footer" as const : null;
-      const layouts = layoutPicks(frame || "page", design, template.id, pages);
+      const layouts = layoutPicks(frame || "page", design, template.id, pages, firstCover(books));
       const layout: PageMenuItem | null = layouts && { label: layouts.title, icon: icon(LayoutTemplate), across: 2, items: layouts.picks.map(p => ({ label: p.label, on: p.on, art: p.art, onPick: () => {
         if (p.on) return;
         if (p.needsPages && !pagesReady) { if (pageLoadError) loadPages(); say("warn", "Your pages are still loading, and this layout needs them. Try again in a moment."); return; }
@@ -3985,7 +4069,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const pagePanel = pageView && (
           <StudioPagePart view={pageView} onView={view => openPagePiece(view, true)} design={design} settings={settings} surface={template.id} change={change}
             renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
-            onRegion={region => openPageRegion(region, pageView)} onStep={step => postPreview({ type: "SHOW_STEP", step })}
+            onRegion={region => openPageRegion(region, pageView)} onStep={step => postPreview({ type: "SHOW_STEP", step })} onTop={showPageTop} books={books} schemes={colorSchemes}
+            onSaveColours={colours => saveColoursAs(colours, (d, id) => writePageColours(d, template.id, { scheme: id }))}
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
             backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
   );
@@ -4082,8 +4167,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       {shopperView ? <div className="studio-shopper-pill" role="status"><span>You're seeing it as a shopper</span>
         <button type="button" className={btnPrimary} data-studio-mode-switch aria-pressed="true" onClick={() => setMode("edit")}>Back to editing</button></div>
       : fresh ? <StudioTopBar compact={narrow} onExit={() => afterTyping(exit)}
-        picker={<TemplatePicker options={pickerList} current={pickerCurrent} onPick={pickPage} />}
-        open={openNow} onParts={() => afterTyping(openParts)} onAdd={() => afterTyping(openAdd)} onLook={() => afterTyping(openLook)} onFind={() => afterTyping(() => setFindOpen(true))}
+        picker={<AllPagesButton current={pickerCurrent} open={pagesOpen} onToggle={() => afterTyping(() => { if (!pagesOpen) closePanel(); setPagesOpen(on => !on); })} />}
+        open={openNow} onParts={() => afterTyping(() => { setPagesOpen(false); openParts(); })} onAdd={() => afterTyping(() => { setPagesOpen(false); openAdd(); })}
+        onLook={() => afterTyping(() => { if (!(pagesOpen && wholeSite && !narrow)) setPagesOpen(false); openLook(); })} onFind={() => afterTyping(() => setFindOpen(true))}
         status={statusChip} undo={hist.past.length ? undoLabel(hist) : null} redo={hist.future.length ? redoLabel(hist) : null}
         onUndo={() => afterTyping(() => stepHistory("undo"))} onRedo={() => afterTyping(() => stepHistory("redo"))}
         onShopper={() => afterTyping(() => setMode("browse"))} phone={device === "mobile" && !splitView} onPhone={() => { setSplitView(false); setDevice(device === "mobile" ? "desktop" : "mobile"); }}
@@ -4217,7 +4303,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               {picked}
               <button type="button" className="studio-panel-close" aria-label="Close" title="Close (Esc)" onClick={() => afterTyping(closePanel)}><X size={18} aria-hidden="true" /></button>
             </div>
-            <div id="studio-canvas" className="studio-canvas-col">{canvasPanel}{besidePart && !phoneBeside && <ShowPhoneBeside onShow={() => setPhoneBeside(true)} />}</div>
+            <div id="studio-canvas" className="studio-canvas-col">{canvasPanel}
+              {pagesOpen && <StudioAllPages options={pickerList} current={pickerCurrent} picture={pageOf} onPick={o => { pickPage(o); closePanel(); }} onClose={() => { setPagesOpen(false); if (openNow === "look") closePanel(); }}
+                groups={allPages({ templates, options: pickerList, pages, draft: design, live: published, productSlug, collectionSlug })}
+                onAddPage={() => { setPagesOpen(false); selectRail("pages"); setNewPageAsked(n => n + 1); }}
+                whole={narrow ? undefined : { on: wholeSite, onChange: on => { closePanel(); setWholeSite(on); }, phone: device === "mobile", lookOpen: openNow === "look",
+                  partsOf: wholeParts, takes: takesParts, onOpen: openFromWhole, onMove: moveOnWhole, onEdge: openEdge }} />}
+              {besidePart && !phoneBeside && <ShowPhoneBeside onShow={() => setPhoneBeside(true)} />}</div>
             {besidePart && phoneBeside && <StudioPhoneBeside ref={besideRef} src={previewUrl} look={headerLook(design)} part={footerView ? "footer" : "header"} latest={latestState} onClose={() => setPhoneBeside(false)} />}
           </div>
         ) : <>

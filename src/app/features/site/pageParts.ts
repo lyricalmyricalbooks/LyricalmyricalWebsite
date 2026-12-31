@@ -43,7 +43,7 @@ const PARTS: Record<string, PagePart[]> = {
   trackingPage: only("tracking", "Order tracking", "copy:Order tracking"),
   tradePage: only("trade", "Bookshops page", "copy:Bookshops page"),
   linkPage: only("links", "Link page", "copy:Link page"),
-  page404: only("notfound", "Not-found message", "copy:Custom pages & 404"),
+  page404: only("notfound", "Page not found", "copy:Custom pages & 404"),
 };
 
 /** The parts of a page surface ("productPage~poetry" has the book page's parts). */

@@ -300,6 +300,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
   ],
   // ── Custom pages ──
   artistPages: [topic("layout", "Layout", "layout", set("", "artistPageLayout=An artist's page", "artistsPageLayout=All artists"))],
+  smallPages: [topic("layout", "Layout and photo", "layout", set("", "smallPageLayout=Layout", "smallPagePhotoUrl=Photo", "smallPagePhotoKeep=What stays in sight", "smallPagePhotoAlt=What it shows"))],
   bookshops: [topic("layout", "Layout", "layout", set("", "tradeListLayout=Order list", "tradeOrderBox=“Your order” box", "tradeCardPlace=Sign-in card"))],
   customPages: [
     topic("title", "Title", "letters",

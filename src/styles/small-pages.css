@@ -1,0 +1,29 @@
+/* Account, order tracking, wishlist and page not found with a photo or large words (features/site/smallPageLook.ts). */
+.fm-beside, .fm-lost { align-self: stretch; flex: 1; min-width: 0; }
+.fm-beside { display: flex; flex-direction: column; }
+.fm-beside-words { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.fm-beside-photo, .fm-page-top { background: var(--surface); }
+.fm-beside-photo { height: 300px; }
+.fm-beside-photo img, .fm-page-top img, .fm-lost-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fm-page-top { flex: none; width: 100%; height: clamp(220px, 34vw, 480px); }
+/* Pages whose outer element keeps room at the sides: the photo still reaches the edge of the screen. */
+.fm-beside-out { display: flex; flex-direction: column; flex: 1; align-self: stretch; margin-inline: -24px; }
+.fm-beside-centre { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 48px 24px; }
+.fm-beside.fm-beside .fm-track-find { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 0; }
+.fm-beside.fm-beside .fm-track-page { width: 100%; max-width: 640px; }
+@media (min-width: 900px) {
+  .fm-beside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: min(760px, calc(100vh - 160px)); }
+  .fm-beside[data-side="left"] .fm-beside-photo { order: -1; }
+  .fm-beside-photo { position: relative; height: 100%; min-height: 480px; }
+  .fm-beside-photo img { position: absolute; inset: 0; }
+}
+
+.fm-lost { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; margin-inline: -24px; min-height: min(680px, calc(100vh - 220px)); padding: 48px 24px 64px; }
+.fm-lost h1.fm-lost-title { max-width: 10ch; margin: 0; font-size: clamp(52px, 10vw, 152px); line-height: .95; letter-spacing: -.035em; text-align: start; text-wrap: balance; overflow-wrap: break-word; }
+.fm-lost > a { padding-inline: 0; font-size: 18px; text-underline-offset: 6px; }
+.fm-lost[data-photo] { justify-content: flex-end; }
+.fm-lost-photo { position: absolute; inset: 0; background: var(--surface); }
+.fm-lost-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; max-width: min(460px, 100%); padding: 32px; background: var(--bg-color); color: var(--text-color); }
+.fm-lost-card h1 { margin: 0; text-align: start; }
+.fm-lost-card > a { padding-inline: 0; text-underline-offset: 6px; }
+@media (min-width: 900px) { .fm-lost { padding: 72px 48px; } }

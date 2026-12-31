@@ -1,3 +1,4 @@
+import { HOME_LINK_STATE } from "../../features/site/homeLink";
 import { troubleFrom } from "../../features/site/previewCheckoutTrouble";
 import { afterPayingFrom } from "../../features/site/previewSampleCart";
 import { findBlock, moveBlockBefore, patchSectionSettings, removeBlock, sameDesign, setPath, type Section, type StudioBlock } from "./studioModel";
@@ -313,9 +314,27 @@ export function turnInFrame(win: Window | null | undefined, address: string): bo
   } catch { return false; }
 }
 
+const SHOP_ITSELF = /\/(collections\/[^/]*)?$/;
+
+/** Opens another page of the shop already loaded in a frame, without loading the shop again. False when it can't: Home, the
+ *  shop page and the categories are one screen that remembers where it was, and checkout reads its address once. */
+export function openInFrame(win: Window, address: string): boolean {
+  try {
+    if (turnInFrame(win, address)) return true;
+    const to = new URL(address), from = win.location;
+    if (from.origin !== to.origin || !win.document.querySelector("#root")?.childElementCount) return false;
+    if (SHOP_ITSELF.test(from.pathname) && SHOP_ITSELF.test(to.pathname) || from.pathname === to.pathname) return false;
+    // Home opens as Home, also when the shop page was the last thing shown. Replaced, not added, as above.
+    win.history.replaceState({ ...(win.history.state || {}), usr: to.searchParams.has("catalog") ? null : HOME_LINK_STATE, key: Math.random().toString(36).slice(2, 10) }, "", to.pathname + to.search);
+    win.dispatchEvent(new (win as any).PopStateEvent("popstate", { state: win.history.state }));
+    win.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    return true;
+  } catch { return false; }
+}
+
 // These groups are consumed through per-page theme tokens. Other controls stay
 // explicitly global until their storefront consumers support local overrides.
-export const PAGE_STYLE_GROUPS = new Set(["colors", "buttons", "type", "layout", ...REGION_GROUPS.map(g => g.id)]);
+export const PAGE_STYLE_GROUPS = new Set(["colors", "buttons", "type", "layout", "smallPages", ...REGION_GROUPS.map(g => g.id)]);
 
 const plainObject = (v: any) => !!v && typeof v === "object" && !Array.isArray(v);
 const sameValue = (a: any, b: any) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

@@ -1,3 +1,4 @@
+import { MISSING_LAYOUTS, PHOTO_KEEPS, SHORT_LAYOUTS } from "../../features/site/smallPageLook";
 import { ARTIST_LAYOUTS, ARTISTS_LAYOUTS } from "../../features/site/artistLayouts";
 import { TRADE_CARDS, TRADE_LISTS, TRADE_ORDER_BOXES } from "../../features/site/trade/tradeStyle";
 import type { HeaderLayout } from "../../features/site/headerLayout";
@@ -261,6 +262,16 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
     fields: [
       { key: "artistPageLayout", label: "An artist's page: layout", kind: "select", defaultValue: "", options: ARTIST_LAYOUTS.map(l => ({ value: l.id, label: l.label })) },
       { key: "artistsPageLayout", label: "All artists: layout", kind: "select", defaultValue: "", options: ARTISTS_LAYOUTS.map(l => ({ value: l.id, label: l.label })) },
+    ],
+  },
+  {
+    id: "smallPages",
+    title: "Account, tracking, wishlist & missing page",
+    fields: [
+      { key: "smallPageLayout", label: "Layout (each of these pages can have its own)", kind: "select", defaultValue: "", options: [...SHORT_LAYOUTS, ...MISSING_LAYOUTS.filter(l => l.id && !SHORT_LAYOUTS.some(s => s.id === l.id))].map(l => ({ value: l.id, label: l.id === "large" || l.id === "behind" ? `${l.label} (missing page)` : l.label })) },
+      { key: "smallPagePhotoUrl", label: "Photo", kind: "image" },
+      { key: "smallPagePhotoKeep", label: "What stays in sight where the photo is cut", kind: "select", defaultValue: "", options: PHOTO_KEEPS.map(k => ({ value: k.id, label: k.label })) },
+      { key: "smallPagePhotoAlt", label: "What the photo shows (read aloud by screen readers)", kind: "text" },
     ],
   },
   {

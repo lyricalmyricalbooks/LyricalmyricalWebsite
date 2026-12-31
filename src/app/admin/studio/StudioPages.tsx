@@ -38,7 +38,9 @@ type Say = (kind: "ok" | "err", text: string) => void;
 const asIs = (title: string) => title;
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest }: {
+export function StudioPages({ startNew, pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest }: {
+  /** Counts up each time "Add a page" is chosen in All pages: the ways to start one show. */
+  startNew?: number;
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
   /** A saved page moved from /page/<from> to /page/<to>: Studio repoints menu links and forwards the old address. */
   onAddressChange?: (from: string, to: string, wasPublished: boolean) => Promise<string | void> | string | void;
@@ -76,6 +78,7 @@ export function StudioPages({ pages, setPages, say, onEditSections, onDraft, onS
   const [submitFeedback, setSubmitFeedback] = useState<ReturnType<typeof summarizeSubmitAnswer> | null>(null);
   // New page › the starter gallery (Block library 3.0).
   const [starters, setStarters] = useState(false);
+  useEffect(() => { if (startNew) setStarters(true); }, [startNew]);
   const dirty = !!editing && JSON.stringify(editing) !== original;
   useEffect(() => { onDraft?.(dirty ? editing : null); }, [dirty, editing, onDraft]);
   useEffect(() => () => onDraft?.(null), [onDraft]);

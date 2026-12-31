@@ -123,6 +123,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(d.type==='SCAN_STRUCTURE')scanStructure();
     if(d.type==='MENU_WORDS'&&menuWords){if(!document.contains(menuWords.node))menuWords=null;else{window.focus();startTextEdit(menuWords);}}
     if(d.type==='HIGHLIGHT_PART'&&/^[a-z]+$/.test(d.part)){var pw=document.querySelector('[data-fm-part="'+d.part+'"]'),pn=pw&&pw.firstElementChild;if(pn)pn.scrollIntoView({behavior:'smooth',block:'start'});}
+    if(d.type==='SHOW_TOP')window.scrollTo({top:0,behavior:'smooth'});
     if(d.type==='SHOW_STEP'&&/^[a-z]+$/.test(d.step)){window.dispatchEvent(new CustomEvent('fm:studio-show-step',{detail:d.step}));scheduleScan();}
     if(d.type==='HOVER_NODE'){var h=typeof d.key==='string'?findNode(d.key):null;place(hover,h,h?nodeLabel(h):'');}
     if(d.type==='HIGHLIGHT_NODE'&&typeof d.key==='string'){var n=findNode(d.key);if(!n)return;n.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){place(hover,n,nodeLabel(n));},400);}

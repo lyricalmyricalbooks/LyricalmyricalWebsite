@@ -52,6 +52,13 @@ const CartDrawer = lazy<() => ReactNode>(() => import("./components/CartDrawer")
   .then(m => ({ default: m.CartDrawer }))
   .catch(() => ({ default: () => null })));
 
+/** Tells the Studio's hidden copy of the shop (pageCamera.ts) which page is on screen; its code may arrive after its address. */
+function PageDrawn() {
+  const { pathname, search } = useLocation();
+  useEffect(() => { if (window.parent !== window) document.documentElement.dataset.pageDrawn = ROUTER_BASENAME + pathname + search; }, [pathname, search]);
+  return null;
+}
+
 /** One Google Analytics page view per route (the page's title is set just after it renders). */
 function Ga4PageViews() {
   const location = useLocation();
@@ -205,6 +212,7 @@ export default function App() {
                   <Route path="/links" element={<LinkPage />} />
                 <Route path="*" element={<NotFoundPage />} />
                 </Routes>
+                <PageDrawn />
           </Suspense>
           </RouteErrorBoundary>
           </BrowserRouter>
