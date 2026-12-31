@@ -15,8 +15,8 @@
   - [x] Footer: thirteen layouts beside the footer the shop has now, its links in named groups
 - [ ] 2. Shop page and book page, piece by piece; artist pages and Bookshops
 - [ ] 3. Click words or a photo and change them there
-- [ ] 4. See every page
-- [ ] 5. Before and after at Publish, a calendar, faster opening
+- [x] 4. See every page
+- [x] 5. Before and after at Publish, a calendar, faster opening
 - [ ] 6. Admin and designer lead to each other (after the admin's one-style work)
 - [ ] 7. More parts to build pages with
 
