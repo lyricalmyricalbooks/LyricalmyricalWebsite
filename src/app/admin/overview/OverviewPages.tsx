@@ -2,8 +2,9 @@
 // layout drawn from the figures the board already loads; nothing here reads Firestore. Model: overviewPages.ts.
 import type { BookTab } from "../BookEditor";
 import { BookOpen, Boxes, CircleX, Percent, ShoppingBag, ShoppingCart, TriangleAlert, Users, type LucideIcon } from "lucide-react";
-import { ShareBar, TileSpark, type Tint, Glyph, withGlyph } from "../riso/bento";
-import { useMemo, useState } from "react";
+import { ShareBar, TileSpark, type Tint, withGlyph } from "../riso/bento";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { PageWarningsSlot } from "../riso/components";
 import { openOrdersQueue } from "../Orders";
 import { bookAuthor } from "../catalogList";
 import { needsAction, needsItems, needsCalm, type NeedsInput, type NeedsLink } from "./needsStrip";
@@ -28,12 +29,12 @@ export const DESIGNED: ReadonlySet<string> = new Set<DesignedPage>(["today", "sa
 
 /** Each page's title and line under it (the handoff's words). */
 export const PAGE_HEAD: Record<BandId | "all", { title: string; sub: string }> = {
-  today: { title: "Overview", sub: "Sales, orders and stock at a glance." },
-  all: { title: "Overview", sub: "Sales, orders and stock at a glance." },
-  sales: { title: "Sales & money", sub: "Revenue, takings, and the newest orders." },
-  titles: { title: "Titles", sub: "Every book side by side." },
+  today: { title: "Overview", sub: "" },
+  all: { title: "Overview", sub: "" },
+  sales: { title: "Money", sub: "What came in, and the newest orders." },
+  titles: { title: "Books", sub: "Every book side by side." },
   traffic: { title: "Visitors", sub: "Traffic, sources, and conversion." },
-  search: { title: "Search & site health", sub: "Searches and page speed." },
+  search: { title: "Google", sub: "Searches and page speed." },
   customers: { title: "Customers", sub: "Who buys and comes back." },
   stock: { title: "Stock", sub: "What is running out or gone." },
 };
@@ -71,8 +72,11 @@ function NeedsBar({ input, low, go }: { input: NeedsInput; low: number | null; g
   const add = (id: string, tone: Chip["tone"], mark?: string) => { const i = byId.get(id); if (i) chips.push({ id, text: i.text, tone, mark, to: () => go.link(i.to) }); };
   add("health", "red", "✕"); add("requests", "red"); add("pack", "sky"); add("ship", "sky");
   add("soldOut", "red", "⚠");
-  if (low && low > 0) chips.push({ id: "low", text: `${low} low on stock`, tone: "amber", to: () => go.page("stock") });
+  if (low && low > 0) chips.push({ id: "low", text: `${low} running low`, tone: "amber", to: () => go.page("stock") });
   add("reviews", "mint"); add("messages", "sky");
+  // The admin's own warnings sit in this same row, so the page has one place that says what needs you.
+  const warnings = useContext(PageWarningsSlot), claim = warnings?.claim;
+  useEffect(() => { claim?.(true); return () => claim?.(false); }, [claim]);
   const action = needsAction(input);
   const stockFirst = !action && (byId.has("soldOut") || (low || 0) > 0);
   return (
@@ -80,12 +84,13 @@ function NeedsBar({ input, low, go }: { input: NeedsInput; low: number | null; g
       <h2 className="ovp-needs-label">Needs you</h2>
       <div className="ovp-needs-chips">
         {chips.length > 0 ? chips.map(c => (
-          <button key={c.id} type="button" className="ovp-chip" data-tone={c.tone} onClick={c.to}>{c.mark && <Glyph k={c.mark} />}{c.text}</button>
-        )) : <span className="ovp-needs-calm" role="status">{needsCalm(input)}</span>}
+          <button key={c.id} type="button" className="ovp-chip" onClick={c.to}>{c.text}</button>
+        )) : !warnings?.count && <span className="ovp-needs-calm" role="status">{needsCalm(input)}</span>}
+        {!!warnings?.count && <button type="button" className="ovp-chip" aria-expanded={warnings.open} onClick={warnings.toggle}>{warnings.count} warning{warnings.count === 1 ? "" : "s"}</button>}
       </div>
-      {action ? <button type="button" className="ovp-needs-go" onClick={() => go.link(action.to)}>{action.label} →</button>
-        : stockFirst ? <button type="button" className="ovp-needs-go" onClick={() => go.page("stock")}>Review stock →</button>
-        : chips[0] ? <button type="button" className="ovp-needs-go" onClick={chips[0].to}>Open →</button> : null}
+      {action ? <button type="button" className="ovp-needs-go" onClick={() => go.link(action.to)}>{action.label}</button>
+        : stockFirst ? <button type="button" className="ovp-needs-go" onClick={() => go.page("stock")}>Review stock</button>
+        : chips[0] ? <button type="button" className="ovp-needs-go" onClick={chips[0].to}>Open</button> : null}
     </section>
   );
 }
@@ -175,7 +180,7 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
   const kpis: Array<Omit<FigureProps, "values"> & { id: "orders" | "visitors" | "conversion" }> = [
     { id: "orders", label: "Orders", icon: ShoppingBag, tint: "apricot", value: cur ? cur.orders.toLocaleString() : "…", delta: cur && prev ? deltaWords(cur.orders, prev.orders, "count") : null },
     { id: "visitors", label: "Visitors", icon: Users, tint: "sky", value: visitors ? visitors.cur.toLocaleString() : trafficWait, delta: visitors ? deltaWords(visitors.cur, visitors.prev, "count") : null },
-    { id: "conversion", label: "Visitors → Sale", icon: Percent, tint: "lilac", value: conv ? `${conv.cur.toFixed(1)}%` : trafficWait, delta: conv ? deltaWords(conv.cur, conv.prev, "percent") : null },
+    { id: "conversion", label: "Visitors who buy", icon: Percent, tint: "lilac", value: conv ? `${conv.cur.toFixed(1)}%` : trafficWait, delta: conv ? deltaWords(conv.cur, conv.prev, "percent") : null },
   ];
   const top = useMemo(() => {
     if (!input.current || !input.books) return null;
@@ -194,7 +199,7 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
       <TrendCard input={input} buckets={series ? series.buckets : null} />
       <div className="ovp-kpis">
         <article className="ovp-card ovp-hero">
-          <Mono>Net revenue</Mono>
+          <Mono>Money in</Mono>
           <div>
             <div className="ovp-hero-value">{input.ordersFailed ? "—" : cur ? money(cur.net) : "…"}</div>
             <div className="ovp-hero-delta" data-tone={cur && prev ? (cur.net > prev.net ? "up" : cur.net < prev.net ? "down" : "flat") : "flat"}>
@@ -209,7 +214,7 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
         <article className="ovp-card ovp-lead">
           <Mono className="ovp-lead-kicker">Lead story · {range.phrase}</Mono>
           <p className="ovp-lead-head">{input.ordersFailed ? "Sales figures unavailable" : input.story ? input.story.headline : "Counting this period's sales…"}</p>
-          <button type="button" className="ovp-lead-go" onClick={() => go.page("sales")}>{input.story?.dek ? "See sales & money →" : "Open sales →"}</button>
+          <button type="button" className="ovp-lead-go" onClick={() => go.page("sales")}>See money</button>
         </article>
         <article className="ovp-card">
           <h2 className="ovp-h2 ovp-mb">Traffic sources</h2>
@@ -248,9 +253,9 @@ function Sales({ input }: { input: PagesInput }) {
     <>
       <div className="ovp-row ovp-row-21">
         <article className="ovp-card ovp-pad28">
-          <Mono>Net revenue · {range.phrase}</Mono>
+          <Mono>Money in · {range.phrase}</Mono>
           <div className="ovp-sales-big"><span className="ovp-sales-value">{input.ordersFailed ? "—" : cur ? money(cur.net) : "…"}</span>{d && <Pill d={d} className="ovp-pill-lg" />}</div>
-          {input.ordersFailed ? <Failed what="Orders" onRetry={input.onRetry} /> : bars && series ? <BarChart values={bars} labels={series.labels} label={`Net revenue by ${chartRange(range).grain}, ${range.phrase}`} /> : <div className="ovp-bars ovp-area-empty" />}
+          {input.ordersFailed ? <Failed what="Orders" onRetry={input.onRetry} /> : bars && series ? <BarChart values={bars} labels={series.labels} label={`Money ie by ${chartRange(range).grain}, ${range.phrase}`} /> : <div className="ovp-bars ovp-area-empty" />}
         </article>
         <article className="ovp-card ovp-ink ovp-pad28 ovp-money">
           <Mono className="ovp-ink-mono">Taken in</Mono>
@@ -269,7 +274,7 @@ function Sales({ input }: { input: PagesInput }) {
         </article>
       </div>
       <article className="ovp-card">
-        <div className="ovp-card-head"><h2 className="ovp-h2">Recent orders</h2><button type="button" className="ovp-link" onClick={() => input.setActiveTab?.("orders")}>All orders →</button></div>
+        <div className="ovp-card-head"><h2 className="ovp-h2">Recent orders</h2><button type="button" className="ovp-link" onClick={() => input.setActiveTab?.("orders")}>All orders</button></div>
         <div className="ovp-table ovp-orders" role="table" aria-label="Recent orders">
           <div className="ovp-thead" role="row"><span role="columnheader">Order</span><span role="columnheader">Title</span><span role="columnheader" className="ovp-hide-phone">Channel</span><span role="columnheader" className="ovp-right">Total</span></div>
           {input.ordersFailed ? <Failed what="Orders" onRetry={input.onRetry} /> : !input.recentOrders ? <Wait /> : input.recentOrders.length === 0 ? <Wait>No orders yet.</Wait>
@@ -421,7 +426,7 @@ function Stock({ input }: { input: PagesInput }) {
     <>
       <div className="ovp-tiles">{tile("soldOut", "Sold out")}{tile("low", "Low stock")}{tile("healthy", "Healthy")}</div>
       <article className="ovp-card">
-        <div className="ovp-card-head"><h2 className="ovp-h2">What is running out</h2><button type="button" className="ovp-link" onClick={() => input.setActiveTab?.("inventory")}>Open inventory →</button></div>
+        <div className="ovp-card-head"><h2 className="ovp-h2">What is running out</h2><button type="button" className="ovp-link" onClick={() => input.setActiveTab?.("inventory")}>Open inventory</button></div>
         {input.booksFailed ? <Failed what="Books" onRetry={input.onRetry} /> : !lines ? <Wait /> : lines.length === 0 ? <Wait>No books track their stock yet.</Wait> : (
           <ul className="ovp-stock-list">
             {lines.slice(0, 12).map(l => {

@@ -1,3 +1,4 @@
+import "./look/overview.css";
 import { useContext, useState, useEffect, useMemo, useRef } from "react";
 import { adminApi } from "./api";
 import { functionUrl } from "../lib/functionsBase";
@@ -414,7 +415,7 @@ function LiveRateExtraField({ config, onSave }: { config: any; onSave: (extra: {
     }
   };
   return (
-    <div className="rp-stack" style={{ gap: 8, paddingTop: 12, borderTop: "1px solid var(--rp-divider)" }}>
+    <div className="rp-stack" style={{ gap: 8, paddingTop: 12, borderTop: "1px solid var(--os-hair)" }}>
       <Toggle label="Add an extra amount to every live rate" checked={enabled} onChange={setEnabled} />
       <p className="rp-hint" style={{ margin: 0 }}>Shoppers pay it on top. Your labels don't.</p>
       {enabled && (
@@ -801,11 +802,11 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
     handleSelectProfile(profile);
   };
   const renderShippingProblems = (issues: ShippingIssue[], { showTab }: { showTab: boolean }) => (
-    <ul className="rp-list" style={{ margin: -20 }} aria-label="Shipping configuration issues">
+    <ul className="rp-list" aria-label="Shipping configuration issues">
       {issues.map((issue) => {
         const tab: ShippingIssueTab = shippingIssueTab(issue);
         return (
-          <li key={issue.id} style={{ padding: "14px 20px", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
+          <li key={issue.id} style={{ padding: "14px 0", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
             <span>
               <strong>{issue.label}</strong>{issue.severity === "warning" && <>{" "}<StatusBadge tone="warning">Warning</StatusBadge></>}
               <span className="rp-hint" style={{ display: "block", marginTop: 3 }}>{issue.detail}</span>
@@ -851,7 +852,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
               <li key={b.id} style={{ padding: "6px 12px" }}>
                 <Checkbox label={b.title} checked={isChecked}
                   onChange={() => setSelectedProductIds((prev) => (isChecked ? prev.filter((id) => id !== b.id) : [...prev, b.id]))} />
-                {other && <p className="rp-hint" style={{ margin: "0 0 4px 28px", color: "var(--rp-warning)" }}><Glyph k="⚠" /> Currently assigned to {other}; saving moves it here.</p>}
+                {other && <p className="rp-hint" style={{ margin: "0 0 4px 28px", color: "var(--os-text-warn)" }}><Glyph k="⚠" /> Currently assigned to {other}; saving moves it here.</p>}
               </li>
             );
           })}
@@ -1147,7 +1148,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
             <PrimaryButton onClick={handleSaveShippoApiKey} disabled={shippoSaving || !shippoApiKey.trim()}>{shippoSaving ? "Saving…" : "Save & sync"}</PrimaryButton>
           </div>
           {shippoMessage && (
-            <p role="status" style={{ margin: "12px 0 0", color: shippoMessage.type === "success" ? "var(--rp-success)" : "var(--rp-danger)", fontWeight: 600 }}>
+            <p role="status" style={{ margin: "12px 0 0", color: shippoMessage.type === "success" ? "var(--os-text-good)" : "var(--os-text-bad)", fontWeight: 600 }}>
               <Glyph k={shippoMessage.type === "success" ? "✓" : "✕"} /> {shippoMessage.text}
             </p>
           )}
@@ -1180,8 +1181,8 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
       <header className="rp-wb-head">
         <div className="rp-wb-head-title">
           <div style={{ minWidth: 0 }}>
-            <button type="button" className="rp-wb-a" style={{ fontSize: "var(--rp-text-sm)", marginBottom: 6 }} onClick={leaveEditor}>← Shipping profiles</button>
-            <h2 className="rp-page-title rp-wb-h1" style={{ overflowWrap: "anywhere", fontSize: "var(--rp-text-2xl)" }}>{editingProfile.name || "Untitled profile"}</h2>
+            <button type="button" className="rp-wb-a" style={{ fontSize: "12.5px", marginBottom: 6 }} onClick={leaveEditor}>← Shipping profiles</button>
+            <h2 className="rp-page-title rp-wb-h1" style={{ overflowWrap: "anywhere", fontSize: "26px" }}>{editingProfile.name || "Untitled profile"}</h2>
           </div>
           {isGeneral && <StatusBadge tone="primary">Default</StatusBadge>}
         </div>
@@ -1222,7 +1223,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
                 {z.restOfWorld ? <StatusBadge>Everywhere else</StatusBadge> : z.countries.map((c: string) => <StatusBadge key={c}>{countryName(c)}</StatusBadge>)}
               </div>
               {(!z.rates || z.rates.length === 0) ? (
-                <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-warning)" }}><Glyph k="⚠" /> No rates, so customers here can't check out.</p>
+                <p role="alert" className="rp-hint" style={{ margin: 0, color: "var(--os-text-warn)" }}><Glyph k="⚠" /> No rates, so customers here can't check out.</p>
               ) : (
                 <div className="rp-table-wrap" role="region" aria-label={`Rates for ${z.name}`} tabIndex={0} style={{ boxShadow: "none" }}>
                   <table className="rp-table">
@@ -1285,7 +1286,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
           ) : assignedBooks.length === 0 ? (
             <EmptyState icon="📦" title="No books yet" description="Books you choose here use this profile's prices." />
           ) : (
-            <ul className="rp-list" style={{ margin: 0, border: "var(--rp-hair) solid var(--rp-border)" }} aria-label="Books that use this profile">
+            <ul className="rp-list" style={{ margin: 0, border: "1px solid var(--rp-border)" }} aria-label="Books that use this profile">
               {assignedBooks.map((b: any) => <li key={b.id} style={{ padding: "10px 14px", overflowWrap: "anywhere" }}>{b.title}</li>)}
             </ul>
           )}
@@ -1332,13 +1333,13 @@ function TestSaleWalkthrough({ payments, onOpenOrders, onOpenNotifications, onOp
   return (
     <SectionCard title="Test sale walkthrough" description={`One full rehearsal before real money · ${data ? `${doneCount} of ${steps.length} done` : "checking…"}`}
       actions={<SecondaryButton size="sm" onClick={load}>Check again</SecondaryButton>}>
-      {failed.length > 0 && <p role="alert" className="rp-hint" style={{ marginTop: 0, color: "var(--rp-danger)" }}>Couldn't read the {failed.join(", ")}. Check again.</p>}
+      {failed.length > 0 && <p role="alert" className="rp-hint" style={{ marginTop: 0, color: "var(--os-text-bad)" }}>Couldn't read the {failed.join(", ")}. Check again.</p>}
       <span className="dr-track" aria-hidden="true">{steps.map((st) => <i key={st.id} data-on={st.done || undefined} />)}</span>
       <ol className="dr-steps" aria-label="Test sale steps">
         {steps.map((st, i) => (
           <li key={st.id} data-done={st.done || undefined} data-wide={(i === steps.length - 1 && i % 2 === 0) || undefined}>
             <span className="dr-step-no" aria-label={st.done ? "Done" : `Step ${i + 1}, to do`} role="img">{st.done ? <Glyph k="✓" /> : i + 1}</span>
-            <span><strong style={st.done ? { color: "var(--rp-text-muted)" } : undefined}>{st.label}</strong><span className="rp-hint" style={{ display: "block" }}>{st.howTo}</span></span>
+            <span><strong style={st.done ? { color: "var(--os-second)" } : undefined}>{st.label}</strong><span className="rp-hint" style={{ display: "block" }}>{st.howTo}</span></span>
             {!st.done && <button type="button" className="rp-wb-a" onClick={() => go(st.link, st.id)}>{st.link === "orders" ? "Open Orders" : st.link === "notifications" ? "Open Email sender" : st.link === "storefront" ? "Open shop ↗" : "Show me"}</button>}
           </li>
         ))}

@@ -51,7 +51,7 @@ export function SearchConsoleCard() {
         <div role="status" className="rp-note" data-tone={tone(check.connected).slice(5)} style={{ margin: "12px 0 0" }}>
           {check.connected ? <><Glyph k="✓" /> Connected to <span className="rp-mono">{check.site}</span>.</> : <><Glyph k="✕" /> {check.error || "Not connected yet."}</>}
           {!check.connected && check.serviceAccount && (
-            <div style={{ marginTop: 8, color: "var(--rp-text)" }}>
+            <div style={{ marginTop: 8, color: "var(--os-ink)" }}>
               Shop's service account (add as a Restricted user): <span className="rp-mono" style={{ userSelect: "all", overflowWrap: "anywhere" }}>{check.serviceAccount}</span>
             </div>
           )}

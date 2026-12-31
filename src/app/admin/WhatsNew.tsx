@@ -33,7 +33,7 @@ function Notes({ notes, onOpen }: { notes: AppUpdate[]; onOpen: (link: UpdateLin
       <h3>{update.title}</h3>
       <p>{update.summary}</p>
       <div className="rp-update-links">
-        {update.links.map((link) => <button type="button" key={link.label} onClick={() => onOpen(link)}>{link.label} →</button>)}
+        {update.links.map((link) => <button type="button" key={link.label} onClick={() => onOpen(link)}>{link.label}</button>)}
       </div>
     </article>
   ))}</>;

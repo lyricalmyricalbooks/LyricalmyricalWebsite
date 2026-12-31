@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { IconButton, PrimaryButton, SecondaryButton } from "./riso/components";
+import { IconButton, SecondaryButton } from "./riso/components";
 import { alertRoute, alertSignature, type AdminAlert, type AlertRoute } from "./adminAlerts";
 import { INVENTORY_APP_URL, openInventoryApp } from "./appSwitch";
 import { Glyph } from "./riso/bento";
@@ -15,20 +15,25 @@ const readDismissed = (): string[] => {
   } catch { return []; }
 };
 
-/** How many alerts show before the rest fold behind "Show N more". */
-const SHOWN = 2;
 const RANK: Record<string, number> = { danger: 0, warning: 1 };
 const GLYPH: Record<string, string> = { danger: "✕", warning: "⚠" };
-const WORD: Record<string, string> = { danger: "Urgent", warning: "Needs attention" };
+const WORD: Record<string, string> = { danger: "Urgent", warning: "Needs you" };
+const lower = (t: string) => (/^[A-Z][a-z]/.test(t) && !/^(Stripe|PayPal|Shippo|Google|Gmail|Resend)\b/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+/** The one line: the first two warnings in their own words, then how many more there are. */
+export function alertsLine(titles: string[]): string {
+  if (titles.length < 2) return titles[0] || "";
+  const [first, second] = titles, more = titles.length - 2;
+  return more ? `${first}, ${lower(second)}, and ${more} more` : `${first}, and ${lower(second)}`;
+}
 
 const ACTION_LABEL: Record<string, string> = {
   retry: "Try again", inventory: "Open Inventory app", general: "Show me", connections: "Open Connections", notifications: "Open email deliveries",
   payments: "Open Payments", webhook: "Open webhook health", order: "Open order", inventoryApp: "Open the inventory app",
 };
 
-// Alerts shown above every admin page. Dismissing hides an alert in this browser until
-// a new order (or new change) joins it. Urgent ones come first; past two the rest fold away.
-export function AdminAlerts({ alerts, onOpenOrder, onOpenOrders, onOpenWebhook, onOpenNotifications, onOpenGeneral, onOpenInventory, onOpenRoute, onRetry }: {
+// The needs-you line above every admin page: one white pill that opens the full list under it. A single warning shows
+// its own button in the pill. Dismissing hides a warning in this browser until a new order (or new change) joins it.
+export function AdminAlerts({ alerts, quiet, onCount, onOpenOrder, onOpenOrders, onOpenWebhook, onOpenNotifications, onOpenGeneral, onOpenInventory, onOpenRoute, onRetry }: {
   alerts: AdminAlert[];
   onOpenOrder: (id: string) => void;
   onOpenOrders: () => void;
@@ -39,6 +44,9 @@ export function AdminAlerts({ alerts, onOpenOrder, onOpenOrders, onOpenWebhook, 
   /** Opens the exact page and sub tab an alert names (`alertRoute`); without it the per-page callbacks above are used. */
   onOpenRoute?: (route: AlertRoute) => void;
   onRetry?: () => void;
+  /** Draw only the list, with no pill of its own: the Overview's "Needs you" row says how many there are and opens it. */
+  quiet?: { open: boolean };
+  onCount?: (count: number) => void;
 }) {
   const [dismissed, setDismissed] = useState<string[]>(readDismissed);
   const [expanded, setExpanded] = useState(false);
@@ -47,7 +55,9 @@ export function AdminAlerts({ alerts, onOpenOrder, onOpenOrders, onOpenWebhook, 
     .map((a, i) => ({ a, i }))
     .sort((x, y) => (RANK[x.a.tone] ?? 2) - (RANK[y.a.tone] ?? 2) || x.i - y.i)
     .map(({ a }) => a);
-  if (!visible.length) return null;
+  const count = visible.length;
+  useEffect(() => { onCount?.(count); }, [count, onCount]);
+  if (!count) return null;
 
   const dismiss = (a: AdminAlert) => {
     const next = [...dismissed.filter((s) => s !== alertSignature(a)), alertSignature(a)].slice(-KEEP);
@@ -69,31 +79,40 @@ export function AdminAlerts({ alerts, onOpenOrder, onOpenOrders, onOpenWebhook, 
       : a.action === "webhook" || a.action === "payments" ? onOpenWebhook()
         : a.action === "order" ? onOpenOrder(a.orderIds[0]) : onOpenOrders());
 
-  const shown = expanded ? visible : visible.slice(0, SHOWN);
-  const hidden = visible.length - shown.length;
+  const open = quiet ? quiet.open : expanded;
+  const urgent = visible.some((a) => a.tone === "danger");
+  const single = visible.length === 1 ? visible[0] : null;
+  if (quiet && !open) return null;
 
   return (
-    <section aria-label={`Alerts (${visible.length})`} role="region" className="rp-alerts">
-      {shown.map((a) => (
-        <div key={a.id} role={a.tone === "danger" ? "alert" : "status"} className="rp-alert" data-tone={a.tone}>
-          <span className="rp-alert-glyph" aria-hidden="true"><Glyph k={GLYPH[a.tone] || "●"} /></span>
-          <div className="rp-alert-text">
-            <span className="rp-alert-kicker">{WORD[a.tone] || "Reminder"}</span>
-            <strong className="rp-alert-title">{a.title}</strong>
-            <span className="rp-alert-detail">{a.detail}</span>
-          </div>
-          <div className="rp-alert-actions">
-            <PrimaryButton size="sm" onClick={() => run(a)}>{ACTION_LABEL[a.action] || "Review orders"}</PrimaryButton>
-            <IconButton label={`Hide “${a.title}” for now`} className="rp-alert-close" onClick={() => dismiss(a)}>
-              <X size={16} aria-hidden />
-            </IconButton>
-          </div>
+    <section aria-label={`Needs you (${visible.length})`} role="region" className="rp-alerts">
+      {!quiet && (
+        <div className="needs" role={urgent ? "alert" : "status"} data-tone={urgent ? "danger" : "warning"}>
+          <span className="needs-dot" aria-hidden="true" />
+          <strong className="needs-count">{single ? "1 thing needs you" : `${visible.length} things need you`}</strong>
+          <span className="needs-text">{alertsLine(visible.map((a) => a.title))}</span>
+          <button type="button" className="needs-btn" aria-expanded={open} onClick={() => setExpanded((v) => !v)}>{open ? "Close" : single ? "Look at it" : "See all"}</button>
         </div>
-      ))}
-      {(hidden > 0 || (expanded && visible.length > SHOWN)) && (
-        <SecondaryButton size="sm" className="rp-alerts-more" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
-          {expanded ? "Show fewer alerts" : `Show ${hidden} more alert${hidden === 1 ? "" : "s"}`}
-        </SecondaryButton>
+      )}
+      {open && (
+        <ul className="needs-list">
+          {visible.map((a) => (
+            <li key={a.id} className="rp-alert" data-tone={a.tone}>
+              <span className="rp-alert-glyph" aria-hidden="true"><Glyph k={GLYPH[a.tone] || "●"} /></span>
+              <div className="rp-alert-text">
+                <span className="rp-alert-kicker">{WORD[a.tone] || "Reminder"}</span>
+                <strong className="rp-alert-title">{a.title}</strong>
+                <span className="rp-alert-detail">{a.detail}</span>
+              </div>
+              <div className="rp-alert-actions">
+                <SecondaryButton size="sm" onClick={() => run(a)}>{ACTION_LABEL[a.action] || "Review orders"}</SecondaryButton>
+                <IconButton label={`Hide “${a.title}” for now`} className="rp-alert-close" onClick={() => dismiss(a)}>
+                  <X size={16} aria-hidden />
+                </IconButton>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

@@ -179,14 +179,14 @@ function DiscountDialog({ initial, otherCodes = [], books, shopCategories, onClo
           <div className="rp-card" style={{ padding: 16, boxShadow: "none" }}>
             <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
               <TextField label="How many codes" type="number" min={1} max={MAX_BATCH} step={1} value={batch.count} onChange={e => setBatch(b => ({ ...b, count: e.target.value }))} error={errors.batch} hint={`Up to ${MAX_BATCH}. Each works once.`} />
-              <TextField label="Code prefix (optional)" value={batch.prefix} maxLength={20} onChange={e => setBatch(b => ({ ...b, prefix: e.target.value.toUpperCase() }))} placeholder="e.g. FAIR" hint={`Codes look like ${cleanPrefix(batch.prefix) ? `${cleanPrefix(batch.prefix)}-XXXXXX` : "XXXXXXXX"}.`} style={{ fontFamily: "var(--rp-font-mono)" }} />
+              <TextField label="Code prefix (optional)" value={batch.prefix} maxLength={20} onChange={e => setBatch(b => ({ ...b, prefix: e.target.value.toUpperCase() }))} placeholder="e.g. FAIR" hint={`Codes look like ${cleanPrefix(batch.prefix) ? `${cleanPrefix(batch.prefix)}-XXXXXX` : "XXXXXXXX"}.`} style={{ fontFamily: "var(--os-font)" }} />
             </div>
             <p className="rp-hint" style={{ margin: "8px 0 0" }}>A spreadsheet (CSV) of the new codes downloads when they are created.</p>
           </div>
         ) : (
           <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
             <div style={{ flex: "1 1 auto", minWidth: 0 }}><TextField label="Code" value={form.code} onChange={e => set("code", e.target.value.toUpperCase())} placeholder="e.g. SUMMER25"
-              error={errors.code} data-autofocus style={{ fontFamily: "var(--rp-font-mono)", textTransform: "uppercase" }} /></div>
+              error={errors.code} data-autofocus style={{ fontFamily: "var(--os-font)", textTransform: "uppercase" }} /></div>
             <SecondaryButton onClick={() => set("code", randomCode())}>Generate</SecondaryButton>
           </div>
         )}
@@ -497,7 +497,7 @@ export function Discounts() {
         </SectionCard>
       ) : (
         <>
-          <Tabs variant="tiles" label="Discount status" value={filter} onChange={setFilter} tabs={[
+          <Tabs variant="pills" label="Discount status" value={filter} onChange={setFilter} tabs={[
             { id: "all", label: "All", count: discounts.length },
             { id: "active", label: "Active", tone: "good", count: statusCounts.active },
             { id: "scheduled", label: "Scheduled", count: statusCounts.scheduled },

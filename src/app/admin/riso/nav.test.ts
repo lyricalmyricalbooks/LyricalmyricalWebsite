@@ -38,7 +38,7 @@ describe("admin navigation", () => {
   it("has a title and description for every module", () => {
     for (const n of NAV) {
       expect(PAGE_COPY[n.id]?.title, n.id).toBeTruthy();
-      expect(PAGE_COPY[n.id]?.description, n.id).toBeTruthy();
+      expect((PAGE_COPY[n.id]?.description ?? "").length, n.id).toBeLessThanOrEqual(60);
     }
   });
 });

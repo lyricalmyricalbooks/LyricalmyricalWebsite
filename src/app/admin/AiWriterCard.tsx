@@ -71,7 +71,7 @@ export function AiWriterCard() {
       {status?.off && <p role="status" className="rp-hint" style={{ margin: "0 0 16px" }}>The website's AI is switched off, so the Write with AI buttons don't work. Switch it on in Overview › Assistant.</p>}
       <div className="aw-board">
       {status ? <Spending key={status.meter.capDollars} /> : (
-        <p role={loadProblem ? "alert" : "status"} className="rp-hint" style={{ margin: 0, ...(loadProblem ? { color: "var(--rp-danger)" } : {}) }}>
+        <p role={loadProblem ? "alert" : "status"} className="rp-hint" style={{ margin: 0, ...(loadProblem ? { color: "var(--os-text-bad)" } : {}) }}>
           {loadProblem || "Reading this month's cost…"} {loadProblem && <GhostButton onClick={() => void loadAssistant()}>Try again</GhostButton>}
         </p>
       )}
@@ -88,7 +88,7 @@ export function AiWriterCard() {
       </div>
       <p className="aw-private"><ShieldCheck size={18} aria-hidden="true" /> <span>Only public catalog facts go out, never customers, orders or costs. It runs on DeepSeek inside your own Google account, so there is no key to add.</span></p>
       {readFailed && (
-        <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-danger)" }}>
+        <p role="alert" className="rp-hint" style={{ margin: "12px 0 0", color: "var(--os-text-bad)" }}>
           Couldn't read your saved AI settings. <GhostButton onClick={load}>Try again</GhostButton>
         </p>
       )}
@@ -196,7 +196,7 @@ function InventoryClaude({ saved, saving, save, keep }: { saved: Record<string, 
             {usage !== null && cap > 0 && <SpendBar share={meter.spentMicros / (cap * 1e6)} />}
           </div>
           {meter.rest && (
-            <div role="alert" className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+            <div role="alert" className="rp-hint" style={{ margin: 0, color: "var(--os-text-bad)", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <span style={{ flex: "1 1 240px" }}>{REST_TEXT[meter.rest]}</span>
               {meter.rest !== "cap" && <SecondaryButton disabled={checking} onClick={verify}>{checking ? "Trying…" : "Try again"}</SecondaryButton>}
             </div>

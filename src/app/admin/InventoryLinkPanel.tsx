@@ -289,7 +289,7 @@ export function InventoryLinkPanel({ books, onLinksChanged, onStockChanged, onAd
         {sharesWith(e).length > 0 && <div className="rp-hint">Same copies as {sharesWith(e).join(", ")}: a sale of either takes a copy off both.</div>}
         {choices[e.key] && appBooks && appBooks.find((b) => b.id === choices[e.key])?.onHand == null && <div className="rp-hint">{NO_COUNT_YET}</div>}
         {linkErrors.filter((x) => editionKey(x.bookId, x.variantId) === e.key).map((x) => (
-          <div key={x.reason} className="rp-hint" role="alert" style={{ color: "var(--rp-danger)" }}><Glyph k="✕" /> {x.reason}</div>
+          <div key={x.reason} className="rp-hint" role="alert" style={{ color: "var(--os-text-bad)" }}><Glyph k="✕" /> {x.reason}</div>
         ))}
       </div>
     ) },
@@ -541,7 +541,7 @@ export function InventoryLinkPanel({ books, onLinksChanged, onStockChanged, onAd
 
       <Dialog open={confirmStart} onClose={() => setConfirmStart(false)} title={state.startDay ? "Send older website orders too?" : "Start sending website sales?"}
         footer={<><SecondaryButton data-autofocus onClick={() => setConfirmStart(false)}>Cancel</SecondaryButton><PrimaryButton onClick={startSales}>{state.startDay ? "Send older orders" : "Start sending"}</PrimaryButton></>}>
-        <p className="rp-card-desc" style={{ margin: 0, fontSize: "var(--rp-text-base)" }}>
+        <p className="rp-card-desc" style={{ margin: 0, fontSize: "14px" }}>
           {state.startDay
             ? <>Every paid website order from {startDay} up to {state.startDay} goes to the inventory app as well, and comes into its books by itself. Sales you already typed in there by hand are linked, not counted twice; any it can't match for certain wait under Needs you in the inventory app. Website stock waits until they've all been sent. The date can only move earlier, never later.</>
             : <>Every paid website order from {startDay} on goes to the inventory app, then each new one as it's paid. They come into the inventory app's books by themselves; sales you already typed in there by hand are linked, not counted twice. You can move this date earlier later to send older orders, but not later.</>}
@@ -549,14 +549,14 @@ export function InventoryLinkPanel({ books, onLinksChanged, onStockChanged, onAd
       </Dialog>
       <Dialog open={confirmUnlink} onClose={() => setConfirmUnlink(false)} title="Unmatch all books?"
         footer={<><SecondaryButton data-autofocus onClick={() => setConfirmUnlink(false)}>Cancel</SecondaryButton><PrimaryButton onClick={unlinkAll}>Unmatch all</PrimaryButton></>}>
-        <p className="rp-card-desc" style={{ margin: 0, fontSize: "var(--rp-text-base)" }}>
+        <p className="rp-card-desc" style={{ margin: 0, fontSize: "14px" }}>
           The website stops following the inventory app's count, and every book's stock can be edited on the website again. Website sales already sent stay in the inventory app.
           You can match the books again later.
         </p>
       </Dialog>
       <Dialog open={!!confirmApply} onClose={() => setConfirmApply(null)} title="Apply these stock numbers?"
         footer={<><SecondaryButton data-autofocus onClick={() => setConfirmApply(null)}>Cancel</SecondaryButton><PrimaryButton onClick={apply}>Apply</PrimaryButton></>}>
-        <p className="rp-card-desc" style={{ margin: 0, fontSize: "var(--rp-text-base)" }}>
+        <p className="rp-card-desc" style={{ margin: 0, fontSize: "14px" }}>
           The website's stock for matched books changes to the numbers in the preview, and stock counting is switched on for any matched book that had it off.
           {confirmApply?.readers ? ` ${confirmApply.readers} reader${confirmApply.readers === 1 ? " is" : "s are"} waiting for a book that comes back in stock and will be emailed.` : ""}
           {confirmApply?.unknown ? " Some back-in-stock sign-ups couldn't be checked just now, so readers who asked to hear when a book is back may be emailed too." : ""}

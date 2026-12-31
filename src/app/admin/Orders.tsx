@@ -1,12 +1,12 @@
+import "./look/orders.css";
 import { plainError } from "./plainError";
-import "./fulfillment.css";
 import { exportOrdersCsv } from "./orderCsv";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Download, Trash2 } from "lucide-react";
 import { adminApi } from "./api";
 import toast from "react-hot-toast";
-import { WORK_QUEUES, queueOf, packingKey, daysInTransit, isOverdueInTransit } from "./fulfillment";
-import { nextStepFor } from "./orderNextStep";
+import { WORK_QUEUES, queueName, queueOf, packingKey, daysInTransit, isOverdueInTransit } from "./fulfillment";
+import { nextStep } from "./orderNextStep";
 import { printOrders } from "./orderPrint";
 import { mergeNewestPage, mergeOrder } from "./ordersDesk";
 import { mergeIntoHistory } from "./ordersWindow";
@@ -484,7 +484,7 @@ export function Orders({
             background: "none",
             border: 0,
             padding: 0,
-            color: "var(--rp-primary-text)",
+            color: "var(--os-ink)",
             fontWeight: 600,
             cursor: "pointer",
             textDecoration: "underline",
@@ -506,7 +506,7 @@ export function Orders({
       render: (o) => (
         <div style={{ maxWidth: 240, overflowWrap: "anywhere" }}>
           <div style={{ fontWeight: 600 }}>{o.customer?.name || "—"}</div>
-          <div className="rp-hint">{o.customer?.email}</div>
+          <div className="rp-hint rp-oneline" title={o.customer?.email}>{o.customer?.email}</div>
         </div>
       ),
     },
@@ -543,7 +543,7 @@ export function Orders({
       render: (o) => (
         <>
           <StatusBadge tone={queueTone(queueOf(o))}>
-            {queueOf(o)}
+            {queueName(queueOf(o))}
           </StatusBadge>
           {isOverdueInTransit(o) && (
             <StatusBadge tone="warning">{`Overdue · ${daysInTransit(o)} days`}</StatusBadge>
@@ -555,11 +555,11 @@ export function Orders({
       key: "next",
       header: "Next step",
       render: (o) => {
-        const step = nextStepFor(queueOf(o));
-        return step ? (
-          <SecondaryButton size="sm" className="fw-next-step" aria-label={`${step}: open order ${o.orderId}`}
-            onClick={() => onSelectOrder(o, filteredOrders.map((x) => x.id))}>{step}</SecondaryButton>
-        ) : null;
+        const step = nextStep(o);
+        return step.act ? (
+          <PrimaryButton size="sm" className="fw-next-step" title={step.why} aria-label={`${step.label}: open order ${o.orderId}`}
+            onClick={() => onSelectOrder(o, filteredOrders.map((x) => x.id))}>{step.label}</PrimaryButton>
+        ) : <span className="rp-hint" title={step.why}>{step.label}</span>;
       },
     },
   ];
@@ -652,7 +652,8 @@ export function Orders({
           onChange={setActiveTab}
           tabs={WORK_QUEUES.map((t) => ({
             id: t,
-            label: t,
+            label: queueName(t),
+            tone: t === "Needs attention" ? "attention" as const : undefined,
             count: t === "All orders" ? undefined : tabCounts[t],
           }))}
         />
@@ -665,7 +666,7 @@ export function Orders({
         >
           {WORK_QUEUES.map((t) => (
             <option key={t} value={t}>
-              {t}
+              {queueName(t)}
               {t !== "All orders" ? ` (${tabCounts[t] || 0})` : ""}
             </option>
           ))}
@@ -675,7 +676,7 @@ export function Orders({
       <SectionCard
         flush
         title="Orders"
-        description={`${filteredOrders.length} order${filteredOrders.length === 1 ? "" : "s"} · ${activeTab === "All orders" ? "All statuses" : activeTab}`}
+        description={`${filteredOrders.length} order${filteredOrders.length === 1 ? "" : "s"} · ${activeTab === "All orders" ? "All statuses" : queueName(activeTab)}`}
         actions={
           filteredOrders.length > 0 && (
             <div
@@ -821,16 +822,16 @@ export function Orders({
                     </span>
                     <div className="fw-phone-order-meta">
                       <StatusBadge tone={queueTone(queueOf(o))}>
-                        {queueOf(o)}
+                        {queueName(queueOf(o))}
                       </StatusBadge>
                       {isOverdueInTransit(o) && (
                         <StatusBadge tone="warning">{`Overdue · ${daysInTransit(o)} days`}</StatusBadge>
                       )}
                       <span className="rp-mono">{showMoney(o)}</span>
                     </div>
-                    {nextStepFor(queueOf(o)) && (
-                      <SecondaryButton size="sm" className="fw-next-step" aria-label={`${nextStepFor(queueOf(o))}: open order ${o.orderId}`}
-                        onClick={() => onSelectOrder(o, filteredOrders.map((x) => x.id))}>{nextStepFor(queueOf(o))}</SecondaryButton>
+                    {nextStep(o).act && (
+                      <PrimaryButton size="sm" className="fw-next-step" aria-label={`${nextStep(o).label}: open order ${o.orderId}`}
+                        onClick={() => onSelectOrder(o, filteredOrders.map((x) => x.id))}>{nextStep(o).label}</PrimaryButton>
                     )}
                   </div>
                 </article>

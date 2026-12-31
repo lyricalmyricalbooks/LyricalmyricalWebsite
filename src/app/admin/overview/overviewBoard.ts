@@ -12,10 +12,10 @@ export type Density = "comfortable" | "compact";
 /** Topic bands, top to bottom by default. A widget always sits in its own topic's band. */
 export const BANDS: Array<{ id: BandId; title: string; blurb: string }> = [
   { id: "today", title: "Today", blurb: "Live — what needs you now, not tied to the period" },
-  { id: "sales", title: "Sales & money", blurb: "Revenue, orders, what customers paid and how it ships" },
-  { id: "titles", title: "Titles", blurb: "Every book side by side: copies, revenue, interest and profit" },
+  { id: "sales", title: "Money", blurb: "Revenue, orders, what customers paid and how it ships" },
+  { id: "titles", title: "Books", blurb: "Every book side by side: copies, revenue, interest and profit" },
   { id: "traffic", title: "Visitors", blurb: "How people find the shop, move through it and where they leave" },
-  { id: "search", title: "Search & site health", blurb: "What people search for, Google results and page speed" },
+  { id: "search", title: "Google", blurb: "What people search for, Google results and page speed" },
   { id: "customers", title: "Customers", blurb: "Who buys, who comes back, carts left behind and reviews" },
   { id: "stock", title: "Stock", blurb: "What to reprint, what is waiting, what is gathering dust" },
 ];
@@ -35,7 +35,7 @@ export const HEIGHTS: Array<{ id: WidgetHeight; label: string }> = [
 
 /** The figures a "Key figures" widget can show, in this order. */
 export const FIGURES = [
-  { id: "revenue", label: "Net revenue" },
+  { id: "revenue", label: "Money in" },
   { id: "orders", label: "Orders" },
   { id: "units", label: "Books sold" },
   { id: "aov", label: "Average order" },
@@ -190,7 +190,7 @@ type Spec = WidgetType | [WidgetType, WidgetSize?, WidgetConfig?];
 export type TemplateId = "desk" | "everything" | "money" | "marketing" | "stock" | "launch" | "visitors";
 export const TEMPLATES: Array<{ id: TemplateId; name: string; blurb: string; order?: BandId[]; widgets: Spec[] }> = [
   {
-    id: "desk", name: "Daily desk", blurb: "What needs you, the main figures and one widget per topic",
+    id: "desk", name: "Today", blurb: "What needs you, the main figures and one widget per topic",
     widgets: ["needs", "changes", "newest", "readiness", ["chart", "l"], ["story", "s"], "figures", "best", "money", ["titles", "xl"],
       ["sources", "l"], ["funnel", "s"], "checkout", "speed", "missed", "top", "carts", "reprint", "low"],
   },

@@ -1,6 +1,7 @@
 // Books › edit › More details (Studio 2.7): the shop's custom book fields. Answers are saved with the book in
 // `book.custom`; the fields themselves (shared by every book) are managed in "Book fields" below and saved at once to
 // settings/bookFields. Sections connect to them in the Design studio (Content tab › Connect to a detail).
+import "./look/books.css";
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { adminApi } from "./api";

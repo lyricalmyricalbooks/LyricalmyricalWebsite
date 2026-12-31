@@ -2,6 +2,8 @@ import { cleanTrackingLink } from "../lib/tracking";
 import { physicalItems, fulfillmentMethod, queueOf } from "../../shared/orderQueue";
 // Queues, address checks and dispatch rules live in src/shared/orderQueue.ts, shared with the server.
 export * from "../../shared/orderQueue";
+/** A queue as the admin writes it. The saved queue id stays "Needs attention". */
+export const queueName = (queue: string) => (queue === "Needs attention" ? "Needs you" : queue);
 
 // Carrier, tracking number and optional tracking link typed by the publisher
 // (for parcels sent without a Shippo label). The link replaces the built-in

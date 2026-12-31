@@ -19,11 +19,11 @@ export function CatalogReviewDialog({ books, action, onClose, onConfirm }: { boo
       : "Books marked “Fix before publishing” can't go live yet: close this, fix the title or price, then publish again. Other notes are worth a look but don't stop publishing."}
     footer={<><SecondaryButton disabled={busy} onClick={onClose}>Cancel</SecondaryButton><PrimaryButton busy={busy} disabled={!reviewed || !chosen.length} onClick={async () => { setBusy(true); try { await onConfirm(chosen); } finally { setBusy(false); } }}>{busy ? "Applying…" : `${verb} ${chosen.length} book${chosen.length === 1 ? "" : "s"}`}</PrimaryButton></>}>
     <div className="rp-stack">
-      <ul style={{ listStyle: "none", margin: 0, padding: 0, borderTop: "1px solid var(--rp-divider)" }} aria-label="Books to review">
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, borderTop: "1px solid var(--os-hair)" }} aria-label="Books to review">
         {books.map(book => {
           const issues = catalogPublishIssues(book);
           const blocked = action === "publish" && issues.some(issue => issue.blocking);
-          return <li key={book.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--rp-divider)" }}>
+          return <li key={book.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--os-hair)" }}>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <Checkbox label={book.title || "Untitled book"} disabled={busy || blocked} checked={selected.includes(book.id)} onChange={() => { setReviewed(false); setSelected(previous => previous.includes(book.id) ? previous.filter(id => id !== book.id) : [...previous, book.id]); }} />
               <StatusBadge tone={blocked ? "danger" : issues.length ? "warning" : "success"}>{blocked ? "Fix before publishing" : issues.length ? `${issues.length} thing${issues.length === 1 ? "" : "s"} to check` : "Ready"}</StatusBadge>

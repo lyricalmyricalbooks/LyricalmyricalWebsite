@@ -1,3 +1,4 @@
+import "./look/orders.css";
 import { countryName } from "./shippingCountries";
 import React from "react";
 import { Check, CheckCheck, Copy, ExternalLink, FlaskConical, Hourglass, MapPin, Package, Pause, TriangleAlert, Truck } from "lucide-react";
@@ -36,8 +37,6 @@ function nextIcon(say: string, title: string) {
     : /on the way|out for delivery/i.test(say) || /label|send|ship|deliver/i.test(title) ? Truck : /address/i.test(title) ? MapPin : Package;
   return <Icon size={24} />;
 }
-import "./fulfillment.css";
-import "./orderPage.css";
 
 type Props = {
   order: any;

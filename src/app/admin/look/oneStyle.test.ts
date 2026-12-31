@@ -1,0 +1,49 @@
+// The admin is drawn by one set of sheets (look/README.md). These checks stop the old habit of adding a layer on top.
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { transform } from "lightningcss";
+import { describe, expect, it } from "vitest";
+
+const admin = resolve(__dirname, "..");
+const all = readdirSync(admin, { recursive: true, encoding: "utf8" }).map(f => f.replaceAll("\\", "/"));
+const read = (f: string) => readFileSync(resolve(admin, f), "utf8");
+const bare = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, "");
+const SHARED = ["base", "parts", "shell", "pages"], AREAS = ["orders", "books", "overview", "launches", "linkpage", "seo", "assistant"];
+const LOOK = ["one-style", ...SHARED, ...AREAS].map(n => `look/${n}.css`);
+const STUDIO = ["studio/studio.css", "studio/studio-look.css", "studio/studio-screen.css"];
+
+describe("one style", () => {
+  it("has one set of sheets, and Studio's own three: add to these, never a new one on top", () => {
+    expect(all.filter(f => f.endsWith(".css")).sort()).toEqual([...LOOK, ...STUDIO].sort());
+  });
+  it("shares its first sheet with the inventory app, byte for byte (change it in both, then this number)", () => {
+    expect(createHash("sha256").update(read("look/one-style.css")).digest("hex").slice(0, 16)).toBe("17db1ad1eccfea05");
+  });
+  it("has no broken rule in any sheet", () => {
+    for (const f of [...LOOK, ...STUDIO]) expect(transform({ filename: f, code: Buffer.from(read(f)), minify: true }).warnings.map(w => `${f}: ${w.message}`)).toEqual([]);
+  });
+  it("uses only names that exist", () => {
+    const made = new Set([...LOOK, ...STUDIO].flatMap(f => [...bare(f).matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1])));
+    const code = all.filter(f => /\.tsx?$/.test(f)).map(read).join("\n");
+    const missing = LOOK.flatMap(f => [...bare(f).matchAll(/var\((--[\w-]+)\)/g)].filter(m => !made.has(m[1]) && !code.includes(m[1])).map(m => `${f}: ${m[1]}`));
+    expect([...new Set(missing)]).toEqual([]);
+  });
+  it("keeps the retired layers' names out", () => {
+    for (const f of LOOK) expect(bare(f)).not.toMatch(/\[data-te\b|var\(--(rp-(surface|text|primary|space|font|stroke|shadow|warning|danger|success|info)|corner-|c-|cb-(paper|ink|line))/);
+  });
+  it("hides no words: see-through text only where it is drawn as an outline", () => {
+    const hidden = LOOK.flatMap(f => [...bare(f).matchAll(/[^{}]*\{[^{}]*(?<![-\w])color:\s*transparent[^{}]*\}/g)].filter(m => !m[0].includes("text-stroke")).map(m => `${f}: ${m[0].trim().slice(0, 60)}`));
+    expect(hidden).toEqual([]);
+  });
+  it("takes every corner from a name", () => {
+    const typed = [...LOOK, ...STUDIO].flatMap(f => [...bare(f).matchAll(/(?<![-\w])border(?:-[a-z]+)*-radius\s*:([^;}{]+)/g)].map(m => ({ f, value: m[1].trim() })))
+      .filter(({ value }) => /[1-9]/.test(value.replace(/var\(--[\w-]+\)/g, "").replace(/!important|50%|(?<=\* )[\d.]+(?=\))/g, "")));
+    expect(typed).toEqual([]);
+  });
+  it("defines what every page uses where every page loads it, not in one page's sheet", () => {
+    const everywhere = SHARED.map(n => bare(`look/${n}.css`)).join("\n");
+    for (const c of ["rp-card", "rp-btn", "rp-btn-primary", "rp-btn-secondary", "rp-badge", "rp-tile", "cu-tile", "rp-metric", "rp-pill", "rp-table", "rp-input", "rp-select", "rp-tab", "needs", "cb-tile-icon", "cb-avatar", "dc-card", "rv-card"])
+      expect(everywhere, c).toMatch(new RegExp(`\\.${c}(?![\\w-])[^{}]*\\{`));
+  });
+});

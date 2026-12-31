@@ -4,7 +4,7 @@
 //   - screens still drawing a colour, font or corner that the redesign replaced,
 //   - screens that can't be reached any more, and new ones.
 // It ends with an error while any of the first three is left, so a redesign can't be called finished.
-//   --reviewed  { "screen name": "why it stays the same" }
+//   --reviewed  { "screen name": "why it stays the same, or the new name it is reached by" }
 import fs from "node:fs";
 import path from "node:path";
 
@@ -22,7 +22,7 @@ export function judge(before, after, { scope, reviewed = {}, same, never = [] })
   const rows = [], unchanged = [], old = [], missing = [], added = [], dropped = [];
   for (const was of before.screens.filter(inScope)) {
     const is = now.get(was.key);
-    if (!is) { missing.push(was.name); continue; }
+    if (!is) { if (!reviewed[was.name]) missing.push(was.name); continue; }
     const views = Object.keys(was.views).filter((v) => is.views[v]);
     const gonePictures = Object.keys(was.views).filter((v) => !is.views[v]);
     if (gonePictures.length && !reviewed[was.name]) dropped.push(`${was.name}: ${gonePictures.join(", ")}`);

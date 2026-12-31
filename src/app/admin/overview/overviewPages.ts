@@ -49,7 +49,7 @@ const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 /** Axis words: weekdays for a week of days, the bucket's own label otherwise. */
 export function axisLabel(b: Pick<Bucket, "date" | "label">, count: number): string {
   if (count <= 7 && /^\d{4}-\d{2}-\d{2}$/.test(b.date)) return WEEKDAYS[new Date(`${b.date}T12:00:00Z`).getUTCDay()];
-  return b.label.toUpperCase();
+  return b.label;
 }
 
 /** At most `max` evenly spaced axis labels (first and last always). */

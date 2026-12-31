@@ -1,7 +1,8 @@
 // Round 2, PR 8: admin order screens. Each test names the fault it pins.
 import { describe, it, expect } from "vitest";
 import { buildAdminAlerts } from "./adminAlerts";
-import { deskOrders, deskCounts, rowStatus } from "./ordersDesk";
+import { deskOrders, deskCounts } from "./ordersDesk";
+import { nextStep } from "./orderNextStep";
 import { tabCountsFor, tabOrders } from "./ordersTable";
 import { deleteRefusal, splitDeletable } from "./orderListHelpers";
 import { addressIssues } from "./fulfillment";
@@ -42,10 +43,10 @@ describe("fault 94: Shipped and Done never include refunds or cancellations", ()
     expect(deskCounts(all).shipped).toBe(2);
   });
   it("labels a refund in progress and a cancelled order honestly", () => {
-    expect(rowStatus(refundPending).text).toMatch(/Refund in progress/);
-    expect(rowStatus(cancelled).text).toMatch(/Cancelled/);
-    expect(rowStatus(refunded).text).toMatch(/Refunded/);
-    expect(rowStatus(delivered).text).toMatch(/Done/);
+    expect(nextStep(refundPending)).toMatchObject({ label: "Refund on its way", act: false });
+    expect(nextStep(cancelled)).toMatchObject({ label: "Cancelled", act: false });
+    expect(nextStep(refunded)).toMatchObject({ label: "Refunded", act: false });
+    expect(nextStep(delivered)).toMatchObject({ label: "Done", act: false });
   });
 });
 

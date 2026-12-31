@@ -213,7 +213,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
 
   return (
     <div className="rp-stack">
-      <Tabs<Filter> variant="tiles" label="Message folder" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
+      <Tabs<Filter> variant="pills" label="Message folder" value={filter} onChange={(f) => { setFilter(f); setSelected(new Set()); }}
         tabs={([["inbox", "Inbox"], ["unread", "Unread"], ["replied", "Replied"], ["archived", "Archived"]] as const).map(([id, label]) => ({ id, label, count: known ? tabCounts[id] : undefined }))} />
       <FilterBar>
         <div className="rp-grow"><SearchField label="Search messages" placeholder="Search name, email or text…" value={q} onChange={(e) => setQ(e.target.value)} /></div>

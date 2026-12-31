@@ -2,7 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { adminApi } from "../src/app/admin/api";
 import { StudioEditor } from "../src/app/admin/studio/StudioEditor";
-import "../src/app/admin/riso/riso.css";
+import "../src/app/admin/look/one-style.css";
 import "../src/styles/index.css";
 const design = { showCookieBanner:false, showAnnouncement: true, announcementText: "New books are here", announcementScrolling: true, categories: [{ id: "publications", name: "PUBLICATIONS", showInNav: true }], heroPage: { sections: [
   { id: "poetry", type: "FAQSection", visible: true, settings: { title: "Poetry questions", items: [{ id: "question", question: "Where do you ship?", answer: "Across Canada." }] } },

@@ -1,3 +1,4 @@
+import "../look/overview.css";
 import { useMemo, type ReactNode } from "react";
 import { EmptyState, GhostButton } from "../riso/components";
 import type { Book } from "./overviewInsights";
@@ -5,7 +6,6 @@ import { recordedSince, type Daily } from "./overviewTraffic";
 import { smallPhotoUrl } from "../../features/site/photoSources";
 import { Funnel, RankBars, type RankRow } from "./OverviewViz";
 import { DEFAULT_MIN_VIEWS, LOW_ADD_RATE, dropOffPath, lookedNotAdded } from "./overviewVisitorPath";
-import "./overviewVisitorPath.css";
 
 export type PathWidget = "dropOff" | "lookNoBuy";
 

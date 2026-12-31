@@ -23,7 +23,7 @@ Follow this checklist whenever changing Studio rich-text editors, link tools, or
    - Test both cases: (a) text highlighted before clicking the button, and (b) cursor collapsed with no selection.
 
 3. **CSS & narrow-sidebar check**:
-   - Verify tooltips (`.ql-tooltip`), colour pickers, and inline panels do not clip or overflow inside Studio's narrow sidebar (`riso.css`).
+   - Verify tooltips (`.ql-tooltip`), colour pickers, and inline panels do not clip or overflow inside Studio's narrow sidebar (`look/parts.css`).
    - Verify every newly added Quill format (`ql-size-*`, `ql-font-*`, `color`, `background`, `code`, `pre`, `sub`, `sup`, checklists) has matching storefront styles in `SectionComponents.tsx`.
 
 4. **Real-browser verification before claiming done**:
