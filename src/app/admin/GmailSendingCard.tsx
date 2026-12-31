@@ -109,7 +109,7 @@ export function GmailSendingCard({ lastProblem = null }: { lastProblem?: { at?: 
         </details>
       )}
       {readFailed && (
-        <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--rp-danger)" }}>
+        <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--os-text-bad)" }}>
           <Glyph k="✕" /> Couldn't read the saved password status. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={loadStored}>Try again</button>
         </p>
       )}

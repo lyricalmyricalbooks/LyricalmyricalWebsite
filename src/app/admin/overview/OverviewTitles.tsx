@@ -40,7 +40,7 @@ export function OverviewTitles({ rows, startKey, endKey, viewsRecorded, addsReco
     { key: "title", header: "Title", lead: true, render: r => (<span className="rp-wb-title-cell">
       <Cover url={covers?.(r.id)} text={r.title} />
       <GhostButton size="sm" onClick={() => onEditBook(r.id)} disabled={fetchingBookId === r.id} aria-label={`Edit ${r.title}`}
-        style={{ padding: 0, textAlign: "left", whiteSpace: "normal", textTransform: "none", letterSpacing: 0, fontSize: "var(--rp-text-base)" }}>{r.title}</GhostButton>
+        style={{ padding: 0, textAlign: "left", whiteSpace: "normal", textTransform: "none", letterSpacing: 0, fontSize: "14px" }}>{r.title}</GhostButton>
     </span>) },
     ...(addsRecorded && flags.size ? [{ key: "flag", header: "Worth a look", render: (r: TitleRow) => {
       const f = flags.get(r.id);
@@ -48,7 +48,7 @@ export function OverviewTitles({ rows, startKey, endKey, viewsRecorded, addsReco
     } }] : []),
     { key: "units", header: "Sold", numeric: true, render: r => r.units.toLocaleString() },
     { key: "change", header: "vs before", render: change },
-    { key: "revenue", header: "Net revenue", numeric: true, render: r => money(r.revenue) },
+    { key: "revenue", header: "Money in", numeric: true, render: r => money(r.revenue) },
     ...(viewsRecorded ? [
       { key: "views", header: "Views", numeric: true, render: (r: TitleRow) => (r.views === null ? "—" : r.views.toLocaleString()) },
       ...(addsRecorded ? [{ key: "adds", header: "Into bag", numeric: true, render: (r: TitleRow) => (r.adds === null ? "—" : r.adds.toLocaleString()) }] : []),

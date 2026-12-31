@@ -1,5 +1,6 @@
 // Promote › Launches (30 December 2026): who is waiting for each coming book, early buying for chosen readers, and how each
 // launch went. A launch is a Coming soon book; nothing opens or goes on sale by itself. The rules live in functions/launches.js.
+import "../look/launches.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { ActionMenu, EmptyState, ErrorState, LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
@@ -8,7 +9,6 @@ import { launchesApi, type LaunchList } from "./launchesApi";
 import { count, dayWords, joinBars, momentWords, takings } from "./launchWords";
 import { OneLaunchPage } from "./OneLaunch";
 import { ChangeDate, PlanLaunch, type Dated } from "./PlanLaunch";
-import "./launches.css";
 
 const LINE = "Who is waiting for each coming book.";
 const nextLine = (l: LaunchList["upcoming"][number]) => {

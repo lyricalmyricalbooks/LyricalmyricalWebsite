@@ -1,10 +1,12 @@
+import "./look/orders.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OrderDetail } from "./OrderDetail";
 import { Orders, loadOrderBooks, loadOrderSearchCatalog, ordersListComplete, patchOrdersCache, refreshOrdersCache } from "./Orders";
 import { WINDOW_DAYS } from "./ordersWindow";
-import { ActionMenu, EmptyState, LoadingState, MetricCard, PrimaryButton, SearchField, SecondaryButton, SelectField, StatusBadge, Tabs, Toggle } from "./riso/components";
-import { NEEDS_ME_QUEUES, nextToOpen, rowBooks, rowCover, rowStatus, refundState, stepOrder, deskQueue } from "./ordersDesk";
-import { badgeText, gridCounts, gridOrders, itemCount, outsideQueue, paymentChip, stationQueue, stationStats, stationStep, type GridSort, type GridTab } from "./shipStation";
+import { ActionMenu, EmptyState, LoadingState, MetricCard, PrimaryButton, SearchField, SecondaryButton, SelectField, Tabs, Toggle } from "./riso/components";
+import { deskQueue, nextToOpen, rowBooks, rowCover, refundState, stepOrder } from "./ordersDesk";
+import { gridCounts, gridOrders, itemCount, outsideQueue, paymentChip, stationQueue, stationStats, type GridSort, type GridTab } from "./shipStation";
+import { nextStep } from "./orderNextStep";
 import { listDate, orderMoney, waitedText } from "./orderListHelpers";
 import { printOrders } from "./orderPrint";
 import { queueOf } from "./fulfillment";
@@ -192,7 +194,6 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     const pickPhoneTab = (t: PhoneTab) => { setPhoneTab(t); setOnly(""); if (t !== "ship") setTab(t); };
     return (
       <div className="rp-stack od-phone" style={{ gap: 16 }}>
-        <style>{DESK_CSS}</style>
         <Tabs
           variant="page"
           label="Order lists"
@@ -224,7 +225,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         ) : (
           <ul className="od-sheet" aria-label="Orders">
             {rows.map((o) => {
-              const badge = shipping || NEEDS_ME_QUEUES.includes(deskQueue(o)) ? stationStep(o) : rowStatus(o);
+              const step = nextStep(o);
               const m = orderMoney(o);
               const cover = rowCover(o, booksById);
               const refund = refundState(o);
@@ -233,7 +234,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
               return (
                 <li key={o.id}>
                   <button type="button" className={`od-sheet-row${refund ? ` is-refunded is-refunded-${refund}` : ""}`} onClick={() => openOnPhone(o.id)}
-                    aria-label={`${o.customer?.name || "No name"}, order ${o.orderId || o.id}, ${m.text}, ${badgeText(badge.text)}`}>
+                    aria-label={`${o.customer?.name || "No name"}, order ${o.orderId || o.id}, ${m.text}, ${step.label}`}>
                     <span className="od-sheet-cover" aria-hidden="true">{cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : null}</span>
                     <span className="od-sheet-body">
                       <span className="od-sheet-name">{o.customer?.name || "—"}{o.isTest ? <span className="rp-hint"> · test</span> : null}</span>
@@ -241,7 +242,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
                     </span>
                     <span className="od-sheet-end">
                       <span className="od-sheet-amount rp-mono">{m.text.replace(/^CA\$/, "$")}</span>
-                      <StatusBadge tone={badge.tone}>{badgeText(badge.text)}</StatusBadge>
+                      <span className="od-step" data-size="sm" data-wait={!step.act || undefined}>{step.label}</span>
                     </span>
                   </button>
                 </li>
@@ -274,7 +275,6 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   if (layout === "table") {
     return (
       <div className="rp-stack" style={{ gap: 12 }}>
-        <style>{DESK_CSS}</style>
         <header className="od-head">
           <h2 className="od-title">Table</h2>
           <div className="od-head-actions">
@@ -291,7 +291,6 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     const page = grid.slice(0, shown);
     return (
       <div className="rp-stack od-grid-page" style={{ gap: 18 }}>
-        <style>{DESK_CSS}</style>
         <div className="od-grid-bar">
           <Tabs
             variant="tiles"
@@ -311,7 +310,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
               <button type="button" aria-pressed="false" onClick={() => pickLayout("table")}>Table</button>
             </div>
             <div className="od-head-actions od-grid-actions">
-              <PrimaryButton onClick={() => pickLayout("desk")}>{orders ? `Ship station · ${stats.toShip} to ship →` : "Ship station →"}</PrimaryButton>
+              <PrimaryButton onClick={() => pickLayout("desk")}>{orders ? `Ship station · ${stats.toShip} to ship` : "Ship station"}</PrimaryButton>
               <ActionMenu label="More order actions" actions={[
                 ...(toPack.length ? [{ label: "Print pick list", onSelect: () => printPickList() }] : []),
                 { label: "Export orders", onSelect: () => pickLayout("table") },
@@ -334,7 +333,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         ) : (
           <ul className="od-cards" aria-label="Orders">
             {page.map((o) => {
-              const s = rowStatus(o);
+              const step = nextStep(o);
               const pay = paymentChip(o);
               const m = orderMoney(o);
               const cover = rowCover(o, booksById);
@@ -342,14 +341,15 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
               const titles = rowBooks(o);
               return (
                 <li key={o.id}>
-                  <button type="button" className={`od-card${refund ? ` is-refunded is-refunded-${refund}` : ""}`} onClick={() => openInStation(o.id)} aria-label={`Order ${o.orderId || o.id}, ${o.customer?.name || "no name"}, ${badgeText(s.text)}, ${pay.text}`}>
+                  <button type="button" className={`od-card${refund ? ` is-refunded is-refunded-${refund}` : ""}`} onClick={() => openInStation(o.id)} aria-label={`Order ${o.orderId || o.id}, ${o.customer?.name || "no name"}, ${step.label}, ${pay.text}`}>
                     <span className="od-card-cover" aria-hidden="true">{cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : <span className="od-card-blank">{titles || "No books"}</span>}</span>
                     <span className="od-card-body">
                       <span className="od-row-top"><strong className="rp-mono">{o.orderId || o.id}</strong><span className="rp-hint rp-mono">{listDate(o.paidAt || o.createdAt)}</span></span>
                       <span className="od-card-who"><span><strong>{o.customer?.name || "—"}</strong> · {itemCount(o)}</span><span className="rp-mono od-row-amount" title={m.paid ? `Paid ${m.paid}` : undefined}>{m.text}</span></span>
                       {/* Without a cover the titles are already written in the cover box. */}
                       {titles && cover ? <span className="od-row-title" title={titles}>{titles}</span> : null}
-                      <span className="od-card-chips"><StatusBadge tone={s.tone}>{badgeText(s.text)}</StatusBadge><StatusBadge tone={pay.tone}>{pay.text}</StatusBadge>{o.isTest ? <StatusBadge tone="danger">Test</StatusBadge> : null}</span>
+                      {step.why || pay.text !== "Paid" || o.isTest ? <span className="od-card-why">{[o.isTest && "Test order", pay.text !== "Paid" && pay.text !== step.label && pay.text, step.why].filter(Boolean).join(" · ")}</span> : null}
+                      <span className="od-step" data-wait={!step.act || undefined}>{step.label}</span>
                     </span>
                   </button>
                 </li>
@@ -375,7 +375,6 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   if (!selectedId) {
     return (
       <div className="rp-stack" style={{ gap: 18 }}>
-        <style>{DESK_CSS}</style>
         {loadProblem}
         {notLoaded || (
           <EmptyState
@@ -391,7 +390,6 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
   // onChanged: the order page just read this order, so drop it into the list instead of reloading every order.
   return (
     <section aria-label="Selected order" className="od-detail">
-      <style>{DESK_CSS}</style>
       {loadProblem}
       <OrderDetail
         key={selectedId}
@@ -405,94 +403,3 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     </section>
   );
 }
-
-const DESK_CSS = `
-.od-head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
-.od-title{margin:0;font:400 20px/1.05 var(--rp-font-display);text-transform:uppercase;letter-spacing:.01em}
-.od-head-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.od-stats{display:flex;gap:18px;margin:0;padding:8px 0;border:0;border-top:2px solid var(--rp-rule,var(--rp-text));border-bottom:1px solid var(--rp-border);background:transparent}
-.od-stats div{display:flex;flex-direction:column}
-.od-stats dd{margin:0;font-size:20px;font-weight:500}
-.od-desk{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:24px;align-items:start}
-@media (max-width:900px){.od-desk{grid-template-columns:minmax(0,1fr)}}
-.od-list{position:sticky;top:16px;display:flex;flex-direction:column;border:var(--rp-hair) solid var(--rp-border);box-shadow:var(--rp-shadow);background:var(--rp-surface);max-height:calc(100vh - 140px);min-height:420px}
-@media (max-width:900px){.od-list{position:static;max-height:none}}
-.od-list-head{display:flex;flex-direction:column;gap:12px;padding:14px;border-bottom:1px solid var(--rp-border)}
-.od-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--rp-border)}
-.od-switch button{min-height:36px;padding:0 14px;border:0;border-left:1px solid var(--rp-border);background:transparent;color:var(--rp-text);font:400 13px var(--rp-font-body);cursor:pointer}
-.od-switch button:first-child{border-left:0}
-.od-switch button.is-on{background:var(--rp-text);color:var(--rp-canvas)}
-.od-switch button:focus-visible,.od-row:focus-visible,.od-card:focus-visible{outline:2px solid var(--rp-focus);outline-offset:2px}
-.od-rows{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
-.od-row{display:flex;flex-direction:row;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--rp-border);border-left:6px solid transparent;background:transparent;color:var(--rp-text);cursor:pointer;font:inherit}
-.od-row:hover{background:var(--rp-surface-sunken)}
-.od-row.is-on{background:var(--rp-surface-sunken);border-left-color:var(--rp-primary)}
-.od-num{flex:none;width:22px;padding-top:2px;color:var(--rp-text-subtle);font-size:13px;text-align:right}
-.od-row.is-on .od-num{color:var(--rp-text);font-weight:700}
-.od-row-body{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
-.od-cover{flex:none;width:36px;aspect-ratio:2/3;border:1px solid var(--rp-border-strong);background:var(--rp-surface-sunken);overflow:hidden}
-.od-cover img{display:block;width:100%;height:100%;object-fit:cover}
-.od-row-title{font-size:13px;font-weight:700;color:var(--rp-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.od-row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
-.od-row-mid{font-size:13px;color:var(--rp-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.od-row-bot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
-.od-list-foot{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px;border-top:1px solid var(--rp-border)}
-.od-link{border:0;background:none;padding:0;color:var(--rp-primary-text);text-decoration:underline;cursor:pointer;font:inherit;text-align:left}
-.od-detail{min-width:0}
-.od-empty{padding:40px 0}
-.od-grid-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
-.od-grid-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;width:100%}
-.od-grid-actions{margin-left:auto}
-.od-grid-tools .rp-field{min-width:150px}
-.od-switch-inline{display:inline-grid}
-.od-only{margin:0;font-size:14px}
-.od-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
-.od-card{display:flex;flex-direction:column;width:100%;height:100%;padding:0;text-align:left;border:1px solid var(--rp-border);border-top:2px solid var(--rp-rule,var(--rp-text));background:var(--rp-surface);color:var(--rp-text);box-shadow:none;cursor:pointer;font:inherit}
-.od-card:hover{border-color:var(--rp-text)}
-.od-card-cover{display:block;height:150px;border-bottom:1px solid var(--rp-divider);background:var(--rp-surface-sunken);overflow:hidden}
-.od-card-cover img{display:block;width:100%;height:100%;object-fit:cover}
-.od-card-blank{display:flex;height:100%;align-items:center;justify-content:center;padding:12px;text-align:center;font:400 18px/1.1 var(--rp-font-display);text-transform:uppercase;color:var(--rp-text-subtle)}
-.od-card-body{display:flex;flex-direction:column;gap:7px;padding:12px 14px 14px;min-width:0}
-.od-card-who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--rp-text-muted)}
-.od-card-who>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.od-card-who .od-row-amount{flex:none;color:var(--rp-text)}
-.od-card-who strong{color:var(--rp-text)}
-.od-card-chips{display:flex;flex-wrap:wrap;gap:6px}
-.od-card.is-refunded{background:var(--rp-danger-tint)}
-.od-card.is-refunded-full .od-row-amount{text-decoration:line-through;color:var(--rp-danger)}
-.od-card.is-refunded .od-card-cover{opacity:.55}
-@media (max-width:640px){
-.od-grid-tools{width:100%}
-.od-grid-tools>*{flex:1 1 140px}
-.od-grid-tools>:first-child,.od-grid-tools>[role=group]{flex:1 1 100%}
-.od-card-chips .rp-badge{height:auto;min-height:24px;padding:3px 8px;white-space:normal;line-height:1.2;max-width:100%}
-.od-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.od-card-cover{height:110px}
-.od-card-blank{font-size:14px;padding:8px}
-.od-card-body{padding:10px 10px 12px;gap:6px}
-.od-card-who{flex-direction:column;gap:2px}
-}
-.od-phone{padding-bottom:84px}
-.rp .od-phone .od-figures.rp-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.rp .od-phone .od-figures .rp-metric-foot{display:none}
-.rp .od-phone .od-figures.rp-kpi-grid>.rp-metric:nth-child(n+2){padding-left:12px}
-.od-sheet{list-style:none;margin:0;padding:0;border:1px solid var(--rp-border);border-top:2px solid var(--rp-rule,var(--rp-text));background:var(--rp-surface)}
-.od-sheet li+li{border-top:1px solid var(--rp-divider)}
-.od-sheet-row{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:10px 12px;border:0;background:transparent;color:var(--rp-text);text-align:left;font:inherit;cursor:pointer}
-.od-sheet-row:active{background:var(--rp-surface-sunken)}
-.od-sheet-row:focus-visible{outline:2px solid var(--rp-focus);outline-offset:-2px}
-.od-sheet-row.is-refunded{background:var(--rp-danger-tint)}
-.od-sheet-row.is-refunded-full .od-sheet-amount{text-decoration:line-through;color:var(--rp-danger)}
-.od-sheet-cover{flex:none;width:40px;height:52px;border:1px solid var(--rp-border-strong);background:var(--rp-surface-sunken);overflow:hidden}
-.od-sheet-cover img{display:block;width:100%;height:100%;object-fit:cover}
-.od-sheet-body{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
-.od-sheet-name{font-size:15px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.od-sheet-meta{font-size:11px;line-height:1.3;color:var(--rp-text-subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.od-sheet-end{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.od-sheet-amount{font-size:15px}
-.od-phone-foot{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-.od-phone-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rp-text);background:var(--rp-canvas)}
-.od-phone-bar .rp-btn{min-height:48px}
-.od-phone-bar .rp-btn-primary{flex:1}
-.od-grid-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--rp-border);padding-top:14px}
-`;

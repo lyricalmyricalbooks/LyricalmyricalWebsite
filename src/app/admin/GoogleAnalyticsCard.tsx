@@ -90,7 +90,7 @@ export function GoogleAnalyticsCard() {
           hint="Private. Server only." error={pidProblem || undefined} onChange={(e) => setPropertyId(e.target.value)} />
       </div>
       {readFailed && (
-        <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--rp-danger)" }}>
+        <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--os-text-bad)" }}>
           <Glyph k="✕" /> Couldn't read the saved settings. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={load}>Try again</button>
         </p>
       )}
@@ -106,7 +106,7 @@ export function GoogleAnalyticsCard() {
             ? <><Glyph k="✓" /> Connected. {check.activeNow ?? 0} on the site right now.</>
             : <><Glyph k="✕" /> {check.error || "Not connected yet."}</>}
           {!check.connected && check.serviceAccount && (
-            <div style={{ marginTop: 8, color: "var(--rp-text)" }}>
+            <div style={{ marginTop: 8, color: "var(--os-ink)" }}>
               Shop's service account (add as Viewer): <span className="rp-mono" style={{ userSelect: "all", overflowWrap: "anywhere" }}>{check.serviceAccount}</span>
             </div>
           )}
@@ -142,7 +142,7 @@ export function GoogleAnalyticsCard() {
               ? <><Glyph k="✓" /> Connected to <span className="rp-mono">{bqCheck.dataset}</span>.</>
               : <><Glyph k="✕" /> {bqCheck.error || "Not connected yet."}</>}
             {!bqCheck.connected && bqCheck.serviceAccount && (
-              <div style={{ marginTop: 8, color: "var(--rp-text)" }}>
+              <div style={{ marginTop: 8, color: "var(--os-ink)" }}>
                 Shop's service account (BigQuery Data Viewer + BigQuery Job User): <span className="rp-mono" style={{ userSelect: "all", overflowWrap: "anywhere" }}>{bqCheck.serviceAccount}</span>
               </div>
             )}

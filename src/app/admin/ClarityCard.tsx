@@ -54,7 +54,7 @@ export function ClarityCard() {
         hint="Public. Blank turns Clarity off."
         error={problem || undefined} onChange={(e) => setProjectId(e.target.value)} />
       {readFailed && (
-        <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--rp-danger)" }}>
+        <p role="alert" className="rp-hint" style={{ margin: "8px 0 0", color: "var(--os-text-bad)" }}>
           <Glyph k="✕" /> Couldn't read the saved setting. <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={load}>Try again</button>
         </p>
       )}

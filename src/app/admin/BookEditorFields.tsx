@@ -1,4 +1,5 @@
 // Book editor inputs: weight (number + unit) and the media-library picker for product photos.
+import "./look/books.css";
 import { useEffect, useState } from "react";
 import { joinWeight, splitWeight, WEIGHT_UNITS, type WeightUnit } from "./bookEditorState";
 import { isMediaDenied, mediaApi } from "./mediaApi";

@@ -46,7 +46,7 @@ function useAsk() {
   const node = (
     <Dialog open={!!state} onClose={() => done(false)} title={state?.title || ""}
       footer={<><SecondaryButton data-autofocus onClick={() => done(false)}>Cancel</SecondaryButton><PrimaryButton onClick={() => done(true)}>{state?.confirmLabel}</PrimaryButton></>}>
-      <p className="rp-card-desc" style={{ margin: 0, fontSize: "var(--rp-text-base)" }}>{state?.message}</p>
+      <p className="rp-card-desc" style={{ margin: 0, fontSize: "14px" }}>{state?.message}</p>
     </Dialog>
   );
   return [ask, node] as const;
@@ -360,7 +360,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
         <div>
           <input className="rp-input rp-mono" style={{ width: 84 }} placeholder="+12" aria-label={`Copies received for ${rowName(r)} (+12 adds, -3 removes, =40 sets)`}
             value={receive[r.id] ?? ""} disabled={bulkSaving} onChange={(e) => setReceive((d) => ({ ...d, [r.id]: e.target.value }))} />
-          {results[r.id] && <div className="rp-hint" role="status" style={{ color: results[r.id].ok ? "var(--rp-success)" : "var(--rp-danger)" }}><Glyph k={results[r.id].ok ? "✓" : "✕"} /> {results[r.id].text}</div>}
+          {results[r.id] && <div className="rp-hint" role="status" style={{ color: results[r.id].ok ? "var(--os-text-good)" : "var(--os-text-bad)" }}><Glyph k={results[r.id].ok ? "✓" : "✕"} /> {results[r.id].text}</div>}
         </div>) : "—" } as Column<InventoryRow>,
       { key: "cost", header: "Cost / copy (CA$)", render: (r: InventoryRow) => firstRowOfBook.has(r.id) && r.kind !== "giftCard" ? (
         <input className="rp-input rp-mono" style={{ width: 84 }} inputMode="decimal" aria-label={`Cost price per copy for ${r.title}`}
@@ -407,7 +407,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
   return (
     <div className="rp-stack">
       {partial.length > 0 && (
-        <div className="rp-card" role="status" style={{ padding: 12, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", borderColor: "var(--rp-warning)" }}>
+        <div className="rp-card" role="status" style={{ padding: 12, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", borderColor: "var(--os-text-warn)" }}>
           <span style={{ flex: 1, minWidth: 220 }}>Couldn't load {partial.join(", ")}. The page is using defaults for {partial.length === 1 ? "it" : "them"} until it loads.</span>
           <SecondaryButton size="sm" onClick={load}>Retry</SecondaryButton>
         </div>
@@ -418,7 +418,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
       ]} />
       <TabPanel tabId="inv-stock" active={view === "inv-stock"}>
       {/* One card (calm v4): filters, search and actions in one toolbar, the table, a line of totals. */}
-      <Tabs<Tab> variant="tiles" label="Stock status" value={tab} onChange={setTab}
+      <Tabs<Tab> variant="pills" label="Stock status" value={tab} onChange={setTab}
         tabs={STATUS_CHIPS.map((c) => ({ ...c, count: counts[c.id], tone: ({ out: "bad", low: "attention" } as const)[c.id as "out" | "low"] }))} />
       <section className="inv-card" aria-label="Stock">
         <div className="inv-toolbar">

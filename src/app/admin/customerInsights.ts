@@ -29,18 +29,18 @@ export const VIP_SPEND = 250;
 export const AT_RISK_DAYS = 180;
 
 export const SEGMENT_LABELS: Record<CustomerSegment, string> = {
-  vip: "VIP", "vip-lapsed": "VIP · lapsed", returning: "Returning", new: "New", "at-risk": "At risk",
+  vip: "Best", "vip-lapsed": "Best, gone quiet", returning: "Came back", new: "New", "at-risk": "Gone quiet",
 };
 
 /** The four customer tiles on Customers, each a group of segments (owner's redesign, 10 November 2026). */
 export const SEGMENT_TILES: Array<{ id: string; label: string; note: string; segments: CustomerSegment[] }> = [
-  { id: "champions", label: "Champions", note: `CA$${VIP_SPEND}+ spent or 5+ orders`, segments: ["vip"] },
-  { id: "repeat", label: "Repeat", note: "2+ orders", segments: ["returning"] },
+  { id: "champions", label: "Best customers", note: `CA$${VIP_SPEND}+ spent or 5+ orders`, segments: ["vip"] },
+  { id: "repeat", label: "Came back", note: "2+ orders", segments: ["returning"] },
   { id: "new", label: "New", note: "First order so far", segments: ["new"] },
-  { id: "win-back", label: "Win back", note: `No order in ${AT_RISK_DAYS} days`, segments: ["at-risk", "vip-lapsed"] },
+  { id: "win-back", label: "Gone quiet", note: `No order in ${AT_RISK_DAYS} days`, segments: ["at-risk", "vip-lapsed"] },
 ];
 
-/** Lapsed big spenders are flagged ("VIP · lapsed") rather than hidden under VIP. */
+/** Lapsed big spenders are flagged ("Best, gone quiet") rather than hidden under Best. */
 export function segmentOf(orderCount: number, totalSpent: number, daysSinceLast: number): CustomerSegment {
   const vip = totalSpent >= VIP_SPEND || orderCount >= 5;
   const lapsed = daysSinceLast > AT_RISK_DAYS;
@@ -131,7 +131,7 @@ export function consentOf(email: string, subscribed: Set<string>, optedOut: Set<
   if (optedOut && emailHash && optedOut.has(emailHash)) return "opted-out";
   return subscribed.has(String(email || "").trim().toLowerCase()) ? "subscribed" : "none";
 }
-export const CONSENT_LABELS: Record<Consent, string> = { subscribed: "Subscribed", "opted-out": "Opted out", none: "Not subscribed" };
+export const CONSENT_LABELS: Record<Consent, string> = { subscribed: "Yes", "opted-out": "Opted out", none: "No" };
 
 /** Tags typed as "a, b , a" → ["a", "b"] (trimmed, de-duplicated, max 20 of 40 chars). */
 export function parseTags(input: string): string[] {
@@ -146,7 +146,7 @@ export function parseTags(input: string): string[] {
 
 
 export function customersToCsv(rows: CustomerRow[], consent?: (c: CustomerRow) => Consent, tags?: (c: CustomerRow) => string[]): string {
-  const head = ["Email", "Name", "Segment", "Orders", "Total spent (net)", "Avg order", "First order", "Last order", "City", "Country", "Consented to marketing", "Tags"];
+  const head = ["Email", "Name", "Type", "Orders", "Spent (after refunds)", "Average order", "First order", "Last order", "City", "Country", "Consented to marketing", "Tags"];
   const lines = rows.map((c) => [
     c.email, c.name, SEGMENT_LABELS[c.segment], c.orderCount, c.totalSpent.toFixed(2), c.avgOrder.toFixed(2),
     c.firstOrderAt ? new Date(c.firstOrderAt).toISOString().slice(0, 10) : "",

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { badgeText, gridCounts, gridOrders, gridTabOf, itemCount, outsideQueue, paymentChip, shipsTo, stationQueue, stationStats, stationStep } from "./shipStation";
+import { gridCounts, gridOrders, gridTabOf, itemCount, outsideQueue, paymentChip, shipsTo, stationQueue, stationStats } from "./shipStation";
+import { nextStep } from "./orderNextStep";
 import { packingKey } from "./fulfillment";
 
 const address = { street: "1 Main", city: "Toronto", state: "ON", zip: "M1M1M1", country: "Canada" };
@@ -27,9 +28,9 @@ describe("ship station", () => {
   it("queues the work to do in order and names the next step", () => {
     // Problems, then packing, then labels; oldest first within each.
     expect(stationQueue(orders).map((o) => o.id)).toEqual(["NEW", "OLD", "LABELLED"]);
-    expect(stationStep(orders[0]).text).toBe("Pack");
-    expect(stationStep(orders[1]).text).toBe("Label");
-    expect(stationStep(orders[2]).text).toBe("Hand over");
+    expect(nextStep(orders[0]).label).toBe("Pack it");
+    expect(nextStep(orders[1]).label).toBe("Buy the label");
+    expect(nextStep(orders[2]).label).toBe("Hand it over");
   });
 
   it("counts what is left, labels bought on the shop's day and the oldest wait", () => {
@@ -66,8 +67,6 @@ describe("ship station", () => {
     expect(paymentChip(orders[5]).text).toBe("Refunded");
     expect(paymentChip(orders[7]).text).toBe("Payment due");
     expect(shipsTo(orders[0])).toBe("Toronto");
-    expect(badgeText("⚠ Fix the address")).toBe("Fix the address");
-    expect(badgeText("Refunded")).toBe("Refunded");
     expect(shipsTo({ customer: { address: { city: "Portland", country: "US" } } })).toBe("Portland, US");
     expect(shipsTo({ fulfillmentSelection: { method: "pickup" } })).toBe("Pickup");
   });

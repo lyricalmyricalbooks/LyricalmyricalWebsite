@@ -1,3 +1,4 @@
+import "./look/orders.css";
 import { plainError } from "./plainError";
 import { ReturnWorkbench } from "./ReturnWorkbench";
 import { acquisitionRows } from "./orderAcquisition";
@@ -1602,7 +1603,7 @@ export function OrderDetail({
         title="Mark this payment refunded?"
         confirmLabel="Mark refunded"
         safe
-        message="Only continue after you've refunded the unexpected payment in Stripe or PayPal. This clears the warning from Needs attention; it does not send any money."
+        message="Only continue after you've refunded the unexpected payment in Stripe or PayPal. This clears the warning from Needs you; it does not send any money."
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
       />
@@ -1611,7 +1612,7 @@ export function OrderDetail({
         title="Mark this gift card problem resolved?"
         confirmLabel="Mark resolved"
         safe
-        message="Only mark this resolved if you refunded or settled it elsewhere. This clears the warning from Needs attention; it does not move any money or mark the order paid."
+        message="Only mark this resolved if you refunded or settled it elsewhere. This clears the warning from Needs you; it does not move any money or mark the order paid."
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
       />
@@ -1620,7 +1621,7 @@ export function OrderDetail({
         title="Mark the customer's request handled?"
         confirmLabel="Mark handled"
         safe
-        message="The request leaves Needs attention and can't be reopened. Nothing is cancelled, refunded or emailed — do that from More order actions first if you agreed to it."
+        message="The request leaves Needs you and can't be reopened. Nothing is cancelled, refunded or emailed — do that from More order actions first if you agreed to it."
         onConfirm={runConfirmed}
         onCancel={() => setConfirmAction(null)}
       />

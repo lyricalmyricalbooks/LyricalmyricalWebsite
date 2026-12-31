@@ -9,7 +9,7 @@ describe("Needs you strip", () => {
   it("lists only jobs that are waiting, in working order, with the right words", () => {
     const items = needsItems({ ...none, toPack: 4, toShip: 1, reviews: 2, messages: 3, lowest: { title: "Night Pages", stock: 3 }, soldOut: 1 });
     expect(items.map(i => i.text)).toEqual([
-      "4 orders to pack", "1 order to ship", "2 reviews to approve", "3 messages", "Night Pages: 3 left", "1 sold out",
+      "4 to pack", "1 to ship", "2 reviews", "3 messages", "Night Pages: 3 left", "1 sold out",
     ]);
     expect(items.find(i => i.id === "pack")!.to).toEqual({ tab: "orders", queue: "Ready to pack" });
     expect(items.filter(i => i.warn).map(i => i.id)).toEqual(["lowest", "soldOut"]);

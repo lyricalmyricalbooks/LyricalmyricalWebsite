@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { adminApi } from "../src/app/admin/api";
 import { StudioEditor } from "../src/app/admin/studio/StudioEditor";
 import { RISO_NOIR_TOKENS } from "../src/app/features/site/risoNoir";
-import "../src/app/admin/riso/riso.css";
+import "../src/app/admin/look/one-style.css";
 import "../src/styles/index.css";
 const books = [{id:"designer-book",slug:"designer-book",title:"Designer verification book",status:"published",stockLevel:10,retailPrice:20,authorName:"Example author",description:"Editable catalog description",categories:["PUBLICATIONS"],photos:[]}];
 const section = (id:string,title:string) => ({id,type:"RichTextSection",visible:true,settings:{html:`<p>${title}</p>`}});

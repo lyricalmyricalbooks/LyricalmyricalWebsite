@@ -3,7 +3,6 @@
 // would have saved.
 import { createRoot } from "react-dom/client";
 import "../../../../styles/index.css";
-import "../../../../styles/adminCompat.css";
 import { adminApi } from "../../api";
 import { StudioEditor } from "../StudioEditor";
 import { createStudioFixture, installFakeStudioApi, fixtureBooksWithPhotos } from "./fakeStudioApi";
@@ -35,7 +34,7 @@ setAiTransport(async body => {
 });
 
 createRoot(document.getElementById("root")!).render(
-  <div className="admin-light admin-reso" data-admin-theme={night ? "dark" : "reso"} style={{ background: "transparent" }}>
+  <div style={{ background: "transparent" }}>
     <div className="fixed inset-0 z-[200] bg-black">
       <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} onExit={() => { (window as any).__studioExited = true; }} />
     </div>

@@ -46,17 +46,6 @@ The shop has no night mode of its own, so its night pictures match its day ones.
 
 ## Corner sizes
 
-Admin and Studio sheets take every corner from `src/app/admin/riso/corners.css` (`corners.test.mjs` fails on a typed size).
-Shoppers' corners are set in Studio. Not covered: a few `rounded-*` classes and inline styles in admin `.tsx` files.
-
-Near-duplicate sizes the owner could later even out (uses on 30 December 2026). Nothing has been evened.
-
-| Looks like one size | In use today (uses) | Could become |
-| --- | --- | --- |
-| Tiny marks | 2 (2), 3 (9), 4 (23), 5 (20) | 4 |
-| Small parts | 6 (41), 7 (10), 8 (50), 9 (15) | 8 |
-| Fields and rows | 10 (32), 11 (5), 12 (69), 13 (13) | 12 |
-| Tiles | 14 (82), 15 (3), 16 (68), 17 (1) | 14 or 16 |
-| Cards | 18 (88), 20 (52) | 18 |
-| Large panels | 22 (47), 23 (1), 24 (27), 25 (1), 26 (8), 28 (6), 34 (1) | 24 |
-| Pills | 99 (11), 999 (210) | 999 |
+Admin corners come from `src/app/admin/look/one-style.css` (tile, small, field, pill); Studio's own sizes are named at the
+top of `src/app/admin/studio/studio-look.css`. `look/oneStyle.test.ts` fails on a typed size. Shoppers' corners are set in
+Studio. Not covered: a few `rounded-*` classes and inline styles in admin `.tsx` files.

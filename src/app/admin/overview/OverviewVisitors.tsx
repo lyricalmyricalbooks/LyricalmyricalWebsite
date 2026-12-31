@@ -1,3 +1,4 @@
+import "../look/overview.css";
 import type { ReactNode } from "react";
 import { EmptyState, LoadingState, SecondaryButton } from "../riso/components";
 import { Columns, RankBars, Stack, HeatGrid, type RankRow } from "./OverviewViz";
@@ -8,7 +9,6 @@ import type { WidgetConfig } from "./overviewBoard";
 import { actionRows, liveMinutes, livePagesOf, outboundRows, pageTimeRows, visitHeat, visitorMix } from "./overviewVisitors";
 import { OWN_HOSTS } from "./overviewVisitorEvents";
 import { actionsHeadline, clock, shortPageTitle, liveHeadline, mixHeadline, outboundHeadline, pageTimeHeadline, visitHoursHeadline } from "./overviewVisitorsCopy";
-import "./overviewVisitors.css";
 
 // Overview › Traffic: six visitor widgets read from Google Analytics (the 4th GA4 batch + realtime pages/minutes, maths in
 // overviewVisitors.ts). Each one is a headline sentence that answers its question, the chart, and a quiet source line.

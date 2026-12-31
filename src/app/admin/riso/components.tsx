@@ -8,14 +8,11 @@ import {
   Minus, Package, Percent, RotateCw, Search, Tag, Truck, Waves, X, type LucideIcon,
 } from "lucide-react";
 import { createPortal } from "react-dom";
-import "./corners.css";
-import "./riso.css";
-import "./calm.css";
-import "./colophon.css";
-import "./colophon-pages.css";
-import "./colophon-craft.css";
-import "./colophon-rooms.css";
-import "./colophon-post.css";
+import "../look/one-style.css";
+import "../look/base.css";
+import "../look/parts.css";
+import "../look/shell.css";
+import "../look/pages.css";
 import { Glyph, MarkChip, markFor, menuIcon, tileMark, withGlyph, type Mark } from "./bento";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 export { useFocusTrap };
@@ -24,15 +21,14 @@ const cx = (...p: Array<string | false | null | undefined>) => p.filter(Boolean)
 
 /* ── Shell ───────────────────────────────────────────────────────────── */
 
-export function AppShell({ appearance = "light", sidebar, topbar, children, mainId = "rp-main", overlay, aside, className }: {
+export function AppShell({ appearance = "light", sidebar, topbar, children, mainId = "rp-main", overlay, aside }: {
   appearance?: "light" | "dark";
-  /** A look layered over the whole shell ("rp-calm": the calm v4 admin). */ className?: string;
   sidebar: ReactNode; topbar: ReactNode; children: ReactNode; mainId?: string;
   /** Fixed-position app-level UI (e.g. SyncChip) that must inherit the shell tokens. */ overlay?: ReactNode;
   /** A column beside the page (the Assistant's side chat). */ aside?: ReactNode;
 }) {
   return (
-    <div className={cx("rp", className)} data-rp-appearance={appearance}>
+    <div className={"rp"} data-rp-appearance={appearance}>
       <a className="rp-skip-link" href={`#${mainId}`}>Skip to content</a>
       <div className="rp-app">
         {sidebar}
@@ -188,6 +184,11 @@ export const CardInWidget = createContext(false);
  */
 export const PageAlertsSlot = createContext<ReactNode>(null);
 
+/** The warnings, for a page that lists its own jobs (the Overview's "Needs you" row): it claims them while it is on
+ *  screen, shows how many there are, and opens the list. Everywhere else they keep their own line. */
+export type PageWarnings = { count: number; open: boolean; toggle: () => void; claim: (on: boolean) => void };
+export const PageWarningsSlot = createContext<PageWarnings | null>(null);
+
 /**
  * A titled card. Cards with a title can be folded down to just their heading (chevron button); the choice is
  * remembered per browser by `foldKey` (default: the title). Pass `collapsible={false}` to keep a card always open.
@@ -233,10 +234,10 @@ export function SectionCard({ title, description, actions, children, bodyClassNa
 export function MetricCard({ label, value, footer, tone }: { label: string; value: ReactNode; footer?: ReactNode; tone?: "gold" | "warn" | "danger" }) {
   const mark = tileMark(label);
   return (
-    <div className="rp-card rp-metric" data-tint={mark.tint}>
-      <span className="cb-tile-icon" aria-hidden="true"><mark.icon size={18} /></span>
+    <div className="rp-metric" data-waiting={(tone === "warn" || tone === "danger") || undefined}>
+      <span className="cb-tile-icon" data-tint={mark.tint} aria-hidden="true"><mark.icon size={18} /></span>
       <div className="rp-metric-label">{label}</div>
-      <div className="rp-metric-value" data-tone={tone}>{value}</div>
+      <div className="rp-metric-value">{value}</div>
       {footer && <div className="rp-metric-foot">{footer}</div>}
     </div>
   );
@@ -467,7 +468,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
   idPrefix?: string;
   /** "page" draws a plain underlined row for a page's own sections; "switch" is the ink bar under a page title
    *  (Settings pages, Shipping, Email sender, Inventory); filter rows keep the boxed look. */
-  variant?: "page" | "switch" | "tiles";
+  variant?: "page" | "switch" | "tiles" | "pills";
   /** The page's sections: drawn as the side menu beside the page when the shell has one (`RailHost`). */
   rail?: RailInfo;
 }) {
@@ -535,14 +536,15 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
   }
   if (flat && variant === "switch") return null;
   // Tiles: each status with its figure, doubling as the filter. An empty status shows only while it is picked.
-  if (variant === "tiles") {
+  if (variant === "tiles" || variant === "pills") {
+    const pills = variant === "pills";
     const shown = tabs.filter((t, i) => i === 0 || t.count === undefined || t.count > 0 || t.id === value || t.note);
     return (
-      <div className="rp-tiles" role="tablist" aria-label={label}>
+      <div className={pills ? "rp-pills" : "rp-tiles"} role="tablist" aria-label={label}>
         {shown.map((t, i) => {
-          const mark = tileMark(t.label, i);
+          const mark = tileMark(t.label, i), waits = !!t.count && (t.tone === "attention" || t.tone === "bad");
           return (
-          <button key={t.id} id={`rp-tab-${idPrefix}${t.id}`} type="button" role="tab" className="rp-tile" data-tone={t.count ? t.tone : undefined} data-tint={t.count === 0 ? undefined : mark.tint}
+          <button key={t.id} id={`rp-tab-${idPrefix}${t.id}`} type="button" role="tab" className={pills ? "rp-pill" : "rp-tile"} data-waiting={(!pills && waits) || undefined}
             aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1} onClick={() => onChange(t.id)}
             onKeyDown={(e) => {
               const to = nextTabIndex(e.key, i, shown.length, false);
@@ -551,10 +553,12 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
               onChange(shown[to].id);
               requestAnimationFrame(() => document.getElementById(`rp-tab-${idPrefix}${shown[to].id}`)?.focus());
             }}>
-            <span className="cb-tile-icon" aria-hidden="true"><mark.icon size={18} /></span>
-            <span className="rp-tile-label">{t.label}</span>
-            <span className="rp-tile-value">{t.count ?? "–"}</span>
-            {t.note && <span className="rp-tile-note">{t.note}</span>}
+            {pills ? <>{t.label}{t.count !== undefined && <span className="rp-pill-count" data-waiting={waits || undefined}>{t.count}</span>}</> : <>
+              <span className="cb-tile-icon" data-tint={mark.tint} aria-hidden="true"><mark.icon size={18} /></span>
+              <span className="rp-tile-label">{t.label}</span>
+              <span className="rp-tile-value">{t.count ?? "–"}</span>
+              {t.note && <span className="rp-tile-note">{t.note}</span>}
+            </>}
           </button>
           );
         })}
@@ -612,7 +616,7 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
   if (!open) return null;
   const mark = lead ? null : markFor(title);
   return (
-    <div className={appearance ? "rp rp-calm rp-dialog-root" : "rp-dialog-root"} data-variant={variant} data-rp-appearance={appearance} style={appearance ? { background: "transparent" } : undefined}>
+    <div className={appearance ? "rp rp-dialog-root" : "rp-dialog-root"} data-variant={variant} data-rp-appearance={appearance} style={appearance ? { background: "transparent" } : undefined}>
       <div className="rp-dialog-scrim" onClick={onClose} aria-hidden="true" />
       <div ref={ref} className="rp-dialog" data-size={size} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="rp-dialog-head">
@@ -645,7 +649,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", o
         <SecondaryButton data-autofocus onClick={onCancel}>Cancel</SecondaryButton>
         {safe ? <PrimaryButton onClick={onConfirm}>{confirmLabel}</PrimaryButton> : <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>}
       </>}>
-      <p className="rp-card-desc" style={{ margin: 0, fontSize: "var(--rp-text-base)" }}>{message}</p>
+      <p className="rp-card-desc" style={{ margin: 0, fontSize: "14px" }}>{message}</p>
     </Dialog>
   );
 }
@@ -694,7 +698,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="rp rp-calm rp-toast-stack">
+      <div className="rp rp-toast-stack">
         <div className="rp-toasts" aria-live="polite" role="status">
           {items.filter((t) => t.tone !== "err").map((t) => <ToastCard key={t.id} t={t} onClose={() => close(t.id)} />)}
         </div>
@@ -724,7 +728,7 @@ export function EmptyState({ title, description, action, icon, inline }: { title
   if (inline) {
     return (
       <div className="rp-state" data-inline="" style={{ alignItems: "flex-start", textAlign: "left", gap: 6, padding: "16px 20px", minHeight: 0 }}>
-        <p className="rp-state-title" style={{ fontSize: "var(--rp-text-base)", fontStyle: "normal", fontFamily: "var(--rp-font-body)", fontWeight: 700 }}>{title}</p>
+        <p className="rp-state-title" style={{ fontSize: "14px", fontStyle: "normal", fontFamily: "var(--os-font)", fontWeight: 700 }}>{title}</p>
         {description && <p className="rp-state-desc">{description}</p>}
         {action}
       </div>

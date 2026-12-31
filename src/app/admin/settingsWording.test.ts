@@ -22,7 +22,7 @@ describe("Settings card wording", () => {
     expect(src).toContain('className="rp-settings ');
     expect(src).not.toContain("max-w-5xl");
     expect(src).not.toContain("rp-wb-strip");
-    const css = readFileSync(resolve(__dirname, "riso/riso.css"), "utf8");
+    const css = readFileSync(resolve(__dirname, "look/parts.css"), "utf8");
     expect(css).not.toMatch(/\.rp-settings \.rp-(card|btn|btn-secondary|metric|kpi-grid|card-title|card-body) \{/);
   });
 });

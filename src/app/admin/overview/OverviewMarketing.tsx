@@ -126,7 +126,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
               {report.countries.length === 0 ? <EmptyState title="No visits yet" /> : (
                 <ul className="rp-list" aria-label="Visitors by country">
                   {(() => { const top = Math.max(1, ...report.countries.map(c => num(c.activeUsers))); return report.countries.slice(0, 8).map(c => (
-                    <BarRow key={c.country} label={c.country && c.country !== "(not set)" ? countryName(c.country) : "Unknown"} value={`${num(c.activeUsers).toLocaleString()} · ${num(c.sessions).toLocaleString()} sessions`} share={(num(c.activeUsers) / top) * 100} color="var(--rp-info)" />
+                    <BarRow key={c.country} label={c.country && c.country !== "(not set)" ? countryName(c.country) : "Unknown"} value={`${num(c.activeUsers).toLocaleString()} · ${num(c.sessions).toLocaleString()} sessions`} share={(num(c.activeUsers) / top) * 100} color="var(--os-focus)" />
                   )); })()}
                 </ul>
               )}
@@ -135,7 +135,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
               {report.devices.length === 0 ? <EmptyState title="No visits yet" /> : (
                 <ul className="rp-list" aria-label="Visitors by device">
                   {(() => { const all = report.devices.reduce((s, d) => s + num(d.activeUsers), 0); return report.devices.map(d => (
-                    <BarRow key={d.deviceCategory} label={String(d.deviceCategory || "other").replace(/^./, c => c.toUpperCase())} value={`${num(d.activeUsers).toLocaleString()} · ${percent(all ? (num(d.activeUsers) / all) * 100 : 0, 0)}`} share={all ? (num(d.activeUsers) / all) * 100 : 0} color="var(--rp-info)" />
+                    <BarRow key={d.deviceCategory} label={String(d.deviceCategory || "other").replace(/^./, c => c.toUpperCase())} value={`${num(d.activeUsers).toLocaleString()} · ${percent(all ? (num(d.activeUsers) / all) * 100 : 0, 0)}`} share={all ? (num(d.activeUsers) / all) * 100 : 0} color="var(--os-focus)" />
                   )); })()}
                 </ul>
               )}
@@ -154,7 +154,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
       )}
       {gaAsked && ga.status === "error" && (
         <SectionCard title={ga.answer?.code ? "Google Analytics isn't connected yet" : "Google Analytics couldn't be read just now"} actions={<SecondaryButton size="sm" onClick={() => setActiveTab?.("general")}>Open Google Analytics settings</SecondaryButton>}>
-          <p className="rp-hint" style={{ margin: 0, color: "var(--rp-danger)" }}><Glyph k="✕" /> {ga.message || "Google Analytics couldn't be read."}</p>
+          <p className="rp-hint" style={{ margin: 0, color: "var(--os-text-bad)" }}><Glyph k="✕" /> {ga.message || "Google Analytics couldn't be read."}</p>
           <p className="rp-hint" style={{ margin: "8px 0 0" }}>The figures below come from the shop's own counter meanwhile.</p>
         </SectionCard>
       )}
@@ -201,7 +201,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
             {devices.length === 0 ? NOT_YET("Devices") : (
               <ul className="rp-list" aria-label="Visits by device">
                 {devices.map(d => <BarRow key={d.key} label={d.key[0].toUpperCase() + d.key.slice(1)} value={`${d.count.toLocaleString()} · ${percent(deviceTotal ? (d.count / deviceTotal) * 100 : 0, 0)}`}
-                  share={deviceTotal ? (d.count / deviceTotal) * 100 : 0} color="var(--rp-info)"
+                  share={deviceTotal ? (d.count / deviceTotal) * 100 : 0} color="var(--os-focus)"
                   details={<DrillList label={`${d.key} visits by day`} items={countsByDay(dailyCurrent, "devices", d.key, "visit")} />} />)}
               </ul>
             )}

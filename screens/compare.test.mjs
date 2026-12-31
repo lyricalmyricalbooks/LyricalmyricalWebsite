@@ -18,6 +18,7 @@ test("a written reason settles a screen, scope leaves the others out, and a scre
   const after = shots([["orders", view("a")]]);
   const r = judge(before, after, { scope: ["orders"], reviewed: { orders: "kept on purpose" }, same: (a, b) => a === b });
   expect([r.unchanged, r.old, r.missing]).toEqual([[], [], ["orders › Refund"]]);
+  expect(judge(before, after, { scope: ["orders"], reviewed: { orders: "kept", "orders › Refund": "now called Give money back" }, same: (a, b) => a === b }).missing).toEqual([]);
 });
 
 test("a pop-up that was never photographed stays open until someone says why", () => {

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { deskOrders, deskCounts, nextToOpen, rowStatus, stepOrder, mergeOrder, rowBooks, rowCover, refundState } from "./ordersDesk";
+import { deskOrders, deskCounts, nextToOpen, stepOrder, mergeOrder, rowBooks, rowCover, refundState } from "./ordersDesk";
+import { nextStep } from "./orderNextStep";
 
 const reviewed = (o: any) => ({ ...o, customer: { name: "Reader", email: "r@x.com", address: { street: "1 Main", city: "Toronto", state: "ON", zip: "M1M1M1", country: "Canada" } } });
 const paid = (id: string, paidAt: string, extra: any = {}) => {
@@ -40,28 +41,28 @@ describe("orders desk", () => {
     expect(nextToOpen([], null)).toBeNull();
   });
 
-  it("row status names the next job and puts payment problems first", () => {
-    expect(rowStatus(paid("X", "2026-10-06T00:00:00Z")).text).toMatch(/Pack/);
-    expect(rowStatus({ ...paid("X", "2026-10-06T00:00:00Z"), disputeStatus: "needs_response" }).tone).toBe("danger");
-    expect(rowStatus({ paymentStatus: "unpaid", paymentMismatch: { ok: false } }).text).toMatch(/doesn't match/);
-    expect(rowStatus(orders[3]).text).toMatch(/Waiting on payment/);
+  it("the next step names the next job and puts payment problems first", () => {
+    expect(nextStep(paid("X", "2026-10-06T00:00:00Z")).label).toBe("Pack it");
+    expect(nextStep({ ...paid("X", "2026-10-06T00:00:00Z"), disputeStatus: "needs_response" }).label).toBe("Answer the dispute");
+    expect(nextStep({ paymentStatus: "unpaid", paymentMismatch: { ok: false } }).why).toMatch(/doesn't match/);
+    expect(nextStep(orders[3])).toMatchObject({ label: "Waits for payment", act: false });
     const conflict = { id: "GC", paymentStatus: "unpaid", giftCardConflict: { reason: "balance" }, items: [{ id: "b", quantity: 1 }] };
-    expect(rowStatus(conflict)).toMatchObject({ tone: "danger", text: expect.stringMatching(/Gift card/) });
+    expect(nextStep(conflict)).toMatchObject({ act: true, why: expect.stringMatching(/gift card/) });
     expect(deskOrders([conflict], "needs").map((o) => o.id)).toEqual(["GC"]);
   });
 
   it("Stripe-paid orders awaiting the webhook show why and sit in Needs me (display only)", () => {
     const o = { id: "R", paymentStatus: "unpaid", reconciliationPending: { provider: "stripe" }, createdAt: "2026-10-05T00:00:00Z", items: [{ id: "b", quantity: 1 }] };
-    expect(rowStatus(o).text).toMatch(/Paid in Stripe — awaiting webhook/);
+    expect(nextStep(o)).toEqual({ label: "Waits for Stripe", act: false, why: "Paid, Stripe is confirming it" });
     expect(deskOrders([o], "needs").map((x) => x.id)).toEqual(["R"]);
     expect(o.paymentStatus).toBe("unpaid");
   });
 
   it("dispute and attention rows say why", () => {
-    expect(rowStatus({ ...paid("D", "2026-10-06T00:00:00Z"), disputeStatus: "under_review" }).text).toMatch(/Dispute open/);
-    expect(rowStatus(paid("H", "2026-10-06T00:00:00Z", { operations: { hold: "Waiting on stock" } })).text).toMatch(/On hold: Waiting on stock/);
+    expect(nextStep({ ...paid("D", "2026-10-06T00:00:00Z"), disputeStatus: "under_review" })).toMatchObject({ label: "Dispute open", act: false });
+    expect(nextStep(paid("H", "2026-10-06T00:00:00Z", { operations: { hold: "Waiting on stock" } })).why).toMatch(/On hold: Waiting on stock/);
     const unreviewed = { ...paid("A", "2026-10-06T00:00:00Z"), operations: {} };
-    expect(rowStatus(unreviewed).text).toMatch(/Confirm the address/);
+    expect(nextStep(unreviewed).label).toBe("Check the address");
   });
 
   it("j/k steps through the list; merge updates one order without a reload", () => {
@@ -101,6 +102,6 @@ describe("list row: books, cover and refunds", () => {
     expect(refundState({ paymentStatus: "refund_pending" })).toBe("pending");
     expect(refundState({ paymentStatus: "paid", partiallyRefunded: true })).toBe("partial");
     expect(refundState({ paymentStatus: "paid" })).toBe("");
-    expect(rowStatus({ paymentStatus: "refunded", status: "cancelled" })).toMatchObject({ tone: "danger", text: "Refunded" });
+    expect(nextStep({ paymentStatus: "refunded", status: "cancelled" }).label).toBe("Refunded");
   });
 });

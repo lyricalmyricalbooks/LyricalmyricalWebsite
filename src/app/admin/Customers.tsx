@@ -176,15 +176,15 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     { key: "customer", header: "Customer", lead: true, render: (c) => (
       <div className="cb-person"><Avatar name={c.name || c.email} /><div style={{ overflowWrap: "anywhere", minWidth: 0 }}>
         <button type="button" className="rp-row-link" onClick={() => openCustomer(c)} aria-label={`View ${c.name || c.email}`}>{c.name || c.email || "—"}</button>
-        <div className="rp-hint">{c.email}</div>
+        <div className="rp-hint rp-oneline" title={c.email}>{c.email}</div>
         {(noteFor(c)?.tags || []).length > 0 && <div className="rp-hint rp-mono">{noteFor(c)!.tags.join(" · ")}</div>}
       </div></div>
     ) },
     { key: "orders", header: "Orders", numeric: true, render: (c) => <>{c.orderCount}<span className="cu-word"> order{c.orderCount === 1 ? "" : "s"}</span></> },
-    { key: "spent", header: "Lifetime value", numeric: true, render: (c) => money(c.totalSpent) },
+    { key: "spent", header: "Spent", numeric: true, render: (c) => money(c.totalSpent) },
     { key: "last", header: "Last order", render: (c) => !c.lastOrderAt ? "—" : <span style={{ whiteSpace: "nowrap" }}>{`${new Date(c.lastOrderAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`}<span className="cu-ago"> ({daysAgo(c.daysSinceLast)})</span></span> },
-    { key: "segment", header: "Segment", render: (c) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={TONE[c.segment]}>{SEGMENT_LABELS[c.segment]}</StatusBadge></span> },
-    { key: "consent", header: "Marketing", render: (c) => consent ? <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={CONSENT_TONE[consentFor(c)]}>{CONSENT_LABELS[consentFor(c)]}</StatusBadge></span> : "—" },
+    { key: "segment", header: "Type", render: (c) => <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={TONE[c.segment]}>{SEGMENT_LABELS[c.segment]}</StatusBadge></span> },
+    { key: "consent", header: "Newsletter", render: (c) => consent ? <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={CONSENT_TONE[consentFor(c)]}>{CONSENT_LABELS[consentFor(c)]}</StatusBadge></span> : "—" },
   ];
 
   if (loading) return <LoadingState label="Loading customers…" />;
@@ -196,9 +196,9 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
         {SEGMENT_TILES.map((t) => {
           const n = t.segments.reduce((sum, id) => sum + (counts[id] || 0), 0);
           return (
-            <button key={t.id} type="button" className="cu-tile" data-tile={t.id} data-tint={n > 0 ? tileMark(t.label).tint : undefined} aria-pressed={seg === t.id}
+            <button key={t.id} type="button" className="cu-tile" data-tile={t.id} aria-pressed={seg === t.id}
               onClick={() => setSeg(seg === t.id ? "all" : t.id)}>
-              <span className="cb-tile-icon" aria-hidden="true"><TileIcon label={t.label} /></span>
+              <span className="cb-tile-icon" data-tint={tileMark(t.label).tint} aria-hidden="true"><TileIcon label={t.label} /></span>
               <span className="cu-tile-label">{t.label}</span>
               <span className="cu-tile-value">{n}</span>
               <span className="cu-tile-note">{t.note}</span>
@@ -208,10 +208,10 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       </div>
       <FilterBar>
         <div className="rp-grow"><SearchField label="Search customers" placeholder="Search name, email or city…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <SelectField label="Marketing consent" hideLabel value={consentFilter} onChange={(e) => setConsentFilter(e.target.value as any)}>
-          <option value="all">Any marketing</option>
-          <option value="subscribed">Subscribed to the newsletter</option>
-          <option value="none">Not subscribed</option>
+        <SelectField label="Newsletter" hideLabel value={consentFilter} onChange={(e) => setConsentFilter(e.target.value as any)}>
+          <option value="all">Newsletter: any</option>
+          <option value="subscribed">On the newsletter</option>
+          <option value="none">Not on the newsletter</option>
           <option value="opted-out">Opted out</option>
         </SelectField>
         {allTags.length > 0 && (
@@ -221,7 +221,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
           </SelectField>
         )}
         <SelectField label="Sort customers" hideLabel value={sort} onChange={(e) => setSort(e.target.value as any)}>
-          <option value="spent">Net spent</option>
+          <option value="spent">Most spent</option>
           <option value="orders">Order count</option>
           <option value="recent">Most recent</option>
           <option value="name">Name A–Z</option>
@@ -233,13 +233,13 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
           </SelectField>
         )}
         {filtered && <GhostButton onClick={clearFilters}>Clear filters</GhostButton>}
-        <SecondaryButton icon={<Download size={16} aria-hidden />} onClick={() => setExportOpen(true)}>Export CSV</SecondaryButton>
+        <SecondaryButton icon={<Download size={16} aria-hidden />} onClick={() => setExportOpen(true)}>Export</SecondaryButton>
       </FilterBar>
       <SectionCard flush collapsible={false} title={SEGMENT_TILES.find((t) => t.id === seg)?.label || "Everyone"} description={`${rows.length} customer${rows.length === 1 ? "" : "s"} · paid orders only, refunds taken off.`}>
         <DataTable caption="Customers" columns={columns} rows={pageRows} rowKey={(c) => c.key} onRowClick={openCustomer}
           empty={all.length === 0
             ? <EmptyState title="No customers yet" description="Customers appear here after their first paid order." />
-            : <EmptyState title="No customers match" description="Try another segment, search or filter."
+            : <EmptyState title="No customers match" description="Try another type, search or filter."
                 action={<SecondaryButton onClick={clearFilters}>Clear filters</SecondaryButton>} />} />
         {rows.length > PAGE_SIZE && <Pagination page={Math.min(page, pageCount)} pageCount={pageCount} onPage={setPage} />}
       </SectionCard>
@@ -252,7 +252,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       </Dialog>
 
       {open && (
-        <Dialog open size="lg" lead={<Avatar name={open.name || open.email} size="lg" />} title={open.name || open.email} description={`${open.email} · ${SEGMENT_LABELS[open.segment]} · Marketing: ${CONSENT_LABELS[consentFor(open)]}`} onClose={() => { void closeCustomer(); }}>
+        <Dialog open size="lg" lead={<Avatar name={open.name || open.email} size="lg" />} title={open.name || open.email} description={`${open.email} · ${SEGMENT_LABELS[open.segment]} · Newsletter: ${CONSENT_LABELS[consentFor(open)]}`} onClose={() => { void closeCustomer(); }}>
           <CustomerDetail customer={open} tab={detailTab} onTab={setDetailTab} draft={draft} onDraft={setDraft}
             notesState={notesState} onRetryNotes={loadNotes} savingNote={savingNote} onSaveNote={saveNote} knownTags={allTags} onOpenOrder={() => setOpen(null)} />
         </Dialog>

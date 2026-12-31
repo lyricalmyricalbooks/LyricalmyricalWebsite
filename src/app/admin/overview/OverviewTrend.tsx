@@ -11,8 +11,8 @@ import { withGlyph } from "../riso/bento";
 import { GhostLine } from "../riso/drawn";
 
 const TABS: Array<{ id: ChartMetric; label: string }> = [
-  { id: "revenue", label: "Net revenue" }, { id: "orders", label: "Orders" }, { id: "units", label: "Books sold" },
-  { id: "aov", label: "Avg order" }, { id: "visitors", label: "Visitors" }, { id: "conversion", label: "Conversion" },
+  { id: "revenue", label: "Money in" }, { id: "orders", label: "Orders" }, { id: "units", label: "Books sold" },
+  { id: "aov", label: "Average order" }, { id: "visitors", label: "Visitors" }, { id: "conversion", label: "Visitors who buy" },
 ];
 const KEY = "ovpTrend";
 const saved = (): { metric?: ChartMetric; compare?: boolean } => {
@@ -34,9 +34,9 @@ function pieces(vals: Array<number | null>, x: (i: number) => number, y: (v: num
 }
 
 /** Also the SEO page's chart (seo/SeoFigures.tsx), which marks the days Google words changed with `pins`. */
-export function TrendChart({ points, compare, fmt, axis, label, curName, prevName, pins = [], plain }: {
+export function TrendChart({ points, compare, fmt, axis, label, curName, prevName, pins = [] }: {
   points: TrendPoint[]; compare: boolean; fmt: (v: number | null) => string; axis: (v: number) => string; label: string; curName: string; prevName: string;
-  pins?: { at: number; text: string }[]; /** Dates as written, not in capitals. */ plain?: boolean;
+  pins?: { at: number; text: string }[];
 }) {
   const W = 600, H = 240, top = 8, bottom = 232;
   const n = points.length;
@@ -95,7 +95,7 @@ export function TrendChart({ points, compare, fmt, axis, label, curName, prevNam
         <span className="rp-sr-only">{`${curName}, then ${prevName}.`}</span>
       </div>
       <div className="ovp-axis ovt-xaxis" aria-hidden="true">
-        {points.length > 0 && [0, ...(n > 2 ? [Math.floor((n - 1) / 2)] : []), n - 1].map(i => <span key={i}>{plain ? points[i].label : points[i].label.toUpperCase()}</span>)}
+        {points.length > 0 && [0, ...(n > 2 ? [Math.floor((n - 1) / 2)] : []), n - 1].map(i => <span key={i}>{points[i].label}</span>)}
       </div>
     </div>
   );
@@ -123,7 +123,7 @@ export function TrendCard({ input, buckets }: { input: PagesInput; buckets: Buck
     : cur && prev ? { now: metric === "revenue" ? cur.net : metric === "orders" ? cur.orders : metric === "units" ? cur.units : cur.aov,
       before: metric === "revenue" ? prev.net : metric === "orders" ? prev.orders : metric === "units" ? prev.units : prev.aov } : null;
   const words: Record<ChartMetric, string> = {
-    revenue: "net revenue", orders: pair?.now === 1 ? "order" : "orders", units: pair?.now === 1 ? "book sold" : "books sold",
+    revenue: "after refunds", orders: pair?.now === 1 ? "order" : "orders", units: pair?.now === 1 ? "book sold" : "books sold",
     aov: "average order", visitors: pair?.now === 1 ? "visitor" : "visitors", conversion: "of visitors bought",
   };
 
@@ -134,7 +134,7 @@ export function TrendCard({ input, buckets }: { input: PagesInput; buckets: Buck
   const stats = summary ? [
     ...(summary.perDay !== null ? [{ k: "Per day", v: fmt(summary.perDay) }] : []),
     ...(summary.best ? [{ k: `Best ${grainWord}`, v: `${fmt(summary.best.value)}`, sub: summary.best.label }] : []),
-    ...(compare && pair ? [{ k: today ? "Yesterday" : "Before", v: fmt(pair.before) }] : []),
+    ...(compare && pair ? [{ k: today ? "Yesterday" : `${cap(shown.before.replace(/^the /, ""))}`, v: fmt(pair.before) }] : []),
   ] : [];
 
   // Why there is no line to draw (never a flat zero for figures that were not recorded or did not arrive).
@@ -155,8 +155,8 @@ export function TrendCard({ input, buckets }: { input: PagesInput; buckets: Buck
     <article className="ovp-card ovt" aria-label="Trend">
       <div className="ovp-card-head ovt-head">
         <div className="ovt-title">
-          <h2 className="ovp-h2">Trend</h2>
-          <span className="ovp-mono">{range.phrase}</span>
+          <h2 className="ovp-h2">{tab.label}</h2>
+          <span className="ovp-mono">{range.phrase.replace(/^the /, "")}</span>
         </div>
         <div className="ovp-tabs" role="group" aria-label="Trend figure">
           {TABS.map(t => <button key={t.id} type="button" className="ovp-tab" aria-pressed={metric === t.id} onClick={() => setMetric(t.id)}>{t.label}</button>)}

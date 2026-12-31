@@ -13,7 +13,7 @@ export interface Bucket extends DayPoint { label: string; days: number }
 
 export type ChartMetric = "revenue" | "orders" | "units" | "aov" | "visitors" | "conversion";
 export const CHART_METRICS: Array<{ id: ChartMetric; label: string; kind: "money" | "count" | "percent"; needsTraffic?: boolean }> = [
-  { id: "revenue", label: "Net revenue", kind: "money" },
+  { id: "revenue", label: "Money in", kind: "money" },
   { id: "orders", label: "Orders", kind: "count" },
   { id: "units", label: "Books sold", kind: "count" },
   { id: "aov", label: "Average order", kind: "money" },

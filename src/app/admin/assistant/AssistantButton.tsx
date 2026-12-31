@@ -1,5 +1,5 @@
+import "../look/assistant.css";
 import { MessageSquare } from "lucide-react";
-import "./assistant.css";
 
 /** The round button in the top bar. */
 export function AssistantButton({ open, onClick }: { open: boolean; onClick: () => void }) {

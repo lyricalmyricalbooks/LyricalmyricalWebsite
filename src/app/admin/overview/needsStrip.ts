@@ -48,10 +48,10 @@ export function needsItems(i: NeedsInput): NeedsItem[] {
   };
   // The shop's own health first: it replaced the alert email (owner's call, 8 December 2026).
   if (i.health) out.push({ id: "health", count: 1, text: i.health, warn: true, to: { tab: "settings", hash: CONNECTIONS_HASH } });
-  add("pack", i.toPack, n => plural(n, "order to pack", "orders to pack"), { tab: "orders", queue: "Ready to pack" });
-  add("ship", i.toShip, n => plural(n, "order to ship", "orders to ship"), { tab: "orders", queue: "Ready to ship" });
-  add("requests", i.requests, n => plural(n, "cancel or return request", "cancel or return requests"), { tab: "orders", queue: "Needs attention" }, true);
-  add("reviews", i.reviews, n => plural(n, "review to approve", "reviews to approve"), { tab: "reviews" });
+  add("pack", i.toPack, n => `${n} to pack`, { tab: "orders", queue: "Ready to pack" });
+  add("ship", i.toShip, n => `${n} to ship`, { tab: "orders", queue: "Ready to ship" });
+  add("requests", i.requests, n => plural(n, "request", "requests"), { tab: "orders", queue: "Needs attention" }, true);
+  add("reviews", i.reviews, n => plural(n, "review", "reviews"), { tab: "reviews" });
   add("messages", i.messages, n => plural(n, "message", "messages"), { tab: "messages" });
   if (i.lowest) out.push({ id: "lowest", count: i.lowest.stock, text: `${i.lowest.title}: ${i.lowest.stock} left`, warn: true, to: { tab: "inventory" } });
   add("soldOut", i.soldOut, n => `${n} sold out`, { tab: "inventory" }, true);

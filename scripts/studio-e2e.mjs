@@ -2174,7 +2174,7 @@ await check("new screen: a page being written survives closing its panel", { wid
 });
 
 // Own fonts and the photo editor (30 December 2026) are in both screens.
-const OWN_FONT = fileURLToPath(new URL("../src/app/admin/riso/fonts/PermanentMarker-label.woff2", import.meta.url));
+const OWN_FONT = fileURLToPath(new URL("../src/app/admin/look/fonts/PermanentMarker-label.woff2", import.meta.url));
 for (const fresh of [true, false]) await check(`${fresh ? "new screen: " : ""}your own font can be added, used and removed`, { width: 1440, height: 900 }, async page => {
   await page.context().route("**/shopFont?**", route => route.fulfill({ path: OWN_FONT, contentType: "font/woff2", headers: { "access-control-allow-origin": "*" } }));
   await page.keyboard.press("Control+k");

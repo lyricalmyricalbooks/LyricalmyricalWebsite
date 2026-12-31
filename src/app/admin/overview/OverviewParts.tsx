@@ -1,7 +1,7 @@
+import "../look/overview.css";
 import { Glyph, withGlyph } from "../riso/bento";
 import { Children, isValidElement, useContext, useId, useState, type ReactElement, type ReactNode } from "react";
 import { trendWords, type TrendKind } from "./trendWords";
-import "./overviewViz.css";
 import { DrillMark } from "./OverviewViz";
 import { CardInWidget, SecondaryButton, SectionCard, StatusBadge, GhostButton, ErrorState, type BadgeTone } from "../riso/components";
 import { change } from "./overviewInsights";
@@ -70,7 +70,7 @@ export function Takeaway({ children }: { children: ReactNode }) {
 }
 
 /** A thin proportional bar. Decorative on its own; give it `label` when it stands alone as a progress readout. */
-export function Meter({ share, color = "var(--rp-primary)", label, valueText }: { share: number; color?: string; label?: string; valueText?: string }) {
+export function Meter({ share, color = "var(--os-ink)", label, valueText }: { share: number; color?: string; label?: string; valueText?: string }) {
   const pct = Math.max(0, Math.min(100, Number.isFinite(share) ? share : 0));
   return (
     <div role={label ? "progressbar" : "presentation"} aria-label={label} aria-valuemin={label ? 0 : undefined} aria-valuemax={label ? 100 : undefined}
@@ -112,7 +112,7 @@ export function DrillList({ items, empty = "Nothing to show for this period.", l
               <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{it.href ? <a href={it.href}>{it.title}</a> : it.title}</div>
               {it.sub && <div className="rp-hint" style={{ overflowWrap: "anywhere" }}>{it.sub}</div>}
             </div>
-            {it.value !== undefined && <span className="rp-mono" style={{ whiteSpace: "nowrap", color: it.tone === "danger" ? "var(--rp-danger)" : it.tone === "success" ? "var(--rp-success)" : it.tone === "muted" ? "var(--rp-text-muted)" : undefined }}>{it.value}</span>}
+            {it.value !== undefined && <span className="rp-mono" style={{ whiteSpace: "nowrap", color: it.tone === "danger" ? "var(--os-text-bad)" : it.tone === "success" ? "var(--os-text-good)" : it.tone === "muted" ? "var(--os-second)" : undefined }}>{it.value}</span>}
           </li>
         ))}
       </ul>
@@ -211,10 +211,10 @@ export function StatRow({ label, hint, value, tone, details }: { label: ReactNod
   const head = (
     <>
       <div style={{ minWidth: 0 }}>
-        <span style={{ fontWeight: 600, overflowWrap: "anywhere", color: tone === "muted" ? "var(--rp-text-muted)" : undefined }}>{details ? <DrillMark open={open} /> : null}{label}</span>
+        <span style={{ fontWeight: 600, overflowWrap: "anywhere", color: tone === "muted" ? "var(--os-second)" : undefined }}>{details ? <DrillMark open={open} /> : null}{label}</span>
         {hint && <div className="rp-hint rp-mono">{hint}</div>}
       </div>
-      <span className="rp-mono" style={{ whiteSpace: "nowrap", color: tone === "danger" ? "var(--rp-danger)" : undefined }}>{value}</span>
+      <span className="rp-mono" style={{ whiteSpace: "nowrap", color: tone === "danger" ? "var(--os-text-bad)" : undefined }}>{value}</span>
     </>
   );
   if (!details) return <li style={ROW}>{head}</li>;
@@ -270,7 +270,7 @@ export function ReadinessStrip({ items, onOpen }: { items: ReadinessItem[]; onOp
         : undefined}>
       <div style={{ padding: "0 20px 16px" }}>
         {inWidget && <p className="rp-ov-ready-count"><strong>{done} of {total}</strong> launch checks ready{blocking ? " · something is blocking sales" : ""}</p>}
-        <Meter share={total ? (done / total) * 100 : 0} color={blocking ? "var(--rp-danger)" : "var(--rp-primary)"}
+        <Meter share={total ? (done / total) * 100 : 0} color={blocking ? "var(--os-text-bad)" : "var(--os-ink)"}
           label="Launch checks ready" valueText={`${done} of ${total}`} />
       </div>
       <ul className="rp-list" aria-label="Launch checks still open">
@@ -284,7 +284,7 @@ export function ReadinessStrip({ items, onOpen }: { items: ReadinessItem[]; onOp
         </div>
       )}
       {showDone && (
-        <ul id="overview-readiness-done" className="rp-list" aria-label="Launch checks already done" style={{ borderTop: "1px solid var(--rp-divider)" }}>
+        <ul id="overview-readiness-done" className="rp-list" aria-label="Launch checks already done" style={{ borderTop: "1px solid var(--os-hair)" }}>
           {completed.map(item => <ReadinessRow key={item.id} item={item} onOpen={onOpen} />)}
         </ul>
       )}

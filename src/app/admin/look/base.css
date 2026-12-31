@@ -1,0 +1,75 @@
+/* Names (colours, sizes, corners, type) and the page itself. Shared values come from one-style.css. One of the admin's single set of sheets (see README.md here): change a rule where it is, never add one on top. */
+@keyframes rp-shimmer { to { background-position: -200% 0; } }
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@keyframes rp-wb-flash { 0%, 30% { box-shadow: 0 0 0 4px var(--os-ink), none; } 100% { box-shadow: none; } }
+@keyframes rp-wb-spin { to { transform: rotate(360deg); } }
+@keyframes rp-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes rp-wb-flash { 0%, 30% { box-shadow: 0 0 0 3px var(--os-ink); } 100% { box-shadow: none; } }
+@keyframes rp-shop-pulse { from { transform: scale(1); opacity: 0.6; } to { transform: scale(3); opacity: 0; } }
+@font-face { font-family: "Poster Marker"; src: url("./fonts/PermanentMarker-label.woff2") format("woff2"); font-display: swap; }
+@keyframes dr-breathe { from { opacity: 1; } to { opacity: 0.45; } }
+@keyframes as-nod { 50% { transform: translateY(-3px); } }
+@keyframes as-breathe { 50% { opacity: .45; } }
+@keyframes as-spin { to { transform: rotate(1turn); } }
+[data-studio-editor] .bg-neutral-900, [data-studio-editor] .bg-neutral-900 *, [data-studio-editor] .bg-neutral-700, [data-studio-editor] .bg-neutral-700 * { color: #ffffff !important; }
+[data-studio-editor] .bg-neutral-900 svg, [data-studio-editor] .bg-neutral-900 svg * { stroke: currentColor !important; }
+[data-studio-editor] .bg-red-600, [data-studio-editor] .bg-red-600 * { color: #ffffff !important; }
+[data-studio-editor] .studio-toast-ok, [data-studio-editor] .studio-toast-ok * { color: var(--os-on-ink) !important; }
+.rp { --rp-r-mark: 6px; --rp-track: #e4e1da; --rp-on-ink-good: #7fd6a0; --rp-chart-mint: #2f9e63; --rp-chart-apricot: #e08a3c; --rp-chart-sky: #3b86c4; --rp-chart-lilac: #a65fb8; --rp-on-inverse-2: rgba(250, 246, 236, 0.74); --rp-focus-ring: 0 0 0 2px var(--os-ground), 0 0 0 4px var(--os-focus); --rp-dur-fast: 80ms; --rp-dur: 140ms; --rp-dur-slow: 220ms; --rp-ease: cubic-bezier(0.2, 0.7, 0.2, 1); --rp-touch: 44px; --rp-target-compact: 32px; font-family: var(--os-font); font-size: 14px; line-height: 1.6; background: var(--os-ground); -webkit-font-smoothing: antialiased; --rp-scroll: rgba(136, 131, 121, 0.5); --rp-scroll-hover: rgba(136, 131, 121, 0.8); --cl-rail-line: rgba(239, 237, 232, 0.12); --rp-border: rgba(31, 30, 27, 0.12); --rp-overlay: rgba(20, 19, 17, 0.45); --rp-rail-line: var(--cl-rail-line); color: var(--os-ink); --cb-lift: rgba(255, 255, 255, 0.55); --cb-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%238a857b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E"); --wt: var(--os-sky); --wd: var(--rp-chart-sky); --wv-6: #e9dfa6; }
+.rp ::-webkit-scrollbar { width: 8px; height: 8px; }
+.rp ::-webkit-scrollbar-track, .rp ::-webkit-scrollbar-corner { background: transparent; }
+.rp ::-webkit-scrollbar-thumb { background: var(--rp-scroll); border-radius: var(--rp-r-mark); }
+.rp ::-webkit-scrollbar-thumb:hover { background: var(--rp-scroll-hover); }
+.rp[data-rp-appearance="dark"] { --rp-track: #3a3833; --rp-on-ink-good: #17653c; --rp-chart-mint: #6fcf9b; --rp-chart-apricot: #f5b07a; --rp-chart-sky: #8cc4f2; --rp-chart-lilac: #d9a3e6; --rp-border: rgba(239, 237, 232, 0.14); --cb-lift: rgba(239, 237, 232, 0.13); --wv-6: #5a5228; }
+.rp *, .rp *::before, .rp *::after { box-sizing: border-box; }
+.rp :where(a, button, input, select, textarea, [tabindex]):focus-visible { outline: none; box-shadow: var(--rp-focus-ring); }
+.rp kbd { display: inline-block; min-width: 1.6em; text-align: center; }
+.rp.rp input:is([type="checkbox"], [type="radio"]) { accent-color: var(--os-ink); }
+.rp ul[style*="solid"] { overflow: hidden; border-radius: var(--os-r-tile); background: var(--os-tile); border: 0 !important; }
+.rp [data-tint="mint"] { --tint: var(--os-mint); --deep: var(--rp-chart-mint); --wt: var(--os-mint); --wd: var(--rp-chart-mint); }
+.rp [data-tint="apricot"] { --tint: var(--os-apricot); --deep: var(--rp-chart-apricot); --wt: var(--os-apricot); --wd: var(--rp-chart-apricot); }
+.rp [data-tint="sky"] { --tint: var(--os-sky); --deep: var(--rp-chart-sky); --wt: var(--os-sky); --wd: var(--rp-chart-sky); }
+.rp [data-tint="lilac"] { --tint: var(--os-lilac); --deep: var(--rp-chart-lilac); --wt: var(--os-lilac); --wd: var(--rp-chart-lilac); }
+.rp [data-tint="alert"] { --tint: var(--os-red); --deep: var(--os-dot-bad); }
+.rp input[type="checkbox"]:not([role="switch"]) { appearance: none; display: inline-grid; place-content: center; height: 20px; margin: 0; border: 1.5px solid var(--os-muted); border-radius: var(--rp-r-mark); background: var(--os-tile); cursor: pointer; }
+.rp.rp.rp input[type="checkbox"]:not([role="switch"]) { flex: none; width: 20px; }
+.rp input[type="checkbox"]:not([role="switch"])::before { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid var(--os-on-ink); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); }
+.rp input[type="checkbox"]:not([role="switch"]):is(:checked, :indeterminate) { border-color: var(--os-ink); background: var(--os-ink); }
+.rp input[type="checkbox"]:not([role="switch"]):checked::before { transform: rotate(45deg); }
+.rp input[type="checkbox"]:not([role="switch"]):indeterminate::before { width: 10px; height: 0; margin: 0; border-width: 0 0 2px; transform: none; }
+.rp input[type="checkbox"]:not([role="switch"]):disabled { opacity: 0.45; cursor: default; }
+.rp input[type="checkbox"]:not([role="switch"]):focus-visible { outline: 2px solid var(--os-focus); outline-offset: 2px; }
+.rp #notif-send-test { flex: 1 1 200px; min-width: 0; }
+.rp .tx-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; padding: 26px 28px; border-radius: var(--os-r-tile); background: var(--os-tile); color: var(--os-on-colour); }
+.rp .tx-switch h2 { margin: 0; font: 700 34px/1.05 var(--os-font); letter-spacing: -0.04em; }
+.rp .tx-switch p { margin: 8px 0 0; font-size: 15px; }
+.rp.rp.rp.rp .tx-switch * { color: inherit; }
+.rp .tx-rates { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr)); }
+.rp .tx-rates li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 14px 10px; padding: 18px 18px 16px 20px; border-radius: var(--os-r-tile); background: var(--os-inset); color: var(--os-on-colour); }
+.rp .tx-rates li[data-paused] { background: var(--os-inset); color: var(--os-ink); }
+.rp .tx-rates li > b { grid-column: 1; font: 700 34px/1 var(--os-font); letter-spacing: -0.04em; font-size: 31px; }
+.rp .tx-place { display: grid; grid-column: 1; gap: 2px; min-width: 0; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.rp .tx-place small { font-weight: 400; font-size: 13px; }
+.rp .tx-gaps { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.rp .tx-gaps li { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; font-size: 15px; }
+.rp .tx-gaps li > div { flex: 1 1 260px; min-width: 0; }
+.rp .tx-gaps :is(p, details) { margin: 4px 0 0; font-size: 14px; line-height: 1.55; }
+.rp.rp.rp.rp .tx-gaps :is(p, details) { color: var(--os-muted); }
+.rp .tx-gaps summary { width: fit-content; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rp.rp .rt { gap: 16px; }
+@media (min-width: 1180px) {
+  .rp #pay-overview, .rp #pay-test { column-span: all; }
+  .rp #gs-redirects { column-span: all; margin: 12px 0 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp.rp * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .rp * { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .rp.rp *::before { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .rp *::before { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+  .rp.rp *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .rp *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+@media print {
+  [data-print="hide"] { display: none !important; }
+  .rp { background: var(--os-tile); }
+}
