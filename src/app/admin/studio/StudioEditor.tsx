@@ -13,7 +13,7 @@ import { canInlineFormat } from "./richText";
 import { applyContextAction, applySpacing, contextCapabilities, GAP_KEYS, PADDING_KEYS } from "./canvasTools";
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Sparkles,
-  ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Pin, Plus, Redo2, RotateCcw, Search, ShieldCheck, Smartphone,
+  ArrowLeft, ChevronDown, CalendarDays, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Pin, Plus, Redo2, RotateCcw, Search, ShieldCheck, Smartphone,
   Download, ListChecks, PanelLeftClose, PanelLeftOpen, Tablet, Trash2, Undo2, X,
   HelpCircle, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Bookmark, CopyPlus, EyeOff, Image as ImageIcon, LayoutTemplate, MoveVertical, Paintbrush, Palette, SlidersHorizontal, Type,
 } from "lucide-react";
@@ -99,6 +99,7 @@ import { buildStudioIndex, contextCommands, searchedDevice, type SearchEntry } f
 import { resolveProductRoutes } from "../../features/site/productRoutes";
 import { groupLabel, isGroupSurface, SECTION_GROUP_KEYS, type SectionGroupKey } from "../../features/site/sectionGroups";
 import { autoFitSections, autoFitRegions } from "./autoMobile";
+import { createPreviewPace } from "./previewPace";
 import { applyCanvasAction, applyPageStyle, buildPreviewState, deliverPreviewState, findSectionOwner, framePage, turnInFrame, moveBlockTo, moveSectionTo, PAGE_STYLE_GROUPS, PREVIEW_CHANNEL, previewRoute, samePreviewPage, sectionEntries, updateSectionsById, withDraftPage, writeSections, updateBlocks } from "./studioWorkflow";
 import { sectionStyleFields, SPACING_CARD_KEYS } from "./sectionStyleSchema";
 import type { OutlineActions } from "./StudioOutline";
@@ -131,6 +132,10 @@ import { StudioBreadcrumb } from "./StudioBreadcrumb";
 import { describePlace, EMPTY_PLACES, goBack, normalizePlace, peekBack, placeCrumbs, placeKey, settlePlace, visitPlace, type Place, type PlaceHistory, type PlaceLabels } from "./placeHistory";
 import { StudioThemes } from "./StudioThemes";
 import { StudioSchedule } from "./StudioSchedule";
+import { StudioPlan } from "./StudioPlan";
+import { StudioPublish } from "./StudioPublish";
+import { newProblems, pagesToCheck, publishFindings, type NewProblem, type PageCheck } from "./publishCheck";
+import { designAt } from "./planCalendar";
 import { POLICY_KEYS, policySlug } from "../../features/site/policyPages";
 import { auditDocument, summarise, type HealthFinding } from "./healthAudit";
 import { categoryOptions } from "./pickers";
@@ -141,7 +146,7 @@ import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type Shortcut
 import { ZoomControl } from "./StudioZoomControl";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
 import { AllPagesButton, StudioAllPages } from "./StudioAllPages";
-import { allPages, type PageCard } from "./allPages";
+import { allPages, pageName, type PageCard } from "./allPages";
 import type { WholePart } from "./StudioWholeSite";
 import { partId } from "./wholeSite";
 import { TemplatePicker } from "./TemplatePicker.tsx";
@@ -153,7 +158,7 @@ import { LinkPicker, StudioPickerProvider } from "./StudioPickers";
 import { StudioSectionLibrary } from "./StudioSectionLibrary";
 import { readySection, shopPhotos, type ShopPhoto } from "./readySection";
 import { StudioLooks } from "./StudioLooks";
-import { createPageCamera, type PageCamera, type Snap } from "./pageCamera";
+import { createPageCamera, PICTURE_WIDTH, type PageCamera, type Snap } from "./pageCamera";
 import type { DrawDesign } from "./PagePicture";
 import { StudioAiContext, type StudioAiValue } from "./StudioAiRewrite";
 import { StudioBlockPicker } from "./StudioBlockPicker";
@@ -616,7 +621,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyPreview, setHistoryPreview] = useState<ThemeVersion | null>(null);
   // Studio › Themes › Preview: a whole theme shown in the canvas without touching the draft.
-  const [themePreview, setThemePreview] = useState<{ id: string; label: string; design: any } | null>(null);
+  const [themePreview, setThemePreview] = useState<{ id: string; label: string; design: any; /** The day this is what shoppers see, from the calendar. */ day?: number } | null>(null);
   const [compareLive, setCompareLive] = useState(false);
   const [splitView, setSplitView] = useState(false);
   const splitIframeRef = useRef<HTMLIFrameElement>(null);
@@ -647,7 +652,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [undoMenuOpen]);
   useEffect(() => { if (narrow && splitView) setSplitView(false); }, [narrow, splitView]);
   // Theme actions › Schedule publishing (3.5); a saved theme can be pre-selected from Themes.
-  const [schedule, setSchedule] = useState<{ themeId: string | null } | null>(null);
+  const [schedule, setSchedule] = useState<{ themeId: string | null; /** Straight to a new plan with the draft. */ plan?: boolean; /** The moment the calendar opens on. */ day?: number } | null>(null);
   const [confirmAction, setConfirmAction] = useState<"publish" | "discard" | null>(null);
   const [checksOpen, setChecksOpen] = useState(false);
   // Flexible composition being arranged on the preview's grid (3.0 phase 3), or null.
@@ -902,6 +907,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const items = diffDesigns(normalizeForDiff(from), normalizeForDiff(to), diffContext);
     return { count: items.length, lines: summariseDiff(items) };
   };
+  const publishItems = useMemo(() => fresh && confirmAction === "publish" ? diffDesigns(normalizeForDiff(published), normalizeForDiff(design), diffContext) : [], [confirmAction, published, design, normalizeForDiff, diffContext]); // eslint-disable-line react-hooks/exhaustive-deps
   const loadVersions = useCallback(async () => {
     try { setVersions(await adminApi.listThemeVersions() as ThemeVersion[]); }
     catch { say("err", "Could not load version history. Check your connection and try again."); }
@@ -1348,6 +1354,35 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     }
     return taken.get(key) ?? null;
   }, [books, pages, settings, productSlug, collectionSlug, artistSlug, sharedPageSlug, wholePhone, wholeSite && design]); // eslint-disable-line react-hooks/exhaustive-deps
+  const previewAddress = (path: string) => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}${path.includes("?") ? "&" : "?"}preview=true`;
+  const addressOf = (t: { id: string; pageSlug?: string }) => previewAddress(previewPath(t, { productSlug, collectionSlug, artistSlug, sharedPageSlug, pages }));
+  /** Publish: the page the changes show most on, as it is and as it will be. */
+  const publishPicture = (side: "live" | "draft", wanted: () => boolean) => {
+    const live = normalizeForDiff(published), draft = normalizeForDiff(designRef.current);
+    const shown = [template, ...templates.filter(t => t.id === "storefront"), ...templates].find(t => t.id !== "page" && !sameDesign(live[t.id], draft[t.id])) || template;
+    return camera().page(addressOf(shown), pictureState.current(side === "live" ? published : designRef.current), wanted);
+  };
+  /** What the changes make worse on the pages they touch, on a computer and a phone (publishCheck.ts). */
+  const checkChanges = async (wanted: () => boolean): Promise<NewProblem[]> => {
+    const live = normalizeForDiff(published), draft = normalizeForDiff(designRef.current), options = { base: import.meta.env.BASE_URL, known: healthKnown() };
+    const differs = (key: string) => !sameDesign(live[key], draft[key]);
+    const everywhere = [...new Set([...Object.keys(draft), ...Object.keys(live)])].some(key => differs(key) && !templates.some(t => t.id === key));
+    const checks: PageCheck[] = [];
+    for (const t of pagesToCheck(templates.filter(t => t.id !== "page"), t => differs(t.id), everywhere)) {
+      const name = pageName(t.id, t.label), label = /page$|^Page /i.test(name) ? `${name[0].toLowerCase()}${name.slice(1)}` : `${name} page`;
+      for (const on of ["computer", "phone"] as const) {
+        const seen = (d: any) => camera().look(addressOf(t), pictureState.current(d), on === "phone" ? 390 : PICTURE_WIDTH, (doc, win) => publishFindings(doc, win, { ...options, device: on === "phone" ? "mobile" : "desktop" }), wanted);
+        const found = await seen(designRef.current);
+        if (!wanted()) return [];
+        if (!found) throw new Error("page not drawn");
+        // The live page is only asked when the draft's has something: most changes break nothing.
+        checks.push({ page: { id: t.id, label }, on, draft: found, live: found.length ? await seen(published) || [] : [] });
+      }
+    }
+    return newProblems(checks);
+  };
+  /** The page being designed, in a planned look, as its parts come and go at a moment. */
+  const planPicture = (d: any, at: number | undefined, wanted: () => boolean) => camera().page(previewUrl, pictureState.current(designAt(d, at)), wanted);
   /** Sections drawn by the shop, alone on its home page, in the draft's look. [] when the list was closed first. */
   const drawParts = useCallback(async (parts: Section[], wanted: () => boolean) => {
     const { taken } = pictures.current, key = (part: Section) => `part:${JSON.stringify([part.type, part.settings])}`;
@@ -1422,7 +1457,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openPreviewTab = () => { window.open(viewWebsiteUrl, "_blank"); };
   // Saving or publishing changes what the View website tab's banner says, even when the design itself didn't change.
   useEffect(() => { if (tabSeenRef.current) sendPreviewRef.current(); }, [dirtyDraft, unpublished]);
-  useEffect(() => { const t = setTimeout(sendPreviewState, 100); return () => clearTimeout(t); }, [design, sendPreviewState]);
+  // The page follows every change as it is made (previewPace.ts).
+  const [pace] = useState(() => createPreviewPace(() => sendPreviewRef.current()));
+  useEffect(() => { pace.start(); return () => pace.stop(); }, [pace]);
+  useEffect(() => { pace.ask(); }, [design, sendPreviewState, pace]);
   // Tell the preview which strings are editable copy, so double-clicking one jumps to its field.
   const sendCopyMap = useCallback(() => {
     const items = COPY_SCHEMA.flatMap((g) => g.fields.map((f) => ({ key: f.key, group: g.group, label: f.label, multiline: Boolean(f.multiline), editable: !/[{}]/.test(designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? ""), text: (designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? ""), style: designRef.current.siteWords?.[f.key] })));
@@ -1673,6 +1711,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setChecksOpen(false);
     if (f.owner.sectionId && openSectionAnywhere(f.owner.sectionId)) return;
     openElement({ key: f.owner.key, label: f.owner.label || "This part", target: f.owner.target, region: f.owner.region || undefined }, true);
+  };
+  const showNewProblem = (p: NewProblem) => {
+    setConfirmAction(null);
+    if (p.on.length === 1) setDevice(p.on[0] === "phone" ? "mobile" : "desktop");
+    setShowGlobal(false); setTemplateId(p.page.id);
+    if (p.finding.owner) fixFinding(p.finding); else openParts();
   };
   // Studio Health lives in the Workbench on larger screens and in its dialog on phones (no room for a dock there).
   const openHealth = () => {
@@ -2093,6 +2137,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   ].filter(Boolean).join(" ");
   // Set when reading the live design fails: the Publish list is then compared with an older copy.
   const [liveCheckFailed, setLiveCheckFailed] = useState(false);
+  const publishNow = () => {
+    const label = releaseLabel.trim(), snap = design;
+    setConfirmAction(null); publish();
+    if (label) { setReleaseLabel(""); void adminApi.saveThemeCheckpoint?.(label, snap).catch(() => {}); }
+  };
+  /** Plan changes on the new screen, over the page; Schedule publishing on the old one. */
+  const openSchedule = (themeId: string | null, plan = false) => {
+    if (fresh) { setPagesOpen(false); closePanel(); void refreshPublished(() => true); }
+    setSchedule({ themeId, plan });
+  };
   const refreshPublished = (alive: () => boolean) => readPublished().then(
     fresh => { if (alive()) { setLiveCheckFailed(false); setPublished((prev: any) => (designEqual(prev, fresh) ? prev : fresh)); } },
     () => { if (alive()) setLiveCheckFailed(true); });
@@ -2635,7 +2689,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         else if (unpublished) setConfirmAction("discard"); else say("ok", "No draft changes to discard.");
         break;
       case "history": setHistoryOpen(true); loadVersions(); break;
-      case "schedule": setSchedule({ themeId: null }); break;
+      case "schedule": openSchedule(null); break;
       case "check": openHealth(); break;
       case "workbench-health": openWorkbench("health"); break;
       case "workbench-changes": openWorkbench("changes"); break;
@@ -3179,7 +3233,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 onSaveCurrent={saveCurrentAsTheme} onImport={file => importTheme(file)}
                 onLoad={t => { setThemePreview(null); applySavedTheme(t); }} onPublish={publishSavedTheme}
                 onRename={renameTheme} onDuplicate={duplicateTheme}
-                onDownload={exportTheme} onSchedule={t => setSchedule({ themeId: t.id })}
+                onDownload={exportTheme} onSchedule={t => openSchedule(t.id)}
                 onDelete={t => { void askConfirm({ title: "Delete saved theme?", message: `“${t.name}” will be removed from My themes. This can't be undone.`, confirmLabel: "Delete theme" }).then(ok => { if (ok) persistThemes(removeSavedTheme(savedThemes, t.id), "Theme deleted."); }); }}
                 onApplyPreset={preset => { setThemePreview(null); applyLibraryTheme(preset); }}
                 links={{ create: (d, name, days) => adminApi.createPreviewLink(d, name, days), list: () => adminApi.listPreviewLinks(), revoke: token => adminApi.revokePreviewLink(token) }}
@@ -4130,6 +4184,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     : settingsTab && !selected && !selectedElement ? settingsInspector
     : mobilePanel === "settings" ? (selected ? inspectorPanel : partPanel) || null : null;
   const panelOpen = fresh && mode === "edit" && (libraryOpen || mobilePanel === "outline" || !!picked || (mobilePanel === "settings" && leftTab !== "sections"));
+  const scheduleApi = {
+    list: () => adminApi.listThemeSchedule() as any,
+    add: async (entry: Omit<Parameters<typeof adminApi.addThemeSchedule>[0], "liveBase">) => {
+      // The live values of the fields edited outside Publish, so the scheduler can keep later live edits (functions/themeSchedule.js).
+      const live = await readPublished().catch(() => published);
+      return adminApi.addThemeSchedule({ ...entry, liveBase: { ...(live?.categories !== undefined ? { categories: live.categories } : {}), ...(live?.showUnderConstruction !== undefined ? { showUnderConstruction: live.showUnderConstruction } : {}) } });
+    },
+    cancel: (id: string) => adminApi.cancelThemeSchedule(id), endNow: (id: string) => adminApi.endCampaignNow(id), status: () => adminApi.getSchedulerStatus(),
+  };
   const openNow: "parts" | "add" | "look" | null = !panelOpen ? null : adding !== null ? "add" : libraryOpen ? null
     : picked ? (leftTab === "style" && !selected && !selectedElement ? "look" : null) : leftTab === "sections" ? "parts" : null;
   const shopperView = fresh && mode === "browse";
@@ -4143,7 +4206,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     ...RAIL_TABS.filter(t => t.id !== "sections" && t.id !== "style").map(({ id, label, Icon }) => ({ label, icon: <Icon size={14} />, onSelect: goTo(id) })),
     { label: "Version history", icon: <History size={14} />, onSelect: () => { setHistoryOpen(true); loadVersions(); } },
     { label: "Brand kit…", icon: <Sparkles size={14} />, onSelect: () => afterTyping(openBrandKit) },
-    { label: "Schedule publishing…", icon: <Clock size={14} />, onSelect: () => setSchedule({ themeId: null }) },
+    { label: "Plan changes…", icon: <CalendarDays size={14} />, onSelect: () => afterTyping(() => openSchedule(null)) },
     { label: "Studio Health", icon: <ShieldCheck size={14} />, onSelect: openHealth },
     ...(!narrow ? [
       { label: "What's left to do", icon: <ListChecks size={14} />, onSelect: () => openWorkbench("setup") },
@@ -4167,9 +4230,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       {shopperView ? <div className="studio-shopper-pill" role="status"><span>You're seeing it as a shopper</span>
         <button type="button" className={btnPrimary} data-studio-mode-switch aria-pressed="true" onClick={() => setMode("edit")}>Back to editing</button></div>
       : fresh ? <StudioTopBar compact={narrow} onExit={() => afterTyping(exit)}
-        picker={<AllPagesButton current={pickerCurrent} open={pagesOpen} onToggle={() => afterTyping(() => { if (!pagesOpen) closePanel(); setPagesOpen(on => !on); })} />}
-        open={openNow} onParts={() => afterTyping(() => { setPagesOpen(false); openParts(); })} onAdd={() => afterTyping(() => { setPagesOpen(false); openAdd(); })}
-        onLook={() => afterTyping(() => { if (!(pagesOpen && wholeSite && !narrow)) setPagesOpen(false); openLook(); })} onFind={() => afterTyping(() => setFindOpen(true))}
+        picker={<AllPagesButton current={pickerCurrent} open={pagesOpen} onToggle={() => afterTyping(() => { setSchedule(null); if (!pagesOpen) closePanel(); setPagesOpen(on => !on); })} />}
+        open={openNow} onParts={() => afterTyping(() => { setSchedule(null); setPagesOpen(false); openParts(); })} onAdd={() => afterTyping(() => { setSchedule(null); setPagesOpen(false); openAdd(); })}
+        onLook={() => afterTyping(() => { setSchedule(null); if (!(pagesOpen && wholeSite && !narrow)) setPagesOpen(false); openLook(); })} onFind={() => afterTyping(() => setFindOpen(true))}
         status={statusChip} undo={hist.past.length ? undoLabel(hist) : null} redo={hist.future.length ? redoLabel(hist) : null}
         onUndo={() => afterTyping(() => stepHistory("undo"))} onRedo={() => afterTyping(() => stepHistory("redo"))}
         onShopper={() => afterTyping(() => setMode("browse"))} phone={device === "mobile" && !splitView} onPhone={() => { setSplitView(false); setDevice(device === "mobile" ? "desktop" : "mobile"); }}
@@ -4254,7 +4317,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       {recovery && <div className="studio-recovery" role="status"><span>Local edits from {new Date(recovery.savedAt).toLocaleString()}.{recovery.conflict ? " The server draft has changed; recovering will load your local version as unsaved edits." : " Recover your unsaved work?"}</span><SecondaryButton onClick={recover}>Recover local changes</SecondaryButton><SecondaryButton onClick={() => { void askConfirm({ title: "Discard local edits?", message: "The unsaved edits kept on this device will be deleted. This can't be undone.", confirmLabel: "Discard local edits" }).then(ok => { if (ok) dismissRecovery(); }); }}>Discard local recovery</SecondaryButton></div>}
       {liveSyncPaused && <div className="studio-recovery" role="status" data-studio-live-sync-paused><span>Live updates from other tabs are paused. Reload Studio before publishing to be safe.</span></div>}
       {themePreview && <div className="studio-recovery studio-incoming" role="status" data-studio-theme-preview>
-        <span>Previewing “{themePreview.label}” in the canvas. Your draft hasn't changed.</span>
+        <span>{themePreview.day ? `${themePreview.label}.` : `Previewing “${themePreview.label}” in the canvas.`} Your draft hasn't changed.</span>
+        {themePreview.day && <SecondaryButton size="sm" onClick={() => { const day = themePreview.day; setThemePreview(null); setSchedule({ themeId: null, day }); }}>Back to the calendar</SecondaryButton>}
         <SecondaryButton size="sm" onClick={() => setThemePreview(null)}>Stop preview</SecondaryButton>
       </div>}
       {incoming && <div className="studio-recovery studio-incoming" role="status" data-studio-incoming>
@@ -4309,6 +4373,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 onAddPage={() => { setPagesOpen(false); selectRail("pages"); setNewPageAsked(n => n + 1); }}
                 whole={narrow ? undefined : { on: wholeSite, onChange: on => { closePanel(); setWholeSite(on); }, phone: device === "mobile", lookOpen: openNow === "look",
                   partsOf: wholeParts, takes: takesParts, onOpen: openFromWhole, onMove: moveOnWhole, onEdge: openEdge }} />}
+              {schedule && <StudioPlan onClose={() => setSchedule(null)} draft={design} live={published} savedThemes={savedThemes} startWith={schedule.themeId || (schedule.plan ? "" : undefined)} firstDay={schedule.day}
+                api={{ ...scheduleApi, change: adminApi.changeThemeSchedule, design: adminApi.scheduledDesign }} picture={planPicture} partName={type => getSectionMeta(type)?.label || "A part"}
+                placeOf={surface => { const t = templates.find(x => x.id === surface); return t ? pageName(t.id, t.label) : groupLabel(surface); }}
+                onLookAround={(shown, label, day) => { setSchedule(null); closePanel(); setThemePreview({ id: "plan", label, design: designAt(shown, day), day }); }}
+                askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />}
               {besidePart && !phoneBeside && <ShowPhoneBeside onShow={() => setPhoneBeside(true)} />}</div>
             {besidePart && phoneBeside && <StudioPhoneBeside ref={besideRef} src={previewUrl} look={headerLook(design)} part={footerView ? "footer" : "header"} latest={latestState} onClose={() => setPhoneBeside(false)} />}
           </div>
@@ -4393,7 +4462,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         }}
         actions={{ saveCheckpoint: (name, d) => adminApi.saveThemeCheckpoint(name, d) as Promise<ThemeVersion>, update: adminApi.updateThemeVersion, remove: adminApi.deleteThemeVersion }}
         askText={askText} askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />
-      <Dialog open={confirmAction !== null} onClose={() => setConfirmAction(null)} title={confirmAction === "publish" ? "Publish this design?" : "Discard this draft?"}>
+      {fresh && confirmAction === "publish" && <StudioPublish items={publishItems} picture={publishPicture} check={checkChanges} onFix={showNewProblem}
+        onUndo={item => change(d => restoreItem(d, normalizeForDiff(published), item), { label: `Undo ${item.label}` })} name={releaseLabel} onName={setReleaseLabel}
+        warning={liveCheckFailed ? "The live website couldn’t be read just now, so this compares with the last version Studio saw." : null}
+        busy={(busy !== null && busy !== "draft") || Boolean(inlineEditing)} onSchedule={() => { setConfirmAction(null); openSchedule(null, true); }} onPublish={publishNow} onClose={() => setConfirmAction(null)} />}
+      <Dialog open={confirmAction !== null && !(fresh && confirmAction === "publish")} onClose={() => setConfirmAction(null)} title={confirmAction === "publish" ? "Publish this design?" : "Discard this draft?"}>
         <div className="space-y-4">
           {confirmAction !== null && (() => {
             const fromD = normalizeForDiff(confirmAction === "publish" ? published : design);
@@ -4438,7 +4511,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               : <>Studio Health checked {template.label} on {REGION_DEVICE_LABELS[device].toLowerCase()} only (other pages and sizes were not checked): {publishHealth.text}</>}
             {(publishHealth.issues > 0 || publishHealth.tips > 0 || (site.report?.totals.issues ?? 0) > 0) && <button type="button" className="studio-link-button" onClick={() => { setConfirmAction(null); openHealth(); }}>Review</button>}
           </p>}
-          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} studio-btn-danger`} disabled={busy !== null || Boolean(inlineEditing)} title={busy !== null ? "Still saving — wait a moment" : inlineEditing ? "Finish the preview text edit first" : undefined} onClick={() => { const action = confirmAction; const label = releaseLabel.trim(); setConfirmAction(null); if (action === "publish") { const snap = design; publish(); if (label) { setReleaseLabel(""); void adminApi.saveThemeCheckpoint?.(label, snap).catch(() => {}); } } else { discard(); } }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
+          <div className="flex justify-end gap-2"><button className={btn} onClick={() => setConfirmAction(null)}>Cancel</button>{confirmAction === "publish" && <button className={btn} onClick={() => { setConfirmAction(null); setSchedule({ themeId: null }); }}>Schedule instead…</button>}<button className={confirmAction === "publish" ? btnPrimary : `${btn} studio-btn-danger`} disabled={busy !== null || Boolean(inlineEditing)} title={busy !== null ? "Still saving — wait a moment" : inlineEditing ? "Finish the preview text edit first" : undefined} onClick={() => { if (confirmAction === "publish") publishNow(); else { setConfirmAction(null); discard(); } }}>{confirmAction === "publish" ? "Publish now" : "Discard draft"}</button></div>
         </div>
       </Dialog>
       <Dialog open={!!conflict} onClose={() => resolveConflict("cancel")} title="Saved in another tab or device"
@@ -4458,14 +4531,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <StudioHealth open={checksOpen} onClose={() => setChecksOpen(false)} run={runHealth}
         pageLabel={showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label} deviceLabel={REGION_DEVICE_LABELS[device].toLowerCase()}
         designResults={checksOpen ? [...designChecks(design), designSize(design)] : []} onShow={showFinding} onFix={fixFinding} site={sitePanel} />
-      <StudioSchedule open={!!schedule} onClose={() => setSchedule(null)} draft={design} savedThemes={savedThemes} initialThemeId={schedule?.themeId}
-        api={{ list: () => adminApi.listThemeSchedule() as any, add: async entry => {
-          // The live values of the fields edited outside Publish, so the scheduler can keep later live edits (functions/themeSchedule.js).
-          const live = await readPublished().catch(() => published);
-          return adminApi.addThemeSchedule({ ...entry, liveBase: { ...(live?.categories !== undefined ? { categories: live.categories } : {}), ...(live?.showUnderConstruction !== undefined ? { showUnderConstruction: live.showUnderConstruction } : {}) } });
-        }, cancel: id => adminApi.cancelThemeSchedule(id),
-          endNow: id => adminApi.endCampaignNow(id), status: () => adminApi.getSchedulerStatus() }}
-        askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />
+      {!fresh && <StudioSchedule open={!!schedule} onClose={() => setSchedule(null)} draft={design} savedThemes={savedThemes} initialThemeId={schedule?.themeId}
+        api={scheduleApi} askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />}
       {/* Last, so a question asked from inside another dialog (History, Media…) opens on top of it. */}
       {confirmNode}
       {promptNode}

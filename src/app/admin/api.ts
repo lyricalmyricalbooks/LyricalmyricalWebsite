@@ -1011,6 +1011,20 @@ export const adminApi = {
     const ref = await addDoc(collection(db, "themeSchedule"), clean);
     return { id: ref.id, ...clean };
   },
+  /** A plan's name and times, or only the end of one that has started. The design it holds never changes. */
+  changeThemeSchedule: async (id: string, to: { name?: string; startAt?: string; endAt?: string | null }) => {
+    await runTransaction(db, async (tx: any) => {
+      const ref = doc(db, "themeSchedule", id), entry = (await tx.get(ref)).data();
+      if (!entry || (entry.status !== "scheduled" && entry.status !== "live")) throw new Error("It has already finished.");
+      if (entry.status === "live" && to.startAt && to.startAt !== entry.startAt) throw new Error("It has already started, so only its end can change.");
+      tx.update(ref, { ...(to.name !== undefined ? { name: to.name.trim().slice(0, 80) || entry.name } : {}), ...(to.startAt && entry.status === "scheduled" ? { startAt: to.startAt } : {}), ...(entry.kind === "campaign" && to.endAt ? { endAt: to.endAt } : {}) });
+    });
+  },
+  /** A planned look's own design, and the one it gives way to when it ends (only while it runs). */
+  scheduledDesign: async (id: string): Promise<{ design: any; back: any }> => {
+    const entry: any = (await getDoc(doc(db, "themeSchedule", id))).data() || {};
+    return { design: entry.design ?? null, back: entry.revertDesign ?? null };
+  },
   /** Cancels an entry that hasn't started. */
   cancelThemeSchedule: async (id: string) => {
     await runTransaction(db, async (tx: any) => {

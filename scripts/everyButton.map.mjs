@@ -136,6 +136,7 @@ export const BY = {
   "design.step": names(`
     admin/api › addThemeSchedule
     admin/api › cancelThemeSchedule
+    admin/api › changeThemeSchedule
     admin/api › createPreviewLink
     admin/api › deleteThemeVersion
     admin/api › endCampaignNow

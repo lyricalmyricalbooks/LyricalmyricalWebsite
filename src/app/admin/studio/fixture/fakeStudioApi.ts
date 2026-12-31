@@ -100,6 +100,8 @@ export function installFakeStudioApi(api: Record<string, any>, fixture: StudioFi
       fixture.schedule = [saved, ...(fixture.schedule || [])];
       return saved;
     },
+    changeThemeSchedule: async (id: string, to: any) => { record("changeThemeSchedule", id, to); fixture.schedule = (fixture.schedule || []).map(e => (e.id === id ? { ...e, ...clone(to) } : e)); },
+    scheduledDesign: async (id: string) => { const e = (fixture.schedule || []).find(x => x.id === id); return { design: clone(e?.design), back: clone(e?.revertDesign) }; },
     cancelThemeSchedule: async (id: string) => { record("cancelThemeSchedule", id); fixture.schedule = (fixture.schedule || []).map(e => (e.id === id ? { ...e, status: "cancelled" } : e)); },
     endCampaignNow: async (id: string) => { record("endCampaignNow", id); fixture.schedule = (fixture.schedule || []).map(e => (e.id === id ? { ...e, endAt: new Date().toISOString() } : e)); },
     getSchedulerStatus: async () => (fixture.schedulerLastRunAt ? { lastRunAt: fixture.schedulerLastRunAt } : null),

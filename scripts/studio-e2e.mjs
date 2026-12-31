@@ -2028,7 +2028,7 @@ await check("new screen: the page fills the window and one panel comes and goes"
   await page.keyboard.press("Escape");
   if (await panelShown(page)) throw new Error("Escape didn't close the panel");
   await bar(page, "Theme actions").click();
-  for (const item of ["Text & labels", "Pages", "Navigation", "Media", "Themes", "Version history", "Schedule publishing…", "Studio Health", "Use the old designer"])
+  for (const item of ["Text & labels", "Pages", "Navigation", "Media", "Themes", "Version history", "Plan changes…", "Studio Health", "Use the old designer"])
     if (!await page.getByRole("menuitem", { name: item }).count()) throw new Error(`${item} is missing from the menu`);
 }, "?live=1");
 
@@ -2762,6 +2762,125 @@ await check("new screen: Find opens a word under the thing it belongs to, and a 
   await left.locator('[data-topic="Payment didn’t work"]').click();
   frame = await previewFrame(page);
   await frame.getByText("We couldn’t confirm your payment").waitFor();
+});
+
+// A change another tab saved: the quickest way to a draft with one known difference.
+const draftWith = async (page, change) => {
+  await page.evaluate(more => { const f = window.__studioFixture, d = JSON.parse(JSON.stringify(f.settings.draftDesign || f.settings.design)); f.settings.design = JSON.parse(JSON.stringify(d)); f.remoteSave({ ...d, ...more }); }, change);
+};
+
+await check("new screen: Publish shows before and after, names words made hard to read, and Undo puts them right", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  const colours = await page.evaluate(() => { const f = window.__studioFixture, d = f.settings.draftDesign || f.settings.design; return { bg: d.backgroundColor || "#ffffff" }; });
+  await draftWith(page, { textColor: colours.bg });
+  await page.locator("[data-studio-publish]").click();
+  const review = page.locator("[data-publish-review]"), result = review.locator("[data-publish-check]:not([data-publish-check=looking])");
+  await review.locator('[data-publish-shot="live"] iframe').waitFor({ timeout: 20000 });
+  await review.locator('[data-publish-shot="draft"] iframe').waitFor({ timeout: 20000 });
+  await result.waitFor({ timeout: 60000 });
+  if (!/hard to read/.test(await result.innerText())) throw new Error(`it said "${await result.innerText()}"`);
+  await review.getByText("Every change, and a name for this version").click();
+  await review.getByRole("button", { name: /^Undo / }).first().click();
+  await page.locator("[data-publish-empty]").waitFor({ state: "attached", timeout: 10000 });
+  await page.keyboard.press("Escape"); // a draft is not saved behind an open question
+  await page.waitForFunction(bg => window.__studioFixture.calls.some(c => c.method === "saveDesign" && c.args[0].design.textColor !== bg), colours.bg, { timeout: 15000 });
+  if ((await savedDesigns(page)).some(c => c.args[1]?.publish)) throw new Error("it published by itself");
+});
+
+await check("new screen: Publish names what it found, Show me opens it, and a clean change goes live with its name", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  const was = await page.evaluate(() => { const f = window.__studioFixture, d = f.settings.draftDesign || f.settings.design; return { bg: d.backgroundColor || "#ffffff", text: d.textColor || "#111111" }; });
+  await draftWith(page, { textColor: was.bg });
+  await page.locator("[data-studio-publish]").click();
+  const review = page.locator("[data-publish-review]"), result = review.locator("[data-publish-check]:not([data-publish-check=looking])");
+  await result.getByRole("button", { name: "Show me" }).first().click({ timeout: 60000 });
+  await review.waitFor({ state: "detached", timeout: 5000 });
+  await page.locator("#studio-left").waitFor({ timeout: 10000 });
+  await page.evaluate(({ text }) => { const f = window.__studioFixture; f.remoteSave({ ...JSON.parse(JSON.stringify(f.settings.design)), textColor: text, copy: { ...(f.settings.design.copy || {}), siteName: "The Paper House" } }); }, was);
+  await page.locator("[data-studio-publish]").click();
+  await review.locator("[data-publish-check='0']").waitFor({ timeout: 60000 });
+  await review.getByText("Every change, and a name for this version").click();
+  await review.locator("[data-studio-release-label]").fill("New name");
+  await page.getByRole("button", { name: "Publish now" }).click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign" && c.args[1]?.publish));
+});
+
+await check("new screen: a look planned from Publish lies on the calendar in Toronto time, opens for a look around, and is cancelled", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  await draftWith(page, { copy: { siteName: "Holiday press" } });
+  await page.locator("[data-studio-publish]").click();
+  await page.getByRole("button", { name: "Choose a time" }).click();
+  const plan = page.locator("[data-studio-plan]");
+  await plan.locator("[data-scheduler-health='never']").waitFor({ timeout: 5000 });
+  await plan.getByRole("button", { name: "Ends by itself" }).click();
+  await plan.getByLabel("Name, for you").fill("Holiday look");
+  await plan.getByLabel("Starts").fill("2031-03-02T09:00");
+  await plan.getByLabel("Ends", { exact: true }).fill("2031-03-09T18:30");
+  await plan.getByRole("button", { name: "Plan it" }).click();
+  await plan.locator("[data-schedule-id]").first().waitFor({ timeout: 5000 });
+  const add = (await calls(page)).find(c => c.method === "addThemeSchedule");
+  if (add?.args[0].startAt !== "2031-03-02T14:00:00.000Z" || add?.args[0].endAt !== "2031-03-09T22:30:00.000Z") throw new Error(`saved ${JSON.stringify(add?.args[0])}`);
+  if ((await savedDesigns(page)).some(c => c.args[1]?.publish)) throw new Error("planning published the draft");
+  await plan.getByRole("heading", { name: "March 2031" }).waitFor();
+  if (await plan.locator(".studio-plan-bar").count() !== 2) throw new Error("the look doesn't lie across both its weeks");
+  await plan.locator("[data-plan-day='2031-03-05']").click();
+  await plan.getByText("Shoppers see Holiday look").waitFor();
+  await plan.locator("[data-plan-shot][data-drawn]").waitFor({ timeout: 20000 });
+  await plan.locator("[data-plan-day='2031-03-12']").click();
+  await plan.getByText("Shoppers see your website as it is now").waitFor();
+  await plan.locator("[data-plan-day='2031-03-05']").click();
+  await plan.getByRole("button", { name: "Look around" }).click();
+  await page.locator("[data-studio-theme-preview]", { hasText: "Holiday look" }).waitFor();
+  await page.getByRole("button", { name: "Back to the calendar" }).click();
+  await plan.getByRole("heading", { name: "March 2031" }).waitFor();
+  await plan.locator("[data-schedule-id]").first().getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("dialog", { name: /^Cancel “/ }).getByRole("button", { name: /^Cancel/ }).last().click();
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "cancelThemeSchedule"));
+});
+
+await check("new screen: dragging across days on the calendar plans a look for them", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  await bar(page, "Theme actions").click();
+  await page.getByRole("menuitem", { name: "Plan changes…" }).click();
+  const plan = page.locator("[data-studio-plan]");
+  await plan.getByRole("button", { name: "Month after" }).click();
+  const all = plan.locator("[data-plan-day]:not([data-out])"), a = await all.nth(9).boundingBox(), b = await all.nth(11).boundingBox();
+  const [from, to] = [await all.nth(9).getAttribute("data-plan-day"), await all.nth(11).getAttribute("data-plan-day")];
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 }); await page.mouse.up();
+  const starts = await plan.getByLabel("Starts").inputValue(), ends = await plan.getByLabel("Ends", { exact: true }).inputValue();
+  if (starts !== `${from}T09:00` || ends !== `${to}T23:59`) throw new Error(`${starts} to ${ends}, dragged ${from} to ${to}`);
+});
+
+await check("new screen: Publish and the calendar fit a phone", { width: 390, height: 844 }, async page => {
+  await previewFrame(page);
+  await draftWith(page, { copy: { siteName: "Holiday press" } });
+  await page.locator("[data-studio-publish]").click();
+  const fits = async (what, name) => { const box = await what.evaluate(el => ({ over: el.scrollWidth - el.clientWidth, right: el.getBoundingClientRect().right })); if (box.over > 1 || box.right > 391) throw new Error(`${name} is wider than the phone: ${JSON.stringify(box)}`); };
+  await page.locator("[data-publish-review]").waitFor();
+  await fits(page.locator("[data-publish-review]"), "Publish");
+  await page.getByRole("button", { name: "Choose a time" }).click();
+  await page.locator("[data-studio-plan]").getByRole("button", { name: "Plan it" }).waitFor();
+  await fits(page.locator("[data-studio-plan]"), "the calendar");
+});
+
+await check("new screen: the page follows a slider while it is still being dragged", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").getByRole("combobox").fill("gap between cards");
+  await page.locator("[role=option]", { hasText: "Gap between cards" }).first().click();
+  const slider = page.locator('#studio-left input[type="range"][aria-label*="ap between cards"]').first();
+  await slider.waitFor();
+  const steps = await slider.evaluate(async el => {
+    const shop = [...document.querySelectorAll("iframe")].map(f => f.contentDocument).find(d => d?.querySelector("article.fm-card")), widths = new Set();
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    for (let i = 0; i < 25; i++) {
+      set.call(el, String(10 + i * 2)); el.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise(r => setTimeout(r, 40));
+      widths.add(shop.querySelector("article.fm-card").getBoundingClientRect().width);
+    }
+    return widths.size;
+  });
+  if (steps < 4) throw new Error(`the page took ${steps} widths in a second of dragging`);
 });
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
