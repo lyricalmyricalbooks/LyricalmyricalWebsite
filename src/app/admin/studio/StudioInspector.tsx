@@ -86,7 +86,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
     lastType.current = section.type;
   }, [section.id, section.type]);
   useEffect(() => { setSearch(""); }, [section.id, blockId]);
-  const kind = section?.type || "";
+  const kind = section.type;
   const styleFields = useMemo(() => sectionStyleFields(colorSchemes).filter(f => touchFits(f.key, kind)), [colorSchemes, kind]);
   const meta = getSectionMeta(section.type);
   const key = getBlocksKey(section.type);
