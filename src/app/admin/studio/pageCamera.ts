@@ -1,7 +1,7 @@
 // Pictures of the shop's own pages and parts (designer from Colophon, step 4, 30 December 2026). One hidden copy of the real storefront
 // is shown a design, and what it drew is kept as plain HTML: no scripts, nothing to click, nothing that can write. A
 // picture is then a still frame scaled to its card (PagePicture.tsx), so twenty cards cost one storefront, not twenty.
-import { deliverPreviewState, type buildPreviewState } from "./studioWorkflow";
+import { deliverPreviewState, openInFrame, type buildPreviewState } from "./studioWorkflow";
 
 /** `paper` is the page's own background, for a card taller than the part on it. */
 export type Snap = { html: string; width: number; height: number; paper?: string };
@@ -11,7 +11,7 @@ export const PICTURE_WIDTH = 1280;
 /** Parts are taken on a narrower page, so their words can be read on a card. */
 export const PART_WIDTH = 900;
 const TALL = 900, TALLER = 1340;
-const QUIET = 220, MOVING = 1500, EMPTY = 4000, FIRST_LOAD = 20000, IDLE = 60000;
+const QUIET = 220, MOVING = 1500, EMPTY = 1200, LONGEST = 8000, FIRST_LOAD = 20000, IDLE = 60000;
 
 const STILL = `*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}
 html{overflow:hidden!important;scroll-behavior:auto!important}`;
@@ -50,7 +50,8 @@ function stillCopy(frame: HTMLIFrameElement, root: Element): string {
   const sized = screenSized(frame, all), gone: Element[] = [];
   all.forEach((el, i) => {
     const to = copies[i] as HTMLElement, tag = el.tagName;
-    if (/^(SCRIPT|NOSCRIPT|TEMPLATE)$/.test(tag)) { gone.push(to); return; }
+    // A photo still on its way loads in the copy by itself: the grey stand-in over it would stay for good.
+    if (/^(SCRIPT|NOSCRIPT|TEMPLATE)$/.test(tag) || el.hasAttribute("data-fm-skeleton")) { gone.push(to); return; }
     if (tag === "IFRAME") { to.removeAttribute("src"); to.removeAttribute("srcdoc"); return; }
     if (tag === "VIDEO") to.removeAttribute("autoplay");
     if (/^(INPUT|TEXTAREA)$/.test(tag) && (el as HTMLInputElement).value) to.setAttribute("value", (el as HTMLInputElement).value);
@@ -61,7 +62,7 @@ function stillCopy(frame: HTMLIFrameElement, root: Element): string {
     // Caught before it had faded in, or before its photo arrived.
     const own = (el as HTMLElement).style;
     if (own?.opacity && Number(own.opacity) < 1 && (Number(own.opacity) < 0.02 || /translate|scale/.test(own.transform))) { to.style.opacity = "1"; to.style.transform = "none"; }
-    if (tag === "IMG" && !(el as HTMLImageElement).complete && Number(cs.opacity) < 0.1 && !el.closest(".fm-card-hover-photo") && !el.classList.contains("fm-card-hover-photo")) to.style.opacity = "1";
+    if (tag === "IMG" && (el.hasAttribute("data-fm-fade") ? Number(cs.opacity) < 1 : !(el as HTMLImageElement).complete && Number(cs.opacity) < 0.1) && !el.closest(".fm-card-hover-photo") && !el.classList.contains("fm-card-hover-photo")) to.style.opacity = "1";
     const was = sized.get(i);
     if (was !== undefined) { to.style.height = `${was}px`; to.style.minHeight = "0"; to.style.maxHeight = "none"; }
   });
@@ -100,19 +101,20 @@ function snapPart(frame: HTMLIFrameElement, id: string): Snap | null {
   return { html: `<!doctype html>${openTag(doc.documentElement)}<head>${headOf(doc, part)}<style>html,body{background:${paper}!important}</style></head>${html}</html>`, width: PART_WIDTH, height: Math.floor(height), paper };
 }
 
-/** Resolves once the page has something on it and has stopped changing. A page that never stops (moving banners) or that is
- *  nearly empty (a bag with nothing in it) is taken a moment later. */
-function settled(frame: HTMLIFrameElement, wanted: () => boolean): Promise<void> {
+/** Resolves once the page at `address` is the one drawn, has something on it and has stopped changing. A page that never
+ *  stops (moving banners) or that is nearly empty (a bag with nothing in it) is taken a moment after it is there. */
+function settled(frame: HTMLIFrameElement, address: string, wanted: () => boolean): Promise<void> {
   return new Promise(resolve => {
     const win = frame.contentWindow as Window & typeof globalThis, doc = frame.contentDocument!, start = Date.now();
-    let timer = 0;
+    let timer = 0, here = 0;
+    const drawn = () => { const at = doc.documentElement.dataset.pageDrawn; return at === undefined || at === address; };
     const has = () => (doc.querySelector("main")?.textContent || "").trim().length > 20;
-    const over = () => !wanted() || Date.now() - start > (has() ? MOVING : EMPTY);
-    const check = () => { if (has() || over()) end(); else arm(); };
+    const over = () => !wanted() || Date.now() - start > LONGEST || (here > 0 && Date.now() - here > (has() ? MOVING : EMPTY));
+    const check = () => { if (!here && drawn()) here = Date.now(); if ((here && has()) || over()) end(); else arm(); };
     const arm = () => { window.clearTimeout(timer); timer = window.setTimeout(check, QUIET); };
-    const watch = new win.MutationObserver(() => { if (over()) end(); else arm(); });
+    const watch = new win.MutationObserver(() => { if (!here && drawn()) here = Date.now(); if (over()) end(); else arm(); });
     const end = () => { window.clearTimeout(timer); watch.disconnect(); resolve(); };
-    watch.observe(doc.documentElement, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class", "src"] });
+    watch.observe(doc.documentElement, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class", "src", "data-page-drawn"] });
     arm();
   });
 }
@@ -128,12 +130,12 @@ export type PageCamera = {
 
 /** `address` is a preview address (`?preview=true`). Work is done one page at a time, in order. */
 export function createPageCamera(): PageCamera {
-  let frame: HTMLIFrameElement | null = null, at = "", queue: Promise<unknown> = Promise.resolve(), idle = 0, over = false, stopWaiting: (() => void) | null = null;
+  let frame: HTMLIFrameElement | null = null, queue: Promise<unknown> = Promise.resolve(), idle = 0, over = false, stopWaiting: (() => void) | null = null;
   const drop = () => { frame?.remove(); frame = null; };
 
   const open = (address: string) => new Promise<boolean>(resolve => {
     const el = document.createElement("iframe");
-    frame = el; at = address;
+    frame = el;
     const end = (ok: boolean) => { window.clearTimeout(timer); window.removeEventListener("message", onMessage); stopWaiting = null; resolve(ok); };
     stopWaiting = () => end(false);
     const onMessage = (e: MessageEvent) => { if (e.source === el.contentWindow && e.data?.type === "PREVIEW_READY") end(true); };
@@ -151,7 +153,7 @@ export function createPageCamera(): PageCamera {
       if (over || !wanted()) return null;
       window.clearTimeout(idle);
       try {
-        if (frame && at !== address) drop();
+        if (frame && !openInFrame(frame.contentWindow!, address)) drop();
         if (!frame && !await open(address)) { drop(); return null; }
         frame!.style.width = `${width}px`;
         const win = frame!.contentWindow as Window & typeof globalThis;
@@ -160,7 +162,8 @@ export function createPageCamera(): PageCamera {
         win.document.documentElement.dataset.studioMode = mode;
         win.dispatchEvent(new win.CustomEvent("studio:mode", { detail: mode }));
         deliverPreviewState(win, state, window.location.origin);
-        await settled(frame!, wanted);
+        const to = new URL(address);
+        await settled(frame!, to.pathname + to.search, wanted);
         return over || !wanted() ? null : take(frame!);
       } catch (err) {
         console.warn("[Studio] a page picture could not be made", err);

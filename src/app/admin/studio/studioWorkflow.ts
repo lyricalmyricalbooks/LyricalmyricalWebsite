@@ -1,3 +1,4 @@
+import { HOME_LINK_STATE } from "../../features/site/homeLink";
 import { troubleFrom } from "../../features/site/previewCheckoutTrouble";
 import { afterPayingFrom } from "../../features/site/previewSampleCart";
 import { findBlock, moveBlockBefore, patchSectionSettings, removeBlock, sameDesign, setPath, type Section, type StudioBlock } from "./studioModel";
@@ -309,6 +310,24 @@ export function turnInFrame(win: Window | null | undefined, address: string): bo
     // Replaced, not added: the browser's own Back button must not walk through the states that were looked at.
     win.history.replaceState(win.history.state, "", to.pathname + to.search);
     win.dispatchEvent(new (win as any).PopStateEvent("popstate", { state: win.history.state }));
+    return true;
+  } catch { return false; }
+}
+
+const SHOP_ITSELF = /\/(collections\/[^/]*)?$/;
+
+/** Opens another page of the shop already loaded in a frame, without loading the shop again. False when it can't: Home, the
+ *  shop page and the categories are one screen that remembers where it was, and checkout reads its address once. */
+export function openInFrame(win: Window, address: string): boolean {
+  try {
+    if (turnInFrame(win, address)) return true;
+    const to = new URL(address), from = win.location;
+    if (from.origin !== to.origin || !win.document.querySelector("#root")?.childElementCount) return false;
+    if (SHOP_ITSELF.test(from.pathname) && SHOP_ITSELF.test(to.pathname) || from.pathname === to.pathname) return false;
+    // Home opens as Home, also when the shop page was the last thing shown. Replaced, not added, as above.
+    win.history.replaceState({ ...(win.history.state || {}), usr: to.searchParams.has("catalog") ? null : HOME_LINK_STATE, key: Math.random().toString(36).slice(2, 10) }, "", to.pathname + to.search);
+    win.dispatchEvent(new (win as any).PopStateEvent("popstate", { state: win.history.state }));
+    win.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     return true;
   } catch { return false; }
 }
