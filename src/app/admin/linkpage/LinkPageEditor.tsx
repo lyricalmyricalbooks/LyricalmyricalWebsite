@@ -1,6 +1,7 @@
 // Promote › Link page: the page behind the link in the Instagram bio (/links), plan of 30 December 2026. The owner picks
 // what is on it and in what order, and sees it in a phone as they go; titles, prices and stock come from the shop.
 // Rules: shared/linkPage.ts. The page itself: features/site/links/LinkPage.tsx. Saved by adminApi.saveLinkPage.
+import "../look/linkpage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, EyeOff, Plus, Smartphone } from "lucide-react";
 import toast from "react-hot-toast";
@@ -24,7 +25,6 @@ import { LINK_KINDS, ONLY_ONE, cardName, cardNote, linkPlaces } from "./linkCard
 import { LinkNumbers } from "./LinkNumbers";
 import { linkResults, type LinkCounts } from "./linkPageResults";
 import { LinkPhone } from "./LinkPhone";
-import "./linkPage.css";
 
 const SITE = SEARCH_CONSOLE_PROPERTY.replace("sc-domain:", "https://");
 const ADDRESS = `${SITE}${LINK_PATH}`;

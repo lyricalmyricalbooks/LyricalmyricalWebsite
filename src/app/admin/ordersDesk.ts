@@ -1,7 +1,6 @@
 // Orders desk (split view): which orders show in each view, in what order, and
 // which one opens next. Pure; the queues themselves come from fulfillment.queueOf.
-import { openTradeInvoice } from "../../shared/tradeOrder";
-import { queueOf, terminal, preorderShipDate, disputeOpen, addressIssues, addressKey, fulfillmentMethod, packingInfo } from "./fulfillment";
+import { queueOf, terminal, preorderShipDate, addressIssues, addressKey, fulfillmentMethod, packingInfo } from "./fulfillment";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { isArchived, orderTime } from "./orderListHelpers";
 
@@ -97,34 +96,6 @@ export function attentionReason(o: any): string {
     if (o.operations?.addressReviewed !== addressKey(o)) return "⚠ Confirm the address";
   }
   return "⚠ Check before packing";
-}
-
-/** One short status line for a list row: what the shop does next. */
-export function rowStatus(o: any): { tone: "danger" | "warning" | "info" | "success" | "neutral"; text: string } {
-  const q = queueOf(o);
-  if (o.paymentMismatch?.paidAfterCancel && !o.paymentMismatch.resolvedAt && o.paymentStatus !== "paid") return { tone: "danger", text: "⚠ Paid after cancelling — refund" };
-  if (o.paymentMismatch && !o.paymentMismatch.resolvedAt && o.paymentStatus !== "paid") return { tone: "danger", text: "⚠ Payment doesn't match" };
-  if (o.giftCardConflict && !o.giftCardConflict.resolvedAt && o.paymentStatus !== "paid") return { tone: "danger", text: "⚠ Gift card couldn't cover its part" };
-  if (o.customerRequest?.status === "open") return { tone: "danger", text: o.customerRequest.type === "cancel" ? "⚠ Customer asks to cancel" : "⚠ Customer asks to return" };
-  if (awaitingWebhook(o)) return { tone: "warning", text: "◷ Paid in Stripe — awaiting webhook" };
-  if (Array.isArray(o.duplicatePayments) && o.duplicatePayments.length) return { tone: "danger", text: `⚠ Paid twice — refund the extra in ${o.duplicatePayments.some((d: any) => d?.provider === "paypal") ? "PayPal" : "Stripe"}` };
-  if (o.disputeStatus === "needs_response" || o.disputeStatus === "warning_needs_response") return { tone: "danger", text: "⚠ Dispute — respond in Stripe" };
-  if (disputeOpen(o)) return { tone: "danger", text: SHIPPED_QUEUES.includes(q) ? "⚠ Dispute open — follow it in Stripe" : "⚠ Dispute open — hold the books" };
-  if (o.partiallyRefunded) return { tone: "warning", text: "⚠ Partly refunded" };
-  if (q === "Needs attention") return { tone: "danger", text: attentionReason(o) };
-  if (q === "Ready to pack") return { tone: "warning", text: "● Pack" };
-  if (q === "Ready to ship") return { tone: "warning", text: "● Label & ship" };
-  if (q === "Ready for pickup") return { tone: "warning", text: "● Hand over at pickup" };
-  if (q === "Ready for local delivery") return { tone: "warning", text: "● Deliver" };
-  if (q === "Awaiting release") return { tone: "info", text: preorderShipDate(o) ? `◷ Pre-order · ships ${preorderShipDate(o)}` : "◷ Pre-order · date to be announced" };
-  if (q === "In transit") return { tone: "info", text: "● On the way" };
-  if (o.paymentStatus === "refunded") return { tone: "danger", text: "Refunded" };
-  if (o.paymentStatus === "refund_pending") return { tone: "warning", text: "◷ Refund in progress" };
-  if (o.status === "cancelled" || ["cancelled", "refunded"].includes(o.fulfillmentStatus)) return { tone: "neutral", text: "✕ Cancelled" };
-  if (q === "Completed" && openTradeInvoice(o)) return { tone: "success", text: "✓ Sent · invoice not paid yet" };
-  if (q === "Completed") return { tone: "success", text: "✓ Done" };
-  if (o.paymentStatus === "pending") return { tone: "neutral", text: "○ Waiting on payment" };
-  return { tone: "neutral", text: "○ Not paid" };
 }
 
 // What the list row says about the books: the first title, "+ N more" for the rest

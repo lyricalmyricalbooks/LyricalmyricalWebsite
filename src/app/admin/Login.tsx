@@ -34,7 +34,7 @@ export function Login({ onLogin }: LoginProps) {
 
   // The owner's poster: the stacked name, a taped label, the stripes and star. It matches the inventory app's sign-in page.
   return (
-    <div className="rp rp-calm">
+    <div className="rp">
       <main className="rp-poster">
         <div className="rp-poster-frame">
           <h1 className="rp-poster-name" aria-label="Lyricalmyrical Books, website admin">

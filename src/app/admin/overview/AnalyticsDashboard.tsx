@@ -1,3 +1,4 @@
+import "../look/overview.css";
 import type { BookTab } from "../BookEditor";
 import { openFirstActionQueue, openOrdersQueue } from "../Orders";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -42,7 +43,6 @@ import { NeedsStrip } from "./NeedsStrip";
 import { DESIGNED, OverviewPage, PAGE_HEAD, type DesignedPage, type PagesInput } from "./OverviewPages";
 import { sourceRows } from "./overviewPages";
 import { lowStockThreshold } from "../inventoryInsights";
-import "./overviewPages.css";
 import { lowestInStock, orderNeeds } from "./needsStrip";
 import { CONNECTIONS_HASH, healthNeed, type HealthRecord } from "../connections";
 import { OverviewBoard, useBoardStore, type BoardHeader, type RenderWidget } from "./OverviewBoard";
@@ -61,13 +61,16 @@ const readPrefs = (): Prefs => { try { return JSON.parse(window.localStorage.get
 const writePrefs = (p: Prefs) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* per-browser convenience only */ } };
 /** How often the board quietly re-reads the newest orders, the to-do counts and today's visits while it is on screen. */
 export const AUTO_REFRESH_MS = 5 * 60_000;
-/** The period buttons, in the B4 board's short words; `title` says each in full. `phone` = the word on the four
- *  buttons a phone shows (Pocket Pressroom); the others sit in its "More" list. */
-const PERIOD_BUTTONS: Array<{ id: Preset; label: string; title: string; phone?: string; more?: true }> = [
-  { id: "today", label: "Today", title: "Today", phone: "Today" }, { id: "7d", label: "7d", title: "The last 7 days", phone: "7 days" }, { id: "30d", label: "30d", title: "The last 30 days", phone: "30 days" },
-  { id: "90d", label: "90d", title: "The last 90 days" }, { id: "mtd", label: "MTD", title: "This month so far" }, { id: "lastMonth", label: "Last month", title: "Last calendar month", more: true },
-  { id: "ytd", label: "YTD", title: "This year so far", phone: "Year", more: true }, { id: "365d", label: "12m", title: "The last 12 months" }, { id: "custom", label: "Custom", title: "Pick your own dates", more: true },
+/** The period buttons in plain words; `title` says each in full. The other periods, and what to compare with, are one pick away in "More". */
+const PERIOD_BUTTONS: Array<{ id: Preset; label: string; title: string }> = [
+  { id: "7d", label: "Week", title: "The last 7 days" }, { id: "30d", label: "Month", title: "The last 30 days" },
+  { id: "90d", label: "3 months", title: "The last 90 days" }, { id: "365d", label: "Year", title: "The last 12 months" },
 ];
+const MORE_PERIODS: Array<{ id: Preset; label: string }> = [
+  { id: "today", label: "Today" }, { id: "mtd", label: "This month so far" }, { id: "lastMonth", label: "Last month" },
+  { id: "ytd", label: "This year so far" }, { id: "custom", label: "Pick your own dates" },
+];
+const COMPARE: Array<{ id: CompareMode; label: string }> = [{ id: "previous", label: "The period before" }, { id: "lastYear", label: "The same days last year" }];
 export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }: { setActiveTab?: (tab: string) => void; onEditBook?: (book: any, startTab?: BookTab) => void; /** Goes up each time the book editor opened from here saves. */ booksSaved?: number }) {
   const saved = useMemo(readPrefs, []);
   const [preset, setPreset] = useState<Preset>(saved.preset && PRESETS.some(p => p.id === saved.preset) ? saved.preset : "30d");
@@ -387,7 +390,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
       <div className="rp-ov-run-total" aria-hidden="true">{openTodos === null ? "…" : openTodos}</div>
       <p className="rp-ov-run-sub">{openTodos === null ? "Counting…" : openTodos === 0 ? "Nothing needs you right now." : `${openTodos} thing${openTodos === 1 ? "" : "s"} need${openTodos === 1 ? "s" : ""} you`}</p>
       {gaReport && gaReport.activeNow !== null && (
-        <p className="rp-ov-run-sub"><strong style={{ color: "var(--rp-primary-hover)" }}>{gaReport.activeNow}</strong> {gaReport.activeNow === 1 ? "person is" : "people are"} on the site now (Google Analytics)</p>
+        <p className="rp-ov-run-sub"><strong style={{ color: "var(--os-ink-hover)" }}>{gaReport.activeNow}</strong> {gaReport.activeNow === 1 ? "person is" : "people are"} on the site now (Google Analytics)</p>
       )}
       <RunList>
         {healthDown && healthDown.length > 0 && (
@@ -575,22 +578,15 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
       <>
         <div className="rp-wb-seg" role="group" aria-label="Period">
           {PERIOD_BUTTONS.map(p => (
-            <button key={p.id} type="button" aria-pressed={preset === p.id} title={p.title} data-phone={p.phone ? "" : undefined} data-more={p.more ? "" : undefined} onClick={() => setPreset(p.id)}>
-              {p.phone ? <><span className="rp-wb-seg-long">{p.label}</span><span className="rp-wb-seg-phone">{p.phone}</span></> : p.label}
-            </button>
+            <button key={p.id} type="button" aria-pressed={preset === p.id} title={p.title} onClick={() => setPreset(p.id)}>{p.label}</button>
           ))}
         </div>
-        {/* Phones: the four common periods are buttons; every other period is one pick away here. */}
-        <select className="rp-wb-select rp-wb-more" aria-label="More periods" data-on={PERIOD_BUTTONS.some(p => p.id === preset && !p.phone) || undefined}
-          value={PERIOD_BUTTONS.some(p => p.id === preset && !p.phone) ? preset : ""} onChange={e => { if (e.target.value) setPreset(e.target.value as Preset); }}>
-          <option value="">More</option>
-          {PERIOD_BUTTONS.filter(p => !p.phone).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-        </select>
-        {/* Computers (calm v4): six buttons, then Last month, This year and your own dates one pick away. */}
-        <select className="rp-wb-select rp-wb-more-desk" aria-label="More periods" data-on={PERIOD_BUTTONS.some(p => p.id === preset && p.more) || undefined}
-          value={PERIOD_BUTTONS.some(p => p.id === preset && p.more) ? preset : ""} onChange={e => { if (e.target.value) setPreset(e.target.value as Preset); }}>
-          <option value="">More</option>
-          {PERIOD_BUTTONS.filter(p => p.more).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+        <select id="wb-compare" className="rp-wb-select rp-wb-more" aria-label="More periods and comparisons" title={`${range.phrase} against ${range.before}`}
+          data-on={MORE_PERIODS.some(p => p.id === preset) || undefined} value={MORE_PERIODS.some(p => p.id === preset) ? preset : ""}
+          onChange={e => { const v = e.target.value; if (v.startsWith("compare:")) setCompareMode(v.slice(8) as CompareMode); else if (v) setPreset(v as Preset); }}>
+          <option value="" hidden>More</option>
+          <optgroup label="Other dates">{MORE_PERIODS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</optgroup>
+          <optgroup label="Compare with">{COMPARE.map(c => <option key={c.id} value={`compare:${c.id}`}>{compareMode === c.id ? `✓ ${c.label}` : c.label}</option>)}</optgroup>
         </select>
         {preset === "custom" && (
           <span className="rp-wb-dates">
@@ -600,11 +596,6 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
             <input id="wb-to" className="rp-wb-select" type="date" value={custom.to} min={custom.from || undefined} max={shopDayKey(Date.now())} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} />
           </span>
         )}
-        <label className="rp-wb-vs" htmlFor="wb-compare">vs</label>
-        <select id="wb-compare" className="rp-wb-select rp-wb-compare" title={`${range.phrase} against ${range.before}`} value={compareMode} onChange={e => setCompareMode(e.target.value as CompareMode)}>
-          <option value="previous">vs Period before</option>
-          <option value="lastYear">vs Same days last year</option>
-        </select>
       </>
     ),
     // Only a note worth reading: the dates are in the buttons and the strip, so no sentence repeats them.

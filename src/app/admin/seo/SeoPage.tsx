@@ -1,6 +1,8 @@
 // Promote › SEO (30 December 2026, owner-approved plan with pictures): everything about being found on Google in one
 // place. This file loads and lays out; the rules are in seoPages.ts and overview/searchClimb.ts, the record of changed
 // Google words in seoWords.ts and seoChangesStore.ts. Nothing here changes a shop page by itself.
+import "../look/overview.css";
+import "../look/seo.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "../api";
@@ -20,8 +22,6 @@ import { DidItHelp, WhatPeopleTyped, YourPages } from "./SeoLists";
 import { noteWords } from "./seoChangesStore";
 import { changeResults, googleSales, lostAddresses, PERIODS, seoRange, seoRows, visitsFrom, type SeoRow } from "./seoPages";
 import { bookMark, pageMark, shopMarks, type WordsChange } from "./seoWords";
-import "../overview/overviewPages.css";
-import "./seoPage.css";
 
 type Asked<T> = { data: T | null; failed: boolean; retry: () => void };
 /** Loads once per `key` (nothing while it is null) and keeps the last answer on screen until the next one is in. */

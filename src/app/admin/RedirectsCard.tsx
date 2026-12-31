@@ -65,7 +65,7 @@ export function RedirectsCard() {
             <TextField label="Send visitors to" placeholder="/books/new-title or https://…" value={to} onChange={e => setTo(e.target.value)} />
             <PrimaryButton onClick={add} disabled={busy || !!problem || !from.trim() || !to.trim()}>Add redirect</PrimaryButton>
           </div>
-          {problem && <p className="rp-hint" role="alert" style={{ margin: 0, color: "var(--rp-danger-text, inherit)" }}>{problem}</p>}
+          {problem && <p className="rp-hint" role="alert" style={{ margin: 0, color: "var(--os-text-bad)" }}>{problem}</p>}
 
           <DataTable<Redirect>
             caption="URL redirects" rows={items} rowKey={r => r.from}

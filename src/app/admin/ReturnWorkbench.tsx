@@ -1,3 +1,4 @@
+import "./look/orders.css";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "./api";
@@ -138,7 +139,7 @@ export function ReturnWorkbench({ order, onUpdated, books }: { order: any; onUpd
         : `${formatMinor(amountMinor || 0, currency)} will be refunded and the order stays paid. Inspected resellable copies go back to stock once. For cash or e-Transfer, send the money back first: this only records it.`}
       confirmLabel={everythingBack ? "Refund full order" : "Refund returned books"} onCancel={() => setConfirmRefund(false)} onConfirm={() => { setConfirmRefund(false); run("refund"); }} />
     <ConfirmDialog open={confirmCloseApproved} title="Close this return without a refund?" confirmLabel="Close return"
-      message="Use this when the parcel never arrived or you decided not to refund. The request leaves Needs attention and the customer is told it is closed. No money moves and nothing is restocked; you can still refund from More order actions later."
+      message="Use this when the parcel never arrived or you decided not to refund. The request leaves Needs you and the customer is told it is closed. No money moves and nothing is restocked; you can still refund from More order actions later."
       onCancel={() => setConfirmCloseApproved(false)} onConfirm={() => { setConfirmCloseApproved(false); run("closed"); }} />
     <ConfirmDialog open={confirmDecline} title="Decline this return?" confirmLabel="Decline return"
       message="Your explanation is published on the customer's secure order tracking page and the request is closed. This can't be undone; no money moves and nothing is restocked."

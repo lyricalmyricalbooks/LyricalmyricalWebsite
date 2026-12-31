@@ -485,7 +485,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         {pausedCount > 0 && <StatusBadge tone="neutral">{pausedCount} customer email{pausedCount === 1 ? "" : "s"} paused</StatusBadge>}
         {(queue.length > 0 || attentionCount > 0) && <>
           <span style={{ flex: "1 1 auto" }} />
-          <GhostButton size="sm" onClick={() => { if (attentionCount) setDeliveryFilter("attention"); setView("email-deliveries"); }}>Show deliveries</GhostButton>
+          <SecondaryButton size="sm" onClick={() => { if (attentionCount) setDeliveryFilter("attention"); setView("email-deliveries"); }}>Show deliveries</SecondaryButton>
         </>}
       </nav>
 
@@ -558,7 +558,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             </GhostButton>
           )}
           {resendStored && resendWasPublic && (
-            <p className="rp-hint" style={{ margin: "12px 0 0", color: "var(--rp-warning)" }}>
+            <p className="rp-hint" style={{ margin: "12px 0 0", color: "var(--os-text-warn)" }}>
               <Glyph k="⚠" /> This key was once saved where the storefront could read it and has been moved to the admin-only store. Rotate it in Resend to be safe.
             </p>
           )}
@@ -731,7 +731,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
         actions={<SecondaryButton size="sm" onClick={() => { loadDeliveries(); loadQueue(); }}>Refresh</SecondaryButton>} flush>
         <div style={{ padding: "12px 16px 0" }}>
           <Tabs label="Show deliveries" value={deliveryFilter} onChange={(id) => setDeliveryFilter(id === "attention" ? "attention" : "all")}
-            tabs={[{ id: "all", label: "All", count: (deliveries || []).length }, { id: "attention", label: "Needs attention", count: attentionCount }]} />
+            tabs={[{ id: "all", label: "All", count: (deliveries || []).length }, { id: "attention", label: "Needs you", count: attentionCount }]} />
         </div>
         <RowsOrCards narrow={narrow} caption="Recent email deliveries" rows={shownDeliveries} rowKey={(r) => r.id}
           rowState={(r) => (r.status === "failed" ? "failed" : undefined)}

@@ -1,3 +1,4 @@
+import "../look/overview.css";
 import { useCallback, useEffect, useState } from "react";
 import { EmptyState, ErrorState, LoadingState, SecondaryButton } from "../riso/components";
 import { RankBars, type RankRow } from "./OverviewViz";
@@ -6,7 +7,6 @@ import type { Book } from "./overviewInsights";
 import {
   exitRows, exitsHeadline, fetchJourneys, journeyFoot, journeyRows, journeysHeadline, journeyWindow, pathWords, type JourneyAnswer,
 } from "../bigQueryJourneys";
-import "./overviewVisitors.css";
 
 // Overview › Traffic: "Visitor journeys" (the commonest first-4-page paths) and "Last page before leaving", from Google
 // Analytics' daily BigQuery export (functions/bigQueryJourneys.js). Each widget asks the shop's server only while it is

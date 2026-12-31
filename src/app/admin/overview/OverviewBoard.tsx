@@ -100,8 +100,8 @@ type Focus = { kind: "widget"; id: string } | { kind: "type"; type: WidgetType }
 /** Neighbouring widgets take the four Colophon pastels in turn. */
 const TINTS = ["mint", "sky", "apricot", "lilac"] as const;
 const bandMeta = (id: BandId) => BANDS.find(b => b.id === id)!;
-/** A topic tab's name: the first topic is the Daily desk (owner's mockup, 12 November 2026). */
-const tabTitle = (id: BandId) => (id === "today" ? "Daily desk" : bandMeta(id).title);
+/** A topic tab's name: the first topic is Today (owner's mockup, 12 November 2026). */
+const tabTitle = (id: BandId) => (id === "today" ? "Today" : bandMeta(id).title);
 /** Widgets a designed page already draws (owner's handoff, 3 December 2026), so the board under it doesn't repeat them. */
 const PAGE_COVERS: Partial<Record<BandId | "all", ReadonlySet<WidgetType>>> = {
   today: new Set<WidgetType>(["needs", "figures", "story", "chart"]),
@@ -405,8 +405,9 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
 
   // The period strip is one tab stop: only the chosen period is reachable by Tab, arrows move between the others.
   useEffect(() => {
-    periodRef.current?.querySelectorAll<HTMLButtonElement>(".rp-wb-seg button").forEach(b => {
-      b.tabIndex = b.getAttribute("aria-pressed") === "true" ? 0 : -1;
+    const chosen = periodRef.current?.querySelector('.rp-wb-seg button[aria-pressed="true"]');
+    periodRef.current?.querySelectorAll<HTMLButtonElement>(".rp-wb-seg button").forEach((b, i) => {
+      b.tabIndex = b.getAttribute("aria-pressed") === "true" || (i === 0 && !chosen) ? 0 : -1;
     });
   });
 
@@ -669,7 +670,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
         <div className="ovp-head-tools">
           <div className="rp-wb-period" ref={periodRef} role="group" aria-label="Period and comparison" onKeyDown={periodKeys}>{header.period}</div>
           <PrimaryButton size="sm" className="rp-wb-addbtn" onClick={() => openTray("all")} data-new={unseenNew || undefined}>
-            <Plus size={14} aria-hidden /> Add widgets{unseenNew && <span className="rp-wb-newdot" aria-label="(new widgets)" />}
+            <Plus size={14} aria-hidden /> Add{unseenNew && <span className="rp-wb-newdot" aria-label="(new widgets)" />}
           </PrimaryButton>
         </div>
       </header>

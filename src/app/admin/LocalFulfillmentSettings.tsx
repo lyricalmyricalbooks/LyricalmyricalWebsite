@@ -166,7 +166,7 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
           : <StateTile mark={{ icon: MapPin, tint: 'lilac' }} name={postal.trim() ? 'Nothing local here' : 'Type a postal code'} words={postal.trim() ? 'This shopper sees only your parcel rates.' : 'See the pickup and delivery choices a shopper there gets.'} />}
       </div>
     </SectionCard>
-    {!!errors.length && <SectionCard title="Fix before saving" collapsible={false}><ul className="rp-hint" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6, color: 'var(--rp-danger)' }}>{errors.map(error => <li key={error}><Glyph k="✕" /> {error}</li>)}</ul></SectionCard>}
+    {!!errors.length && <SectionCard title="Fix before saving" collapsible={false}><ul className="rp-hint" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6, color: 'var(--os-text-bad)' }}>{errors.map(error => <li key={error}><Glyph k="✕" /> {error}</li>)}</ul></SectionCard>}
     <p role="status" className={notice ? "rp-note" : "rp-hint"} data-tone={notice ? (noticeOk ? "success" : "danger") : undefined} style={{ margin: 0 }}>{notice ? <><Glyph k={noticeOk ? '✓' : '✕'} /> {notice}</> : ''}</p>
     </fieldset>
     <SaveBar dirty={dirty} saving={busy} message={errors.length ? `Fix before saving: ${errors[0]}` : 'You have unsaved pickup & delivery changes.'}

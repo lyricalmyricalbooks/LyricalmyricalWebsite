@@ -110,8 +110,8 @@ export function Bookshops({ onChanged }: { /** The menu's count of waiting reque
     <div className="rp-stack">
       <div className="cu-tiles" role="group" aria-label="Bookshops">
         {TILES.map((t) => (
-          <button key={t.id} type="button" className="cu-tile" data-tint={tile[t.id].on ? t.tint : undefined} aria-pressed={filter === t.id} onClick={() => setFilter(filter === t.id ? null : t.id)}>
-            <span className="cb-tile-icon" aria-hidden="true"><t.icon size={18} /></span>
+          <button key={t.id} type="button" className="cu-tile" aria-pressed={filter === t.id} onClick={() => setFilter(filter === t.id ? null : t.id)}>
+            <span className="cb-tile-icon" data-tint={t.tint} aria-hidden="true"><t.icon size={18} /></span>
             <span className="cu-tile-label">{t.label}</span>
             <span className="cu-tile-value">{tile[t.id].value}</span>
             <span className="cu-tile-note">{tile[t.id].note}</span>

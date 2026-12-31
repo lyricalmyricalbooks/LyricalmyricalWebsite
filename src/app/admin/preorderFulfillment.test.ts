@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { queueOf, dispatchProblem, addressKey, packingKey, preorderShipDate } from "./fulfillment";
-import { deskOrders, rowStatus } from "./ordersDesk";
+import { deskOrders } from "./ordersDesk";
+import { nextStep } from "./orderNextStep";
 import { buildAdminAlerts as adminAlerts } from "./adminAlerts";
 import { repriceCart } from "../CartContext";
 import { restampPreorderItems, preorderClockStart, waitingPreorderLines } from "../features/site/preorder";
@@ -34,7 +35,7 @@ describe("pre-orders in the fulfillment desk", () => {
     expect(dispatchProblem(o)).toMatch(/Pre-order/);
     expect(deskOrders([o], "needs")).toEqual([]);
     expect(deskOrders([o], "preorders").map((x) => x.id)).toEqual(["o1"]);
-    expect(rowStatus(o).text).toContain("2026-11-12");
+    expect(nextStep(o)).toEqual({ label: "Waits for its launch", act: false, why: "Ships Nov 12" });
     vi.setSystemTime(new Date("2026-11-12T16:00:00Z"));
     expect(queueOf(o)).toBe("Ready to pack");
   });

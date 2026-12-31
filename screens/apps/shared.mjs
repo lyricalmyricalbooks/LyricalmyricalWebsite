@@ -3,7 +3,7 @@
 export const PRACTICE = {
   viteConfig: "scripts/admin-shots/vite.config.mjs", file: "index.html",
   leaveOut: ["spa-fallback-base", "canonical-host", "preload-shop-chrome"],
-  tokens: ["--rp-", "--corner-"],
+  tokens: ["--os-", "--rp-", "--corner-"],
   night: () => {
     for (const e of document.querySelectorAll("[data-rp-appearance]")) e.setAttribute("data-rp-appearance", "dark");
     for (const e of document.querySelectorAll("[data-admin-theme]")) e.setAttribute("data-admin-theme", "dark");
