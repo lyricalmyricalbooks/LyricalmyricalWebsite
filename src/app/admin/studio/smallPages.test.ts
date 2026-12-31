@@ -10,8 +10,11 @@ import { STYLE_GROUPS } from "./styleSchema";
 const PAGES = Object.entries(SMALL_PAGES), regionIds = REGION_GROUPS.flatMap(g => g.regions);
 
 it("every word of these pages is in exactly one place", () => {
-  for (const copy of ["Artist pages", "Bookshops page"]) for (const f of COPY_SCHEMA.filter(g => g.group === copy).flatMap(g => g.fields)) {
-    const places = PAGES.filter(([, p]) => p.copy === copy).map(([id, p]) => {
+  for (const copy of new Set(PAGES.map(([, p]) => p.copy))) for (const f of COPY_SCHEMA.filter(g => g.group === copy).flatMap(g => g.fields)) {
+    const pages = PAGES.filter(([, p]) => p.copy === copy && (!p.only || p.only.test(f.key)));
+    // Collections and custom pages have words in the same groups: those stay in Text & labels.
+    if (!pages.length) { expect(PAGES.some(([, p]) => p.copy === copy && p.only), f.key).toBe(true); continue; }
+    const places = pages.map(([id, p]) => {
       const layouts = p.layout.options.map(o => o.id);
       // Two pieces that are never on screen together may share words (the list of artists, drawn two ways).
       return { id, most: Math.max(...layouts.map(l => [p.words, ...pagePieces(p, { [p.layout.key]: l }).flatMap(x => x.words || [])].filter(re => re.test(f.key)).length)) };
@@ -27,13 +30,15 @@ it("every place, screen and choice named here exists", () => {
     expect(STATIC_SURFACES as readonly string[]).toContain(surface);
     for (const c of [page.layout, ...page.pieces.flatMap(x => x.choice || [])]) {
       const field: any = settings.find(f => f.key === c.key);
-      expect(field?.options.map((o: any) => o.value), c.key).toEqual(c.options.map(o => o.id));
+      const offered = field?.options.map((o: any) => o.value);
+      if ("own" in c && c.own) for (const o of c.options) expect(offered, `${surface} ${o.id}`).toContain(o.id);
+      else expect(offered, c.key).toEqual(c.options.map(o => o.id));
     }
     for (const x of page.pieces) {
       for (const r of x.regions || []) expect(regionIds.map(i => i.id), `${surface} ${x.id}`).toContain(r.id);
       // An eye is offered exactly where the page can do without the piece.
       if (x.regions) expect(!!x.fixed, `${surface} ${x.id}`).toBe(!!regionIds.find(i => i.id === x.regions![0].id)!.required);
-      if (x.step) expect(PREVIEW_STEPS.map(s => s[0] as string)).toContain(x.step);
+      if (x.step) expect(surface === "tradePage" ? PREVIEW_STEPS.map(s => s[0] as string) : ["signin", "account", "empty", "books"]).toContain(x.step);
       expect(x.words ? pageWords(page, x.words).length : 1, `${surface} ${x.id} words`).toBeGreaterThan(0);
     }
   }
@@ -41,9 +46,10 @@ it("every place, screen and choice named here exists", () => {
 
 describe("what a choice writes", () => {
   it("a layout is the one shown after it is picked, and the first one leaves nothing behind", () => {
-    for (const [, page] of PAGES) {
-      for (const o of page.layout.options) expect(chosen(choose({}, page.layout, o.id), page.layout)).toBe(o.id);
-      const back = choose(choose({ keep: 1 }, page.layout, page.layout.options[1].id), page.layout, "");
+    for (const [surface, page] of PAGES) {
+      for (const o of page.layout.options) expect(chosen(pageLook(choose({}, page.layout, o.id, surface), surface), page.layout)).toBe(o.id);
+      const back = choose(choose({ keep: 1 }, page.layout, page.layout.options[1].id, surface), page.layout, "", surface);
+      expect(pageLook(back, surface)[page.layout.key] ?? "").toBe("");
       expect(back[page.layout.key] ?? "").toBe("");
     }
   });

@@ -41,7 +41,7 @@ export const THEME_HEADINGS: SettingsHeading[] = [
   { id: "buy", title: "Bag, checkout & accounts", blurb: "Everything after a shopper presses Add to bag.",
     groups: ["cartDrawer", "checkout", "trackingPage", "accounts"] },
   { id: "pages", title: "Custom pages & features", blurb: "Pages like About or Journal, and switching whole features on or off.",
-    groups: ["customPages", "artistPages", "bookshops", "elements"] },
+    groups: ["customPages", "artistPages", "smallPages", "bookshops", "elements"] },
   { id: "bottom", title: "Bottom of every page", blurb: "The footer: links, social icons and small print.",
     groups: ["footer", "paymentIcons"] },
   { id: "popups", title: "Pop-ups & notices", blurb: "Windows and little messages that appear on top of the page.",
@@ -80,7 +80,7 @@ export const CATEGORY_PAGES: Record<string, { template?: string; overlay?: Studi
   products: { template: "storefront" }, catalog: { template: "storefront" }, labels: { template: "productPage" },
   catalogLayout: { template: "storefront" }, productPage: { template: "productPage" }, productCard: { template: "productPage" },
   cartDrawer: { overlay: "cart" }, checkout: { template: "cartPage" }, trackingPage: { template: "trackingPage" }, accounts: { template: "accountPage" },
-  customPages: { template: "page" }, artistPages: { template: "artistPage" }, bookshops: { template: "tradePage" },
+  customPages: { template: "page" }, artistPages: { template: "artistPage" }, smallPages: { template: "page404" }, bookshops: { template: "tradePage" },
 };
 
 /** One plain-English line under each category name (falls back to the group's own hint). */
@@ -108,6 +108,7 @@ export const GROUP_BLURBS: Record<string, string> = {
   checkout: "The checkout page: colours, fonts, form fields and what the order summary shows.",
   accounts: "Turn customer accounts (sign-in and order history) on or off.",
   artistPages: "How each artist's page and the list of artists are laid out.",
+  smallPages: "The layout and photo of the pages after a sale, and of the page for a link that leads nowhere.",
   bookshops: "How the page where bookshops order at trade prices is laid out.",
   customPages: "One look for every page you create (About, Journal…): title, text, width and the line under the title.",
   layout: "How wide your content is and the space around it.",

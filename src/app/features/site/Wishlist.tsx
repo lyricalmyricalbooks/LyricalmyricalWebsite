@@ -24,6 +24,9 @@ import { PhotoToneDefs } from "./PhotoToneDefs";
 import { layerDesign } from "./designModel";
 import { breakableTitle } from "./titleBreaks";
 import { contentMaxWidth } from "./headerNav";
+import { smallPageStyle } from "./smallPageLook";
+import { BesidePhoto } from "./SmallPagePhoto";
+import { usePreviewStep } from "./previewStep";
 import { idsToMerge, sharedWishlistIds, wishlistShareUrl } from "./wishlistShare";
 
 /** The wishlist, inside the one shop header and footer (Studio 2.0 · 2.1). */
@@ -61,7 +64,9 @@ function WishlistContent() {
   }, []);
 
   // A hearted book that was later unpublished drops off the list instead of staying buyable.
-  const items = books.filter(b => ids.includes(b.id) && isLiveBook(b as any));
+  // Studio can ask its preview for the empty list, or for one with books in it.
+  const step = usePreviewStep(), live = books.filter(b => isLiveBook(b as any)), saved = live.filter(b => ids.includes(b.id));
+  const items = step === "empty" ? [] : step === "books" && !saved.length ? live.slice(0, 4) : saved;
   const design = settings?.design;
 
   async function shareList() {
@@ -97,7 +102,7 @@ function WishlistContent() {
 
   if (loading) {
     return (
-      <div data-fm-store data-studio-target="copy:Collection & wishlist pages" data-studio-label="Wishlist page" className="min-h-screen fm-page text-white flex items-center justify-center">
+      <div data-fm-store data-studio-target="copy:Collection & wishlist pages|style:smallPages" data-studio-label="Wishlist page" className="min-h-screen fm-page text-white flex items-center justify-center">
         <StorefrontThemeStyle design={settings?.design} />
         <p className="text-[10px] tracking-[0.4em] text-white/40 uppercase">{getCopy(settings?.design, "pageLoading")}</p>
       </div>
@@ -105,7 +110,7 @@ function WishlistContent() {
   }
 
   return (
-    <div data-fm-store data-studio-target="copy:Collection & wishlist pages" data-studio-label="Wishlist page" className="min-h-screen fm-page text-white">
+    <div data-fm-store data-studio-target="copy:Collection & wishlist pages|style:smallPages" data-studio-label="Wishlist page" className="min-h-screen fm-page text-white" style={smallPageStyle(design)}>
       <StorefrontThemeStyle design={settings?.design} />
       <PartPage design={settings?.design} surface="wishlistPage" part="wishlist" books={books}>
       <TitleBar {...regionProps("wishlistHeader")} className="border-b border-white/10">
@@ -155,7 +160,7 @@ function WishlistContent() {
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div {...regionProps("wishlistEmpty")} className="flex flex-col items-center justify-center py-32 gap-6">
+        <BesidePhoto design={design}><div {...regionProps("wishlistEmpty")} className="flex flex-col items-center justify-center py-32 gap-6">
           <div className="w-16 h-16 rounded-full border border-white/10 flex items-center justify-center">
             <Heart size={20} strokeWidth={1.4} className="text-white/40" />
           </div>
@@ -166,7 +171,7 @@ function WishlistContent() {
           >
             {getCopy(settings?.design, "wishlistBrowse")}
           </Link>
-        </div>
+        </div></BesidePhoto>
       ) : (
         <div {...regionProps("wishlistGrid")} data-ga-list="Wishlist" style={{ maxWidth: pageWidth }} className="mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
           {items.map(book => {

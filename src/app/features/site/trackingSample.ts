@@ -1,6 +1,8 @@
 // A made-up order for Studio's preview of the tracking page. It is never shown to shoppers and never read from the shop.
 export const inStudioPreview = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "true";
 
+export const SAMPLE_CUSTOMER = { uid: "sample", email: "dana@example.com", displayName: "Dana Reyes", photoURL: null };
+
 export function sampleTrackedOrder(books: any[]) {
   const shown = books.filter(book => book?.title && book.status !== "draft").slice(0, 2);
   const items = (shown.length ? shown : [{ id: "sample-1", title: "Your first book" }, { id: "sample-2", title: "Your second book" }])

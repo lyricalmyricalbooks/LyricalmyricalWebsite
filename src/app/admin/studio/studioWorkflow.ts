@@ -334,7 +334,7 @@ export function openInFrame(win: Window, address: string): boolean {
 
 // These groups are consumed through per-page theme tokens. Other controls stay
 // explicitly global until their storefront consumers support local overrides.
-export const PAGE_STYLE_GROUPS = new Set(["colors", "buttons", "type", "layout", ...REGION_GROUPS.map(g => g.id)]);
+export const PAGE_STYLE_GROUPS = new Set(["colors", "buttons", "type", "layout", "smallPages", ...REGION_GROUPS.map(g => g.id)]);
 
 const plainObject = (v: any) => !!v && typeof v === "object" && !Array.isArray(v);
 const sameValue = (a: any, b: any) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

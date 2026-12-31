@@ -31,6 +31,8 @@ ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Rewrite your Google lis
 fold:src/app/admin/studio/PageBodyEditor.tsx#PageBodyEditor/button~3
 fold:src/app/admin/studio/StudioAiDraft.tsx#StudioAiDraft/details
 fold:src/app/admin/studio/StudioAiRewrite.tsx#StudioAiRewrite/button[Rewrite * with AI]
+fold:src/app/admin/studio/StudioAllPages.tsx#AllPagesButton/button[All your pages]
+fold:src/app/admin/studio/StudioAllPages.tsx#StudioAllPages/input[Find a page, collection or book]
 fold:src/app/admin/studio/StudioBookPart.tsx#StudioBookPart/details
 fold:src/app/admin/studio/StudioColorSchemes.tsx#StudioColorSchemes/button[* colour scheme *]
 fold:src/app/admin/studio/StudioColour.tsx#ColourRow/button
@@ -94,6 +96,7 @@ page:design/tab/themes
 page:design/trackingPage
 page:design/tradePage
 page:design/wishlistPage
+popup:src/app/admin/studio/StudioAllPages.tsx#StudioAllPages/section[All pages]
 popup:src/app/admin/studio/StudioBlockPicker.tsx#StudioBlockPicker/div[Add block]
 popup:src/app/admin/studio/StudioBrandKit.tsx#StudioBrandKit/div[Brand kit]
 popup:src/app/admin/studio/StudioCategories.tsx#StudioCategories/Dialog[Delete *?]

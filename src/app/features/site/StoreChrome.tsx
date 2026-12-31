@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { layerDesign } from "./designModel";
+import { TopPhoto } from "./SmallPagePhoto";
 import { StoreFooter } from "./StoreFooter";
 import { StoreHeader } from "./StoreHeader";
 import { useSiteData } from "./useSiteData";
@@ -38,6 +39,7 @@ export function StoreChrome({ surface, children }: { surface: UtilitySurface; ch
   return (
     <div data-fm-store={visible ? true : undefined} data-store-chrome={surface} className={visible ? "fm-page flex min-h-screen flex-col" : "contents"}>
       {visible && <StoreHeader design={design} pages={pages || []} books={books || []} />}
+      {!loading && surface !== "tradePage" && surface !== "page404" && <TopPhoto design={layerDesign(design || {}, design?.[surface])} />}
       <InStoreChrome.Provider value={visible}>{children}</InStoreChrome.Provider>
       {visible && <StoreFooter settings={settings} pages={pages || []} />}
     </div>

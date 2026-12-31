@@ -9,6 +9,8 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { trackingCss } from "./trackingStyle";
 import { TrackedOrder } from "./TrackedOrder";
+import { inSmallPageColours, smallPagePhoto, smallPageStyle } from "./smallPageLook";
+import { BesidePhoto } from "./SmallPagePhoto";
 import { inStudioPreview, sampleTrackedOrder } from "./trackingSample";
 import { m } from "motion/react";
 import { functionUrl, functionFetch } from "../../lib/functionsBase";
@@ -246,44 +248,49 @@ function OrderTrackingContent() {
     </div>
   );
 
+  const place = smallPagePhoto(settings?.design)?.place, beside = !order && (place === "left" || place === "right");
+  const notes = (unsubscribe || left || newsConfirm) && (
+    <div className="space-y-4 mb-10">
+      {unsubscribe && message(unsubscribe, ["trackUnsubWorking", "trackUnsubDone", "trackUnsubFailed"])}
+      {left && message(left, ["trackLeaveWorking", "trackLeaveDone", "trackLeaveFailed"])}
+      {newsConfirm && message(newsConfirm, ["trackNewsConfirmWorking", "trackNewsConfirmDone", "trackNewsConfirmFailed"])}
+    </div>
+  );
+  const find = (
+    <m.div {...regionProps("trackingForm")} key="find" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="fm-track-find">
+      <div {...regionProps("trackingIntro")}>
+        <h1 className="fm-track-title">{c("trackTitle")}</h1>
+        <p className="fm-track-lead">{c("trackSubtitle")}</p>
+      </div>
+      <form onSubmit={handleTrack} className="fm-track-box">
+        <label className="block">
+          <span className="fm-track-label">{c("trackOrderLabel")}</span>
+          <input type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder={c("trackOrderPlaceholder")} value={orderIdInput}
+            onChange={(e) => setOrderIdInput(e.target.value)} className="fm-track-input" />
+        </label>
+        <label className="block">
+          <span className="fm-track-label">{c("trackEmailLabel")}</span>
+          <input type="email" required autoComplete="email" placeholder={c("trackEmailPlaceholder")} value={emailInput}
+            onChange={(e) => setEmailInput(e.target.value)} className="fm-track-input" />
+        </label>
+        {linkSent && <p role="status" className="fm-track-notice">{c("trackLinkSent")}</p>}
+        {error && <div className="fm-track-notice" data-tone="danger" role="alert"><p>{error}</p></div>}
+        <button type="submit" disabled={loading} className="fm-track-btn w-full">
+          {loading ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /> {c("trackLoading")}</> : c("trackSubmit")}
+        </button>
+      </form>
+    </m.div>
+  );
+
   return (
-    <div data-fm-store data-studio-target="copy:Order tracking|style:trackingPage" data-studio-label="Order tracking page" className="fm-track min-h-screen fm-page font-sans relative">
+    <div data-fm-store data-studio-target="copy:Order tracking|style:trackingPage|style:smallPages" data-studio-label="Order tracking page" className="fm-track min-h-screen fm-page font-sans relative" style={smallPageStyle(settings?.design)}>
       <StorefrontThemeStyle design={settings?.design} />
-      <style>{trackingCss(settings?.design)}</style>
+      <style>{trackingCss(inSmallPageColours(settings?.design))}</style>
       <PartPage design={settings?.design} surface="trackingPage" part="tracking" books={books}>
-        <div className="fm-track-page">
-          {(unsubscribe || left || newsConfirm) && (
-            <div className="space-y-4 mb-10">
-              {unsubscribe && message(unsubscribe, ["trackUnsubWorking", "trackUnsubDone", "trackUnsubFailed"])}
-              {left && message(left, ["trackLeaveWorking", "trackLeaveDone", "trackLeaveFailed"])}
-              {newsConfirm && message(newsConfirm, ["trackNewsConfirmWorking", "trackNewsConfirmDone", "trackNewsConfirmFailed"])}
-            </div>
-          )}
-          {!order ? (
-            <m.div {...regionProps("trackingForm")} key="find" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="fm-track-find">
-              <div {...regionProps("trackingIntro")}>
-                <h1 className="fm-track-title">{c("trackTitle")}</h1>
-                <p className="fm-track-lead">{c("trackSubtitle")}</p>
-              </div>
-              <form onSubmit={handleTrack} className="fm-track-box">
-                <label className="block">
-                  <span className="fm-track-label">{c("trackOrderLabel")}</span>
-                  <input type="text" required autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder={c("trackOrderPlaceholder")} value={orderIdInput}
-                    onChange={(e) => setOrderIdInput(e.target.value)} className="fm-track-input" />
-                </label>
-                <label className="block">
-                  <span className="fm-track-label">{c("trackEmailLabel")}</span>
-                  <input type="email" required autoComplete="email" placeholder={c("trackEmailPlaceholder")} value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)} className="fm-track-input" />
-                </label>
-                {linkSent && <p role="status" className="fm-track-notice">{c("trackLinkSent")}</p>}
-                {error && <div className="fm-track-notice" data-tone="danger" role="alert"><p>{error}</p></div>}
-                <button type="submit" disabled={loading} className="fm-track-btn w-full">
-                  {loading ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /> {c("trackLoading")}</> : c("trackSubmit")}
-                </button>
-              </form>
-            </m.div>
-          ) : (
+        {beside && <BesidePhoto design={settings?.design}><div className="fm-track-page">{notes}{find}</div></BesidePhoto>}
+        {(!beside || sample || settings?.design?.showPrivacyRequestForm === true) && <div className="fm-track-page">
+          {!beside && notes}
+          {!order ? !beside && find : (
             <m.div key="order" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
               <TrackedOrder order={order} design={settings?.design} policies={(settings as any)?.policies} booksMap={booksMap} formatPrice={formatPrice} headingRef={headingRef}
                 payment={{ message: paymentMessage, canRecheck, checking: rechecking, recheck: recheckPayment }}
@@ -301,7 +308,7 @@ function OrderTrackingContent() {
           )}
           {/* On/off is Theme settings › Customer accounts (showPrivacyRequestForm); the region is `required` so it has no second switch. */}
           {!order && settings?.design?.showPrivacyRequestForm === true && <PrivacyRequestBox design={settings?.design} />}
-        </div>
+        </div>}
       </PartPage>
       <GlobalSections design={settings?.design} books={books} />
     </div>

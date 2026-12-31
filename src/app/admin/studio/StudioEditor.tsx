@@ -64,7 +64,7 @@ import { isShopSurface, SHOP_LABELS_OF, shopPieceList, shopViewOf, type ShopView
 import { FOOTER_LABELS_OF, dotsOn, footerColours, footerViewOf, footerLook, writeFooterColours, type FooterView } from "./footerPanel";
 import { footerSignup } from "../../features/site/footerStyle";
 import { StudioFooterPart } from "./StudioFooterPart";
-import { findPagePiece, pageLook, pageViewOf, smallPage, type PageRegion, type PageView } from "./smallPages";
+import { findPagePiece, firstCover, pageLook, pageViewOf, smallPage, writePageColours, type PageRegion, type PageView } from "./smallPages";
 import { BOOK_LABELS_OF, bookPieceName, bookViewOf, findBookPiece, bookPieceList, isBookRow, isBookSurface, isInnerPart, type BookView } from "./bookPanel";
 import { StudioBookPart } from "./StudioBookPart";
 import { StudioPagePart } from "./StudioPagePart";
@@ -1154,7 +1154,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onChange={v => setScopedStyle(g.id, f.key, v)} uploadFile={uploadStudioImage} />;
           return custom ? custom({ value: effective ?? f.defaultValue, set: v => setScopedStyle(g.id, f.key, v), editor }) : editor;
         })()}
-        {(region || local) && <div className="studio-field-status">
+        {(region || (local && g.id !== "smallPages")) && <div className="studio-field-status">
           {(() => {
             // Desktop is the largest screen: its own value simply goes back to the default.
             const top = region && !local && regionFieldDevice(f.key) === "desktop";
@@ -1609,9 +1609,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** The same for the one part of an artist's page, the list of artists and the Bookshops page. */
   const openPagePiece = (view: PageView, scroll = false) => {
     const page = smallPage(template.id), piece = page && findPagePiece(page, view), region = piece?.regions?.[0];
-    if (piece?.step) postPreview({ type: "SHOW_STEP", step: piece.step });
+    const step = piece?.step || (piece?.id === "photo" ? page?.layout.step : undefined);
+    if (step) postPreview({ type: "SHOW_STEP", step });
     openElement({ key: region ? `r:${region.id}` : "t:page", label: region?.label || page?.title || "", target: page ? `copy:${page.copy}` : "", region: region?.id, pageView: view }, scroll);
   };
+  /** The top of the page, once it has been drawn again: a photo across it, or large words, start there. */
+  const showPageTop = () => { setTimeout(() => postPreview({ type: "SHOW_TOP" }), 450); };
   /** One place of a piece: its own room, sizes and colours, with the way back to the piece. */
   const openPageRegion = (region: PageRegion, from: PageView) => {
     const group = REGION_GROUPS.find(g => g.regions.some(r => r.id === region.id));
@@ -2818,7 +2821,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     postPreview({ type: "HIGHLIGHT_PART", part: part.id });
     if (fresh && part.id === "catalog") { openShop("main"); setListReturn(true); return; }
     if (fresh && isBookSurface(template.id)) { openBook(part.id === "book" ? "main" : part.id); setListReturn(true); return; }
-    if (fresh && smallPage(template.id)) { openPagePiece("main"); setListReturn(true); return; }
+    if (fresh && smallPage(template.id)) { openPagePiece("main"); if (smallPage(template.id)!.layout.own) showPageTop(); setListReturn(true); return; }
     openTarget(part.target, part.label);
     if (!narrow || fresh) setListReturn(true);
   };
@@ -3895,7 +3898,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const topics = topicsFor([...tabs.visibility, ...tabs.style, ...tabs.layout]);
       // The header and the footer are picked as a whole from any of their pieces; elsewhere the layout is the page's own.
       const root = structurePath(structure, el.key)[0], frame = root === "Header" ? "header" as const : root === "Footer" ? "footer" as const : null;
-      const layouts = layoutPicks(frame || "page", design, template.id, pages);
+      const layouts = layoutPicks(frame || "page", design, template.id, pages, firstCover(books));
       const layout: PageMenuItem | null = layouts && { label: layouts.title, icon: icon(LayoutTemplate), across: 2, items: layouts.picks.map(p => ({ label: p.label, on: p.on, art: p.art, onPick: () => {
         if (p.on) return;
         if (p.needsPages && !pagesReady) { if (pageLoadError) loadPages(); say("warn", "Your pages are still loading, and this layout needs them. Try again in a moment."); return; }
@@ -4066,7 +4069,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const pagePanel = pageView && (
           <StudioPagePart view={pageView} onView={view => openPagePiece(view, true)} design={design} settings={settings} surface={template.id} change={change}
             renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
-            onRegion={region => openPageRegion(region, pageView)} onStep={step => postPreview({ type: "SHOW_STEP", step })}
+            onRegion={region => openPageRegion(region, pageView)} onStep={step => postPreview({ type: "SHOW_STEP", step })} onTop={showPageTop} books={books} schemes={colorSchemes}
+            onSaveColours={colours => saveColoursAs(colours, (d, id) => writePageColours(d, template.id, { scheme: id }))}
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
             backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
   );

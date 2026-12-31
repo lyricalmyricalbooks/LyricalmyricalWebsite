@@ -2508,7 +2508,7 @@ export const PAGE_TEMPLATES: PageTemplateMeta[] = [
   { id: "collectionPage", label: "Collection", description: "Sections for category/collection pages.", previewMode: "collection" },
   { id: "cartPage", label: "Checkout", description: "Where shoppers pay, and the thank-you page after it.", previewMode: "cart" },
   { id: "page", label: "Custom Pages", description: "Default sections for editorial/custom pages.", previewMode: "page" },
-  { id: "page404", label: "404", description: "Sections shown when a URL is not found.", previewMode: "homepage" },
+  { id: "page404", label: "Page not found", description: "What a reader sees when a link leads nowhere (404).", previewMode: "homepage" },
   { id: "wishlistPage", label: "Wishlist", description: "Saved books and wishlist sections.", previewMode: "wishlist" },
   { id: "accountPage", label: "Customer account", description: "Sign-in, profile and order-history sections.", previewMode: "account" },
   { id: "trackingPage", label: "Order tracking", description: "Order lookup and tracking sections.", previewMode: "tracking" },
