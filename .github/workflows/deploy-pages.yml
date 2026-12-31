@@ -360,7 +360,11 @@ jobs:
 
       - uses: actions/upload-pages-artifact@v5
         with:
+          # Named per attempt: running a failed job again would otherwise find two uploads of one name and fail for good.
+          name: github-pages-${{ github.run_attempt }}
           path: ./pages-redirect
 
       - id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

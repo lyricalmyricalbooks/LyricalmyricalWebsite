@@ -2,6 +2,7 @@
 // the rising dots, the colours, what is in the footer, and its links in groups the owner names. A piece or a link opens its
 // own few settings; "Add a piece" and "Add a link" swap the panel for what can be added. What each choice writes:
 // footerPanel.ts; the settings shown under a piece: pieceTabs.ts.
+import { AdminButton } from "./AdminLink";
 import { FooterPicture } from "./layoutPictures";
 import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -39,6 +40,8 @@ export type FooterPartProps = {
   design: any; settings?: any; pages: any[];
   /** The pages have arrived; until then nothing may write the links down. */
   pagesReady: boolean; pagesFailed: boolean; onLoadPages: () => void;
+  /** What a link leads to, and the button that opens it. */
+  leads?: (to: string) => { label: string; open: () => void } | null;
   change: Change; onNotice: (text: string, undo?: boolean) => void;
   renderField: (picked: PickedField) => ReactNode;
   onCopy: (key: string, value: string | undefined) => void;
@@ -238,7 +241,7 @@ export function StudioFooterPart(p: FooterPartProps) {
   const linkPanel = ({ row, group, parent }: NonNullable<typeof link>) => {
     const stored = findStored(p.design?.menus?.footer, row.id), automatic = isAutomatic({ id: row.id } as MenuItem);
     const edit = (patch: Partial<MenuItem>, label: string, coalesce?: string) => p.change(d => editFooterLink(d, ctx, row.id, patch), { label, coalesce });
-    const copyKey = LINK_COPY[row.id];
+    const copyKey = LINK_COPY[row.id], lead = p.leads?.(row.to);
     const own = automatic ? undefined : stored;
     const problem = own && (!own.label.trim() ? "Give this link some words, or remove it." : row.kind === "Nowhere yet" ? "Pick where this link goes." : "");
     return <>
@@ -247,7 +250,7 @@ export function StudioFooterPart(p: FooterPartProps) {
           onChange={e => edit({ label: e.target.value }, "Rename a footer link", `footer-word-${row.id}`)} />
       </label>}
       {automatic && !copyKey && <p className="studio-hint">Only the footer changes. Leave it empty to use the {row.kind === "Category" ? "category" : "page"}’s own name.</p>}
-      {row.id === "footer-contact" && <p className="studio-hint">It opens an email to {email || "your shop"}. Your email is in Settings.</p>}
+      {row.id === "footer-contact" && <div className="studio-kept-in" data-inline><p>It opens an email to {email || "your shop"}.</p><AdminButton to="settings/general/details@gs-identity">{email ? "Change your email" : "Add your email"}</AdminButton></div>}
       {own && <LinkPicker label="Where it goes" value={own.type === "url" ? own.value || "" : resolveHref(own)} onChange={value => edit({ type: "url", value }, "Change where a footer link goes", `footer-to-${row.id}`)} />}
       {problem && <p role="status" className="studio-link-problem">{problem}</p>}
       {own && /^https?:/i.test(resolveHref(own)) && <p className="studio-hint">Links to another website open in a new tab.</p>}
@@ -270,6 +273,7 @@ export function StudioFooterPart(p: FooterPartProps) {
         p.change(d => addFooterLink(d, ctx, group.id, item, row.id), { label: "Add a link under another" });
         p.onView(`link:${item.id}`);
       }}><Plus size={16} aria-hidden="true" /> Add a link under it</button>}
+      {lead && <button type="button" className="studio-piece-link" data-link-leads onClick={lead.open}><span>{lead.label}</span><ChevronRight size={16} aria-hidden="true" /></button>}
       <button type="button" className="studio-text-button studio-link-remove" onClick={() => {
         p.change(d => removeFooterLink(d, ctx, row.id), { label: `Remove footer link “${row.label}”` });
         p.onNotice(`“${row.label}” is out of the footer.${automatic ? " You can put it back with Add a link." : ""}`, true);
@@ -296,7 +300,7 @@ export function StudioFooterPart(p: FooterPartProps) {
         {word("newsletterHeading", "Heading")}{word("newsletterText", "Words")}{word("newsletterPlaceholder", "Hint inside the box")}{word("newsletterButton", "Button")}
       </>}
       {key === "contact" && <>
-        <p className="studio-hint studio-piece-intro">{email ? `Your email is ${email}. You can change it in Settings.` : "Your shop has no email yet. Add it in Settings."}</p>
+        <div className="studio-kept-in" data-inline><p>{email ? `Your email is ${email}.` : "Your shop has no email yet."}</p><AdminButton to="settings/general/details@gs-identity">{email ? "Change your email" : "Add your email"}</AdminButton></div>
         {tile !== "contact" && pills("Your email", "email", [{ id: "on", label: "Show" }, { id: "off", label: "Hide" }], look.footerShowEmail === true ? "on" : "off",
           next => p.change(d => writeDesignValue(d, "footerShowEmail", next === "on" ? true : undefined, "all"), { label: next === "on" ? "Email in the footer" : "No email in the footer" }))}
         {word("footerLocation", "Address or town")}

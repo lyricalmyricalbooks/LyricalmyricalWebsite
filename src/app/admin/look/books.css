@@ -285,7 +285,8 @@
   .book-editor-riso .be-rail { position: static; order: -1; }
   .book-editor-riso .be-body > .be-rail { display: contents; }
   .book-editor-riso .be-body > .be-rail > .be-rail-card:first-child { order: 1; }
-  .book-editor-riso .be-body > .be-rail > .be-rail-card:last-child { order: 2; }
+  .book-editor-riso .be-body > .be-rail > .be-rail-card:nth-child(n + 2) { order: 2; }
+  .book-editor-riso .be-body > .be-rail > .oyw { order: 3; }
   .book-editor-riso .be-rail-summary { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: start; }
   .book-editor-riso .be-rail-cover { width: 76px; }
   .book-editor-riso .be-rail-publish { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }

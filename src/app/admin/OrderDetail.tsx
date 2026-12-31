@@ -2,6 +2,9 @@ import "./look/orders.css";
 import { plainError } from "./plainError";
 import { ReturnWorkbench } from "./ReturnWorkbench";
 import { acquisitionRows } from "./orderAcquisition";
+import { studioHash } from "../lib/studioLocation";
+import { WebsiteLinks } from "./OnYourWebsite";
+import { ORDER_ON_WEBSITE } from "./websiteLinks";
 import { DOWNLOAD_LIMIT } from "../features/site/digitalLine";
 import { FulfillmentWorkbench } from "./FulfillmentWorkbench";
 import { LabelBuyer, type Parcel, type ParcelPreset } from "./LabelBuyer";
@@ -1115,37 +1118,36 @@ export function OrderDetail({
             payment={payment}
             alerts={alerts}
           />
-      {(acquisitionRows(order).length > 0 || issuedGiftCards(order).length > 0) && (
-        <div className="op-more">
-          {acquisitionRows(order).length > 0 && (
-            <section className="op-card op-card-sm" aria-label="How they found you">
-              <div className="op-card-head"><span className="cb-mark" data-tint="lilac" aria-hidden="true"><Compass size={18} /></span><h3>How they found you</h3></div>
-              <dl className="op-pairs">
-                {acquisitionRows(order).map(row => (
-                  <div key={row.label}>
-                    <dt>{row.label}</dt>
-                    <dd>{row.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          )}
-          {issuedGiftCards(order).length > 0 && (
-            <section className="op-card op-card-sm" aria-label="Gift cards issued">
-              <div className="op-card-head"><span className="cb-mark" data-tint="lilac" aria-hidden="true"><Gift size={18} /></span><h3>Gift cards issued</h3></div>
-              <ul className="op-gift-list">
-                {issuedGiftCards(order).map((card) => (
-                  <li key={card.id}>
-                    <a href={`#gift-cards/${encodeURIComponent(card.id)}`} className="rp-mono">••••{card.last4}</a>
-                    <span className="rp-mono">{money((Number(card.minor) || 0) / 100)}</span>
-                    {card.recipientEmail && <span className="rp-hint">To {card.recipientEmail}</span>}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      )}
+      <div className="op-more">
+        {acquisitionRows(order).length > 0 && (
+          <section className="op-card op-card-sm" aria-label="How they found you">
+            <div className="op-card-head"><span className="cb-mark" data-tint="lilac" aria-hidden="true"><Compass size={18} /></span><h3>How they found you</h3></div>
+            <dl className="op-pairs">
+              {acquisitionRows(order).map(row => (
+                <div key={row.label}>
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+        {issuedGiftCards(order).length > 0 && (
+          <section className="op-card op-card-sm" aria-label="Gift cards issued">
+            <div className="op-card-head"><span className="cb-mark" data-tint="lilac" aria-hidden="true"><Gift size={18} /></span><h3>Gift cards issued</h3></div>
+            <ul className="op-gift-list">
+              {issuedGiftCards(order).map((card) => (
+                <li key={card.id}>
+                  <a href={`#gift-cards/${encodeURIComponent(card.id)}`} className="rp-mono">••••{card.last4}</a>
+                  <span className="rp-mono">{money((Number(card.minor) || 0) / 100)}</span>
+                  {card.recipientEmail && <span className="rp-hint">To {card.recipientEmail}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <WebsiteLinks compact name="order" says="What this customer sees. Change it in Studio." links={ORDER_ON_WEBSITE} onOpen={(at) => { window.location.hash = studioHash(at); }} />
+      </div>
       <details className="op-history" data-print="hide">
         <summary>
           <span><strong>History</strong> · {activity.length} {activity.length === 1 ? "entry" : "entries"}{lastEvent?.message ? ` · ${String(lastEvent.message).slice(0, 80)}` : ""}</span>

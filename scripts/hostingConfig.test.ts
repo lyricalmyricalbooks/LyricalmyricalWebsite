@@ -168,8 +168,11 @@ describe('deploy workflows agree', () => {
 
   it('GitHub Pages only gets the forwarding pages, and only after the shop itself deployed', () => {
     const storefront = read('.github/workflows/deploy-pages.yml');
-    const uploads = [...storefront.matchAll(/upload-pages-artifact@\S+\s+with:\s+path: (\S+)/g)].map(m => m[1]);
+    const uploads = [...storefront.matchAll(/upload-pages-artifact@\S+\s+with:\n(?:\s+(?:#|name:)[^\n]*\n)*\s+path: (\S+)/g)].map(m => m[1]);
     expect(uploads).toEqual(['./pages-redirect']);
+    // One name per attempt, the same on both sides, so running a failed deploy again can pass.
+    expect(storefront).toContain("name: github-pages-${{ github.run_attempt }}\n          path: ./pages-redirect");
+    expect(storefront).toContain("artifact_name: github-pages-${{ github.run_attempt }}");
     const redirectJob = storefront.slice(storefront.indexOf('  redirect-old-address:'));
     expect(redirectJob).toMatch(/needs: \[build-hosting, deploy-hosting\]/);
     expect(redirectJob).toMatch(/if: github\.event_name != 'schedule'/);

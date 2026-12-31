@@ -139,7 +139,7 @@
     .studio-topbar-side:first-child .studio-bar-button { flex: none; width: 44px; height: 44px; padding: 0; }
     .studio-topbar-side:first-child > :is(.studio-picker, .studio-picker-wrap) { flex: 0 1 auto; min-width: 0; } .studio-topbar-wide .studio-picker-trigger { max-width: 100%; gap: 4px; padding: 0 8px; } .studio-picker-trigger .studio-picker-group { display: none; }
     .studio-topbar-wide :is(.studio-bar-icon, .studio-tools-menu .rp-icon-btn) { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
-    .studio-status:not([data-studio-status="error"]) { width: 28px; padding: 6px 0; } .studio-status:not([data-studio-status="error"]) > strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .studio-status:not([data-studio-status="error"]) { width: 28px; margin-left: 6px; padding: 6px 0; } .studio-status:not([data-studio-status="error"]) > strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .studio-topbar-wide [data-studio-publish] { min-height: 44px; margin-left: 2px; padding: 0 16px; }
     .studio-topbar-nav { position: fixed; z-index: 310; left: 0; right: 0; bottom: 0; justify-content: space-around; height: calc(68px + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom); border-top: 1px solid var(--os-hair); background: var(--os-tile); }
     .studio-topbar-nav .studio-bar-button { flex: 1; max-width: 104px; flex-direction: column; gap: 5px; height: 56px; padding: 0 6px; border-radius: var(--corner-16); font-size: 12px; }
@@ -481,6 +481,14 @@
   .studio-piece-fields :is(input:not([type=checkbox]), textarea, select) { width: 100%; }
   .studio-piece-link { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--os-ink); font-size: 15px; text-align: left; }
   .studio-piece-link:hover { background: var(--os-inset); }
+  /* What is kept in the rest of the admin, and the button that goes there (AdminLink.tsx). */
+  .studio-kept-in { display: grid; gap: 10px; justify-items: start; margin: 20px 0 4px; padding-top: 16px; border-top: 1px solid var(--os-hair); }
+  .studio-kept-in[data-inline] { margin: 0 0 14px; padding-top: 0; border-top: 0; }
+  .studio-kept-in > p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--os-second); overflow-wrap: anywhere; }
+  .studio-admin-link { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--corner-pill) !important; background: var(--os-inset); color: var(--os-ink); font-size: 14.5px; font-weight: 600; }
+  .studio-admin-link:hover { background: var(--os-line); }
+  @media (pointer: coarse) { .studio-admin-link { min-height: 44px; } }
+  .studio-pg-menus > .studio-piece-link { min-height: 52px; border-radius: var(--corner-10); }
   .studio-piece-sometimes { margin-top: 12px; }
   .studio-piece-sometimes > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 4px; border-radius: var(--corner-10); font-size: 13px; font-weight: 600; color: var(--os-second); cursor: pointer; list-style: none; }
   .studio-piece-sometimes > summary::-webkit-details-marker { display: none; }

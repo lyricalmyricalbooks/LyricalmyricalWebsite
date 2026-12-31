@@ -10,6 +10,13 @@ describe("Studio links", () => {
     expect(studioHash({})).toBe("#designer");
     expect(parseStudioLocation("#designer")).toEqual({});
   });
+  it("opens one exact setting, or checkout after paying", () => {
+    const at = { templateId: "productPage", productSlug: "night-pages", leftTab: "style" as const, setting: "productCard/price" as const };
+    expect(parseStudioLocation(studioHash(at))).toEqual(at);
+    expect(parseStudioLocation("#designer?p=paid")).toEqual({ templateId: "cartPage", after: "paid" });
+    expect(parseStudioLocation("#designer?t=heroPage&p=paid")).toEqual({ templateId: "heroPage" });
+    expect(parseStudioLocation("#designer?o=../../x&p=free")).toEqual({});
+  });
   it("ignores anything unexpected", () => {
     expect(parseStudioLocation("#orders/123")).toBeNull();
     expect(parseStudioLocation("#designer?t=<script>&tab=hack&d=watch&words=all&b=../../x")).toEqual({});

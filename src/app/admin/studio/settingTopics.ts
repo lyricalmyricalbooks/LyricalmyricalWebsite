@@ -2,6 +2,7 @@
 // everything about "Sold out" was in three lists. Now a part has topics named after what an owner sees: Photo, Name, Price,
 // Sold out. Inside a topic a switch comes first, and what only matters while it is on shows under it. Nothing is ever left
 // out: a setting no topic names goes to a plain one by its kind (settingTopics.test.ts). Pure; drawn by StudioTopics.tsx.
+import type { SettingAddress } from "../../lib/studioLocation";
 import type { PickedField } from "./elementCatalog";
 import { sectionStyleFields } from "./sectionStyleSchema";
 import { STYLE_TOPICS } from "./styleTopics";
@@ -69,6 +70,8 @@ export type DrawnSet = { title?: string; /** The switch that opens the rest. */ 
 export type DrawnTopic = { id: string; title: string; icon: TopicIcon; sets: DrawnSet[]; fields: PickedField[] };
 
 const LIST_OF = new Map(Object.entries(STYLE_TOPICS).flatMap(([group, specs]) => specs.flatMap(spec => keysOf(spec).map(key => [`${group}:${key}`, spec] as const))));
+/** The page of settings one setting is on: `checkout/ways`. */
+export const settingPage = (group: string, key: string): SettingAddress | undefined => { const spec = LIST_OF.get(`${group}:${key}`); return spec && `${group}/${spec.id}`; };
 
 /** A part's settings as topics, in order. Every field given comes back exactly once. */
 export const topicsFor = (fields: PickedField[], specs: TopicSpec[] = []): DrawnTopic[] => draw(specs, fields);

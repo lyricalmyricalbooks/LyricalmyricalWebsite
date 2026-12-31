@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildStudioIndex, normalizeSearchText, paletteGroups, planQuery, searchStudio, suggestSearches } from "./studioSearch";
+import { buildStudioIndex, OUTSIDE_TITLE, normalizeSearchText, paletteGroups, planQuery, searchStudio, suggestSearches } from "./studioSearch";
+import { OUTSIDE_STUDIO } from "../websiteLinks";
 import { STYLE_GROUPS } from "./styleSchema";
 import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
 import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
@@ -322,5 +323,23 @@ describe("click paths", () => {
     expect(index.find((e) => e.id === "style-group:logo")?.trail).toBe("Theme settings › Top of every page");
     expect(index.find((e) => e.id === "style-group:footer")?.trail).toBe("Theme settings › Bottom of every page");
     expect(index.find((e) => e.id === "copy-group:Newsletter")?.trail).toBe("Text & labels › Across the whole shop");
+  });
+});
+
+describe("what the shop keeps outside Studio", () => {
+  const all = [...index, ...buildStudioIndex({ styleGroups: [], copySchema: [], templates: [], pages: [], sectionsByTemplate: {}, sectionLabel: (t: string) => t, outside: OUTSIDE_STUDIO } as any).filter((e) => e.target.type === "admin")];
+  const top = (q: string) => paletteGroups(all, q)[0];
+  it("finds taxes and the phone number, apart from what is in Studio", () => {
+    for (const [q, label] of [["taxes", "Taxes"], ["phone number", "Phone number and address"]] ) {
+      expect(top(q).title, q).toBe(OUTSIDE_TITLE);
+      expect(top(q).entries[0].title, q).toBe(label);
+    }
+  });
+  it("still names them when Studio has a better match of its own", () => {
+    expect(paletteGroups(all, "refund").find((g) => g.title === OUTSIDE_TITLE)?.entries.map((e) => e.title)).toContain("Orders");
+  });
+  it("never puts them in the way of Studio's own things", () => {
+    expect(top("publish").title).not.toBe(OUTSIDE_TITLE);
+    expect(searchStudio(all, "").some((e) => e.target.type === "admin")).toBe(false);
   });
 });

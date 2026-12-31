@@ -95,6 +95,9 @@ import { WordPage, WordTopics } from "./StudioWordTopics";
 import { textSubsectionsFor, topicOfWord } from "./wordTopics";
 import { SettingValues, TopicHead, TopicList, TopicMark, TopicSettings, topicPages, topicWith, type SettingValuesNow } from "./StudioTopics";
 import { StudioSearch } from "./StudioSearch.tsx";
+import { KeptInAdmin } from "./AdminLink";
+import { leadsTo, linksTo, menuPlaces, type MenuAt } from "./menuPlaces";
+import { forBook, keptIn, OUTSIDE_STUDIO } from "../websiteLinks";
 import { buildStudioIndex, contextCommands, searchedDevice, type SearchEntry } from "./studioSearch";
 import { resolveProductRoutes } from "../../features/site/productRoutes";
 import { groupLabel, isGroupSurface, SECTION_GROUP_KEYS, type SectionGroupKey } from "../../features/site/sectionGroups";
@@ -153,7 +156,7 @@ import { TemplatePicker } from "./TemplatePicker.tsx";
 import { currentOption, pickerOptions, type PickerOption } from "./templatePicker";
 import { loadUiState, saveUiState, uiStateKey, type Zoom } from "./studioUiState";
 import { auth } from "../../../lib/firebase";
-import type { StudioLocation } from "../../lib/studioLocation";
+import type { MenuAddress, SettingAddress, StudioLocation, StudioReturn } from "../../lib/studioLocation";
 import { LinkPicker, StudioPickerProvider } from "./StudioPickers";
 import { StudioSectionLibrary } from "./StudioSectionLibrary";
 import { readySection, shopPhotos, type ShopPhoto } from "./readySection";
@@ -487,7 +490,13 @@ type PageMenuSpot = { at: { x: number; y: number }; sectionId: string | null; bl
 const elementFrom = (d: any): ElementRef => ({ key: d.key, label: String(d.label || "").slice(0, 120), target: String(d.target || "").slice(0, 300),
   region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, ...(typeof d.piece === "string" && d.piece ? { piece: d.piece.slice(0, 80) } : {}), text: String(d.text || "").slice(0, 2000) });
 
-export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation }: {
+/** A link to one setting shows the page that setting is seen on, unless it names a page itself. */
+const pageForSetting = (at?: StudioLocation): Partial<StudioLocation> => {
+  const page = at?.setting && !at.templateId ? CATEGORY_PAGES[at.setting.split("/")[0]]?.template : undefined;
+  return page ? { templateId: page, showGlobal: false } : {};
+};
+
+export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation, onOpenAdmin }: {
   appearance?: "light" | "dark";
   /** Opened from a Studio link (#designer?…): start on that page/tool instead of where you left off. */
   initialLocation?: StudioLocation;
@@ -495,6 +504,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** Private working copy opened by StudioWorkspace; without it Studio uses the legacy settings fields. */
   workspace?: Workspace;
   onExit: () => void;
+  /** Opens another page of the admin (websiteLinks.ts), with where Studio was so its "Back to designer" can return there. */
+  onOpenAdmin?: (place: string, from: StudioReturn) => void;
   /** Called after a successful save so the dashboard's copy of settings stays fresh. */
   onPersisted?: (design: any, published: boolean) => void;
 }) {
@@ -521,7 +532,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [draftPage, setDraftPage] = useState<any | null>(null);
   // Where you were last time (this browser): page, workspace, device, zoom.
   const uiKey = uiStateKey(import.meta.env.BASE_URL, auth.currentUser?.uid || "local-preview");
-  const [remembered] = useState(() => ({ ...loadUiState(uiKey), ...(initialLocation || {}), ...(initialLocation?.templateId && !initialLocation.showGlobal ? { showGlobal: false } : {}) }));
+  const [remembered] = useState(() => ({ ...loadUiState(uiKey), ...(initialLocation || {}), ...pageForSetting(initialLocation), ...(initialLocation?.menu && !initialLocation.templateId ? { templateId: "heroPage" } : {}), ...(initialLocation?.templateId && !initialLocation.showGlobal ? { showGlobal: false } : {}) }));
   const [leftTab, setLeftTab] = useState<LeftTab>((remembered.leftTab as LeftTab) || "sections");
   const [templateId, setTemplateId] = useState(remembered.templateId || "heroPage");
   // Read by the preview message handler, which is not re-created on every page switch.
@@ -580,7 +591,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [blockId, setBlockId] = useState<string | null>(null);
   const [mode, setMode] = useState<"edit" | "browse">("edit");
   // Which panel shows: the page list or a workspace ("outline"), what is open to edit ("settings"), or only the page ("preview").
-  const [mobilePanel, setMobilePanel] = useState(() => !fresh || !initialLocation?.leftTab ? "preview" : initialLocation.leftTab === "style" || initialLocation.leftTab === "text" ? "settings" : "outline");
+  const [mobilePanel, setMobilePanel] = useState(() => !fresh || !initialLocation?.leftTab || initialLocation.after ? "preview" : initialLocation.leftTab === "style" || initialLocation.leftTab === "text" ? "settings" : "outline");
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
   const [linkHint, setLinkHint] = useState(false);
   const linkHintShown = useRef(false);
@@ -1303,7 +1314,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // The artist shown while designing the artist page: the first one with a published book.
   const artistSlug = useMemo(() => [...artistDirectory(books).values()][0]?.slug || "", [books]);
   // Checkout: its form (null), or the page a shopper sees after paying, by how the order stands.
-  const [after, setAfter] = useState<AfterPaying | null>(null);
+  const [after, setAfter] = useState<AfterPaying | null>(initialLocation?.after || null);
   // Before paying: the form as usual (null), or with something wrong, such as a card that did not go through or an empty bag.
   const [trouble, setTrouble] = useState<string | null>(null);
   useEffect(() => { if (template.id !== "cartPage") { setAfter(null); setTrouble(null); } }, [template.id]);
@@ -1629,6 +1640,35 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const parts = flat(structure?.footer || []), labels = FOOTER_LABELS_OF[/^(link:|addLink)/.test(view) ? "links" : view] || FOOTER_LABELS_OF.main;
     const part = labels.map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean) || parts.find(i => i.label === "Footer");
     openElement({ key: part?.key || "r:footerPanel", label: part?.label || "Footer", target: part?.target || "copy:Footer", footerView: view }, scroll);
+  };
+  // ── The two menus and what their links lead to (menuPlaces.ts) ──
+  const menus = useMemo(() => menuPlaces({ design, settings, pages }), [design, settings, pages]);
+  const openMenu = (at: MenuAt, key?: string) => {
+    if (!fresh) { openTarget(at === "top" ? "menus:header" : "menus:footer"); return; }
+    setLeftTab("sections");
+    if (at === "top") openHeader(key ? `link:${key}` : "links", true); else openFooter(key ? `link:${key}` : "links", true);
+  };
+  // A page of the admin asked for a menu: its links are known once the page is drawn and the shop's pages are read.
+  const menuToOpen = useRef(initialLocation?.menu);
+  useEffect(() => {
+    if (!menuToOpen.current || !structure || !(pagesReady || pageLoadError)) return;
+    const [, at, to] = menuToOpen.current.match(/^(top|bottom):?(.*)$/)! as [string, MenuAt, string];
+    menuToOpen.current = undefined;
+    openMenu(at, to ? linksTo(menus, to).find(l => l.at === at)?.key : undefined);
+  }, [structure, pagesReady, pageLoadError]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The button in a link's own settings that opens what it leads to. */
+  const linkLeads = (to: string): { label: string; open: () => void } | null => {
+    const lead = leadsTo(to, { pages, categories: normalizeCategories(Array.isArray(design?.categories) ? design.categories : []).map((c: any) => slugify(c?.name || "")),
+      bookId: slug => books.find(b => b.slug === slug || b.id === slug)?.id });
+    if (!lead) return null;
+    if (lead.kind === "book") return onOpenAdmin ? { label: "Open this book", open: () => openAdmin(`catalog/book/${encodeURIComponent(lead.id)}`) } : null;
+    const page = lead.kind === "own" ? lead.templateId : lead.kind === "page" ? `page:${lead.slug}` : "collectionPage";
+    if (!templates.some(t => t.id === page) || (page === template.id && !(lead.kind === "category" && lead.slug !== collectionSlug))) return null;
+    return { label: "Open this page", open: () => {
+      closeElement(); setShowGlobal(false); setSelectedId(null); setBlockId(null); setLeftTab("sections");
+      if (lead.kind === "category") setCollectionSlug(lead.slug);
+      setTemplateId(page);
+    } };
   };
   /** The same for "Books" on the shop page. */
   const openShop = (view: ShopView, scroll = false) => {
@@ -2165,7 +2205,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, [confirmAction]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirtyRef = useRef(dirtyDraft); dirtyRef.current = dirtyDraft;
   /** New screen: the last change is kept first; it only asks when that change could not be saved. */
-  const leaveSaved = async () => {
+  const leaveSaved = async (then: () => void) => {
     if (pageBusy) { say("err", "Wait for the page save to finish before leaving Studio."); return; }
     if (draftPage && !await askConfirm({ title: "Leave without saving this page?", message: "The page you are writing isn't saved yet. Everything else is kept as your draft.", confirmLabel: "Leave Studio" })) return;
     if (dirtyRef.current) {
@@ -2173,19 +2213,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (result === "conflict") return;
       if (result === "failed" && !await askConfirm({ title: "Your last changes aren't saved", message: "They couldn't be saved just now. They stay on this device, and you can pick them up again when you come back.", confirmLabel: "Leave anyway" })) return;
     }
-    onExit();
+    then();
   };
-  const exit = () => {
-    if (fresh) { void leaveSaved(); return; }
+  const leaving = (then: () => void) => {
+    if (fresh) { void leaveSaved(then); return; }
     if (inlineEditingRef.current) { say("err", "Finish or cancel the preview text edit before leaving Studio."); return; }
     if (pageBusy) { say("err", "Wait for the page save to finish before leaving Studio."); return; }
     if (dirtyDraft || draftPage) {
       void askConfirm({ title: "Leave without saving?", message: "You have unsaved edits. They stay recoverable on this device, but they are not saved as your draft.", confirmLabel: "Leave Studio" })
-        .then(ok => { if (ok) onExit(); });
+        .then(ok => { if (ok) then(); });
       return;
     }
-    onExit();
+    then();
   };
+  const exit = () => leaving(onExit);
 
   // warn on tab close, keyboard shortcuts
   useEffect(() => {
@@ -2611,7 +2652,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     },
     sectionLabel: (type: string) => getSectionMeta(type)?.label || type,
     elements: structureElements,
-    books,
+    books, outside: onOpenAdmin ? OUTSIDE_STUDIO : undefined,
   }), [findOpen, design, templates, pages, structureElements, books]);
   // Commands for the current selection, offered first in Find anything.
   const selectedIndex = selected ? sections.findIndex(x => x.id === selected.id) : -1;
@@ -2798,6 +2839,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   const goToResult = (entry: SearchEntry, query = "") => {
     const t = entry.target;
+    if (t.type === "admin") { openAdmin(t.place); return; }
     // In the new screen a command, or another page to look at, leaves the page in full view.
     if (!fresh) setMobilePanel("outline");
     else if (t.type !== "action" && t.type !== "context") { setAdding(null); setBlockPicker(null); setBrandKit(false); setMobilePanel(t.type === "book" || t.type === "template" || t.type === "checkout" ? "preview" : "outline"); }
@@ -3026,6 +3068,34 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     }];
   });
   /** Turns to a page after paying: the one named, or the one already shown when what was opened is on all of them. */
+  /** Where Studio is now, so the admin's "Back to designer" lands on the same page and the same settings. */
+  const whereNow = (setting?: SettingAddress): StudioReturn => {
+    const group = !selectedElement && leftTab === "style" ? STYLE_GROUPS.find(g => g.id === styleCategory) : undefined;
+    const topic = group && (topicAt?.at === `style:${group.id}` ? topicAt.id : styleTopicsFor(group).length === 1 ? styleTopicsFor(group)[0].id : undefined);
+    const view = selectedElement?.view || selectedElement?.footerView || "", at: MenuAt = selectedElement?.footerView ? "bottom" : "top";
+    const link = view.startsWith("link:") ? menus.find(l => l.at === at && l.key === view.slice(5)) : undefined;
+    return {
+      location: {
+        templateId: template.id, ...(template.id === "productPage" && productSlug ? { productSlug } : {}), ...(template.id === "collectionPage" ? { collectionSlug } : {}),
+        ...(after ? { after: "paid" as const } : {}), device, leftTab: leftTab === "media" || leftTab === "themes" ? "sections" : leftTab,
+        ...(setting ? { setting, leftTab: "style" as const } : group && topic ? { setting: `${group.id}/${topic}` as SettingAddress } : {}),
+        ...(view === "links" || link ? { menu: (link?.to.startsWith("/") ? `${at}:${link.to}` : at) as MenuAddress, leftTab: "sections" as const } : {}),
+      },
+      label: template.label,
+    };
+  };
+  /** Another page of the admin, once the last change is kept. `setting`: the page of settings it was opened from. */
+  const openAdmin = (place: string, setting?: SettingAddress) => afterTyping(() => { const from = whereNow(setting); leaving(() => onOpenAdmin?.(place, from)); });
+  const shownBookId = isBookSurface(template.id) ? books.find(b => b.slug === productSlug || b.id === productSlug)?.id as string | undefined : undefined;
+  const keptInAdmin = onOpenAdmin ? { find: (topics: (string | undefined)[]) => forBook(keptIn(topics), shownBookId), open: openAdmin } : null;
+  // "On your website" on a page of the admin asked for one page of settings, or one setting on it.
+  useEffect(() => {
+    if (!initialLocation?.setting) return;
+    const [groupId, topic, key] = initialLocation.setting.split("/");
+    if (!STYLE_GROUPS.some(g => g.id === groupId)) return;
+    if (key) { goToResult({ target: { type: "style", groupId, key } } as SearchEntry); return; }
+    toSettings("style"); setStyleFocus(null); setStyleCategory(groupId); setTopicAt({ at: `style:${groupId}`, id: topic });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const openPaid = (as?: AfterPaying) => { if (template.id !== "cartPage") { setShowGlobal(false); setTemplateId("cartPage"); } setTrouble(null); setAfter(now => as || now || "paid"); };
   const openTrouble = (as: string) => { if (template.id !== "cartPage") { setShowGlobal(false); setTemplateId("cartPage"); } setAfter(null); setTrouble(as); };
   /** Turns checkout to the page a word or setting is on, when it is not on the form as usual. */
@@ -3201,7 +3271,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               parts={{ surface: partSurface, onOpen: openPart, hidden: partHidden, onToggle: togglePart }} />
             </StudioStructure>}
             <div hidden={leftTab !== "pages"}>
-              <StudioPages startNew={newPageAsked} pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
+              <StudioPages menuLinks={slug => linksTo(menus, `/page/${slug}`)} onOpenMenu={openMenu} startNew={newPageAsked} pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
                 loadError={pageLoadError} onRetryLoad={loadPages}
                 active={leftTab === "pages"}
                 formatTitle={pageTitleFormat} fillSeoRequest={fillSeoRequest}
@@ -4077,7 +4147,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const partScope = framePart || shopView || (bookView && template.id === "productPage") ? "all" : bookView || pageView || selectedElement?.pageView ? "page" : null;
   useEffect(() => { if (partScope && styleScope !== partScope) setStyleScope(partScope); }, [partScope, styleScope]);
   const headerPanel = headerView && (
-          <StudioHeaderPart view={headerView} onView={view => openHeader(view)} design={design} settings={settings} pages={pages} pagesReady={pagesReady} pagesFailed={pageLoadError} onLoadPages={loadPages} change={change}
+          <StudioHeaderPart leads={linkLeads} view={headerView} onView={view => openHeader(view)} design={design} settings={settings} pages={pages} pagesReady={pagesReady} pagesFailed={pageLoadError} onLoadPages={loadPages} change={change}
             onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
             renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
             onOpenCategories={() => openTarget("menus:categories")} onOpenSocial={() => openTarget("style:footer", "Your accounts", true)}
@@ -4088,7 +4158,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
   );
   const footerPanel = footerView && (
-          <StudioFooterPart view={footerView} onView={view => openFooter(view)} design={design} settings={settings} pages={pages} pagesReady={pagesReady} pagesFailed={pageLoadError} onLoadPages={loadPages} change={change}
+          <StudioFooterPart leads={linkLeads} view={footerView} onView={view => openFooter(view)} design={design} settings={settings} pages={pages} pagesReady={pagesReady} pagesFailed={pageLoadError} onLoadPages={loadPages} change={change}
             onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
             renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)} paymentIcons={paymentIcons}
             onReveal={() => setTimeout(() => postPreview({ type: "SELECT_NODE", key: "r:footerPanel", scroll: true }), 160)}
@@ -4353,7 +4423,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       <CopyTargetContext.Provider value={openTarget}>
       <MediaPickerContext.Provider value={mediaLib.pickerApi}>
       <FocusContext.Provider value={focus}>
-      <SettingValues.Provider value={styleValues}><SampleOnPage.Provider value={samplePage}>
+      <KeptInAdmin.Provider value={keptInAdmin}><SettingValues.Provider value={styleValues}><SampleOnPage.Provider value={samplePage}>
       <WebsiteColoursProvider value={siteColours}>
       <div className="studio-workspace" {...inertWhen(busy === "discard")}>
         {fresh ? (
@@ -4411,7 +4481,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         </>}
       </div>
       </WebsiteColoursProvider>
-      </SampleOnPage.Provider></SettingValues.Provider>
+      </SampleOnPage.Provider></SettingValues.Provider></KeptInAdmin.Provider>
       </FocusContext.Provider>
       </MediaPickerContext.Provider>
       </CopyTargetContext.Provider>

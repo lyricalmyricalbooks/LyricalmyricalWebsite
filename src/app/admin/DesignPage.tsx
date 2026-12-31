@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "./api";
 import type { StudioLocation } from "../lib/studioLocation";
-import { FileText, Palette, Type } from "lucide-react";
+import { ChevronRight, FileText, Menu, Palette, Type } from "lucide-react";
 import { fetchDesignerSoon } from "./studio/fetchDesigner";
+import { menuRowsFor } from "./studio/menuPlaces";
 import { openWorkspaceSoon } from "./themeStore";
 import { MarkChip } from "./riso/bento";
 import { PageSketch } from "./riso/drawn";
@@ -26,7 +27,7 @@ export function designPages(pages: any[]): PageRow[] {
     name: p.title || p.slug || "Untitled page",
     detail: `/${p.slug || p.id}`,
     live: p.status === "published",
-    open: { leftTab: "pages" as const },
+    open: { ...(p.slug ? { templateId: `page:${p.slug}` } : {}), leftTab: "pages" as const },
   }));
   return [
     { id: "home", name: "Home", detail: "Front page", live: true, open: { templateId: "heroPage", leftTab: "sections" } },
@@ -80,6 +81,16 @@ export function DesignPage({ settings, onOpenStudio }: { settings: any; onOpenSt
       </section>
 
       <div className="rp-design-side">
+        {pages && <section className="rp-card" aria-labelledby="design-menus">
+          <div className="rp-card-head"><MarkChip mark={{ icon: Menu, tint: "mint" }} /><h2 id="design-menus" className="rp-card-title">Menus</h2></div>
+          <ul className="rp-design-menus">
+            {menuRowsFor({ design, settings, pages }).map((row) => (
+              <li key={row.at}><button type="button" onClick={() => onOpenStudio(row.to)}>
+                <span><strong>{row.name}</strong><small>{row.links}</small></span><ChevronRight size={16} aria-hidden />
+              </button></li>
+            ))}
+          </ul>
+        </section>}
         <section className="rp-card" aria-labelledby="design-colours">
           <div className="rp-card-head">
             <MarkChip mark={{ icon: Palette, tint: "lilac" }} /><h2 id="design-colours" className="rp-card-title">Colours</h2>

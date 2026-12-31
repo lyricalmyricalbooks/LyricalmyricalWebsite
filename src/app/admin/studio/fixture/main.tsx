@@ -36,7 +36,7 @@ setAiTransport(async body => {
 createRoot(document.getElementById("root")!).render(
   <div style={{ background: "transparent" }}>
     <div className="fixed inset-0 z-[200] bg-black">
-      <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} onExit={() => { (window as any).__studioExited = true; }} />
+      <StudioEditor settings={fixture.settings} appearance={night ? "dark" : "light"} initialLocation={parseStudioLocation(location.hash) || undefined} onOpenAdmin={(place, from) => { (window as any).__studioAdmin = { place, from }; }} onExit={() => { (window as any).__studioExited = true; }} />
     </div>
   </div>,
 );

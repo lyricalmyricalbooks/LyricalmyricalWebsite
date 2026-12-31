@@ -8,7 +8,6 @@ import {
   Upload, 
   Trash2, 
   ExternalLink,
-  Palette,
   ChevronRight,
   Plus,
   Loader2,
@@ -64,6 +63,9 @@ import { smallPhotoUrl } from "../features/site/photoSources";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
 import { PhotoCropDialog } from "./PhotoCropDialog";
 import { studioHash } from "../lib/studioLocation";
+import { slugify as categorySlug } from "../features/site/storeMenu";
+import { WebsiteLinks } from "./OnYourWebsite";
+import { bookOnWebsite } from "./websiteLinks";
 
 import { BookSeoPane } from "./BookSeoPane";
 import { askAi, bookAiInput, photoAiUrl, runPool, DESCRIBE_AT_ONCE } from "./aiWriter";
@@ -142,6 +144,8 @@ function SortablePhoto({ photo, index, coverIndex, onlyShown, onRemove, onAlt, o
 interface BookEditorProps {
   book: Book | null;
   onClose: () => void;
+  /** Opened from Studio: the page there that closing goes back to. */
+  back?: string;
   /** `stayOpen`: the owner pressed Save (not Save & close) — refresh lists but keep the editor open. */
   onSave: (opts?: { stayOpen?: boolean }) => void;
   /** A new book only: fields to start from (e.g. "Add to the shop" from an inventory app book). */
@@ -163,7 +167,7 @@ const DESC_TOOLS: { action: FormatAction; label: string; Icon: typeof Bold }[] =
   { action: "divider", label: "Divider line", Icon: Minus },
 ];
 
-export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, onCreated, startTab = "details" }: BookEditorProps) {
+export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = null, onCreated, startTab = "details" }: BookEditorProps) {
   const { rates } = useCurrency();
   // The record being edited: the opened book, or the new one once a first Save has created it.
   const [book, setBook] = useState<Book | null>(bookProp);
@@ -1165,6 +1169,8 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     { id: "more", label: "Custom fields", count: Object.keys(formData.custom || {}).length || undefined },
     { id: "seo", label: "SEO", count: tabIssues.seo || undefined },
   ];
+  const onWebsite = bookOnWebsite(book, categoryDefinitions.filter((c: any) => c?.name && c.name !== "PUBLICATIONS" && book?.categories?.includes(c.name)).map((c: any) => ({ name: c.name, slug: categorySlug(c.name) })),
+    !!book && (preorderActive(book) || !!(book as any).comingSoon));
   const shownTab: BookTab = tabs.some((t) => t.id === tab) ? (tab === "addons" ? "boxset" : tab) : "details";
   // Tabs with their own state (More details, Search) stay mounted once opened, so switching tabs keeps it.
   if (!visited.has(shownTab)) setVisited(new Set([...visited, shownTab]));
@@ -1185,7 +1191,9 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
     <div className="book-editor-riso w-full h-full flex flex-col relative overflow-hidden">
       <header className="rp-dialog-head be-head shrink-0">
         <div className="be-head-main">
-          <button type="button" onClick={handleClose} className="rp-icon-btn be-back" aria-label="Close book editor, back to Books"><ArrowLeft size={18} aria-hidden /><span className="be-back-word">Books</span></button>
+          {back
+            ? <button type="button" onClick={handleClose} className="oyw-back" aria-label={`Back to designer, ${back}`} data-back-to-designer=""><ArrowLeft size={16} aria-hidden /><span>Back to designer</span></button>
+            : <button type="button" onClick={handleClose} className="rp-icon-btn be-back" aria-label="Close book editor, back to Books"><ArrowLeft size={18} aria-hidden /><span className="be-back-word">Books</span></button>}
           <div className="be-title-block">
             <h2 className="rp-dialog-title" title={formData.title?.trim() || undefined}>{formData.title?.trim() || (book ? "Edit book" : "New book")}</h2>
             <span className="be-id">
@@ -1202,10 +1210,6 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
             <ActionMenu label="More for this book" actions={[
               ...((book.slug || formData.slug) ? [{ label: "Preview page (new tab)", icon: <ExternalLink size={14} aria-hidden />, onSelect: () => { window.open(`${import.meta.env.BASE_URL}books/${encodeURIComponent(book.id)}?preview=true`, "_blank", "noreferrer"); } }] : []),
               ...(book.slug ? [{ label: "Copy link to this book", icon: <Copy size={14} aria-hidden />, onSelect: () => void copyBookLink() }] : []),
-              ...(book.slug && book.status === "published" ? [{ label: "Design this page", icon: <Palette size={14} aria-hidden />, onSelect: () => {
-                if (isDirty) { toast.error("Save the book first, then design its page in the Design studio."); return; }
-                window.location.hash = studioHash({ templateId: "productPage", productSlug: book.slug });
-              } }] : []),
             ]} />
           )}
           <button type="button" onClick={handleClose} className="rp-btn rp-btn-ghost rp-btn-sm">Cancel</button>
@@ -1879,6 +1883,10 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
               ))}
             </ul>
           </div>
+          <WebsiteLinks compact name="book" says="Change how these look in Studio." links={onWebsite} onOpen={(at) => {
+            if (isDirty) { toast.error("Save the book first, then open its page in Studio."); return; }
+            window.location.hash = studioHash(at);
+          }} />
         </aside>
       </div>
     </div>

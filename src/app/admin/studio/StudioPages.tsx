@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, ExternalLink, LayoutTemplate, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, Copy, ExternalLink, LayoutTemplate, Plus, Sparkles, Trash2 } from "lucide-react";
 import { adminApi } from "../api";
 import { autoSeo, duplicatePage, missingSeo, movePage, seoHints } from "../pageInsights";
 import { dataUrlToFile, firstBodyImage, pageBodyText, pastedImageSources, replaceImageSources } from "../../features/site/pageBody";
@@ -25,6 +25,7 @@ const LINK_PLACEMENTS = [
 const linkPlacement = (p: Partial<Page>) => (p.showInNav ?? true) ? "both" : p.showInFooter ? "footer" : "none";
 import { ActionMenu, EmptyState, StatusBadge, useConfirm } from "../riso/components";
 import { friendlyError } from "./friendlyError";
+import { MENU_NAMES, menuWords, type MenuAt, type MenuPlace } from "./menuPlaces";
 
 const btn = "studio-btn inline-flex items-center gap-1.5 px-3 h-9 disabled:opacity-40 disabled:cursor-not-allowed";
 const btnPrimary = "studio-btn studio-btn-primary inline-flex items-center gap-1.5 px-4 h-9 disabled:opacity-40 disabled:cursor-not-allowed";
@@ -38,7 +39,10 @@ type Say = (kind: "ok" | "err", text: string) => void;
 const asIs = (title: string) => title;
 
 /** Custom storefront pages, managed inside the Studio editor (Pages tab). Pages save immediately — they are not part of the theme draft. */
-export function StudioPages({ startNew, pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest }: {
+export function StudioPages({ menuLinks, onOpenMenu, startNew, pages, setPages, say, onEditSections, onDraft, onShow, onReorder, onAddressChange, openSlug, active = true, onBusy, loadError = false, onRetryLoad, formatTitle = asIs, fillSeoRequest }: {
+  /** The links of the website's two menus that lead to a page, and the way to open one of them. */
+  menuLinks?: (slug: string) => MenuPlace[];
+  onOpenMenu?: (at: MenuAt, key?: string) => void;
   /** Counts up each time "Add a page" is chosen in All pages: the ways to start one show. */
   startNew?: number;
   pages: Page[]; setPages: (fn: (p: Page[]) => Page[]) => void; say: Say; onEditSections: (slug: string) => void;
@@ -249,6 +253,7 @@ export function StudioPages({ startNew, pages, setPages, say, onEditSections, on
         setAiBusy(false);
       }
     };
+    const inMenus = !isNew && editing.slug && editing.status === "published" ? menuLinks?.(editing.slug) || [] : [];
     return (
       <div className="p-4 space-y-4">
         {confirmNode}
@@ -286,6 +291,11 @@ export function StudioPages({ startNew, pages, setPages, say, onEditSections, on
               </label>
             ))}
           </fieldset>
+          {inMenus.length > 0 && <div className="studio-pg-menus" data-page-menus>
+            <p className="text-xs font-bold">Links to this page</p>
+            {inMenus.map(l => <button key={`${l.at}:${l.key}`} type="button" className="studio-piece-link" disabled={saving} onClick={() => onOpenMenu?.(l.at, l.key)}>
+              <span>{l.label}<small>{MENU_NAMES[l.at]}{l.off ? " · hidden for now" : ""}</small></span><ChevronRight size={16} aria-hidden="true" /></button>)}
+          </div>}
         </div>
         <div className="studio-pg-box space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -435,7 +445,7 @@ export function StudioPages({ startNew, pages, setPages, say, onEditSections, on
                 <small>/page/{p.slug}</small>
                 <span className="studio-pg-state">
                   <StatusBadge tone={p.status === "published" ? "success" : "neutral"}>{p.status === "published" ? "Published" : "Draft"}</StatusBadge>
-                  <small>{LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}{p.seoNoindex === true ? " · Hidden from search" : ""}</small>
+                  <small>{menuLinks && p.slug && p.status === "published" ? menuWords(menuLinks(p.slug)) : LINK_PLACEMENTS.find(x => x.id === linkPlacement({ ...p, showInNav: !!p.showInNav }))?.short}{p.seoNoindex === true ? " · Hidden from search" : ""}</small>
                 </span>
               </span>
             </button>

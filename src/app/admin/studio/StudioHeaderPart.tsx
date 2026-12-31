@@ -45,6 +45,8 @@ export type HeaderPartProps = {
   design: any; settings?: any; pages: any[];
   /** The pages have arrived; until then nothing may write the menu down. */
   pagesReady: boolean; pagesFailed: boolean; onLoadPages: () => void;
+  /** What a link leads to, and the button that opens it. */
+  leads?: (to: string) => { label: string; open: () => void } | null;
   change: Change; onNotice: (text: string, undo?: boolean) => void;
   renderField: (picked: PickedField) => ReactNode;
   onCopy: (key: string, value: string | undefined) => void;
@@ -248,7 +250,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
     const own = link.key.startsWith("menu:") ? findOwn(p.design?.menus?.header, link.key) : undefined;
     const edit = (patch: Partial<MenuItem>, label: string, coalesce?: string) => p.change(d => editOwnLink(d, p.pages, link.key, patch), { label, coalesce });
     const external = /^(https?:|mailto:|tel:)/i.test(own ? resolveHref(own) : "");
-    const topPage = link.key.startsWith("page:");
+    const topPage = link.key.startsWith("page:"), lead = p.leads?.(link.to);
     const custom = p.design?.navLinkOverrides?.[link.key]?.label as string | undefined;
     const problem = own && (!own.label.trim() ? "Give this link some words, or remove it." : link.kind === "Nowhere yet" ? "Pick where this link goes." : "");
     return <>
@@ -284,6 +286,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
       {photoParent(p.design, rows, link.key) && <div data-studio-link-picture><SectionFieldEditor field={{ key: "image", label: "Its picture in the menu", kind: "image" } as any} value={linkPicture(p.design, link.key)} settings={{}}
         onChange={value => p.change(d => setLinkPicture(d, p.pages, link.key, String(value || "")), { label: "Change a menu picture", coalesce: `menu-picture-${link.key}` })} uploadFile={uploadStudioImage} />
         <p className="studio-hint">Leave it empty to use the photo of what it leads to.</p></div>}
+      {lead && <button type="button" className="studio-piece-link" data-link-leads onClick={lead.open}><span>{lead.label}</span><ChevronRight size={16} aria-hidden="true" /></button>}
       {link.key.startsWith("cat:") && <button type="button" className="studio-piece-link" onClick={p.onOpenCategories}><span>Change your categories</span><ChevronRight size={16} aria-hidden="true" /></button>}
       <button type="button" className="studio-text-button studio-link-remove" onClick={() => remove(link)}>Take it out of the menu</button>
     </>;

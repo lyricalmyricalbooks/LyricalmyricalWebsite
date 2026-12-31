@@ -1700,7 +1700,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
       <SettingsGroup id="pay-more" active={view === "pay-more"}>
         <SettingsAnchor id="pay-icons">
           <SectionCard title="Footer payment icons" description="Studio's Payment icons win once set."
-            actions={<SecondaryButton size="sm" onClick={() => { window.location.hash = studioHash({ leftTab: "style" }); }}>Open Studio</SecondaryButton>}>
+            actions={<SecondaryButton size="sm" onClick={() => { window.location.hash = studioHash({ setting: "footer/payment" }); }}>Open Studio</SecondaryButton>}>
             <div className="dr-pays">
               {[
                 { id: "visa", label: "Visa" }, { id: "mastercard", label: "Mastercard" }, { id: "amex", label: "American Express" },
