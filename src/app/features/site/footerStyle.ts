@@ -1,6 +1,6 @@
 import { DEVICE_MEDIA } from "./breakpoints";
-import { accessibleText, contrastRatio, elementScheme, inkLettering, readableOn } from "./colorSchemes";
-import { footerShape, footerShapeCss, FOOTER_SHAPES, shapeHoldsSignup, ticketPaper } from "./footerShapes";
+import { accessibleText, contrastRatio, elementScheme, inkLettering, parseColor, readableOn } from "./colorSchemes";
+import { footerShape, FOOTER_SHAPES, shapeHoldsSignup, ticketPaper } from "./footerShapes";
 
 // Studio › Style › Footer & social links → CSS for the one storefront footer (StoreFooter.tsx).
 // Spacing always has a value (the defaults are the footer's own look); colours are emitted only
@@ -106,7 +106,7 @@ export function footerDesignCss(d: any = {}): string {
 
 function footerDesignOwnCss(d: any = {}): string {
   const s = `${FOOTER_SCOPE}[data-footer-design="${footerDesign(d)}"]`;
-  if (footerShape(d)) return footerShapeCss(d);
+  if (footerShape(d)) return ""; // FooterShapes.tsx brings its own (footerShapeParts.ts).
   switch (footerDesign(d)) {
     case "wordmark":
       return (ownColour(d.footerTextColor) && !elementScheme(d, "footer") ? `${s} .fm-footer-giant{color:${ownColour(d.footerTextColor)} !important;}` : "") + `${s} .fm-footer-giant{margin:0;padding:8px 0 .16em;font-weight:700;line-height:.82;letter-spacing:${TALL_FONTS.test(String(d.headingFont || "")) ? "-.01em" : "-.045em"};white-space:nowrap;overflow-x:clip;overflow-y:visible;color:inherit;}`
@@ -241,7 +241,7 @@ export function footerPhotoCss(shade: number): string {
  */
 export function inkedFooter(d: any): any {
   if (!footerDesign(d) || !footerHalftoneOn(d) || elementScheme(d, "footer")) return d || {};
-  const { fill, on } = inkLettering(halftoneInk(d));
+  const { fill, on } = inkLettering(footerInk(d));
   return { ...d, footerBg: fill, footerTextColor: on, footerHeadingColor: "", footerLinkHoverColor: "", footerDividerColor: "", footerPaymentIconColor: "", regions: { ...d.regions, footerPanelBackground: "" } };
 }
 /** A photo behind the whole footer. Tiles and "Picture beside" give the photo a place of its own instead. */
@@ -302,13 +302,13 @@ export const footerHalftoneOn = (d: any) => d?.footerHalftone === "on"
   || (d?.footerHalftone !== "off" && d?.themeLibraryPreset === "lyricalmyrical-riso-noir");
 
 /** The ink as a real colour, for the layouts that work out what stands on it. */
-const halftoneInk = (d: any): string => ownColour(d.footerHalftoneColor) || ownColour(d.footerAccentColor) || ownColour(d.accentColor) || ownColour(d.primaryColor) || "#e8402a";
+export const footerInk = (d: any): string => ownColour(d.footerHalftoneColor) || ownColour(d.footerAccentColor) || ownColour(d.accentColor) || ownColour(d.primaryColor) || "#e8402a";
 
 function halftoneCss(d: any, schemed: boolean): string {
   // Twice-over attribute selectors: this has to sit above the click-to-edit region colours.
   const k = `html ${FOOTER_SCOPE}${FOOTER_SCOPE}${FOOTER_SCOPE}`;
   const design = footerDesign(d), shape = footerShape(d);
-  const chosen = design ? halftoneInk(d) : ownColour(d.footerHalftoneColor) || ownColour(d.footerAccentColor) || ownColour(d.accentColor) || "var(--accent, currentColor)";
+  const chosen = design ? footerInk(d) : ownColour(d.footerHalftoneColor) || ownColour(d.footerAccentColor) || ownColour(d.accentColor) || "var(--accent, currentColor)";
   const { fill, on, light } = schemed ? { fill: "var(--bg-color)", on: "var(--text-color)", light: false } : inkLettering(chosen);
   const rule = `color-mix(in srgb, ${on} 40%, transparent)`;
   const parts = `${k} :is(.fm-footer-main,.fm-footer-legal,.fm-footer-bar)`;
@@ -328,12 +328,13 @@ function halftoneCss(d: any, schemed: boolean): string {
   /** The same sheet of ink under the other layouts. A card stands clear of the page and a photo fills the footer, so neither has dots. */
   function otherLayoutInk(): string {
     const flat = design === "card" || photoBehind(d);
-    const sheet = flat ? `${k}{border-top:0 !important;}`
+    const sheet = flat ? `${k}{border-top:0 !important;background-color:${fill} !important;}`
       : `${k}{border-top:0 !important;background:linear-gradient(to bottom,transparent ${edge}px,${fill} ${edge}px) !important;}`
         + `${k}::before{content:"";display:block;height:${HALFTONE_HEIGHT}px;background:${fill};-webkit-mask:${HALFTONE_MASK} repeat-x left bottom;mask:${HALFTONE_MASK} repeat-x left bottom;}`;
-    const print = (ink: string) => `filter:brightness(0)${ink === "#ffffff" ? " invert(1)" : ""};`;
+    const print = (ink: string) => `filter:brightness(0)${(parseColor(ink)?.[0] ?? 0) > 127 ? " invert(1)" : ""};`;
     // The boxes and papers of the six built differently have colours of their own (footerShapeVars); a logo is printed in their lettering.
-    if (shape) return sheet + `${k} .fm-fx :focus-visible{outline-color:currentColor;}`
+    // Colours picked for one piece by hand were chosen for the footer without the dots, so they step aside like everywhere else on the sheet.
+    if (shape) return sheet + `${k} .fm-fx :focus-visible{outline-color:currentColor;}${k} .fm-fx :is(.fm-fx-words,.fm-fx-small,.fm-fx-laws,.fm-fx-rows),${k} .fm-fx :is(.fm-fx-words,.fm-fx-small) :where(p,span,label,select,button,a),${k} .fm-fx .fm-fx-rows :where(a:not([data-strong]),a:not([data-strong]) span){color:inherit !important;}`
       + (schemed ? "" : `${k} .fm-fx-name img{${print(shape === "ticket" ? readableOn(ticketPaper(inkedFooter(d)).bg) : on)}}`);
     const words = `${k} :is(.fm-footer-main,.fm-footer-legal,.fm-footer-bar,.fm-footer-contact)`;
     return sheet

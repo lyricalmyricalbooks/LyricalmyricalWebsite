@@ -59,6 +59,9 @@ import { THEME_LIBRARY, PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
 import { headerLook, headerViewOf, LABELS_OF, type HeaderView } from "./headerPanel";
+import { FOOTER_LABELS_OF, footerViewOf, footerLook, type FooterView } from "./footerPanel";
+import { footerSignup } from "../../features/site/footerStyle";
+import { StudioFooterPart } from "./StudioFooterPart";
 import { StudioHeaderPart } from "./StudioHeaderPart";
 import { ShowPhoneBeside, StudioPhoneBeside, useRoomBeside, type PhoneBesideHandle } from "./StudioPhoneBeside";
 import { WebsiteColoursProvider } from "./StudioColour";
@@ -379,6 +382,8 @@ function MenusPanel({ design, settings, pages, onChange, onRemove }: {
   useEffect(() => { if (focus.id === "menus:header" || focus.id === "menus:footer") setWhich(focus.id === "menus:footer" ? "footer" : "header"); }, [focus]);
   const menus = design.menus || {};
   const items: MenuItem[] = menus[which] || [];
+  // Links in groups of the owner's own are changed in the new designer, which knows the groups.
+  const grouped = which === "footer" && Array.isArray(design.footerGroups);
   const set = (next: MenuItem[]) => onChange({ ...menus, [which]: next });
   const remove = (next: MenuItem[], gone: MenuItem) => onRemove({ ...menus, [which]: next }, gone.label?.trim() || "the link");
   return (
@@ -390,6 +395,7 @@ function MenusPanel({ design, settings, pages, onChange, onRemove }: {
           </button>
         ))}
       </div>
+      {grouped ? <p className="studio-hint">Your footer links are in groups now. Change them in the new designer, under Parts › Footer › Links.</p> : <>
       <p className="studio-hint">Leave empty to use the automatic menu built from your pages. Drag or use arrows to reorder.</p>
       {which === "footer" && !items.length && <button className={btn} onClick={() => set(automaticFooterItems({ ...settings, design }, pages))}>Customize automatic footer links</button>}
       <SortableList items={items} getId={it => it.id} onReorder={set}>
@@ -416,6 +422,7 @@ function MenusPanel({ design, settings, pages, onChange, onRemove }: {
       </SortableList>
       {/* An empty footer menu shows the automatic links: adding one keeps them and appends the new link. */}
       <button className={btn} onClick={() => set([...(which === "footer" && !items.length ? automaticFooterItems({ ...settings, design }, pages) : items), newMenuItem()])}><Plus size={14} /> Add link</button>
+      </>}
     </div>
   );
 }
@@ -1479,6 +1486,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openTarget = (target: string, label = "", keepElement = false) => {
     const [kind, rest = ""] = target.split(":");
     if (fresh && kind === "menus" && rest === "header") { setLeftTab("sections"); openHeader("links", true); return; }
+    if (fresh && kind === "menus" && rest === "footer") { setLeftTab("sections"); openFooter("links", true); return; }
     const tab: LeftTab | null = kind === "style" ? "style" : kind === "copy" ? "text" : kind === "menus" ? "menus" : kind === "pages" ? "pages" : null;
     if (!tab) return;
     // Settings open in the inspector, in place of the part or section selected there; opened from that
@@ -1515,6 +1523,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const parts = flat(structure?.header || []), labels = LABELS_OF[view.startsWith("link:") ? "links" : view] || LABELS_OF.main;
     const part = labels.map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean) || parts.find(i => i.label === "Header");
     openElement({ key: part?.key || `t:header:${view}`, label: part?.label || "Header", target: part?.target || "copy:Header", view }, scroll);
+  };
+  /** The same for "Footer". */
+  const openFooter = (view: FooterView, scroll = false) => {
+    const flat = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flat(i.children)]);
+    const parts = flat(structure?.footer || []), labels = FOOTER_LABELS_OF[/^(link:|addLink)/.test(view) ? "links" : view] || FOOTER_LABELS_OF.main;
+    const part = labels.map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean) || parts.find(i => i.label === "Footer");
+    openElement({ key: part?.key || "r:footerPanel", label: part?.label || "Footer", target: part?.target || "copy:Footer", footerView: view }, scroll);
   };
   /** Keeps colours made for one part as a scheme every part can use. */
   const saveColoursAs = async (colours: OwnColours, use: (d: any, id: string) => any) => {
@@ -2914,6 +2929,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               groupCounts={Object.fromEntries(SECTION_GROUP_KEYS.map(k => [k, Array.isArray(design[k]) ? design[k].length : 0]))}
               onHover={key => postPreview({ type: "HOVER_NODE", key })}
               onHeader={fresh ? () => openHeader("main", true) : undefined}
+              onFooter={fresh ? () => openFooter("main", true) : undefined}
               onOpen={item => { openStructureItem(item); if (!narrow || fresh) setListReturn(true); }}
               onOpenTarget={(target, label) => { openTarget(target, label); if (!narrow || fresh) setListReturn(true); }}
               onOverlay={overlay => { if (overlay !== "close") setMode("edit"); postPreview({ type: "OPEN_OVERLAY", overlay }); }}
@@ -3256,6 +3272,22 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (words && at >= 0) setTopicAt({ at: `copy:${words.group}`, id: String(at) });
   }, [fieldFocus]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Which card and wallet pictures the shop shows (Theme settings › Payment icons, and the footer's own panel). */
+  const paymentIcons = <div className="space-y-4">
+    {PAYMENT_BADGE_OPTIONS.map((o) => {
+      const cur = resolveFooterBadges(design, settings);
+      const on = cur.includes(o.id);
+      return (
+        <label key={o.id} className="flex items-center gap-2 text-xs">
+          <input type="checkbox" checked={on}
+            onChange={() => setStyle("footerBadges", on ? cur.filter((x: string) => x !== o.id) : [...cur, o.id])} />
+          {o.label}
+        </label>
+      );
+    })}
+    <button type="button" className={btn} onClick={() => setStyle("footerBadges", undefined)}>Reset to Settings › Payments</button>
+  </div>;
+
   const settingsInspector = settingsView && (
           <aside className="studio-inspector studio-settings-inspector" aria-label={settingsView === "text" ? "Text & labels" : "Theme settings"} data-studio-settings-inspector={settingsView}>
             {styleHome && <header className="studio-inspector-head studio-settings-head">
@@ -3335,19 +3367,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                   </div>}
                   {styleCategory === "paymentIcons" && <div className="px-4 pb-4 space-y-4">
                     <p className="studio-hint">Checkout itself always offers the methods enabled in Settings › Payments.</p>
-
-                {PAYMENT_BADGE_OPTIONS.map((o) => {
-                  const cur = resolveFooterBadges(design, settings);
-                  const on = cur.includes(o.id);
-                  return (
-                    <label key={o.id} className="flex items-center gap-2 text-xs">
-                      <input type="checkbox" checked={on}
-                        onChange={() => setStyle("footerBadges", on ? cur.filter((x: string) => x !== o.id) : [...cur, o.id])} />
-                      {o.label}
-                    </label>
-                  );
-                })}
-                <button type="button" className={btn} onClick={() => setStyle("footerBadges", undefined)}>Reset to Settings › Payments</button>
+                    {paymentIcons}
                   </div>}
                   {isChangedView && <div className="studio-changed-list">
                     {!changed.total && <p className="studio-empty">Nothing changed yet. Every theme setting uses its default.</p>}
@@ -3746,9 +3766,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onClose={closeElement} />
   );
 
-  const headerView = fresh && selectedElement && (structurePath(structure, selectedElement.key)[0] || "Header") === "Header" ? headerViewOf(selectedElement) : null;
-  // The header is the same on every page, so its settings always change every page.
-  useEffect(() => { if (headerView && styleScope !== "all") setStyleScope("all"); }, [headerView, styleScope]);
+  // A newsletter box outside the footer keeps its own settings; inside it, it is a piece of the footer.
+  const pickedIn = selectedElement ? structurePath(structure, selectedElement.key)[0] : undefined;
+  const footerView = fresh && selectedElement && (selectedElement.footerView || (pickedIn || "Footer") === "Footer") && !(selectedElement.label === "Newsletter box" && !selectedElement.footerView && !footerSignup(footerLook(design))) ? footerViewOf(selectedElement) : null;
+  const headerView = fresh && selectedElement && !footerView && (pickedIn || "Header") === "Header" ? headerViewOf(selectedElement) : null;
+  // The header and the footer are the same on every page, so their settings always change every page.
+  const framePart = !!(headerView || footerView);
+  useEffect(() => { if (framePart && styleScope !== "all") setStyleScope("all"); }, [framePart, styleScope]);
   const headerPanel = headerView && (
           <StudioHeaderPart view={headerView} onView={view => openHeader(view)} design={design} settings={settings} pages={pages} pagesReady={pagesReady} pagesFailed={pageLoadError} onLoadPages={loadPages} change={change}
             onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
@@ -3760,8 +3784,19 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
             backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
   );
-  const partPanel = headerPanel || elementPanel;
-  const besidePart = headerView && device === "desktop" && roomBeside && !narrow && !splitView && mode === "edit" && previewStatus !== "error";
+  const footerPanel = footerView && (
+          <StudioFooterPart view={footerView} onView={view => openFooter(view)} design={design} settings={settings} pages={pages} pagesReady={pagesReady} pagesFailed={pageLoadError} onLoadPages={loadPages} change={change}
+            onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
+            renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)} paymentIcons={paymentIcons}
+            onReveal={() => setTimeout(() => postPreview({ type: "SELECT_NODE", key: "r:footerPanel", scroll: true }), 160)}
+            schemes={colorSchemes} onSaveColours={colours => saveColoursAs(colours, (d, id) => writePlaceColours(d, "footer", { scheme: id }))}
+            sharedCount={Array.isArray(design.globalSections) ? design.globalSections.length : 0}
+            onOpenShared={() => { closeElement(); setLeftTab("sections"); setShowGlobal(true); setGlobalGroup("globalSections"); setMobilePanel("outline"); }}
+            onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
+            backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
+  );
+  const partPanel = headerPanel || footerPanel || elementPanel;
+  const besidePart = framePart && device === "desktop" && roomBeside && !narrow && !splitView && mode === "edit" && previewStatus !== "error";
   const siteColours = useMemo(() => websiteColours(design, colorSchemes), [design.backgroundColor, design.textColor, design.primaryColor, design.buttonColor, colorSchemes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const crumbs = placeCrumbs(place, placeLabels);
@@ -3988,7 +4023,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <button type="button" className="studio-panel-close" aria-label="Close" title="Close (Esc)" onClick={() => afterTyping(closePanel)}><X size={18} aria-hidden="true" /></button>
             </div>
             <div id="studio-canvas" className="studio-canvas-col">{canvasPanel}{besidePart && !phoneBeside && <ShowPhoneBeside onShow={() => setPhoneBeside(true)} />}</div>
-            {besidePart && phoneBeside && <StudioPhoneBeside ref={besideRef} src={previewUrl} look={headerLook(design)} part="header" latest={latestState} onClose={() => setPhoneBeside(false)} />}
+            {besidePart && phoneBeside && <StudioPhoneBeside ref={besideRef} src={previewUrl} look={headerLook(design)} part={footerView ? "footer" : "header"} latest={latestState} onClose={() => setPhoneBeside(false)} />}
           </div>
         ) : <>
         <StudioRail active={listReturn && !narrow ? "sections" : leftTab} onSelect={selectRail}

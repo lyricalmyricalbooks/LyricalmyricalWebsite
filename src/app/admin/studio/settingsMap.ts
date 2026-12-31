@@ -166,12 +166,13 @@ export const STYLE_SUBSECTIONS: Record<string, { title: string; keys: string[] }
     { title: "Sticker pills", keys: ["navPillRadius", "navPillRotate", "navPillActivePalette"] },
   ],
   footer: [
-    { title: "Footer layout", keys: ["footerNavigationLayout", "footerLinksAlign", "footerBrandAlign", "footerBrandVAlign", "footerBrandCenterMobile", "showFooterBrandDivider", "footerColumns", "footerLayout", "footerBg"] },
+    { title: "Footer layout", keys: ["footerDesign", "footerGiantSize", "footerNameFit", "footerNameLast", "footerBigName", "footerCardRadius", "footerLinksSpace", "footerPictureSide", "footerPaperColor", "footerMovingSpeed", "footerPhotoUrl", "footerPhotoShade", "footerNavigationLayout", "footerLinksAlign", "footerBrandAlign", "footerBrandVAlign", "footerBrandCenterMobile", "showFooterBrandDivider", "footerColumns", "footerLayout", "footerBg"] },
     { title: "Footer spacing", keys: ["footerPaddingY", "footerPaddingYMobile", "footerBarPaddingY", "footerColumnGap", "footerLinkGap"] },
     { title: "Footer text & lines", keys: ["footerTextSize", "footerTextColor", "footerHeadingColor", "footerLinkHoverColor", "showFooterDividers", "footerDividerColor"] },
     { title: "Footer accent", keys: ["footerHalftone", "footerHalftoneColor", "showFooterAccentLine", "footerAccentLineWidth", "footerAccentColor", "footerGroupHeadingsAccent", "footerSocialBoxes", "footerSocialHoverColor"] },
     { title: "Footer logo & shop name", keys: ["footerLogo", "footerLogoUrl", "footerLogoWidth", "footerNameSize", "footerNameSizeMobile", "footerNameColor"] },
-    { title: "What the footer shows", keys: ["showFooterCollections", "showFooterArtists", "showFooterBookshops", "showFooterExplore", "showFooterConnect", "showFooterLegalHeading", "showFooterLocation", "hideNewsletter", "hideRecentlyViewed", "showSocialInFooter", "showPaymentBadges", "footerPaymentIconOpacity", "footerPaymentIconHoverOpacity", "footerPaymentIconColor", "showPoweredBy", "showFooterAdminLink"] },
+    { title: "Newsletter sign-up in the footer", keys: ["footerSignup", "footerSignupSize", "footerSignupBox", "footerSignupBoxBg"] },
+    { title: "What the footer shows", keys: ["hideFooterBrand", "hideFooterLinks", "hideFooterPolicies", "footerShowEmail", "showFooterHours", "footerSocialPlace", "footerSocialIconSize", "showFooterCollections", "showFooterArtists", "showFooterBookshops", "showFooterExplore", "showFooterConnect", "showFooterLegalHeading", "showFooterLocation", "hideNewsletter", "hideRecentlyViewed", "showSocialInFooter", "showPaymentBadges", "footerPaymentIconOpacity", "footerPaymentIconHoverOpacity", "footerPaymentIconColor", "showPoweredBy", "showFooterAdminLink"] },
     { title: "Social links", keys: ["social.instagram", "social.twitter", "social.facebook", "social.tiktok"] },
   ],
   products: [
@@ -395,6 +396,7 @@ export const TEXT_SUBSECTIONS: Record<string, TextSub[]> = {
   Footer: [
     { title: "Headings, about & copyright", match: /^footer(About|ExploreHeading|ConnectHeading|NavHeading|Wordmark|LegalHeading|LocationHeading|Location|Copyright)$/ },
     { title: "Footer links & icons", match: /^footer(Link\w+|\w+Aria|Admin)$/ },
+    { title: "Opening hours, picture and moving line", match: /^footer(Hours|Invite|Moving)/ },
     { title: "Policy link titles", match: /^policyTitle/ },
     { title: "Currency picker & Back to top", match: /^(footerCurrency|backToTop)/ },
   ],

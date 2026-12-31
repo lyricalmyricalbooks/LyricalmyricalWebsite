@@ -103,7 +103,7 @@ export function namedFooterItems(settings: any, pages: any[]): MenuItem[] {
 
 export type FooterGroupShown = { id: string; heading: string; copyKey?: string; items: MenuItem[]; copyKeys: Record<string, string> };
 
-/** The link groups the footer draws: the two automatic ones, or the owner's own. */
+/** The link groups the footer draws: the three automatic ones, or the owner's own. */
 export function footerLinkGroups(settings: any, pages: any[]): FooterGroupShown[] {
   const d = settings?.design || {}, named = namedGroups(d);
   if (d.hideFooterLinks === true) return [];

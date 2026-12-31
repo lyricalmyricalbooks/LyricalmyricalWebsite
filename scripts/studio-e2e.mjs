@@ -2310,6 +2310,65 @@ await check("new screen: Header and menu works on a phone", { width: 390, height
   if (wide > 1) throw new Error(`Studio scrolls sideways by ${wide}px`);
 }, "?live=1");
 
+const openFooterPanel = async page => { await bar(page, "Parts").click(); await page.locator("[data-studio-footer-open]").click(); await page.locator('[data-studio-footer-panel="main"]').waitFor(); };
+await check("new screen: a footer picked from its picture shows on the page with every link, and the first picture brings the old one back", desktop, async page => {
+  await openFooterPanel(page);
+  const frame = await page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
+  // The policies and pages arrive after the footer does.
+  await frame.waitForSelector('[data-fm-footer] a[href*="policy-"]');
+  await frame.waitForSelector('[data-fm-footer] a[href$="/page/about"]');
+  const links = () => frame.evaluate(() => [...document.querySelectorAll("[data-fm-footer] a")].map(a => a.getAttribute("href")).filter(h => h && !h.startsWith("mailto:")).sort().join(" "));
+  const was = await frame.evaluate(() => document.querySelector("[data-fm-footer]").innerHTML), linked = await links();
+  for (const id of ["boxes", "ticket", "wordmark"]) {
+    await page.locator(`[data-footer-layout-choice="${id}"]`).click();
+    await frame.waitForFunction(want => document.querySelector("[data-fm-footer]")?.getAttribute("data-footer-design") === want, id, { timeout: 10000 });
+    if ((await frame.waitForSelector("[data-fm-footer] .fm-fx, [data-fm-footer] .fm-footer-giant"), await links()) !== linked) throw new Error(`“${id}” lost or added a link`);
+  }
+  await page.locator('[data-footer-layout-choice="columns"]').click();
+  await frame.waitForFunction(html => document.querySelector("[data-fm-footer]")?.innerHTML === html, was, { timeout: 10000 });
+}, "?live=1");
+await check("new screen: the rising dots go on and off, and the footer comes back as it was", desktop, async page => {
+  await openFooterPanel(page);
+  const frame = await page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
+  await frame.waitForSelector("[data-fm-footer]");
+  const look = () => frame.evaluate(() => {
+    const f = document.querySelector("[data-fm-footer]"), top = getComputedStyle(f, "::before");
+    return `${getComputedStyle(f).backgroundColor} ${top.content} ${top.backgroundImage} ${top.maskImage}`;
+  });
+  const until = async (test, what) => {
+    for (let i = 0; i < 40; i++) { if (test(await look())) return; await page.waitForTimeout(250); }
+    throw new Error(`${what}: ${await look()}`);
+  };
+  const was = await look(), dots = page.locator('[data-studio-pills="dots"]');
+  await dots.locator('[data-pill="on"]').click();
+  await until(now => now !== was && /gradient|url\(/.test(now), "the dots never came");
+  await dots.locator('[data-pill="off"]').click();
+  await until(now => now === was, "the footer came back different");
+}, "?live=1");
+await check("new screen: a footer link is renamed and taken out, and the others stay where they were", desktop, async page => {
+  await openFooterPanel(page);
+  const panel = page.locator("[data-studio-footer-panel]");
+  const frame = await page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
+  const words = () => frame.evaluate(() => [...document.querySelectorAll("[data-fm-footer] nav a, [data-fm-footer] [data-footer-group] a")].map(a => a.textContent.trim()));
+  await panel.locator(".studio-tree-label").filter({ hasText: /^Links/ }).click();
+  const before = await words(), row = panel.locator("[data-footer-link]").first(), name = (await row.locator("strong").innerText()).trim();
+  await row.locator(".studio-tree-label").click();
+  await panel.locator("[data-footer-word]").fill("Every book");
+  await frame.waitForFunction(() => document.querySelector("[data-fm-footer]").textContent.includes("Every book"), null, { timeout: 10000 });
+  await panel.getByRole("button", { name: "Take it out of the footer" }).click();
+  await page.locator('[data-studio-footer-panel="links"]').waitFor();
+  await frame.waitForFunction(() => !document.querySelector("[data-fm-footer]").textContent.includes("Every book"), null, { timeout: 10000 });
+  const left = before.filter(w => w !== name), now = await words();
+  if (now.join("|") !== left.join("|")) throw new Error(`links are now ${now.join(", ")} instead of ${left.join(", ")}`);
+}, "?live=1");
+await check("new screen: Footer works on a phone", { width: 390, height: 844 }, async page => {
+  await openFooterPanel(page);
+  await page.locator('[data-footer-layout-choice="tiles"]').click();
+  await page.locator('[data-footer-own="tiles"]').waitFor();
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (wide > 1) throw new Error(`Studio scrolls sideways by ${wide}px`);
+}, "?live=1");
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];

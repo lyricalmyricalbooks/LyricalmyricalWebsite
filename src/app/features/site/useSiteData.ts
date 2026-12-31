@@ -1,4 +1,5 @@
 import { useLocation } from "react-router";
+import { loadFrameShapes } from "./frameShapes";
 import { withShownPhotos } from "./shownPhotos.mjs";
 import { consentAllows, CONSENT_EVENT } from "../../lib/consent";
 import { isLiveBook } from "./liveBook";
@@ -44,7 +45,8 @@ function loadSiteData() {
   if (!siteDataRequest || Date.now() - siteDataLoadedAt >= SITE_DATA_FRESH_MS) {
     // Infinity marks an in-flight request, which every consumer should join.
     siteDataLoadedAt = Infinity;
-    siteDataRequest = readSiteData().then(result => {
+    siteDataRequest = readSiteData().then(async result => {
+      await loadFrameShapes(result[1]?.design);
       siteDataLoadedAt = Date.now();
       lastSiteData = result;
       return result;

@@ -3,7 +3,8 @@ import { Pause, Play } from "lucide-react";
 import { FooterMenu, MenuLink } from "../../components/StoreMenu";
 import { ResponsiveImage } from "../../components/ResponsiveImage";
 import type { FooterGroupShown } from "./footerNavigation";
-import { boxedName, inviteHeading, linkRowSize, movingLine, movingRepeats, movingSeconds, placeCells, ticketPaper, tileTone, type FooterCell, type FooterShape } from "./footerShapes";
+import { inviteHeading, movingLine, ticketPaper, type FooterShape } from "./footerShapes";
+import { boxedName, footerShapeCss, linkRowSize, movingRepeats, movingSeconds, placeCells, tileTone, type FooterCell } from "./footerShapeParts";
 import { contrastRatio } from "./colorSchemes";
 import { regionProps } from "./storefrontRegions";
 import { getCopy } from "./storeCopy";
@@ -34,6 +35,10 @@ function MovingLine({ design, line }: { design: any; line: string }) {
 
 /** The six footers built differently from columns over a bar (footerShapes.ts). StoreFooter hands over its pieces. */
 export function FooterShapes(p: FooterPieces) {
+  return <><style>{footerShapeCss(p.design)}</style>{drawn(p)}</>;
+}
+
+function drawn(p: FooterPieces) {
   const { design: d, shape, groups } = p;
   const name = (most: number) => (p.logo || p.name) && <p className="fm-fx-name" style={{ ...p.nameStyle, ...boxedName(p.name, d, most) }} data-studio-target="style:footer|style:logo" data-studio-label="Footer big name">{p.logo || <span>{p.name}</span>}</p>;
   const words = (p.about || p.place || p.email) && <div {...regionProps("footerBrand")} className="fm-fx-words" data-studio-target="copy:Footer|style:logo|style:catalogElements" data-studio-label="Footer brand">
@@ -60,7 +65,7 @@ export function FooterShapes(p: FooterPieces) {
     let turn = 0;
     return <div className="fm-fx"><div className="fm-fx-grid">
       {placeCells(pieces.filter((x) => x.body)).map(({ cell, wide, phone }) => {
-        const tone = shape === "tiles" ? tileTone(d, cell.kind, cell.kind === "name" || cell.kind === "small" ? 0 : turn++) : null;
+        const tone = shape === "tiles" ? tileTone(d, cell.kind, cell.kind === "name" || cell.kind === "small" ? 0 : turn++, Boolean(p.logo)) : null;
         return <div key={cell.key} className="fm-fx-cell" data-cell={cell.kind} data-row={cell.kind === "small" && wide === 4 ? "" : undefined} style={{ "--w": wide, "--p": phone, ...(tone ? { "--t": tone.bg, "--ti": tone.ink } : {}) } as CSSProperties}>{cell.body}</div>;
       })}
     </div></div>;

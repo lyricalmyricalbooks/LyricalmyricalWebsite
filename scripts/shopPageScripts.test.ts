@@ -53,6 +53,8 @@ describe("scripts a shop page loads up front", () => {
     expect(ids.length).toBeGreaterThan(20);
     expect(ids.filter(id => /[\\/]node_modules[\\/](@firebase|firebase)[\\/]/.test(id))).toEqual([]);
     expect(ids.filter(id => /[\\/]admin[\\/](api|Dashboard)\.tsx?$/.test(id))).toEqual([]);
+    // Headers and footers only some shops pick come with the shop's data (features/site/frameShapes.ts).
+    expect(ids.filter(id => /[\\/](Header|Footer)Shapes\.tsx$|[\\/](header|footer)ShapeParts\.ts$/.test(id))).toEqual([]);
   });
   it.each(PAGES)("%s: within the download and file-count budget", (_name, modules) => {
     const loaded = loadedFor(...modules);

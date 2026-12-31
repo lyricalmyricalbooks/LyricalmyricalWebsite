@@ -90,7 +90,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
   const view = linkKey && !row ? "links" : p.view;
   const piece = view in PIECE_NAMES ? view as HeaderPieceId : null;
   const up = parentView(view, rows);
-  const { first, more } = useMemo(() => pieceFields(view), [view]);
+  const { first, more } = useMemo(() => pieceFields(view, look), [view, p.design]); // eslint-disable-line react-hooks/exhaustive-deps
   const words = piece ? pieceCopy(piece) : [];
   const word = (key: string, label?: string) => <StudioCopyField key={key} field={copyField(key, label)} design={p.design} settings={p.settings} onChange={value => p.onCopy(key, value)} />;
 

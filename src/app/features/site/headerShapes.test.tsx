@@ -1,10 +1,12 @@
 // The six headers of 30 December 2026: which links each one draws, its colours, and that each really renders in the shop's header.
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { HEADER_LAYOUTS, HEADER_SHAPES, headerShape } from "./headerLayout";
-import { boxesRowMin, headerLine, headerNameScale, headerShapeCss, linkTone, shapeLinks, shapeLinkStyle, shapeVars, shopAndRest } from "./headerShapes";
+import { linkTone, shapeLinks, shapeLinkStyle, shapeVars } from "./headerShapes";
+import { boxesRowMin, headerLine, headerNameScale, headerShapeCss, shopAndRest } from "./headerShapeParts";
+import { loadFrameShapes } from "./frameShapes";
 import { headerNav } from "./navItems";
 import { StoreHeader } from "./StoreHeader";
 import { CartProvider } from "../../CartContext";
@@ -91,6 +93,7 @@ describe("colours and sizes", () => {
 });
 
 describe("in the shop's header", () => {
+  beforeAll(() => loadFrameShapes({ headerLayout: "giant", footerDesign: "boxes" }));
   const draw = (headerLayout: string, more: any = {}, at = "/") => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [at] }, h(CurrencyProvider, null, h(CartProvider, null, h(StoreHeader, {
     design: { categories, storefront: { ...design, headerLayout, siteName: "Osler", ...more } }, settings: {}, pages, books: [] } as any)))));
   it("all six are layouts of their own", () => {

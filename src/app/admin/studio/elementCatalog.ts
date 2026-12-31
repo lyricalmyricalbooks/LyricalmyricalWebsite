@@ -10,7 +10,9 @@ import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
 /** A part of the page, as the preview reported it (structure row or click). */
 export type ElementRef = { key: string; label: string; target: string; region?: string; text?: string;
   /** The view of "Header and menu" it opens (headerPanel.ts), when that is not told by the part itself. */
-  view?: string };
+  view?: string;
+  /** The same for "Footer" (footerPanel.ts). */
+  footerView?: string };
 export type PickedField = { group: StyleGroup; field: StyleField };
 export type ElementTabs = {
   words: CopyField[];

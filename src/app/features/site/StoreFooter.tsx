@@ -15,7 +15,7 @@ import { footerBigName, footerDesign, footerDesignCss, footerIconSize, footerLin
 import { footerItems, footerLinkGroups, namedGroups, pageInFooter } from "./footerNavigation";
 import { FOOTER_PLACES_CSS, FOOTER_SPOTS, footerPlaced, footerSpot, type BarPiece, type FooterSpot } from "./footerPlaces";
 import { FooterGiantName, FooterHours, footerHoursOn } from "./FooterPieces";
-import { FooterShapes } from "./FooterShapes";
+import { FooterShapes, useFrameShape } from "./frameShapes";
 import { footerShape, footerShapeVars, pictureRight } from "./footerShapes";
 import { NewsletterBox } from "./NewsletterBox";
 import { ResponsiveImage } from "../../components/ResponsiveImage";
@@ -74,7 +74,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
   );
   const linksAlign = footerLinksAlign(d);
   // Studio › Parts › Footer: the layout, and the links in as many groups as the owner names (or the three automatic ones).
-  const design = footerDesign(d), shape = footerShape(d);
+  const design = footerDesign(d), shape = footerShape(d), shapeHere = useFrameShape("footer", Boolean(shape));
   const groups = grouped || shape || namedGroups(d) ? footerLinkGroups(settings, pages) : [];
   const hours = footerHoursOn(d);
   const columns = groups.length + (hours ? 1 : 0);
@@ -164,7 +164,7 @@ export function StoreFooter({ settings, pages }: { settings: any; pages: any[] }
       {photo && !photoInside && <div className="fm-footer-photo" data-studio-target="style:footer" data-studio-label="Footer photo"><ResponsiveImage src={photo.url} media={d.footerPhotoUrl__media} alt="" loading="lazy" decoding="async" sizes="100vw" /></div>}
       {/* One padded column: the top band, legal row and bottom bar share the same left/right edge, and the
           divider lines start and end exactly where the text does. */}
-      {shape ? <FooterShapes shape={shape} design={look} groups={groups} photo={photo} name={showNameWords ? shopName : ""} logo={showNameWords && footerLogoMode === "image" && footerLogoSrc && logoPicture("")}
+      {shape ? shapeHere && <FooterShapes shape={shape} design={look} groups={groups} photo={photo} name={showNameWords ? shopName : ""} logo={showNameWords && footerLogoMode === "image" && footerLogoSrc && logoPicture("")}
         nameStyle={{ fontFamily: wordmarkFontFamily, ...(d.wordmarkWeight ? { fontWeight: d.wordmarkWeight } : {}) }}
         about={showNameWords ? footerAbout.trim() : ""} place={d.showFooterLocation !== false ? footerLocation.trim() : ""} email={d.footerShowEmail === true ? email : ""} contact={email}
         signup={signupHere && <NewsletterBox design={d} inFooter footerLook />} hours={hours && <FooterHours design={d} headingClass="fm-footer-heading" />}

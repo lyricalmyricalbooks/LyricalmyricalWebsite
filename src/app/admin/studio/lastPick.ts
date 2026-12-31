@@ -9,7 +9,7 @@ const RULES: Rule[] = [
   { match: /^(headerBg|headerColor)$/, clear: { "elementSchemes.header": undefined } },
   // A header background of its own shows once the page is scrolled, so only a colour set for the whole header ends see-through.
   { match: /^elementSchemes\.header$/, clear: { transparentHeader: false, headerOnPhoto: "" } },
-  { match: /^footer(Bg|TextColor)$/, clear: { "elementSchemes.footer": undefined } },
+  { match: /^footer(Bg|TextColor|HalftoneColor)$/, clear: { "elementSchemes.footer": undefined } },
   { match: /^cartDrawer(Bg|Text)$/, clear: { "elementSchemes.cartDrawer": undefined } },
   { match: /^pdpCardBg$/, clear: { "elementSchemes.buyCard": undefined } },
 ];
