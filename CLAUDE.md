@@ -125,7 +125,7 @@ Cloud Functions (`functions/`): `npm ci`, `npm run serve` (emulators), `npm run 
 ## Conventions & gotchas
 
 - Path alias `@` → `src/` (`vite.config.ts`).
-- `pnpm.overrides` pins `@grpc/grpc-js` ≥1.14.6 and `protobufjs` ≥7.6.6; `functions/adminSdk.js` rebuilds namespace API on firebase-admin 14.
+- `overrides` in `pnpm-workspace.yaml` (same list in `package.json` for npm) pins `@grpc/grpc-js` ≥1.14.6 and `protobufjs` ≥7.6.6; `functions/adminSdk.js` rebuilds namespace API on firebase-admin 14.
 - React 19: `inert` takes a boolean (`inert={true}`). Animate with `m.*` from `motion/react` under `LazyMotion` (never `motion.*`).
 - Vite 8 (Rolldown): find chunks by `moduleIds`, not name. TypeScript 7 has no JS API (scripts import `@typescript/typescript6`). `lucide-react` v1 has no brand icons (`features/site/socialIcons.ts`).
 - `figma:asset/...` resolves via Vite plugin; use `ImageWithFallback` (`components/figma/`). Compose `src/app/components/ui/` primitives over hand-rolling UI.
