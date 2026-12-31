@@ -10,7 +10,7 @@ import ts from "@typescript/typescript6";
 // admin UI / generated ui primitives are not shopper-facing.
 const APP_DIR = join(__dirname, "..", "..");
 const SKIP_DIRS = new Set(["admin", "ui", "figma"]);
-const SKIP_FILES = new Set(["SectionComponents.tsx", "RichTextEditor.tsx"]);
+const SKIP_FILES = new Set(["SectionComponents.tsx", "moreParts.tsx", "RichTextEditor.tsx"]);
 const ATTRS = new Set(["placeholder", "aria-label", "title", "alt", "label"]);
 
 // Brand marks and units that are not editable words.

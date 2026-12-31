@@ -14,6 +14,7 @@ const KIND: Record<string, string> = {
   GallerySection: "gallery", ImageCollageSection: "collage",
   VideoSection: "video", MapSection: "map",
   StickyAddToBagSection: "bar",
+  PhotoOpeningSection: "hero", BigIntroSection: "text", ColourBandSection: "strip", LookbookSection: "gallery", TeamSection: "columns", StockistsSection: "columns", TableSection: "list", QuestionFormSection: "form",
   CompositionSection: "layout", RowSection: "layout",
 };
 

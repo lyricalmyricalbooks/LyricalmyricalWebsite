@@ -98,6 +98,7 @@ page:design/tab/themes
 page:design/trackingPage
 page:design/tradePage
 page:design/wishlistPage
+popup:src/app/admin/studio/StudioAddPart.tsx#StudioAddPart/div~3
 popup:src/app/admin/studio/StudioAllPages.tsx#StudioAllPages/section[All pages]
 popup:src/app/admin/studio/StudioBlockPicker.tsx#StudioBlockPicker/div[Add block]
 popup:src/app/admin/studio/StudioBrandKit.tsx#StudioBrandKit/div[Brand kit]

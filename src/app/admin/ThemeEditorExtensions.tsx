@@ -175,7 +175,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     label: "Photomontage",
     description: "Full-bleed cinematic photomontage banner (crossfade, filmstrip, or split frames) with B&W filter, film grain, and seamless fade into the page.",
     category: "Media",
-    bestIn: { template: "storefront", note: "Great at the top of your Shop page (above your books) or Home page — pair with Theme settings → Header & announcement bar → Transparent header over hero" },
+    bestIn: { template: "storefront", note: "Good at the top of the Home or Shop page — pair with Theme settings → Header & announcement bar → Transparent header over hero" },
     blockType: "photo",
     blockLabel: "Photo",
     blockDefaults: { imageUrl: "", alt: "", caption: "", linkUrl: "", focalPoint: "center" },
@@ -420,7 +420,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     label: "Featured Product",
     description: "Highlight one product with a buy CTA.",
     category: "Commerce",
-    defaults: { eyebrow: "FEATURED", productSlug: "", ctaText: "View product", accentColor: "#A855F7" },
+    defaults: { eyebrow: "FEATURED", productSlug: "", ctaText: "View product", accentColor: "" },
   },
   {
     type: "ProductGridHeaderSection",
@@ -468,7 +468,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
       showDates: true,
       showExcerpts: true,
       ctaText: "Read more",
-      accentColor: "#A855F7",
+      accentColor: "",
       items: [
         { title: "New seasonal catalogue", date: "2026-06-27", excerpt: "Introduce readers to a new collection, author interview, or shop announcement.", imageUrl: "", linkUrl: "/page/news" },
         { title: "Inside the archive", date: "2026-06-27", excerpt: "Use this card to explain your curation process and build trust before purchase.", imageUrl: "", linkUrl: "/page/news" },
@@ -491,8 +491,69 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
       targetDate: "",
       ctaText: "Shop the sale",
       ctaUrl: "#",
-      accentColor: "#A855F7",
+      accentColor: "",
     },
+  },
+  {
+    type: "PhotoOpeningSection",
+    label: "Photo opening",
+    description: "A big photo with your words on it, beside it or under it.",
+    category: "Layout",
+    defaults: { layout: "over", height: "medium", place: "bottom-left", shade: 45, eyebrow: "New this season", title: "Books made by hand, one at a time", body: "Say what you make in a sentence or two, then send people to it.", ctaText: "See the books", ctaUrl: "/?catalog=true", secondText: "", secondUrl: "", imageUrl: "", imageAlt: "", secondImageUrl: "", secondImageAlt: "" },
+  },
+  {
+    type: "BigIntroSection",
+    label: "Big introduction",
+    description: "A few very large words, with a paragraph beside or under them.",
+    category: "Layout",
+    defaults: { layout: "beside", size: "large", eyebrow: "", title: "We make books", body: "Two or three sentences about who you are, what you make and why.", ctaText: "", ctaUrl: "", secondText: "", secondUrl: "" },
+  },
+  {
+    type: "ColourBandSection",
+    label: "Band of colour",
+    description: "Words on your own colour, alone, with a photo, or beside a second colour.",
+    category: "Promo",
+    defaults: { layout: "band", eyebrow: "", title: "Something worth saying loudly", body: "A launch, a fair, a deadline: one thing people should know today.", ctaText: "Find out more", ctaUrl: "/?catalog=true", secondText: "", secondUrl: "", imageUrl: "", imageAlt: "", quote: "“Add a line someone said about your books.”", quoteBy: "Who said it", bandColor: "", bandTextColor: "", secondColor: "", secondTextColor: "" },
+  },
+  {
+    type: "LookbookSection",
+    label: "Lookbook",
+    description: "Photos with dots on the books in them. A dot opens the book, ready to add to the bag.",
+    category: "Commerce",
+    defaults: { layout: "grid", columns: "3", shape: "tall", align: "left", eyebrow: "", title: "The lookbook", subtitle: "", showPrices: true, items: [{ caption: "", x: 40, y: 45 }, { caption: "", x: 55, y: 50 }, { caption: "", x: 45, y: 60 }] },
+    blockType: "look", blockLabel: "Photo", blockDefaults: { imageUrl: "", caption: "", productSlug: "", x: 45, y: 50 },
+  },
+  {
+    type: "TeamSection",
+    label: "Team",
+    description: "The people behind the press: photo, name, what they do.",
+    category: "Trust",
+    defaults: { layout: "grid", columns: "3", photoShape: "tall", showPhotos: true, align: "left", eyebrow: "", title: "Who makes the books", subtitle: "", items: [{ name: "First person", role: "Publisher" }, { name: "Second person", role: "Designer" }, { name: "Third person", role: "Printer and binder" }] },
+    blockType: "person", blockLabel: "Person", blockDefaults: { name: "New person", role: "What they do", bio: "" },
+  },
+  {
+    type: "StockistsSection",
+    label: "Stockists",
+    description: "Shops that carry your books, with their town, address and website.",
+    category: "Trust",
+    defaults: { layout: "grid", align: "left", eyebrow: "", title: "Where to find our books", subtitle: "", items: [{ name: "Name of the shop", address: "Street address", town: "Town" }, { name: "Another shop", address: "Street address", town: "Town" }, { name: "A third shop", address: "Street address", town: "Town" }] },
+    blockType: "shop", blockLabel: "Shop", blockDefaults: { name: "New shop", address: "", town: "", region: "", linkUrl: "" },
+  },
+  {
+    type: "TableSection",
+    label: "Table",
+    description: "Sizes, prices or opening times in a few plain columns.",
+    category: "Layout",
+    defaults: { columns: "3", look: "lines", align: "left", title: "Sizes and prices", h1: "Size", h2: "Pages", h3: "Price", note: "", items: [{ c1: "Small", c2: "48", c3: "$30" }, { c1: "Medium", c2: "96", c3: "$45" }, { c1: "Large", c2: "160", c3: "$70" }] },
+    blockType: "row", blockLabel: "Row", blockDefaults: { c1: "New row", c2: "", c3: "" },
+  },
+  {
+    type: "QuestionFormSection",
+    label: "Question form",
+    description: "Ask your own questions. The answers arrive in Messages and by email.",
+    category: "Engagement",
+    defaults: { layout: "plain", align: "left", formName: "", eyebrow: "", title: "Tell us a little more", subtitle: "", showMessage: true, items: [{ label: "What is it about?", kind: "choice", options: "An order\nA project of mine\nCarrying your books", required: "yes" }, { label: "When do you need it?", kind: "date" }] },
+    blockType: "question", blockLabel: "Question", blockDefaults: { label: "New question", kind: "short", options: "", hint: "", required: "" },
   },
   {
     type: "ContactFormSection",
@@ -582,13 +643,13 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
       sectionTitle: "By The Numbers",
       backgroundColor: "transparent",
       items: [
-        { value: "10,000+", label: "Happy Customers", prefix: "", suffix: "+", description: "and counting" },
+        { value: "10,000", label: "Happy Customers", prefix: "", suffix: "+", description: "and counting" },
         { value: "500", label: "Products", prefix: "", suffix: "+", description: "in our catalog" },
         { value: "50", label: "Countries", prefix: "", suffix: "", description: "worldwide shipping" },
       ],
     },
     blockType: "stat-item",
-    blockDefaults: { value: "10,000+", label: "Happy Customers", prefix: "", suffix: "+", description: "and counting" },
+    blockDefaults: { value: "10,000", label: "Happy Customers", prefix: "", suffix: "+", description: "and counting" },
     blockLabel: "Stat",
   },
   {
@@ -652,7 +713,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
       showQuickAdd: true,
       showFormatLine: true,
       showPrices: true,
-      overlayColor: "#A855F7",
+      overlayColor: "",
       overlayOpacity: 0.22,
       overlayBlend: true,
       grainOpacity: 0.35,
@@ -707,10 +768,10 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
       align: "center",
       gap: 24,
       items: [
-        { kind: "spine", label: "LYRICALMYRICAL", color: "#A855F7", rotation: -2 },
+        { kind: "spine", label: "LYRICALMYRICAL", color: "#9a2c3c", rotation: -2 },
         { kind: "negative", label: "", color: "#d97706", rotation: 1 },
         { kind: "seal", label: "LM", color: "#9a2c3c", rotation: -3 },
-        { kind: "ribbon", label: "", color: "#A855F7", rotation: 2 },
+        { kind: "ribbon", label: "", color: "#9a2c3c", rotation: 2 },
         { kind: "sticker", label: "ISBN 978-1-00-000000-0", color: "#f3f1ee", rotation: -4 },
       ],
     },
@@ -759,7 +820,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     description: "A slim line of text with a link — made for the space under the header on every page.",
     category: "Promo",
     defaults: { text: "New releases every month", linkText: "Shop now", linkUrl: "", align: "center", size: "sm" },
-    bestIn: { group: "headerSections", note: "Best under the header (every page)" },
+    bestIn: { group: "headerSections", note: "Best under the header, on every page" },
   },
   {
     type: "NewsletterPopupSection",
@@ -767,7 +828,7 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     description: "A picture, a short invitation and an email box that really signs people up — made for the Pop-up group.",
     category: "Engagement",
     defaults: { imageUrl: "", imageAlt: "", eyebrow: "Newsletter", title: "Stay in touch", description: "New books, events and the occasional discount.", placeholder: "Your email", buttonLabel: "Sign up", successMessage: "Almost there — check your inbox and confirm your email to join the list.", errorMessage: "Please check your email address and try again.", smallPrint: "No spam. Unsubscribe any time." },
-    bestIn: { group: "overlaySections", note: "Best in the Pop-up group" },
+    bestIn: { group: "overlaySections", note: "Best as a pop-up" },
   },
   {
     type: "StickyAddToBagSection",
@@ -814,6 +875,48 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
   PageContentSection: [
     { key: "label", label: "Label", kind: "text" },
     { key: "value", label: "Detail", kind: "text" },
+  ],
+  LookbookSection: [
+    { key: "imageUrl", label: "Photo", kind: "image" },
+    { key: "imageAlt", label: "What the photo shows (read aloud)", kind: "text" },
+    { key: "caption", label: "Words under the photo", kind: "text" },
+    { key: "productSlug", label: "Book on the first dot", kind: "book", empty: "No dot" },
+    { key: "x", label: "First dot, from the left (%)", kind: "number" },
+    { key: "y", label: "First dot, from the top (%)", kind: "number" },
+    { key: "secondProductSlug", label: "Book on the second dot", kind: "book", empty: "No second dot" },
+    { key: "secondX", label: "Second dot, from the left (%)", kind: "number" },
+    { key: "secondY", label: "Second dot, from the top (%)", kind: "number" },
+  ],
+  TeamSection: [
+    { key: "imageUrl", label: "Photo", kind: "image" },
+    { key: "imageAlt", label: "What the photo shows (read aloud)", kind: "text" },
+    { key: "name", label: "Name", kind: "text" },
+    { key: "role", label: "What they do", kind: "text" },
+    { key: "bio", label: "About them", kind: "textarea", rows: 3 },
+    { key: "linkText", label: "Link words", kind: "text" },
+    { key: "linkUrl", label: "Link", kind: "link" },
+  ],
+  StockistsSection: [
+    { key: "name", label: "Shop", kind: "text" },
+    { key: "address", label: "Street address", kind: "text" },
+    { key: "town", label: "Town", kind: "text" },
+    { key: "region", label: "Region or country (groups the list)", kind: "text" },
+    { key: "note", label: "Note", kind: "text" },
+    { key: "linkUrl", label: "Their website", kind: "link" },
+  ],
+  TableSection: [
+    { key: "c1", label: "Column 1", kind: "text" },
+    { key: "c2", label: "Column 2", kind: "text" },
+    { key: "c3", label: "Column 3", kind: "text" },
+    { key: "c4", label: "Column 4", kind: "text" },
+    { key: "c5", label: "Column 5", kind: "text" },
+  ],
+  QuestionFormSection: [
+    { key: "label", label: "Question", kind: "text" },
+    { key: "kind", label: "Kind of answer", kind: "select", options: [{ value: "short", label: "A few words" }, { value: "long", label: "A longer answer" }, { value: "choice", label: "Pick one" }, { value: "choices", label: "Pick any" }, { value: "tick", label: "A box to tick" }, { value: "date", label: "A date" }, { value: "number", label: "A number" }] },
+    { key: "options", label: "Choices, one to a line (Other is added for you)", kind: "textarea", rows: 4 },
+    { key: "hint", label: "Help under the question", kind: "text" },
+    { key: "required", label: "Must it be answered?", kind: "select", options: [{ value: "", label: "No" }, { value: "yes", label: "Yes" }] },
   ],
   CompositionSection: [
     { key: "type", label: "Block type", kind: "select", options: [
@@ -1592,9 +1695,26 @@ type SectionFieldSchema =
   | { key: string; label: string; kind: "date" }
   | PickerFieldSchema;
 
+/** The parts with several layouts (components/moreParts.tsx): a field the picked layout has no place for stays out of the way, and keeps what it holds. */
+function partFieldShows(type: string, key: string, s: any): boolean {
+  if (type === "PhotoOpeningSection") {
+    if (key === "secondImageUrl" || key === "secondImageAlt") return s.layout === "pair";
+    if (key === "place") return !s.layout || s.layout === "over" || s.layout === "card";
+    if (key === "shade") return !s.layout || s.layout === "over";
+  }
+  if (type === "ColourBandSection") {
+    if (key === "imageUrl" || key === "imageAlt") return s.layout === "photo" || s.layout === "two";
+    if (key === "quote" || key === "quoteBy" || key === "secondColor" || key === "secondTextColor") return s.layout === "two";
+  }
+  if (type === "TableSection" && /^h[3-5]$/.test(key)) return Number(key[1]) <= (Number(s.columns) || 3);
+  if (type === "TeamSection") return key === "columns" ? s.layout !== "rows" : key === "photoShape" ? s.showPhotos !== false : true;
+  if (type === "LookbookSection" && key === "columns") return s.layout !== "slider";
+  return true;
+}
+
 /** Fields that only matter with certain other settings (a layout's picture, say) are hidden while they do nothing. */
 export const sectionFieldShows = (type: string, key: string, settings: any): boolean =>
-  type !== "PageContentSection" || pageFieldShows(key, settings);
+  type === "PageContentSection" ? pageFieldShows(key, settings) : partFieldShows(type, key, settings || {});
 
 /** Which books a catalog section shows (`features/site/merchandising.ts` selectBooks). Missing = "all". */
 const BOOK_SOURCE_OPTIONS = [
@@ -1663,6 +1783,116 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "ruleSpacing", label: "Space above and below the line", kind: "range", min: 0, max: 96, step: 2, suffix: "px" },
     { key: "textMeasure", label: "Text width (line length)", kind: "select", options: [{ value: "readable", label: "Readable (about 62 characters)" }, { value: "comfortable", label: "Comfortable (about 75 characters)" }, { value: "wide", label: "Wide (about 90 characters)" }, { value: "full", label: "Full width (as wide as the column)" }] },
     { key: "textWidthPx", label: "Exact text width (0 = use Text width above)", kind: "range", min: 0, max: 1600, step: 20, suffix: "px" },
+  ],
+  PhotoOpeningSection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "over", label: "Words on the photo" }, { value: "card", label: "Words on a card" }, { value: "right", label: "Photo on the right" }, { value: "left", label: "Photo on the left" }, { value: "top", label: "Photo first, words under" }, { value: "under", label: "Words first, photo under" }, { value: "pair", label: "Two photos" }] },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Headline", kind: "textarea", rows: 2 },
+    { key: "body", label: "Words", kind: "textarea", rows: 3 },
+    { key: "ctaText", label: "Button", kind: "text" },
+    { key: "ctaUrl", label: "Button link", kind: "link" },
+    { key: "secondText", label: "Second button", kind: "text" },
+    { key: "secondUrl", label: "Second button link", kind: "link" },
+    { key: "imageUrl", label: "Photo", kind: "image" },
+    { key: "imageAlt", label: "What the photo shows (read aloud)", kind: "text" },
+    { key: "secondImageUrl", label: "Second photo", kind: "image" },
+    { key: "secondImageAlt", label: "What the second photo shows (read aloud)", kind: "text" },
+    { key: "height", label: "Height", kind: "select", options: [{ value: "short", label: "Short" }, { value: "medium", label: "Medium" }, { value: "tall", label: "Fills the screen" }] },
+    { key: "place", label: "Where the words sit", kind: "select", options: [{ value: "top-left", label: "Top, left" }, { value: "top-center", label: "Top, centre" }, { value: "top-right", label: "Top, right" }, { value: "center-left", label: "Middle, left" }, { value: "center-center", label: "Middle, centre" }, { value: "center-right", label: "Middle, right" }, { value: "bottom-left", label: "Bottom, left" }, { value: "bottom-center", label: "Bottom, centre" }, { value: "bottom-right", label: "Bottom, right" }] },
+    { key: "shade", label: "Darken the photo", kind: "range", min: 0, max: 80, step: 5, suffix: "%" },
+  ],
+  BigIntroSection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "beside", label: "Words beside" }, { value: "under", label: "Words under" }, { value: "centre", label: "In the middle" }] },
+    { key: "size", label: "Heading size", kind: "select", options: [{ value: "large", label: "Very large" }, { value: "medium", label: "Large" }] },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Heading", kind: "textarea", rows: 2 },
+    { key: "body", label: "Words", kind: "textarea", rows: 4 },
+    { key: "ctaText", label: "Button", kind: "text" },
+    { key: "ctaUrl", label: "Button link", kind: "link" },
+    { key: "secondText", label: "Second button", kind: "text" },
+    { key: "secondUrl", label: "Second button link", kind: "link" },
+  ],
+  ColourBandSection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "band", label: "One band" }, { value: "photo", label: "Band and a photo" }, { value: "two", label: "Two colours" }] },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Heading", kind: "textarea", rows: 2 },
+    { key: "body", label: "Words", kind: "textarea", rows: 3 },
+    { key: "ctaText", label: "Button", kind: "text" },
+    { key: "ctaUrl", label: "Button link", kind: "link" },
+    { key: "secondText", label: "Second button", kind: "text" },
+    { key: "secondUrl", label: "Second button link", kind: "link" },
+    { key: "imageUrl", label: "Photo", kind: "image" },
+    { key: "imageAlt", label: "What the photo shows (read aloud)", kind: "text" },
+    { key: "quote", label: "Line someone said", kind: "textarea", rows: 3 },
+    { key: "quoteBy", label: "Who said it", kind: "text" },
+    { key: "bandColor", label: "Band colour (blank = the colour of your buttons)", kind: "color" },
+    { key: "bandTextColor", label: "Words on the band", kind: "color" },
+    { key: "secondColor", label: "Second colour (blank = your text colour)", kind: "color" },
+    { key: "secondTextColor", label: "Words on the second colour", kind: "color" },
+  ],
+  LookbookSection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "grid", label: "Side by side" }, { value: "slider", label: "A row to swipe" }] },
+    { key: "columns", label: "How many across", kind: "select", options: [{ value: "2", label: "2" }, { value: "3", label: "3" }, { value: "4", label: "4" }] },
+    { key: "shape", label: "Photo shape", kind: "select", options: [{ value: "tall", label: "Tall" }, { value: "square", label: "Square" }, { value: "wide", label: "Wide" }] },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Heading", kind: "text" },
+    { key: "subtitle", label: "Words under the heading", kind: "textarea", rows: 3 },
+    { key: "align", label: "Words line up", kind: "select", options: ALIGN_OPTIONS },
+    { key: "showPrices", label: "Show prices", kind: "toggle", defaultValue: true },
+    { key: "addText", label: "Add button", kind: "text" },
+    { key: "addedText", label: "Add button, once added", kind: "text" },
+    { key: "soldOutText", label: "Add button when sold out", kind: "text" },
+    { key: "viewText", label: "Button when there is something to choose", kind: "text" },
+    { key: "closeText", label: "Close", kind: "text" },
+  ],
+  TeamSection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "grid", label: "Side by side" }, { value: "rows", label: "One under the other" }] },
+    { key: "columns", label: "How many across", kind: "select", options: [{ value: "2", label: "2" }, { value: "3", label: "3" }, { value: "4", label: "4" }] },
+    { key: "showPhotos", label: "Show photos", kind: "toggle", defaultValue: true },
+    { key: "photoShape", label: "Photo shape", kind: "select", options: [{ value: "tall", label: "Tall" }, { value: "round", label: "Round" }] },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Heading", kind: "text" },
+    { key: "subtitle", label: "Words under the heading", kind: "textarea", rows: 3 },
+    { key: "align", label: "Words line up", kind: "select", options: ALIGN_OPTIONS },
+  ],
+  StockistsSection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "grid", label: "Side by side" }, { value: "list", label: "A list with lines" }] },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Heading", kind: "text" },
+    { key: "subtitle", label: "Words under the heading", kind: "textarea", rows: 3 },
+    { key: "align", label: "Words line up", kind: "select", options: ALIGN_OPTIONS },
+  ],
+  TableSection: [
+    { key: "columns", label: "How many columns", kind: "select", options: [{ value: "2", label: "2" }, { value: "3", label: "3" }, { value: "4", label: "4" }, { value: "5", label: "5" }] },
+    { key: "look", label: "Style", kind: "select", options: [{ value: "lines", label: "Thin lines" }, { value: "rows", label: "Shaded rows" }, { value: "box", label: "Boxes" }] },
+    { key: "title", label: "Heading", kind: "text" },
+    { key: "align", label: "Words line up", kind: "select", options: ALIGN_OPTIONS },
+    { key: "h1", label: "Column 1 name", kind: "text" },
+    { key: "h2", label: "Column 2 name", kind: "text" },
+    { key: "h3", label: "Column 3 name", kind: "text" },
+    { key: "h4", label: "Column 4 name", kind: "text" },
+    { key: "h5", label: "Column 5 name", kind: "text" },
+    { key: "note", label: "Small print under the table", kind: "textarea", rows: 2 },
+  ],
+  QuestionFormSection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "plain", label: "One column" }, { value: "beside", label: "Heading beside the questions" }] },
+    { key: "formName", label: "Name of the form (you see it in Messages)", kind: "text" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Heading", kind: "text" },
+    { key: "subtitle", label: "Words under the heading", kind: "textarea", rows: 3 },
+    { key: "align", label: "Words line up", kind: "select", options: ALIGN_OPTIONS },
+    { key: "showMessage", label: "End with a message box", kind: "toggle" },
+    { key: "nameLabel", label: "Name label", kind: "text" },
+    { key: "emailLabel", label: "Email label", kind: "text" },
+    { key: "messageLabel", label: "Message label", kind: "text" },
+    { key: "otherChoice", label: "Word for “Other”", kind: "text" },
+    { key: "otherPlaceholder", label: "Hint in the Other box", kind: "text" },
+    { key: "missingMessage", label: "When a question is missed", kind: "text" },
+    { key: "buttonLabel", label: "Button", kind: "text" },
+    { key: "sendingLabel", label: "Button while sending", kind: "text" },
+    { key: "successMessage", label: "Thank-you message", kind: "text" },
+    { key: "errorMessage", label: "If it does not send", kind: "text" },
+    { key: "longMessage", label: "If the answers are too long", kind: "text" },
   ],
   CompositionSection: [
     { key: "title", label: "Section heading", kind: "text" },

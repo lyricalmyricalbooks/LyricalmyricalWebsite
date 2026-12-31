@@ -158,6 +158,8 @@ import { loadUiState, saveUiState, uiStateKey, type Zoom } from "./studioUiState
 import { auth } from "../../../lib/firebase";
 import type { MenuAddress, SettingAddress, StudioLocation, StudioReturn } from "../../lib/studioLocation";
 import { LinkPicker, StudioPickerProvider } from "./StudioPickers";
+import { StudioAddPart } from "./StudioAddPart";
+import { partType } from "./partDesigns";
 import { StudioSectionLibrary } from "./StudioSectionLibrary";
 import { readySection, shopPhotos, type ShopPhoto } from "./readySection";
 import { StudioLooks } from "./StudioLooks";
@@ -587,7 +589,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // A section the AI drafted (Add section › Draft with AI), shown on the page until it is added or dropped.
   const [draftCandidate, setDraftCandidate] = useState<Section | null>(null);
   const [aiDraftOpen, setAiDraftOpen] = useState(0);
-  useEffect(() => { if (adding === null) { setCandidate(null); setDraftCandidate(null); } }, [adding]);
+  useEffect(() => { if (adding === null) { setCandidate(null); setDraftCandidate(null); setAiDraftOpen(0); } }, [adding]);
   const [blockId, setBlockId] = useState<string | null>(null);
   const [mode, setMode] = useState<"edit" | "browse">("edit");
   // Which panel shows: the page list or a workspace ("outline"), what is open to edit ("settings"), or only the page ("preview").
@@ -2294,7 +2296,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openAdd = () => {
     if (openNow === "add") { closePanel(); return; }
     const at = selected ? sections.findIndex(x => x.id === selected.id) : -1;
-    selectRail("sections"); setAdding(at < 0 ? endAt : at + 1);
+    closePanel(); setAdding(at < 0 ? endAt : at + 1);
   };
   const openLook = () => {
     if (openNow === "look") { closePanel(); return; }
@@ -2347,7 +2349,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         else if (workbench.open) setWorkbench(w => ({ ...w, open: false }));
         else openWorkbench(workbench.tab);
         break;
-      case "addSection": selectRail("sections"); setAdding(endAt); break;
+      case "addSection": if (fresh) openAdd(); else { selectRail("sections"); setAdding(endAt); } break;
       case "prevSection": case "nextSection": {
         const step = action === "nextSection" ? 1 : -1;
         let to = index < 0 ? (step > 0 ? 0 : sections.length - 1) : index + step;
@@ -2391,7 +2393,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
 
   // ── section actions ──
   const addSection = (type: string) => {
-    const meta = getSectionMeta(type);
+    const meta = getSectionMeta(partType(type));
     const s = readySection(type, photosRef.current);
     const at = adding ?? endAt;
     setList((l) => keepPageText(insertSection(l, s, at)), { label: `Add ${meta?.label || "section"}` });
@@ -2588,7 +2590,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   };
   /** Add section › "Add it there instead": add a section to the group or page it is made for, and go there. */
   const addSectionBestPlace = (type: string) => {
-    const meta = getSectionMeta(type);
+    const meta = getSectionMeta(partType(type));
     const best = meta?.bestIn;
     const s = readySection(type, photosRef.current);
     const label = { label: `Add ${meta?.label || "section"}` };
@@ -2745,8 +2747,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       case "device-mobile": setDevice("mobile"); setMobilePanel("preview"); break;
       case "mode-toggle": setMode(m => m === "edit" ? "browse" : "edit"); break;
       case "autofit-page": setLeftTab("sections"); autoFitPage(false); break;
-      case "add-section": setMobilePanel("outline"); setLeftTab("sections"); setAdding(endAt); break;
-      case "ai-draft": setMobilePanel("outline"); setLeftTab("sections"); setAiDraftOpen(n => n + 1); setAdding(endAt); break;
+      case "add-section": setMobilePanel(fresh ? "preview" : "outline"); setLeftTab("sections"); setAdding(endAt); break;
+      case "ai-draft": setMobilePanel(fresh ? "preview" : "outline"); setLeftTab("sections"); setAiDraftOpen(n => n + 1); setAdding(endAt); break;
       case "fill-page-seo": setMobilePanel("outline"); setLeftTab("pages"); setFillSeoRequest(Date.now()); break;
     }
   };
@@ -3173,7 +3175,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <div className="flex-1 overflow-auto" ref={sidebarScrollRef} onScroll={e => { tabScroll.current[navTab] = e.currentTarget.scrollTop; }}>
             {brandKit && <StudioBrandKit design={design} onPreview={setBrandChoice} onApply={applyBrandKit} onClose={() => setBrandKit(false)} />}
             <div hidden={brandKit}>
-            {structureTab && adding !== null && (
+            {structureTab && adding !== null && !fresh && (
               <StudioSectionLibrary registry={SECTION_REGISTRY} design={design}
                 themeTint={{
                   bg: String(readStyle(design, "bgColor") ?? readStyle(defaults, "bgColor") ?? "#faf6ec"),
@@ -4249,7 +4251,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   );
   // ── The new screen: what its panel shows, and its menu ──
   const settingsTab = leftTab === "style" || leftTab === "text";
-  const libraryOpen = adding !== null || !!pickerOwner || brandKit;
+  const addOpen = fresh && adding !== null && leftTab === "sections";
+  const libraryOpen = (!fresh && adding !== null) || !!pickerOwner || brandKit;
   const picked = !fresh || libraryOpen || mobilePanel === "preview" ? null
     : settingsTab && !selected && !selectedElement ? settingsInspector
     : mobilePanel === "settings" ? (selected ? inspectorPanel : partPanel) || null : null;
@@ -4263,7 +4266,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     },
     cancel: (id: string) => adminApi.cancelThemeSchedule(id), endNow: (id: string) => adminApi.endCampaignNow(id), status: () => adminApi.getSchedulerStatus(),
   };
-  const openNow: "parts" | "add" | "look" | null = !panelOpen ? null : adding !== null ? "add" : libraryOpen ? null
+  const openNow: "parts" | "add" | "look" | null = addOpen ? "add" : !panelOpen ? null : libraryOpen ? null
     : picked ? (leftTab === "style" && !selected && !selectedElement ? "look" : null) : leftTab === "sections" ? "parts" : null;
   const shopperView = fresh && mode === "browse";
   const goTo = (id: LeftTab) => () => afterTyping(() => selectRail(id));
@@ -4431,7 +4434,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             {/* Here only while something is picked or opened; the page has the whole width the rest of the time. The page
                 list and the page being written stay mounted underneath, so nothing in them is lost. */}
             <div id="studio-left" className="studio-left-col" hidden={!panelOpen} data-studio-left={picked ? "edit" : "structure"} data-workspace={leftTab}
-              data-wide={!picked && adding !== null ? "add" : (!libraryOpen && (picked ? picked === settingsInspector && leftTab === "style" && styleCategory === "themeLook" : ["pages", "menus", "media", "themes"].includes(leftTab))) || undefined}>
+              data-wide={(!libraryOpen && (picked ? picked === settingsInspector && leftTab === "style" && styleCategory === "themeLook" : ["pages", "menus", "media", "themes"].includes(leftTab))) || undefined}>
               {!picked && !libraryOpen && leftTab !== "sections" && crumbs.length > 1 && breadcrumbNode}
               <div className="studio-left-structure" hidden={!!picked}>{sidebarPanel}</div>
               {picked}
@@ -4448,6 +4451,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                 placeOf={surface => { const t = templates.find(x => x.id === surface); return t ? pageName(t.id, t.label) : groupLabel(surface); }}
                 onLookAround={(shown, label, day) => { setSchedule(null); closePanel(); setThemePreview({ id: "plan", label, design: designAt(shown, day), day }); }}
                 askConfirm={askConfirm} say={(kind, text) => say(kind, text)} />}
+              {addOpen && <StudioAddPart registry={SECTION_REGISTRY} design={design} surface={showGlobal ? globalGroup : template.id}
+                place={`It goes ${sections.length === 0 || adding! >= sections.length ? "at the end of" : adding === 0 ? "at the top of" : `after “${sectionTitle(sections[adding! - 1]).label}” on`} ${showGlobal ? `“${groupLabel(globalGroup)}”` : "this page"}.`}
+                draw={drawParts} make={id => readySection(id, photosRef.current)} onPick={addSection} onPickBestPlace={addSectionBestPlace} onPickPreset={addPreset}
+                onAddDraft={addDraftedSection} draftOpen={aiDraftOpen} onRenamePreset={renamePresetAsk} onDeletePreset={deletePresetNow}
+                onRenameShared={renameSharedAsk} onDeleteShared={deleteSharedNow} onClose={() => setAdding(null)} />}
               {besidePart && !phoneBeside && <ShowPhoneBeside onShow={() => setPhoneBeside(true)} />}</div>
             {besidePart && phoneBeside && <StudioPhoneBeside ref={besideRef} src={previewUrl} look={headerLook(design)} part={footerView ? "footer" : "header"} latest={latestState} onClose={() => setPhoneBeside(false)} />}
           </div>

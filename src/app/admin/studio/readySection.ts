@@ -1,11 +1,12 @@
 // A section as it arrives on the page (30 December 2026): its own starting words, with the shop's own book photos in the empty picture
 // spots. The picture on its Add card, the try-out on the page and the section that is added are the same one.
 import { getBlockFields, getBlocksKey, getSectionFields, getSectionMeta } from "../ThemeEditorExtensions";
+import { designSettings, partType } from "./partDesigns";
 import { makeSection, type Section } from "./studioModel";
 
 export type ShopPhoto = { url: string; alt: string };
-/** Other people's logos are never a book's photo. */
-const NO_PHOTOS = new Set(["LogoListSection"]);
+/** Other people's logos and faces are never a book's photo. */
+const NO_PHOTOS = new Set(["LogoListSection", "TeamSection"]);
 
 /** One photo of each published book, in the shop's own order. */
 export function shopPhotos(books: any[], max = 12): ShopPhoto[] {
@@ -19,8 +20,10 @@ export function shopPhotos(books: any[], max = 12): ShopPhoto[] {
   return out;
 }
 
-export function readySection(type: string, photos: ShopPhoto[] = []): Section {
-  const section = makeSection(type, getSectionMeta(type)?.defaults || {});
+/** `design`: a kind of section ("TeamSection"), or one of its ready designs ("TeamSection~round", partDesigns.ts). */
+export function readySection(design: string, photos: ShopPhoto[] = []): Section {
+  const type = partType(design);
+  const section = makeSection(type, { ...getSectionMeta(type)?.defaults, ...designSettings(design) });
   if (!photos.length || NO_PHOTOS.has(type)) return section;
   // Always the same photos for the same section, and not the same first one for all of them.
   let next = [...type].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % photos.length;
@@ -35,6 +38,10 @@ export function readySection(type: string, photos: ShopPhoto[] = []): Section {
     const items = settings[key].length || type !== "ImageCollageSection" ? settings[key] : [{}, {}, {}];
     const takes = (item: any) => !item.imageUrl && (item.kind || item.type || "image") === "image";
     section.settings = { ...section.settings, [key]: items.map((item: any) => takes(item) ? fill(item, altKey(blockFields)) : item) };
+  }
+  if (fields.some(f => f.key === "secondImageUrl") && !settings.secondImageUrl) {
+    const second = fill({});
+    section.settings = { ...section.settings, secondImageUrl: second.imageUrl };
   }
   return section;
 }

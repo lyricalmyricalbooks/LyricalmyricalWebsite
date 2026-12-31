@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const registrySource = readFileSync(join(here, "../admin/ThemeEditorExtensions.tsx"), "utf8");
-const rendererSource = readFileSync(join(here, "./SectionComponents.tsx"), "utf8");
+const rendererSource = readFileSync(join(here, "./SectionComponents.tsx"), "utf8") + readFileSync(join(here, "./moreParts.tsx"), "utf8");
 
 const registryTypes = [...registrySource.matchAll(/type: "(\w+Section)"/g)].map((m) => m[1]);
 const rendererNames = new Set([...rendererSource.matchAll(/export function (\w+Section)\b/g)].map((m) => m[1]));
