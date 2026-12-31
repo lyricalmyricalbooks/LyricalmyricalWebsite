@@ -9,8 +9,11 @@
 .book-editor-riso .be-title-block { min-width: 0; }
 .book-editor-riso .be-id { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .be-id { font: 400 13px/1.4 var(--os-font); color: var(--os-muted); }
-.book-editor-riso .be-dirty { color: var(--os-ink); font-weight: 700; font-family: var(--os-font); font-size: 12.5px; }
-.rp .book-editor-riso .be-dirty { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 2px solid transparent; background: var(--os-apricot); color: transparent; font-family: var(--os-font); font-size: 12px; }
+.rp.rp .be-id .rp-badge:not([data-tone="warning"], [data-tone="danger"]) { background: var(--os-tile); }
+.rp .book-editor-riso .be-dirty { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: var(--os-r-pill); background: var(--os-apricot); color: var(--os-on-colour); font: 600 12.5px/1 var(--os-font); }
+/* The editor is a pop-up drawn on the page colour, so its bar and tabs are white, not inset. */
+.rp.rp.rp.rp .book-editor-riso :is(.be-head .rp-btn-secondary, .rp-tabs:not(.rp-card *) .rp-tab:not([aria-selected="true"])) { background: var(--os-tile); }
+.rp.rp.rp.rp .book-editor-riso :is(.be-head .rp-btn-secondary, .rp-tabs:not(.rp-card *) .rp-tab:not([aria-selected="true"])):hover:not(:disabled) { background: var(--os-hover); }
 .book-editor-riso .be-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .be-head > .be-actions { flex: none; margin-left: auto; }
 .book-editor-riso .be-alert { margin: 16px 22px 0; border: 0 solid var(--os-line); background: var(--os-apricot); padding: 12px 14px; color: var(--os-ink); }

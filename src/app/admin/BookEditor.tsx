@@ -1168,7 +1168,7 @@ export function BookEditor({ book: bookProp, onClose, onSave, prefill = null, on
   const shownTab: BookTab = tabs.some((t) => t.id === tab) ? (tab === "addons" ? "boxset" : tab) : "details";
   // Tabs with their own state (More details, Search) stay mounted once opened, so switching tabs keeps it.
   if (!visited.has(shownTab)) setVisited(new Set([...visited, shownTab]));
-  const statusTone = formData.status === "published" ? "success" : formData.status === "archived" ? "neutral" : "warning";
+  const statusTone = formData.status === "published" ? "success" : formData.status === "archived" ? "neutral" : formData.status === "draft" ? "neutral" : "warning";
   const STATUS_WORDS: Record<string, string> = { published: "Published", draft: "Draft", archived: "Archived" };
 
   const money = (label: string, name: string, symbol: string, opts: { disabled?: boolean; hint?: string } = {}) => (

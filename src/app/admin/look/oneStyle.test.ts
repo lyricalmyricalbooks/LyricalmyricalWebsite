@@ -32,6 +32,10 @@ describe("one style", () => {
   it("keeps the retired layers' names out", () => {
     for (const f of LOOK) expect(bare(f)).not.toMatch(/\[data-te\b|var\(--(rp-(surface|text|primary|space|font|stroke|shadow|warning|danger|success|info)|corner-|c-|cb-(paper|ink|line))/);
   });
+  it("hides no words: see-through text only where it is drawn as an outline", () => {
+    const hidden = LOOK.flatMap(f => [...bare(f).matchAll(/[^{}]*\{[^{}]*(?<![-\w])color:\s*transparent[^{}]*\}/g)].filter(m => !m[0].includes("text-stroke")).map(m => `${f}: ${m[0].trim().slice(0, 60)}`));
+    expect(hidden).toEqual([]);
+  });
   it("takes every corner from a name", () => {
     const typed = [...LOOK, ...STUDIO].flatMap(f => [...bare(f).matchAll(/(?<![-\w])border(?:-[a-z]+)*-radius\s*:([^;}{]+)/g)].map(m => ({ f, value: m[1].trim() })))
       .filter(({ value }) => /[1-9]/.test(value.replace(/var\(--[\w-]+\)/g, "").replace(/!important|50%|(?<=\* )[\d.]+(?=\))/g, "")));
