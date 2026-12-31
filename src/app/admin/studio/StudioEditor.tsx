@@ -15,7 +15,7 @@ import { createContext, useCallback, useContext, useDeferredValue, useEffect, us
 import { Sparkles,
   ArrowLeft, ChevronDown, Clock, ChevronUp, Clipboard, Columns2, Copy, Eye, GripVertical, History, Monitor, Pin, Plus, Redo2, RotateCcw, Search, ShieldCheck, Smartphone,
   Download, ListChecks, PanelLeftClose, PanelLeftOpen, Tablet, Trash2, Undo2, X,
-  HelpCircle, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Bookmark, CopyPlus, EyeOff, Image as ImageIcon, Paintbrush, Palette, SlidersHorizontal, Type,
+  HelpCircle, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Bookmark, CopyPlus, EyeOff, Image as ImageIcon, LayoutTemplate, MoveVertical, Paintbrush, Palette, SlidersHorizontal, Type,
 } from "lucide-react";
 import { pickPatch } from "./mediaLibrary";
 import { SortableList, SortableRow } from "../dndSortable";
@@ -61,7 +61,7 @@ import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
 import { headerLook, headerViewOf, LABELS_OF, type HeaderView } from "./headerPanel";
 import { isShopSurface, SHOP_LABELS_OF, shopPieceList, shopViewOf, type ShopView } from "./shopPanel";
-import { FOOTER_LABELS_OF, footerViewOf, footerLook, type FooterView } from "./footerPanel";
+import { FOOTER_LABELS_OF, dotsOn, footerColours, footerViewOf, footerLook, writeFooterColours, type FooterView } from "./footerPanel";
 import { footerSignup } from "../../features/site/footerStyle";
 import { StudioFooterPart } from "./StudioFooterPart";
 import { findPagePiece, pageLook, pageViewOf, smallPage, type PageRegion, type PageView } from "./smallPages";
@@ -76,7 +76,11 @@ import { StudioWordColour, type WordsAt } from "./StudioWordColour";
 import { readWordHome, wordLookCss, writeWordLook, type WordHome, type WordPatch } from "./wordLook";
 import { websiteColours } from "./colourMath";
 import { lastPickShows } from "./lastPick";
-import { writePlaceColours } from "./partColours";
+import { QUIET_ONCE_CSS, quietSetting } from "./quietSettings";
+import { colourNow, colourTiles, placeColours, writePlaceColours, type PlaceColours } from "./partColours";
+import { sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from "./sectionLooks";
+import { ColourPicture } from "./StudioColourChoice";
+import { layoutPicks } from "./layoutPictures";
 import { editableSchemes, newSchemeId, writeSchemes } from "./colorSchemeOps";
 import { ownScheme, type OwnColours } from "../../features/site/colorSchemes";
 import { StudioElementInspector } from "./StudioElementInspector";
@@ -903,8 +907,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     setSelectedId(own.id); setBlockId(null); setMobilePanel("settings");
   };
   // A named one-off action (a block move) gets its own undo step; typing merges into one.
-  const patchSelected = (patch: Record<string, any>, meta?: { label: string }) => selectedId && setList((l) => patchSectionSettings(l, selectedId, patch),
-    meta ? { label: meta.label } : { label: `Edit ${selected ? sectionTitle(selected).label : "section"}`, coalesce: `patch:${selectedId}:${Object.keys(patch).sort().join(",")}` });
+  const patchSelected = (patch: Record<string, any>, meta?: { label: string; coalesce?: string }) => selectedId && setList((l) => patchSectionSettings(l, selectedId, patch),
+    meta || { label: `Edit ${selected ? sectionTitle(selected).label : "section"}`, coalesce: `patch:${selectedId}:${Object.keys(patch).sort().join(",")}` });
   const saveSharedBlock = (id: string, name: string) => {
     if (!selected) return;
     const key = getBlocksKey(selected.type), blocks = selected.settings[key] || selected.settings.blocks || [];
@@ -1102,9 +1106,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // All pages shows the shop-wide value; say so when the previewed page draws its own instead.
     const pageOwn = !region && !local && !showGlobal ? fieldPageOverride(design, template.id, f.key) : null;
     const tuned = region ? null : fineTuneConflict(design, f.key, "productPage");
+    const quiet = tuned || local ? null : quietSetting(f.key, design), way = quiet?.way;
     const isPinned = pinnedSettings.includes(`${g.id}:${f.key}`);
     return (
-      <div key={f.key} className="studio-field" data-style-key={f.key} data-switch={f.kind === "toggle" ? "true" : undefined} data-changed={differs ? "true" : undefined} data-nested={f.nested ? "true" : undefined}>
+      <div key={f.key} className="studio-field" data-style-key={f.key} data-quiet={quiet?.id} data-switch={f.kind === "toggle" ? "true" : undefined} data-changed={differs ? "true" : undefined} data-nested={f.nested ? "true" : undefined}>
         <div className="studio-field-actions">
           <button
             type="button"
@@ -1148,7 +1153,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             </>;
           })()}
         </div>}
-        {WIDTH_KEYS.has(f.key) && !design.fullWidth && <small className="studio-field-note" data-width-note>
+        {quiet && <div className="studio-field-status studio-quiet" data-quiet-note={quiet.id}>
+          <small>{quiet.say}</small>
+          {way && <button type="button" className="studio-reset" onClick={() => change(d => lastPickShows(writeDesignValue(d, way.key, way.value, "all"), way.key, way.value), { label: way.label })}>{way.label}</button>}
+        </div>}
+        {!quiet && WIDTH_KEYS.has(f.key) && !design.fullWidth && <small className="studio-field-note" data-width-note>
           {device !== "desktop" ? `Phones and tablets always use their whole screen; switch the preview to Desktop to see this width.`
             : fillsScreen(desktopWidth, Number(effective ?? f.defaultValue)) ? `This width fills the ${desktopWidth}px preview screen. Pick a wider Screen width above the preview to see it.`
             : `Preview screen: ${desktopWidth}px wide. Smaller screens show the column at their own width.`}
@@ -1523,7 +1532,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // Page structure rows: a built-in region opens its own controls, anything else its click-to-edit settings.
   // Open a built-in part in the inspector (Words · Style · Layout · Visibility); the preview outlines it.
   const openElement = (el: ElementRef, scroll = false) => {
-    setQuickFor(null); setInspectorTab(undefined); setSelectedId(null); setBlockId(null); setSelectedElement(el); setMobilePanel("settings");
+    setPartOpenAt(null); setQuickFor(null); setInspectorTab(undefined); setSelectedId(null); setBlockId(null); setSelectedElement(el); setMobilePanel("settings");
     postPreview({ type: "SELECT_NODE", key: el.key, scroll });
   };
   /** "Header and menu": opens one of its views, with the matching part of the header outlined in the preview. */
@@ -1838,7 +1847,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       }
       if ((d.type === "STUDIO_ELEMENT" || d.type === "ELEMENT_INFO") && typeof d.key === "string") {
         const el = elementFrom(d);
-        if (d.type === "STUDIO_ELEMENT") { setSelectedId(null); setBlockId(null); setSelectedElement(el); setLeftTab("sections"); openPicked(`el:${el.key}`); }
+        if (d.type === "STUDIO_ELEMENT") { setPartOpenAt(null); setSelectedId(null); setBlockId(null); setSelectedElement(el); setLeftTab("sections"); openPicked(`el:${el.key}`); }
         else setSelectedElement(cur => cur?.key === el.key ? { ...cur, ...el, label: cur.label || el.label } : cur);
         return;
       }
@@ -1858,6 +1867,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         // Any section group (under the header, above the footer, pop-up) or page.
         const owner = findSectionOwner(designRef.current, d.instanceId);
         if (!owner) return;
+        // The shop page's parts show on the home page too. Opening their settings goes to the shop page, which would take
+        // the page away from under the words being typed: those stay, and the settings wait for the next click.
+        if (inlineEditingRef.current && !isGroupSurface(owner.surface) && owner.surface !== templateIdRef.current) return;
         if (isGroupSurface(owner.surface)) { setShowGlobal(true); setGlobalGroup(owner.surface); }
         else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); setTemplateId(owner.surface); }
         else return;
@@ -3270,7 +3282,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               </div>
             </div>
           )}
-          <StudioInspector openAt={partOpenAt} section={selected} blockId={blockId} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
+          <StudioInspector openAt={partOpenAt} design={design} section={selected}
+            onSaveColours={colours => { const id = selected.id; void saveColoursAs(colours, (d, scheme) => updateSectionsById(d, [id], s => ({ ...s, settings: { ...s.settings, ...sectionColourPatch(s.settings, { scheme }) } }))); }} blockId={blockId} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
             canPasteBlock={canPasteBlock(copiedBlock, selected?.type)} onPasteBlock={afterId => pasteBlockNow(selected, afterId)}
@@ -3736,15 +3749,50 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** What a right click on the page offers: this spot first (its words, its picture), then its look, then add, move and copy. */
   const pageMenuItems = (spot: PageMenuSpot): PageMenuItem[] => {
     const icon = (Icon: typeof Eye) => <Icon size={17} aria-hidden="true" />;
+    /** Colours as pictures: picked right here, and the page changes at once without a panel. "Yours…" needs the three boxes, so it opens them. */
+    const colours = (label: string, now: PlaceColours, pick: (scheme: string, name: string) => void, yours: () => void, noPage = false): PageMenuItem => {
+      const picked = colourNow(now), tiles = colourTiles(colorSchemes, design).filter(t => t.id || !noPage);
+      return { label, icon: icon(Palette), across: (tiles.length + 1) % 4 === 0 ? 4 : 5, items: [
+        ...tiles.map(t => ({ label: t.name, on: picked === t.id, art: <ColourPicture design={design} background={t.background} text={t.text} />, onPick: () => { if (picked !== t.id) pick(t.id, t.name); } })),
+        { label: "Yours…", on: picked === "yours", art: <span className="studio-choice-aa" data-any><Plus size={18} /></span>, onPick: yours },
+      ] };
+    };
+    const spaces = (now: string, pick: (id: (typeof SPACES)[number]["id"], name: string) => void): PageMenuItem => ({ label: "Space around it", icon: icon(MoveVertical), items: SPACES.map(s => ({ label: s.label, on: now === s.id, onPick: () => { if (now !== s.id) pick(s.id, s.label); } })) });
     const words = spot.words && { label: "Edit the words", icon: icon(Type), onPick: () => postPreview({ type: "MENU_WORDS" }) };
     if (spot.element) {
       const el = spot.element, tabs = elementTabs(el, device, design), state = el.region ? regionToggleState(el.region) : null;
-      const open = (id?: string) => () => { fromPageRef.current({ ...spot.raw, type: "STUDIO_ELEMENT" }); if (id) setPartOpenAt({ id, nonce: Date.now() }); };
+      const open = (id?: string) => () => { fromPageRef.current({ ...spot.raw, type: "STUDIO_ELEMENT" }); if (id) { setSelectedElement(cur => cur && { ...cur, own: true }); setPartOpenAt({ id, nonce: Date.now() }); } };
       const topics = topicsFor([...tabs.visibility, ...tabs.style, ...tabs.layout]);
+      // The header and the footer are picked as a whole from any of their pieces; elsewhere the layout is the page's own.
+      const root = structurePath(structure, el.key)[0], frame = root === "Header" ? "header" as const : root === "Footer" ? "footer" as const : null;
+      const layouts = layoutPicks(frame || "page", design, template.id, pages);
+      const layout: PageMenuItem | null = layouts && { label: layouts.title, icon: icon(LayoutTemplate), across: 2, items: layouts.picks.map(p => ({ label: p.label, on: p.on, art: p.art, onPick: () => {
+        if (p.on) return;
+        if (p.needsPages && !pagesReady) { if (pageLoadError) loadPages(); say("warn", "Your pages are still loading, and this layout needs them. Try again in a moment."); return; }
+        change(p.write, { label: p.step }); say("ok", `${layouts.title}: ${p.label}.`, undoAction());
+      } })) };
+      const look = frame === "footer" ? footerColours(design) : frame ? placeColours(headerLook(design), frame) : null;
+      const frameColours = look && colours(frame === "footer" ? "Footer colours" : "Header colours", look,
+        (scheme, name) => change(d => (frame === "footer" ? writeFooterColours(d, { scheme }, colorSchemes) : writePlaceColours(d, "header", { scheme })), { label: `${frame === "footer" ? "Footer" : "Header"}: colours: ${name.toLowerCase()}` }),
+        () => { if (frame === "footer") openFooter("main"); else openHeader("main"); flashPanel("[data-studio-colours]"); }, frame === "footer" && dotsOn(design));
+      // One thing on the page: a colour behind it with words that suit, and the room above and below it.
+      const own = (suffix: string) => [...tabs.style, ...tabs.layout].find(x => el.region && x.field.key.startsWith("regions.") && x.field.key.endsWith(suffix));
+      const behind = own("Background"), ink = own("Color"), above = own("MarginTop"), below = own("MarginBottom");
+      const scope = isShopSurface(template.id) || template.id === "productPage" ? "all" : isBookSurface(template.id) || smallPage(template.id) ? "page" : styleScope;
+      const now = (x: PickedField) => String(readStyle(scope === "page" ? design[template.id] : design, x.field.key) ?? "");
+      const write = (values: [PickedField, any][], label: string) => change(d => values.reduce((next, [x, v]) => (scope === "page" && PAGE_STYLE_GROUPS.has(x.group.id) ? applyPageStyle(next, template.id, x.field.key, v) : applyGlobalStyle(next, x.field.key, v, surfaceIds)), d), { label });
+      const tile = behind && ink && (now(behind) || now(ink) ? colourTiles(colorSchemes, design).find(t => t.id && t.background === now(behind) && t.text === now(ink))?.id : "");
+      const room = above && below ? [now(above), now(below)] : [], air = device === "mobile" ? 40 : 72;
       return tidyMenu([
         words,
         { label: "Settings", icon: icon(SlidersHorizontal), onPick: open() },
-        { label: "Change its look", icon: icon(Palette), items: topics.map(t => ({ label: t.title, icon: <TopicMark icon={t.icon} size={17} />, onPick: open(t.id) })) },
+        { label: "Change its look", icon: icon(SlidersHorizontal), items: topics.map(t => ({ label: t.title, icon: <TopicMark icon={t.icon} size={17} />, onPick: open(t.id) })) },
+        "line",
+        layout, frameColours,
+        !frame && behind && ink && colours("Colours", { scheme: tile || "", ...(tile === undefined && { background: now(behind), text: now(ink) }) },
+          (scheme, name) => { const t = colourTiles(colorSchemes, design).find(x => x.id === scheme)!; write([[behind, scheme ? t.background : undefined], [ink, scheme ? t.text : undefined]], `${el.label}: colours: ${name.toLowerCase()}`); }, open("region-colours")),
+        !frame && above && below && spaces(room.every(v => v === "8") ? "cosy" : room.every(v => v === String(air)) ? "airy" : "normal",
+          (id, name) => { const v = id === "cosy" ? 8 : id === "airy" ? air : undefined; write([[above, v], [below, v]], `${el.label}: space: ${name.toLowerCase()}`); }),
         "line",
         state && !state.required && { label: `Hide on ${{ desktop: "computers", tablet: "tablets", mobile: "phones" }[device]}`, icon: icon(EyeOff), onPick: () => { toggleRegion(el.region!, false); say("ok", `${el.label} is hidden on ${REGION_DEVICE_LABELS[device].toLowerCase()}.`, undoAction()); } },
       ]);
@@ -3757,6 +3805,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const open = (topic?: string) => () => { pick(topic ? null : spot.blockId); if (topic) setPartOpenAt({ id: topic, nonce: Date.now() }); };
     const act = (action: string) => () => fromPageRef.current({ type: "CONTEXT_ACTION", sectionId: id, blockId: spot.blockId || undefined, action });
     const add = (position: string) => () => fromPageRef.current({ type: "INSERT_AT", sectionId: id, position });
+    const patchHere = (patch: Record<string, any>, label: string) => change(d => updateSectionsById(d, [id], s => ({ ...s, settings: { ...s.settings, ...patch } })), { label });
     // The picture under the pointer, when it is one of this section's (or this block's) own.
     const block = spot.blockId ? findBlock(sec.settings[getBlocksKey(sec.type)] || sec.settings.blocks || [], spot.blockId) : undefined;
     const from = block || sec.settings, named = spot.photo.split("?")[0].split("/").pop() || "";
@@ -3771,10 +3820,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       words,
       picture && mediaLib.pickerApi && { label: "Change the picture", icon: icon(ImageIcon), onPick: () => void choosePicture() },
       { label: "Settings", icon: icon(SlidersHorizontal), onPick: open() },
-      { label: "Change its look", icon: icon(Palette), items: [
+      { label: "Change its look", icon: icon(SlidersHorizontal), items: [
         ...sectionTopicList(colorSchemes).map(t => ({ label: t.title, icon: <TopicMark icon={t.icon} size={17} />, onPick: open(t.id) })),
       ] },
-      colorSchemes.length > 0 && whole && { label: "Colour set", icon: icon(Palette), items: [{ id: "", name: "Same as the page" }, ...colorSchemes].map((c: any) => ({ label: c.name, on: (sec.settings.colorSchemeId || "") === c.id, onPick: () => fromPageRef.current({ type: "QUICK_SCHEME", sectionId: id, schemeId: c.id }) })) },
+      whole && "line",
+      whole && colours("Colours", sectionColours(sec.settings), (scheme, name) => patchHere(sectionColourPatch(sec.settings, { scheme }), `Colours: ${name}`), () => { pick(null); flashPanel("[data-studio-colours]"); }),
+      whole && spaces(spaceNow(sec.settings), (to, name) => patchHere(spacePatch(id, sec.settings, to), `Space: ${name}`)),
       "line",
       { label: "Add a section", icon: icon(Plus), items: [
         { label: "Above this one", icon: icon(ArrowUp), onPick: add("before") }, { label: "Below this one", icon: icon(ArrowDown), onPick: add("after") },
@@ -3821,20 +3872,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onOpenTheme={() => openElementInTheme(selectedElement)}
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); toSettings("text", selectedElement); }}
             onOpenTarget={target => openTarget(target, selectedElement.label, true)}
-            onBack={() => { if (selectedElement.backTo) { (selectedElement.pageView ? openPagePiece : openBook)(selectedElement.backTo); return; } setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setStyleFocus(null); setMobilePanel("outline"); }}
-            backLabel={selectedElement.pageView && ownPage ? findPagePiece(ownPage, selectedElement.backTo || "")?.name || ownPage.title : selectedElement.backTo ? bookPieceName(findBookPiece(bookPieceList(design, template.id), selectedElement.backTo)?.type || selectedElement.backTo) : showGlobal ? groupLabel(globalGroup) : template.label}
+            onBack={() => { if (selectedElement.own) { const { own: _own, ...el } = selectedElement; setSelectedElement(el); return; } if (selectedElement.backTo) { (selectedElement.pageView ? openPagePiece : openBook)(selectedElement.backTo); return; } setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setStyleFocus(null); setMobilePanel("outline"); }}
+            backLabel={selectedElement.own ? selectedElement.label : selectedElement.pageView && ownPage ? findPagePiece(ownPage, selectedElement.backTo || "")?.name || ownPage.title : selectedElement.backTo ? bookPieceName(findBookPiece(bookPieceList(design, template.id), selectedElement.backTo)?.type || selectedElement.backTo) : showGlobal ? groupLabel(globalGroup) : template.label}
             onClose={closeElement} />
   );
 
   // A newsletter box outside the footer keeps its own settings; inside it, it is a piece of the footer.
   const pickedIn = selectedElement ? structurePath(structure, selectedElement.key)[0] : undefined;
-  const footerView = fresh && selectedElement && (selectedElement.footerView || (pickedIn || "Footer") === "Footer") && !(selectedElement.label === "Newsletter box" && !selectedElement.footerView && !footerSignup(footerLook(design))) ? footerViewOf(selectedElement) : null;
-  const headerView = fresh && selectedElement && !footerView && (pickedIn || "Header") === "Header" ? headerViewOf(selectedElement) : null;
-  const shopView = fresh && selectedElement && !footerView && !headerView && isShopSurface(template.id) ? shopViewOf(selectedElement) : null;
+  const footerView = fresh && selectedElement && !selectedElement.own && (selectedElement.footerView || (pickedIn || "Footer") === "Footer") && !(selectedElement.label === "Newsletter box" && !selectedElement.footerView && !footerSignup(footerLook(design))) ? footerViewOf(selectedElement) : null;
+  const headerView = fresh && selectedElement && !selectedElement.own && !footerView && (pickedIn || "Header") === "Header" ? headerViewOf(selectedElement) : null;
+  const shopView = fresh && selectedElement && !selectedElement.own && !footerView && !headerView && isShopSurface(template.id) ? shopViewOf(selectedElement) : null;
   // The header and the footer are the same on every page, so their settings always change every page.
   const framePart = !!(headerView || footerView);
-  const bookView = fresh && selectedElement && !footerView && !headerView && isBookSurface(template.id) ? bookViewOf(selectedElement) : null;
-  const pageView = fresh && ownPage && selectedElement && !footerView && !headerView ? pageViewOf(selectedElement, ownPage, pageLook(design, template.id)) : null;
+  const bookView = fresh && selectedElement && !selectedElement.own && !footerView && !headerView && isBookSurface(template.id) ? bookViewOf(selectedElement) : null;
+  const pageView = fresh && ownPage && selectedElement && !selectedElement.own && !footerView && !headerView ? pageViewOf(selectedElement, ownPage, pageLook(design, template.id)) : null;
   // The book page every book uses is changed for the whole shop; another book page layout keeps its changes to itself.
   const partScope = framePart || shopView || (bookView && template.id === "productPage") ? "all" : bookView || pageView || selectedElement?.pageView ? "page" : null;
   useEffect(() => { if (partScope && styleScope !== partScope) setStyleScope(partScope); }, [partScope, styleScope]);
@@ -3972,6 +4023,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   return (
     <StudioPickerProvider value={pickerData}>
     {design?.ownFonts?.length > 0 && <style>{ownFontsCss(design)}</style>}
+    <style>{QUIET_ONCE_CSS}</style>
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
     <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-screen={screen}

@@ -44,3 +44,14 @@ export function responsiveSource(src: unknown, ref: unknown): { srcSet: string; 
     alt: typeof r.alt === "string" ? r.alt : "",
   };
 }
+
+/** `imageUrl` → `imageUrl__phone`: a different photo for phones, kept beside the photo it stands in for. */
+export const phoneKey = (fieldKey: string) => `${fieldKey}__phone`;
+export type PhonePhoto = { src: string; media?: unknown; position: string };
+/** The photo phones get instead of a field's own one, or undefined when it is the same everywhere. */
+export function phonePhoto(record: any, fieldKey: string): PhonePhoto | undefined {
+  const key = phoneKey(fieldKey), src = record?.[key];
+  if (typeof src !== "string" || !src.trim()) return undefined;
+  const at = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 50);
+  return { src, media: record[mediaKey(key)], position: `${at(record[`${key}__focalX`])}% ${at(record[`${key}__focalY`])}%` };
+}

@@ -33,7 +33,7 @@ import { slugify } from "../features/site/storeMenu";
 import { pickBook, sectionBookQuery, selectBooks } from "../features/site/merchandising";
 import { aspectRatioValue } from "../features/site/imageAspect";
 import { ResponsiveImage } from "./ResponsiveImage";
-import { mediaKey } from "../features/site/mediaRef";
+import { mediaKey, phonePhoto } from "../features/site/mediaRef";
 import { gridPhotoSizes, photoSrcSet, FEATURE_PHOTO_SIZES, smallPhotoUrl } from "../features/site/photoSources";
 import { framingStyle } from "../features/site/photoFraming";
 import { PhotoToneDefs } from "../features/site/PhotoToneDefs";
@@ -124,7 +124,7 @@ function CompositionBlock({ block, index = 0, depth = 0 }: any) {
     </div>
   );
   if (block.type === "image") return <figure {...attrs} className="fm-composition-block" style={style}>
-    {block.imageUrl && <ResponsiveImage src={block.imageUrl} media={block[mediaKey("imageUrl")]} sizes="(min-width: 768px) 50vw, 100vw" alt={block.alt || ""} loading="lazy" className="w-full h-auto object-cover" />}
+    {block.imageUrl && <ResponsiveImage src={block.imageUrl} media={block[mediaKey("imageUrl")]} phone={phonePhoto(block, "imageUrl")} sizes="(min-width: 768px) 50vw, 100vw" alt={block.alt || ""} loading="lazy" className="w-full h-auto object-cover" />}
     {block.title && <figcaption data-theme-field="title">{block.title}</figcaption>}
   </figure>;
   if (block.type === "button") return <div {...attrs} className="fm-composition-block" style={style}><a href={siteHref(block.url)} className="inline-flex min-h-11 items-center border border-current px-5 py-3 font-bold" data-theme-field="text">{block.text || fb("CompositionSection.block.text")}</a></div>;
@@ -349,6 +349,7 @@ function StyledImage({ src, alt = "", settings, fieldKey, className = "", imgCla
       <ResponsiveImage
         src={src}
         media={s[k("media")]}
+        phone={phonePhoto(s, fieldKey)}
         sizes={sizes}
         alt={alt}
         loading={loading}
@@ -383,14 +384,14 @@ export function HeroSection({ settings, onCtaClick, enableAnimations }: any) {
       className={`relative w-full ${heightCls} flex items-center overflow-hidden ${
         settings.align === "left" ? "justify-start" : settings.align === "right" ? "justify-end" : "justify-center"
       }`}
-      style={{ backgroundColor: settings.backgroundColor || "#000", ...bgStyle(settings) }}
+      style={{ backgroundColor: settings.backgroundColor || "var(--part-bg, #000)", ...bgStyle(settings) }}
     >
       {settings.imageUrl && (
         <div className="absolute inset-0">
           <StyledImage src={settings.imageUrl} alt="" settings={settings} fieldKey="imageUrl" loading="eager" decoding="async" fetchPriority="high" />
         </div>
       )}
-      <div className="absolute inset-0" style={{ backgroundColor: "rgb(var(--overlay-rgb))", opacity: settings.overlayOpacity ?? 0.5 }} />
+      <div className="absolute inset-0" style={{ backgroundColor: "rgb(var(--part-shade-rgb, var(--overlay-rgb)))", opacity: settings.overlayOpacity ?? 0.5 }} />
       <div
         className={`relative z-10 px-6 ${mw(settings, "max-w-3xl")} ${
           settings.align === "left" ? "text-left" : settings.align === "right" ? "text-right" : "text-center"
@@ -548,7 +549,7 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
   return (
     <section
       className={`relative flex overflow-hidden ${BANNER_HEIGHTS[settings.height] || BANNER_HEIGHTS.large}`}
-      style={{ backgroundColor: settings.backgroundColor || "#171717" }}
+      style={{ backgroundColor: settings.backgroundColor || "var(--part-bg, #171717)" }}
     >
       {settings.imageUrl ? (
         <>
@@ -567,7 +568,7 @@ export function ImageBannerSection({ settings, onCtaClick, enableAnimations }: a
           Add a banner image
         </div>
       ) : null}
-      <div className="absolute inset-0" style={{ backgroundColor: "rgb(var(--overlay-rgb, 0, 0, 0))", opacity: settings.overlayOpacity ?? 0.4 }} />
+      <div className="absolute inset-0" style={{ backgroundColor: "rgb(var(--part-shade-rgb, var(--overlay-rgb, 0, 0, 0)))", opacity: settings.overlayOpacity ?? 0.4 }} />
       <div className={`relative z-10 flex w-full p-6 md:p-12 ${position}`}>
         <AnimationContainer enabled={enableAnimations}>
           <div className={`${mw(settings, "max-w-2xl")} ${textAlignClass} text-white`}>
@@ -922,7 +923,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
               <div {...blockEditAttrs(item, idx)} className={`space-y-4 ${textAlign}`}>
                 {item.imageUrl && (
                   <div className="aspect-square w-32 mx-auto rounded-full overflow-hidden border border-white/10">
-                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="128px" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.title || ""} />
+                    <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="128px" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.title || ""} />
                   </div>
                 )}
                 <h3 className="text-lg font-bold text-white" style={bStyle(settings)}>{item.title || fb("MulticolumnSection.item.title")}</h3>
@@ -1011,7 +1012,7 @@ export function SlideshowSection({ settings, enableAnimations }: any) {
           <StyledImage src={slide.imageUrl} settings={slide} fieldKey="imageUrl" loading="lazy" decoding="async" alt={slide.title || ""} />
         </div>
       )}
-      <div className="absolute inset-0" style={{ backgroundColor: "rgb(var(--overlay-rgb))", opacity: slide.overlayOpacity ?? 0.4 }} />
+      <div className="absolute inset-0" style={{ backgroundColor: "rgb(var(--part-shade-rgb, var(--overlay-rgb)))", opacity: slide.overlayOpacity ?? 0.4 }} />
       <AnimationContainer enabled={enableAnimations}>
         <div
           {...blockEditAttrs(slide, active)}
@@ -1138,7 +1139,7 @@ export function LogoListSection({ settings, enableAnimations }: any) {
             {items.map((item: any, idx: number) => (
               <div key={idx} {...blockEditAttrs(item, idx)} className="opacity-60 hover:opacity-100 transition-opacity">
                 {item.logoUrl ? (
-                  <ResponsiveImage src={item.logoUrl} media={item[mediaKey("logoUrl")]} sizes="160px" alt={item.alt || ""} loading="lazy" decoding="async" className="h-10 w-auto object-contain" />
+                  <ResponsiveImage src={item.logoUrl} media={item[mediaKey("logoUrl")]} phone={phonePhoto(item, "logoUrl")} sizes="160px" alt={item.alt || ""} loading="lazy" decoding="async" className="h-10 w-auto object-contain" />
                 ) : (
                   <span className="text-white/40 text-sm font-bold uppercase tracking-widest">{item.alt || fb("LogoListSection.item.alt")}</span>
                 )}
@@ -1221,7 +1222,7 @@ export function CollectionListSection({ settings, enableAnimations }: any) {
             <AnimationContainer key={idx} enabled={enableAnimations} delay={idx * 0.05}>
               <a href={siteHref(item.linkUrl)} {...blockEditAttrs(item, idx)} className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-white/5">
                 {item.imageUrl && (
-                  <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 50vw" alt={item.title || ""} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                  <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="(min-width: 768px) 33vw, 50vw" alt={item.title || ""} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <div className="absolute bottom-0 left-0 right-0 p-5">
@@ -1332,9 +1333,9 @@ export function ProductGridHeaderSection({ settings, books, onProductClick, enab
   const cols = Math.max(2, Math.min(6, settings.columnsDesktop ?? 3));
   const mobileCols = Math.max(1, Math.min(3, settings.columnsMobile ?? 1));
   const aspect = aspectRatioValue(settings.imageAspectRatio, "1 / 1");
-  const text = settings.textColor || "#ffffff";
+  const text = settings.textColor || "var(--part-text, #ffffff)";
   const rule = settings.ruleColor || "#B1B1AA";
-  const bg = settings.backgroundColor || "#000000";
+  const bg = settings.backgroundColor || "var(--part-bg, #000000)";
   const fit = settings.imageFit === "contain" ? "contain" : "cover";
   const focal = `${Math.max(0, Math.min(100, settings.focalX ?? 50))}% ${Math.max(0, Math.min(100, settings.focalY ?? 50))}%`;
 
@@ -1498,7 +1499,7 @@ export function ProductCoverCarouselSection({ settings, books, onCtaClick }: any
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none"
-        style={{ background: `linear-gradient(180deg, rgba(var(--overlay-rgb, 0, 0, 0),${scrim * 0.18}) 0%, rgba(var(--overlay-rgb, 0, 0, 0),${scrim}) 60%, rgba(var(--overlay-rgb, 0, 0, 0),${Math.min(1, scrim * 1.75)}) 100%)` }}
+        style={{ background: `linear-gradient(180deg, rgba(var(--part-shade-rgb, var(--overlay-rgb, 0, 0, 0)),${scrim * 0.18}) 0%, rgba(var(--part-shade-rgb, var(--overlay-rgb, 0, 0, 0)),${scrim}) 60%, rgba(var(--part-shade-rgb, var(--overlay-rgb, 0, 0, 0)),${Math.min(1, scrim * 1.75)}) 100%)` }}
       />
       {overlayColor && overlayOpacity > 0 && (
         <div
@@ -1517,7 +1518,7 @@ export function ProductCoverCarouselSection({ settings, books, onCtaClick }: any
             lineHeight: 0.95,
             ...hStyle(settings),
             // Always light: this text sits on the image scrim, not on the theme background.
-            color: settings.slideTextColor || "#ffffff",
+            color: settings.slideTextColor || "var(--part-text, #ffffff)",
           }}
           data-theme-field="title"
         >
@@ -1548,7 +1549,7 @@ export function ProductCoverCarouselSection({ settings, books, onCtaClick }: any
               aria-label={sc("sectionGoToCover", { n: i + 1 })}
               aria-current={i === current}
               className={`h-2 rounded-full transition-all ${i === current ? "w-5" : "w-2"}`}
-              style={{ backgroundColor: settings.slideTextColor || "#ffffff", opacity: i === current ? 1 : 0.45 }}
+              style={{ backgroundColor: settings.slideTextColor || "var(--part-text, #ffffff)", opacity: i === current ? 1 : 0.45 }}
             />
           ))}
         </div>
@@ -1942,7 +1943,7 @@ export function BlogPostsSection({ settings, enableAnimations }: any) {
                 <a href={siteHref(article.linkUrl)} className="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-3xl">
                   <div className="aspect-[4/3] bg-white/5 overflow-hidden">
                     {article.imageUrl ? (
-                      <ResponsiveImage src={article.imageUrl} media={article[mediaKey("imageUrl")]} sizes="(min-width: 768px) 33vw, 100vw" alt={article.title || fb("BlogPostsSection.article.title")} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
+                      <ResponsiveImage src={article.imageUrl} media={article[mediaKey("imageUrl")]} phone={phonePhoto(article, "imageUrl")} sizes="(min-width: 768px) 33vw, 100vw" alt={article.title || fb("BlogPostsSection.article.title")} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-white/20 text-[10px] font-bold uppercase tracking-[0.3em]">
                         Article Image
@@ -2176,7 +2177,7 @@ function RowBlock({ block, blockIndex = 0, accentFallback, settings }: any) {
     return (
       <div {...blockEditAttrs(block, blockIndex)} className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
         {block.imageUrl ? (
-          <ResponsiveImage src={block.imageUrl} media={block[mediaKey("imageUrl")]} sizes="(min-width: 768px) 50vw, 100vw" alt={block.title || ""} loading="lazy" decoding="async" className="w-full h-auto object-cover" />
+          <ResponsiveImage src={block.imageUrl} media={block[mediaKey("imageUrl")]} phone={phonePhoto(block, "imageUrl")} sizes="(min-width: 768px) 50vw, 100vw" alt={block.title || ""} loading="lazy" decoding="async" className="w-full h-auto object-cover" />
         ) : (
           <div className="aspect-video w-full flex items-center justify-center text-white/20 text-xs uppercase tracking-widest">{sc("sectionNoImage")}</div>
         )}

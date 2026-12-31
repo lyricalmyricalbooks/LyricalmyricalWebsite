@@ -11,7 +11,7 @@ import { useNavigate } from "react-router";
 import * as Sections from "./SectionComponents";
 import { hexToRgbTriplet } from "../features/site/themeTokens";
 import { googleFontHref } from "../features/site/fonts";
-import { findScheme, schemeList } from "../features/site/colorSchemes";
+import { OWN_SCHEME_ID, SOFT_SCHEME_ID, findScheme, ownScheme, partSchemeStyle, schemeList, schemeStyle, softScheme, usesAllRoles } from "../features/site/colorSchemes";
 import { resolveSectionSharedBlocks } from "../features/site/sharedBlocks";
 import { UP_TO } from "../features/site/breakpoints";
 import { SectionDesignContext, useSectionPage } from "./sectionCopy";
@@ -320,7 +320,11 @@ export function SectionList({
         const s = { ...dyn.settings, __sectionId: section.id, __sharedBlocks: sharedBlocks };
         // Style tab › Colour scheme. `data-scheme` picks up the scheme's variables (schemeCss, emitted by
         // StorefrontOverrides); the inline background/text is what every scheme has always painted.
-        const scheme: any = findScheme(schemes, s.colorSchemeId);
+        // "Soft" is worked out from the page's colours and "Yours" is three colours kept on the part: neither is in the
+        // list, so both carry their variables themselves (Studio › a part › Colours).
+        const listed = findScheme(schemes, s.colorSchemeId);
+        const own = listed ? null : s.colorSchemeId === OWN_SCHEME_ID ? ownScheme(s.ownColours) : s.colorSchemeId === SOFT_SCHEME_ID ? softScheme({ ...design, colorSchemes }) : null;
+        const scheme: any = listed || own;
         const wrapperCls =
           [
             "relative",
@@ -356,6 +360,9 @@ export function SectionList({
               paddingRight: s.paddingRight != null ? `${s.paddingRight}px` : undefined,
               background: scheme?.background || s.sectionBackground || undefined,
               color: scheme?.text || undefined,
+              // A set saved before Colour schemes 2.0 keeps painting its background and words only, as it always has.
+              ...((own || usesAllRoles(scheme)) && partSchemeStyle(scheme)),
+              ...(own && schemeStyle(own)),
               ...(s.lineColor && { "--border-rgb": hexToRgbTriplet(s.lineColor) }),
               ...(s.boxColor && { "--surface": s.boxColor, "--surface-rgb": hexToRgbTriplet(s.boxColor, "10, 10, 10") }),
               ...(s.raisedBoxColor && { "--surface-2": s.raisedBoxColor, "--surface-2-rgb": hexToRgbTriplet(s.raisedBoxColor, "23, 23, 23") }),

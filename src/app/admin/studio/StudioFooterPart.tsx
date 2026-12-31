@@ -2,6 +2,7 @@
 // the rising dots, the colours, what is in the footer, and its links in groups the owner names. A piece or a link opens its
 // own few settings; "Add a piece" and "Add a link" swap the panel for what can be added. What each choice writes:
 // footerPanel.ts; the settings shown under a piece: pieceTabs.ts.
+import { FooterPicture } from "./layoutPictures";
 import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowUp, ArrowUpToLine, CalendarDays, ChevronRight, CircleDollarSign, CreditCard, Eye, EyeOff, FileText, GripVertical, Link2, Mail, Plus, ScrollText, Share2, Store, Tag, X, type LucideIcon,
@@ -150,7 +151,7 @@ export function StudioFooterPart(p: FooterPartProps) {
       <div className="studio-layout-tiles" role="group" aria-labelledby="studio-footer-layout">
         {FOOTER_TILES.map(t => <button key={t.id} type="button" className="studio-layout-tile" data-footer-layout-choice={t.art} aria-pressed={tile === t.id}
           onClick={() => { p.change(d => pickFooterTile(d, t.id), { label: `Footer layout: ${t.label}` }); p.onReveal(); }}>
-          <span className="studio-footer-art" data-art={t.art} aria-hidden="true"><b /><i /><i /><i /><i /></span>{t.label}
+          <FooterPicture art={t.art} />{t.label}
         </button>)}
       </div>
       {shape && <div className="studio-piece-fields" data-footer-own={shape}>

@@ -15,6 +15,11 @@ import { findBlock, freshBlockIds, insertBlockAfter, mapBlock, removeBlock, reso
 import { updateBlocks } from "./studioWorkflow";
 import { blockLabel } from "./StudioOutline";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
+import { ColourChoice } from "./StudioColourChoice";
+import { lostWords, plainWords, sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from "./sectionLooks";
+import { PhonePhotoField } from "./PhonePhotoField";
+import { phonePhotoFits } from "./mediaLibrary";
+import type { OwnColours } from "../../features/site/colorSchemes";
 import { layerOrder, setBlockGrid, shiftLayer } from "./gridPlacement";
 import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDeviceHidden, type InspectorTab } from "./inspectorState";
 
@@ -22,12 +27,14 @@ import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDevice
  * list closes it, and picking another section of the same kind should open on the same tab. */
 const lastSeen: { type: string; tab: string } = { type: "", tab: "content" };
 
-export function StudioInspector({ section, blockId, colorSchemes, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, openAt, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, docked = false }: {
+export function StudioInspector({ section, blockId, colorSchemes, design, onSaveColours, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, openAt, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, docked = false }: {
   section: Section; blockId: string | null; colorSchemes: any[];
+  /** Docked: the website's own colours, for the pictures under Colours, and keeping three picked colours for other parts. */
+  design?: any; onSaveColours?: (colours: OwnColours) => void;
   device: "desktop" | "tablet" | "mobile"; sharedBlocks: SharedBlock[];
   onSaveShared: (blockId: string, name: string) => void; onInsertShared: (shared: SharedBlock) => void;
   onPatchShared: (sharedId: string, patch: Record<string, any>) => void;
-  onPatch: (patch: Record<string, any>, meta?: { label: string }) => void; onSelectBlock: (id: string | null) => void;
+  onPatch: (patch: Record<string, any>, meta?: { label: string; coalesce?: string }) => void; onSelectBlock: (id: string | null) => void;
   onDuplicate: () => void; onDelete: () => void; onToggle: () => void; onClose: () => void;
   /** Shown above the name as a Back link to the page list. */
   backLabel?: string;
@@ -101,6 +108,9 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
     onPatch(patch);
     onNotice?.("Phone and tablet adjustments removed from this section.");
   };
+  /** Under a photo of this section or block: another one for phones. */
+  const phonePhoto = (field: string, record: any, patch: (p: Record<string, any>) => void) => typeof record?.[field] === "string" && record[field] && phonePhotoFits(block ? getBlockFields(section.type) : getSectionFields(section.type), field)
+    ? <PhonePhotoField key={`${blockId || section.id}:${field}`} fieldKey={field} record={record} onPatch={patch} uploadFile={uploadStudioImage} onChosen={() => { if (device !== "mobile") onNotice?.("Phones show this photo now. Choose the phone above the page to see it."); }} /> : null;
   /** Turns a linked placement into an ordinary block holding the shared content, so later edits stay here. */
   const makeIndependent = () => {
     if (!placement?.sharedBlockId) return;
@@ -149,7 +159,7 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
   </div>;
   const pages = listed ? topicPagesNow() : [], openTopic = pages.find(x => x.id === topicId);
   const q = search.trim().toLowerCase();
-  const lookFound = listed && (q || changedOnly) ? styleFields.filter(f => (!q || `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) && (!changedOnly || sectionStyleSet(f, section.settings))) : [];
+  const lookFound = listed && (q || changedOnly) ? styleFields.filter(f => f.key !== "colorSchemeId" && (!q || `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) && (!changedOnly || sectionStyleSet(f, section.settings))) : [];
   const title = block ? blockLabel(block, Math.max(0, blocks.findIndex((b: any) => b.id === blockId)), meta?.blockLabel) : meta?.label || "Section";
   return <aside ref={ref} className="studio-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-label="Content settings" tabIndex={-1}>
     {promptNode}
@@ -198,6 +208,18 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
       )}
       {listed && (q || changedOnly) && lookFound.map(styleRow)}
       {listed && changedOnly && !lookFound.length && <p className="studio-hint">Nothing here has its own look yet.</p>}
+      {listed && !q && !changedOnly && <div className="studio-section-choices">
+        <ColourChoice key={section.id} now={sectionColours(section.settings)} schemes={colorSchemes} design={design} onSave={onSaveColours}
+          onPick={(pick, meta) => onPatch(sectionColourPatch(section.settings, pick), { ...meta, coalesce: meta.coalesce && `${meta.coalesce}:${section.id}` })}
+          lost={lostWords(section.settings) ? () => onPatch(plainWords(section.settings), { label: "Words in this part's colour" }) : undefined} />
+        <section className="studio-choice" data-studio-space>
+          <h3 className="studio-part-sub">Space around it</h3>
+          <div className="studio-segments" role="group" aria-label="Space around it">
+            {SPACES.map(s => <button key={s.id} type="button" aria-pressed={spaceNow(section.settings) === s.id}
+              onClick={() => { if (spaceNow(section.settings) !== s.id) onPatch(spacePatch(section.id, section.settings, s.id), { label: `Space: ${s.label}` }); }}>{s.label}</button>)}
+          </div>
+        </section>
+      </div>}
       {tab === "content" && !(listed && changedOnly) && <>
         {(onAddBlock || onCopyBlock || onPasteBlock) && meta?.blockType && !search && <div className="studio-control-card" data-studio-panel="block-clipboard">
           <strong>{block ? "This block" : meta?.blockLabel ? `${meta.blockLabel}s` : "Blocks"}</strong>
@@ -232,9 +254,11 @@ export function StudioInspector({ section, blockId, colorSchemes, device, shared
           {block ? f.kind === "list" ? <BlockListFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} /> :
             <ConnectableField fieldKind={f.kind} label={f.label} aiWhere={`${meta?.label || section.type} › ${meta?.blockLabel || "block"}`} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })}>
               <BlockFieldEditor field={f as any} value={block[f.key]} onChange={v => patchBlock({ [f.key]: v })} uploadFile={uploadStudioImage} block={block} onPatchBlock={patchBlock} />
+              {phonePhoto(f.key, block, patchBlock)}
             </ConnectableField> :
             <ConnectableField fieldKind={f.kind} label={f.label} aiWhere={meta?.label || section.type} value={section.settings[f.key]} onChange={v => onPatch({ [f.key]: v })}>
               <SectionFieldEditor field={f as any} value={section.settings[f.key]} settings={section.settings} onChange={v => onPatch({ [f.key]: v })} onPatch={onPatch} uploadFile={uploadStudioImage} />
+              {phonePhoto(f.key, section.settings, onPatch)}
             </ConnectableField>}
         </div>)}
         {block && section.type === "CompositionSection" && <div className="studio-control-card">

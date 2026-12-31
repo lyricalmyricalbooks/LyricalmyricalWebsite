@@ -91,6 +91,10 @@ export function pickPatch(fieldKey: string, item: MediaItem, record: any = {}): 
   return patch;
 }
 
+/** Photos phones can have another one for: drawn as pictures in the section itself, and without a phone field of their own already. */
+export const phonePhotoFits = (fields: readonly { key: string; kind: string }[], key: string): boolean =>
+  fields.some(f => f.key === key && f.kind === "image") && !/^(mobile|poster|bgImage)/.test(key) && !fields.some(f => f.key === `mobile${key[0].toUpperCase()}${key.slice(1)}`);
+
 // ── Where used ─────────────────────────────────────────────────────────────
 export type Path = (string | number)[];
 export type StringAt = { path: Path; value: string };

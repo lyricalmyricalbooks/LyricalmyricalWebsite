@@ -2,6 +2,7 @@
 // designer): four layouts as pictures, the photos, and the pieces beside them in the owner's order. A piece opens its own
 // few settings; "Add a piece" swaps the panel for what can be added. The rows under the book (recommended books, reviews,
 // recently viewed) use the same panel. What each choice writes: bookPanel.ts; the settings under a piece: pieceTabs.ts.
+import { BookPicture } from "./layoutPictures";
 import { useContext, useMemo, useState, type ReactNode } from "react";
 import { BadgeCheck, BookOpen, ChevronDown, ChevronRight, Clock, Eye, EyeOff, GripVertical, HelpCircle, ListChecks, Lock, MapPin, Minus, Plus, StickyNote, TextQuote, X, type LucideIcon } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
@@ -110,7 +111,7 @@ export function StudioBookPart(p: BookPartProps) {
       <div className="studio-layout-tiles" role="group" aria-labelledby="studio-book-layout">
         {BOOK_LAYOUTS.map(l => <button key={l.id} type="button" className="studio-layout-tile" data-book-layout-choice={l.id} aria-pressed={layout === l.id}
           onClick={() => { if (layout !== l.id) { p.change(d => pickBookLayout(d, p.surface, l.id), { label: `Book page: ${l.label}` }); p.onReveal(); } }}>
-          <span className="studio-book-art" data-art={l.id} aria-hidden="true"><i /><b><i /><i /><i /></b></span>{l.label}
+          <BookPicture id={l.id} />{l.label}
         </button>)}
       </div>
       <p className="studio-hint">{layout === "top" ? "Shoppers scroll past the photo to reach Add to bag." : "Phones always show the photo first."}</p>

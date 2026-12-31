@@ -2,6 +2,7 @@
 // to show the books as pictures, how many sit in a row, and the pieces around them in the owner's order. A piece opens its own
 // few settings; "Add a piece" swaps the panel for what can be added. What each choice writes: shopPanel.ts; the settings
 // listed under a piece: pieceTabs.ts.
+import { ShopPicture } from "./layoutPictures";
 import { useMemo, type ReactNode } from "react";
 import { ChevronRight, Eye, EyeOff, GripVertical, Lock, Minus, Plus, StickyNote, TextQuote, X, type LucideIcon } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
@@ -85,7 +86,7 @@ export function StudioShopPart(p: ShopPartProps) {
     <div className="studio-layout-tiles" data-across="3" role="group" aria-labelledby="studio-shop-layout">
       {SHOP_LAYOUTS.map(l => <button key={l.art} type="button" className="studio-layout-tile" data-shop-layout-choice={l.art} aria-pressed={layout === l.id}
         onClick={() => { if (layout !== l.id) { set({ shopPageLayout: l.id || undefined }, `Books: ${l.label}`); p.onReveal(); } }}>
-        <span className="studio-shop-art" data-art={l.art} aria-hidden="true"><i /><i /><i /></span>{l.label}
+        <ShopPicture art={l.art} />{l.label}
       </button>)}
     </div>
     {perRow}

@@ -12,6 +12,9 @@
 //   AUDIT_UPDATE=1                                        (rewrite the baseline from this run, keeping its reasons)
 //   AUDIT_SHARD=2/4                                       (CI: this machine's share of the controls; each shard opens its
 //                                                          own Studio, and every control and section device is in exactly one)
+//   AUDIT_WITH='{"headerLayout":"boxes"}'                 (try the controls with these choices made first, and list the ones the
+//                                                          designer would show that change the plain website but not this one:
+//                                                          what another choice decides belongs in quietSettings.ts)
 // Results: "visible" (something on the page moved or changed colour), "css-only" (the page's
 // CSS changed but nothing drawn did: a hover/focus state, or a rule another rule beats),
 // "dom-only" (markup changed, nothing drawn), "none" (nothing at all happened).
@@ -22,6 +25,7 @@ import { listCovers } from "../.github/scripts/affected.mjs";
 import { readBaseline, writeBaseline } from "./studioControlBaseline.mjs";
 
 const baselineFile = (process.env.AUDIT_CHECK || process.env.AUDIT_UPDATE) ? { controls: readBaseline() } : null;
+const WITH = process.env.AUDIT_WITH ? JSON.parse(process.env.AUDIT_WITH) : null;
 const RANK = { none: 0, "dom-only": 1, "css-only": 2, visible: 3 };
 /** What the baseline expects of a control: its result, or "none" with the reason it can't show on the fixture. */
 const expected = (id) => {
@@ -68,15 +72,17 @@ await openStudio();
 
 const frame = () => page.frames().find(f => f !== page.mainFrame() && f.url().includes("preview=true"));
 
-const fields = await page.evaluate(async () => {
+const liveDesign = await frame().evaluate(() => window.__studioPreviewDesign);
+const fields = await page.evaluate(async (chosen) => {
   const { STYLE_GROUPS } = await import("/src/app/admin/studio/styleSchema.ts");
   const { CATEGORY_PAGES } = await import("/src/app/admin/studio/settingsMap.ts");
-  return STYLE_GROUPS.flatMap(g => g.fields.map(f => ({
+  const { quietSetting } = await import("/src/app/admin/studio/quietSettings.ts");
+  return STYLE_GROUPS.flatMap(g => g.fields.filter(f => !chosen || ((f.visibleWhen?.(chosen) ?? true) && !quietSetting(f.key, chosen))).map(f => ({
     group: g.id, groupTitle: g.title, key: f.key, label: f.label, kind: f.kind,
     min: f.min, max: f.max, step: f.step, defaultValue: f.defaultValue,
     options: (f.options || []).map(o => o.value), where: CATEGORY_PAGES[g.id] || null,
   })));
-});
+}, WITH && { ...liveDesign, ...WITH });
 const sectionFields = await page.evaluate(async () => {
   const { sectionStyleFields } = await import("/src/app/admin/studio/sectionStyleSchema.ts");
   return sectionStyleFields([]).map(f => ({ key: f.key, label: f.label, kind: f.kind, tab: f.tab, group: f.group, min: f.min, max: f.max, options: (f.options || []).map(o => o.value) }));
@@ -139,6 +145,7 @@ async function go(route, overlay, device) {
     current = { route, overlay, device };
     await frame().evaluate(() => window.scrollTo(0, 0));
     baselineState = await frame().evaluate(() => JSON.parse(JSON.stringify({ ...window.__studioPreviewState, design: window.__studioPreviewDesign })));
+    if (WITH) { baselineState.design = Object.entries(WITH).reduce((d, [key, value]) => setRoot(d, key, value), baselineState.design); await send(baselineState.design); await page.waitForTimeout(900); }
     await baseline();
   }
 }
@@ -284,7 +291,7 @@ for (const [i, f] of todo.entries()) {
 
 // Per-section fields: the published design may have no sections, so add a few common ones to Home
 // (registry defaults) and change each Style/Layout/Visibility field on each of them.
-if (!only.length || only.includes("sections")) {
+if (WITH ? only.includes("sections") : !only.length || only.includes("sections")) {
   const TYPES = (process.env.AUDIT_SECTION_TYPES || "ImageWithTextSection,RichTextSection,FeatureGridSection,NewsletterSection").split(",");
   const registry = await page.evaluate(async types => {
     const { SECTION_REGISTRY } = await import("/src/app/admin/ThemeEditorExtensions.tsx");
@@ -338,6 +345,11 @@ const covered = listCovers("studio_controls", server);
 await server?.close();
 
 const idOf = (r) => r.id || r.key;
+if (WITH) {
+  const plain = readBaseline();
+  const quiet = results.filter(r => r.status === "none" || (r.status === "css-only" && plain[idOf(r)] === "visible")).filter(r => !String(plain[idOf(r)]).startsWith("none"));
+  console.log(`With ${JSON.stringify(WITH)}, ${quiet.length} controls change nothing: ${quiet.map(r => `${idOf(r)} (${r.status})`).join(", ")}`);
+}
 if (process.env.AUDIT_UPDATE) {
   // Keep each "none" control's written reason; a new one gets TODO, which studioControlBaseline.test.ts refuses.
   // A partial run (AUDIT_ONLY) keeps every other entry; studioControlBaseline.test.ts catches stale ones.

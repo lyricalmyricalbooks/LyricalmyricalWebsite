@@ -19,7 +19,9 @@ export type ElementRef = { key: string; label: string; target: string; region?: 
   /** The same for "Photos and buying" on a book's page (bookPanel.ts); "own" keeps the part's own settings, and `backTo` is the view they were opened from. */
   bookView?: string; backTo?: string;
   /** The same for the pages in smallPages.ts. */
-  pageView?: string };
+  pageView?: string;
+  /** Right click › Change its look: the part's own settings, not the panel that arranges it. */
+  own?: boolean };
 export type PickedField = { group: StyleGroup; field: StyleField };
 export type ElementTabs = {
   words: CopyField[];

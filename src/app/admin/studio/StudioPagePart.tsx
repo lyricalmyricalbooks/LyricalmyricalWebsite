@@ -1,5 +1,6 @@
 // The one built-in part of an artist's page, the list of artists and the Bookshops page in the new screen (31 December 2026):
 // layouts as pictures, how many in a row, and its pieces in the order shoppers meet them. What each page has: smallPages.ts.
+import { PagePicture } from "./layoutPictures";
 import type { ReactNode } from "react";
 import { ChevronRight, Eye, EyeOff } from "lucide-react";
 import { IconButton } from "../riso/components";
@@ -51,7 +52,7 @@ export function StudioPagePart(p: {
       <div className="studio-layout-tiles" role="group" aria-labelledby="studio-page-layout">
         {page.layout.options.map(l => <button key={l.id} type="button" className="studio-layout-tile" data-page-layout-choice={l.id || "usual"} aria-pressed={layout === l.id}
           onClick={() => { if (page.layout.step) p.onStep(page.layout.step); if (layout !== l.id) p.change(d => choose(d, page.layout, l.id), { label: `${page.title}: ${l.label}` }); }}>
-          <span className="studio-page-art" data-art={`${p.surface}-${l.id || "usual"}`} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>{l.label}
+          <PagePicture surface={p.surface} id={l.id} />{l.label}
         </button>)}
       </div>
       {columns}
