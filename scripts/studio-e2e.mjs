@@ -2623,8 +2623,7 @@ await check("new screen: a colour the footer's dots print over says why, and one
   await footer.scrollIntoViewIfNeeded();
   await footer.click({ button: "right", position: { x: 6, y: 60 } });
   await menu.getByRole("menuitem", { name: "Change its look" }).click();
-  // By keyboard: the list beside the menu is still sliding into place.
-  await menu.getByRole("menuitem", { name: "Colours", exact: true }).last().press("Enter");
+  await menu.getByRole("menu", { name: "Change its look" }).getByRole("menuitem", { name: "Colours", exact: true }).click();
   await left.locator('[data-style-key="regions.footerPanelBackground"]').waitFor();
   await left.locator('[data-quiet-note="footer-dots"]').first().getByRole("button", { name: "Turn the dots off" }).click();
   await left.locator('[data-quiet-note="footer-dots"]').first().waitFor({ state: "detached" });
