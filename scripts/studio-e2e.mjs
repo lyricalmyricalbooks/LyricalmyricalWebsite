@@ -2392,6 +2392,7 @@ await check("new screen: a footer link is renamed and taken out, and the others 
   const frame = await page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
   const words = () => frame.evaluate(() => [...document.querySelectorAll("[data-fm-footer] nav a, [data-fm-footer] [data-footer-group] a")].map(a => a.textContent.trim()));
   await panel.locator(".studio-tree-label").filter({ hasText: /^Links/ }).click();
+  await frame.waitForSelector("[data-fm-footer] nav a"); // the page may still be drawing itself on a busy machine
   const before = await words(), row = panel.locator("[data-footer-link]").first(), name = (await row.locator("strong").innerText()).trim();
   await row.locator(".studio-tree-label").click();
   await panel.locator("[data-footer-word]").fill("Every book");
@@ -2423,7 +2424,10 @@ const openShopPanel = async page => {
 await check("new screen: a way to show the books picked from its picture shows every book, and Grid brings the old page back", desktop, async page => {
   const frame = await openShopPanel(page);
   const grid = '[data-studio-label="Product grid"]', books = () => frame.evaluate(g => [...document.querySelectorAll(`${g} .fm-card-title`)].map(t => t.textContent.trim()).join("|"), grid);
-  const was = await frame.evaluate(g => document.querySelector(g).outerHTML, grid), names = await books();
+  const drawn = () => frame.evaluate(g => document.querySelector(g)?.outerHTML || "", grid);
+  let was = "";
+  for (let now = await drawn(); now !== was || !now;) { was = now; await page.waitForTimeout(500); now = await drawn(); } // still drawing on a busy machine
+  const names = await books();
   for (const id of ["wall", "rows", "halves", "list"]) {
     await page.locator(`[data-shop-layout-choice="${id}"]`).click();
     await frame.waitForSelector(`[data-shop-layout="${id}"] .fm-card`, { timeout: 10000 });
