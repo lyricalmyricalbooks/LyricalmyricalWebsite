@@ -18,6 +18,9 @@ import { AnimationContainer, StyledImage, aClass, bStyle, bgStyle, blockEditAttr
 
 const vars = (v: Record<string, string | undefined>) => v as CSSProperties;
 
+/** How wide a heading's longest word is, in its own letters: capitals of a wide font are about .72 of the letter size. */
+const wordStyle = (title: unknown) => vars({ "--word": String(Math.max(1, ...String(title).split(/[\s-]+/).map(w => w.length)) * 0.72) });
+
 /** The small line, heading and words at the top of a part. Nothing typed: nothing drawn. */
 function PartHead({ settings, title, words = "subtitle" }: { settings: any; title: string; words?: string }) {
   if (!settings.eyebrow && !title && !settings[words]) return null;
@@ -85,7 +88,7 @@ export function PhotoOpeningSection({ settings, enableAnimations }: any) {
       <div className="fm-open-copy" data-studio-spacing="" style={spacingStyle(settings)}>
         <Words moving={enableAnimations} className="fm-open-words">
           {settings.eyebrow && <p className="fm-part-kicker" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
-          {title && <h2 className="fm-open-title" style={hStyle(settings)} data-theme-field="title">{title}</h2>}
+          {title && <h2 className="fm-open-title" style={{ ...wordStyle(title), ...hStyle(settings) }} data-theme-field="title">{title}</h2>}
           {settings.body && <p className="fm-open-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           <PartButtons settings={settings} />
         </Words>
@@ -106,7 +109,7 @@ export function BigIntroSection({ settings, enableAnimations }: any) {
         <div className="fm-intro" data-layout={layout} data-size={settings.size || "large"}>
           <div className="fm-intro-lead">
             {settings.eyebrow && <p className="fm-part-kicker" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
-            {title && <h2 className="fm-intro-title" style={hStyle(settings)} data-theme-field="title">{title}</h2>}
+            {title && <h2 className="fm-intro-title" style={{ ...wordStyle(title), ...hStyle(settings) }} data-theme-field="title">{title}</h2>}
           </div>
           <div className="fm-intro-side">
             {settings.body && <p className="fm-intro-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
@@ -130,7 +133,7 @@ export function ColourBandSection({ settings, enableAnimations }: any) {
       <div className="fm-band-main" data-studio-spacing="" style={spacingStyle(settings)}>
         <Words moving={enableAnimations} className="fm-band-words">
           {settings.eyebrow && <p className="fm-part-kicker" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p>}
-          {title && <h2 className="fm-band-title" style={hStyle(settings)} data-theme-field="title">{title}</h2>}
+          {title && <h2 className="fm-band-title" style={{ ...wordStyle(title), ...hStyle(settings) }} data-theme-field="title">{title}</h2>}
           {settings.body && <p className="fm-band-body" style={bStyle(settings)} data-theme-field="body">{settings.body}</p>}
           <PartButtons settings={settings} />
         </Words>

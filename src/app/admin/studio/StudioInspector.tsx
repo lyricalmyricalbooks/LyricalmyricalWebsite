@@ -17,6 +17,10 @@ import { blockLabel } from "./StudioOutline";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { ColourChoice } from "./StudioColourChoice";
 import { lostWords, plainWords, sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from "./sectionLooks";
+import { FinishingTouches } from "./StudioFinishing";
+import { touchFits } from "../../components/finishingTouches";
+import { PartLayoutChoice, type PartLayoutPicker } from "./StudioPartLayout";
+import { isLayoutKey } from "./partLayouts";
 import { PhonePhotoField } from "./PhonePhotoField";
 import { phonePhotoFits } from "./mediaLibrary";
 import type { OwnColours } from "../../features/site/colorSchemes";
@@ -27,7 +31,9 @@ import { blockMoveRoom, HIDE_DEVICES, moveBlockBy, tabAfterSelection, withDevice
  * list closes it, and picking another section of the same kind should open on the same tab. */
 const lastSeen: { type: string; tab: string } = { type: "", tab: "content" };
 
-export function StudioInspector({ section, blockId, colorSchemes, design, onSaveColours, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, openAt, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, docked = false }: {
+export function StudioInspector({ section, blockId, colorSchemes, design, onSaveColours, device, sharedBlocks, onSaveShared, onPatchShared, onInsertShared, onPatch, onSelectBlock, onDuplicate, onDelete, onToggle, onClose, onNotice, onMoveSection, sectionRoom, arranging = false, onArrange, onReplayMotion, openAt, onAddBlock, onCopyBlock, canPasteBlock = false, onPasteBlock, backLabel, docked = false, partLayout }: {
+  /** Docked: the other layouts this part can have (partLayouts.ts). */
+  partLayout?: PartLayoutPicker;
   section: Section; blockId: string | null; colorSchemes: any[];
   /** Docked: the website's own colours, for the pictures under Colours, and keeping three picked colours for other parts. */
   design?: any; onSaveColours?: (colours: OwnColours) => void;
@@ -80,7 +86,8 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
     lastType.current = section.type;
   }, [section.id, section.type]);
   useEffect(() => { setSearch(""); }, [section.id, blockId]);
-  const styleFields = useMemo(() => sectionStyleFields(colorSchemes), [colorSchemes]);
+  const kind = section.type;
+  const styleFields = useMemo(() => sectionStyleFields(colorSchemes).filter(f => touchFits(f.key, kind)), [colorSchemes, kind]);
   const meta = getSectionMeta(section.type);
   const key = getBlocksKey(section.type);
   const blocks = section.settings[key] || section.settings.blocks || [];
@@ -88,7 +95,8 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
   const block = placement ? resolveSharedBlocks([placement], sharedBlocks)[0] : undefined;
   // A selected block always shows its Content; the section's tab is remembered for when the owner goes back.
   const tab: InspectorTab = block || docked ? "content" : sectionTab;
-  const fields = (block ? getBlockFields(section.type) : getSectionFields(section.type).filter(f => sectionFieldShows(section.type, f.key, section.settings))).filter(f => `${f.label} ${f.key}`.toLowerCase().includes(search.toLowerCase()));
+  const layouts = docked && !block && partLayout ? partLayout.list : [];
+  const fields = (block ? getBlockFields(section.type) : getSectionFields(section.type).filter(f => sectionFieldShows(section.type, f.key, section.settings) && !(layouts.length && isLayoutKey(f.key)))).filter(f => `${f.label} ${f.key}`.toLowerCase().includes(search.toLowerCase()));
   const patchBlock = (patch: any) => {
     if (placement?.sharedBlockId && !Object.keys(patch).some(k => k === "grid" || k === "responsive" || k === "hidden")) onPatchShared(placement.sharedBlockId, patch);
     else if (block) onPatch(updateBlocks(section, key, list => mapBlock(list, block.id, b => ({ ...b, ...patch }))));
@@ -133,7 +141,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
     const row = (x: PickedField) => styleRow(x.field as unknown as SectionStyleField), page = (id: keyof typeof SECTION_PAGES, list: SectionStyleField[], above?: ReactNode): TopicPage =>
       ({ id, ...SECTION_PAGES[id], changed: set(list), render: () => <div className="studio-topic studio-topic-fields" data-topic-page={id}>{above}{list.map(styleRow)}</div> });
     return [
-      ...topicPages(topicsFor(sectionLook(colorSchemes), SECTION_TOPICS), row, values.changed).map(t => t.id !== "move" || !onReplayMotion ? t
+      ...topicPages(topicsFor(sectionLook(colorSchemes).filter(x => touchFits(x.field.key, kind)), SECTION_TOPICS), row, values.changed).map(t => t.id !== "move" || !onReplayMotion ? t
         : { ...t, render: () => <>{motionCard}{t.render()}</> }),
       page("space", inGroups("Width", "Spacing"), <>{sizeNote}<StudioSpacingControls section={section} device={device} onPatch={onPatch} /></>),
       page("phones", inGroups("Phones", "Screen sizes"), phoneCard),
@@ -209,6 +217,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
       {listed && (q || changedOnly) && lookFound.map(styleRow)}
       {listed && changedOnly && !lookFound.length && <p className="studio-hint">Nothing here has its own look yet.</p>}
       {listed && !q && !changedOnly && <div className="studio-section-choices">
+        {layouts.length > 0 && <PartLayoutChoice key={`layout:${section.id}`} section={section} layouts={layouts} make={partLayout!.make} draw={partLayout!.draw} onPick={partLayout!.onPick} />}
         <ColourChoice key={section.id} now={sectionColours(section.settings)} schemes={colorSchemes} design={design} onSave={onSaveColours}
           onPick={(pick, meta) => onPatch(sectionColourPatch(section.settings, pick), { ...meta, coalesce: meta.coalesce && `${meta.coalesce}:${section.id}` })}
           lost={lostWords(section.settings) ? () => onPatch(plainWords(section.settings), { label: "Words in this part's colour" }) : undefined} />
@@ -219,6 +228,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
               onClick={() => { if (spaceNow(section.settings) !== s.id) onPatch(spacePatch(section.id, section.settings, s.id), { label: `Space: ${s.label}` }); }}>{s.label}</button>)}
           </div>
         </section>
+        <FinishingTouches key={`finish:${section.id}`} type={section.type} settings={section.settings} first={sectionRoom ? !sectionRoom.up : false} hasBlocks={!!key && Array.isArray(blocks) && blocks.length > 0} onPatch={onPatch} onPlay={onReplayMotion} />
       </div>}
       {tab === "content" && !(listed && changedOnly) && <>
         {(onAddBlock || onCopyBlock || onPasteBlock) && meta?.blockType && !search && <div className="studio-control-card" data-studio-panel="block-clipboard">

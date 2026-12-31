@@ -2,6 +2,7 @@
 // Style / Layout / Visibility tabs with the shared field editor, replacing the old hand-written
 // "Layout & style" panel. The keys are the ones the storefront renderer already reads
 // (components/sectionRender.tsx, sectionStyleHelpers.ts) — no data changes.
+import { EDGE_SHAPES, PHOTO_FRAMES, PHOTO_HANGS } from "../../components/finishingTouches";
 import { BACKDROP_BLUR_OPTIONS, BOX_SHADOW_OPTIONS, CORNER_RADIUS_OPTIONS, HOVER_EFFECTS, SECTION_ANIMATIONS, SECTION_FONT_OPTIONS, SHAPE_DIVIDER_STYLES } from "../../components/sectionStyleHelpers";
 import { PADDING_KEYS } from "../../features/site/breakpoints";
 import { SPACE_STEPS } from "../../features/site/designTokens";
@@ -84,13 +85,18 @@ export function sectionStyleFields(colorSchemes: { id: string; name: string }[] 
     style("Effects", { key: "shapeDividerTopColor", label: "Top divider colour", kind: "color" }),
     style("Effects", { key: "shapeDividerBottom", label: "Shape divider · bottom", kind: "select", options: SHAPE_DIVIDER_STYLES }),
     style("Effects", { key: "shapeDividerBottomColor", label: "Bottom divider colour", kind: "color" }),
+    // Finishing touches (components/finishingTouches.ts), picked from pictures on the new screen (StudioFinishing.tsx).
+    style("Finishing touches", { key: "edgeShape", label: "Bottom edge", kind: "select", options: EDGE_SHAPES, hint: "The next part shows through the edge, so it needs a colour or photo of its own." }),
+    style("Finishing touches", { key: "photoFrame", label: "Photo shape", kind: "select", options: PHOTO_FRAMES, hint: "For parts whose photos stand in a frame: photo beside words, columns, team, galleries and the lookbook." }),
+    style("Finishing touches", { key: "photoHang", label: "Photo hangs over the next part", kind: "select", options: PHOTO_HANGS, hint: "On computers and tablets, for a photo beside words." }),
+    style("Finishing touches", { key: "overlapAbove", label: "Sits over the part above", kind: "range", min: 0, max: 240, suffix: "px", hint: "Slides this part up over the one before it." }),
 
     style("Custom code (advanced)", { key: "customCss", label: "Scoped CSS", kind: "html", hint: "Use & to target this section. The CSS only applies to this section." }),
     style("Custom code (advanced)", { key: "customClass", label: "Custom CSS class", kind: "text" }),
 
     layout("Width", { key: "containerWidth", label: "Content width", kind: "select", options: inherit([
       { value: "xs", label: "XS · Narrow" }, { value: "sm", label: "SM · Small" }, { value: "md", label: "MD · Medium" },
-      { value: "lg", label: "LG · Wide" }, { value: "xl", label: "XL · Extra wide" }, { value: "full", label: "Full · No limit" }]) }),
+      { value: "lg", label: "LG · Wide" }, { value: "xl", label: "XL · Extra wide" }, { value: "full", label: "Full · No limit" }, { value: "page", label: "Line up with the header" }]) }),
     layout("Spacing", { key: "spacingStep", label: "Space above and below (from Design scales)", kind: "select",
       options: [{ value: "", label: "— Use the padding numbers —" }, ...SPACE_STEPS.map(s => ({ value: s.value, label: `${s.label} (${s.units} units)` }))],
       hint: "Uses the spacing unit set in Theme settings › Design scales, so every section stays in step. Padding numbers typed in Spacing still win." }),

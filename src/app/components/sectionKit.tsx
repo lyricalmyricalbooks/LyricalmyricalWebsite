@@ -92,6 +92,8 @@ export const MW_MAP: Record<string, string> = {
   lg: "max-w-6xl",  wide: "max-w-6xl",
   xl: "max-w-7xl",
   full: "max-w-none",
+  /** As wide as the page's own words and the header: `lineUpCss` in sectionRender.tsx gives the width. */
+  page: "fm-line-up",
 };
 
 export function mw(s: any, fallback = "max-w-7xl"): string {

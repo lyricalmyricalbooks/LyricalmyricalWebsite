@@ -2266,6 +2266,14 @@ for (const fresh of [true, false]) await check(`${fresh ? "new screen: " : ""}Ad
   await page.waitForFunction(text => window.__studioFixture.calls.some(c => c.method === "saveDesign" && JSON.stringify(c.args[0].design).includes(text)), alt, { timeout: 15000 });
 }, "?photos=1");
 
+/** Adds a part to the page on screen and leaves it picked. */
+const addPart = async (page, view, design) => {
+  await previewFrame(page);
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.locator(`[data-studio-add] [data-add-view=${view}]`).click();
+  await page.locator(`[data-library-design="${design}"] .studio-library-card`).click();
+  await page.locator("[data-studio-add]").waitFor({ state: "detached" });
+};
 await check("new screen: Add asks what the part should do, and adds the design in the picture", { width: 1440, height: 900 }, async page => {
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
   const add = page.locator("[data-studio-add]");
@@ -2687,6 +2695,50 @@ await check("new screen: All pages shows every page as a picture, and the whole 
   await expectSoon(async () => String(await list()) !== String(was), "the part did not move");
   await part("productPage", "part:book").click();
   await page.locator("[data-studio-book-panel=main]").waitFor({ timeout: 15000 });
+});
+await check("new screen: Add a page adds a finished page as a draft, and it goes online when asked", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.locator("[data-add-page]").click();
+  const add = page.locator("[data-studio-add-page]");
+  await add.locator('[data-finished-page="questions"] img, [data-finished-page="questions"] .studio-page-shot:not([data-waiting])').first().waitFor({ timeout: 30000 });
+  await add.locator('[data-finished-page="questions"]').click();
+  await add.waitFor({ state: "detached" });
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
+  await frame.getByText("Are the books signed or numbered?").first().waitFor({ timeout: 20000 });
+  const made = await page.evaluate(() => window.__studioFixture.calls.find(c => c.method === "createPage")?.args[0]);
+  if (made?.status !== "draft") throw new Error(`the page was made ${made?.status}, not as a draft`);
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign" && c.args[0].design["page:questions"]?.sections.length === 3));
+  await page.locator("[data-page-offline] button").click();
+  await page.getByRole("dialog", { name: /Put “Questions” online/ }).getByText(/still say what to write/).waitFor();
+  await page.getByRole("button", { name: "Put it online" }).last().click();
+  await page.locator("[data-page-offline]").waitFor({ state: "detached" });
+  await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "updatePage" && JSON.stringify(c.args).includes('"published"')));
+});
+await check("new screen: another layout keeps a part's words and photo, and going back brings everything home", { width: 1440, height: 900 }, async page => {
+  await addPart(page, "photos", "ImageCollageSection");
+  const saved = () => page.evaluate(() => { const d = window.__studioFixture.calls.filter(c => c.method === "saveDesign").at(-1)?.args[0].design; return Object.values(d || {}).flatMap(v => v?.sections || []).find(s => /Collage|Gallery/.test(s.type)); });
+  await expectSoon(async () => Boolean(await saved()), "the part was not saved");
+  const before = await saved(), photos = s => (s.settings.items || []).map(i => i.imageUrl).join();
+  await page.locator("[data-part-layout] button").first().click();
+  const first = await page.locator('[data-layout-pick][aria-pressed="true"]').getAttribute("data-layout-pick");
+  await page.locator('[data-layout-pick][aria-pressed="false"]').first().click();
+  await expectSoon(async () => JSON.stringify(await saved()) !== JSON.stringify(before), "the layout did not change");
+  if (photos(await saved()) !== photos(before)) throw new Error("the photos did not come along");
+  await page.locator(`[data-layout-pick="${first}"]`).click();
+  await expectSoon(async () => JSON.stringify((await saved()).settings) === JSON.stringify(before.settings), "going back did not bring the part back as it was");
+});
+await check("new screen: finishing touches cut an edge and shape a photo", { width: 1440, height: 900 }, async page => {
+  await addPart(page, "story", "ImageWithTextSection");
+  const fold = page.locator("[data-studio-finish] button").first();
+  await fold.click();
+  await page.locator("[data-finish=edge] [data-pick=wave]").click();
+  await page.locator("[data-finish=frame] [data-pick=arch]").click();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
+  await expectSoon(async () => frame.locator("[data-photo-frame]").first().evaluate(e => {
+    const part = e.closest("[data-fm-section]");
+    return getComputedStyle(e).borderTopLeftRadius === "999px" && getComputedStyle(part).maskImage.includes("svg");
+  }), "the page did not take the edge and the shape");
 });
 await check("new screen: All pages fits a phone", { width: 390, height: 844 }, async page => {
   await page.getByRole("button", { name: "Page to edit" }).click();

@@ -82,7 +82,7 @@ import { sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from
 import { ColourPicture } from "./StudioColourChoice";
 import { layoutPicks } from "./layoutPictures";
 import { editableSchemes, newSchemeId, writeSchemes } from "./colorSchemeOps";
-import { ownScheme, type OwnColours } from "../../features/site/colorSchemes";
+import { ownScheme, pageSchemes, type OwnColours } from "../../features/site/colorSchemes";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { StudioQuickEdit, PartExtras, isShopCard, type PreviewRect, type QuickAction, type QuickColor, type QuickSize, type QuickChoice } from "./StudioQuickEdit";
 import { elementTabs, type ElementRef, type PickedField } from "./elementCatalog";
@@ -149,6 +149,8 @@ import { GO_SEQUENCE_MS, resolveGoKey, resolveShortcut, SHORTCUTS, type Shortcut
 import { ZoomControl } from "./StudioZoomControl";
 import { StudioPreviewFrame } from "./StudioPreviewFrame";
 import { AllPagesButton, StudioAllPages } from "./StudioAllPages";
+import { StudioAddPage } from "./StudioAddPage";
+import { finishedPage, finishedPagesFor, samplesLeft, type FinishedPage } from "./finishedPages";
 import { allPages, pageName, type PageCard } from "./allPages";
 import type { WholePart } from "./StudioWholeSite";
 import { partId } from "./wholeSite";
@@ -160,6 +162,7 @@ import type { MenuAddress, SettingAddress, StudioLocation, StudioReturn } from "
 import { LinkPicker, StudioPickerProvider } from "./StudioPickers";
 import { StudioAddPart } from "./StudioAddPart";
 import { partType } from "./partDesigns";
+import { leftWaiting, partLayouts, withLayout } from "./partLayouts";
 import { StudioSectionLibrary } from "./StudioSectionLibrary";
 import { readySection, shopPhotos, type ShopPhoto } from "./readySection";
 import { StudioLooks } from "./StudioLooks";
@@ -827,6 +830,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (blockId && !findBlock(blocks, blockId)) setBlockId(null);
   }, [selected, blockId]);
   const colorSchemes = design.colorSchemes?.length ? design.colorSchemes : DEFAULT_COLOR_SCHEMES;
+  // A page may keep its own versions of the colour sets: its parts wear those, so their pictures show those.
+  const partSchemes = (showGlobal ? null : pageSchemes({ colorSchemes }, design[sectionsSurface(design, template.id)])) || colorSchemes;
+  const partSchemesRef = useRef<any[]>(partSchemes); partSchemesRef.current = partSchemes;
   const surfaceIds = useMemo(
     () => [...STATIC_SURFACES, ...templates.filter((t) => t.pageSlug || isAltSurface(t.id)).map((t) => t.id)],
     [templates],
@@ -947,6 +953,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // A named one-off action (a block move) gets its own undo step; typing merges into one.
   const patchSelected = (patch: Record<string, any>, meta?: { label: string; coalesce?: string }) => selectedId && setList((l) => patchSectionSettings(l, selectedId, patch),
     meta || { label: `Edit ${selected ? sectionTitle(selected).label : "section"}`, coalesce: `patch:${selectedId}:${Object.keys(patch).sort().join(",")}` });
+  /** Another layout for the picked part: its words and photos move along (partLayouts.ts). */
+  const selectedLayouts = useMemo(() => selected ? partLayouts(SECTION_REGISTRY, selected) : [], [selected]);
+  const asLayout = (id: string): Section => withLayout(selected!, id, selectedLayouts, { shared: design.sharedBlocks, photos: photosRef.current });
+  const pickLayout = (id: string) => {
+    if (!selected) return;
+    const next = asLayout(id), label = selectedLayouts.find(d => d.id === id)?.label || "another layout", waiting = leftWaiting(selected, next);
+    setList(l => l.map(s => s.id === selected.id ? next : s), { label: `Layout: ${label}` });
+    setBlockId(null);
+    say("ok", waiting ? `Now showing “${label}”. It has no place for your ${waiting}, so that is kept for when you change back.` : `Now showing “${label}”. Everything in it came along.`, undoAction());
+  };
   const saveSharedBlock = (id: string, name: string) => {
     if (!selected) return;
     const key = getBlocksKey(selected.type), blocks = selected.settings[key] || selected.settings.blocks || [];
@@ -1296,8 +1312,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const pickerList = useMemo(() => pickerOptions({ templates, books, collections: previewCollections }), [templates, books, previewCollections]);
   const pickerCurrent = currentOption(pickerList, { templateId: template.id, showGlobal, productSlug, collectionSlug });
   // Choosing a page keeps the current workspace (Theme settings stays open on the new page).
-  /** Add a page, asked for from All pages: Pages opens with its choices showing. */
-  const [newPageAsked, setNewPageAsked] = useState(0);
+  /** Add a page: All pages shows the finished pages; Blank page opens the plain form under Pages. */
+  const [addingPage, setAddingPage] = useState(false), [blankAsked, setBlankAsked] = useState(0);
+  useEffect(() => { if (!pagesOpen) setAddingPage(false); }, [pagesOpen]);
   const pickPage = (o: PickerOption) => {
     setPagesOpen(false);
     setSelectedId(null); setBlockId(null);
@@ -1402,11 +1419,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const planPicture = (d: any, at: number | undefined, wanted: () => boolean) => camera().page(previewUrl, pictureState.current(designAt(d, at)), wanted);
   /** Sections drawn by the shop, alone on its home page, in the draft's look. [] when the list was closed first. */
   const drawParts = useCallback(async (parts: Section[], wanted: () => boolean) => {
-    const { taken } = pictures.current, key = (part: Section) => `part:${JSON.stringify([part.type, part.settings])}`;
+    const { taken } = pictures.current, worn = partSchemesRef.current, key = (part: Section) => `part:${JSON.stringify([part.type, part.settings, part.settings?.colorSchemeId && worn])}`;
     const missing = parts.filter(part => !taken.has(key(part))).map((part, i) => ({ part, shown: { ...part, id: `studio-picture-${i}`, visible: true } }));
     if (missing.length) {
-      const home = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/?preview=true`;
-      const snaps = await camera().parts(home, pictureState.current({ ...writeSections(designRef.current, "heroPage", missing.map(m => m.shown)), showHero: true }), missing.map(m => m.shown.id), wanted);
+      const home = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/?preview=true`, drawn = writeSections(designRef.current, "heroPage", missing.map(m => m.shown));
+      const snaps = await camera().parts(home, pictureState.current({ ...drawn, heroPage: { ...drawn.heroPage, colorSchemes: worn }, showHero: true }), missing.map(m => m.shown.id), wanted);
       if (!wanted()) return [];
       missing.forEach(m => taken.set(key(m.part), snaps[m.shown.id] ?? null));
     }
@@ -2396,6 +2413,36 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, []);
 
   // ── section actions ──
+  const finishedChoices = useMemo(() => finishedPagesFor(pages), [pages]);
+  /** The page as it would arrive, drawn by the shop in the draft's look. */
+  const finishedPicture = async (choice: FinishedPage, wanted: () => boolean) => {
+    const { page, parts } = finishedPage(choice, photosRef.current, pages);
+    return camera().page(previewAddress(`/page/${page.slug}`), buildPreviewState(settings, writeSections(designRef.current, `page:${page.slug}`, parts), [...pages, page], books), wanted);
+  };
+  const addFinishedPage = async (choice: FinishedPage) => {
+    const { page, parts } = finishedPage(choice, photosRef.current, pages);
+    let made: any;
+    try { made = await adminApi.createPage(page); }
+    catch { say("err", "The page couldn't be added. Check your connection and try again."); return; }
+    setPages(prev => [...prev, made]);
+    change(d => writeSections(d, `page:${made.slug}`, parts), { label: `Add the ${choice.label} page` });
+    setPagesOpen(false); closePanel();
+    showPageInPreview(made.slug);
+    say("ok", `Your ${choice.label} page is ready. Click any words to make them yours.`);
+  };
+  /** The page on screen while shoppers can't see it. */
+  const hiddenPage = fresh && !showGlobal && template.pageSlug ? pages.find((x: any) => x.slug === template.pageSlug && x.status === "draft") : undefined;
+  const putPageOnline = async (page: any) => {
+    const left = samplesLeft(page, getSections(designRef.current, target));
+    const waiting = !sameDesign(designRef.current[`page:${page.slug}`], published?.[`page:${page.slug}`]);
+    const ok = await askConfirm({ title: `Put “${page.title}” online?`, confirmLabel: "Put it online", safe: true,
+      message: `${left ? `Read it through first: ${left === 1 ? "1 place still says" : `${left} places still say`} what to write. ` : ""}Shoppers can open the page straight away.${waiting ? " Its design goes online when you publish." : ""}` });
+    if (!ok) return;
+    try { await adminApi.updatePage(page.id, { title: page.title, slug: page.slug, status: "published" }); }
+    catch { say("err", "The page couldn't be put online. Check your connection and try again."); return; }
+    setPages(prev => prev.map((x: any) => x.id === page.id ? { ...x, status: "published" } : x));
+    say("ok", `“${page.title}” is online.`, waiting ? { label: "Publish its design", run: () => setConfirmAction("publish") } : undefined);
+  };
   const addSection = (type: string) => {
     const meta = getSectionMeta(partType(type));
     const s = readySection(type, photosRef.current);
@@ -3277,7 +3324,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               parts={{ surface: partSurface, onOpen: openPart, hidden: partHidden, onToggle: togglePart }} />
             </StudioStructure>}
             <div hidden={leftTab !== "pages"}>
-              <StudioPages menuLinks={slug => linksTo(menus, `/page/${slug}`)} onOpenMenu={openMenu} startNew={newPageAsked} pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
+              <StudioPages menuLinks={slug => linksTo(menus, `/page/${slug}`)} onOpenMenu={openMenu} startNew={blankAsked} onNewPage={fresh ? () => { closePanel(); setPagesOpen(true); setAddingPage(true); } : undefined} pages={pages} setPages={setPages} say={say} onDraft={setDraftPage} onShow={showPageInPreview} openSlug={openPage} onBusy={setPageBusy}
                 loadError={pageLoadError} onRetryLoad={loadPages}
                 active={leftTab === "pages"}
                 formatTitle={pageTitleFormat} fillSeoRequest={fillSeoRequest}
@@ -3541,7 +3588,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             </div>
           )}
           <StudioInspector openAt={partOpenAt} design={design} section={selected}
-            onSaveColours={colours => { const id = selected.id; void saveColoursAs(colours, (d, scheme) => updateSectionsById(d, [id], s => ({ ...s, settings: { ...s.settings, ...sectionColourPatch(s.settings, { scheme }) } }))); }} blockId={blockId} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
+            onSaveColours={colours => { const id = selected.id; void saveColoursAs(colours, (d, scheme) => updateSectionsById(d, [id], s => ({ ...s, settings: { ...s.settings, ...sectionColourPatch(s.settings, { scheme }) } }))); }} blockId={blockId} onSelectBlock={setBlockId} colorSchemes={partSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
             canPasteBlock={canPasteBlock(copiedBlock, selected?.type)} onPasteBlock={afterId => pasteBlockNow(selected, afterId)}
@@ -3549,7 +3596,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onToggle={() => setList((l) => toggleSection(l, selected.id))} onNotice={(text) => say("ok", text)}
             onMoveSection={moveSelectedSection} sectionRoom={(() => { const i = sections.findIndex(x => x.id === selected?.id); return { up: i > 0, down: i >= 0 && i < sections.length - 1 }; })()}
             onReplayMotion={() => { setMode("edit"); postPreview({ type: "HIGHLIGHT_SECTION", instanceId: selected.id, blockId: null, scroll: true }); setTimeout(() => postPreview({ type: "MOTION_REPLAY", sectionId: selected.id }), 450); }}
-            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} docked={fresh} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel(fresh ? "outline" : "preview"); }}
+            arranging={arrangeId === selected?.id} onArrange={on => { setArrangeId(on ? selected.id : null); if (on) setMode("edit"); }} docked={fresh} partLayout={{ list: selectedLayouts, make: asLayout, draw: drawParts, onPick: pickLayout }} onClose={() => { setSelectedId(null); setBlockId(null); setMobilePanel(fresh ? "outline" : "preview"); }}
             backLabel={narrow && !fresh ? undefined : showGlobal ? groupLabel(globalGroup) : template.label} />
           </>
   );
@@ -4412,6 +4459,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         }}>Use their version</SecondaryButton>
         <SecondaryButton size="sm" onClick={() => resolveIncoming("later")}>Later</SecondaryButton>
       </div>}
+      {hiddenPage && !draftPage && !pagesOpen && !schedule && !addOpen && mode === "edit" && <div className="studio-page-offline" role="status" data-page-offline><EyeOff size={16} aria-hidden="true" /><span>Shoppers can't see this page yet.</span>
+        <button type="button" onClick={() => afterTyping(() => void putPageOnline(hiddenPage))}>Put it online</button></div>}
       {draftPage && leftTab !== "pages" && <div className="studio-recovery" role="status"><span>{pageBusy ? "Saving" : "Unsaved edits to"} page “{draftPage.title || draftPage.slug || "Untitled"}”. {pageBusy ? "Wait for the save to finish." : "Return to Pages to review and save it."}</span>{!pageBusy && <SecondaryButton onClick={() => (fresh ? selectRail("pages") : setLeftTab("pages"))}>Return to Pages</SecondaryButton>}</div>}
       {toast && (
         <div role={toast.kind === "err" ? "alert" : "status"} data-studio-toast={toast.kind}
@@ -4445,9 +4494,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               <button type="button" className="studio-panel-close" aria-label="Close" title="Close (Esc)" onClick={() => afterTyping(closePanel)}><X size={18} aria-hidden="true" /></button>
             </div>
             <div id="studio-canvas" className="studio-canvas-col">{canvasPanel}
-              {pagesOpen && <StudioAllPages options={pickerList} current={pickerCurrent} picture={pageOf} onPick={o => { pickPage(o); closePanel(); }} onClose={() => { setPagesOpen(false); if (openNow === "look") closePanel(); }}
+              {pagesOpen && addingPage && <StudioAddPage pages={finishedChoices} picture={finishedPicture} onPick={addFinishedPage} onBack={() => setAddingPage(false)}
+                onBlank={() => { setPagesOpen(false); selectRail("pages"); setBlankAsked(n => n + 1); }} />}
+              {pagesOpen && !addingPage && <StudioAllPages options={pickerList} current={pickerCurrent} picture={pageOf} onPick={o => { pickPage(o); closePanel(); }} onClose={() => { setPagesOpen(false); if (openNow === "look") closePanel(); }}
                 groups={allPages({ templates, options: pickerList, pages, draft: design, live: published, productSlug, collectionSlug })}
-                onAddPage={() => { setPagesOpen(false); selectRail("pages"); setNewPageAsked(n => n + 1); }}
+                onAddPage={() => setAddingPage(true)}
                 whole={narrow ? undefined : { on: wholeSite, onChange: on => { closePanel(); setWholeSite(on); }, phone: device === "mobile", lookOpen: openNow === "look",
                   partsOf: wholeParts, takes: takesParts, onOpen: openFromWhole, onMove: moveOnWhole, onEdge: openEdge }} />}
               {schedule && <StudioPlan onClose={() => setSchedule(null)} draft={design} live={published} savedThemes={savedThemes} startWith={schedule.themeId || (schedule.plan ? "" : undefined)} firstDay={schedule.day}
