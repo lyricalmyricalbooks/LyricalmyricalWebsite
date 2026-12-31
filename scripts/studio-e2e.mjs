@@ -2111,6 +2111,8 @@ await check("new screen: right click opens a menu for what is under the pointer"
   await section.waitFor({ state: "detached" });
   // Escape closes it; while words are being typed the browser's own menu stays.
   await frame.getByText(/^typed from the menu$/i).first().click({ button: "right" });
+  // The menu comes a moment after the click and then takes the keys. Pressed before that, Escape goes to the page underneath.
+  await page.waitForFunction(() => document.activeElement?.closest("[data-studio-page-menu]"));
   await page.keyboard.press("Escape");
   await menu.waitFor({ state: "detached" });
 });
