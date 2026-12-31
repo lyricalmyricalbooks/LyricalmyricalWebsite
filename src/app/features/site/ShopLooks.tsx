@@ -2,9 +2,10 @@
 // books. Downloaded only by a shop that uses one (frameShapes.ts). The cards are the same cards everywhere: this gives the
 // grid and each card their attributes, and the styles that put a card's photo, name and price in the layout's places.
 // Layouts from the Colophon designer (29 December 2026), redrawn for this shop's cards and page width.
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type FocusEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type FocusEvent, type ReactNode } from "react";
 import { categoryColours, inkOn } from "./categoryColours";
 import { framingStyle } from "./photoFraming";
+import { PhotoToneDefs } from "./PhotoToneDefs";
 import { photoSrcSet } from "./photoSources";
 import { resolveDynamicSettings } from "./dynamicSources";
 import type { ShopPageLayout, ShopPiece } from "./shopPage";
@@ -154,7 +155,7 @@ export function ShopHalves({ books, design, fit, children }: { books: any[]; des
   return (
     <div className="fm-hv-shop" ref={box} onPointerOver={follow} onFocus={follow}>
       <div className="fm-hv-side" aria-hidden="true" style={{ "--band": photo ? categoryColours(design)[shown % 4] : "var(--surface)" } as CSSProperties}>
-        {photo?.url && <img key={photo.url} src={photo.url} {...photoSrcSet(photo, "(min-width: 1024px) 50vw, 100vw")} alt="" className={fit} style={framingStyle(photo, { x: 50, y: 50 })} />}
+        {photo?.url && <Fragment key={photo.url}><PhotoToneDefs photo={photo} /><img src={photo.url} {...photoSrcSet(photo, "(min-width: 1024px) 50vw, 100vw")} alt="" className={fit} style={framingStyle(photo, { x: 50, y: 50 })} /></Fragment>}
       </div>
       <div className="fm-hv-words">{children}</div>
     </div>
@@ -166,12 +167,13 @@ export function ShopNote({ piece, category, preview }: { piece: ShopPiece; categ
   const { hidden, settings } = resolveDynamicSettings(piece.settings || {}, { category }, { preview });
   if (hidden) return null;
   const text = (key: string) => (typeof settings[key] === "string" ? settings[key].trim() : "");
-  if (piece.type === "divider") return <div><hr className="my-8 w-full border-0 border-t border-current opacity-25" /></div>;
+  const mark = (label: string) => ({ "data-studio-target": `style:catalogLayout|piece:${piece.id}`, "data-studio-label": label });
+  if (piece.type === "divider") return <div {...mark("Line")}><hr className="my-8 w-full border-0 border-t border-current opacity-25" /></div>;
   if (piece.type === "text") return text("text") ? (
-    <div><p className="fm-shop-note my-6 max-w-3xl whitespace-pre-line text-base leading-relaxed" style={settings.box ? { background: "rgba(var(--fg-rgb), .08)", padding: "14px 18px" } : undefined}>{text("text")}</p></div>
+    <div {...mark("Short note")}><p className="fm-shop-note my-6 max-w-3xl whitespace-pre-line text-base leading-relaxed" style={settings.box ? { background: "rgba(var(--fg-rgb), .08)", padding: "14px 18px" } : undefined}>{text("text")}</p></div>
   ) : null;
   return text("heading") ? (
-    <div><details className="fm-shop-note my-6 max-w-3xl">
+    <div {...mark("Fold-out note")}><details className="fm-shop-note my-6 max-w-3xl">
       <summary className="cursor-pointer py-2.5 text-base font-semibold">{text("heading")}</summary>
       {text("body") && <p className="mt-1 whitespace-pre-line text-base leading-relaxed">{text("body")}</p>}
     </details></div>

@@ -13,7 +13,9 @@ export type ElementRef = { key: string; label: string; target: string; region?: 
   /** The view of "Header and menu" it opens (headerPanel.ts), when that is not told by the part itself. */
   view?: string;
   /** The same for "Footer" (footerPanel.ts). */
-  footerView?: string };
+  footerView?: string;
+  /** The same for "Books" on the shop page (shopPanel.ts); `piece` is the piece a click on the page landed in. */
+  shopView?: string; piece?: string };
 export type PickedField = { group: StyleGroup; field: StyleField };
 export type ElementTabs = {
   words: CopyField[];

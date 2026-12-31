@@ -113,7 +113,8 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   function scheduleScan(){clearTimeout(scanTimer);scanTimer=setTimeout(scanStructure,300);}
   function findNode(key){var all=Array.from(document.querySelectorAll(NODE)).filter(function(n){return nodeKey(n)===key;});return all.find(shown)||all[0]||null;}
   function nodeLabel(n){return n.getAttribute('data-studio-label')||'Section';}
-  function elementInfo(n,type){return {type:type,key:nodeKey(n),label:n.getAttribute('data-studio-label')||'',target:n.getAttribute('data-studio-target')||'',region:n.getAttribute('data-store-region')||'',text:(n.textContent||'').replace(/\s+/g,' ').trim().slice(0,2000)};}
+  function pieceOf(n){var p=closest(n,'[data-shop-piece]');return p?p.getAttribute('data-shop-piece')||'':'';}
+  function elementInfo(n,type){return {type:type,key:nodeKey(n),label:n.getAttribute('data-studio-label')||'',target:n.getAttribute('data-studio-target')||'',region:n.getAttribute('data-store-region')||'',piece:pieceOf(n),text:(n.textContent||'').replace(/\s+/g,' ').trim().slice(0,2000)};}
   window.addEventListener('message',function(e){if(e.origin!==O||e.source!==parent||!e.data)return;var d=e.data;
     if(d.type==='SCAN_STRUCTURE')scanStructure();
     if(d.type==='MENU_WORDS'&&menuWords){if(!document.contains(menuWords.node))menuWords=null;else{window.focus();startTextEdit(menuWords);}}

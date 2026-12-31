@@ -60,6 +60,10 @@ export function cardTypographyCss(design: any): string {
   if (d.cardPriceStackPhone !== false) {
     css += `@media (max-width:${DESKTOP_MIN - 1}px){${S} .fm-card-meta{flex-direction:column;gap:6px;}${S} .fm-card-meta .fm-card-price-wrap{align-items:flex-start;}${S} .fm-card-meta .fm-card-title{overflow-wrap:anywhere;}}`;
   }
+  // Studio › Shop page › Books › Book cards › Name and price: the price under the name at every width.
+  if (cardPricePlace(d) === "below") {
+    css += `@media (min-width:${DESKTOP_MIN}px){${S} .fm-card-meta{flex-direction:column;gap:6px;}${S} .fm-card-meta .fm-card-price-wrap{align-items:flex-start;}}`;
+  }
   // Style › Product cards & grid › "Show the price on book cards" (default on). The book's own page always shows it.
   if (d.showCardPrice === false) css += `${S} .fm-card-price-wrap:not([data-own-price]){display:none !important;}`;
   if (d.cardPriceTagBg) css += `${S} .fm-card-price-tag{background-color:${clean(d.cardPriceTagBg)} !important;}`;
@@ -72,6 +76,10 @@ export function cardTypographyCss(design: any): string {
 
   return css;
 }
+
+export type PricePlace = "" | "below";
+/** Where a card's price sits on a computer; nothing set = beside the name, as always. */
+export const cardPricePlace = (d: any): PricePlace => (d?.cardPriceLayout === "below" ? "below" : "");
 
 /** Google Fonts the card controls may ask for (loaded by StorefrontThemeStyle). */
 export const cardFontNames = (d: any): string[] => [d?.cardTitleFont, d?.cardPriceFont].filter(Boolean).map(String);

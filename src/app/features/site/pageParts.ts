@@ -20,7 +20,7 @@ export type PagePart = {
 };
 
 const SHOP: PagePart[] = [
-  { id: "catalog", label: "Books grid & filters", target: "style:catalogLayout", place: "after" },
+  { id: "catalog", label: "Books", target: "style:catalogLayout", place: "after" },
   { id: "recent", label: "Recently viewed", target: "style:footer", place: "end", hide: { key: "hideRecentlyViewed", value: true }, note: "Shows after a shopper looks at books" },
   { id: "newsletter", label: "Newsletter box", target: "style:footer", place: "end", hide: { key: "hideNewsletter", value: true } },
 ];

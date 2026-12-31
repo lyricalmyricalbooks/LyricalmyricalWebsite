@@ -5,7 +5,7 @@ import { COPY_SCHEMA, type CopyField } from "../../features/site/storeCopySchema
 import { STYLE_GROUPS } from "./styleSchema";
 
 /** `first`: shown at the top of the piece. `more`: listed under it by thing. `words`: its Text & labels, from `copy`. */
-export type PieceSettings = { first: string[]; more: RegExp; words?: RegExp; copy?: string };
+export type PieceSettings = { first: string[]; more: RegExp; words?: RegExp; copy?: string | string[] };
 export const PIECE_SETTINGS: Record<string, PieceSettings> = {
   main: { first: [], more: /^(headerStyle|stickyHeader|headerFloating|transparentHeader|hideHeaderLine|headerLineColor|logoPosition|navAroundLogo|categoryColor\d|phoneCompactHeader|phoneHeaderBagOnly|phoneNameSide|hideAdminLink|showStoreChromeOnUtilityPages|catalogHeader)/ },
   announcement: { first: ["announcementText"], more: /^announcement/, words: /^announce/, copy: "Header" },
@@ -14,6 +14,13 @@ export const PIECE_SETTINGS: Record<string, PieceSettings> = {
   search: { first: [], more: /^search/, words: /^search(?!Placeholder)/, copy: "Search & filters" },
   bag: { first: ["cartLabel"], more: /^catalogCart/, words: /^ariaCart$/, copy: "Header" },
   button: { first: ["headerButtonLink"], more: /^$/ },
+  // The shop page's books (shopPanel.ts, StudioShopPart.tsx).
+  shopMain: { first: [], more: /^(catalogGridGap|catalogStateInUrl|soldOutLast)$/ },
+  shopTitle: { first: ["catalogHeading", "showCatalogCount", "showCollectionBreadcrumbs"], more: /^catalogHeading./ },
+  shopCategories: { first: ["shopFilterBarInStock", "shopFilterBarCounts", "categoryChipShowCounts"], more: /^shopFilterBar(Font|BorderColor|ActiveColor)$/, words: /^(catalogAllCategories|filterInStock)$/, copy: ["Catalog & empty states", "Search & filters"] },
+  shopFilter: { first: [], more: /^$/, words: /^(filter(?!BarAria|InStock$)|sort_)/, copy: "Search & filters" },
+  shopCards: { first: [], more: /^(productCardStyle|productHoverEffect|photoOutline|imageAspectRatio|showCardHoverPhoto|placeholderImageUrl|catalogImage(Fit|Focal)|catalogTitleTransform|(showCard|card)(?!PriceLayout)|showPriceOnHover|catalogPriceStyle|product(CTA|Price|Title)|catalogCardRuleWidth|showQuick|quickView|soldOut(?!Last)|showSoldOut|badge|low|showCollectionMeta|show(Sale|New|Preorder|ComingSoon)|saleBadge|newBadge)/ },
+  shopMore: { first: ["catalogPageSize", "catalogAutoLoad"], more: /^$/, words: /^catalog(ShowMore|ShowingCount)/, copy: "Catalog & empty states" },
   // The footer's pieces (footerPanel.ts, StudioFooterPart.tsx).
   ftrMain: { first: [], more: /^(footer(Bg|Columns|Layout|NavigationLayout|PaddingY|LinksSpace|TextSize|TextColor|HeadingColor|LinkHoverColor|DividerColor|Halftone.|Accent|GiantSize|Name(Fit|Last)|BigName|CardRadius|Photo)|showFooter(Dividers|AccentLine)|hideRecentlyViewed)/ },
   ftrBrand: { first: ["footerLogo"], more: /^(footer(Logo|Brand|Name(Size|Color))|showFooterBrandDivider)/ },
@@ -35,6 +42,8 @@ export const HEADER_BUTTONS = /^(headerLayout|headerName|headerCategoryColours|h
 /** Said short where the piece's own panel already says what it is about; Theme settings keeps the full names. */
 const SHORT: Record<string, string> = {
   announcementText: "Words", logoUrl: "Picture", logoHeight: "Picture height", cartLabel: "Word", headerButtonLink: "Where it goes",
+  catalogHeading: "Title", showCatalogCount: "Say how many books there are", showCollectionBreadcrumbs: "Path above a category’s name", shopFilterBarInStock: "In stock button", shopFilterBarCounts: "How many books each one finds", categoryChipShowCounts: "How many books each one finds",
+  catalogPageSize: "Books before the button", catalogAutoLoad: "Load the next ones by themselves",
   footerLogo: "Logo or name", showFooterLegalHeading: "Heading before them", backToTopPosition: "Corner",
 };
 const FIELDS: PickedField[] = STYLE_GROUPS.flatMap(group => group.fields.filter(f => !f.key.startsWith("regions.")).map(field => ({ group, field })));
@@ -55,5 +64,5 @@ export function pieceFields(id: string, look?: any): { first: PickedField[]; mor
 /** The piece's words, by name: a piece is often not on the page being previewed. */
 export function pieceCopy(id: string): CopyField[] {
   const spec = PIECE_SETTINGS[id];
-  return spec?.words ? COPY_SCHEMA.filter(g => g.group === spec.copy).flatMap(g => g.fields).filter(f => spec.words!.test(f.key)) : [];
+  return spec?.words ? COPY_SCHEMA.filter(g => [spec.copy].flat().includes(g.group)).flatMap(g => g.fields).filter(f => spec.words!.test(f.key)) : [];
 }

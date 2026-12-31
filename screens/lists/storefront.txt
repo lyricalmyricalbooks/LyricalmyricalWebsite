@@ -51,13 +51,14 @@ fold:src/app/features/site/MobileStorefrontNav.tsx#FoldItem/button
 fold:src/app/features/site/MobileStorefrontNav.tsx#MobileStorefrontNav/details
 fold:src/app/features/site/PickupAvailability.tsx#PickupAvailability/details
 fold:src/app/features/site/SearchOverlay.tsx#SearchOverlay/input
+fold:src/app/features/site/ShopLooks.tsx#ShopNote/details
 fold:src/app/features/site/extras/pdp-ask-question/PdpAskQuestion.tsx#PdpAskQuestion/details
 layer:src/app/features/site/MobileStorefrontNav.tsx#PhonePanelMenu/portal
 layer:src/app/features/site/NavDropdown.tsx#NavDropdown/portal
 layer:src/app/features/site/PhotoLightbox.tsx#PhotoLightbox/portal
 layer:src/app/features/site/PopupSections.tsx#PopupSections/portal
 layer:src/app/features/site/extras/card-quick-view/QuickView.tsx#QuickView/portal
-menu:src/app/components/MainSite.tsx#MainSite/button~5
+menu:src/app/components/MainSite.tsx#MainSite/button~4
 menu:src/app/components/StoreMenu.tsx#MegaMenuItem/button
 menu:src/app/features/site/BookDetail.tsx#BookDetail/button~11
 menu:src/app/features/site/MobileStorefrontNav.tsx#PhonePanelMenu/button

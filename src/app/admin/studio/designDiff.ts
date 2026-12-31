@@ -51,6 +51,7 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   navLinkOverrides: { area: "Header and menu", label: "Menu links: your own words, pictures and hidden links" },
   headerPlaces: { area: "Header and menu", label: "What sits left, in the middle and on the right" },
   footerGroups: { area: "Footer", label: "Link groups" },
+  shopPieces: { area: "Shop page", label: "The pieces among your books, in order" },
   footerPlaces: { area: "Footer", label: "What sits left, in the middle and on the right of the bottom line" },
   elementOwnColours: { area: "Header and footer", label: "Your own colours" },
   secondaryNavKeys: { area: "Navigation", label: "Publisher navigation row" },

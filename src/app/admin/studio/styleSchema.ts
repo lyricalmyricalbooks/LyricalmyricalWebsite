@@ -1,5 +1,7 @@
 import type { HeaderLayout } from "../../features/site/headerLayout";
 import { FOOTER_DESIGN_OPTIONS, footerBigName, footerDesign, footerHalftoneOn } from "../../features/site/footerStyle";
+import { shopPageLayout } from "../../features/site/shopPage";
+import { SHOP_LAYOUTS } from "./shopPanel";
 import { footerShape } from "../../features/site/footerShapes";
 import { STATIC_SURFACES, writeDesignValue } from "../../features/site/designModel";
 // Declarative list of every site-wide style control in Studio › Style.
@@ -290,6 +292,9 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "showCardFormats", label: "List a book's formats under its card (e.g. Paperback · E-book; only books sold in two or more formats)", kind: "toggle", defaultValue: false },
       { key: "imageAspectRatio", label: "Image shape (proportions)", kind: "select", options: PHOTO_RATIO_OPTIONS },
       { key: "photoOutline", label: "Image outline (arch, circle, hexagon…)", kind: "select", options: PHOTO_OUTLINE_OPTIONS },
+      { key: "shopPageLayout", label: "How the shop page shows your books", kind: "select", defaultValue: "", options: SHOP_LAYOUTS.map(l => ({ value: l.id, label: l.label })) },
+      { key: "shopWallLarge", label: "Wall: the first book is four times as big", kind: "toggle", defaultValue: true, visibleWhen: d => shopPageLayout(d) === "wall" },
+      { key: "shopRowPhotos", label: "Big list: where the photo sits", kind: "select", defaultValue: "", options: [{ value: "", label: "In turn" }, { value: "after", label: "After the name" }, { value: "before", label: "Before the name" }, { value: "none", label: "No photo" }], visibleWhen: d => shopPageLayout(d) === "rows" },
       { key: "productColumnsDesktop", label: "Columns (desktop)", kind: "range", min: 2, max: 6, step: 1 },
       { key: "productColumnsMobile", label: "Columns (phone)", kind: "range", min: 1, max: 3, step: 1, defaultValue: 1 },
       { key: "catalogGridGap", label: "Gap between cards", kind: "range", min: 8, max: 72, step: 2, suffix: "px", defaultValue: 20 },
@@ -322,6 +327,7 @@ export const STYLE_GROUPS: StyleGroup[] = withFeatureStyle<StyleGroup>([
       { key: "productPriceColor", label: "Card price color", kind: "color" },
       { key: "cardPriceSize", label: "Card price size · desktop (0 = automatic)", kind: "range", min: 0, max: 40, step: 1, suffix: "px" },
       { key: "cardPriceSizeMobile", label: "Card price size · phone (0 = same as desktop)", kind: "range", min: 0, max: 40, step: 1, suffix: "px", defaultValue: 16 },
+      { key: "cardPriceLayout", label: "Where a card's price sits on a computer", kind: "select", defaultValue: "", options: [{ value: "", label: "Beside the name" }, { value: "below", label: "Below the name" }] },
       { key: "cardPriceStackPhone", label: "Price under the title on phones", kind: "toggle", defaultValue: true },
       { key: "cardPriceWeight", label: "Card price weight", kind: "select", options: [{ value: "", label: "Automatic" }, ...weights] },
       { key: "cardPriceFont", label: "Card price font", kind: "select", options: [{ value: "", label: "Monospace (default)" }, ...FONT_SELECT_OPTIONS] },
