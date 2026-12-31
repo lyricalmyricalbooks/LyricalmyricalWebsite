@@ -1280,6 +1280,8 @@ await check("Rewrite with AI: a section title is rewritten as one undoable chang
   await page.getByRole("button", { name: "Text & labels", exact: true }).first().click();
   await page.getByRole("button", { name: /^Footer/ }).first().click();
   const field = page.locator('[data-copy-key="footerCopyright"]');
+  // The button shows while the pointer is on its field, wherever the list has put it.
+  await field.hover();
   await field.getByRole("button", { name: /^Rewrite .* with AI$/ }).click();
   await field.getByRole("button", { name: "Improve" }).click();
   await page.waitForFunction(() => document.querySelector('[data-copy-key="footerCopyright"] input, [data-copy-key="footerCopyright"] textarea')?.value === "Copyright {year}, the press", null, { timeout: 10000 });
