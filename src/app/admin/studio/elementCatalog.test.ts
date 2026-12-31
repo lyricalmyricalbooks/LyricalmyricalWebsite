@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { elementTabs, GLOBAL_STYLE_GROUPS, visibleTabs, wordsShown, type ElementRef } from "./elementCatalog";
 import { STYLE_GROUPS } from "./styleSchema";
 import { REGION_GROUPS, regionProps } from "../../features/site/storefrontRegions";
-import { COPY_SCHEMA } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {

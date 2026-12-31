@@ -3,7 +3,7 @@
 // schemas (Theme settings controls, Text & labels, the section registry, page templates) — and `restoreItem` copies
 // one item from a version into the draft (one undoable change in Studio). Pure: no React, no Firestore.
 import { isSurfaceKey } from "../../features/site/designModel";
-import { COPY_SCHEMA } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 import { displayValue } from "../../features/site/dynamicSources";
 import { groupLabel, isGroupSurface, SECTION_GROUP_KEYS } from "../../features/site/sectionGroups";
 import { STYLE_GROUPS } from "./styleSchema";

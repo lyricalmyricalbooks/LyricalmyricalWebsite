@@ -5,7 +5,7 @@ import { buildStudioIndex } from "./studioSearch";
 import { STYLE_GROUPS } from "./styleSchema";
 import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
 import { SECTION_REGISTRY } from "../ThemeEditorExtensions";
-import { COPY_SCHEMA } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 
 const index = buildStudioIndex({
   styleGroups: [...STYLE_GROUPS, ...Object.entries(EXTRA_STYLE_CATEGORIES).map(([id, c]) => ({ id, title: c.title, hint: c.blurb, fields: [] }))],

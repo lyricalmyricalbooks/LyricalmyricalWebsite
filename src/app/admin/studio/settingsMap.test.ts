@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STYLE_GROUPS } from "./styleSchema";
-import { COPY_SCHEMA } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 import {
   CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, GROUP_BLURBS, MORE_SETTINGS, MORE_WORDS, SHOP_MAP, STYLE_SUBSECTIONS, TEXT_BLURBS, TEXT_HEADINGS, TEXT_SUBSECTIONS, THEME_HEADINGS,
   blurbFor, changedCopyCount, changedCounts, changedFields, isChanged, subsectionsFor, textSubsectionsFor,

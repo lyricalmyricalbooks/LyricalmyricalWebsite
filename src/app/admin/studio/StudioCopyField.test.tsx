@@ -17,7 +17,8 @@ const Simulate = {
 import { StudioCopyField } from "./StudioCopyField";
 import { StudioRegionBrowser } from "./StudioRegionBrowser";
 import { applyGlobalStyle, STYLE_GROUPS } from "./styleSchema";
-import { COPY_SCHEMA, getCopy } from "../../features/site/storeCopy";
+import { getCopy } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 import { layerDesign } from "../../features/site/designModel";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;

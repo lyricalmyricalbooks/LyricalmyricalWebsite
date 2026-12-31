@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { COPY_SCHEMA, DEFAULT_COPY } from "./storeCopy";
+import { DEFAULT_COPY } from "./storeCopy";
+import { COPY_SCHEMA } from "./storeCopySchema";
 
 const APP_DIR = join(__dirname, "..", "..");
 

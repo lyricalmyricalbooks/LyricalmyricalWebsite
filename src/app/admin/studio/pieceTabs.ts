@@ -1,7 +1,7 @@
 // The settings behind one piece of the header or the footer (Studio › Header and menu, Studio › Footer): the same Theme settings and Text & labels fields
 // as everywhere else, picked here by name so each shows beside the thing it changes. Pure.
 import type { PickedField } from "./elementCatalog";
-import { COPY_SCHEMA, type CopyField } from "../../features/site/storeCopy";
+import { COPY_SCHEMA, type CopyField } from "../../features/site/storeCopySchema";
 import { STYLE_GROUPS } from "./styleSchema";
 
 /** `first`: shown at the top of the piece. `more`: listed under it by thing. `words`: its Text & labels, from `copy`. */

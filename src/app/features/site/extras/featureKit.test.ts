@@ -5,7 +5,7 @@ import { insertAfter, orderFeatures, withFeatureCopy, withFeatureRegions, withFe
 import { STOREFRONT_FEATURES } from "./registry";
 import { STYLE_GROUPS } from "../../../admin/studio/styleSchema";
 import { STYLE_SUBSECTIONS } from "../../../admin/studio/settingsMap";
-import { COPY_SCHEMA } from "../storeCopy";
+import { COPY_SCHEMA } from "../storeCopySchema";
 import { REGION_GROUPS } from "../storefrontRegions";
 
 const toggle = (key: string) => ({ key, label: key, kind: "toggle" as const, defaultValue: false });

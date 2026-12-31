@@ -28,7 +28,8 @@ import {
 import { CATEGORIES } from "../../features/site/constants";
 import { designEqual } from "../../features/site/designEqual";
 import { splitNavigation, buildNavItems, intoWholeOrder, moveNavItem, normalizeCategories, parentOf, reslotPages } from "../../features/site/navItems";
-import { COPY_SCHEMA, DEFAULT_COPY, getCopy } from "../../features/site/storeCopy";
+import { DEFAULT_COPY, getCopy } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 import { formatPageTitle } from "../../lib/seo";
 import { automaticFooterItems, footerGroup } from "../../features/site/footerNavigation";
 import { MENU_LINK_TYPES, newMenuItem, slugify, type MenuItem } from "../../features/site/storeMenu";

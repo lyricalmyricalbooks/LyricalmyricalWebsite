@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isValidAlertEmail } from "./BackInStockForm";
-import { COPY_SCHEMA } from "./storeCopy";
+import { COPY_SCHEMA } from "./storeCopySchema";
 
 describe("back-in-stock signup", () => {
   it("accepts normal emails and rejects junk", () => {

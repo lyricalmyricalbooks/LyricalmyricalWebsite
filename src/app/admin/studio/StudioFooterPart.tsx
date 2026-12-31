@@ -15,7 +15,7 @@ import { FOOTER_SPOTS, type FooterSpot } from "../../features/site/footerPlaces"
 import { inviteHeading, movingLine, shapeHoldsSignup } from "../../features/site/footerShapes";
 import { footerSignup } from "../../features/site/footerStyle";
 import { socialLinks } from "../../features/site/socialLinks";
-import { COPY_SCHEMA } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
 import type { PickedField } from "./elementCatalog";
 import {
