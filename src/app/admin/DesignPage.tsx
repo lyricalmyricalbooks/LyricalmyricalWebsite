@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { adminApi } from "./api";
 import type { StudioLocation } from "../lib/studioLocation";
 import { FileText, Palette, Type } from "lucide-react";
+import { fetchDesignerSoon } from "./studio/fetchDesigner";
+import { openWorkspaceSoon } from "./themeStore";
 import { MarkChip } from "./riso/bento";
 import { PageSketch } from "./riso/drawn";
 import { ErrorState, LoadingState, SecondaryButton, StatusBadge } from "./riso/components";
@@ -45,12 +47,18 @@ export function DesignPage({ settings, onOpenStudio }: { settings: any; onOpenSt
     adminApi.getPages().then(setPages).catch(() => setFailed(true));
   };
   useEffect(load, []);
+  // Studio's code comes while this page is being read, and the draft as the pointer or the finger arrives.
+  const soon = () => { fetchDesignerSoon(); openWorkspaceSoon(settings); };
+  useEffect(() => {
+    const timer = setTimeout(fetchDesignerSoon, 1500);
+    return () => clearTimeout(timer);
+  }, []);
   const design = settings?.draftDesign || settings?.design || {};
   const heading = design.headingFont || "Anton";
   const body = design.bodyFont || design.font || "Archivo";
 
   return (
-    <div className="rp-design-page">
+    <div className="rp-design-page" onPointerOver={e => { if ((e.target as Element).closest("button")) soon(); }} onFocus={soon}>
       <section className="rp-card rp-design-pages" aria-labelledby="design-pages">
         <div className="rp-card-head"><MarkChip mark={{ icon: FileText, tint: "sky" }} /><h2 id="design-pages" className="rp-card-title">Pages</h2></div>
         {failed ? <ErrorState title="Pages didn't load" onRetry={load} />

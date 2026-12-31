@@ -34,6 +34,12 @@ describe("Studio Health page audit", () => {
     expect(summarise(findings).text).toBe("No problems found on this page.");
   });
 
+  it("says nothing of words laid over a photo beside them in the code, and still measures a label with its own colour", () => {
+    const over = (label: string) => page(`<section data-fm-section="s1" style="background-color:#ffffff"><img src="/a.jpg" alt="Hills" width="400" height="300" data-w="800" data-h="600"><h2 style="color:#ffffff">Good gear</h2>${label}</section>`);
+    expect(ids(over(""))).not.toContain("contrast");
+    expect(ids(over('<p style="color:#eeeeee;background-color:#ffffff">Sale</p>'))).toContain("contrast");
+  });
+
   it("finds hard-to-read text and names the section it belongs to", () => {
     document.body.setAttribute("style", "background-color:#000000");
     const findings = page('<section data-fm-section="s1" data-studio-label="Newsletter"><p style="color:#222222">Join the archive</p></section>');

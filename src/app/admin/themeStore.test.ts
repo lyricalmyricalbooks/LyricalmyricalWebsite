@@ -1,5 +1,5 @@
 import { DESIGN_FORMAT } from "../features/site/designFormat";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // A tiny in-memory Firestore: enough for the theme store's reads, field-path merges,
 // transactions and batches, plus a switch that refuses the new private paths the way
@@ -181,3 +181,36 @@ describe("Studio theme store", () => {
   });
 });
 
+describe("the draft read as the pointer reaches Open designer", () => {
+  const backendWith = (open: any) => ({ open, write: async () => 2, saveThemes: async () => {}, fieldUpdate: async () => {}, readField: async () => undefined }) as any;
+  let restore = () => {};
+  afterEach(() => { restore(); vi.useRealTimers(); });
+
+  it("is used once by the designer, never by anything else, and not when it is old", async () => {
+    vi.useFakeTimers();
+    let reads = 0;
+    restore = themeStore.setThemeBackend(backendWith(async () => ({ rev: ++reads, draft: {}, savedThemes: [] })));
+    themeStore.openWorkspaceSoon({});
+    themeStore.openWorkspaceSoon({});
+    expect(reads).toBe(1);
+    expect((await themeStore.openWorkspace({})).rev).toBe(2);
+    expect((await themeStore.openWorkspaceForDesigner({})).rev).toBe(1);
+    expect((await themeStore.openWorkspaceForDesigner({})).rev).toBe(3);
+    themeStore.openWorkspaceSoon({});
+    vi.advanceTimersByTime(3001);
+    expect((await themeStore.openWorkspaceForDesigner({})).rev).toBe(5);
+  });
+
+  it("is dropped by a save, and by its own failure", async () => {
+    let reads = 0, fail = false;
+    restore = themeStore.setThemeBackend(backendWith(async () => { reads++; if (fail) throw new Error("offline"); return { rev: reads, draft: {}, savedThemes: [] }; }));
+    themeStore.openWorkspaceSoon({});
+    await themeStore.draftFieldUpdate({ a: 1 });
+    expect((await themeStore.openWorkspaceForDesigner({})).rev).toBe(2);
+    fail = true;
+    themeStore.openWorkspaceSoon({});
+    await new Promise(r => setTimeout(r));
+    fail = false;
+    expect((await themeStore.openWorkspaceForDesigner({})).rev).toBe(4);
+  });
+});

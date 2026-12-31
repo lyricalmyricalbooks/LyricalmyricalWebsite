@@ -119,12 +119,24 @@ function settled(frame: HTMLIFrameElement, address: string, wanted: () => boolea
   });
 }
 
+/** Looks while every part that slides or fades in as shoppers scroll has arrived; otherwise it counts as hidden. */
+export function arrived<T>(doc: Document, look: () => T): T {
+  const still = doc.createElement("style"), waiting = [...doc.querySelectorAll<HTMLElement>("[style*=opacity]")].filter(el => Number(el.style.opacity || 1) < 1 && (Number(el.style.opacity) < 0.02 || /translate|scale/.test(el.style.transform)));
+  still.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}";
+  doc.head.append(still);
+  const was = waiting.map(el => [el.style.opacity, el.style.transform]);
+  waiting.forEach(el => { el.style.opacity = "1"; el.style.transform = "none"; });
+  try { return look(); } finally { still.remove(); waiting.forEach((el, i) => { [el.style.opacity, el.style.transform] = was[i]; }); }
+}
+
 /** `wanted` is asked just before a picture is taken: a list that was closed takes no more. */
 export type PageCamera = {
   /** The top of the page at `address`, as the shop would draw `state`. */
   page: (address: string, state: State, wanted?: () => boolean, width?: number) => Promise<Snap | null>;
   /** The parts with these ids on the page at `address`. One that has no place of its own on the page is null. */
   parts: (address: string, state: State, ids: string[], wanted?: () => boolean) => Promise<Record<string, Snap | null>>;
+  /** Looks at the page at `address` drawn `width` wide, without taking a picture. */
+  look: <T>(address: string, state: State, width: number, at: (doc: Document, win: Window) => T, wanted?: () => boolean) => Promise<T | null>;
   dispose: () => void;
 };
 
@@ -179,6 +191,7 @@ export function createPageCamera(): PageCamera {
   return {
     page: (address, state, wanted, width = PICTURE_WIDTH) => shoot(address, state, width, f => snapPage(f, width), wanted),
     parts: async (address, state, ids, wanted) => (await shoot(address, state, PART_WIDTH, f => Object.fromEntries(ids.map(id => [id, snapPart(f, id)])), wanted, true)) || {},
+    look: (address, state, width, at, wanted) => shoot(address, state, width, f => arrived(f.contentDocument!, () => at(f.contentDocument!, f.contentWindow!)), wanted),
     // A page still opening is given up at once: nothing of it may run after the designer has closed.
     dispose: () => { over = true; window.clearTimeout(idle); stopWaiting?.(); drop(); },
   };

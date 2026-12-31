@@ -39,9 +39,10 @@ import { useAdminAppManifest } from "./adminApp";
 import { isHelpShortcut } from "./riso/helpShortcut";
 import { NAV, OVERVIEW_TAB_EVENT, PAGE_COPY, RAILS, SETTINGS_COPY, pageEyebrow } from "./riso/nav";
 import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabFromSlug, subTabPage } from "./adminRoute";
+import { StudioWorkspace } from "./studio/StudioWorkspace";
+import { fetchDesignerSoon } from "./studio/fetchDesigner";
 
-// Studio is large and only opened from Settings › Design, so it loads in its own chunk.
-const StudioEditor = lazy(() => import("./studio/StudioWorkspace").then(m => ({ default: m.StudioWorkspace })));
+// Studio is large, so its editor comes in its own chunk, beside the draft (studio/fetchDesigner.ts).
 // Heavy admin pages have their own chunks. The page in the address bar starts downloading at once (not after sign-in is
 // checked), the everyday ones once the first page has settled, so a click never waits for a download.
 const PAGE_CODE = {
@@ -142,7 +143,7 @@ export function Dashboard() {
   const assistant = useAssistant();
   const [assistantOpen, setAssistantOpen] = useState(false);
   useEffect(() => { if (user) void loadAssistant(); }, [user]);
-  useEffect(() => { if (!boot.studio && boot.tab in PAGE_CODE) void preload(boot.tab as keyof typeof PAGE_CODE); }, []);
+  useEffect(() => { if (boot.studio) fetchDesignerSoon(); else if (boot.tab in PAGE_CODE) void preload(boot.tab as keyof typeof PAGE_CODE); }, []);
   const signedIn = !!user;
   useEffect(() => {
     if (!signedIn || (navigator as any).connection?.saveData) return;
@@ -971,7 +972,7 @@ export function Dashboard() {
               <AdminPageBoundary label="Design studio" closeLabel="Back to Design" onClose={closeStudio}
                 frame={appearance}>
               <Suspense fallback={<div className="rp" data-rp-appearance={appearance} style={{ height: "100%", display: "grid", placeItems: "center" }}><LoadingState label="Opening Design studio…" /></div>}>
-              <StudioEditor
+              <StudioWorkspace
                 key={studioLocation?.key}
                 initialLocation={studioLocation || undefined}
                 appearance={appearance}

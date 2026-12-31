@@ -148,6 +148,22 @@ describe("Studio workflow", () => {
     expect(received).toHaveLength(2);
     expect(received.every((event) => event.data.design.primaryColor === "#f00")).toBe(true);
   });
+  it("hands a snapshot over once: a storefront that took it isn't sent it again", () => {
+    const origin = "https://shop.example", state = buildPreviewState({}, {}, [], []);
+    let posts = 0;
+    const frame: any = { location: { origin }, postMessage: () => { posts += 1; }, dispatchEvent: (e: MessageEvent) => { frame.__studioPreviewState = { ...e.data }; return true; } };
+    deliverPreviewState(frame, state, origin);
+    expect(posts).toBe(0);
+  });
+  it("copies the products, pages and settings once, and the design every time", () => {
+    const books = [{ id: "b", title: "One" }], pages = [{ slug: "about", status: "published" }], settings = { siteTitle: "Shop", design: { old: 1 } };
+    const a = buildPreviewState(settings, { x: 1 }, pages, books), b = buildPreviewState(settings, { x: 2 }, pages, books);
+    expect(b.books).toBe(a.books);
+    expect(b.pages).toBe(a.pages);
+    expect(a.books).not.toBe(books);
+    expect([a.settings.design.x, b.settings.design.x, b.settings.draftDesign.x, b.settings.siteTitle]).toEqual([1, 2, 2, "Shop"]);
+    expect(buildPreviewState(settings, {}, pages, [...books, { id: "c" }]).books).toHaveLength(2);
+  });
   it("does not directly dispatch into a cross-origin preview", () => {
     let posts = 0, dispatches = 0;
     const frame = {

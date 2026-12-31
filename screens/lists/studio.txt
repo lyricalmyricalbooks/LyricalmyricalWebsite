@@ -48,6 +48,8 @@ fold:src/app/admin/studio/StudioPickers.tsx#BooksPicker/button[Add a book: *]
 fold:src/app/admin/studio/StudioPickers.tsx#FontPicker/button
 fold:src/app/admin/studio/StudioPickers.tsx#LinkPicker/button[Choose link: *]
 fold:src/app/admin/studio/StudioPickers.tsx#SinglePicker/button[*: *]
+fold:src/app/admin/studio/StudioPlan.tsx#Calendar/details
+fold:src/app/admin/studio/StudioPublish.tsx#StudioPublish/details
 fold:src/app/admin/studio/StudioSearch.tsx#StudioSearch/input[Find a setting, text, page, section or action]
 fold:src/app/admin/studio/StudioSectionLibrary.tsx#StudioSectionLibrary/details
 fold:src/app/admin/studio/StudioSectionStyle.tsx#StudioSectionStyle/button
@@ -112,6 +114,8 @@ popup:src/app/admin/studio/StudioHealth.tsx#StudioHealth/Dialog[Studio Health]
 popup:src/app/admin/studio/StudioHistory.tsx#StudioHistory/Dialog[Compare “*” or Version history]
 popup:src/app/admin/studio/StudioInspector.tsx#StudioInspector/aside[Content settings]
 popup:src/app/admin/studio/StudioMedia.tsx#MediaPickerDialog/Dialog
+popup:src/app/admin/studio/StudioPlan.tsx#StudioPlan/section[Plan changes]
+popup:src/app/admin/studio/StudioPublish.tsx#StudioPublish/Dialog[Nothing to publish yet or Ready to show this to shoppers?]
 popup:src/app/admin/studio/StudioQuickEdit.tsx#StudioQuickEdit/div[Quick edit: *]
 popup:src/app/admin/studio/StudioSchedule.tsx#StudioSchedule/Dialog[Schedule publishing]
 popup:src/app/admin/studio/StudioSearch.tsx#StudioSearch/Dialog[Find anything]

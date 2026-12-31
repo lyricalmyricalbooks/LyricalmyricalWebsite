@@ -151,14 +151,22 @@ export function auditDocument(doc: Document, win: Window = doc.defaultView as Wi
   // Contrast: elements with their own text.
   const page = parseColor(style(body).backgroundColor);
   const canvas: RGBA = page && page[3] > 0 ? over(page, [255, 255, 255, 1]) : [255, 255, 255, 1];
+  // Photos and films, for words laid over one that isn't around them in the page's code.
+  const media = all.filter(el => /^(IMG|VIDEO)$/.test(el.tagName) || /url\(/.test(style(el).backgroundImage || "")).map(el => ({ el, r: el.getBoundingClientRect() })).filter(m => m.r.width > 0 && m.r.height > 0);
+  const onPhoto = (el: Element, opaque: Element | null) => {
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return media.some(m => m.el !== el && x > m.r.left && x < m.r.right && y > m.r.top && y < m.r.bottom && (!opaque || opaque.contains(m.el)));
+  };
   const backgroundOf = (el: Element): RGBA | null => {
     const layers: RGBA[] = [];
+    let opaque: Element | null = null;
     for (let n: Element | null = el; n; n = n.parentElement) {
       const cs = style(n);
       if (cs.backgroundImage && cs.backgroundImage !== "none") return null; // a picture behind the text: can't measure
       const c = parseColor(cs.backgroundColor);
-      if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; }
+      if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) { opaque = n; break; } }
     }
+    if (onPhoto(el, opaque)) return null;
     return layers.reduceRight<RGBA>((acc, layer) => over(layer, acc), canvas);
   };
   let measured = 0;
