@@ -13,7 +13,7 @@ const PART_WORDS: Record<string, string> = {
   CountdownSection: "timer count down clock launch", PricingTableSection: "price list plans packages", MarqueeSection: "ticker banner moving", PromoStripSection: "promo banner strip offer",
   FeaturedProductSection: "featured book", BookSpotlightSection: "featured book", CollectionListSection: "collections categories tiles", FeaturedCollectionSection: "collection category books",
   ProductShowcaseGridSection: "book grid bestsellers new arrivals", ProductGridHeaderSection: "book grid", PublicationsGridSection: "book grid books", StaffNotesTableSection: "staff picks recommendations", CompositionSection: "free layout blank grid",
-  PhotoOpeningSection: "hero big photo headline split cover opening", BigIntroSection: "about intro large words statement", ColourBandSection: "color banner announcement launch", LookbookSection: "shoppable photo dots tags outfit",
+  PhotoOpeningSection: "hero big photo headline split cover opening", BigIntroSection: "about intro large words statement", ColourBandSection: "color banner launch news", LookbookSection: "shoppable photo dots tags outfit",
   TeamSection: "people staff about us who we are", StockistsSection: "shops stores retailers where to buy locations", TableSection: "size guide prices hours opening times chart", QuestionFormSection: "survey custom form submissions application enquiry",
   CustomHTMLSection: "custom code embed widget iframe",
 };
