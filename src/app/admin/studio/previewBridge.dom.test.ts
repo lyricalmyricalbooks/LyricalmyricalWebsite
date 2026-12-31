@@ -105,7 +105,6 @@ describe("preview bridge inline mailto links", () => {
         <div data-theme-field="html"><p>Email lyricalmyricalbooks@gmail.com today</p></div>
       </section>`);
     const field = document.querySelector("[data-fm-section=rt] [data-theme-field=html]") as HTMLElement;
-    const textNode = field.querySelector("p")!.firstChild as Text;
     (document as any).execCommand = vi.fn((cmd: string, _ui?: boolean, val?: string) => {
       if (cmd === "createLink" && val) {
         const a = document.createElement("a");
@@ -120,6 +119,8 @@ describe("preview bridge inline mailto links", () => {
       items: [{ sectionId: "rt", blockId: null, key: "html", label: "Content", format: "html", multiline: true, editable: true, text: field.innerHTML }],
     });
     field.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    // Typing happens in a copy of the words, so the pieces are read after it starts.
+    const textNode = field.querySelector("p")!.firstChild as Text;
     const range = document.createRange();
     range.setStart(textNode, 6);
     range.setEnd(textNode, 35);
@@ -137,5 +138,40 @@ describe("preview bridge inline mailto links", () => {
     input.value = "lyricalmyricalbooks@gmail.com?subject=My photos";
     (document.querySelector('button[aria-label="Apply link"]') as HTMLButtonElement).click();
     expect((document as any).execCommand).toHaveBeenCalledWith("createLink", false, "mailto:lyricalmyricalbooks@gmail.com?subject=My%20photos");
+  });
+});
+
+describe("one click types", () => {
+  it("opens the part and types with the bar in the new screen; the old one still waits for a double-click", async () => {
+    document.body.insertAdjacentHTML("beforeend", `<div data-studio-target="copy:Footer" data-studio-label="Footer words"><p data-studio-copy="footerAbout">About us</p></div>`);
+    const words = document.querySelector("[data-studio-copy=footerAbout]") as HTMLElement;
+    const click = () => words.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    const typing = () => words.hasAttribute("contenteditable"), tool = (name: string) => document.querySelector(`[role=toolbar] button[aria-label="${name}"]`) as HTMLButtonElement;
+    fromStudio({ type: "SET_COPY_MAP", items: [{ key: "footerAbout", group: "Footer", label: "About", editable: true, text: "About us" }] });
+    click();
+    expect(typing()).toBe(false);
+
+    fromStudio({ type: "STUDIO_MODE", mode: "edit", clickOpens: true });
+    sent.length = 0; // the words left open above are kept first
+    click();
+    expect(typing()).toBe(true);
+    tool("Bigger").click();
+    tool("Italic").click();
+    expect(sent.filter(m => m.type === "WORD_STYLE")).toMatchObject([
+      { how: "site", key: "footerAbout", patch: { size: "L" } }, { how: "site", key: "footerAbout", patch: { italic: true } }]);
+
+    words.textContent = "About the press";
+    words.dispatchEvent(new Event("input", { bubbles: true }));
+    words.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(typing()).toBe(false);
+    expect(sent.find(m => m.type === "INLINE_TEXT_COMMIT")).toMatchObject({ key: "footerAbout", value: "About the press" });
+
+    click();
+    words.textContent = "Oops";
+    words.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(sent.filter(m => m.type === "TEXT_EDIT_END").pop()).toMatchObject({ cancelled: true });
+    expect(words.textContent).not.toBe("Oops");
+    await new Promise(r => setTimeout(r, 400));
+    fromStudio({ type: "STUDIO_MODE", mode: "edit", clickOpens: false });
   });
 });

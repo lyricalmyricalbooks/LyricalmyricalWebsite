@@ -113,6 +113,7 @@ popup:src/app/admin/studio/StudioSchedule.tsx#StudioSchedule/Dialog[Schedule pub
 popup:src/app/admin/studio/StudioSearch.tsx#StudioSearch/Dialog[Find anything]
 popup:src/app/admin/studio/StudioSectionLibrary.tsx#StudioSectionLibrary/div[Add section]
 popup:src/app/admin/studio/StudioThemes.tsx#StudioThemes/Dialog[Share a preview of “*”]
+popup:src/app/admin/studio/StudioWordColour.tsx#StudioWordColour/div[Colour of *]
 tab:src/app/admin/studio/StudioEditor.tsx#MenusPanel/tabs:footer
 tab:src/app/admin/studio/StudioEditor.tsx#MenusPanel/tabs:header
 tab:src/app/admin/studio/StudioEditor.tsx#StudioEditor/tabs:all

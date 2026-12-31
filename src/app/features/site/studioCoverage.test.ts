@@ -25,7 +25,7 @@ import { join } from "node:path";
 // bookkeeping, or non-design objects that happen to share a variable name.
 const NOT_STYLE_CONTROLS = new Set([
   "copy", "menus", "sections", "globalSections", "homepageSections", "altSections", "social", "categories", "navOrder",
-  "navOneList", "navLinkOverrides", "headerPlaces", "elementOwnColours", // Studio › Header and menu
+  "navOneList", "navLinkOverrides", "siteWords", "headerPlaces", "elementOwnColours", // Studio › Header and menu
   "footerGroups", "footerPlaces", // Studio › Footer
   "shopPieces", // Studio › Shop page › Books
   "secondaryNavKeys", // Studio Navigation > Header order manages page row placement.

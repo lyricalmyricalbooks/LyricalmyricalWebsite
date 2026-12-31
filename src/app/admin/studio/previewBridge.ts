@@ -1,5 +1,6 @@
 import { CANVAS_TOOLS_SOURCE } from "./canvasBridge";
 import { GRID_ARRANGE_SOURCE } from "./gridBridge";
+import { TEXT_TOOLS_SOURCE } from "./textBridge";
 // Same-origin iframe bridge. Unsaved design stays in iframe memory.
 export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   if(window.__studioBridge){parent.postMessage({type:'PREVIEW_READY'},location.origin);return;}
@@ -19,10 +20,10 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     document.body.appendChild(n);return n;}
   var hover=box('#5b7fa6'),selection=box('#141413',false),hoverNode=null;
   function place(b,n,label){if(b===hover)hoverNode=mode==='edit'&&n?n:null;if(mode!=='edit'||!n){b.style.display='none';return;}
-    var r=n.getBoundingClientRect();b.style.display='block';b.style.top=r.top+'px';b.style.left=r.left+'px';b.style.width=r.width+'px';b.style.height=r.height+'px';b.firstChild.textContent=label||'Section';
+    var r=n.getBoundingClientRect();b.style.display='block';b.style.top=r.top+'px';b.style.left=r.left+'px';b.style.width=r.width+'px';b.style.height=r.height+'px';b.firstChild.textContent=label||'Section';b.firstChild.style.top=r.top>36?'-32px':'6px';b.firstChild.style.left=r.top>36?'0':'6px';b.firstChild.style.whiteSpace='nowrap';
     if(hover.style.display==='block'&&selection.style.display==='block'&&hover.style.top===selection.style.top&&hover.style.left===selection.style.left&&hover.style.width===selection.style.width&&hover.style.height===selection.style.height)hover.style.display='none';}
   function selectedNode(){if(!selected&&selectedKey)return pickedEl&&pickedEl.isConnected&&nodeKey(pickedEl)===selectedKey?pickedEl:findNode(selectedKey);var s=find(SEC,selected,sid);return block&&s?find(BLK,block,bid,s)||s:s;}
-  function draw(){if(hoverNode)place(hover,hoverNode.isConnected?hoverNode:null,hover.firstChild.textContent);var n=selectedNode();place(selection,n,selected==='__studio-candidate'||block==='__studio-block-candidate'?'Preview · not added yet':!selected&&selectedKey&&n?nodeLabel(n):block?'Selected block':'Selected section');drawCanvasTools();sendRect(n);}
+  function draw(){if(hoverNode)place(hover,hoverNode.isConnected?hoverNode:null,hover.firstChild.textContent);var n=selectedNode();selection.firstChild.style.display=editing?'none':'';place(selection,n,selected==='__studio-candidate'||block==='__studio-block-candidate'?'Preview · not added yet':!selected&&selectedKey&&n?nodeLabel(n):block?'Selected block':'Selected section');drawCanvasTools();sendRect(n);}
   // Studio puts its quick controls beside the selected part, so it needs to know where that is.
   var lastRect='';
   function fontPx(n){return n?Math.round(parseFloat(getComputedStyle(n).fontSize))||0:0;}
@@ -44,6 +45,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
       requestAnimationFrame(function(){draw();var n=selectedNode();if(n&&d.scroll)n.scrollIntoView({behavior:'smooth',block:'center'});});}
     if(d.type==='SET_CANVAS_MAP'&&Array.isArray(d.items)){canvasMap=d.items;canvasDevice=d.device||'desktop';if(Array.isArray(d.schemes))canvasSchemes=d.schemes;if(typeof d.hasCopiedStyle==='boolean')canvasHasCopiedStyle=d.hasCopiedStyle;draw();}
     if(d.type==='FINISH_TEXT'){if(editing)editing();if(spacingSession)spacingSession.finish(false);}
+    if(d.type==='THEME_UPDATE'||d.type==='STUDIO_PREVIEW_STATE')putBack();
     if(d.type==='SET_COPY_MAP'&&Array.isArray(d.items)){copyMap=d.items;refreshTextHints();}
     if(d.type==='SET_EDIT_MAP'&&Array.isArray(d.items)){editMap=d.items;refreshTextHints();}
     if(d.type==='SET_STYLE_TEXT_MAP'&&Array.isArray(d.items)){styleTextMap=d.items;refreshTextHints();}
@@ -52,7 +54,7 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
   // Studio shortcuts keep working while the preview has focus (Ctrl/Cmd + K, S, Z, Y, D; Alt + Left = Back in Edit mode).
   document.addEventListener('keydown',function(e){if(!editing&&mode==='edit'&&e.key==='Escape'&&selectedNode()&&!closest(e.target,'input,textarea,select,[contenteditable=true],[data-studio-overlay]')){send({type:'KEY_COMMAND',key:'Escape',ctrl:false,meta:false,shift:false,alt:false});return;}if(!editing&&mode==='edit'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.key==='ArrowLeft'&&!closest(e.target,'input,textarea,select,[contenteditable=true]')){e.preventDefault();send({type:'KEY_COMMAND',key:'ArrowLeft',ctrl:false,meta:false,shift:false,alt:true});return;}if(editing&&(e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key||'').toLowerCase()==='s'){e.preventDefault();send({type:'KEY_COMMAND',key:'s',ctrl:e.ctrlKey,meta:e.metaKey,shift:false,alt:false});return;}if(editing||!(e.ctrlKey||e.metaKey)||e.altKey||closest(e.target,'input,textarea,select,[contenteditable=true]'))return;var k=(e.key||'').toLowerCase();if(['k','s','z','y','d'].indexOf(k)<0)return;e.preventDefault();send({type:'KEY_COMMAND',key:k,ctrl:e.ctrlKey,meta:e.metaKey,shift:e.shiftKey,alt:false});},true);
   document.addEventListener('mouseover',function(e){if(mode!=='edit'||closest(e.target,'[data-studio-overlay]'))return;var b=closest(e.target,BLK),sec=closest(e.target,SEC);
-    var textTarget=resolveTextTarget(e.target);if(textTarget){place(hover,textTarget.node,textTarget.editable?'Text · double-click to type':'Formatted text · use inspector');return;}
+    var textTarget=resolveTextTarget(e.target);if(textTarget){place(hover,textTarget.node,textTarget.editable?clickOpens?'Click to type':'Text · double-click to type':'Formatted text · use inspector');return;}
     if(b||sec){place(hover,b||sec,b?'Block · click to edit':'Section · click to edit');return;}
     var t=closest(e.target,TGT);place(hover,t,t?(t.getAttribute('data-studio-label')||'Element')+' · click to edit':'');},true);
   document.addEventListener('mouseout',function(){place(hover,null);},true);
@@ -69,8 +71,10 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     else if(dragging){var before=section&&sid(section);if(before&&before!==dragging){e.preventDefault();send({type:'SECTION_MOVE',sectionId:dragging,beforeId:before});}}
     dragging=null;draggingBlock=null;dragSection=null;},true);
   document.addEventListener('dragend',function(){dragging=null;draggingBlock=null;dragSection=null;place(hover,null);},true);
-  // Opening a part's settings moves the page, so words wait to see whether this is the first half of a double-click (typing).
-  function openSoon(e,message){clearTimeout(openTimer);if(e.detail<2)openTimer=setTimeout(function(){if(!editing)send(message);},320);}
+  // New screen: one click on words types in them. Their settings open a moment later, because that moves the page and a
+  // double-click (to pick one word) must land on the same word.
+  var openMessage=null;function narrowScreen(){try{return parent.innerWidth<768;}catch(err){return false;}}
+  function openSoon(message){clearTimeout(openTimer);openMessage=message;if(innerWidth<600&&narrowScreen())return;openTimer=setTimeout(function(){send(message);},320);}
   var linkTold=false;
   document.addEventListener('click',function(e){var link=closest(e.target,'a[href]');
     if(mode==='browse'){if(link){if(/^(mailto:|tel:)/i.test(link.getAttribute('href')||''))return;var url=new URL(link.href,location.href);if(url.origin===O){url.searchParams.set('preview','true');link.href=url.href;}else{link.target='_blank';link.rel='noopener noreferrer';}}return;}
@@ -79,9 +83,9 @@ export const PREVIEW_BRIDGE_SOURCE = String.raw`(function(){
     if(closest(e.target,'[data-studio-overlay]'))return;
     if(link&&!linkTold){linkTold=true;send({type:'LINK_BLOCKED'});}
     var section=closest(e.target,SEC),textTarget=resolveTextTarget(e.target);
-    if(textTarget&&textTarget.editable&&(section||!closest(e.target,NODE))){e.preventDefault();e.stopPropagation();if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));send({type:'CANVAS_SELECT',sectionId:selected,blockId:block});draw();if(clickOpens)openSoon(e,{type:'SECTION_SELECT',instanceId:selected,blockId:block,click:true});}return;}
+    if(textTarget&&textTarget.editable&&(section||!closest(e.target,NODE))){e.preventDefault();e.stopPropagation();if(section){selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));send({type:'CANVAS_SELECT',sectionId:selected,blockId:block});draw();if(clickOpens)openSoon({type:'SECTION_SELECT',instanceId:selected,blockId:block,click:true});}if(clickOpens)startTextEdit(textTarget,{x:e.clientX,y:e.clientY});return;}
     if(!section){var t=closest(e.target,NODE);if(!t)return;e.preventDefault();e.stopPropagation();
-      selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();if(clickOpens&&textTarget&&textTarget.editable)openSoon(e,elementInfo(t,'STUDIO_ELEMENT'));else send(elementInfo(t,'STUDIO_ELEMENT'));
+      selected=null;block=null;selectedKey=nodeKey(t);pickedEl=t;draw();if(clickOpens&&textTarget&&textTarget.editable){openSoon(elementInfo(t,'STUDIO_ELEMENT'));startTextEdit(textTarget,{x:e.clientX,y:e.clientY});}else send(elementInfo(t,'STUDIO_ELEMENT'));
       return;}e.preventDefault();e.stopPropagation();selected=sid(section);selectedKey=null;pickedEl=null;block=bid(closest(e.target,BLK));draw();send({type:'SECTION_SELECT',instanceId:selected,blockId:block,click:true});
   },true);
   // New screen (clickOpens): a right click outlines what is under the pointer and Studio opens its menu there. While words are
@@ -165,50 +169,9 @@ ${GRID_ARRANGE_SOURCE}
       ['tabindex','title'].forEach(function(key){if(attrs[key]===null)n.removeAttribute(key);else n.setAttribute(key,attrs[key]);});return;
     }
     n.setAttribute('data-studio-text-editable',t.editable?'true':'false');n.setAttribute('tabindex','0');
-    n.setAttribute('title',t.editable?'Double-click or press Enter to edit text':'Formatted text: double-click or press Enter to open the inspector');
+    n.setAttribute('title',t.editable?clickOpens?'Click to type':'Double-click or press Enter to edit text':'Formatted text: double-click or press Enter to open the inspector');
   });}
-  function plainText(n){
-    var out='';Array.from(n.childNodes||[]).forEach(function(child){
-      if(child.nodeType===3){out+=child.nodeValue||'';return;}
-      if(child.nodeType!==1)return;
-      if(child.tagName==='BR'){out+='\n';return;}
-      if((child.tagName==='DIV'||child.tagName==='P')&&out&&out.slice(-1)!=='\n')out+='\n';
-      out+=plainText(child);
-    });return out;
-  }
-  function startTextEdit(target){
-    if(!target)return;
-    if(spacingSession)spacingSession.finish(true);
-    if(!target.editable){send({type:'INLINE_TEXT_UNAVAILABLE',kind:target.kind,sectionId:target.sectionId,blockId:target.blockId,key:target.key});return;}
-    if(editing)editing();
-    var field=target.node,originalHtml=field.innerHTML,originalValue=target.format==='html'?field.innerHTML:target.kind==='style'?target.text:field.textContent||'';
-    var toolbar=document.createElement('div');toolbar.setAttribute('data-studio-overlay','');toolbar.setAttribute('role','toolbar');toolbar.setAttribute('aria-label','Edit preview text');
-    toolbar.style.cssText='flex-wrap:wrap;position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:100001;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:8px 10px 8px 16px;background:#141413;color:#fff;border-radius:24px;box-shadow:0 12px 34px rgba(0,0,0,.3);font:600 12.5px Archivo,system-ui,sans-serif;';
-    var label=document.createElement('span');label.textContent=(target.label||'Text')+(target.shared?' · Linked block':target.kind!=='section'?' · All pages':'')+' · Draft only';label.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';toolbar.appendChild(label);
-    function finish(cancel){
-      if(!editing)return;
-      var value=target.format==='html'?field.innerHTML:plainText(field);editing=null;editingNode=null;
-      field.removeAttribute('contenteditable');field.removeEventListener('keydown',keydown);field.removeEventListener('blur',blur);
-      document.removeEventListener('focusin',focusOutside,true);if(richCleanup)richCleanup();toolbar.remove();
-      field.innerHTML=originalHtml;
-      if(!cancel&&value!==originalValue)send({type:'INLINE_TEXT_COMMIT',kind:target.kind,sectionId:target.sectionId,blockId:target.blockId,key:target.key,value:value,format:target.format});
-      send({type:'TEXT_EDIT_END',cancelled:!!cancel});draw();
-    }
-    [['Done',function(){finish(false);}],['Cancel',function(){finish(true);}]].forEach(function(item){var button=document.createElement('button');button.type='button';button.textContent=item[0];button.style.cssText='min-height:34px;padding:6px 14px;border:0;border-radius:999px;background:'+(item[0]==='Done'?'#fff':'#2b2b29')+';color:'+(item[0]==='Done'?'#111':'#fff')+';font:inherit;cursor:pointer;';button.addEventListener('mousedown',function(e){e.preventDefault();});button.addEventListener('click',item[1]);toolbar.appendChild(button);});
-    var richCleanup=target.format==='html'?addFormatting(toolbar,field):null;
-    document.body.appendChild(toolbar);editingNode=field;editing=function(){finish(false);};
-    send({type:'TEXT_EDIT_START',label:target.label||'Text'});draw();
-    if(target.format!=='html')field.textContent=originalValue;field.setAttribute('contenteditable',target.format==='html'?'true':'plaintext-only');field.focus();
-    var range=document.createRange();range.selectNodeContents(field);var selectionRange=window.getSelection();selectionRange.removeAllRanges();selectionRange.addRange(range);
-    function keydown(ev){
-      ev.stopPropagation();
-      if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();finish(true);}
-      else if(ev.key==='Enter'&&(!target.multiline||ev.ctrlKey||ev.metaKey)){ev.preventDefault();finish(false);}
-    }
-    function blur(ev){if(toolbar.contains(ev.relatedTarget))return;finish(false);}
-    function focusOutside(ev){if(ev.target!==field&&!field.contains(ev.target)&&!toolbar.contains(ev.target))finish(false);}
-    field.addEventListener('keydown',keydown);field.addEventListener('blur',blur);document.addEventListener('focusin',focusOutside,true);
-  }
+${TEXT_TOOLS_SOURCE}
   document.addEventListener('dblclick',function(e){if(mode!=='edit'||closest(e.target,'[data-studio-overlay]'))return;var target=resolveTextTarget(e.target);if(!target)return;clearTimeout(openTimer);e.preventDefault();e.stopPropagation();startTextEdit(target);},true);
   document.addEventListener('keydown',function(e){if(mode!=='edit'||editing||e.key!=='Enter'||closest(e.target,'input,textarea,select,[data-studio-overlay]'))return;var target=resolveTextTarget(e.target);if(target){e.preventDefault();startTextEdit(target);}},true);
   var style=document.createElement('style');style.textContent='html[data-studio-mode="edit"] [data-studio-text-editable="true"]:is(:hover,:focus){outline:1.5px dashed #5b7fa6;outline-offset:2px;cursor:text}html[data-studio-mode="edit"] .animate-marquee:has([contenteditable]){animation-play-state:paused!important}html[data-studio-mode="edit"] [contenteditable]{outline:2px solid #141413;cursor:text}html[data-studio-mode="edit"] [data-fm-section],html[data-studio-mode="edit"] [data-fm-block]{cursor:grab}';document.head.appendChild(style);Array.from(document.querySelectorAll(SEC+','+BLK)).forEach(function(n){n.draggable=true;});document.documentElement.dataset.studioMode=mode;route();

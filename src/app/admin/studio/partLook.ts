@@ -29,7 +29,7 @@ export function readPartLook(values: Record<string, unknown> | undefined, id: st
  */
 export function pasteLookWrites(look: PartLook, targetId: string, device: RegionDevice, targetSuffixes?: Iterable<string>): { path: string; value: unknown }[] {
   const allowed = targetSuffixes ? new Set(targetSuffixes) : null;
-  return LOOK_SUFFIXES.filter(s => !allowed || allowed.has(s) || (s === "Padding" && allowed.has("PaddingTop")))
+  return LOOK_SUFFIXES.filter(s => !(s === "Scale" && device === "tablet")).filter(s => !allowed || allowed.has(s) || (s === "Padding" && allowed.has("PaddingTop")) || (["Italic", "Scale"].includes(s) && allowed.has("Weight")))
     .map(suffix => ({ path: "regions." + regionKey(targetId, suffix, device), value: set(look[suffix]) ? look[suffix] : undefined }));
 }
 

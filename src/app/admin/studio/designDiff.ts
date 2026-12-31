@@ -49,6 +49,7 @@ const STRUCTURAL: Record<string, { area: string; label: string }> = {
   navOrder: { area: "Navigation", label: "Header bar order" },
   navOneList: { area: "Header and menu", label: "Menu links in one list" },
   navLinkOverrides: { area: "Header and menu", label: "Menu links: your own words, pictures and hidden links" },
+  siteWords: { area: "Words", label: "How words look: size, bold, italic, colour" },
   headerPlaces: { area: "Header and menu", label: "What sits left, in the middle and on the right" },
   footerGroups: { area: "Footer", label: "Link groups" },
   shopPieces: { area: "Shop page", label: "The pieces among your books, in order" },

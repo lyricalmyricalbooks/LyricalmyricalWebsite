@@ -2031,7 +2031,7 @@ await check("new screen: the page fills the window and one panel comes and goes"
     if (!await page.getByRole("menuitem", { name: item }).count()) throw new Error(`${item} is missing from the menu`);
 }, "?live=1");
 
-await check("new screen: a click opens the part, a double-click types, and it all saves as a draft", { width: 1440, height: 900 }, async page => {
+await check("new screen: a click opens the part and types in it, and it all saves as a draft", { width: 1440, height: 900 }, async page => {
   const frame = await previewFrame(page);
   const heading = frame.getByText(/^join the catalogue$/i).first();
   await heading.click();
@@ -2041,7 +2041,7 @@ await check("new screen: a click opens the part, a double-click types, and it al
   await page.waitForTimeout(300);
   if (!await field.isVisible()) throw new Error("the field went away while typing in it");
   await page.waitForTimeout(700); // the preview learns which words are whose a moment after they change
-  await frame.getByText(/^letters from the press$/i).first().dblclick();
+  await frame.getByText(/^letters from the press$/i).first().click();
   await page.waitForTimeout(400);
   await page.keyboard.press("Control+a");
   await page.keyboard.type("Hello readers");
@@ -2056,6 +2056,40 @@ await check("new screen: a click opens the part, a double-click types, and it al
   await bar(page, "Exit").click();
   await page.waitForFunction(() => window.__studioExited, undefined, { timeout: 10000 });
   if (!JSON.stringify((await savedDesigns(page)).pop().args[0].design).includes("One last thing")) throw new Error("the last change was lost on Exit");
+});
+
+await check("new screen: the bar above the words changes their size, style and colour", { width: 1440, height: 900 }, async page => {
+  const frame = await previewFrame(page);
+  const words = frame.locator("footer [data-studio-copy]:visible").first();
+  await words.scrollIntoViewIfNeeded();
+  const key = await words.getAttribute("data-studio-copy"), tools = frame.getByRole("toolbar", { name: "Edit preview text" });
+  const look = () => words.evaluate(el => { const s = getComputedStyle(el); return { zoom: s.zoom, style: s.fontStyle, color: s.color }; });
+  const before = await look();
+  await words.click();
+  await tools.getByRole("button", { name: "Bigger", exact: true }).click();
+  await tools.getByRole("button", { name: "Italic", exact: true }).click();
+  await page.waitForTimeout(300);
+  let now = await look();
+  if (now.zoom !== "1.3" || now.style !== "italic") throw new Error(`the page shows ${JSON.stringify(now)} while typing`);
+  // A colour of its own: the box never lies over the words, and Escape closes only the box.
+  await tools.getByRole("button", { name: "Your own colour", exact: true }).click();
+  const box = page.getByRole("dialog", { name: /colour/i });
+  await box.waitFor();
+  const [a, b] = [await box.boundingBox(), await words.boundingBox()];
+  if (a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y) throw new Error("the colour box covers the words");
+  await box.getByRole("textbox").first().fill("#3366cc");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  await page.keyboard.press("Escape");
+  await box.waitFor({ state: "detached" });
+  now = await look();
+  if (now.color !== "rgb(51, 102, 204)") throw new Error(`the words are ${now.color}, not the picked colour`);
+  await page.waitForFunction(k => window.__studioFixture.calls.some(c => c.method === "saveDesign" && c.args[0].design.siteWords?.[k]?.color?.toLowerCase() === "#3366cc" && c.args[0].design.siteWords[k].size === "L"), key, { timeout: 15000 });
+  // Two visits, two steps back.
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: /^Undo/ }).first().click();
+  await page.waitForTimeout(500);
+  now = await look();
+  if (JSON.stringify(now) !== JSON.stringify(before)) throw new Error(`undo left ${JSON.stringify(now)}`);
 });
 
 await check("new screen: settings are lists of things, and one opens at a time", { width: 1440, height: 900 }, async page => {
@@ -2249,6 +2283,11 @@ await check("new screen: on a phone the tools sit at the bottom and a sheet slid
   const nav = await page.locator("[data-studio-nav]").boundingBox();
   if (nav.y < 700) throw new Error("the tools aren't at the bottom");
   await frame.getByText(/^join the catalogue$/i).first().click();
+  // Tapping words types in them, with nothing over the page; the bar's own button opens their settings.
+  await frame.getByRole("toolbar", { name: "Edit preview text" }).waitFor();
+  await page.waitForTimeout(600);
+  if (await page.locator("#studio-left").getByLabel("Heading", { exact: true }).isVisible()) throw new Error("the settings cover the words being typed");
+  await frame.getByRole("toolbar", { name: "Edit preview text" }).getByRole("button", { name: "Settings", exact: true }).click();
   await page.locator("#studio-left").getByLabel("Heading", { exact: true }).waitFor();
   if (await page.locator("[data-studio-nav]").isVisible()) throw new Error("the tools cover the sheet");
   await bar(page, "Close").click();
@@ -2353,6 +2392,7 @@ await check("new screen: a footer link is renamed and taken out, and the others 
   const frame = await page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
   const words = () => frame.evaluate(() => [...document.querySelectorAll("[data-fm-footer] nav a, [data-fm-footer] [data-footer-group] a")].map(a => a.textContent.trim()));
   await panel.locator(".studio-tree-label").filter({ hasText: /^Links/ }).click();
+  await frame.waitForSelector("[data-fm-footer] nav a"); // the page may still be drawing itself on a busy machine
   const before = await words(), row = panel.locator("[data-footer-link]").first(), name = (await row.locator("strong").innerText()).trim();
   await row.locator(".studio-tree-label").click();
   await panel.locator("[data-footer-word]").fill("Every book");
@@ -2384,7 +2424,10 @@ const openShopPanel = async page => {
 await check("new screen: a way to show the books picked from its picture shows every book, and Grid brings the old page back", desktop, async page => {
   const frame = await openShopPanel(page);
   const grid = '[data-studio-label="Product grid"]', books = () => frame.evaluate(g => [...document.querySelectorAll(`${g} .fm-card-title`)].map(t => t.textContent.trim()).join("|"), grid);
-  const was = await frame.evaluate(g => document.querySelector(g).outerHTML, grid), names = await books();
+  const drawn = () => frame.evaluate(g => document.querySelector(g)?.outerHTML || "", grid);
+  let was = "";
+  for (let now = await drawn(); now !== was || !now;) { was = now; await page.waitForTimeout(500); now = await drawn(); } // still drawing on a busy machine
+  const names = await books();
   for (const id of ["wall", "rows", "halves", "list"]) {
     await page.locator(`[data-shop-layout-choice="${id}"]`).click();
     await frame.waitForSelector(`[data-shop-layout="${id}"] .fm-card`, { timeout: 10000 });

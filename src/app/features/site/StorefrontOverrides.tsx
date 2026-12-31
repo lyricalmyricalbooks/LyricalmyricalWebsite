@@ -9,6 +9,7 @@ import { logoHoverCss } from "../../components/LogoMark";
 import { phoneHeaderCss, tabletHeaderCss } from "./phoneHeader";
 import { designTokensCss } from "./designTokens";
 import { shopFilterBarCss, shopFilterBarFontNames } from "./shopFilterBar";
+import { siteWordsCss } from "./wordStyles";
 import { shopTypographyCss } from "./shopTypography";
 
 // The Studio › Style controls that are turned into CSS rules (book-card title & price, small print)
@@ -20,7 +21,7 @@ import { shopTypographyCss } from "./shopTypography";
 /** CSS for the merchant overrides. Empty until a control is set, so defaults are untouched — except the
  *  wordmark's pointed-at/clicked colour, which defaults to the link hover colour. */
 // Colour schemes (`[data-scheme]` and element-scheme variables) come first; see colorSchemes.ts.
-export const storefrontOverridesCss = (design: any): string => ownFontsCss(design) + schemeCss(design) + shopTypographyCss(design) + smallPrintCss(design) + cardTypographyCss(design) + photoOutlineCss(design) + storefrontRegionCss(design) + logoHoverCss(design) + phoneHeaderCss(design) + tabletHeaderCss(design) + designTokensCss(design) + shopFilterBarCss(design);
+export const storefrontOverridesCss = (design: any): string => ownFontsCss(design) + schemeCss(design) + shopTypographyCss(design) + smallPrintCss(design) + cardTypographyCss(design) + photoOutlineCss(design) + storefrontRegionCss(design) + logoHoverCss(design) + phoneHeaderCss(design) + tabletHeaderCss(design) + designTokensCss(design) + shopFilterBarCss(design) + siteWordsCss(design);
 
 /** Google Fonts the override controls may ask for. */
 export const storefrontOverridesFontNames = (design: any): string[] => [...cardFontNames(design), ...smallPrintFontNames(design), ...regionFontNames(design), ...shopFilterBarFontNames(design)];
@@ -30,7 +31,7 @@ export function StorefrontOverrides({ design }: { design?: any }) {
   return (
     <>
       {fonts.map((n) => <link key={n} rel="stylesheet" href={googleFontHref(n)} />)}
-      <style>{storefrontOverridesCss(design)}</style>
+      <style data-fm-words="site">{storefrontOverridesCss(design)}</style>
     </>
   );
 }

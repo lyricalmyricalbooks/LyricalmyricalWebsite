@@ -117,7 +117,9 @@ export function StorefrontThemeStyle({ design }: { design?: any }) {
   return (
     <>
       {fontNames.map(n => <link key={n} rel="stylesheet" href={googleFontHref(n)} />)}
-      <style>{css}{overridesCss}{customCss}{checkoutCss}{lightThemePaperCss}{darkCheckoutCss}{checkoutTypeCss}</style>
+      <style>{css}</style>
+      <style data-fm-words="site">{overridesCss}</style>
+      <style>{customCss}{checkoutCss}{lightThemePaperCss}{darkCheckoutCss}{checkoutTypeCss}</style>
     </>
   );
 }
