@@ -2423,6 +2423,58 @@ await check("new screen: Books works on a phone", { width: 390, height: 844 }, a
   const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, ...[...document.querySelectorAll(".studio-inspector-body")].map(e => e.scrollWidth - e.clientWidth)));
   if (wide > 1) throw new Error(`the panel scrolls sideways by ${wide}px`);
 }, "?live=1");
+// A book page's own panel (Studio › a book › Photos and buying).
+const openBookPanel = async page => {
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.getByRole("option", { name: /^Night Pages/ }).first().click();
+  const at = () => page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
+  await page.waitForFunction(() => document.querySelector('iframe[title="Live preview"]')?.contentDocument?.querySelector("[data-pdp-piece=buy]"), null, { timeout: 15000 });
+  if (!(await page.locator(".studio-structure").isVisible())) await page.getByRole("button", { name: "Parts" }).first().click();
+  await page.locator("[data-part=book] .studio-tree-label").first().click();
+  await page.locator("[data-studio-book-panel=main]").waitFor();
+  return at();
+};
+await check("new screen: a book page layout picked from its picture keeps the photo, title and Add to bag, and the first one brings the old page back", desktop, async page => {
+  const frame = await openBookPanel(page);
+  const boxes = () => frame.evaluate(() => Object.fromEntries(["photos", "heading", "buy"].map(k => { const r = document.querySelector(`[data-pdp-piece=${k}]`)?.getBoundingClientRect(); return [k, r && [Math.round(r.left), Math.round(r.top + scrollY), Math.round(r.width)]]; })));
+  const settle = test => frame.waitForFunction(test, null, { timeout: 10000 });
+  const was = JSON.stringify(await boxes());
+  const pick = id => page.locator(`[data-book-layout-choice="${id}"]`).click();
+  const x = 'document.querySelector("[data-pdp-piece=photos]").getBoundingClientRect()', y = 'document.querySelector("[data-pdp-piece=buy]").getBoundingClientRect()';
+  await pick("right"); await settle(`${x}.left > ${y}.right`);
+  await pick("top"); await settle(`${y}.top > ${x}.bottom`);
+  await pick("column"); await settle(`[...document.querySelectorAll("[data-pdp-piece=photos] img")].filter(i => i.getBoundingClientRect().width > 300).length > 0 && ${x}.left < ${y}.left`);
+  for (const [k, box] of Object.entries(await boxes())) if (!box || !box[2]) throw new Error(`“${k}” is gone in the column`);
+  await pick("left");
+  await page.waitForTimeout(600);
+  const now = JSON.stringify(await boxes());
+  if (now !== was) throw new Error(`the page did not go back: ${was} became ${now}`);
+}, "?live=1&photos=1");
+await check("new screen: a note on the book page is added, written and taken out, and a click on the page opens its piece", desktop, async page => {
+  const frame = await openBookPanel(page), panel = page.locator("[data-studio-book-panel]");
+  await panel.getByRole("button", { name: "Add a piece" }).click();
+  await page.locator("[data-add-piece=text]").click();
+  await panel.locator("textarea").first().fill("Signed by hand in Toronto");
+  await frame.waitForFunction(() => document.body.textContent.includes("Signed by hand in Toronto"), null, { timeout: 10000 });
+  for (const [spot, piece] of [["heading", "heading"], ["price", "price"], ["photos", "photos"], ["buy", "buy"]]) {
+    await frame.locator(`[data-pdp-piece=${spot}]`).first().click({ position: { x: 4, y: 4 } });
+    await page.locator(`[data-studio-book-panel=${piece}]`).waitFor();
+  }
+  await page.locator("[data-book-button-words]").fill("PUT IT IN MY BAG");
+  await frame.waitForFunction(() => document.querySelector("[data-pdp-piece=buy]").textContent.includes("PUT IT IN MY BAG"), null, { timeout: 10000 });
+  await frame.getByText("Signed by hand in Toronto").click();
+  await page.locator("[data-studio-book-panel=text]").waitFor();
+  await panel.getByRole("button", { name: "Take it off the page" }).click();
+  await frame.waitForFunction(() => !document.body.textContent.includes("Signed by hand in Toronto"), null, { timeout: 10000 });
+}, "?live=1&photos=1");
+await check("new screen: Photos and buying works on a phone", { width: 390, height: 844 }, async page => {
+  await openBookPanel(page);
+  await page.locator('[data-book-layout-choice="column"]').click();
+  await page.locator('[data-book-layout-choice="column"][aria-pressed=true]').waitFor();
+  await page.locator(".studio-piece-sometimes > summary").click();
+  const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, ...[...document.querySelectorAll(".studio-inspector-body")].map(e => e.scrollWidth - e.clientWidth)));
+  if (wide > 1) throw new Error(`the panel scrolls sideways by ${wide}px`);
+}, "?live=1&photos=1");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));

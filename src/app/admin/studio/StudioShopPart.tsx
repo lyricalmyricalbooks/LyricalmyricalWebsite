@@ -2,21 +2,19 @@
 // to show the books as pictures, how many sit in a row, and the pieces around them in the owner's order. A piece opens its own
 // few settings; "Add a piece" swaps the panel for what can be added. What each choice writes: shopPanel.ts; the settings
 // listed under a piece: pieceTabs.ts.
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronRight, Eye, EyeOff, GripVertical, Lock, Minus, Plus, StickyNote, TextQuote, X, type LucideIcon } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+import { ChevronRight, Eye, EyeOff, GripVertical, Lock, Minus, Plus, StickyNote, TextQuote, X, type LucideIcon } from "lucide-react";
 import { SortableList, SortableRow } from "../dndSortable";
 import { IconButton } from "../riso/components";
 import { writeDesignValue } from "../../features/site/designModel";
 import { isBuiltInShopPiece, shopPageLayout, type AddedShopPiece, type ShopPiece } from "../../features/site/shopPage";
 import type { PickedField } from "./elementCatalog";
 import { pieceCopy, pieceField, pieceFields } from "./pieceTabs";
-import { topicsFor } from "./settingTopics";
 import {
   addShopPiece, booksInRow, booksInRowPhone, buttonsPlace, oneInARow, ownPhotoShape, ownShopOrder, PHOTO_SHAPES, photoShape, placeButtons, PRICE_PLACES, pricePlace, removeShopPiece, reorderShopPieces, SHOP_LAYOUTS,
   shopLook, shopPieceFixed, shopPieceHidden, shopPieceList, shopPieceName, shopPieceValue, shopSettingsId, toggleShopPiece, updateShopPiece, writeShopPieces, type ShopView,
 } from "./shopPanel";
-import { StudioCopyField } from "./StudioCopyField";
-import { SettingValues, TopicHead, TopicList, topicPages, type TopicPage } from "./StudioTopics";
+import { PiecePanel, PiecePills } from "./StudioPiecePanel";
 
 type Change = (fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) => void;
 export type ShopPartProps = {
@@ -54,23 +52,13 @@ export function StudioShopPart(p: ShopPartProps) {
   const words = id ? pieceCopy(id) : [];
   const field = (key: string, label?: string) => { const x = pieceField(key); return x && p.renderField({ ...x, field: { ...x.field, short: undefined, nested: undefined, visibleWhen: undefined, ...(label ? { label } : {}) } }); };
 
-  const [topic, setTopic] = useState<string | null>(null), body = useRef<HTMLDivElement>(null), now = useContext(SettingValues);
-  useEffect(() => { setTopic(null); }, [view]);
-  useEffect(() => { body.current?.scrollTo?.({ top: 0 }); }, [view, topic]);
-
   const write = (next: ShopPiece[] | undefined, label: string, coalesce?: string) => { if (next !== list) p.change(d => writeShopPieces(d, next), { label, coalesce }); };
   const set = (settings: Record<string, any>, label: string) => p.change(d => Object.entries(settings).reduce((next, [key, value]) => writeDesignValue(next, key, value, "all"), d), { label });
-  const pills = <T extends string | number>(label: string, group: string, options: { id: T; label: string }[], value: T | null, onPick: (id: T) => void) => <div className="studio-pill-field">
-    <span id={`studio-pills-${group}`}>{label}</span>
-    <div className="studio-pill-row" role="group" aria-labelledby={`studio-pills-${group}`} data-studio-pills={group}>
-      {options.map(o => <button key={o.id} type="button" aria-pressed={value === o.id} data-pill={o.id} onClick={() => { if (value !== o.id) onPick(o.id); }}>{o.label}</button>)}
-    </div>
-  </div>;
-  const panel = (title: string, head: ReactNode, inside: ReactNode) => <aside className="studio-inspector studio-element-inspector" aria-label={title} tabIndex={-1} data-studio-shop-panel={piece ? piece.type : view}>
-    {head}<div className="studio-inspector-body" ref={body}>{inside}</div>
-  </aside>;
+  const pills = <T extends string | number>(label: string, group: string, options: readonly { id: T; label: string }[], value: T | null, onPick: (id: T) => void) => <PiecePills label={label} group={group} options={options} value={value} onPick={onPick} />;
+  const base = { hook: { "data-studio-shop-panel": piece ? piece.type : view }, viewKey: view, design: p.design, settings: p.settings, renderField: p.renderField, onCopy: p.onCopy, back: { label: p.backLabel, onClick: p.onBack } };
+  const up = { label: "Books", onClick: () => p.onView("main") };
 
-  if (view === "add") return panel("Add a piece", <TopicHead back="Books" title="Add a piece" onBack={() => p.onView("main")} />, <>
+  if (view === "add") return <PiecePanel {...base} title="Add a piece" up={up}>
     <p className="studio-hint studio-piece-intro">It goes right above your books. Drag it where you want it.</p>
     <div className="studio-piece-choices">
       {ADDABLE.map(a => <button key={a.type} type="button" className="studio-piece-choice" data-add-piece={a.type} onClick={() => {
@@ -84,7 +72,7 @@ export function StudioShopPart(p: ShopPartProps) {
         <Plus size={16} aria-hidden="true" />
       </button>)}
     </div>
-  </>);
+  </PiecePanel>;
 
   const inRow = booksInRow(look);
   const perRow = !oneInARow(look) && <>
@@ -161,19 +149,5 @@ export function StudioShopPart(p: ShopPartProps) {
   const title = piece ? shopPieceName(piece.type) : "Books";
   // The pills already say these.
   const said = piece?.type === "cards" ? more.filter(x => !(x.field.key === "catalogImageFit" && !ownPhotoShape(look))) : piece?.type === "categories" && look.showShopFilterBar !== true ? [] : more;
-  const topics: TopicPage[] = [
-    ...(words.length ? [{ id: "words", title: "Words", icon: "words" as const, hint: words.length === 1 ? "One place to type" : `${words.length} places to type`, changed: words.filter(f => typeof p.design.copy?.[f.key] === "string").length,
-      render: () => <div className="studio-part-words">{words.map(f => <StudioCopyField key={f.key} field={f} design={p.design} settings={p.settings} onChange={value => p.onCopy(f.key, value)} />)}</div> }] : []),
-    ...topicPages(topicsFor(said), p.renderField, now?.changed),
-  ];
-  const page = topics.find(x => x.id === topic);
-  if (page) return panel(title, <TopicHead back={title} title={page.title} onBack={() => setTopic(null)} />, page.render());
-  return panel(title, piece ? <TopicHead back="Books" title={title} onBack={() => p.onView("main")} />
-    : <header className="studio-inspector-head"><div>
-      <button type="button" className="studio-back" onClick={p.onBack} aria-label={`Back to ${p.backLabel}`}><ArrowLeft size={14} aria-hidden="true" /> {p.backLabel}</button>
-      <h2>{title}</h2>
-    </div></header>, <>
-    {piece ? lead(piece) : main()}
-    {topics.length > 0 && <><h3 className="studio-part-sub">More</h3><TopicList pages={topics} onOpen={setTopic} label={`More about ${title}`} /></>}
-  </>);
+  return <PiecePanel {...base} title={title} up={piece ? up : undefined} words={words} more={said}>{piece ? lead(piece) : main()}</PiecePanel>;
 }

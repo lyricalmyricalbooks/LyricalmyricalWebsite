@@ -31,6 +31,7 @@ ask:src/app/admin/studio/StudioPages.tsx#StudioPages/ask[Rewrite your Google lis
 fold:src/app/admin/studio/PageBodyEditor.tsx#PageBodyEditor/button~3
 fold:src/app/admin/studio/StudioAiDraft.tsx#StudioAiDraft/details
 fold:src/app/admin/studio/StudioAiRewrite.tsx#StudioAiRewrite/button[Rewrite * with AI]
+fold:src/app/admin/studio/StudioBookPart.tsx#StudioBookPart/details
 fold:src/app/admin/studio/StudioColorSchemes.tsx#StudioColorSchemes/button[* colour scheme *]
 fold:src/app/admin/studio/StudioColour.tsx#ColourRow/button
 fold:src/app/admin/studio/StudioEditor.tsx#Group/button

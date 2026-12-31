@@ -1,5 +1,5 @@
 import { artistDirectory } from "../../features/site/artistPages.mjs";
-import { PART_TYPE, insertPoint, isPart, withParts, withoutDefaultParts, type PagePart } from "../../features/site/pageParts";
+import { PART_TYPE, insertPoint, isPart, pageParts, withParts, withoutDefaultParts, type PagePart } from "../../features/site/pageParts";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
 import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
 import { exportCopyCsv, exportCopyJson, filterCopyGroupsForPage, parseCopyImport } from "./copyFilter";
@@ -64,6 +64,8 @@ import { isShopSurface, SHOP_LABELS_OF, shopPieceList, shopViewOf, type ShopView
 import { FOOTER_LABELS_OF, footerViewOf, footerLook, type FooterView } from "./footerPanel";
 import { footerSignup } from "../../features/site/footerStyle";
 import { StudioFooterPart } from "./StudioFooterPart";
+import { BOOK_LABELS_OF, bookPieceName, bookViewOf, findBookPiece, bookPieceList, isBookRow, isBookSurface, isInnerPart, type BookView } from "./bookPanel";
+import { StudioBookPart } from "./StudioBookPart";
 import { StudioShopPart } from "./StudioShopPart";
 import { StudioHeaderPart } from "./StudioHeaderPart";
 import { ShowPhoneBeside, StudioPhoneBeside, useRoomBeside, type PhoneBesideHandle } from "./StudioPhoneBeside";
@@ -1541,6 +1543,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const part = parts.find(i => own && i.target.endsWith(`|piece:${own.id}`)) || (SHOP_LABELS_OF[view] || SHOP_LABELS_OF.main).map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean);
     openElement({ key: part?.key || "t:shop", label: part?.label || "Product grid", target: part?.target || "style:catalogLayout", shopView: view }, scroll);
   };
+  /** The same for "Photos and buying" on a book's page, and for the rows under it. */
+  const openBook = (view: BookView, scroll = false) => {
+    const flat = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flat(i.children)]);
+    const parts = flat(structure?.main || []).filter(i => !i.hidden), type = findBookPiece(bookPieceList(designRef.current, template.id), view)?.type || view;
+    const part = (BOOK_LABELS_OF[type] || []).map(l => parts.find(i => i.label === l)).find(Boolean) || parts.find(i => bookViewOf(i) === type) || parts.find(i => i.label === BOOK_LABELS_OF.main[0]);
+    openElement({ key: part?.key || "t:book", label: part?.label || "Buy card", target: part?.target || "style:productCard|copy:Product page", region: part?.region || undefined, bookView: view }, scroll);
+  };
   /** Keeps colours made for one part as a scheme every part can use. */
   const saveColoursAs = async (colours: OwnColours, use: (d: any, id: string) => any) => {
     const name = (await askText({ title: "Save these colours", label: "Name", defaultValue: "My colours", confirmLabel: "Save colours" }))?.trim();
@@ -2706,6 +2715,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const openPart = (part: PagePart) => {
     postPreview({ type: "HIGHLIGHT_PART", part: part.id });
     if (fresh && part.id === "catalog") { openShop("main"); setListReturn(true); return; }
+    if (fresh && isBookSurface(template.id)) { openBook(part.id === "book" ? "main" : part.id); setListReturn(true); return; }
     openTarget(part.target, part.label);
     if (!narrow || fresh) setListReturn(true);
   };
@@ -2895,7 +2905,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     .then(ok => { if (ok) deleteTemplateNow(base, id, name); });
                 }} />
             )}
-            {structureTab && adding === null && !blockPicker && !showGlobal && isProductTemplate(template.id) && (
+            {structureTab && adding === null && !blockPicker && !showGlobal && !fresh && isProductTemplate(template.id) && (
               <StudioProductBlocks design={design} templateId={template.id} change={change}
                 onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)} />
             )}
@@ -3772,8 +3782,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onOpenTheme={() => openElementInTheme(selectedElement)}
             onOpenText={group => { setCopyFilter(""); setTextCategory(group); toSettings("text", selectedElement); }}
             onOpenTarget={target => openTarget(target, selectedElement.label, true)}
-            onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setStyleFocus(null); setMobilePanel("outline"); }}
-            backLabel={showGlobal ? groupLabel(globalGroup) : template.label}
+            onBack={() => { if (selectedElement.backTo) { openBook(selectedElement.backTo); return; } setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setStyleFocus(null); setMobilePanel("outline"); }}
+            backLabel={selectedElement.backTo ? bookPieceName(findBookPiece(bookPieceList(design, template.id), selectedElement.backTo)?.type || selectedElement.backTo) : showGlobal ? groupLabel(globalGroup) : template.label}
             onClose={closeElement} />
   );
 
@@ -3784,7 +3794,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const shopView = fresh && selectedElement && !footerView && !headerView && isShopSurface(template.id) ? shopViewOf(selectedElement) : null;
   // The header and the footer are the same on every page, so their settings always change every page.
   const framePart = !!(headerView || footerView);
-  useEffect(() => { if ((framePart || shopView) && styleScope !== "all") setStyleScope("all"); }, [framePart, shopView, styleScope]);
+  const bookView = fresh && selectedElement && !footerView && !headerView && isBookSurface(template.id) ? bookViewOf(selectedElement) : null;
+  // The book page every book uses is changed for the whole shop; another book page layout keeps its changes to itself.
+  const partScope = framePart || shopView || (bookView && template.id === "productPage") ? "all" : bookView ? "page" : null;
+  useEffect(() => { if (partScope && styleScope !== partScope) setStyleScope(partScope); }, [partScope, styleScope]);
   const headerPanel = headerView && (
           <StudioHeaderPart view={headerView} onView={view => openHeader(view)} design={design} settings={settings} pages={pages} pagesReady={pagesReady} pagesFailed={pageLoadError} onLoadPages={loadPages} change={change}
             onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
@@ -3816,7 +3829,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
             backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
   );
-  const partPanel = headerPanel || footerPanel || shopPanel || elementPanel;
+  const bookRow = bookView && isBookRow(bookView) ? pageParts(partSurface).find(x => x.id === bookView) : undefined;
+  const flatParts = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flatParts(i.children)]);
+  const bookPanel = bookView && (
+          <StudioBookPart view={bookView} onView={view => openBook(view)} design={design} settings={settings} surface={template.id} surfaceName={template.label} change={change}
+            onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
+            renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
+            onReveal={() => setTimeout(() => postPreview({ type: "HIGHLIGHT_PART", part: "book" }), 160)}
+            inside={flatParts(structure?.main || []).filter(i => isInnerPart(i, findBookPiece(bookPieceList(design, template.id), bookView)?.type || bookView))}
+            onInside={item => openElement({ key: item.key, label: item.label, target: item.target, region: item.region || undefined, bookView: "own", backTo: bookView }, true)}
+            rowHidden={!!bookRow && partHidden(bookRow)} onShowRow={() => bookRow && togglePart(bookRow)}
+            onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
+            backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
+  );
+  const partPanel = headerPanel || footerPanel || shopPanel || bookPanel || elementPanel;
   const besidePart = framePart && device === "desktop" && roomBeside && !narrow && !splitView && mode === "edit" && previewStatus !== "error";
   const siteColours = useMemo(() => websiteColours(design, colorSchemes), [design.backgroundColor, design.textColor, design.primaryColor, design.buttonColor, colorSchemes]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -82,7 +82,7 @@ import { DescriptionText } from "./DescriptionText";
 import DescriptionFold from "./DescriptionFold";
 import { googleFontHref } from "./fonts";
 import { breakableTitle } from "./titleBreaks";
-import { photoShadow, phoneThumbsAfterBuy, productPageCss, productPageFontNames, titleFitSize } from "./productPageStyle";
+import { photoColumnWidth, photoShadow, photosOnTop, phoneThumbsAfterBuy, productPageCss, productPageFontNames, titleFitSize } from "./productPageStyle";
 import { accessibleText, schemeButtonColors } from "./colorSchemes";
 
 import { findProduct } from "./productRoutes";
@@ -193,6 +193,8 @@ export default function BookDetail() {
   const storefrontDesign       = resolveProductDesign(settings?.design, productSurface);
   const productImageLayout     = storefrontDesign.productImageLayout     || "slider";
   const productContentPosition = storefrontDesign.productContentPosition || "right";
+  // Studio › Books › Photos and buying › Big photo on top: one column on computers too, the photo larger and above the buy card.
+  const onTop                  = photosOnTop(storefrontDesign);
   const showRelatedProducts    = storefrontDesign.showRelatedProducts    ?? true;
   const showSoldOutBadge       = storefrontDesign.showSoldOutBadge       ?? true;
   const showSocialShare        = storefrontDesign.showSocialShare        ?? true;
@@ -234,7 +236,8 @@ export default function BookDetail() {
   const productFrameMode       = frameMode(storefrontDesign.productImageFrameMode);
   const productImageFitClass   = storefrontDesign.productImageFit === "contain" ? "object-contain" : "object-cover";
   const productImageFit        = storefrontDesign.productImageFit === "contain" ? "contain" : "cover";
-  const productImageMaxWidth   = Math.max(320, Math.min(900, Number(storefrontDesign.productImageMaxWidth) || 560));
+  const ownPhotoWidth          = Math.max(320, Math.min(900, Number(storefrontDesign.productImageMaxWidth) || 560));
+  const productImageMaxWidth   = onTop ? Math.max(ownPhotoWidth, 760) : ownPhotoWidth;
   const productImageAspect     = aspectRatioValue(storefrontDesign.productImageAspect && storefrontDesign.productImageAspect !== "grid" ? storefrontDesign.productImageAspect : storefrontDesign.imageAspectRatio || "3:4");
   // A measured shape wins over the saved one (it is what the shopper sees); they agree for every normal photo.
   const frameFor = (url: string | undefined) =>
@@ -1028,6 +1031,8 @@ export default function BookDetail() {
   }
 
   // ── page ───────────────────────────────────────────────────────────────────
+  /** Which piece of the buy card this is, for a click in the Studio preview (admin/studio/bookPanel.ts). */
+  const pieceMark = (block: ProductBlock, label: string) => ({ "data-pdp-piece": block.id, "data-studio-target": "style:productCard|copy:Product page", "data-studio-label": label });
   // Blocks the owner added in Studio (Page layout › Buy box blocks). Their words can be connected to this book's
   // details (2.7); with Hide when empty a block whose connected detail is missing is left out.
   const renderCustomBlock = (block: ProductBlock): React.ReactNode => {
@@ -1035,10 +1040,14 @@ export default function BookDetail() {
     if (resolved.hidden) return null;
     const v = resolved.settings as Record<string, any>;
     const text = (key: string) => (typeof v[key] === "string" ? v[key].trim() : "");
-    const hook = { "data-studio-target": "style:productCard|copy:Product page", "data-studio-label": blockLabel(block), "data-pdp-block": block.id };
+    const hook = { "data-studio-target": "style:productCard|copy:Product page", "data-studio-label": blockLabel(block), "data-pdp-block": block.id, "data-pdp-piece": block.id };
     switch (block.type) {
       case "text":
-        return text("text") ? <p key={block.id} {...hook} className="fm-pdp-text w-full text-[14px] leading-[1.7] whitespace-pre-line">{text("text")}</p> : null;
+        return text("text") || text("bold") ? (
+          <p key={block.id} {...hook} className={`fm-pdp-text w-full text-[14px] leading-[1.7] whitespace-pre-line${v.box ? " px-4 py-3" : ""}`} style={v.box ? { background: "rgba(var(--fg-rgb), .08)" } : undefined}>
+            {text("bold") && <strong>{text("bold")}{text("text") ? " " : ""}</strong>}{text("text")}
+          </p>
+        ) : null;
       case "collapsible":
         return text("heading") ? (
           <details key={block.id} {...hook} className="fm-pdp-collapsible w-full">
@@ -1089,7 +1098,7 @@ export default function BookDetail() {
         if (!pdpShowTag) return null;
         return <Fragment key={block.id}>
                   {pdpShowTag && (
-                    <div className={stockInTagRow ? "fm-pdp-tagrow" : undefined}>
+                    <div className={stockInTagRow ? "fm-pdp-tagrow" : undefined} {...pieceMark(block, "Category label")}>
                       <span className="fm-pdp-tag" data-style={pdpTagStyle}>
                         <Tag size={10} aria-hidden="true" />
                         {/* Each category is a link to its collection page (shoppers and crawlers can go from a book
@@ -1105,7 +1114,7 @@ export default function BookDetail() {
       }
       case "heading": {
         return <Fragment key={block.id}>
-                  <div className="space-y-3 w-full">
+                  <div className="space-y-3 w-full" {...pieceMark(block, "Title and author")}>
                     <h1
                       className="fm-pdp-title"
                       data-studio-target="style:productCard" data-studio-label="Product title & price"
@@ -1127,7 +1136,7 @@ export default function BookDetail() {
       }
       case "price": {
         return <Fragment key={block.id}>
-                  <div data-section="colors" className={`flex flex-wrap items-end gap-x-5 gap-y-3 w-full ${productAlignment === "center" ? "justify-center" : "justify-between"}`}>
+                  <div data-section="colors" {...pieceMark(block, "Price and stock")} className={`flex flex-wrap items-end gap-x-5 gap-y-3 w-full ${productAlignment === "center" ? "justify-center" : "justify-between"}`}>
                     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
                       {isOnSale ? (
                         <>
@@ -1168,7 +1177,7 @@ export default function BookDetail() {
         if (!(book.variants && book.variants.length > 0)) return null;
         return <Fragment key={block.id}>
                   {book.variants && book.variants.length > 0 && (
-                    <div className={`flex flex-col gap-2.5 w-full ${productAlignment === "center" ? "items-center" : "items-start"}`} data-studio-target="style:productCard|copy:Product page" data-studio-label="Edition choices">
+                    <div className={`flex flex-col gap-2.5 w-full ${productAlignment === "center" ? "items-center" : "items-start"}`} data-pdp-piece={block.id} data-studio-target="style:productCard|copy:Product page" data-studio-label="Edition choices">
                       <span id="pdp-format-label" className="fm-pdp-meta">{getCopy(settings?.design, isGiftCard ? "pdpGiftAmountLabel" : "bookFormatLabel")}</span>
                       {editionDropdown ? (
                         <div className="flex flex-col gap-1.5 w-full max-w-[420px]">
@@ -1253,6 +1262,7 @@ export default function BookDetail() {
                     className={`flex flex-wrap gap-2.5 w-full ${
                       productCtaWidth === "auto" && productAlignment === "center" ? "justify-center" : "justify-start"
                     }${productCtaWidth === "full" ? " fm-pdp-cta" : ""}`}
+                    {...pieceMark(block, "Add to bag")}
                     data-icons={productCtaWidth === "full" ? (showPdpWishlist ? 1 : 0) + (showSocialShare ? 1 : 0) : undefined}
                   >
                     {showQtyStepper && !isOutOfStock && !isComingSoon && (
@@ -1381,6 +1391,7 @@ export default function BookDetail() {
                       style={{ borderRadius: buttonRadius }}
                       data-studio-target="style:productCard"
                       data-studio-label="Buy it now button"
+                      data-pdp-piece={block.id}
                     >
                       {getCopy(settings?.design, "pdpBuyNow")}
                     </button>
@@ -1523,7 +1534,7 @@ export default function BookDetail() {
           )}
 
           <div className={`mt-8 lg:mt-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-8 lg:gap-10 xl:gap-14 items-start ${
-            productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
+            onTop ? "lg:!grid-cols-1" : productContentPosition === "left" ? "lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1" : ""
           }`}>
 
             {/* ── PHOTO COLUMN ── */}
@@ -1531,8 +1542,9 @@ export default function BookDetail() {
               data-section="products"
               data-studio-target="style:productCard" data-studio-label="Product photos"
               onPointerEnter={warmGallery} onTouchStart={warmGallery} onFocus={warmGallery}
-              className="w-full min-w-0 mx-auto lg:mx-0 lg:justify-self-end"
-              style={{ maxWidth: productImageMaxWidth + (showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0) }}
+              className={`w-full min-w-0 mx-auto${onTop ? "" : " lg:mx-0 lg:justify-self-end"}`}
+              data-pdp-piece="photos"
+              style={{ maxWidth: photoColumnWidth(productImageMaxWidth, showThumbRail && pdpThumbPosition === "side" ? thumbRailWidth : 0, onTop && productImageLayout === "slider" ? aspectNumber(frameFor(activeUrl)) : undefined) }}
             >
               {productImageLayout === "slider" ? (
                 <div className="fm-pdp-media" data-thumbs={showThumbRail ? pdpThumbPosition : "none"}>
@@ -1780,7 +1792,7 @@ export default function BookDetail() {
             </div>
 
             {/* ── INFO COLUMN ── */}
-            <div data-section="products" className="flex flex-col gap-8 lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)] w-full min-w-0">
+            <div data-section="products" className={`flex flex-col gap-8 ${onTop ? "mx-auto max-w-[760px]" : "lg:sticky lg:top-[calc(var(--fm-header-offset,0px)+1.5rem)]"} w-full min-w-0`}>
               <div className="fm-pdp-card" data-studio-target="style:productCard|copy:Product page" data-studio-label="Buy card">
 
                 {(pdpRuledRows ? ruledSections(cardSections(buyBlocks)) : cardSections(buyBlocks)).map((section, index) => {
