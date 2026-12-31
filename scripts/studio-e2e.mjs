@@ -2283,6 +2283,11 @@ await check("new screen: on a phone the tools sit at the bottom and a sheet slid
   const nav = await page.locator("[data-studio-nav]").boundingBox();
   if (nav.y < 700) throw new Error("the tools aren't at the bottom");
   await frame.getByText(/^join the catalogue$/i).first().click();
+  // Tapping words types in them, with nothing over the page; the bar's own button opens their settings.
+  await frame.getByRole("toolbar", { name: "Edit preview text" }).waitFor();
+  await page.waitForTimeout(600);
+  if (await page.locator("#studio-left").getByLabel("Heading", { exact: true }).isVisible()) throw new Error("the settings cover the words being typed");
+  await frame.getByRole("toolbar", { name: "Edit preview text" }).getByRole("button", { name: "Settings", exact: true }).click();
   await page.locator("#studio-left").getByLabel("Heading", { exact: true }).waitFor();
   if (await page.locator("[data-studio-nav]").isVisible()) throw new Error("the tools cover the sheet");
   await bar(page, "Close").click();
@@ -2387,6 +2392,7 @@ await check("new screen: a footer link is renamed and taken out, and the others 
   const frame = await page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
   const words = () => frame.evaluate(() => [...document.querySelectorAll("[data-fm-footer] nav a, [data-fm-footer] [data-footer-group] a")].map(a => a.textContent.trim()));
   await panel.locator(".studio-tree-label").filter({ hasText: /^Links/ }).click();
+  await frame.waitForSelector("[data-fm-footer] nav a"); // the page may still be drawing itself on a busy machine
   const before = await words(), row = panel.locator("[data-footer-link]").first(), name = (await row.locator("strong").innerText()).trim();
   await row.locator(".studio-tree-label").click();
   await panel.locator("[data-footer-word]").fill("Every book");
@@ -2418,7 +2424,10 @@ const openShopPanel = async page => {
 await check("new screen: a way to show the books picked from its picture shows every book, and Grid brings the old page back", desktop, async page => {
   const frame = await openShopPanel(page);
   const grid = '[data-studio-label="Product grid"]', books = () => frame.evaluate(g => [...document.querySelectorAll(`${g} .fm-card-title`)].map(t => t.textContent.trim()).join("|"), grid);
-  const was = await frame.evaluate(g => document.querySelector(g).outerHTML, grid), names = await books();
+  const drawn = () => frame.evaluate(g => document.querySelector(g)?.outerHTML || "", grid);
+  let was = "";
+  for (let now = await drawn(); now !== was || !now;) { was = now; await page.waitForTimeout(500); now = await drawn(); } // still drawing on a busy machine
+  const names = await books();
   for (const id of ["wall", "rows", "halves", "list"]) {
     await page.locator(`[data-shop-layout-choice="${id}"]`).click();
     await frame.waitForSelector(`[data-shop-layout="${id}"] .fm-card`, { timeout: 10000 });
