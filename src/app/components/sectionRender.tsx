@@ -11,12 +11,13 @@ import { useNavigate } from "react-router";
 import * as Sections from "./SectionComponents";
 import { hexToRgbTriplet } from "../features/site/themeTokens";
 import { googleFontHref } from "../features/site/fonts";
-import { OWN_SCHEME_ID, SOFT_SCHEME_ID, findScheme, ownScheme, partSchemeStyle, schemeList, schemeStyle, softScheme, usesAllRoles } from "../features/site/colorSchemes";
+import { OWN_SCHEME_ID, SOFT_SCHEME_ID, findScheme, ownScheme, pageSchemes, partSchemeStyle, schemeList, schemeStyle, softScheme, usesAllRoles } from "../features/site/colorSchemes";
 import { resolveSectionSharedBlocks } from "../features/site/sharedBlocks";
 import { UP_TO } from "../features/site/breakpoints";
 import { SectionDesignContext, useSectionPage } from "./sectionCopy";
 import { HTML_SETTING_KEYS, resolveDynamicSettings } from "../features/site/dynamicSources";
 import { sectionsSurface } from "../features/site/templateAlternates";
+import { canHang, finishingCss } from "./finishingTouches";
 import { wordStyleCss } from "../features/site/wordStyles";
 import { SectionPriorityContext, sectionHasPriority } from "./ResponsiveImage";
 import {
@@ -339,7 +340,8 @@ export function SectionList({
             .join(" ") || undefined;
 
         const hasGlowHover = s.hoverEffect === "glow";
-        const drawLater = lazy && index + indexOffset >= LAZY_FROM_INDEX && !LAZY_EXCLUDED_TYPES.has(section.type);
+        // A photo that hangs over the next part would be cut off by the box a part waits in until it is near.
+        const drawLater = !(s.photoHang && canHang(section.type)) && lazy && index + indexOffset >= LAZY_FROM_INDEX && !LAZY_EXCLUDED_TYPES.has(section.type);
 
         return (
           <div
@@ -372,7 +374,7 @@ export function SectionList({
             }}
           >
             <SectionFontOverride sectionId={section.id} settings={s} />
-            <style>{sectionSpacingCss(section.id, s) + sectionStepCss(section.id, s.spacingStep) + sectionMotionCss(section.id, s, enableAnimations) + backgroundImageCss(section.id, s) + sectionHtmlHeadingCss(section.id, s)}</style>
+            <style>{sectionSpacingCss(section.id, s) + sectionStepCss(section.id, s.spacingStep) + sectionMotionCss(section.id, s, enableAnimations) + backgroundImageCss(section.id, s) + sectionHtmlHeadingCss(section.id, s) + finishingCss(section.id, section.type, s)}</style>
             {wantsReveal(s, enableAnimations) && <MotionWatcher sectionId={section.id} />}
             {(s.mobilePaddingTop != null || s.mobilePaddingBottom != null || s.mobileFontScale != null || s.mobileColumns != null || s.mobileHeadingSize != null) && <style>{`@media${UP_TO.mobile}{${s.mobileHeadingSize != null ? `#section-${section.id} :is(h1,h2){font-size:${Math.max(12, Math.min(120, Number(s.mobileHeadingSize)))}px!important;}` : ""}#section-${section.id}{${s.mobileFontScale != null ? `font-size:${Number(s.mobileFontScale)}%;` : ""}}${s.mobileColumns != null ? `#section-${section.id} .grid{grid-template-columns:repeat(${Math.max(1, Math.min(4, Number(s.mobileColumns)))},minmax(0,1fr))!important;}` : ""}}`}</style>}
             <SectionScopedCss sectionId={section.id} css={s.customCss} />
@@ -439,8 +441,7 @@ export function TemplateSections({
   const surface = (design && design[sectionsSurface(design, templateId)]) || {};
   const sections: any[] = given || surface.sections || [];
   if (sections.length === 0) return null;
-  const colorSchemes =
-    surface.colorSchemes && surface.colorSchemes.length > 0 ? surface.colorSchemes : design?.colorSchemes;
+  const colorSchemes = pageSchemes(design, surface);
   return (
     <SectionList
       sections={sections}

@@ -17,6 +17,7 @@ import { blockLabel } from "./StudioOutline";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { ColourChoice } from "./StudioColourChoice";
 import { lostWords, plainWords, sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from "./sectionLooks";
+import { FinishingTouches } from "./StudioFinishing";
 import { PartLayoutChoice, type PartLayoutPicker } from "./StudioPartLayout";
 import { isLayoutKey } from "./partLayouts";
 import { PhonePhotoField } from "./PhonePhotoField";
@@ -225,6 +226,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
               onClick={() => { if (spaceNow(section.settings) !== s.id) onPatch(spacePatch(section.id, section.settings, s.id), { label: `Space: ${s.label}` }); }}>{s.label}</button>)}
           </div>
         </section>
+        <FinishingTouches key={`finish:${section.id}`} type={section.type} settings={section.settings} first={sectionRoom ? !sectionRoom.up : false} hasBlocks={!!key && Array.isArray(blocks) && blocks.length > 0} onPatch={onPatch} onPlay={onReplayMotion} />
       </div>}
       {tab === "content" && !(listed && changedOnly) && <>
         {(onAddBlock || onCopyBlock || onPasteBlock) && meta?.blockType && !search && <div className="studio-control-card" data-studio-panel="block-clipboard">

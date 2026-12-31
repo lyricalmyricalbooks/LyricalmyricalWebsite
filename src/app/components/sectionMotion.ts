@@ -17,6 +17,7 @@ export const BLOCK_HOVERS = [
   { value: "", label: "None" },
   { value: "lift", label: "Lift up" },
   { value: "grow", label: "Grow slightly" },
+  { value: "closer", label: "Photo moves closer" },
 ];
 export const PARALLAX = [
   { value: "", label: "None" },
@@ -69,6 +70,9 @@ export function sectionMotionCss(sectionId: string, s: any, enableAnimations = t
     for (let n = 1; n <= MAX_STAGGERED; n++) moving += `${root} [data-fm-block]:nth-child(${n}){transition-delay:${delay + (n - 1) * step}ms;}`;
   }
   if (hover) moving += `@media (hover: hover){${root} :is([data-fm-block],.fm-card):hover{transform:${hover};}}`;
+
+  if (s.blockHover === "closer") moving += `${root} [data-photo-frame]{overflow:hidden;}${root} [data-photo-frame] img{transition:scale .6s cubic-bezier(.215,.61,.355,1);}`
+    + `@media (hover: hover){${root} [data-photo-frame]:hover img{scale:1.06;}}`;
 
   const shift = PARALLAX_PX[s.parallax];
   if (shift) {

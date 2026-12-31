@@ -7,19 +7,19 @@ import type { Section } from "./studioModel";
 
 const reg = SECTION_REGISTRY as any[];
 const part = (type: string, settings: Record<string, any>): Section => ({ id: "p1", type, visible: true, settings });
-const swap = (s: Section, id: string, options = {}) => withLayout(s, id, partLayouts(reg, s.type), options);
+const swap = (s: Section, id: string, options = {}) => withLayout(s, id, partLayouts(reg, s), options);
 
 describe("another layout for a part", () => {
   it("offers every layout that holds the same things, and none that changes which books show", () => {
-    const ids = partLayouts(reg, "ImageWithTextSection").map(d => d.id);
-    expect(ids).toEqual(expect.arrayContaining(["ImageWithTextSection", "ImageWithTextSection~words-left", "PhotoOpeningSection~pair", "ColourBandSection~two", "HeroSection", "TextContentSection"]));
-    expect(partLayouts(reg, "HeroSection").map(d => d.id)).toEqual(ids);
-    expect(partLayouts(reg, "ProductShowcaseGridSection")).toEqual([]);
-    expect(partLayouts(reg, "PageContentSection")).toEqual([]);
-    expect(partLayouts(reg, "TeamSection").map(d => d.id)).toEqual(["TeamSection", "TeamSection~round", "TeamSection~rows"]);
+    const ids = partLayouts(reg, part("ImageWithTextSection", {})).map(d => d.id);
+    expect(ids).toEqual(expect.arrayContaining(["ImageWithTextSection", "ImageWithTextSection~words-left", "PhotoOpeningSection~pair", "ColourBandSection~photo", "HeroSection", "TextContentSection"]));
+    expect(partLayouts(reg, part("HeroSection", {})).map(d => d.id)).toEqual(ids);
+    expect(partLayouts(reg, part("ProductShowcaseGridSection", {}))).toEqual([]);
+    expect(partLayouts(reg, part("PageContentSection", {}))).toEqual([]);
+    expect(partLayouts(reg, part("TeamSection", {})).map(d => d.id)).toEqual(["TeamSection", "TeamSection~round", "TeamSection~rows"]);
   });
   it("knows every ready design as the layout it is", () => {
-    for (const meta of reg) for (const d of partLayouts(reg, meta.type).filter(x => x.type === meta.type)) expect(layoutNow(readySection(d.id), partLayouts(reg, meta.type)), d.id).toBe(d.id);
+    for (const meta of reg) for (const d of partLayouts(reg, readySection(meta.type)).filter(x => x.type === meta.type)) expect(layoutNow(readySection(d.id), partLayouts(reg, readySection(meta.type))), d.id).toBe(d.id);
   });
   it("moves words, photo, crop, phone photo, link and word sizes under the new layout's names", () => {
     const before = part("ImageWithTextSection", { eyebrow: "New", title: "Hello", body: "Words", ctaText: "See it", ctaUrl: "/books/a", imageUrl: "a.jpg", imageUrl__focalX: 20, imageUrl__phone: "b.jpg", imageUrl__phone__focalY: 70, imageAlt: "A book", layout: "text-left", bgColor: "#fff", paddingTop: 40, wordStyles: { body: { size: "L" } } });
@@ -43,8 +43,8 @@ describe("another layout for a part", () => {
   });
   it("brings a layout's own settings back with it", () => {
     const banner = part("ImageBannerSection", { ...getSectionMeta("ImageBannerSection")!.defaults, height: "full", overlayOpacity: 0.7, accentColor: "#123456" });
-    const band = swap(banner, "ColourBandSection~two");
-    expect(band.settings).toMatchObject({ layout: "two", quote: "" });
+    const band = swap(banner, "ColourBandSection~photo");
+    expect(band.settings).toMatchObject({ layout: "photo", quote: "" });
     expect(band.settings.height).toBeUndefined();
     expect(swap(band, "ImageBannerSection").settings).toMatchObject({ height: "full", overlayOpacity: 0.7, accentColor: "#123456" });
   });

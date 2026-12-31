@@ -25,7 +25,7 @@ const FAMILIES: Family[] = [
     ImageWithTextSection: { words: { ...same("eyebrow", "title", "body"), ...BUTTONS, ...PHOTO } },
     ColourBandSection: { words: { ...same("eyebrow", "title", "body", "quote", "quoteBy"), ...BUTTONS, ...SECOND, ...PHOTO } },
     ImageBannerSection: { words: { ...same("eyebrow", "title", "body"), ...BUTTONS, ...SECOND_CTA, ...PHOTO, phonePhoto: "mobileImageUrl" } },
-    HeroSection: { words: { ...same("eyebrow", "title"), body: "subtitle", ...BUTTONS, ...SECOND_CTA, photo: "imageUrl", phonePhoto: "imageUrl__phone", photo2: "sideImageUrl", small: "metaText" } },
+    HeroSection: { words: { ...same("eyebrow", "title"), body: "subtitle", ...BUTTONS, ...SECOND_CTA, photo: "imageUrl", phonePhoto: "imageUrl__phone", small: "metaText" } },
     TextContentSection: { words: { ...same("eyebrow", "title", "subtitle"), body: "content" } },
   },
   { PraiseQuotesSection: { words: same("eyebrow", "title"), item: { ...same("quote"), by: "source", from: "publication", link: "linkUrl" } },
@@ -51,9 +51,12 @@ const familyOf = (type: string): Family | undefined => FAMILIES.find(f => type i
 const filled = (v: unknown) => Array.isArray(v) ? v.length > 0 : typeof v === "string" ? v.trim() !== "" : v != null;
 
 /** Every layout this part can have, its own kinds included, in one steady order; [] when there is nothing to choose between. */
-export function partLayouts(registry: { type: string; label: string; description: string }[], type: string): PartDesign[] {
+export function partLayouts(registry: { type: string; label: string; description: string }[], section: Pick<Section, "type" | "settings">): PartDesign[] {
+  const type = section.type, quote = section.settings.quote || (section as KeepingSection).kept?.values?.quote;
   const types = Object.keys(familyOf(type) || { [type]: 1 });
-  const list = partDesigns(registry).filter(d => types.includes(d.type) && !NOT_A_LAYOUT.has(d.id));
+  const list = partDesigns(registry).filter(d => types.includes(d.type) && !NOT_A_LAYOUT.has(d.id)
+    // Two colours is the one with a line someone said; without one it is Colour and a photo again.
+    && (d.id !== "ColourBandSection~two" || quote || section.settings.layout === "two"));
   return list.length > 1 ? list.sort((a, b) => types.indexOf(a.type) - types.indexOf(b.type)) : [];
 }
 
@@ -122,7 +125,7 @@ function withPhotos(type: string, settings: Record<string, any>, photos: ShopPho
   const words = familyOf(type)?.[type].words || {}, out = { ...settings };
   [["photo", "photoAlt"], ["photo2", "photo2Alt"]].forEach(([name, alt], i) => {
     const key = words[name], photo = photos[i % (photos.length || 1)];
-    if (!key || key === "sideImageUrl" || !photo || filled(out[key]) || !sectionFieldShows(type, key, out)) return;
+    if (!key || !photo || filled(out[key]) || !sectionFieldShows(type, key, out)) return;
     out[key] = photo.url;
     if (words[alt]) out[words[alt]] = photo.alt;
   });

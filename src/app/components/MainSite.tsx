@@ -24,7 +24,7 @@ import { catalogHeaderMaxWidth, contentMaxWidth } from "../features/site/headerN
 import { shopFilterBarCategories, shopFilterBarCounts, shopFilterBarInStock, showShopFilterBar } from "../features/site/shopFilterBar";
 import { StorefrontThemeStyle } from "../features/site/StorefrontThemeStyle";
 import { StorefrontOverrides } from "../features/site/StorefrontOverrides";
-import { accessibleText, readableOn, schemeButtonColors } from "../features/site/colorSchemes";
+import { accessibleText, pageSchemes, readableOn, schemeButtonColors } from "../features/site/colorSchemes";
 import { googleFontHref } from "../features/site/fonts";
 import { useCurrency } from "../CurrencyContext";
 import { useCart } from "../CartContext";
@@ -1194,7 +1194,7 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
             {siteNameHeading}
             <SectionList
               sections={homeSections}
-              colorSchemes={heroDesign.colorSchemes?.length > 0 ? heroDesign.colorSchemes : activeDesign.colorSchemes}
+              colorSchemes={pageSchemes(activeDesign, heroDesign)}
               books={books}
               onCtaClick={() => setShowCatalog(true)}
               onProductClick={(book: any) =>

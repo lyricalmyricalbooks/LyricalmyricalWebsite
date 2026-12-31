@@ -583,6 +583,7 @@ export function ImageWithTextSection({ settings, enableAnimations }: any) {
         <AnimationContainer enabled={enableAnimations}>
           <div className={`grid md:grid-cols-2 gap-12 items-center ${reverse ? "md:[&>*:first-child]:order-2" : ""}`}>
             <div
+              data-photo-frame="tall"
               className={`aspect-[4/3] overflow-hidden rounded-2xl bg-white/5 border border-white/10 ${hoverEffectClassName(settings.hoverEffect)}`}
               style={hoverEffectGlowStyle(settings.hoverEffect, settings.accentColor)}
             >
@@ -711,7 +712,7 @@ export function MulticolumnSection({ settings, enableAnimations }: any) {
             <AnimationContainer key={idx} enabled={enableAnimations} delay={idx * 0.1}>
               <div {...blockEditAttrs(item, idx)} className={`space-y-4 ${textAlign}`}>
                 {item.imageUrl && (
-                  <div className="aspect-square w-32 mx-auto rounded-full overflow-hidden border border-white/10">
+                  <div data-photo-frame="" className="aspect-square w-32 mx-auto rounded-full overflow-hidden border border-white/10">
                     <ResponsiveImage src={item.imageUrl} media={item[mediaKey("imageUrl")]} phone={phonePhoto(item, "imageUrl")} sizes="128px" loading="lazy" decoding="async" className="w-full h-full object-cover" alt={item.title || ""} />
                   </div>
                 )}
@@ -2106,6 +2107,7 @@ export function GallerySection({ settings, enableAnimations }: any) {
             <Tile
               key={idx}
               {...blockEditAttrs(item, idx)}
+              data-photo-frame=""
               {...(linked ? { href: siteHref(item.linkUrl), ...(external ? { target: "_blank", rel: "noreferrer" } : {}) } : {})}
               className="block aspect-square overflow-hidden rounded-xl bg-white/5"
             >
@@ -2745,7 +2747,7 @@ export function ImageCollageSection({ settings, enableAnimations }: any) {
           <div className={id}>
             {items.map((item: any, idx: number) => {
               const picture = (
-                <div className={`overflow-hidden bg-white/5 ${layout === "mosaic" && idx === 0 ? "aspect-square" : layout === "strip" ? "aspect-[3/4]" : "aspect-[4/5]"}`}>
+                <div data-photo-frame="" className={`overflow-hidden bg-white/5 ${layout === "mosaic" && idx === 0 ? "aspect-square" : layout === "strip" ? "aspect-[3/4]" : "aspect-[4/5]"}`}>
                   {item.imageUrl
                     ? <StyledImage src={item.imageUrl} alt={item.alt || ""} settings={item} fieldKey="imageUrl" sizes="(min-width: 768px) 33vw, 50vw" loading="lazy" decoding="async" />
                     : <div className="w-full h-full grid place-items-center text-xs fm-muted">{inStudioPreview() ? sc("sectionNoImage") : null}</div>}

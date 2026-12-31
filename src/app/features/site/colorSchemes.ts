@@ -337,3 +337,9 @@ export function schemeContrast(scheme: Partial<ColorScheme>) {
     { id: "accent", label: "Text on accent", ratio: contrastRatio(s.onAccent, s.accent) },
   ].map((c) => ({ ...c, level: contrastLevel(c.ratio) }));
 }
+
+/** The colour sets a page's parts can wear: a page may keep its own versions, and every other saved one is there as well. */
+export function pageSchemes(design: any, page: any): any[] | undefined {
+  const own: any[] = Array.isArray(page?.colorSchemes) ? page.colorSchemes : [], all: any[] = Array.isArray(design?.colorSchemes) ? design.colorSchemes : [];
+  return own.length ? [...own, ...all.filter(s => s?.id && !own.some(o => o?.id === s.id))] : design?.colorSchemes;
+}

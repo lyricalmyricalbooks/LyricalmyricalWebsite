@@ -82,7 +82,7 @@ import { sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from
 import { ColourPicture } from "./StudioColourChoice";
 import { layoutPicks } from "./layoutPictures";
 import { editableSchemes, newSchemeId, writeSchemes } from "./colorSchemeOps";
-import { ownScheme, type OwnColours } from "../../features/site/colorSchemes";
+import { ownScheme, pageSchemes, type OwnColours } from "../../features/site/colorSchemes";
 import { StudioElementInspector } from "./StudioElementInspector";
 import { StudioQuickEdit, PartExtras, isShopCard, type PreviewRect, type QuickAction, type QuickColor, type QuickSize, type QuickChoice } from "./StudioQuickEdit";
 import { elementTabs, type ElementRef, type PickedField } from "./elementCatalog";
@@ -828,6 +828,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (blockId && !findBlock(blocks, blockId)) setBlockId(null);
   }, [selected, blockId]);
   const colorSchemes = design.colorSchemes?.length ? design.colorSchemes : DEFAULT_COLOR_SCHEMES;
+  // A page may keep its own versions of the colour sets: its parts wear those, so their pictures show those.
+  const partSchemes = (showGlobal ? null : pageSchemes({ colorSchemes }, design[sectionsSurface(design, template.id)])) || colorSchemes;
+  const partSchemesRef = useRef<any[]>(partSchemes); partSchemesRef.current = partSchemes;
   const surfaceIds = useMemo(
     () => [...STATIC_SURFACES, ...templates.filter((t) => t.pageSlug || isAltSurface(t.id)).map((t) => t.id)],
     [templates],
@@ -949,7 +952,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const patchSelected = (patch: Record<string, any>, meta?: { label: string; coalesce?: string }) => selectedId && setList((l) => patchSectionSettings(l, selectedId, patch),
     meta || { label: `Edit ${selected ? sectionTitle(selected).label : "section"}`, coalesce: `patch:${selectedId}:${Object.keys(patch).sort().join(",")}` });
   /** Another layout for the picked part: its words and photos move along (partLayouts.ts). */
-  const selectedLayouts = useMemo(() => selected ? partLayouts(SECTION_REGISTRY, selected.type) : [], [selected?.type]); // eslint-disable-line react-hooks/exhaustive-deps
+  const selectedLayouts = useMemo(() => selected ? partLayouts(SECTION_REGISTRY, selected) : [], [selected]);
   const asLayout = (id: string): Section => withLayout(selected!, id, selectedLayouts, { shared: design.sharedBlocks, photos: photosRef.current });
   const pickLayout = (id: string) => {
     if (!selected) return;
@@ -1413,11 +1416,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const planPicture = (d: any, at: number | undefined, wanted: () => boolean) => camera().page(previewUrl, pictureState.current(designAt(d, at)), wanted);
   /** Sections drawn by the shop, alone on its home page, in the draft's look. [] when the list was closed first. */
   const drawParts = useCallback(async (parts: Section[], wanted: () => boolean) => {
-    const { taken } = pictures.current, key = (part: Section) => `part:${JSON.stringify([part.type, part.settings])}`;
+    const { taken } = pictures.current, worn = partSchemesRef.current, key = (part: Section) => `part:${JSON.stringify([part.type, part.settings, part.settings?.colorSchemeId && worn])}`;
     const missing = parts.filter(part => !taken.has(key(part))).map((part, i) => ({ part, shown: { ...part, id: `studio-picture-${i}`, visible: true } }));
     if (missing.length) {
-      const home = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/?preview=true`;
-      const snaps = await camera().parts(home, pictureState.current({ ...writeSections(designRef.current, "heroPage", missing.map(m => m.shown)), showHero: true }), missing.map(m => m.shown.id), wanted);
+      const home = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/?preview=true`, drawn = writeSections(designRef.current, "heroPage", missing.map(m => m.shown));
+      const snaps = await camera().parts(home, pictureState.current({ ...drawn, heroPage: { ...drawn.heroPage, colorSchemes: worn }, showHero: true }), missing.map(m => m.shown.id), wanted);
       if (!wanted()) return [];
       missing.forEach(m => taken.set(key(m.part), snaps[m.shown.id] ?? null));
     }
@@ -3552,7 +3555,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             </div>
           )}
           <StudioInspector openAt={partOpenAt} design={design} section={selected}
-            onSaveColours={colours => { const id = selected.id; void saveColoursAs(colours, (d, scheme) => updateSectionsById(d, [id], s => ({ ...s, settings: { ...s.settings, ...sectionColourPatch(s.settings, { scheme }) } }))); }} blockId={blockId} onSelectBlock={setBlockId} colorSchemes={colorSchemes}
+            onSaveColours={colours => { const id = selected.id; void saveColoursAs(colours, (d, scheme) => updateSectionsById(d, [id], s => ({ ...s, settings: { ...s.settings, ...sectionColourPatch(s.settings, { scheme }) } }))); }} blockId={blockId} onSelectBlock={setBlockId} colorSchemes={partSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
             canPasteBlock={canPasteBlock(copiedBlock, selected?.type)} onPasteBlock={afterId => pasteBlockNow(selected, afterId)}
