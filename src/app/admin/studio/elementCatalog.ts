@@ -15,7 +15,9 @@ export type ElementRef = { key: string; label: string; target: string; region?: 
   /** The same for "Footer" (footerPanel.ts). */
   footerView?: string;
   /** The same for "Books" on the shop page (shopPanel.ts); `piece` is the piece a click on the page landed in. */
-  shopView?: string; piece?: string };
+  shopView?: string; piece?: string;
+  /** The same for "Photos and buying" on a book's page (bookPanel.ts); "own" keeps the part's own settings, and `backTo` is the view they were opened from. */
+  bookView?: string; backTo?: string };
 export type PickedField = { group: StyleGroup; field: StyleField };
 export type ElementTabs = {
   words: CopyField[];

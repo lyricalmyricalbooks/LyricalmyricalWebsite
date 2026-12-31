@@ -352,6 +352,14 @@
   .studio-shop-art[data-art=line] { align-items: end; border-bottom: 2px solid var(--art, var(--c-faint)); } .studio-shop-art[data-art=line] > i { height: 62%; border-radius: var(--corner-2) var(--corner-2) 0 0; } .studio-shop-art[data-art=line] > i:nth-of-type(2) { height: 90%; } .studio-shop-art[data-art=line] > i:nth-of-type(3) { height: 42%; }
   .studio-shop-art[data-art=halves] { grid-template: 1fr 1fr / 1fr 1fr; gap: 6px; } .studio-shop-art[data-art=halves] > i:nth-of-type(1) { grid-row: span 2; border-radius: 0; } .studio-shop-art[data-art=halves] > i + i { height: 5px; align-self: center; border-radius: var(--corner-2); }
   .studio-layout-tile[aria-pressed=true] > .studio-shop-art { --art: var(--os-ink); }
+  /* A book's page: the photo, and the name, price and button as three lines. */
+  .studio-book-art { display: grid; grid-template-columns: 1.1fr 1fr; gap: 6px; height: 56px; padding: 2px; }
+  .studio-book-art i { border-radius: var(--corner-3); background: var(--art, var(--c-faint)); }
+  .studio-book-art > b { display: grid; align-content: center; gap: 5px; } .studio-book-art > b > i { height: 5px; } .studio-book-art > b > i:nth-of-type(2) { width: 60%; } .studio-book-art > b > i:nth-of-type(3) { height: 10px; border-radius: var(--corner-pill); }
+  .studio-book-art[data-art=right] > i { order: 2; }
+  .studio-book-art[data-art=top] { grid-template: 32px 1fr / 1fr; gap: 5px; } .studio-book-art[data-art=top] > b { grid-template-columns: 1fr 1fr; align-content: start; padding: 0 18%; } .studio-book-art[data-art=top] > b > i:nth-of-type(2) { display: none; } .studio-book-art[data-art=top] > b > i { align-self: center; }
+  .studio-book-art[data-art=column] > i { background: linear-gradient(var(--art, var(--c-faint)) 0 15px, transparent 15px 18px, var(--art, var(--c-faint)) 18px 33px, transparent 33px 36px, var(--art, var(--c-faint)) 36px); }
+  .studio-layout-tile[aria-pressed=true] > .studio-book-art { --art: var(--os-ink); }
   /* A footer group: its heading, its links, and what can be done with the whole group. */
   .studio-footer-groups { display: grid; gap: 12px; }
   .studio-footer-group { padding: 14px 14px 8px; border-radius: var(--corner-14); background: var(--os-inset); }
@@ -398,6 +406,11 @@
   .studio-piece-fields :is(input:not([type=checkbox]), textarea, select) { width: 100%; }
   .studio-piece-link { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--os-ink); font-size: 15px; text-align: left; }
   .studio-piece-link:hover { background: var(--os-inset); }
+  .studio-piece-sometimes { margin-top: 12px; }
+  .studio-piece-sometimes > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 4px; border-radius: var(--corner-10); font-size: 13px; font-weight: 600; color: var(--os-second); cursor: pointer; list-style: none; }
+  .studio-piece-sometimes > summary::-webkit-details-marker { display: none; }
+  .studio-piece-sometimes > summary:hover { background: var(--os-inset); }
+  .studio-piece-sometimes[open] > summary > svg { transform: rotate(180deg); }
   .studio-piece-link small { display: block; font-size: 13px; color: var(--os-second); }
   .studio-header-art[data-art=now] > i:nth-child(1) { top: 2px; width: 38px; height: 8px; }
   .studio-header-art[data-art=now] > i:nth-child(2) { top: 15px; left: 4px; }

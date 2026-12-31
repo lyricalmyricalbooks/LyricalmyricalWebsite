@@ -428,6 +428,13 @@ export function phoneThumbsCss(d: any, thumbSize = 64, thumbGap = 10): string {
     + `}`;
 }
 
+/** "Big photo on top" (`productContentPosition` "below"): the photos above the buy card on computers as well as phones. */
+export const photosOnTop = (d: any): boolean => d?.productContentPosition === "below";
+
+/** The photo column's widest size. On top, a tall photo also stays within the screen's height so the buy card is not pushed out of sight. */
+export const photoColumnWidth = (width: number, rail: number, ratio?: number | null): number | string =>
+  ratio && Number.isFinite(ratio) ? `min(${width + rail}px, calc(78vh * ${Math.round(ratio * 1000) / 1000} + ${rail}px))` : width + rail;
+
 /** Style › Book page · photos & layout › Thumbnails on phones sit (`pdpThumbsPhonePlace`; also upright tablets): under the buy card unless "photo". */
 export const phoneThumbsAfterBuy = (d: any): boolean => d?.pdpThumbsPhonePlace !== "photo";
 

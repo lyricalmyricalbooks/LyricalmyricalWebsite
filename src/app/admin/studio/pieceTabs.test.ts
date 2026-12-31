@@ -19,7 +19,8 @@ describe("the settings behind each piece of the header", () => {
     expect(missing).toEqual([]);
   });
   it("lists each one once", () => {
-    expect(shown.filter((key, i) => shown.indexOf(key) !== i)).toEqual([]);
+    // The boxes a shopper fills in look the same on a gift card and in a book's extras.
+    expect(shown.filter((key, i) => shown.indexOf(key) !== i && !key.startsWith("pdpField"))).toEqual([]);
     expect(shown.filter(key => HEADER_BUTTONS.test(key) || FOOTER_BUTTONS.test(key))).toEqual([]);
   });
   it("finds each piece's first settings and words", () => {

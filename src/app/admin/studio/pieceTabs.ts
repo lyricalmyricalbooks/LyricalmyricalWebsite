@@ -19,8 +19,25 @@ export const PIECE_SETTINGS: Record<string, PieceSettings> = {
   shopTitle: { first: ["catalogHeading", "showCatalogCount", "showCollectionBreadcrumbs"], more: /^catalogHeading./ },
   shopCategories: { first: ["shopFilterBarInStock", "shopFilterBarCounts", "categoryChipShowCounts"], more: /^shopFilterBar(Font|BorderColor|ActiveColor)$/, words: /^(catalogAllCategories|filterInStock)$/, copy: ["Catalog & empty states", "Search & filters"] },
   shopFilter: { first: [], more: /^$/, words: /^(filter(?!BarAria|InStock$)|sort_)/, copy: "Search & filters" },
-  shopCards: { first: [], more: /^(productCardStyle|productHoverEffect|photoOutline|imageAspectRatio|showCardHoverPhoto|placeholderImageUrl|catalogImage(Fit|Focal)|catalogTitleTransform|(showCard|card)(?!PriceLayout)|showPriceOnHover|catalogPriceStyle|product(CTA|Price|Title)|catalogCardRuleWidth|showQuick|quickView|soldOut(?!Last)|showSoldOut|badge|low|showCollectionMeta|show(Sale|New|Preorder|ComingSoon)|saleBadge|newBadge)/ },
+  shopCards: { first: [], more: /^(productCardStyle|productHoverEffect|photoOutline|imageAspectRatio|showCardHoverPhoto|placeholderImageUrl|catalogImage(Fit|Focal)|catalogTitleTransform|(showCard|card)(?!PriceLayout)|showPriceOnHover|catalogPriceStyle|product(CTA|Price|Title(?!Size))|catalogCardRuleWidth|showQuick|quickView|soldOut(?!Last)|showSoldOut|badge|low(?!StockProduct)|showCollectionMeta|show(Sale|New|Preorder|ComingSoon(?!Signup))|saleBadge|newBadge)/ },
   shopMore: { first: ["catalogPageSize", "catalogAutoLoad"], more: /^$/, words: /^catalog(ShowMore|ShowingCount)/, copy: "Catalog & empty states" },
+  // The book page's photos and buying (bookPanel.ts, StudioBookPart.tsx), and the rows under them.
+  bookMain: { first: [], more: /^(productAlignment|elementSchemes\.buyCard|pdpCard|pdpRuledRows|pdpShowBack|pdpShowBreadcrumb|pdpMeta|pdpSticky)/, words: /^(pdpCrumb|pdpBreadcrumbAria|backToCatalog|book(Loading|NotFound|Return)$)/, copy: "Product page" },
+  bookPhotos: { first: ["productImageAspect", "productImageMaxWidth", "showPhotoLightbox"], more: /^(productImage(?!Layout)|productPhotoOutline|productBorderRadius|pdpThumb|pdpPhoto|pdpShowCaption|showZoom|showPdpMagnifier|pdpMagnifier|showProductVideos|pdpViewer|showAmbientGlow|glowIntensity)/, words: /^(pdpCaption|pdpPhotosAria|ariaGoTo|bookPhotoAlt|bookVideoLabel|aria(Prev|Next|Enlarge|Close)Photo|ariaPhotoViewer|onlyLeft|soldOutLabel)/, copy: "Product page" },
+  bookTag: { first: ["pdpTagStyle"], more: /^$/, words: /^categoryFallback$/, copy: "Product page" },
+  bookHeading: { first: ["pdpTitleFont", "pdpTitleSize", "pdpTitleCase"], more: /^(pdpTitle|productTitleSize|productSubtitleWeight)/ },
+  bookPrice: { first: ["pdpShowStock", "showPdpTaxNote"], more: /^(pdpPrice|pdpStock|lowStockProductThreshold|(showP|p)dp(Sale|Release)Countdown)/, words: /^(pdp(InStock|Backorder|Preorder|Release|ComingSoon|Sale|TaxNote)|saveAmount|saleBadgePercent|priceOnRequest)/, copy: "Product page" },
+  bookFormats: { first: ["pdpEditionPicker", "pdpChipShowPrice"], more: /^pdpChip/, words: /^(bookFormatLabel|pdpEdition)/, copy: "Product page" },
+  bookBoxSet: { first: [], more: /^$/, words: /^pdpBoxSet/, copy: "Product page" },
+  bookAddOns: { first: [], more: /^pdpField/, words: /^pdpAddOn/, copy: "Product page" },
+  bookGiftCard: { first: [], more: /^pdpField/, words: /^pdpGift/, copy: "Product page" },
+  bookBuy: { first: ["showQtyStepper", "showPdpWishlist", "showSocialShare", "pdpShowBuyNow"], more: /^(productCta|pdpShip|showPdp(ShipBy|Pickup|InBag|AskQuestion|PaymentIcons|FreeShipping|EarlyAccess)|pdpEarly|showComingSoonSignup)/, words: /^(preorderButton|comingSoon(Button|Alert)|pdpEarly|pdp(PaymentIcons|InBag|FreeShip|ShipBy|Pickup|Ask|BuyNow)|book(Added|Share|LinkCopied)|addToBagFailed|ariaQty|wishlist)/, copy: "Product page" },
+  bookBackInStock: { first: [], more: /^pdpAlert/, words: /^alert/, copy: "Product page" },
+  bookDetails: { first: ["productDetailsLayout", "pdpDetailsPlacement", "showPdpArtistBio", "showPdpPolicyTab"], more: /^(productDescriptionStyle|pdpTab|pdpPanel|pdpSpecs|showSpecs|showPdp(EditionDetails|ArtistLinks)|pdpDesc|pdpRuled(Text|EveryLine))/, words: /^(tab[A-Z]|spec[A-Z]|pdpPolicy|pdpDetailsAria|pdpDescription|productDescriptionLabel|noDescription)/, copy: "Product page" },
+  bookBundle: { first: ["productBundleLayout"], more: /^$/, words: /^bundle/, copy: "Product page" },
+  bookRelated: { first: ["relatedByArtist"], more: /^$/, words: /^related/, copy: "Product page" },
+  bookReviews: { first: [], more: /^$/, words: /^reviews/, copy: "Reviews" },
+  bookRecent: { first: ["recentlyViewedCount"], more: /^$/, words: /^recentlyViewed/, copy: "Collection & wishlist pages" },
   // The footer's pieces (footerPanel.ts, StudioFooterPart.tsx).
   ftrMain: { first: [], more: /^(footer(Bg|Columns|Layout|NavigationLayout|PaddingY|LinksSpace|TextSize|TextColor|HeadingColor|LinkHoverColor|DividerColor|Halftone.|Accent|GiantSize|Name(Fit|Last)|BigName|CardRadius|Photo)|showFooter(Dividers|AccentLine)|hideRecentlyViewed)/ },
   ftrBrand: { first: ["footerLogo"], more: /^(footer(Logo|Brand|Name(Size|Color))|showFooterBrandDivider)/ },
@@ -39,11 +56,18 @@ export const FOOTER_BUTTONS = /^(footer(Design|PictureSide|PaperColor|MovingSpee
 /** Settings the panel's own pictures and buttons write, so they are not listed a second time. */
 export const HEADER_BUTTONS = /^(headerLayout|headerName|headerCategoryColours|headerBarLook|showHeaderHours|headerOnPhoto|showAnnouncement|navShopLink|navLinkTransform|mobileNavStyle|phoneMenuFullScreen|headerActionsAsWords|headerSearch|showHeaderButton|showSocialInHeader|headerBg$|headerColor$|hide(MenuLinks|HeaderSearch|HeaderWishlist|HeaderAccount|CurrencySelector|ThemeToggle|CartButton))/;
 
+export const BOOK_BUTTONS = /^(addToBagLabel|product(ImageLayout|ContentPosition)|pdpShowTag|showBackInStock|showBundleWidget|showRelatedProducts)$/;
+
 /** Said short where the piece's own panel already says what it is about; Theme settings keeps the full names. */
 const SHORT: Record<string, string> = {
   announcementText: "Words", logoUrl: "Picture", logoHeight: "Picture height", cartLabel: "Word", headerButtonLink: "Where it goes",
   catalogHeading: "Title", showCatalogCount: "Say how many books there are", showCollectionBreadcrumbs: "Path above a category’s name", shopFilterBarInStock: "In stock button", shopFilterBarCounts: "How many books each one finds", categoryChipShowCounts: "How many books each one finds",
   catalogPageSize: "Books before the button", catalogAutoLoad: "Load the next ones by themselves",
+  productImageAspect: "Photo shape", productImageMaxWidth: "Photo size", showPhotoLightbox: "Click a photo to enlarge it", pdpTagStyle: "Style", pdpTitleFont: "Font", pdpTitleSize: "Size (0 fits it by itself)", pdpTitleCase: "Capitals",
+  pdpShowStock: "Say if it is in stock", showPdpTaxNote: "Tax and shipping line", pdpEditionPicker: "How shoppers pick one", pdpChipShowPrice: "The price on each",
+  showQtyStepper: "Quantity buttons", showPdpWishlist: "Heart to save it", showSocialShare: "Share button", pdpShowBuyNow: "“Buy it now” button",
+  productDetailsLayout: "Shown as", pdpDetailsPlacement: "Where they sit", showPdpArtistBio: "About the artist", showPdpPolicyTab: "Shipping and returns",
+  productBundleLayout: "Style", relatedByArtist: "Books by the same artist first", recentlyViewedCount: "How many books",
   footerLogo: "Logo or name", showFooterLegalHeading: "Heading before them", backToTopPosition: "Corner",
 };
 const FIELDS: PickedField[] = STYLE_GROUPS.flatMap(group => group.fields.filter(f => !f.key.startsWith("regions.")).map(field => ({ group, field })));

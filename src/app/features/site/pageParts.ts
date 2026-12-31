@@ -30,7 +30,7 @@ const PARTS: Record<string, PagePart[]> = {
   storefront: SHOP,
   collectionPage: SHOP,
   productPage: [
-    { id: "book", label: "Photos & buy box", target: "style:productCard", place: "before" },
+    { id: "book", label: "Photos and buying", target: "style:productCard", place: "before" },
     { id: "related", label: "Recommended books", target: "style:productPage", place: "before", hide: { key: "showRelatedProducts", value: false } },
     { id: "reviews", label: "Reviews", target: "copy:Reviews", place: "before", note: "Listed here when book details are not in tabs" },
     { id: "recent", label: "Recently viewed", target: "style:elements", place: "before", hide: { key: "showRecentlyViewed", value: false }, note: "Shows after a shopper looks at books" },
