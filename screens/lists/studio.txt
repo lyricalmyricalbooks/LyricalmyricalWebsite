@@ -36,7 +36,7 @@ fold:src/app/admin/studio/StudioColorSchemes.tsx#StudioColorSchemes/button[* col
 fold:src/app/admin/studio/StudioColour.tsx#ColourRow/button
 fold:src/app/admin/studio/StudioEditor.tsx#Group/button
 fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button[Simulate vision conditions, reduced motion, or light/dark th]
-fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button~44
+fold:src/app/admin/studio/StudioEditor.tsx#StudioEditor/button~45
 fold:src/app/admin/studio/StudioInspectorParts.tsx#AllSettings/button
 fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/button[Matching sections stay open while you search or Hide this se]
 fold:src/app/admin/studio/StudioOutline.tsx#StudioOutline/details

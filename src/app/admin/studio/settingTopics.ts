@@ -7,10 +7,10 @@ import { sectionStyleFields } from "./sectionStyleSchema";
 import { STYLE_TOPICS } from "./styleTopics";
 import { cut, keysOf, set, sw, topic, type TopicIcon, type TopicSpec } from "./topicSpec";
 
-/** A section's look (sectionStyleSchema.ts). Its words, spacing and phone settings have pages of their own (StudioInspector.tsx). */
+/** A section's look (sectionStyleSchema.ts). Its colour set is picked from pictures at the top of the panel (StudioColourChoice.tsx). Its words, spacing and phone settings have pages of their own (StudioInspector.tsx). */
 export const SECTION_TOPICS: TopicSpec[] = [
   topic("background", "Background", "photo",
-    set("Colour", "colorSchemeId=Colour set", "bgColor=Colour"), set("Two colours", "bgGradientFrom=From", "bgGradientTo=To", "bgGradientDir=Direction"),
+    set("Colour", "bgColor=Colour"), set("Two colours", "bgGradientFrom=From", "bgGradientTo=To", "bgGradientDir=Direction"),
     set("Picture", "bgImageUrl=Picture", "bgImageSize=Size", "bgImagePosition=What stays in view", "parallax=Drifts while scrolling")),
   topic("letters", "Letters", "letters",
     set("Heading", "headingFontOverride=Font", "headingSize=Size", "headingWeight=Thickness", "headingColor=Colour", "headingGradientFrom=Two colours, from", "headingGradientTo=Two colours, to"),
@@ -32,7 +32,7 @@ export const SECTION_PAGES = {
 } as const satisfies Record<string, { title: string; icon: TopicIcon; hint: string }>;
 export const CODE_GROUP = "Custom code (advanced)";
 /** A section's settings have no Theme settings category; the topic lists only need one to be there. */
-export const sectionLook = (schemes: any[]): PickedField[] => sectionStyleFields(schemes).filter(f => f.tab === "style" && f.group !== CODE_GROUP)
+export const sectionLook = (schemes: any[]): PickedField[] => sectionStyleFields(schemes).filter(f => f.tab === "style" && f.group !== CODE_GROUP && f.key !== "colorSchemeId")
   .map(field => ({ group: { id: "section", title: "Section", fields: [] } as unknown as PickedField["group"], field: field as unknown as PickedField["field"] }));
 /** Every page of a section's settings, for the right-click menu. */
 export const sectionTopicList = (schemes: any[]): { id: string; title: string; icon: TopicIcon }[] =>

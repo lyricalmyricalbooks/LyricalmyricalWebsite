@@ -56,7 +56,8 @@ describe("every setting, by the thing it changes", () => {
 describe("a section's settings", () => {
   it("has a page for every one", () => {
     const placed = [...SECTION_TOPICS.flatMap(keysOf), ...sectionStyleFields().filter(f => f.tab !== "style" || f.group === CODE_GROUP).map(f => f.key)];
-    expect(placed.sort()).toEqual(sectionStyleFields().map(f => f.key).sort());
+    // The colour set is picked from pictures at the top of the panel (StudioInspector › StudioColourChoice).
+    expect([...placed, "colorSchemeId"].sort()).toEqual(sectionStyleFields().map(f => f.key).sort());
     // StudioInspector gives each of these groups to one of the other pages.
     expect([...new Set(sectionStyleFields().filter(f => f.tab !== "style").map(f => f.group))].sort()).toEqual(["Connected details", "Phones", "Schedule", "Screen sizes", "Spacing", "Width"]);
     expect(topicsFor(sectionLook([]), SECTION_TOPICS).map(t => t.id)).toEqual(SECTION_TOPICS.map(t => t.id));

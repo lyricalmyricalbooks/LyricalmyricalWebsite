@@ -8,16 +8,18 @@ import { ColourRow } from "./StudioColour";
 
 const ROWS: { key: keyof OwnColours; label: string }[] = [{ key: "background", label: "Background" }, { key: "text", label: "Words" }, { key: "button", label: "Buttons" }];
 
-const ColourPicture = ({ design, background, text }: { design: any; background: string; text: string }) =>
+export const ColourPicture = ({ design, background, text }: { design: any; background: string; text: string }) =>
   <span className="studio-choice-aa" aria-hidden="true" style={{ background, color: text, fontFamily: design?.headingFont ? `"${design.headingFont}", serif` : undefined }}>Aa</span>;
 
-export function ColourChoice({ now, schemes, design, noPage, onPick, onSave }: {
+export function ColourChoice({ now, schemes, design, noPage, onPick, onSave, lost }: {
   now: PlaceColours; schemes: any[]; design: any;
   /** Leaves out the page's own colours: a footer of rising dots needs a colour the page doesn't have. */
   noPage?: boolean;
   onPick: (pick: { scheme: string; own?: OwnColours }, meta: { label: string; coalesce?: string }) => void;
   /** Keeps the part's own colours as a scheme every part can use. */
   onSave?: (colours: OwnColours) => void;
+  /** Some words were given a colour of their own that can't be read on these: puts them back in the part's colour. */
+  lost?: () => void;
 }) {
   const every = colourTiles(schemes, design), tiles = every.filter(t => t.id || !noPage), picked = colourNow(now), mine = picked === "yours", yours = yoursFrom(now, every, design);
   const [open, setOpen] = useState<keyof OwnColours | null>(null);
@@ -42,7 +44,8 @@ export function ColourChoice({ now, schemes, design, noPage, onPick, onSave }: {
     {mine && <div className="studio-colour-rows" data-own-colours>
       {ROWS.map(r => <ColourRow key={r.key} label={r.label} value={yours[r.key]} open={open === r.key} onOpen={on => setOpen(on ? r.key : null)} onChange={c => set(r.key, c)} />)}
       <div className="studio-colour-foot">
-        {readable ? <p className="studio-colour-ok"><Check size={14} aria-hidden="true" /> Easy to read</p>
+        {readable && lost ? <p className="studio-colour-low" role="status">Some words have a colour of their own that is hard to read here. <button type="button" className="studio-text-button" onClick={lost}>Use this part's colour</button></p>
+          : readable ? <p className="studio-colour-ok"><Check size={14} aria-hidden="true" /> Easy to read</p>
           : <p className="studio-colour-low" role="status">These words are hard to read. <button type="button" className="studio-text-button" onClick={() => set("text", readableOn(yours.background, "#111111"))}>Fix the words</button></p>}
         {onSave && <button type="button" className="studio-text-button" onClick={() => onSave(yours)}>Save for other parts</button>}
       </div>

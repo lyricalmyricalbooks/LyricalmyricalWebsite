@@ -218,6 +218,15 @@ export function ownScheme(own: Partial<OwnColours> | null | undefined): FullSche
   return resolveScheme({ id: OWN_SCHEME_ID, name: "Yours", v: 2, background, text, accent, buttonBg, buttonText: readableOn(buttonBg), surface: mixColors(text!, background!, 0.07) });
 }
 
+/** For the parts that paint a background or a photo shade of their own (a banner, a countdown): the picked set reaches those too. */
+export function partSchemeStyle(scheme: Partial<ColorScheme>): Record<string, string> {
+  const { background, text } = resolveScheme(scheme), shade = triplet(background);
+  return { "--part-bg": cssValue(background), "--part-text": cssValue(text), ...(shade ? { "--part-shade-rgb": shade } : {}) };
+}
+/** A set that has no rule of its own in the page's styles ("Soft", "Yours"), as variables for one element. */
+export const schemeStyle = (scheme: Partial<ColorScheme>): Record<string, string> =>
+  Object.fromEntries(schemeVars(scheme).split(";").filter(Boolean).map(d => { const at = d.indexOf(":"); return [d.slice(0, at), d.slice(at + 1)]; }));
+
 // ── CSS ──────────────────────────────────────────────────────────────────────
 
 /**

@@ -2,6 +2,7 @@
 // pictures, the colours, what is in the header, and the menu as one list. A piece or a link opens its own few settings;
 // "Add a piece" and "Add a link" swap the panel for what can be added. What each choice writes: headerPanel.ts; the
 // settings shown under a piece: pieceTabs.ts.
+import { HeaderPicture, WRITES_MENU } from "./layoutPictures";
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft, ChevronRight, CircleDollarSign, Eye, EyeOff, FileText, GripVertical, Heart, Link2, Plus, RectangleHorizontal, Share2, Store, SunMoon, Tag, User, X, type LucideIcon,
@@ -78,8 +79,6 @@ const copyField = (key: string, label?: string) => {
   return label ? { ...field, label, hint: undefined } : field;
 };
 
-/** Layouts that write the whole menu down when they are picked: they wait until the pages in it are known. */
-const WRITES_MENU: string[] = ["name", "own"];
 
 export function StudioHeaderPart(p: HeaderPartProps) {
   const look = headerLook(p.design);
@@ -166,7 +165,7 @@ export function StudioHeaderPart(p: HeaderPartProps) {
         {HEADER_TILES.map(t => <button key={t.id || "now"} type="button" className="studio-layout-tile" data-header-layout-choice={t.id || "now"} aria-pressed={tile === t.id}
           onClick={() => (!p.pagesReady && [t.id, tile].some(x => WRITES_MENU.includes(x)) ? p.onNotice(p.pagesFailed ? "Your pages didn’t load, so this layout has to wait. Open Menu links to try again." : "Your pages are still loading. Try again in a moment.")
             : p.change(d => pickHeaderTile(d, t.id, p.pages), { label: `Header layout: ${t.label}` }))}>
-          <span className="studio-header-art" data-art={t.id || (headerLayout({ ...look, headerLayout: "" }) === "classic" ? "now" : "bar")} aria-hidden="true"><i /><i /><i /><b /></span>{t.label}
+          <HeaderPicture id={t.id} design={p.design} />{t.label}
         </button>)}
       </div>
       {tile === "own" && <>

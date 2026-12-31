@@ -103,6 +103,19 @@
   .studio-page-menu-row > button > svg { flex: none; opacity: .55; }
   .studio-page-menu-side { position: absolute; top: -7px; z-index: 1; width: 252px; }
   .studio-page-menu-side[data-side=right] { left: calc(100% + 2px); } .studio-page-menu-side[data-side=left] { right: calc(100% + 2px); }
+  /* A list of pictures: layouts two to a row, colours four or five. */
+  .studio-page-menu-side[data-across] { padding: 10px; overscroll-behavior: contain; }
+  .studio-page-menu-side[data-across="2"] { width: 300px; }
+  .studio-page-menu-side:is([data-across="4"], [data-across="5"]) { width: 340px; }
+  .studio-page-menu-list[data-across] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .studio-page-menu-list[data-across="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .studio-page-menu-list[data-across="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .studio-page-menu-list[data-across] > .studio-page-menu-row > button { display: grid; align-content: start; gap: 6px; height: 100%; padding: 4px 4px 8px; background: var(--os-tile); box-shadow: inset 0 0 0 1px var(--os-line); text-align: center; font-size: 12.5px; }
+  .studio-page-menu-list[data-across="2"] > .studio-page-menu-row > button { padding: 8px; background: var(--os-inset); box-shadow: none; }
+  .studio-page-menu-list[data-across] > .studio-page-menu-row > button > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+  .studio-page-menu-list[data-across] > .studio-page-menu-row > button:is(:hover, :focus-visible):not(:disabled) { background: var(--os-hover); }
+  .studio-page-menu-list[data-across] > .studio-page-menu-row > button[aria-checked=true] { --art: var(--os-ink); background: var(--os-tile); box-shadow: inset 0 0 0 2px var(--os-ink); font-weight: 600; }
+  .studio-page-menu-art > * { overflow: hidden; border-radius: var(--corner-9); }
   @media (min-width: 768px) and (max-width: 960px) {
     .studio-topbar-wide { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px; padding: 0 8px; }
     .studio-topbar-nav .studio-bar-button > span, .studio-status:not([data-studio-status="error"]) { display: none; }
@@ -142,6 +155,19 @@
   --rp-picker-any: conic-gradient(from 210deg, #f4c7c1, #f6e3b4, #cfe8c9, #c3dcf3, #dccbf0, #f4c7c1); --rp-picker-edge: rgba(31, 30, 27, .38);
   --rp-picker-hues: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000); --rp-picker-ink: #1f1e1b; --rp-picker-ring: #ffffff;
   .studio-choice { margin: 0 0 22px; }
+  .studio-section-choices { margin-bottom: 22px; border-bottom: 1px solid var(--os-hair); } .studio-section-choices > :first-child > .studio-part-sub { margin-top: 6px; }
+  /* Another photo for phones, under a photo's own settings: a phone-shaped frame to point at, its few actions beside it. */
+  .studio-phone-photo { margin-top: 10px; padding: 12px; border-radius: var(--corner-14); background: var(--os-inset); }
+  .studio-phone-photo > h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 13px; font-weight: 600; }
+  .studio-phone-photo-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
+  .studio-phone-photo-row > div > .studio-hint { margin: 0 0 6px; }
+  .studio-phone-photo-frame { position: relative; display: block; justify-self: start; align-self: start; overflow: hidden; padding: 0; border: 0; border-radius: var(--corner-14) !important; background: var(--os-line); color: var(--os-second); cursor: crosshair; }
+  .studio-phone-photo-frame[data-empty] { display: grid; place-items: center; width: 92px; height: 150px; cursor: default; }
+  .studio-phone-photo-frame > img { display: block; max-width: 92px; max-height: 164px; pointer-events: none; }
+  .studio-phone-photo-frame > i { position: absolute; width: 16px; height: 16px; transform: translate(-50%, -50%); border: 2px solid var(--os-tile); border-radius: var(--corner-round); background: var(--os-ink); }
+  .studio-phone-photo .studio-link-button, .studio-phone-photo-add { display: flex; align-items: center; gap: 8px; width: auto; min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--os-ink); font: 500 13px/1.3 var(--os-font); cursor: pointer; }
+  .studio-phone-photo .studio-link-button:hover, .studio-phone-photo-add:hover { text-decoration: underline; }
+  @media (pointer: coarse) { .studio-phone-photo .studio-link-button, .studio-phone-photo-add { min-height: 44px; } }
   .studio-choice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .studio-choice-grid[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .studio-choice-grid[data-four] { grid-template-columns: repeat(4, minmax(0, 1fr)); }

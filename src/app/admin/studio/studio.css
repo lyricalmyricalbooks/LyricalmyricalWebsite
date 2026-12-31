@@ -992,6 +992,10 @@
 /* A picked swatch keeps its own colour (a shared pressed-button rule used to paint it pale). */
 [data-studio-editor][data-studio-editor] .studio-swatch, [data-studio-editor][data-studio-editor] .studio-swatch[aria-pressed="true"] { background: var(--swatch) !important; }
 .studio-field-status:empty { display: none; }
+/* Why a setting does nothing right now (quietSettings.ts), with the way back. */
+.studio-quiet { justify-content: flex-start; margin: 8px 0 4px; padding: 10px 12px; border-radius: var(--corner-12); background: var(--os-inset); }
+.studio-quiet small { flex-basis: 100%; font-size: 12.5px; line-height: 1.45; color: var(--os-second); }
+.studio-quiet .studio-reset { padding: 6px 12px; border-radius: var(--corner-pill); background: var(--os-tile); color: var(--os-ink); font-size: 12.5px; text-decoration: none; }
 
 /* Grouped rail workspaces & pinned bottom utilities */
 .studio-rail-group { display: flex; flex-direction: column; gap: 3px; }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { phonePhoto } from "../features/site/mediaRef";
 
 // Studio media library (2.4): pictures chosen from the library get srcset/sizes/width/height and lazy
 // loading; every other image (typed URLs, older uploads, existing designs) renders the same <img> as before.
@@ -116,5 +117,21 @@ describe("section renderers", () => {
     expect(second).toContain('loading="lazy"');
     // Product pages draw their own photo first, so their sections never take priority.
     expect(imgTags(render([banner("a")], "productPage"), src)[0]).toContain('loading="lazy"');
+  });
+});
+
+describe("a different photo for phones", () => {
+  it("changes nothing until one is chosen", () => {
+    expect(phonePhoto({ imageUrl: "https://example.com/a.jpg", imageUrl__phone: "" }, "imageUrl")).toBeUndefined();
+    const plain = renderToStaticMarkup(h(ResponsiveImage, { src: "https://example.com/a.jpg", alt: "" }));
+    expect(renderToStaticMarkup(h(ResponsiveImage, { src: "https://example.com/a.jpg", alt: "", phone: undefined }))).toBe(plain);
+    expect(plain).not.toContain("<picture");
+  });
+  it("phones load only their own photo, in its own sizes and place", () => {
+    const record = { imageUrl__phone: "https://example.com/p.jpg", imageUrl__phone__media: ref("https://example.com/p.jpg"), imageUrl__phone__focalX: 20 };
+    const html = renderToStaticMarkup(h(ResponsiveImage, { src: "https://example.com/a.jpg", alt: "Mug", phone: phonePhoto(record, "imageUrl") }));
+    expect(html).toMatch(/<source media="\(max-width:767px\)" srcSet="https:\/\/example\.com\/p\.jpg\?w=480 480w/);
+    expect(html).toContain('src="https://example.com/a.jpg"');
+    expect(html).toContain("--phone-photo:20% 50%");
   });
 });

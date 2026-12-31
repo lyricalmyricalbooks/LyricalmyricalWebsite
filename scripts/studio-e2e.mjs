@@ -2568,6 +2568,67 @@ await check("new screen: the artist and Bookshops panels fit a phone", { width: 
   }
 });
 
+/** The page redraws a moment after Studio's change. */
+const expectSoon = async (test, what) => { for (let i = 0; i < 40; i++) { if (await test()) return; await new Promise(r => setTimeout(r, 250)); } throw new Error(what); };
+const TINY_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+await check("new screen: right click shows layouts and colours as pictures, and a pick shows on the page", { width: 1440, height: 900 }, async page => {
+  const frame = await previewFrame(page), menu = page.locator("[data-studio-page-menu]");
+  const pick = async (part, side, name) => {
+    await part.click({ button: "right", position: { x: 14, y: 70 } });
+    await menu.getByRole("menuitem", { name: side, exact: true }).click();
+    await menu.getByRole("menuitemradio", { name, exact: true }).click();
+  };
+  const footer = frame.locator("[data-fm-footer]").first(), design = () => footer.getAttribute("data-footer-design");
+  await footer.scrollIntoViewIfNeeded();
+  const was = await design();
+  await pick(footer, "Footer layout", "Big links");
+  await expectSoon(async () => (await design()) === "links", "the layout didn't reach the page");
+  if (await page.locator("#studio-left").isVisible()) throw new Error("the menu opened the panel");
+  await bar(page, /^Undo/).first().click();
+  await expectSoon(async () => (await design()) === was, "Undo didn't bring the footer back");
+});
+
+await check("new screen: a section takes a picked set, its space and another photo on phones", { width: 1440, height: 900 }, async page => {
+  const frame = await previewFrame(page), left = page.locator("#studio-left");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: /^Find a setting/ }).fill("add image with text");
+  await page.keyboard.press("Enter");
+  const choices = left.locator(".studio-section-choices");
+  await choices.waitFor();
+  const section = frame.locator("[data-section-id]").last(), look = () => section.evaluate(e => getComputedStyle(e).backgroundColor), room = () => section.evaluate(e => e.offsetHeight);
+  const plain = await look(), usual = await room();
+  await choices.getByRole("button", { name: /^Soft/ }).or(choices.getByRole("radio", { name: /^Soft/ })).first().click();
+  await expectSoon(async () => (await look()) !== plain, "Soft didn't reach the page");
+  await choices.getByText("Airy", { exact: true }).click();
+  await expectSoon(async () => (await room()) !== usual, "Airy didn't reach the page");
+  await choices.getByText("Normal", { exact: true }).click();
+  await expectSoon(async () => (await room()) === usual, "Normal didn't bring the usual space back");
+  // Without a photo there is nothing phones could show another one of.
+  if (await left.getByRole("button", { name: "A different photo on phones" }).count()) throw new Error("offered before there is a photo");
+  await left.locator('input[type="file"][accept^="image"]').first().setInputFiles({ name: "wide.png", mimeType: "image/png", buffer: TINY_PNG });
+  await left.getByRole("button", { name: "A different photo on phones" }).first().click();
+  await left.getByLabel("Photo for phones").first().setInputFiles({ name: "tall.png", mimeType: "image/png", buffer: TINY_PNG });
+  await left.getByRole("button", { name: "Same photo everywhere" }).waitFor();
+  const phoneSource = () => section.locator("picture source[media]").count();
+  await expectSoon(async () => (await phoneSource()) > 0, "the page doesn't give phones their own photo");
+  await left.getByRole("button", { name: "Same photo everywhere" }).click();
+  await left.getByRole("button", { name: "A different photo on phones" }).first().waitFor();
+  await expectSoon(async () => (await phoneSource()) === 0, "phones still get another photo");
+});
+
+await check("new screen: a colour the footer's dots print over says why, and one press brings it back", { width: 1440, height: 900 }, async page => {
+  const frame = await previewFrame(page), left = page.locator("#studio-left"), footer = frame.locator("[data-fm-footer]").first();
+  const menu = page.locator("[data-studio-page-menu]");
+  // The sample shop wears the Riso look, whose footer has the dots on.
+  await footer.scrollIntoViewIfNeeded();
+  await footer.click({ button: "right", position: { x: 6, y: 60 } });
+  await menu.getByRole("menuitem", { name: "Change its look" }).click();
+  await menu.getByRole("menu", { name: "Change its look" }).getByRole("menuitem", { name: "Colours", exact: true }).click();
+  await left.locator('[data-style-key="regions.footerPanelBackground"]').waitFor();
+  await left.locator('[data-quiet-note="footer-dots"]').first().getByRole("button", { name: "Turn the dots off" }).click();
+  await left.locator('[data-quiet-note="footer-dots"]').first().waitFor({ state: "detached" });
+});
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];
