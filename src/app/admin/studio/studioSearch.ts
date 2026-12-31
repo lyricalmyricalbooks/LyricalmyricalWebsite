@@ -16,7 +16,8 @@
 import type { Section } from "./studioModel";
 import { regionFieldDevice } from "../../features/site/storefrontRegions";
 import { SHORTCUTS, type ShortcutAction } from "./shortcuts";
-import { MORE_SETTINGS, STYLE_SUBSECTIONS, THEME_HEADINGS, TEXT_HEADINGS, textSubsectionsFor } from "./settingsMap";
+import { MORE_SETTINGS, STYLE_SUBSECTIONS, THEME_HEADINGS, TEXT_HEADINGS } from "./settingsMap";
+import { textSubsectionsFor } from "./wordTopics";
 
 export type StudioTab = "sections" | "style" | "text" | "menus" | "pages" | "media" | "themes";
 export type StudioActionId =

@@ -58,6 +58,18 @@
   }
   /* Settings by thing (StudioTopics.tsx): a list of what is in a part, each on a page of its own. */
   .studio-topics { display: grid; gap: 2px; margin: 10px -8px 0; }
+  /* Text & labels: a small heading over a run of things, then one thing's words. Markup: StudioWordTopics.tsx. */
+  .studio-topics-band { margin: 16px 8px 4px; font-size: 12.5px; font-weight: 600; color: var(--os-second); }
+  .studio-topics > section:first-child > .studio-topics-band { margin-top: 2px; }
+  .studio-topics > section > .studio-topic-row { width: 100%; }
+  .studio-words-page .studio-copy-field { margin: 0; }
+  .studio-words-page .studio-topic-set + .studio-topic-set { padding-top: 20px; border-top: 1px solid var(--os-hair); }
+  .studio-read-aloud > button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% + 16px); min-height: 52px; margin: -8px; padding: 8px; border: 0; border-radius: var(--corner-12); background: none; color: var(--os-ink); text-align: left; }
+  .studio-read-aloud > button:hover { background: var(--os-hover); }
+  .studio-read-aloud > button > span { display: grid; gap: 1px; }
+  .studio-read-aloud b { font-size: 14px; font-weight: 700; }
+  .studio-read-aloud small { font-size: 12.5px; color: var(--os-second); }
+  .studio-read-aloud > .studio-hint { margin: 10px 0 14px; }
   .studio-topic-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px; border: 0; border-radius: var(--corner-14); background: none; color: var(--os-ink); text-align: left; }
   .studio-topic-row:hover { background: var(--os-hover); }
   .studio-topic-row > svg { opacity: .55; }

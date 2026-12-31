@@ -2668,6 +2668,27 @@ await check("new screen: styling the sold-out badge shows it on one of the shop'
   if ((await savedDesigns(page)).length) throw new Error("an example was saved");
 });
 
+await check("new screen: Find opens a word under the thing it belongs to, and a list of checkout's words turns the page", { width: 1440, height: 900 }, async page => {
+  const left = page.locator("#studio-left");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").getByRole("combobox").fill("search icon read aloud");
+  await page.locator("[role=option]", { hasText: "Search icon" }).first().click();
+  await left.locator('[data-words-topic="Icons, read aloud"] [data-copy-key="ariaSearch"]').waitFor();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").getByRole("combobox").fill("packing step");
+  await page.locator("[role=option]", { hasText: "packing step" }).first().click();
+  const word = left.locator('[data-words-topic="What happens next"] [data-copy-key="coPackTitle"] input');
+  await word.waitFor();
+  let frame = await previewFrame(page);
+  await word.fill("We wrap your books");
+  await frame.getByText("We wrap your books").waitFor();
+  await left.locator("[data-topic-head] .studio-back").click();
+  await left.locator('[data-topic="What happens next"] .studio-topic-changed').waitFor();
+  await left.locator('[data-topic="Payment didn’t work"]').click();
+  frame = await previewFrame(page);
+  await frame.getByText("We couldn’t confirm your payment").waitFor();
+});
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];

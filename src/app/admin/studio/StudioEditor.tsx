@@ -1,7 +1,7 @@
 import { artistDirectory } from "../../features/site/artistPages.mjs";
 import { PART_TYPE, insertPoint, isPart, pageParts, withParts, withoutDefaultParts, type PagePart } from "../../features/site/pageParts";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
-import { StudioCopyField, CopyTargetContext } from "./StudioCopyField";
+import { StudioCopyField, CopyTargetContext, shownCopy } from "./StudioCopyField";
 import { exportCopyCsv, exportCopyJson, filterCopyGroupsForPage, parseCopyImport } from "./copyFilter";
 import { StudioRegionBrowser } from "./StudioRegionBrowser";
 import { partFieldLabel, splitFieldLabel } from "./fieldLabel";
@@ -91,6 +91,8 @@ import { StudioInspector } from "./StudioInspector";
 import { StudioPartPanel } from "./StudioPartPanel";
 import { StudioPageMenu, tidyMenu, type PageMenuItem } from "./StudioPageMenu";
 import { sectionTopicList, styleTopicsFor, topicsFor } from "./settingTopics";
+import { WordPage, WordTopics } from "./StudioWordTopics";
+import { textSubsectionsFor, topicOfWord } from "./wordTopics";
 import { SettingValues, TopicHead, TopicList, TopicMark, TopicSettings, topicPages, topicWith, type SettingValuesNow } from "./StudioTopics";
 import { StudioSearch } from "./StudioSearch.tsx";
 import { buildStudioIndex, contextCommands, searchedDevice, type SearchEntry } from "./studioSearch";
@@ -107,7 +109,7 @@ import { ActionMenu, type MenuAction, Dialog, PrimaryButton, SecondaryButton, us
 import { applyInlineText, INLINE_STYLE_KEYS } from "./inlineText";
 import { filterSettingGroups } from "./studioNavigation";
 import { designChecks as buildDesignChecks, designSize } from "./studioChecks";
-import { CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, textSubsectionsFor, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged, subsectionsFor } from "./settingsMap";
+import { CATEGORY_PAGES, EXTRA_STYLE_CATEGORIES, SHOP_MAP, TEXT_BLURBS, TEXT_HEADINGS, THEME_HEADINGS, blurbFor, changedCopyCount, changedCounts, changedFields, defaultFor, isChanged, subsectionsFor } from "./settingsMap";
 import { CategoryHeader, SettingsHome, SettingsSubsection, StudioQuickGuide, type HomeHeading, type PinnedSettingItem, type QuickTask } from "./StudioSettingsHome";
 
 import { saveSavedThemes, type Workspace } from "../themeStore";
@@ -2029,7 +2031,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           if (owner) { setShowGlobal(isGroupSurface(owner.surface)); if (isGroupSurface(owner.surface)) setGlobalGroup(owner.surface); else setTemplateId(owner.surface); }
           setLeftTab("sections"); setSelectedId(d.sectionId); setBlockId(d.blockId || null); setMobilePanel("settings");
         } else if (d.kind === "copy") {
-          const openWords = () => { setCopyFilter(d.key || ""); if (d.key) setFieldFocus({ key: String(d.key), nonce: Date.now() }); toSettings("text"); };
+          const openWords = () => { const home = freshRef.current && COPY_SCHEMA.find(g => g.fields.some(f => f.key === d.key)); if (home) { setTextView("all"); setTextCategory(home.group); } setCopyFilter(home ? "" : d.key || ""); if (d.key) setFieldFocus({ key: String(d.key), nonce: Date.now() }); toSettings("text"); };
           openWords();
           say("warn", "This text is built from a template; open Text & labels to change it.", { label: "Open Text & labels", run: openWords });
           return;
@@ -2765,7 +2767,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     }
     if (t.type === "copy") {
       toSettings("text"); setTextCategory(t.group);
-      setCopyFilter(t.key || "");
+      // The new screen opens the thing the word belongs to; the old one filters its long list.
+      setCopyFilter(fresh ? "" : t.key || ""); if (fresh) setTextView("all");
       if (t.key) turnCheckout(t.key);
       if (t.key) setFieldFocus({ key: t.key, nonce: Date.now() });
       setFocus(f => ({ id: `copy:${t.group}`, nonce: f.nonce + 1 }));
@@ -3373,16 +3376,22 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   /** New screen: the short list of words that is open inside a text category. */
   const openWords = (() => {
     const g = fresh && topicAt?.at === `copy:${textCategory}` ? COPY_SCHEMA.find(x => x.group === textCategory) : undefined;
-    return g && textSubsectionsFor(g)[Number(topicAt!.id)];
+    return g && textSubsectionsFor(g).find(l => l.title === topicAt!.id);
   })();
-  const wordsHint = (fields: { label: string }[]) => { const said = fields.map(f => splitFieldLabel(f.label).title); let n = Math.min(3, said.length); while (n > 1 && said.slice(0, n).join(", ").length > 38) n--; return said.slice(0, n).join(", "); };
+  /** A list of checkout's words opens: the page turns to where those words are. */
+  const turnToWords = (list: { fields: { key: string }[] }) => {
+    const keys = list.fields.map(f => f.key), paid = keys.filter(showsAfterPaying), wrong = keys.filter(troubleOf);
+    if (paid.length > keys.length / 2) openPaid(paid.every(afterPayingAs) ? afterPayingAs(paid[0]) : undefined);
+    else if (wrong.length > keys.length / 2) openTrouble(troubleOf(wrong.find(key => key === "coCardPaymentError") || wrong[0])!);
+    else if (template.id === "cartPage") { setAfter(null); setTrouble(null); }
+  };
   /** Find (or a pinned setting) goes to a setting: the thing it belongs to opens. */
   useEffect(() => {
     if (!fresh || !fieldFocus) return;
     const group = STYLE_GROUPS.find(g => g.id === styleCategory), id = group && topicWith(styleTopicsFor(group), fieldFocus.key);
     if (group && id) setTopicAt({ at: `style:${group.id}`, id });
-    const words = COPY_SCHEMA.find(g => g.group === textCategory), at = words ? textSubsectionsFor(words).findIndex(x => x.fields.some(f => f.key === fieldFocus.key)) : -1;
-    if (words && at >= 0) setTopicAt({ at: `copy:${words.group}`, id: String(at) });
+    const words = COPY_SCHEMA.find(g => g.group === textCategory), at = words && topicOfWord(words, fieldFocus.key);
+    if (words && at) setTopicAt({ at: `copy:${words.group}`, id: at });
   }, [fieldFocus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Which card and wallet pictures the shop shows (Theme settings › Payment icons, and the footer's own panel). */
@@ -3663,10 +3672,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                     onChange={value => setCopy(f.key, value)} />);
                   const wordLists = textSubsectionsFor(g), wordsAt = `copy:${g.group}`;
                   if (!q && fresh && wordLists.length > 1) {
-                    const open = topicAt?.at === wordsAt ? wordLists[Number(topicAt.id)] : undefined;
                     return <div key={g.group} data-studio-panel={wordsAt} className="studio-topic-body">
-                      {open ? <div className="studio-topic studio-topic-fields">{open.fields.map(f => <StudioCopyField key={f.key} field={f} design={design} settings={settings} aiWhere={g.group} onChange={value => setCopy(f.key, value)} />)}</div>
-                        : <TopicList label={g.group} onOpen={id => setTopicAt({ at: wordsAt, id })} pages={wordLists.map((x, i) => ({ id: String(i), title: x.title || "Other words", icon: "words", hint: wordsHint(x.fields), changed: changedCopyCount(x.fields, design), render: () => null }))} />}
+                      {openWords ? <WordPage group={g} topic={openWords.title} focus={fieldFocus} renderWord={(f, name) => <StudioCopyField key={f.key} field={f} name={name} design={design} settings={settings} aiWhere={g.group} onChange={value => setCopy(f.key, value)} />} />
+                        : <WordTopics group={g} design={design} shown={key => shownCopy(design, settings, key)} onTopic={id => { setTopicAt({ at: wordsAt, id }); if (g.group === "Checkout") turnToWords(wordLists.find(l => l.title === id)!); }} />}
                     </div>;
                   }
                   if (!q) return <div key={g.group} data-studio-panel={`copy:${g.group}`} className="px-4 pb-4 space-y-4">
