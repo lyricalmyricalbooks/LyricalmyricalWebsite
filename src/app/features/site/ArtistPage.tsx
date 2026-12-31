@@ -120,12 +120,11 @@ export default function ArtistPage() {
     keep: !!held,
   });
 
-  const root = "style:artistPages|style:artistLayout|copy:Artist pages|style:customPages|style:colors";
   if (!artist && loadError) {
     if (held) return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: held }} />;
     // The read failed: an error with Retry, not a false 404.
     return (
-      <div data-fm-store data-studio-target={root} data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
+      <div data-fm-store data-studio-target="style:artistPages|style:artistLayout|copy:Artist pages|style:customPages|style:colors" data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
         <StorefrontThemeStyle design={design} />
         <StoreHeader design={design} pages={pages} books={books} />
         <div className="flex-1 flex flex-col items-center justify-center gap-5 px-6 text-center">
@@ -138,7 +137,7 @@ export default function ArtistPage() {
   if (!artist && (siteLoading || !fresh)) {
     if (held) return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: held }} />;
     return (
-      <div data-fm-store data-studio-target={root} data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
+      <div data-fm-store data-studio-target="style:artistPages|style:artistLayout|copy:Artist pages|style:customPages|style:colors" data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
         <StorefrontThemeStyle design={design} />
         <StoreHeader design={design} pages={pages} books={books} />
         <p className="flex-1 flex items-center justify-center text-white/40 text-[10px] tracking-[0.4em] uppercase animate-pulse">
@@ -150,7 +149,7 @@ export default function ArtistPage() {
   if (!artist) return <StoreChrome surface="page404"><NotFoundContent design={design} books={books} /></StoreChrome>;
 
   return (
-    <div data-seo-artist={artist.slug} data-fm-store data-studio-target={root} data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
+    <div data-seo-artist={artist.slug} data-fm-store data-studio-target="style:artistPages|style:artistLayout|copy:Artist pages|style:customPages|style:colors" data-studio-label="Artist page" className="min-h-screen fm-page text-white flex flex-col">
       <StorefrontThemeStyle design={design} />
       <StoreHeader design={design} pages={pages} books={books} />
       <main className="w-full flex-1">
