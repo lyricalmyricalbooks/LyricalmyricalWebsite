@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { STYLE_GROUPS } from "../../admin/studio/styleSchema";
-import { COPY_SCHEMA } from "./storeCopy";
+import { COPY_SCHEMA } from "./storeCopySchema";
 import { regionProps, REGION_GROUPS } from "./storefrontRegions";
 
 // Clicking a built-in storefront region in the Studio preview opens the panel named by its

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { pageOverrides } from "../../features/site/designModel";
-import { COPY_SCHEMA } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 import { STYLE_GROUPS } from "./styleSchema";
 
 const labels = (() => {

@@ -1,6 +1,7 @@
 import { createContext, useContext, useId } from "react";
 import { RotateCcw } from "lucide-react";
-import { getCopyTemplate, shopCopyFallback, type CopyField } from "../../features/site/storeCopy";
+import { getCopyTemplate, shopCopyFallback } from "../../features/site/storeCopy";
+import { type CopyField } from "../../features/site/storeCopySchema";
 import { StudioAiRewrite } from "./StudioAiRewrite";
 
 /**

@@ -2,7 +2,7 @@
 // server: every word, every look setting, every kind of section with its fields, every email. Taken from the very lists
 // Studio draws its panels from, so a new control is known to the Assistant as soon as it exists.
 // `pnpm run build:catalog` writes functions/assistantSiteCatalog.json; scripts/siteCatalog.test.ts fails while it is stale.
-import { COPY_SCHEMA } from "../src/app/features/site/storeCopy";
+import { COPY_SCHEMA } from "../src/app/features/site/storeCopySchema";
 import { STATIC_SURFACES } from "../src/app/features/site/designModel";
 import { SECTION_GROUPS } from "../src/app/features/site/sectionGroups";
 import { REGION_DEVICES, REGION_GROUPS, regionKey } from "../src/app/features/site/storefrontRegions";

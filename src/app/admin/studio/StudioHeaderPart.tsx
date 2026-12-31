@@ -18,7 +18,8 @@ import { HEADER_SPOTS, type HeaderSpot, type PlacedPiece } from "../../features/
 import { mobileNavStyle } from "../../features/site/MobileStorefrontNav";
 import { shopLinkMode } from "../../features/site/navItems";
 import { socialLinks } from "../../features/site/socialLinks";
-import { COPY_SCHEMA, getCopy } from "../../features/site/storeCopy";
+import { getCopy } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 import { newMenuItem, resolveHref, type MenuItem } from "../../features/site/storeMenu";
 import type { PickedField } from "./elementCatalog";
 import {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { exportCopyCsv, exportCopyJson, filterCopyGroupsForPage, parseCopyImport } from "./copyFilter";
-import { COPY_SCHEMA } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 
 describe("copyFilter", () => {
   it("filters COPY_SCHEMA groups for the active template", () => {

@@ -1,4 +1,4 @@
-import type { CopyField } from "../../features/site/storeCopy";
+import type { CopyField } from "../../features/site/storeCopySchema";
 
 export type CopyGroupLike = { group: string; fields: CopyField[] };
 

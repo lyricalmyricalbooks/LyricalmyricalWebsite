@@ -1,5 +1,5 @@
 import { m, AnimatePresence } from "motion/react";
-import { type CSSProperties, type MouseEvent as ReactMouseEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Heart, Zap } from "lucide-react";
 import { queryFromSearch } from "../features/site/searchResultsLink";
 import { catalogStateInUrlOn, catalogUrlSearch, readCatalogUrl } from "../features/site/catalogUrlState";
@@ -52,6 +52,8 @@ import { resolveMainDesign } from "../features/site/surfaceDesign";
 import { categoryTemplateSurface, previewTemplate } from "../features/site/templateAlternates";
 import { composeParts } from "../features/site/pageParts";
 import { PageStack, storedSections } from "./PageStack";
+import { shopLooks, useFrameShape } from "../features/site/frameShapes";
+import { shopPageLayout, shopPieces, wantsShopLooks, type ShopPiece } from "../features/site/shopPage";
 import { regionProps } from "../features/site/storefrontRegions";
 import { collectionIntro, collectionSearchListing } from "../features/site/collectionIntro";
 import { SoldOutBadge, soldOutPhotoStyle, soldOutHeartStyle } from "../features/site/SoldOutBadge";
@@ -666,6 +668,17 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
       ? "lg:grid-cols-6"
       : "lg:grid-cols-4";
 
+  // Studio › Shop page › Books › Layout and pieces: how the other layouts are drawn arrives only when one is used (ShopLooks.tsx).
+  const cardRule = cardRuleWidth > 0 && (!shopPageLayout(storefrontDesign) || shopPageLayout(storefrontDesign) === "staggered");
+  const catalogWidth = isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth;
+  const looks = useFrameShape("shop", wantsShopLooks(storefrontDesign)) ? shopLooks() : undefined;
+  const shopLook = looks && shopPageLayout(storefrontDesign)
+    ? looks.shopLookOf(shopPageLayout(storefrontDesign), storefrontDesign, shownItems.map((b: any) => b?.title), storefrontDesktopColumns, storefrontMobileColumns, typeof catalogWidth === "number" ? `${catalogWidth}px` : catalogWidth)
+    : undefined;
+  /** In Studio's preview each piece can be picked on its own. The wrapper takes no room, and shoppers never get it. */
+  const piece = (id: string, node: ReactNode, key = id): ReactNode =>
+    !node ? null : inEditorPreview() ? <div key={key} data-shop-piece={id} style={{ display: "contents" }}>{node}</div> : <Fragment key={key}>{node}</Fragment>;
+
   if (loading || (unknownCollection && !fresh && !loadError)) {
     return (
       <BootSplash />
@@ -703,6 +716,441 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
   const sharedParts = {
     recent: !activeDesign?.hideRecentlyViewed && <RecentlyViewedRow />,
     newsletter: !activeDesign?.hideNewsletter && !footerSignup(activeDesign) && <NewsletterBox design={settings?.design} />,
+  };
+
+  // The pieces of the "Books" part, each drawn once here; the owner's order (Studio › Shop page › Books) puts them on the page.
+  const pieces = shopPieces(storefrontDesign);
+  const titlePiece = pieces.find(p => p.type === "title")!;
+  // The buttons right after the title share its row, as they always have; moved elsewhere they get their own.
+  const buttonsWithTitle = !titlePiece.hidden && pieces[pieces.indexOf(titlePiece) + 1]?.type === "categories";
+  const barWithTitle = filterBarOn && buttonsWithTitle;
+  const filterBar = filterBarOn && (
+      <div role="group" aria-label={getCopy(activeDesign, "filterBarAria")} data-studio-target="style:catalog|menus:categories|copy:Search & filters" data-studio-label="Shop filter bar" className="fm-filter-bar">
+        {[{ name: "ALL", value: "ALL" as any }, ...shopFilterBarCategories(categories).map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))].map((chip: any) => {
+          const isActive = chip.value === "ALL"
+            ? activeCategory === "ALL"
+            : (typeof activeCategory === "string" ? activeCategory : activeCategory?.name) === chip.name;
+          // A real link to the category's own page (crawlers follow only <a href>); on the shop page a
+          // plain click still filters in place (chipPick).
+          return (
+            <Link key={chip.name} to={chipPath(chip)} onClick={(e) => { if (!isActive) ga4FilterUse("category", chip.value === "ALL" ? "all" : chip.name); chipPick(e, chip.value); }} aria-current={isActive ? "true" : undefined}>
+              {chip.value === "ALL" ? getCopy(activeDesign, "catalogAllCategories") : chip.name}
+              {filterBarCounts && ` · ${categoryChipCounts[chip.name] ?? 0}`}
+            </Link>
+          );
+        })}
+        {filterBarInStock && (
+          <button type="button" onClick={() => { ga4FilterUse("in_stock", inStockOnly ? "off" : "on"); setInStockOnly(!inStockOnly); }} aria-pressed={inStockOnly}>
+            {getCopy(activeDesign, "filterInStock")}
+          </button>
+        )}
+      </div>
+    );
+  // Catalog heading + title count, with the shop filter bar beside them (Style › Catalog page header & filters)
+  const headingRow = (storefrontDesign?.catalogHeading || storefrontDesign?.showCatalogCount || barWithTitle) && (
+    <div data-studio-target="style:catalog" data-studio-label="Catalog heading" className={`flex justify-between flex-wrap gap-4 mb-8 ${barWithTitle ? "items-end" : "items-baseline"}`}>
+      {(storefrontDesign?.catalogHeading || storefrontDesign?.showCatalogCount) && (
+        <div className="flex items-baseline flex-wrap gap-4">
+          {storefrontDesign?.catalogHeading && (
+            // A collection page's one <h1> is its category name (below), so the catalog heading steps down there.
+            onCollectionRoute
+              ? <h2 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{storefrontDesign.catalogHeading}</h2>
+              : <h1 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{storefrontDesign.catalogHeading}</h1>
+          )}
+          {storefrontDesign?.showCatalogCount && (
+            <span className="text-xs fm-muted">
+              {getCopy(activeDesign, filteredItems.length === 1 ? "catalogCountOne" : "catalogCountMany", { count: filteredItems.length })}
+            </span>
+          )}
+        </div>
+      )}
+      {barWithTitle && filterBar}
+    </div>
+  );
+  const categoryChips = storefrontDesign?.showCategoryChips && (
+    <div data-studio-target="menus:categories|style:catalog" data-studio-label="Category chips" className="flex gap-2.5 flex-wrap mb-10">
+      {[{ name: "ALL", value: "ALL" as any }, ...categories.filter((c: any) => c.showInNav !== false).map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))].map((chip: any) => {
+        const isActive = chip.value === "ALL"
+          ? activeCategory === "ALL"
+          : (typeof activeCategory === "string" ? activeCategory : activeCategory?.name) === chip.name;
+        const count = categoryChipCounts[chip.name] ?? 0;
+        return (
+          <Link
+            key={chip.name}
+            to={chipPath(chip)}
+            onClick={(e) => chipPick(e, chip.value)}
+            aria-current={isActive ? "true" : undefined}
+            className={`rounded-full border px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors ${
+              isActive ? "fm-active border-transparent" : "border-white/10 fm-muted hover:border-white/40"
+            }`}
+          >
+            {chip.value === "ALL" ? getCopy(activeDesign, "catalogAllCategories") : chip.name}
+            {storefrontDesign?.categoryChipShowCounts !== false && ` (${count})`}
+          </Link>
+        );
+      })}
+      {navItems.filter((i) => i.kind === "page").map((i: any) => (
+        <Link
+          key={i.key}
+          to={`/page/${i.page.slug}`}
+          className="rounded-full border border-white/10 fm-muted hover:border-white/40 px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors"
+        >
+          {i.label}
+        </Link>
+      ))}
+    </div>
+  );
+  const categoryHeader = (
+<AnimatePresence mode="wait">
+        {activeCategory && activeCategory !== "ALL" && (activeCategory.description || activeCategory.imageUrl || onCollectionRoute) && (
+          <m.div
+            key={activeCategory.id || activeCategory.name}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            {...regionProps("categoryBanner")}
+            data-studio-target={regionProps("categoryBanner")["data-studio-target"] + "|menus:categories"}
+            className="mb-16 space-y-8"
+          >
+            {activeCategory.imageUrl && (
+              <div {...regionProps("categoryBannerImage")} className="aspect-[21/9] w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+                <img loading="lazy" src={activeCategory.imageUrl} decoding="async" className="w-full h-full object-cover" alt={activeCategory.name} />
+              </div>
+            )}
+            <div className="max-w-3xl">
+              {storefrontDesign?.showCollectionBreadcrumbs !== false && (() => {
+                // Style › Show or hide whole features › Breadcrumbs above a shop category: Home / Parent / Category.
+                const parentId = parentOf(activeCategory, categories);
+                const parent = parentId ? categories.find((c: any) => c?.id === parentId) : null;
+                const sep = getCopy(activeDesign, "breadcrumbSeparator");
+                const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+                return (
+                  <nav aria-label={getCopy(activeDesign, "breadcrumbAria")} data-studio-target="style:elements|copy:Collection & wishlist pages" data-studio-label="Category breadcrumb"
+                    className="fm-collection-crumb flex flex-wrap items-center gap-2 mb-3 text-[11px] uppercase tracking-[0.16em] fm-muted">
+                    <Link to="/" className="hover:underline">{getCopy(activeDesign, "breadcrumbHome")}</Link>
+                    {parent?.name && <>{sep && <span aria-hidden="true">{sep}</span>}<Link to={`/collections/${slug(parent.name)}`} className="hover:underline">{parent.name}</Link></>}
+                    {sep && <span aria-hidden="true">{sep}</span>}
+                    <span aria-current="page">{activeCategory.name}</span>
+                  </nav>
+                );
+              })()}
+              {/* On /collections/<slug> the category name is the page's single <h1> (in the prerendered HTML too). */}
+              {onCollectionRoute ? (
+                <h1 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
+                  {activeCategory.name}
+                </h1>
+              ) : (
+                <h2 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
+                  {activeCategory.name}
+                </h2>
+              )}
+              {(() => {
+                const intro = onCollectionRoute ? collectionIntro(activeDesign, collectionSlug, activeCategory) : activeCategory.description;
+                return intro ? (
+                  <p {...regionProps("categoryBannerText")} data-studio-target={regionProps("categoryBannerText")["data-studio-target"] + "|menus:categories"} className="text-sm md:text-base text-white/60 leading-relaxed font-medium">
+                    {intro}
+                  </p>
+                ) : null;
+              })()}
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
+  );
+  const searchBar = showCatalogControls && (
+    <CatalogControls
+      query={searchQuery}
+      setQuery={setSearchQuery}
+      sort={sort}
+      setSort={setSort}
+      inStockOnly={inStockOnly}
+      setInStockOnly={setInStockOnly}
+      resultCount={filteredItems.length}
+      design={storefrontDesign}
+      filters={catalogFilters}
+      setFilters={setCatalogFilters}
+      availableFormats={catalogView.availableFormats}
+      showPrice={catalogView.showPrice}
+      hasSale={catalogView.hasSale}
+    />
+  );
+  const bookGrid = <>
+    {filteredItems.length === 0 && (
+      <p {...regionProps("catalogEmptyMessage")} className="py-20 text-center text-[10px] tracking-[0.4em] text-white/30 uppercase">
+        {getCopy(storefrontDesign, "catalogEmpty")}
+      </p>
+    )}
+
+    <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" {...shopLook?.grid.attrs} className={`${shopLook ? "fm-shop-grid " : ""}grid ${mobileColsClass} ${desktopColsClass}`} style={{ gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5), ...shopLook?.grid.style }}>
+      {shownItems.map((item: any, index: number) => {
+        const slug = getBookSlug(item);
+        const stock = item.stockLevel ?? 999;
+        // Coming soon books often have no stock yet: they get their own badge, never "Sold out".
+        const isComingSoon = comingSoonActive(item);
+        const isOutOfStock = !isComingSoon && stock === 0;
+        const isLowStock = stock > 0 && stock !== 999 && stock <= designNumber(activeDesign, "lowStockCardThreshold", 5);
+        // A book sold in editions shows its cheapest edition and never a SALE badge (formatBookPrice does the same).
+        const onSale = showsSale(item);
+        const displayPrice = cardDisplayPrice(item);
+        const isNewArrival = (() => {
+          if (!item.createdAt) return false;
+          const created = new Date(item.createdAt).getTime();
+          if (Number.isNaN(created)) return false;
+          return (Date.now() - created) <= newBadgeDays * 86_400_000;
+        })();
+        const wished = isWished(item.id);
+          const look = shopLook?.card(index), across = shopLook?.across(index);
+          const saidBeside = !!shopLook?.plain && (isOutOfStock || isComingSoon);
+          const photoSteps = across ? [gridSteps[0], { from: 1024, cols: across }] : gridSteps;
+        return (
+          <m.article
+            key={item.id || index}
+            initial={skipEntrance || shopLook?.wide ? false : (storefrontDesign?.enableAnimations ?? true) ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={(storefrontDesign?.enableAnimations ?? true)
+              // Stagger only the first rows: deep in a big catalog, cards must not sit invisible for seconds.
+              ? { duration: 0.8, delay: Math.min(index, 12) * 0.05, ease: [0.22, 1, 0.36, 1] }
+              : { duration: 0 }
+            }
+            // CSS transitions skip opacity/transform, which the entrance animation drives every frame.
+            className={`fm-card group relative min-w-0 transition-[translate,background-color,border-color,box-shadow] duration-500 ${storefrontDesign?.productHoverEffect === "lift" ? "hover:-translate-y-2" : ""} ${cardStyle === "card" ? "fm-surface border border-white/10 p-3" : ""}`}
+            {...look?.attrs}
+              data-out={saidBeside ? "" : undefined}
+              style={look?.style ?? (cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined)}
+          >
+            {showCardWishlist && (
+            <button
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWish(item.id); }}
+              aria-label={getCopy(activeDesign, wished ? "wishlistRemoveAria" : "wishlistAddAria")}
+              style={isOutOfStock && showSoldOutBadge ? soldOutHeartStyle(storefrontDesign) : undefined}
+              className={`absolute top-3 right-3 z-10 w-9 h-9 max-md:before:absolute max-md:before:-inset-1.5 max-md:before:content-[''] rounded-full backdrop-blur-md flex items-center justify-center transition-colors ${
+                wished
+                  ? "fm-favorite-active border"
+                  : "bg-black/40 text-white/70 border border-white/10 hover:text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+              }`}
+            >
+              <Heart size={13} fill={wished ? "currentColor" : "none"} />
+            </button>
+            )}
+            <Link to={`/books/${slug}`}>
+              <div className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={shopLook?.frameless ? { "--shop-photo": imageAspectStyle } as CSSProperties : { borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
+                <SkeletonImage
+                  src={item.photos?.[0]?.url || placeholderImage(activeDesign)}
+                  {...photoSrcSet(item.photos?.[0], gridPhotoSizes(photoSteps, { photo: item.photos?.[0], frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}
+                  alt={describedAlt(item.photos?.[0]?.altText) || item.title}
+                  priority={index < 2 ? "high" : index < 4 ? "eager" : undefined}
+                  className={`w-full h-full ${storefrontImageFit} transition-transform duration-700 ease-out ${storefrontDesign?.productHoverEffect === "zoom" ? "group-hover:scale-110" : ""}`}
+                  style={framingStyle(item.photos?.[0], { x: catalogImageFocalX, y: catalogImageFocalY })}
+                  frameStyle={isOutOfStock && showSoldOutBadge ? soldOutPhotoStyle(storefrontDesign) : undefined}
+                />
+                <PhotoToneDefs photo={item.photos?.[0]} />
+                {showCardHoverPhoto && !(isOutOfStock && showSoldOutBadge) && (() => {
+                  const second = cardHoverPhoto(item);
+                  return second ? (
+                    <CardHoverPhoto
+                      photo={second}
+                      sizes={gridPhotoSizes(gridSteps, { photo: second, frame: imageAspect, cover: storefrontImageFit === "object-cover" })}
+                      className={`${storefrontImageFit} transition-[opacity,scale,transform] duration-700 ease-out ${storefrontDesign?.productHoverEffect === "zoom" ? "group-hover:scale-110" : ""}`}
+                      focal={{ x: catalogImageFocalX, y: catalogImageFocalY }}
+                    />
+                  ) : null;
+                })()}
+                {isOutOfStock && showSoldOutBadge && <SoldOutBadge design={storefrontDesign} label={soldOutLabel} />}
+                {/* Status ribbons */}
+                <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
+                  {isComingSoon && showComingSoonBadge && (
+                    <span
+                      data-studio-target="style:labels|copy:Product page"
+                      data-studio-label="Coming soon badge"
+                      style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
+                      className="fm-coming-soon-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                    >
+                      {getCopy(activeDesign, "comingSoonBadge")}
+                    </span>
+                  )}
+                  {!isOutOfStock && !isComingSoon && showPreorderBadge && preorderActive(item) && (
+                    <span
+                      data-studio-target="style:labels|copy:Product page"
+                      data-studio-label="Pre-order badge"
+                      style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
+                      className="fm-preorder-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                    >
+                      {getCopy(activeDesign, "preorderBadge")}
+                    </span>
+                  )}
+                  {!isOutOfStock && onSale && showSaleBadge && (
+                    <span 
+                      style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(244 63 94 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#ffffff" }}
+                      className="text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                    >
+                      {(() => { const pct = showSalePercent ? salePercentOff(item) : 0; return pct ? getCopy(activeDesign, "saleBadgePercent", { label: saleBadgeLabel, percent: pct }) : saleBadgeLabel; })()}
+                    </span>
+                  )}
+                  {!isOutOfStock && isNewArrival && showNewBadge && (
+                    <span 
+                      style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(16 185 129 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#000000" }}
+                      className="text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
+                    >
+                      {newBadgeLabel}
+                    </span>
+                  )}
+                  {!isOutOfStock && !isComingSoon && isLowStock && (
+                    <span 
+                      style={{ 
+                        color: storefrontDesign?.lowInventoryColor || "#f59e0b",
+                        borderColor: `${storefrontDesign?.lowInventoryColor || "#f59e0b"}40`,
+                        backgroundColor: `${storefrontDesign?.lowInventoryColor || "#f59e0b"}15`
+                      }}
+                      className="flex items-center gap-1 border backdrop-blur-md text-[8px] tracking-widest px-2 py-1 uppercase rounded-full"
+                    >
+                      <Zap size={9} /> {getCopy(activeDesign, "onlyLeft", { count: stock })}
+                    </span>
+                  )}
+                </div>
+                {/* Hover overlay — show "VIEW" instead of add directly */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
+                  <span
+                    style={{
+                      backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : readableOn(cardButton.bg),
+                      color: storefrontButtonStyle === "solid" ? cardButton.text : cardButton.bg,
+                      border: storefrontButtonStyle !== "solid" ? `1px solid ${cardButton.bg}` : "none",
+                      borderRadius: storefrontButtonRadius,
+                    }}
+                    className={`w-full py-3 text-[10px] tracking-[0.2em] font-bold text-center transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 store-btn-primary ${storefrontButtonShadow ? "shadow-xl" : ""} ${storefrontButtonUppercase ? "uppercase" : ""}`}
+                  >
+                    {isOutOfStock ? soldOutLabel : isComingSoon ? getCopy(activeDesign, "comingSoonBadge") : storefrontCtaText}
+                  </span>
+                </div>
+              </div>
+              <div
+                data-studio-target="style:products"
+                data-studio-label="Card title & price"
+                className={`fm-card-info${cardRule ? " pt-3" : ""}`}
+                  style={cardRule ? { borderTop: `${cardRuleWidth}px solid rgba(var(--fg-rgb), 0.85)` } : undefined}
+              >
+                <div className="fm-card-meta flex items-start justify-between gap-3">
+                  <h3
+                    aria-level={cardTitleLevel}
+                    className={`fm-card-title ${isReferenceCatalog ? "text-lg md:text-xl font-black tracking-tight" : "text-sm tracking-wider font-medium"} leading-tight min-w-0 break-words`}
+                    style={{ color: storefrontDesign?.productTitleColor || storefrontText, textTransform: storefrontTitleTransform }}
+                  >
+                    {breakableTitle(item.title, storefrontTitleTransform)}
+                  </h3>
+                  {saidBeside && <span className="fm-card-price-wrap fm-shop-note-word">{isComingSoon ? getCopy(activeDesign, "comingSoonBadge") : soldOutLabel}</span>}
+                    {displayPrice > 0 && (
+                    <span
+                      translate="no"
+                      className={`fm-card-price-wrap shrink-0 flex flex-col items-end leading-none font-mono tabular-nums ${priceOnHover ? "opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100" : ""}`}
+                      style={{ color: storefrontDesign?.productPriceColor || storefrontText }}
+                    >
+                      <span
+                        className={`fm-card-price ${priceTagBoxed ? "fm-card-price-tag px-2 py-1" : ""} text-sm md:text-base font-bold whitespace-nowrap`}
+                        style={priceTagBoxed ? { border: "2px solid currentColor" } : undefined}
+                      >
+                        {formatBookPrice(item)}
+                      </span>
+                      {onSale && (
+                        <span className="fm-card-price-old mt-1 text-[10px] line-through opacity-50">{formatBookPrice(item, true)}</span>
+                      )}
+                    </span>
+                  )}
+                </div>
+                {showCardCreator && (() => {
+                  const credit = cardCreator(item);
+                  return credit ? (
+                    <p className="fm-card-creator mt-1.5 text-xs leading-snug text-white/70 break-words">
+                      <span className="sr-only">{getCopy(activeDesign, "cardCreatorLead")} </span>
+                      {credit}
+                    </p>
+                  ) : null;
+                })()}
+                {showCardRating && item.id && (
+                  <CardRatingStars
+                    bookId={item.id}
+                    label={r => getCopy(activeDesign, "cardRatingLabel", { average: r.average, count: r.count })}
+                    countText={r => getCopy(activeDesign, "cardRatingCount", { average: r.average, count: r.count })}
+                  />
+                )}
+                {showCardFormats && (() => {
+                  const formats = cardFormats(item);
+                  return formats.length ? (
+                    <p className="fm-card-formats mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50">
+                      <span className="sr-only">{getCopy(activeDesign, "cardFormatsLead")} </span>
+                      {formats.map(key => getCopy(activeDesign, "filterFormat_" + key)).join(" · ")}
+                    </p>
+                  ) : null;
+                })()}
+                {showCollectionMeta && (
+                  <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50">
+                    {item.genres?.[0] || item.categories?.[0] || getCopy(activeDesign, "categoryFallback")}
+                  </p>
+                )}
+              </div>
+            </Link>
+            {showQuickAdd && !isOutOfStock && (() => {
+              // A book with several editions, extras or a gift-card amount needs a choice first: send it to its page.
+              const needsChoice = (Array.isArray(item.variants) && item.variants.length > 1) || (Array.isArray(item.addOns) && item.addOns.length > 0) || item.productType === "giftCard" || (Array.isArray(item.bundleItems) && item.bundleItems.length > 0);
+              const choice = quickAddChoice(item);
+              const btnClass = "fm-card-quickadd mt-3 w-full min-h-[44px] flex items-center justify-center text-[10px] font-bold tracking-[0.2em] uppercase border border-current hover:opacity-80 transition-opacity";
+              if (needsChoice || !choice.inStock) {
+                return needsChoice ? <Link to={`/books/${slug}`} data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}>{getCopy(activeDesign, "quickAddChoose")}</Link> : null;
+              }
+              return (
+                <button
+                  type="button"
+                  data-studio-target="style:products|copy:Product page"
+                  data-studio-label="Quick add button"
+                  onClick={() => addToCart(item, choice.variant)}
+                  className={btnClass}
+                >
+                  {getCopy(activeDesign, "quickAddButton")}
+                </button>
+              );
+            })()}
+            {showQuickView && (
+              <button
+                type="button"
+                data-studio-target="style:products|copy:Catalog & empty states"
+                data-studio-label="Quick view button"
+                onClick={() => setQuickViewBook(item)}
+                aria-haspopup="dialog"
+                className="fm-card-quickview mt-2 w-full min-h-[44px] flex items-center justify-center text-[10px] font-bold tracking-[0.2em] uppercase border border-white/20 hover:opacity-80 transition-opacity"
+              >
+                {getCopy(activeDesign, "quickViewButton")}
+              </button>
+            )}
+          </m.article>
+        );
+      })}
+    </div>
+  </>;
+  const showMore = hasMoreBooks && (
+    <div ref={showMoreRef} {...regionProps("catalogShowMore")} data-studio-target="style:catalog|copy:Catalog & empty states" data-studio-label="Show more books" className="fm-catalog-more mt-12 flex flex-col items-center gap-3">
+      <p aria-live="polite" className="text-[10px] tracking-[0.2em] uppercase fm-muted">
+        {getCopy(activeDesign, "catalogShowingCount", { shown: shownItems.length, total: filteredItems.length })}
+      </p>
+      <button
+        type="button"
+        onClick={() => setShownCount(nextShown(filteredItems.length, pageSize, shownCount))}
+        className="min-h-[44px] px-8 py-3 text-[10px] font-bold tracking-[0.2em] uppercase border border-white/30 hover:opacity-80 transition-opacity"
+        style={{ borderRadius: storefrontButtonRadius }}
+      >
+        {getCopy(activeDesign, "catalogShowMore")}
+      </button>
+    </div>
+  );
+  const drawPiece = (p: ShopPiece): ReactNode => {
+    switch (p.type) {
+      case "title":
+        // Hidden, the page still has its main heading for screen readers and search.
+        if (p.hidden) return onCollectionRoute || storefrontDesign?.catalogHeading ? <h1 key={p.id} className="sr-only">{(onCollectionRoute && catNameForSEO(activeCategory)) || storefrontDesign?.catalogHeading}</h1> : null;
+        return <Fragment key={p.id}>{piece(p.id, headingRow, "heading")}{buttonsWithTitle && piece("categories", categoryChips, "chips")}{piece(p.id, categoryHeader, "category")}</Fragment>;
+      case "categories": return buttonsWithTitle ? null : piece(p.id, (filterBar || categoryChips) && <>{filterBar && <div className="mb-8">{filterBar}</div>}{categoryChips}</>);
+      case "filter": return piece(p.id, searchBar);
+      case "cards": return piece(p.id, bookGrid);
+      case "more": return piece(p.id, showMore);
+      default: return !p.hidden && looks ? piece(p.id, <looks.ShopNote piece={p} category={categoryContext?.category} preview={inEditorPreview()} />) : null;
+    }
   };
   {
     return (
@@ -763,417 +1211,11 @@ export default function MainSite({ setShowCatalog, showCatalog }: any) {
           {/* Theme-editor sections and the built-in parts (the sections are full-bleed, outside the catalog container). */}
           <SectionPageContext.Provider value={categoryContext}>
           <PageStack design={activeDesign} surface={shopSurface} books={books} items={shopStack.head} parts={{ ...sharedParts, catalog: (
-          <div data-catalog-container className="mx-auto w-full px-6 py-12 md:py-20" style={{ maxWidth: isReferenceCatalog ? storefrontHeaderMaxWidth : storefrontMaxWidth }}>
-          {/* Catalog heading + title count, with the shop filter bar beside them (Style › Catalog page header & filters) */}
-          {(storefrontDesign?.catalogHeading || storefrontDesign?.showCatalogCount || filterBarOn) && (
-            <div data-studio-target="style:catalog" data-studio-label="Catalog heading" className={`flex justify-between flex-wrap gap-4 mb-8 ${filterBarOn ? "items-end" : "items-baseline"}`}>
-              {(storefrontDesign?.catalogHeading || storefrontDesign?.showCatalogCount) && (
-                <div className="flex items-baseline flex-wrap gap-4">
-                  {storefrontDesign?.catalogHeading && (
-                    // A collection page's one <h1> is its category name (below), so the catalog heading steps down there.
-                    onCollectionRoute
-                      ? <h2 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{storefrontDesign.catalogHeading}</h2>
-                      : <h1 className="fm-catalog-heading text-3xl md:text-5xl tracking-tight m-0">{storefrontDesign.catalogHeading}</h1>
-                  )}
-                  {storefrontDesign?.showCatalogCount && (
-                    <span className="text-xs fm-muted">
-                      {getCopy(activeDesign, filteredItems.length === 1 ? "catalogCountOne" : "catalogCountMany", { count: filteredItems.length })}
-                    </span>
-                  )}
-                </div>
-              )}
-              {filterBarOn && (
-                <div role="group" aria-label={getCopy(activeDesign, "filterBarAria")} data-studio-target="style:catalog|menus:categories|copy:Search & filters" data-studio-label="Shop filter bar" className="fm-filter-bar">
-                  {[{ name: "ALL", value: "ALL" as any }, ...shopFilterBarCategories(categories).map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))].map((chip: any) => {
-                    const isActive = chip.value === "ALL"
-                      ? activeCategory === "ALL"
-                      : (typeof activeCategory === "string" ? activeCategory : activeCategory?.name) === chip.name;
-                    // A real link to the category's own page (crawlers follow only <a href>); on the shop page a
-                    // plain click still filters in place (chipPick).
-                    return (
-                      <Link key={chip.name} to={chipPath(chip)} onClick={(e) => { if (!isActive) ga4FilterUse("category", chip.value === "ALL" ? "all" : chip.name); chipPick(e, chip.value); }} aria-current={isActive ? "true" : undefined}>
-                        {chip.value === "ALL" ? getCopy(activeDesign, "catalogAllCategories") : chip.name}
-                        {filterBarCounts && ` · ${categoryChipCounts[chip.name] ?? 0}`}
-                      </Link>
-                    );
-                  })}
-                  {filterBarInStock && (
-                    <button type="button" onClick={() => { ga4FilterUse("in_stock", inStockOnly ? "off" : "on"); setInStockOnly(!inStockOnly); }} aria-pressed={inStockOnly}>
-                      {getCopy(activeDesign, "filterInStock")}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Category filter chips */}
-          {storefrontDesign?.showCategoryChips && (
-            <div data-studio-target="menus:categories|style:catalog" data-studio-label="Category chips" className="flex gap-2.5 flex-wrap mb-10">
-              {[{ name: "ALL", value: "ALL" as any }, ...categories.filter((c: any) => c.showInNav !== false).map((c: any) => ({ name: typeof c === "string" ? c : c.name, value: c }))].map((chip: any) => {
-                const isActive = chip.value === "ALL"
-                  ? activeCategory === "ALL"
-                  : (typeof activeCategory === "string" ? activeCategory : activeCategory?.name) === chip.name;
-                const count = categoryChipCounts[chip.name] ?? 0;
-                return (
-                  <Link
-                    key={chip.name}
-                    to={chipPath(chip)}
-                    onClick={(e) => chipPick(e, chip.value)}
-                    aria-current={isActive ? "true" : undefined}
-                    className={`rounded-full border px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors ${
-                      isActive ? "fm-active border-transparent" : "border-white/10 fm-muted hover:border-white/40"
-                    }`}
-                  >
-                    {chip.value === "ALL" ? getCopy(activeDesign, "catalogAllCategories") : chip.name}
-                    {storefrontDesign?.categoryChipShowCounts !== false && ` (${count})`}
-                  </Link>
-                );
-              })}
-              {navItems.filter((i) => i.kind === "page").map((i: any) => (
-                <Link
-                  key={i.key}
-                  to={`/page/${i.page.slug}`}
-                  className="rounded-full border border-white/10 fm-muted hover:border-white/40 px-4 py-2 text-[11px] font-bold tracking-[0.06em] uppercase transition-colors"
-                >
-                  {i.label}
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {/* Category Header */}
-          <AnimatePresence mode="wait">
-            {activeCategory && activeCategory !== "ALL" && (activeCategory.description || activeCategory.imageUrl || onCollectionRoute) && (
-              <m.div
-                key={activeCategory.id || activeCategory.name}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                {...regionProps("categoryBanner")}
-                data-studio-target={regionProps("categoryBanner")["data-studio-target"] + "|menus:categories"}
-                className="mb-16 space-y-8"
-              >
-                {activeCategory.imageUrl && (
-                  <div {...regionProps("categoryBannerImage")} className="aspect-[21/9] w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
-                    <img loading="lazy" src={activeCategory.imageUrl} decoding="async" className="w-full h-full object-cover" alt={activeCategory.name} />
-                  </div>
-                )}
-                <div className="max-w-3xl">
-                  {storefrontDesign?.showCollectionBreadcrumbs !== false && (() => {
-                    // Style › Show or hide whole features › Breadcrumbs above a shop category: Home / Parent / Category.
-                    const parentId = parentOf(activeCategory, categories);
-                    const parent = parentId ? categories.find((c: any) => c?.id === parentId) : null;
-                    const sep = getCopy(activeDesign, "breadcrumbSeparator");
-                    const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-                    return (
-                      <nav aria-label={getCopy(activeDesign, "breadcrumbAria")} data-studio-target="style:elements|copy:Collection & wishlist pages" data-studio-label="Category breadcrumb"
-                        className="fm-collection-crumb flex flex-wrap items-center gap-2 mb-3 text-[11px] uppercase tracking-[0.16em] fm-muted">
-                        <Link to="/" className="hover:underline">{getCopy(activeDesign, "breadcrumbHome")}</Link>
-                        {parent?.name && <>{sep && <span aria-hidden="true">{sep}</span>}<Link to={`/collections/${slug(parent.name)}`} className="hover:underline">{parent.name}</Link></>}
-                        {sep && <span aria-hidden="true">{sep}</span>}
-                        <span aria-current="page">{activeCategory.name}</span>
-                      </nav>
-                    );
-                  })()}
-                  {/* On /collections/<slug> the category name is the page's single <h1> (in the prerendered HTML too). */}
-                  {onCollectionRoute ? (
-                    <h1 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
-                      {activeCategory.name}
-                    </h1>
-                  ) : (
-                    <h2 {...regionProps("categoryBannerTitle")} data-studio-target={regionProps("categoryBannerTitle")["data-studio-target"] + "|menus:categories"} className="text-3xl md:text-5xl font-bold tracking-tighter mb-4 uppercase">
-                      {activeCategory.name}
-                    </h2>
-                  )}
-                  {(() => {
-                    const intro = onCollectionRoute ? collectionIntro(activeDesign, collectionSlug, activeCategory) : activeCategory.description;
-                    return intro ? (
-                      <p {...regionProps("categoryBannerText")} data-studio-target={regionProps("categoryBannerText")["data-studio-target"] + "|menus:categories"} className="text-sm md:text-base text-white/60 leading-relaxed font-medium">
-                        {intro}
-                      </p>
-                    ) : null;
-                  })()}
-                </div>
-              </m.div>
-            )}
-          </AnimatePresence>
-
-          {showCatalogControls && (
-            <CatalogControls
-              query={searchQuery}
-              setQuery={setSearchQuery}
-              sort={sort}
-              setSort={setSort}
-              inStockOnly={inStockOnly}
-              setInStockOnly={setInStockOnly}
-              resultCount={filteredItems.length}
-              design={storefrontDesign}
-              filters={catalogFilters}
-              setFilters={setCatalogFilters}
-              availableFormats={catalogView.availableFormats}
-              showPrice={catalogView.showPrice}
-              hasSale={catalogView.hasSale}
-            />
-          )}
-
-          {filteredItems.length === 0 && (
-            <p {...regionProps("catalogEmptyMessage")} className="py-20 text-center text-[10px] tracking-[0.4em] text-white/30 uppercase">
-              {getCopy(storefrontDesign, "catalogEmpty")}
-            </p>
-          )}
-
-          <div data-ga-list={activeCategory && activeCategory !== "ALL" && catNameForSEO(activeCategory) ? `Shop · ${catNameForSEO(activeCategory)}` : "Shop"} data-studio-target="style:products|style:catalogLayout|copy:Catalog & empty states" data-studio-label="Product grid" className={`grid ${mobileColsClass} ${desktopColsClass}`} style={{ gap: storefrontGridGap, rowGap: Math.min(isReferenceCatalog ? Math.max(40, storefrontGridGap * 3) : shopSectionSpacing, storefrontGridGap * 1.5) }}>
-            {shownItems.map((item: any, index: number) => {
-              const slug = getBookSlug(item);
-              const stock = item.stockLevel ?? 999;
-              // Coming soon books often have no stock yet: they get their own badge, never "Sold out".
-              const isComingSoon = comingSoonActive(item);
-              const isOutOfStock = !isComingSoon && stock === 0;
-              const isLowStock = stock > 0 && stock !== 999 && stock <= designNumber(activeDesign, "lowStockCardThreshold", 5);
-              // A book sold in editions shows its cheapest edition and never a SALE badge (formatBookPrice does the same).
-              const onSale = showsSale(item);
-              const displayPrice = cardDisplayPrice(item);
-              const isNewArrival = (() => {
-                if (!item.createdAt) return false;
-                const created = new Date(item.createdAt).getTime();
-                if (Number.isNaN(created)) return false;
-                return (Date.now() - created) <= newBadgeDays * 86_400_000;
-              })();
-              const wished = isWished(item.id);
-              return (
-                <m.article
-                  key={item.id || index}
-                  initial={skipEntrance ? false : (storefrontDesign?.enableAnimations ?? true) ? { opacity: 0, y: 30 } : { opacity: 1, y: 0 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={(storefrontDesign?.enableAnimations ?? true)
-                    // Stagger only the first rows: deep in a big catalog, cards must not sit invisible for seconds.
-                    ? { duration: 0.8, delay: Math.min(index, 12) * 0.05, ease: [0.22, 1, 0.36, 1] }
-                    : { duration: 0 }
-                  }
-                  // CSS transitions skip opacity/transform, which the entrance animation drives every frame.
-                  className={`fm-card group relative min-w-0 transition-[translate,background-color,border-color,box-shadow] duration-500 ${storefrontDesign?.productHoverEffect === "lift" ? "hover:-translate-y-2" : ""} ${cardStyle === "card" ? "fm-surface border border-white/10 p-3" : ""}`}
-                  style={cardStyle === "card" ? { borderRadius: storefrontCardRadius } : undefined}
-                >
-                  {showCardWishlist && (
-                  <button
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleWish(item.id); }}
-                    aria-label={getCopy(activeDesign, wished ? "wishlistRemoveAria" : "wishlistAddAria")}
-                    style={isOutOfStock && showSoldOutBadge ? soldOutHeartStyle(storefrontDesign) : undefined}
-                    className={`absolute top-3 right-3 z-10 w-9 h-9 max-md:before:absolute max-md:before:-inset-1.5 max-md:before:content-[''] rounded-full backdrop-blur-md flex items-center justify-center transition-colors ${
-                      wished
-                        ? "fm-favorite-active border"
-                        : "bg-black/40 text-white/70 border border-white/10 hover:text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-                    }`}
-                  >
-                    <Heart size={13} fill={wished ? "currentColor" : "none"} />
-                  </button>
-                  )}
-                  <Link to={`/books/${slug}`}>
-                    <div className={`relative fm-surface fm-photo-frame mb-4 overflow-hidden ${isReferenceCatalog || cardStyle === "minimal" ? "" : "border border-white/5 shadow-2xl"}`} style={{ borderRadius: storefrontCardRadius, aspectRatio: imageAspectStyle }}>
-                      <SkeletonImage
-                        src={item.photos?.[0]?.url || placeholderImage(activeDesign)}
-                        {...photoSrcSet(item.photos?.[0], gridPhotoSizes(gridSteps, { photo: item.photos?.[0], frame: imageAspect, cover: storefrontImageFit === "object-cover" }))}
-                        alt={describedAlt(item.photos?.[0]?.altText) || item.title}
-                        priority={index < 2 ? "high" : index < 4 ? "eager" : undefined}
-                        className={`w-full h-full ${storefrontImageFit} transition-transform duration-700 ease-out ${storefrontDesign?.productHoverEffect === "zoom" ? "group-hover:scale-110" : ""}`}
-                        style={framingStyle(item.photos?.[0], { x: catalogImageFocalX, y: catalogImageFocalY })}
-                        frameStyle={isOutOfStock && showSoldOutBadge ? soldOutPhotoStyle(storefrontDesign) : undefined}
-                      />
-                      <PhotoToneDefs photo={item.photos?.[0]} />
-                      {showCardHoverPhoto && !(isOutOfStock && showSoldOutBadge) && (() => {
-                        const second = cardHoverPhoto(item);
-                        return second ? (
-                          <CardHoverPhoto
-                            photo={second}
-                            sizes={gridPhotoSizes(gridSteps, { photo: second, frame: imageAspect, cover: storefrontImageFit === "object-cover" })}
-                            className={`${storefrontImageFit} transition-[opacity,scale,transform] duration-700 ease-out ${storefrontDesign?.productHoverEffect === "zoom" ? "group-hover:scale-110" : ""}`}
-                            focal={{ x: catalogImageFocalX, y: catalogImageFocalY }}
-                          />
-                        ) : null;
-                      })()}
-                      {isOutOfStock && showSoldOutBadge && <SoldOutBadge design={storefrontDesign} label={soldOutLabel} />}
-                      {/* Status ribbons */}
-                      <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
-                        {isComingSoon && showComingSoonBadge && (
-                          <span
-                            data-studio-target="style:labels|copy:Product page"
-                            data-studio-label="Coming soon badge"
-                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
-                            className="fm-coming-soon-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
-                          >
-                            {getCopy(activeDesign, "comingSoonBadge")}
-                          </span>
-                        )}
-                        {!isOutOfStock && !isComingSoon && showPreorderBadge && preorderActive(item) && (
-                          <span
-                            data-studio-target="style:labels|copy:Product page"
-                            data-studio-label="Pre-order badge"
-                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "var(--accent, #e8402a)", color: storefrontDesign?.badgeTextPrimary || "var(--on-accent, #100f0d)" }}
-                            className="fm-preorder-badge text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
-                          >
-                            {getCopy(activeDesign, "preorderBadge")}
-                          </span>
-                        )}
-                        {!isOutOfStock && onSale && showSaleBadge && (
-                          <span 
-                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(244 63 94 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#ffffff" }}
-                            className="text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
-                          >
-                            {(() => { const pct = showSalePercent ? salePercentOff(item) : 0; return pct ? getCopy(activeDesign, "saleBadgePercent", { label: saleBadgeLabel, percent: pct }) : saleBadgeLabel; })()}
-                          </span>
-                        )}
-                        {!isOutOfStock && isNewArrival && showNewBadge && (
-                          <span 
-                            style={{ backgroundColor: storefrontDesign?.badgeBgPrimary || "rgb(16 185 129 / 0.9)", color: storefrontDesign?.badgeTextPrimary || "#000000" }}
-                            className="text-[8px] font-bold tracking-widest px-2 py-1 uppercase border border-white/10 rounded-sm"
-                          >
-                            {newBadgeLabel}
-                          </span>
-                        )}
-                        {!isOutOfStock && !isComingSoon && isLowStock && (
-                          <span 
-                            style={{ 
-                              color: storefrontDesign?.lowInventoryColor || "#f59e0b",
-                              borderColor: `${storefrontDesign?.lowInventoryColor || "#f59e0b"}40`,
-                              backgroundColor: `${storefrontDesign?.lowInventoryColor || "#f59e0b"}15`
-                            }}
-                            className="flex items-center gap-1 border backdrop-blur-md text-[8px] tracking-widest px-2 py-1 uppercase rounded-full"
-                          >
-                            <Zap size={9} /> {getCopy(activeDesign, "onlyLeft", { count: stock })}
-                          </span>
-                        )}
-                      </div>
-                      {/* Hover overlay — show "VIEW" instead of add directly */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
-                        <span
-                          style={{
-                            backgroundColor: storefrontButtonStyle === "solid" ? cardButton.bg : readableOn(cardButton.bg),
-                            color: storefrontButtonStyle === "solid" ? cardButton.text : cardButton.bg,
-                            border: storefrontButtonStyle !== "solid" ? `1px solid ${cardButton.bg}` : "none",
-                            borderRadius: storefrontButtonRadius,
-                          }}
-                          className={`w-full py-3 text-[10px] tracking-[0.2em] font-bold text-center transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 store-btn-primary ${storefrontButtonShadow ? "shadow-xl" : ""} ${storefrontButtonUppercase ? "uppercase" : ""}`}
-                        >
-                          {isOutOfStock ? soldOutLabel : isComingSoon ? getCopy(activeDesign, "comingSoonBadge") : storefrontCtaText}
-                        </span>
-                      </div>
-                    </div>
-                    <div
-                      data-studio-target="style:products"
-                      data-studio-label="Card title & price"
-                      className={cardRuleWidth > 0 ? "pt-3" : ""}
-                      style={cardRuleWidth > 0 ? { borderTop: `${cardRuleWidth}px solid rgba(var(--fg-rgb), 0.85)` } : undefined}
-                    >
-                      <div className="fm-card-meta flex items-start justify-between gap-3">
-                        <h3
-                          aria-level={cardTitleLevel}
-                          className={`fm-card-title ${isReferenceCatalog ? "text-lg md:text-xl font-black tracking-tight" : "text-sm tracking-wider font-medium"} leading-tight min-w-0 break-words`}
-                          style={{ color: storefrontDesign?.productTitleColor || storefrontText, textTransform: storefrontTitleTransform }}
-                        >
-                          {breakableTitle(item.title, storefrontTitleTransform)}
-                        </h3>
-                        {displayPrice > 0 && (
-                          <span
-                            translate="no"
-                            className={`fm-card-price-wrap shrink-0 flex flex-col items-end leading-none font-mono tabular-nums ${priceOnHover ? "opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100" : ""}`}
-                            style={{ color: storefrontDesign?.productPriceColor || storefrontText }}
-                          >
-                            <span
-                              className={`fm-card-price ${priceTagBoxed ? "fm-card-price-tag px-2 py-1" : ""} text-sm md:text-base font-bold whitespace-nowrap`}
-                              style={priceTagBoxed ? { border: "2px solid currentColor" } : undefined}
-                            >
-                              {formatBookPrice(item)}
-                            </span>
-                            {onSale && (
-                              <span className="fm-card-price-old mt-1 text-[10px] line-through opacity-50">{formatBookPrice(item, true)}</span>
-                            )}
-                          </span>
-                        )}
-                      </div>
-                      {showCardCreator && (() => {
-                        const credit = cardCreator(item);
-                        return credit ? (
-                          <p className="fm-card-creator mt-1.5 text-xs leading-snug text-white/70 break-words">
-                            <span className="sr-only">{getCopy(activeDesign, "cardCreatorLead")} </span>
-                            {credit}
-                          </p>
-                        ) : null;
-                      })()}
-                      {showCardRating && item.id && (
-                        <CardRatingStars
-                          bookId={item.id}
-                          label={r => getCopy(activeDesign, "cardRatingLabel", { average: r.average, count: r.count })}
-                          countText={r => getCopy(activeDesign, "cardRatingCount", { average: r.average, count: r.count })}
-                        />
-                      )}
-                      {showCardFormats && (() => {
-                        const formats = cardFormats(item);
-                        return formats.length ? (
-                          <p className="fm-card-formats mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50">
-                            <span className="sr-only">{getCopy(activeDesign, "cardFormatsLead")} </span>
-                            {formats.map(key => getCopy(activeDesign, "filterFormat_" + key)).join(" · ")}
-                          </p>
-                        ) : null;
-                      })()}
-                      {showCollectionMeta && (
-                        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50">
-                          {item.genres?.[0] || item.categories?.[0] || getCopy(activeDesign, "categoryFallback")}
-                        </p>
-                      )}
-                    </div>
-                  </Link>
-                  {showQuickAdd && !isOutOfStock && (() => {
-                    // A book with several editions, extras or a gift-card amount needs a choice first: send it to its page.
-                    const needsChoice = (Array.isArray(item.variants) && item.variants.length > 1) || (Array.isArray(item.addOns) && item.addOns.length > 0) || item.productType === "giftCard" || (Array.isArray(item.bundleItems) && item.bundleItems.length > 0);
-                    const choice = quickAddChoice(item);
-                    const btnClass = "fm-card-quickadd mt-3 w-full min-h-[44px] flex items-center justify-center text-[10px] font-bold tracking-[0.2em] uppercase border border-current hover:opacity-80 transition-opacity";
-                    if (needsChoice || !choice.inStock) {
-                      return needsChoice ? <Link to={`/books/${slug}`} data-studio-target="style:products|copy:Product page" data-studio-label="Quick add button" className={btnClass}>{getCopy(activeDesign, "quickAddChoose")}</Link> : null;
-                    }
-                    return (
-                      <button
-                        type="button"
-                        data-studio-target="style:products|copy:Product page"
-                        data-studio-label="Quick add button"
-                        onClick={() => addToCart(item, choice.variant)}
-                        className={btnClass}
-                      >
-                        {getCopy(activeDesign, "quickAddButton")}
-                      </button>
-                    );
-                  })()}
-                  {showQuickView && (
-                    <button
-                      type="button"
-                      data-studio-target="style:products|copy:Catalog & empty states"
-                      data-studio-label="Quick view button"
-                      onClick={() => setQuickViewBook(item)}
-                      aria-haspopup="dialog"
-                      className="fm-card-quickview mt-2 w-full min-h-[44px] flex items-center justify-center text-[10px] font-bold tracking-[0.2em] uppercase border border-white/20 hover:opacity-80 transition-opacity"
-                    >
-                      {getCopy(activeDesign, "quickViewButton")}
-                    </button>
-                  )}
-                </m.article>
-              );
-            })}
-          </div>
-          {hasMoreBooks && (
-            <div ref={showMoreRef} {...regionProps("catalogShowMore")} data-studio-target="style:catalog|copy:Catalog & empty states" data-studio-label="Show more books" className="fm-catalog-more mt-12 flex flex-col items-center gap-3">
-              <p aria-live="polite" className="text-[10px] tracking-[0.2em] uppercase fm-muted">
-                {getCopy(activeDesign, "catalogShowingCount", { shown: shownItems.length, total: filteredItems.length })}
-              </p>
-              <button
-                type="button"
-                onClick={() => setShownCount(nextShown(filteredItems.length, pageSize, shownCount))}
-                className="min-h-[44px] px-8 py-3 text-[10px] font-bold tracking-[0.2em] uppercase border border-white/30 hover:opacity-80 transition-opacity"
-                style={{ borderRadius: storefrontButtonRadius }}
-              >
-                {getCopy(activeDesign, "catalogShowMore")}
-              </button>
-            </div>
-          )}
+          <div data-catalog-container data-shop-look={shopLook?.layout} className="mx-auto w-full px-6 py-12 md:py-20" style={{ maxWidth: catalogWidth }}>
+          {shopLook && <style>{shopLook.css}</style>}
+          {shopLook?.layout === "halves" && looks
+            ? <looks.ShopHalves books={shownItems} design={activeDesign} fit={storefrontImageFit}>{pieces.map(drawPiece)}</looks.ShopHalves>
+            : pieces.map(drawPiece)}
           {quickViewBook && <QuickView book={quickViewBook} design={activeDesign} look={storefrontDesign} onClose={() => setQuickViewBook(null)} />}
           </div>
           ) }} />

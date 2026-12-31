@@ -338,6 +338,20 @@
   .studio-footer-art[data-art=moving] > i:nth-of-type(4) { top: 36px; bottom: auto; left: 52%; width: 44%; height: 8px; opacity: 1; }
   .studio-footer-art[data-art=moving]::after { content: ""; position: absolute; inset: 29px 0 auto; height: 2px; background: var(--art, var(--c-faint)); }
   .studio-layout-tile[aria-pressed=true] > .studio-footer-art { --art: var(--os-ink); }
+  /* The nine ways to show the books: i = a book, or its name. */
+  .studio-layout-tiles[data-across="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } .studio-layout-tiles[data-across="3"] > .studio-layout-tile { padding: 8px 6px; font-size: 12.5px; }
+  .studio-shop-art { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; height: 48px; padding: 2px; }
+  .studio-shop-art > i { border-radius: var(--corner-3); background: var(--art, var(--c-faint)); }
+  .studio-shop-art[data-art=grid] > i { background: linear-gradient(var(--art, var(--c-faint)) 0 20px, transparent 20px 24px, var(--art, var(--c-faint)) 24px); }
+  .studio-shop-art[data-art=list] { grid-template-columns: 1fr; } .studio-shop-art[data-art=list] > i { background: linear-gradient(90deg, var(--art, var(--c-faint)) 0 12px, transparent 12px 17px, var(--art, var(--c-faint)) 17px 70%, transparent 70%); }
+  .studio-shop-art[data-art=staggered] > i { margin-bottom: 12px; } .studio-shop-art[data-art=staggered] > i:nth-of-type(2) { margin: 12px 0 0; }
+  .studio-shop-art[data-art=ruled] { gap: 0; padding: 0; border: 2px solid var(--art, var(--c-faint)); } .studio-shop-art[data-art=ruled] > i { border-radius: 0; background: linear-gradient(var(--art, var(--c-faint)), var(--art, var(--c-faint))) 0 68% / 100% 2px no-repeat; } .studio-shop-art[data-art=ruled] > i + i { border-left: 2px solid var(--art, var(--c-faint)); }
+  .studio-shop-art[data-art=wall] { grid-template: 1fr 1fr / 1.6fr 1fr; gap: 2px; } .studio-shop-art[data-art=wall] > i { border-radius: 0; } .studio-shop-art[data-art=wall] > i:nth-of-type(1) { grid-row: span 2; }
+  .studio-shop-art[data-art=band] { gap: 0; } .studio-shop-art[data-art=band] > i { border-radius: 0; } .studio-shop-art[data-art=band] > i:nth-of-type(2) { opacity: .4; } .studio-shop-art[data-art=band] > i:nth-of-type(3) { opacity: .7; }
+  .studio-shop-art[data-art=rows] { grid-template-columns: 1fr; align-items: center; } .studio-shop-art[data-art=rows] > i { height: 10px; border-radius: var(--corner-2); } .studio-shop-art[data-art=rows] > i:nth-of-type(2) { width: 62%; } .studio-shop-art[data-art=rows] > i:nth-of-type(3) { width: 82%; }
+  .studio-shop-art[data-art=line] { align-items: end; border-bottom: 2px solid var(--art, var(--c-faint)); } .studio-shop-art[data-art=line] > i { height: 62%; border-radius: var(--corner-2) var(--corner-2) 0 0; } .studio-shop-art[data-art=line] > i:nth-of-type(2) { height: 90%; } .studio-shop-art[data-art=line] > i:nth-of-type(3) { height: 42%; }
+  .studio-shop-art[data-art=halves] { grid-template: 1fr 1fr / 1fr 1fr; gap: 6px; } .studio-shop-art[data-art=halves] > i:nth-of-type(1) { grid-row: span 2; border-radius: 0; } .studio-shop-art[data-art=halves] > i + i { height: 5px; align-self: center; border-radius: var(--corner-2); }
+  .studio-layout-tile[aria-pressed=true] > .studio-shop-art { --art: var(--os-ink); }
   /* A footer group: its heading, its links, and what can be done with the whole group. */
   .studio-footer-groups { display: grid; gap: 12px; }
   .studio-footer-group { padding: 14px 14px 8px; border-radius: var(--corner-14); background: var(--os-inset); }
@@ -390,7 +404,7 @@
   .studio-header-art[data-art=now] > b { top: 23px; }
   .studio-text-button { display: inline-flex; align-items: center; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
   @media (pointer: coarse) { .studio-text-button { min-height: 44px; } }
-  :is([data-studio-header-panel], [data-studio-footer-panel]) .studio-inspector-body > .studio-pill-field:first-child { margin-top: 4px; }
+  :is([data-studio-header-panel], [data-studio-footer-panel], [data-studio-shop-panel]) .studio-inspector-body > .studio-pill-field:first-child { margin-top: 4px; }
   :is([data-header-shared], [data-footer-shared]) { margin-top: 10px; min-height: 52px; }
   .studio-link-field { margin-top: 16px; }
   /* "Header and menu" in Parts: opens the panel; the header's single pieces stay one step below it. */

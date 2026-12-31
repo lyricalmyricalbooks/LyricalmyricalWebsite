@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { defineConfig, runnerImport } from 'vite'
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -33,6 +33,22 @@ function latestAppUpdate() {
       // The order of appUpdates.ts › updateOrder: file names start with the date, then the day's number.
       const newest = readdirSync(dir).filter(f => f.endsWith('.ts')).sort((a, b) => b.localeCompare(a))[0]
       return newest ? `export { default } from ${JSON.stringify(path.join(dir, newest))}` : 'export default undefined'
+    },
+  }
+}
+
+// Shop pages need every editable string's default, not the names and hints Studio shows beside them (a third of each page's
+// words). A build works the defaults out once and ships the plain list (features/site/storeWordDefaults.ts).
+function shopWordsOnly() {
+  const file = path.resolve(import.meta.dirname, 'src/app/features/site/storeWordDefaults.ts')
+  return {
+    name: 'shop-words-only',
+    apply: 'build' as const,
+    async load(id: string) {
+      if (path.resolve(id) !== file) return
+      const { module, dependencies } = await runnerImport<{ WORD_DEFAULTS: Record<string, string> }>(file, { configFile: false, logLevel: 'silent' })
+      for (const dep of dependencies) (this as unknown as { addWatchFile(f: string): void }).addWatchFile(path.resolve(import.meta.dirname, dep))
+      return `export const WORD_DEFAULTS = ${JSON.stringify(module.WORD_DEFAULTS)}`
     },
   }
 }
@@ -123,6 +139,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     figmaAssetResolver(),
     latestAppUpdate(),
+    shopWordsOnly(),
     react(),
     tailwindcss(),
     spaFallbackBase(SITE_BASE),

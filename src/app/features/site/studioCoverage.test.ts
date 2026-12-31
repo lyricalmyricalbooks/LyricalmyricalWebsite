@@ -27,6 +27,7 @@ const NOT_STYLE_CONTROLS = new Set([
   "copy", "menus", "sections", "globalSections", "homepageSections", "altSections", "social", "categories", "navOrder",
   "navOneList", "navLinkOverrides", "headerPlaces", "elementOwnColours", // Studio › Header and menu
   "footerGroups", "footerPlaces", // Studio › Footer
+  "shopPieces", // Studio › Shop page › Books
   "secondaryNavKeys", // Studio Navigation > Header order manages page row placement.
   "colorSchemes", "hero", "headerLinks", "sectionPresets", "heroPage", "storefront", "productPage",
   "collectionPage", "cartPage", "page", "page404", "typeScale", "mobileOverrides", "themeLibraryPreset",

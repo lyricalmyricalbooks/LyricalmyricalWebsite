@@ -28,7 +28,8 @@ import {
 import { CATEGORIES } from "../../features/site/constants";
 import { designEqual } from "../../features/site/designEqual";
 import { splitNavigation, buildNavItems, intoWholeOrder, moveNavItem, normalizeCategories, parentOf, reslotPages } from "../../features/site/navItems";
-import { COPY_SCHEMA, DEFAULT_COPY, getCopy } from "../../features/site/storeCopy";
+import { DEFAULT_COPY, getCopy } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 import { formatPageTitle } from "../../lib/seo";
 import { automaticFooterItems, footerGroup } from "../../features/site/footerNavigation";
 import { MENU_LINK_TYPES, newMenuItem, slugify, type MenuItem } from "../../features/site/storeMenu";
@@ -59,9 +60,11 @@ import { THEME_LIBRARY, PALETTES, THEME_APPLIED_KEYS } from "./themeLibrary";
 import { StudioOutline, blockLabel } from "./StudioOutline";
 import { StudioStructure } from "./StudioStructure";
 import { headerLook, headerViewOf, LABELS_OF, type HeaderView } from "./headerPanel";
+import { isShopSurface, SHOP_LABELS_OF, shopPieceList, shopViewOf, type ShopView } from "./shopPanel";
 import { FOOTER_LABELS_OF, footerViewOf, footerLook, type FooterView } from "./footerPanel";
 import { footerSignup } from "../../features/site/footerStyle";
 import { StudioFooterPart } from "./StudioFooterPart";
+import { StudioShopPart } from "./StudioShopPart";
 import { StudioHeaderPart } from "./StudioHeaderPart";
 import { ShowPhoneBeside, StudioPhoneBeside, useRoomBeside, type PhoneBesideHandle } from "./StudioPhoneBeside";
 import { WebsiteColoursProvider } from "./StudioColour";
@@ -454,7 +457,7 @@ const SCREEN_KEY = "studio-screen";
 type PageMenuSpot = { at: { x: number; y: number }; sectionId: string | null; blockId: string | null; element: ElementRef | null; /** The part as the page described it. */ raw: any; words: boolean; /** The picture under the pointer. */ photo: string };
 /** A built-in part as the page describes it, with every text kept to a sensible length. */
 const elementFrom = (d: any): ElementRef => ({ key: d.key, label: String(d.label || "").slice(0, 120), target: String(d.target || "").slice(0, 300),
-  region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, text: String(d.text || "").slice(0, 2000) });
+  region: typeof d.region === "string" && d.region ? d.region.slice(0, 80) : undefined, ...(typeof d.piece === "string" && d.piece ? { piece: d.piece.slice(0, 80) } : {}), text: String(d.text || "").slice(0, 2000) });
 
 export function StudioEditor({ settings, onExit, onPersisted, appearance = "light", workspace: openedWorkspace, initialLocation }: {
   appearance?: "light" | "dark";
@@ -1530,6 +1533,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const parts = flat(structure?.footer || []), labels = FOOTER_LABELS_OF[/^(link:|addLink)/.test(view) ? "links" : view] || FOOTER_LABELS_OF.main;
     const part = labels.map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean) || parts.find(i => i.label === "Footer");
     openElement({ key: part?.key || "r:footerPanel", label: part?.label || "Footer", target: part?.target || "copy:Footer", footerView: view }, scroll);
+  };
+  /** The same for "Books" on the shop page. */
+  const openShop = (view: ShopView, scroll = false) => {
+    const flat = (items: StructureItem[]): StructureItem[] => items.flatMap(i => [i, ...flat(i.children)]);
+    const own = shopPieceList(designRef.current).find(x => x.id === view), parts = flat(structure?.main || []);
+    const part = parts.find(i => own && i.target.endsWith(`|piece:${own.id}`)) || (SHOP_LABELS_OF[view] || SHOP_LABELS_OF.main).map(l => parts.find(i => i.label === l && !i.hidden)).find(Boolean);
+    openElement({ key: part?.key || "t:shop", label: part?.label || "Product grid", target: part?.target || "style:catalogLayout", shopView: view }, scroll);
   };
   /** Keeps colours made for one part as a scheme every part can use. */
   const saveColoursAs = async (colours: OwnColours, use: (d: any, id: string) => any) => {
@@ -2695,6 +2705,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   // setting Theme settings has for them.
   const openPart = (part: PagePart) => {
     postPreview({ type: "HIGHLIGHT_PART", part: part.id });
+    if (fresh && part.id === "catalog") { openShop("main"); setListReturn(true); return; }
     openTarget(part.target, part.label);
     if (!narrow || fresh) setListReturn(true);
   };
@@ -3770,9 +3781,10 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const pickedIn = selectedElement ? structurePath(structure, selectedElement.key)[0] : undefined;
   const footerView = fresh && selectedElement && (selectedElement.footerView || (pickedIn || "Footer") === "Footer") && !(selectedElement.label === "Newsletter box" && !selectedElement.footerView && !footerSignup(footerLook(design))) ? footerViewOf(selectedElement) : null;
   const headerView = fresh && selectedElement && !footerView && (pickedIn || "Header") === "Header" ? headerViewOf(selectedElement) : null;
+  const shopView = fresh && selectedElement && !footerView && !headerView && isShopSurface(template.id) ? shopViewOf(selectedElement) : null;
   // The header and the footer are the same on every page, so their settings always change every page.
   const framePart = !!(headerView || footerView);
-  useEffect(() => { if (framePart && styleScope !== "all") setStyleScope("all"); }, [framePart, styleScope]);
+  useEffect(() => { if ((framePart || shopView) && styleScope !== "all") setStyleScope("all"); }, [framePart, shopView, styleScope]);
   const headerPanel = headerView && (
           <StudioHeaderPart view={headerView} onView={view => openHeader(view)} design={design} settings={settings} pages={pages} pagesReady={pagesReady} pagesFailed={pageLoadError} onLoadPages={loadPages} change={change}
             onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
@@ -3795,7 +3807,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
             backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
   );
-  const partPanel = headerPanel || footerPanel || elementPanel;
+  const shopPanel = shopView && (
+          <StudioShopPart view={shopView} onView={view => openShop(view)} design={design} settings={settings} category={template.id !== "storefront"} change={change}
+            onNotice={(text, undoable) => say("ok", text, undoable ? undoAction() : undefined)}
+            renderField={({ group, field }) => renderStyleField(group, field)} onCopy={(key, value) => setCopy(key, value)}
+            onReveal={() => setTimeout(() => postPreview({ type: "HIGHLIGHT_PART", part: "catalog" }), 160)}
+            onOpenCategories={() => openTarget("menus:categories")}
+            onBack={() => { setSelectedElement(null); postPreview({ type: "SELECT_NODE", key: null }); setLeftTab("sections"); setStyleFocus(null); setMobilePanel("outline"); }}
+            backLabel={showGlobal ? groupLabel(globalGroup) : template.label} />
+  );
+  const partPanel = headerPanel || footerPanel || shopPanel || elementPanel;
   const besidePart = framePart && device === "desktop" && roomBeside && !narrow && !splitView && mode === "edit" && previewStatus !== "error";
   const siteColours = useMemo(() => websiteColours(design, colorSchemes), [design.backgroundColor, design.textColor, design.primaryColor, design.buttonColor, colorSchemes]); // eslint-disable-line react-hooks/exhaustive-deps
 

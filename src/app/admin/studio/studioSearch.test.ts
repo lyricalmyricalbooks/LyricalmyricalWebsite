@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildStudioIndex, normalizeSearchText, paletteGroups, planQuery, searchStudio, suggestSearches } from "./studioSearch";
 import { STYLE_GROUPS } from "./styleSchema";
 import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
-import { COPY_SCHEMA } from "../../features/site/storeCopy";
+import { COPY_SCHEMA } from "../../features/site/storeCopySchema";
 
 // The same inputs the editor gives the index: every Style group plus the Studio-only categories, every page template.
 const index = buildStudioIndex({
@@ -75,7 +75,7 @@ describe("search index size", () => {
   it("indexes each element setting once, not once per screen size, and still finds phone settings", async () => {
     const { buildStudioIndex, searchStudio } = await import("./studioSearch");
     const { STYLE_GROUPS } = await import("./styleSchema");
-    const { COPY_SCHEMA } = await import("../../features/site/storeCopy");
+    const { COPY_SCHEMA } = await import("../../features/site/storeCopySchema");
     const index = buildStudioIndex({ templates: [], pages: [], sectionsByTemplate: {}, sectionLabel: (t: string) => t, styleGroups: STYLE_GROUPS, copySchema: COPY_SCHEMA } as any);
     const all = STYLE_GROUPS.reduce((n, g) => n + g.fields.length, 0);
     const styleEntries = index.filter(e => e.kind === "style").length;

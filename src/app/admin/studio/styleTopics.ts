@@ -64,6 +64,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
   // ── Shop and book pages ──
   products: [
     topic("grid", "Grid", "layout",
+      set("How they are shown", "shopPageLayout=Layout", "shopWallLarge=First book is large", "shopRowPhotos=Where the photo sits"),
       set("", "productColumnsDesktop=Columns", "productColumnsMobile=Columns on phones", "catalogGridGap=Space between cards")),
     topic("card", "The whole card", "card", set("", "productCardStyle=Frame", "productHoverEffect=When pointed at")),
     topic("photo", "Photo", "photo",
@@ -73,7 +74,7 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
       set("", "catalogCardRuleWidth=Line above the name")),
     topic("price", "Price", "price",
       set("", "showCardPrice=Show the price"),
-      set("Where and when", "cardPriceStackPhone=Under the name on phones", "showPriceOnHover=Only when pointed at", "catalogPriceStyle=Style", "cardPriceTagBg=Tag colour"),
+      set("Where and when", "cardPriceLayout=Where it sits", "cardPriceStackPhone=Under the name on phones", "showPriceOnHover=Only when pointed at", "catalogPriceStyle=Style", "cardPriceTagBg=Tag colour"),
       set("Letters", "cardPriceFont=Font", "cardPriceSize=Size", "cardPriceSizeMobile=Size on phones", "cardPriceWeight=Thickness", "productPriceColor=Colour", "cardPriceOldColor=Old price colour")),
     topic("lines", "Extra lines", "lines",
       sw("showCardCreator=Author or artist", "cardCreatorColor=Colour", "cardCreatorSize=Size"),

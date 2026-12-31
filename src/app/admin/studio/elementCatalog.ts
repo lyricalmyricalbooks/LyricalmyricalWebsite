@@ -2,7 +2,8 @@
 // its Words, Style, Layout and Visibility, gathered from the schemas that already exist
 // (COPY_SCHEMA, STYLE_GROUPS, the region manifest and STYLE_TARGET_FIELDS). Nothing here adds
 // or removes a control — it only decides which existing controls belong to the selected part.
-import { COPY_SCHEMA, getCopyTemplate, type CopyField } from "../../features/site/storeCopy";
+import { getCopyTemplate } from "../../features/site/storeCopy";
+import { COPY_SCHEMA, type CopyField } from "../../features/site/storeCopySchema";
 import { REGION_GROUPS, regionFieldDevice, regionKey, type RegionDevice } from "../../features/site/storefrontRegions";
 import { STYLE_GROUPS, STYLE_TARGET_FIELDS, regionStyleFields, type StyleField, type StyleGroup } from "./styleSchema";
 import { EXTRA_STYLE_CATEGORIES } from "./settingsMap";
@@ -12,7 +13,9 @@ export type ElementRef = { key: string; label: string; target: string; region?: 
   /** The view of "Header and menu" it opens (headerPanel.ts), when that is not told by the part itself. */
   view?: string;
   /** The same for "Footer" (footerPanel.ts). */
-  footerView?: string };
+  footerView?: string;
+  /** The same for "Books" on the shop page (shopPanel.ts); `piece` is the piece a click on the page landed in. */
+  shopView?: string; piece?: string };
 export type PickedField = { group: StyleGroup; field: StyleField };
 export type ElementTabs = {
   words: CopyField[];

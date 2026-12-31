@@ -5,6 +5,7 @@
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { build } from "vite";
+import { COPY_SCHEMA } from "../src/app/features/site/storeCopySchema";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const root = path.join(import.meta.dirname, "..");
@@ -53,6 +54,8 @@ describe("scripts a shop page loads up front", () => {
     expect(ids.length).toBeGreaterThan(20);
     expect(ids.filter(id => /[\\/]node_modules[\\/](@firebase|firebase)[\\/]/.test(id))).toEqual([]);
     expect(ids.filter(id => /[\\/]admin[\\/](api|Dashboard)\.tsx?$/.test(id))).toEqual([]);
+    // The names and hints Studio shows beside each word stay in the admin (vite.config.ts › shopWordsOnly).
+    expect(ids.filter(id => /[\\/]storeCopySchema\.ts$/.test(id))).toEqual([]);
     // Headers and footers only some shops pick come with the shop's data (features/site/frameShapes.ts).
     expect(ids.filter(id => /[\\/](Header|Footer)Shapes\.tsx$|[\\/](header|footer)ShapeParts\.ts$/.test(id))).toEqual([]);
   });
@@ -61,5 +64,13 @@ describe("scripts a shop page loads up front", () => {
     const kb = loaded.reduce((sum, c) => sum + gzipSync(c.code).length, 0) / 1024;
     expect(kb).toBeLessThan(420);          // 183–369 KB when written; it was 579–622 KB with the vendor chunk
     expect(loaded.length).toBeLessThan(26); // 3–16 when written; 77–93 without grouping (crawlers give up on some)
+  });
+  it("ships every editable string's default, whole", () => {
+    const words = JSON.stringify(Object.fromEntries(COPY_SCHEMA.flatMap(g => g.fields.map(f => [f.key, f.default]))));
+    const chunk = [...chunks.values()].find(c => c.moduleIds.some(id => id.endsWith("/storeWordDefaults.ts")))!;
+    // The minifier may change quotes and keys, not the words: look for each one as JavaScript would write it.
+    const shipped = chunk.code.replace(/\\(["'`$])/g, "$1");
+    const missing = Object.values(JSON.parse(words) as Record<string, string>).filter(w => w && !shipped.includes(JSON.stringify(w).slice(1, -1).replace(/\\"/g, '"')) && !shipped.includes(w));
+    expect(missing).toEqual([]);
   });
 });

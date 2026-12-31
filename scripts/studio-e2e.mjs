@@ -2370,6 +2370,59 @@ await check("new screen: Footer works on a phone", { width: 390, height: 844 }, 
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (wide > 1) throw new Error(`Studio scrolls sideways by ${wide}px`);
 }, "?live=1");
+// The shop page's own panel (Studio › Shop page › Books).
+const openShopPanel = async page => {
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.getByText(/^Catalog \/ Shop/).first().click();
+  if (!(await page.locator(".studio-structure").isVisible())) await page.getByRole("button", { name: "Parts" }).first().click();
+  await page.locator("[data-part=catalog] .studio-tree-label").first().click();
+  await page.locator("[data-studio-shop-panel=main]").waitFor();
+  const frame = await page.locator("iframe[title=\"Live preview\"]").first().elementHandle().then(el => el.contentFrame());
+  await frame.waitForSelector('[data-studio-label="Product grid"] .fm-card');
+  return frame;
+};
+await check("new screen: a way to show the books picked from its picture shows every book, and Grid brings the old page back", desktop, async page => {
+  const frame = await openShopPanel(page);
+  const grid = '[data-studio-label="Product grid"]', books = () => frame.evaluate(g => [...document.querySelectorAll(`${g} .fm-card-title`)].map(t => t.textContent.trim()).join("|"), grid);
+  const was = await frame.evaluate(g => document.querySelector(g).outerHTML, grid), names = await books();
+  for (const id of ["wall", "rows", "halves", "list"]) {
+    await page.locator(`[data-shop-layout-choice="${id}"]`).click();
+    await frame.waitForSelector(`[data-shop-layout="${id}"] .fm-card`, { timeout: 10000 });
+    if (await books() !== names) throw new Error(`“${id}” lost or moved a book`);
+  }
+  await page.locator('[data-shop-layout-choice="grid"]').click();
+  await frame.waitForFunction(([g, html]) => document.querySelector(g)?.outerHTML === html, [grid, was], { timeout: 10000 });
+}, "?live=1");
+await check("new screen: a note among the books is added, written and taken out, and a click on the page opens its piece", desktop, async page => {
+  const frame = await openShopPanel(page), panel = page.locator("[data-studio-shop-panel]");
+  await panel.getByRole("button", { name: "Add a piece" }).click();
+  await page.locator("[data-add-piece=text]").click();
+  await panel.getByLabel("Words").fill("Parcels leave on Tuesdays");
+  await frame.waitForFunction(() => document.querySelector(".fm-shop-note")?.textContent === "Parcels leave on Tuesdays", null, { timeout: 10000 });
+  await frame.locator('[data-studio-label="Product grid"] .fm-card-title').first().click();
+  await page.locator("[data-studio-shop-panel=cards]").waitFor();
+  await frame.locator(".fm-shop-note").click();
+  await page.locator("[data-studio-shop-panel=text]").waitFor();
+  await panel.getByRole("button", { name: "Take it off the page" }).click();
+  await frame.waitForFunction(() => !document.querySelector(".fm-shop-note"), null, { timeout: 10000 });
+}, "?live=1");
+await check("new screen: nothing in Parts is cut off, on any kind of page", { width: 1440, height: 900 }, async page => {
+  for (const name of [/^Home/, /^Catalog \/ Shop/, /^All artists/, /^Bookshops page/]) {
+    await page.getByRole("button", { name: "Page to edit" }).click();
+    await page.getByText(name).first().click();
+    if (!(await page.locator(".studio-structure").isVisible())) await page.getByRole("button", { name: "Parts" }).first().click();
+    await page.locator("[data-part]").first().waitFor({ timeout: 10000 }).catch(() => {});
+    const over = await page.locator(".studio-structure").evaluate(e => e.parentElement.scrollWidth - e.parentElement.clientWidth);
+    if (over > 1) throw new Error(`Parts of ${name} is ${over}px too wide`);
+  }
+}, "?live=1");
+await check("new screen: Books works on a phone", { width: 390, height: 844 }, async page => {
+  await openShopPanel(page);
+  await page.locator('[data-shop-layout-choice="band"]').click();
+  await page.locator('[data-shop-own="band"]').waitFor();
+  const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, ...[...document.querySelectorAll(".studio-inspector-body")].map(e => e.scrollWidth - e.clientWidth)));
+  if (wide > 1) throw new Error(`the panel scrolls sideways by ${wide}px`);
+}, "?live=1");
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
