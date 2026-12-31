@@ -21,7 +21,7 @@ import { ActionButton, booksWord, type Copy } from "./TradeParts";
 import { TradeSignIn } from "./TradeSignIn";
 import { tradeApi, TradeApiError } from "./tradeApi";
 import { bagItems, bagLines, EMPTY_ADDRESS, errorKey, fitBag, orderAgain, type TradeAccount, type TradeBag, type TradeOrderRow, type TradeQuote, type TradeReceipt } from "./tradePage";
-import { TRADE_CSS } from "./tradeStyle";
+import { TRADE_CSS, tradeFrame } from "./tradeStyle";
 import { PREVIEW_STEPS, sampleAccount, sampleDeliveries, sampleQuote, SAMPLE_BAG_SIZE, type PreviewStep } from "./tradePreview";
 
 type View = "list" | "check" | "done" | "orders";
@@ -45,7 +45,7 @@ function TradeContent() {
   useSEO({ title: c("tradeTitle"), description: c("tradeSeoDescription"), noindex: true });
 
   return (
-    <div data-fm-store data-studio-target="copy:Bookshops page|style:colors" data-studio-label="Bookshops page" className="fm-page text-white flex flex-1 flex-col">
+    <div data-fm-store data-studio-target="style:bookshops|copy:Bookshops page|style:colors" data-studio-label="Bookshops page" className="fm-page text-white flex flex-1 flex-col">
       <StorefrontThemeStyle design={design} />
       <style>{TRADE_CSS}</style>
       <PartPage design={design} surface="tradePage" part="trade" books={books}>
@@ -130,21 +130,21 @@ function TradeLive({ c, settings }: { c: Copy; settings: any }) {
   const leave = () => void signOut(auth);
 
   if (user === undefined || (user && !account && !failed)) return <Waiting c={c} />;
-  if (!user || failed === "sign_in") return <div className="fm-trade"><TradeSignIn c={c} notice={failed ? c("tradeError_sign_in") : ""} /></div>;
+  if (!user || failed === "sign_in") return <div {...tradeFrame(settings?.design)}><TradeSignIn c={c} notice={failed ? c("tradeError_sign_in") : ""} /></div>;
   if (!account) return (
-    <div className="fm-trade"><div className="tr-card"><div className="tr-box" role="alert"><p style={{ margin: 0 }}>{c(errorKey(failed))}</p>
+    <div {...tradeFrame(settings?.design)}><div className="tr-card"><div className="tr-box" role="alert"><p style={{ margin: 0 }}>{c(errorKey(failed))}</p>
       <ActionButton onClick={() => { setFailed(""); void load(user.uid, true); }}>{c("tradeRetry")}</ActionButton></div></div></div>
   );
   const props = { c, account, bag };
   return (
-    <div className="fm-trade">
+    <div {...tradeFrame(settings?.design)}>
       {account.state === "none" ? <TradeAsk c={c} design={settings?.design} email={account.email} name={user.displayName || ""} preview={false} onSent={setAccount} onSignOut={leave} />
         : account.state !== "approved" ? <TradeWait c={c} account={account} shopEmail={settings?.info?.email || ""} onSignOut={leave} />
         : view === "check" && bagLines(bag, account.books || []).length ? (
           <TradeCheck {...props} design={settings?.design} payments={settings?.payments} address={address} onAddress={setAddress} deliveries={deliveries} delivery={delivery} onDelivery={setWay} quote={quote} working={working} quoteProblem={problem || backProblem}
             preview={false} onBack={() => show("list")} onPlaced={placed} onLeaving={order => store.write(session, RECEIPT, order)} onStale={() => void load(user.uid, false)} />
         ) : view === "done" || view === "orders" ? <TradeDone c={c} account={account} receipt={view === "done" ? receipt?.order || null : null} settled={!!receipt?.settled} onOrderBooks={() => show("list")} onAgain={again} />
-        : <TradeList {...props} notice={notice} city={address.city} delivery={delivery?.method} onBag={changeBag} quote={quote} working={working} problem={problem} onContinue={() => show("check")} onOrders={() => show("orders")} onSignOut={leave} />}
+        : <TradeList {...props} large={!!settings?.design?.tradeListLayout} notice={notice} city={address.city} delivery={delivery?.method} onBag={changeBag} quote={quote} working={working} problem={problem} onContinue={() => show("check")} onOrders={() => show("orders")} onSignOut={leave} />}
     </div>
   );
 }
@@ -175,6 +175,12 @@ function useQuote(c: Copy, account: TradeAccount | null, bag: TradeBag, address:
 /** Studio's preview: every step with sample details and the shop's real books. Nothing is sent. */
 function TradePreview({ c, design, books, local }: { c: Copy; design: any; books: any[]; local: any }) {
   const [step, setStep] = useState<PreviewStep>(() => (new URLSearchParams(window.location.search).get("show") as PreviewStep) || "list");
+  // Opening a screen's piece in Studio shows that screen (previewBridge.ts, SHOW_STEP).
+  useEffect(() => {
+    const on = (e: Event) => { const next = PREVIEW_STEPS.find(([id]) => id === (e as CustomEvent).detail)?.[0]; if (next) setStep(next); };
+    window.addEventListener("fm:studio-show-step", on);
+    return () => window.removeEventListener("fm:studio-show-step", on);
+  }, []);
   const account = useMemo(() => sampleAccount(books), [books]);
   const [bag, setBag] = useState<TradeBag | null>(null);
   const shown = bag || fitBag(Object.fromEntries((account.books || []).slice(0, SAMPLE_BAG_SIZE).map((b, i) => [`${b.id}|${b.variantId || ""}`, i + 2])), account.books || []);
@@ -184,7 +190,7 @@ function TradePreview({ c, design, books, local }: { c: Copy; design: any; books
   const receipt: TradeReceipt = { orderId: "TRADE-1184", key: "", total: quote.total, pay: "invoice", dueAt: account.dueAt || "", paid: false, copies: Object.values(shown).reduce((a, b) => a + b, 0), delivery: delivery?.method };
   const nothing = () => {};
   return (
-    <div className="fm-trade">
+    <div {...tradeFrame(design)}>
       <div className="tr-preview">{PREVIEW_STEPS.map(([id, name]) => <button key={id} type="button" aria-pressed={step === id} onClick={() => setStep(id)}>{name}</button>)}</div>
       {step === "signin" || step === "inbox" ? <TradeSignIn key={step} c={c} preview={step} />
         : step === "ask" ? <TradeAsk c={c} design={design} email={account.email} name="" preview onSent={nothing} onSignOut={nothing} />
@@ -192,7 +198,7 @@ function TradePreview({ c, design, books, local }: { c: Copy; design: any; books
         : step === "check" ? <TradeCheck c={c} design={design} payments={null} account={account} bag={shown} address={account.address || EMPTY_ADDRESS} onAddress={nothing} deliveries={deliveries} delivery={delivery} onDelivery={setWay} quote={quote} working={false} quoteProblem="" preview
             onBack={() => setStep("list")} onPlaced={nothing} onLeaving={nothing} onStale={nothing} />
         : step === "done" ? <TradeDone c={c} account={account} receipt={receipt} settled onOrderBooks={() => setStep("list")} onAgain={() => setStep("list")} />
-        : <TradeList c={c} account={account} bag={shown} notice="" city={account.address?.city || ""} delivery={delivery?.method} onBag={next => setBag(next(shown))} quote={quote} working={false} problem="" onContinue={() => setStep("check")} onOrders={() => setStep("done")} onSignOut={nothing} />}
+        : <TradeList c={c} large={!!design?.tradeListLayout} account={account} bag={shown} notice="" city={account.address?.city || ""} delivery={delivery?.method} onBag={next => setBag(next(shown))} quote={quote} working={false} problem="" onContinue={() => setStep("check")} onOrders={() => setStep("done")} onSignOut={nothing} />}
     </div>
   );
 }

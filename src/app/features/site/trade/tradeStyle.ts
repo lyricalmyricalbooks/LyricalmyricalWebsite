@@ -109,5 +109,31 @@ export const TRADE_CSS = [
     + `${S} .tr-row{grid-template-columns:72px minmax(0,1fr) auto;gap:6px 14px;padding:16px 0;}${S} .tr-row .tr-cover{width:72px;height:72px;}${S} .tr-row .tr-pic{grid-row:1/3;align-self:start;}${S} .tr-row .tr-name{grid-column:2/4;}`
     + `${S} .tr-row .tr-yours{text-align:left;font-size:17px;white-space:normal;}${S} .tr-phone{display:block;font-weight:400;font-size:13px;color:var(--muted, currentColor);}`
     + `${S} .tr-bar{padding-left:20px;padding-right:20px;}}`,
+  // The owner's layouts (Studio › Bookshops page): bigger covers, cards, and where the order box and the sign-in card sit.
+  `${S}[data-list="covers"] .tr-row .tr-cover{width:120px;height:120px;object-fit:contain;}`,
+  `@media (min-width:701px){${S}[data-list="covers"] :is(.tr-head,.tr-row){grid-template-columns:120px minmax(0,1fr) 92px 92px 84px 132px 100px;}}`,
+  `@media (min-width:701px) and (max-width:1400px){${S}[data-list="covers"] :is(.tr-head,.tr-row){grid-template-columns:120px minmax(0,1fr) 84px 84px 132px 92px;}}`,
+  `@media (max-width:700px){${S}[data-list="covers"] .tr-row{grid-template-columns:104px minmax(0,1fr) auto;}${S}[data-list="covers"] .tr-row .tr-cover{width:104px;height:104px;}}`,
+  `${S}[data-list="cards"] :is(.tr-head,.tr-full,.tr-sumcell,.tr-row > .tr-left){display:none;}`,
+  `${S}[data-list="cards"] .tr-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:36px 24px;border-top:3px solid ${EDGE};padding-top:26px;}`,
+  `${S}[data-list="cards"] .tr-row{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto auto;gap:12px;align-items:start;padding:0;border:0;}`,
+  `${S}[data-list="cards"] .tr-row :is(.tr-pic,.tr-name){grid-row:auto;grid-column:1;}`,
+  `${S}[data-list="cards"] .tr-row .tr-cover{width:100%;height:auto;aspect-ratio:1;object-fit:contain;}`,
+  `${S}[data-list="cards"] .tr-row .tr-yours{text-align:left;font-size:17px;white-space:normal;}`,
+  `${S}[data-list="cards"] .tr-phone{display:block;font-weight:400;font-size:13px;color:var(--muted, currentColor);}`,
+  `${S}[data-list="cards"] .tr-name .tr-stock{display:none;}`,
+  `${S}[data-list="cards"] .tr-step{grid-template-columns:1fr 1fr 1fr;}`,
+  `@media (max-width:700px){${S}[data-list="cards"] .tr-rows{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 14px;padding-top:20px;}}`,
+  `@media (min-width:1141px){${S}[data-order-box="left"] .tr-list{grid-template-columns:340px minmax(0,1fr);}${S}[data-order-box="left"] .tr-list > .tr-side{order:-1;}`
+    + `${S}[data-order-box="under"] .tr-list{display:block;}${S}[data-order-box="under"] .tr-list > .tr-side{position:static;max-width:460px;margin:36px 0 0 auto;}}`,
+  `@media (min-width:1141px) and (max-width:1400px){${S}[data-order-box="left"] .tr-list{grid-template-columns:300px minmax(0,1fr);}}`,
+  `${S}[data-card="left"] .tr-card{margin-left:0;}`,
   `@media (max-width:400px){${S} .tr-phone{font-size:12.5px;}${S} .tr-step{grid-template-columns:40px 40px 40px;}${S} .tr-two.tr-two-names{grid-template-columns:minmax(0,1fr);}}`,
 ].join("\n");
+
+export const TRADE_LISTS = [{ id: "", label: "A list" }, { id: "covers", label: "Bigger covers" }, { id: "cards", label: "Cards" }] as const;
+export const TRADE_ORDER_BOXES = [{ id: "", label: "Right" }, { id: "left", label: "Left" }, { id: "under", label: "Under" }] as const;
+export const TRADE_CARDS = [{ id: "", label: "In the middle" }, { id: "left", label: "On the left" }] as const;
+const known = (list: readonly { id: string }[], id: unknown) => list.find(x => x.id && x.id === id)?.id;
+/** The page's own frame, with the layouts the owner picked; nothing picked adds nothing. */
+export const tradeFrame = (design: any) => ({ className: "fm-trade", "data-list": known(TRADE_LISTS, design?.tradeListLayout), "data-order-box": known(TRADE_ORDER_BOXES, design?.tradeOrderBox), "data-card": known(TRADE_CARDS, design?.tradeCardPlace) });

@@ -8,10 +8,11 @@ import { GlobalSections } from "../../components/sectionRender";
 import { PartPage } from "../../components/PageStack";
 import { prerenderedHtml } from "../../lib/prerenderedPage";
 import { useSEO } from "../../lib/seo";
-import { artistsDirectoryStructuredData, breadcrumbData } from "../../lib/bookSeo";
+import { artistsDirectoryStructuredData, breadcrumbData, leadSentences, searchText } from "../../lib/bookSeo";
 import { getCopy } from "./storeCopy";
 import { sitePageStyle } from "./PageView";
 import { phoneTitleFitCss } from "./titleBreaks";
+import { descriptionPlainText } from "./descriptionLinks";
 import { regionProps } from "./storefrontRegions";
 import { placeholderImage } from "./constants";
 import { gridPhotoSizes, photoSrcSet } from "./photoSources";
@@ -19,6 +20,7 @@ import { framingStyle } from "./photoFraming";
 import { PhotoToneDefs } from "./PhotoToneDefs";
 import { aspectRatioValue } from "./imageAspect";
 import { layerDesign } from "./designModel";
+import { artistsLayout, gridSteps } from "./artistLayouts";
 import { artistDirectory, type Artist } from "./artistPages.mjs";
 import { describedAlt } from "./photoAlt";
 
@@ -28,7 +30,6 @@ const clampNum = (v: unknown, min: number, max: number) => {
   const n = Number(v);
   return v === "" || v == null || !Number.isFinite(n) ? undefined : Math.max(min, Math.min(max, n));
 };
-const GRID_STEPS = [{ from: 0, cols: 2 }, { from: 768, cols: 3 }, { from: 1024, cols: 4 }];
 const isStudioPreview = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "true";
 
 /** /artists: index of every photographer and artist published by the shop, linking to their dedicated pages. */
@@ -75,7 +76,7 @@ export default function ArtistsDirectoryPage() {
     ],
   });
 
-  const root = "style:artistLayout|copy:Artist pages|style:customPages|style:colors";
+  const root = "style:artistPages|style:artistLayout|copy:Artist pages|style:customPages|style:colors";
   if (loadError && artists.length === 0) {
     if (held) return <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: held }} />;
     return (
@@ -135,6 +136,7 @@ export function ArtistsDirectoryContent({ design, artists }: { design: any; arti
   const aspect = aspectRatioValue(d.imageAspectRatio || "3:4");
   const fit = d.catalogImageFit === "contain" ? "object-contain" : "object-cover";
   const shopName = getCopy(design, "siteName");
+  const layout = artistsLayout(design);
 
   return (
     <div className="mx-auto px-6 pb-20 md:pb-28" style={{ maxWidth: headerWidth, paddingTop: topSpacing ?? 32 }}>
@@ -164,6 +166,35 @@ export function ArtistsDirectoryContent({ design, artists }: { design: any; arti
 
       {artists.length === 0 ? (
         <p className="py-16 text-xs tracking-[0.25em] uppercase text-white/40">{getCopy(design, "artistsDirectoryEmpty")}</p>
+      ) : layout ? (
+        <ul {...regionProps("artistList")} data-artists-layout={layout} className="mt-12 border-t border-white/15">
+          {artists.map(artist => {
+            const photo = artist.books.find(b => b.photos?.[0]?.url)?.photos?.[0];
+            const titles = artist.books.map(b => b.title).filter(Boolean).join(", ");
+            return (
+              <li key={artist.slug} className="border-b border-white/15">
+                {layout === "names" ? (
+                  <Link to={`/artists/${artist.slug}`} className="group flex flex-col gap-1 py-5 md:flex-row md:items-baseline md:justify-between md:gap-10 md:py-6 text-inherit hover:text-[var(--accent)] transition-colors">
+                    <h2 className="text-3xl md:text-5xl leading-[1.02] tracking-tight break-words min-w-0">{artist.name}</h2>
+                    <p className="text-[13px] text-white/60 md:text-right md:max-w-[36ch]">{titles}</p>
+                  </Link>
+                ) : (
+                  <Link to={`/artists/${artist.slug}`} className="group grid grid-cols-[96px_minmax(0,1fr)] md:grid-cols-[220px_minmax(0,1fr)] gap-x-5 md:gap-x-12 py-6 md:py-9 text-inherit">
+                    <div className="fm-surface fm-photo-frame overflow-hidden self-start" style={{ aspectRatio: aspect }}>
+                      <img loading="lazy" decoding="async" src={photo?.url || placeholderImage(design)} {...photoSrcSet(photo, "(min-width: 768px) 220px, 96px")} alt="" className={`w-full h-full ${fit}`} style={framingStyle(photo)} />
+                      <PhotoToneDefs photo={photo} />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-2xl md:text-4xl leading-[1.05] tracking-tight break-words group-hover:text-[var(--accent)] transition-colors">{artist.name}</h2>
+                      {artist.bio && <p className="hidden md:block mt-4 text-[16px] leading-[1.65] text-white/70 max-w-[62ch]">{leadSentences(searchText(descriptionPlainText(artist.bio)), 260)}</p>}
+                      <p className="mt-2 md:mt-4 text-[13px] text-white/60">{titles}</p>
+                    </div>
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <div {...regionProps("artistBooks")} className="mt-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-12">
           {artists.map((artist) => {
@@ -176,7 +207,7 @@ export function ArtistsDirectoryContent({ design, artists }: { design: any; arti
                       loading="lazy"
                       decoding="async"
                       src={photo?.url || placeholderImage(design)}
-                      {...photoSrcSet(photo, gridPhotoSizes(GRID_STEPS, { photo, frame: d.imageAspectRatio || "3:4", cover: fit === "object-cover" }))}
+                      {...photoSrcSet(photo, gridPhotoSizes(gridSteps(design, 4), { photo, frame: d.imageAspectRatio || "3:4", cover: fit === "object-cover" }))}
                       alt={describedAlt(photo?.altText) || artist.name}
                       className={`w-full h-full ${fit} transition-transform duration-700 ease-out group-hover:scale-[1.03]`}
                       style={framingStyle(photo)}

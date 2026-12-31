@@ -2475,6 +2475,55 @@ await check("new screen: Photos and buying works on a phone", { width: 390, heig
   const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, ...[...document.querySelectorAll(".studio-inspector-body")].map(e => e.scrollWidth - e.clientWidth)));
   if (wide > 1) throw new Error(`the panel scrolls sideways by ${wide}px`);
 }, "?live=1&photos=1");
+// The panels of the smaller pages (Studio › Artist page, All artists, Bookshops page).
+const openSmallPage = async (page, name, part) => {
+  await page.getByRole("button", { name: "Page to edit" }).click();
+  await page.getByRole("option", { name }).first().click();
+  await page.waitForFunction(p => document.querySelector('iframe[title="Live preview"]')?.contentDocument?.querySelector(`[data-fm-part=${p}] h1, [data-fm-part=${p}] h2`), part, { timeout: 15000 });
+  if (!(await page.locator(".studio-structure").isVisible())) await page.getByRole("button", { name: "Parts" }).first().click();
+  await page.locator(`[data-part=${part}] .studio-tree-label`).first().click();
+  await page.locator("[data-studio-page-panel=main]").waitFor();
+  return page.locator('iframe[title="Live preview"]').first().elementHandle().then(el => el.contentFrame());
+};
+await check("new screen: an artist's page takes a layout, hides a piece on that page only, and a click opens the piece", desktop, async page => {
+  const frame = await openSmallPage(page, /^Artist page/, "artist"), panel = page.locator("[data-studio-page-panel]");
+  const place = id => frame.evaluate(i => { const r = document.querySelector(`[data-store-region=${i}]`)?.getBoundingClientRect(); return r ? [Math.round(r.left), Math.round(r.top + scrollY)] : null; }, id);
+  const was = JSON.stringify([await place("artistBio"), await place("artistBooks")]);
+  await page.locator('[data-page-layout-choice="beside"]').click();
+  await frame.waitForFunction(() => document.querySelector("[data-store-region=artistBooks]").getBoundingClientRect().left > document.querySelector("[data-store-region=artistBio]").getBoundingClientRect().right, null, { timeout: 10000 });
+  await page.locator('[data-page-layout-choice="usual"]').click();
+  await page.waitForTimeout(600);
+  const now = JSON.stringify([await place("artistBio"), await place("artistBooks")]);
+  if (now !== was) throw new Error(`the page did not go back: ${was} became ${now}`);
+  await panel.getByRole("button", { name: "Hide Path at the top" }).click();
+  await frame.waitForFunction(() => { const n = document.querySelector("[data-store-region=artistBreadcrumb]"); return !n || !n.getBoundingClientRect().height; }, null, { timeout: 10000 });
+  await frame.locator("[data-store-region=artistBio]").click({ position: { x: 4, y: 4 } });
+  await page.locator("[data-studio-page-panel=about]").waitFor();
+  await page.locator("[data-page-region=artistBio]").click();
+  await page.getByRole("button", { name: "Back to About the artist" }).click();
+  await page.locator("[data-studio-page-panel=about]").waitFor();
+  await openSmallPage(page, /^All artists/, "artists");
+  await page.getByRole("button", { name: "Hide Path at the top" }).waitFor();
+});
+await check("new screen: the Bookshops page shows the screen of the piece that is open", desktop, async page => {
+  const frame = await openSmallPage(page, /^Bookshops page/, "trade"), has = id => frame.waitForFunction(i => document.querySelector(`[data-store-region=${i}]`), id, { timeout: 10000 });
+  for (const [piece, region] of [["signin", "tradeSignIn"], ["ask", "tradeAsk"], ["check", "tradeCheck"], ["done", "tradeDone"]]) {
+    await page.locator(`[data-piece-row=${piece}] .studio-tree-label`).click();
+    await page.locator(`[data-studio-page-panel=${piece}]`).waitFor();
+    await has(region);
+    await page.getByRole("button", { name: "Back to Bookshops page" }).click();
+  }
+  await page.locator('[data-page-layout-choice="cards"]').click();
+  await has("tradeBooks");
+  await frame.waitForFunction(() => document.querySelector('.fm-trade[data-list="cards"] .tr-rows'), null, { timeout: 10000 });
+});
+await check("new screen: the artist and Bookshops panels fit a phone", { width: 390, height: 844 }, async page => {
+  for (const [name, part] of [[/^Artist page/, "artist"], [/^Bookshops page/, "trade"]]) {
+    await openSmallPage(page, name, part);
+    const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, ...[...document.querySelectorAll(".studio-inspector-body")].map(e => e.scrollWidth - e.clientWidth)));
+    if (wide > 1) throw new Error(`the panel scrolls sideways by ${wide}px`);
+  }
+});
 
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));

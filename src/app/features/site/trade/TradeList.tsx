@@ -21,8 +21,8 @@ function Copies({ c, book, copies, onChange }: { c: Copy; book: TradeBook; copie
   );
 }
 
-export function TradeList({ c, account, bag, city, delivery, notice, onBag, quote, working, problem, onContinue, onOrders, onSignOut }: {
-  c: Copy; account: TradeAccount; bag: TradeBag; city: string; /** What "Order again" just put in the order. */ notice: string; delivery?: TradeDelivery["method"]; onBag: (next: (bag: TradeBag) => TradeBag) => void; quote: TradeQuote | null; working: boolean; problem: string;
+export function TradeList({ c, large, account, bag, city, delivery, notice, onBag, quote, working, problem, onContinue, onOrders, onSignOut }: {
+  c: Copy; /** Covers drawn larger than the plain list's. */ large?: boolean; account: TradeAccount; bag: TradeBag; city: string; /** What "Order again" just put in the order. */ notice: string; delivery?: TradeDelivery["method"]; onBag: (next: (bag: TradeBag) => TradeBag) => void; quote: TradeQuote | null; working: boolean; problem: string;
   onContinue: () => void; onOrders: () => void; onSignOut: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -54,7 +54,7 @@ export function TradeList({ c, account, bag, city, delivery, notice, onBag, quot
                 const left = b.available == null ? c("tradeInStock") : c("tradePhoneLeft", { count: b.available });
                 return (
                   <li key={bookKey(b)} className="tr-row">
-                    <span className="tr-pic">{b.photo ? <img className="tr-cover" src={smallPhotoUrl(b.photo, 160)} alt="" width={64} height={64} loading="lazy" /> : <span className="tr-cover" />}</span>
+                    <span className="tr-pic">{b.photo ? <img className="tr-cover" src={smallPhotoUrl(b.photo, large ? 480 : 160)} alt="" width={64} height={64} loading="lazy" /> : <span className="tr-cover" />}</span>
                     <div className="tr-name">
                       <span className="tr-title">{b.title}</span>
                       <span className="tr-muted tr-small">{[b.author, b.edition || b.format].filter(Boolean).join(" · ")}</span>

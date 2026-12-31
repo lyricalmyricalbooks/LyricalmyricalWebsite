@@ -299,6 +299,8 @@ export const STYLE_TOPICS: Record<string, TopicSpec[]> = {
     topic("accounts", "Accounts", "eye", set("", "customerAccounts=Shoppers can sign in", "showPrivacyRequestForm=“Your data” box")),
   ],
   // ── Custom pages ──
+  artistPages: [topic("layout", "Layout", "layout", set("", "artistPageLayout=An artist's page", "artistsPageLayout=All artists"))],
+  bookshops: [topic("layout", "Layout", "layout", set("", "tradeListLayout=Order list", "tradeOrderBox=“Your order” box", "tradeCardPlace=Sign-in card"))],
   customPages: [
     topic("title", "Title", "letters",
       set("", "pageTitleFont=Font", "pageTitleSize=Size", "pageTitleSizePx=Exact size", "pageTitleSizePxMobile=Exact size on phones", "pageTitleWeight=Thickness", "pageTitleColor=Colour", "pageTitleUppercase=Capitals"),
