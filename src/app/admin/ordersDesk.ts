@@ -1,6 +1,6 @@
 // Orders desk (split view): which orders show in each view, in what order, and
 // which one opens next. Pure; the queues themselves come from fulfillment.queueOf.
-import { queueOf, terminal, preorderShipDate, addressIssues, addressKey, fulfillmentMethod, packingInfo } from "./fulfillment";
+import { queueOf, refundFailed, terminal, preorderShipDate, addressIssues, addressKey, fulfillmentMethod, packingInfo } from "./fulfillment";
 import { orderMatches, type CatalogSearchIndex } from "./orderSearch";
 import { isArchived, orderTime } from "./orderListHelpers";
 
@@ -90,6 +90,7 @@ export function mergeNewestPage(previous: any[] | null, page: any[]): any[] {
 export function attentionReason(o: any): string {
   if (!o?.items?.length) return "⚠ No books on this order";
   if (o.isTest) return "⚠ Test order — not for shipping";
+  if (refundFailed(o)) return "⚠ The refund failed";
   if (o.operations?.hold) return `⚠ On hold: ${String(o.operations.hold).slice(0, 60)}`;
   if (fulfillmentMethod(o) !== "pickup") {
     if (addressIssues(o).length) return "⚠ Fix the address";

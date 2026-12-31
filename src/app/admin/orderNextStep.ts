@@ -2,7 +2,7 @@
 // same words sit on the order cards, the phone list and the orders table. The button opens the order, where that step's
 // controls live; it never packs, ships or charges anything by itself. Pure, tested.
 import { openTradeInvoice } from "../../shared/tradeOrder";
-import { addressIssues, disputeOpen, fulfillmentMethod, preorderShipDate, queueOf, terminal } from "./fulfillment";
+import { addressIssues, disputeOpen, fulfillmentMethod, preorderShipDate, queueOf, refundFailed, terminal } from "./fulfillment";
 import { attentionReason, awaitingWebhook } from "./ordersDesk";
 
 /** `act` false: nothing for the shop to do now, so it is drawn grey. `why` says more when the words alone don't. */
@@ -23,6 +23,8 @@ export function nextStep(o: any): NextStep {
   if (disputeOpen(o)) return wait("Dispute open", "Hold the books until it is settled");
   switch (queueOf(o)) {
     case "Needs attention":
+      // Confirming the address can't clear this one: the bank sent the refund back.
+      if (refundFailed(o)) return act("Fix the refund", "The bank rejected it, the customer wasn't refunded");
       if (o.items?.length && !o.isTest && !o.operations?.hold && fulfillmentMethod(o) !== "pickup") return act(addressIssues(o).length ? "Fix the address" : "Check the address");
       return act("Check the order", attentionReason(o).replace(/^⚠\s*/u, ""));
     case "Ready to pack": return act("Pack it");

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addressKey } from "./fulfillment";
 import { nextStep } from "./orderNextStep";
+import { attentionReason } from "./ordersDesk";
 
 const address = { street: "12 Main St", city: "Toronto", state: "ON", zip: "M6G 3H1", country: "CA" };
 const order = (o: any = {}) => {
@@ -17,6 +18,12 @@ describe("the next step on every order", () => {
     expect(nextStep(order({ customerRequest: { status: "open", type: "return" } }))).toEqual({ label: "Answer the request", act: true, why: "Asks to return" });
     expect(nextStep(order({ duplicatePayments: [{ provider: "stripe" }] })).label).toBe("Refund the extra");
     expect(nextStep(order({ disputeStatus: "needs_response" })).label).toBe("Answer the dispute");
+  });
+  it("sends a rejected refund to the refund, not the address", () => {
+    const failed = { refund: { status: "failed" } };
+    expect(nextStep(order(failed))).toMatchObject({ label: "Fix the refund", act: true });
+    expect(nextStep(order({ ...failed, operations: { addressReviewed: "" } })).label).toBe("Fix the refund");
+    expect(attentionReason(order(failed))).toBe("⚠ The refund failed");
   });
   it("never offers a step while Stripe is still confirming or money went back", () => {
     expect(nextStep(order({ paymentStatus: "unpaid", reconciliationPending: true }))).toMatchObject({ label: "Waits for Stripe", act: false });
