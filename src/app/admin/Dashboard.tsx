@@ -34,7 +34,9 @@ import { loadAssistant, useAssistant, waitingChanges } from "./assistant/assista
 import { assistantTitle } from "./assistant/assistantView";
 import { AdminPageBoundary } from "./AdminPageBoundary";
 import type { BookTab } from "./BookEditor";
-import { parseStudioLocation, type StudioLocation } from "../lib/studioLocation";
+import { parseStudioLocation, type StudioLocation, type StudioReturn } from "../lib/studioLocation";
+import { BackToDesigner, OnYourWebsite, showCard } from "./OnYourWebsite";
+import { readPlace } from "./websiteLinks";
 import { useAdminAppManifest } from "./adminApp";
 import { isHelpShortcut } from "./riso/helpShortcut";
 import { NAV, OVERVIEW_TAB_EVENT, PAGE_COPY, RAILS, SETTINGS_COPY, pageEyebrow } from "./riso/nav";
@@ -119,6 +121,10 @@ export function Dashboard() {
   // The column beside the page that holds its section menu (calm v4); pages draw into it through `RailHost`.
   const [railEl, setRailEl] = useState<HTMLDivElement | null>(null);
   const [studioLocation, setStudioLocation] = useState<(StudioLocation & { key: number }) | null>(boot.studio ? { ...boot.studio, key: 1 } : null);
+  // Studio opened this page ("Open Shipping"): the way back shows on this page only. "pending" until the page has changed.
+  const [fromDesigner, setFromDesigner] = useState<(StudioReturn & { pageKey: string }) | null>(null);
+  // Where Studio was opened from, so closing it returns there.
+  const beforeDesigner = useRef<{ tab: string; settingsTab: string; subTab?: string; orderId?: string; bookId?: string } | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(boot.orderId ? { id: boot.orderId } : null);
   const [openGiftCard, setOpenGiftCard] = useState<string | null>(boot.giftCardId || null);
   const [openLaunch, setOpenLaunch] = useState<string | undefined>(boot.launchId);
@@ -133,6 +139,16 @@ export function Dashboard() {
   useEffect(() => {
     if (subTabState.page !== subPage) setSubTabState({ page: subPage });
   }, [subPage]);
+  const inDesigner = activeTab === "settings" && settingsTab === "designer", pageKey = `${activeTab}|${settingsTab}`;
+  useEffect(() => {
+    if (!fromDesigner || inDesigner) return;
+    if (fromDesigner.pageKey === "pending") setFromDesigner({ ...fromDesigner, pageKey });
+    else if (fromDesigner.pageKey !== pageKey) setFromDesigner(null);
+  }, [pageKey, fromDesigner, inDesigner]);
+  useEffect(() => {
+    if (inDesigner || fromDesigner) return;
+    beforeDesigner.current = { tab: activeTab, settingsTab, subTab, orderId: selectedOrder?.id, bookId: showEditor ? editingBook?.id : undefined };
+  }, [inDesigner, fromDesigner, activeTab, settingsTab, subTab, selectedOrder?.id, showEditor, editingBook?.id]);
   // The hash this page last read or wrote, so its own address changes are not applied twice.
   const lastHash = useRef(window.location.hash);
   // Links from the inventory app's search: `#search=<text>` opens the admin search, `#catalog/book/<id>` a book.
@@ -553,7 +569,36 @@ export function Dashboard() {
   };
   // Studio (the page editor) opens over everything from the Design page and returns there.
   const openStudio = (at?: StudioLocation) => { setStudioLocation(at ? { ...at, key: Date.now() } : null); setShowEditor(false); setSelectedOrder(null); setActiveTab("settings"); setSettingsTab("designer"); };
-  const closeStudio = () => { setSettingsTab("general"); setActiveTab("design"); };
+  const openPlace = (place: string): boolean => {
+    const at = readPlace(place), route = at && routeFromHash(at.hash);
+    if (!route) return false;
+    setShowEditor(false); setSelectedOrder(null); setSidebarOpen(false);
+    setActiveTab(route.tab); setSettingsTab(route.settingsTab || "general");
+    openSubTab(route.subTab, subTabPage(route));
+    if (route.bookId) openBookById.current(route.bookId);
+    if (at.anchor) showCard(at.anchor);
+    return true;
+  };
+  /** A button in Studio that leads to a page of the admin; that page then has "Back to designer". */
+  const openAdminFromDesigner = (place: string, from: StudioReturn) => { if (openPlace(place)) setFromDesigner({ ...from, pageKey: "pending" }); };
+  /** "On your website": one exact setting or page in Studio. */
+  const openDesignerAt = async (at: StudioLocation) => { if (await leaveSettings()) openStudio(at); };
+  const returnToDesigner = async () => {
+    if (!fromDesigner || !(await leaveSettings())) return;
+    const { location } = fromDesigner;
+    setFromDesigner(null); openStudio(location);
+  };
+  /** Closing Studio goes back to the page it was opened from, else to Design. */
+  const closeStudio = () => {
+    const back = beforeDesigner.current;
+    setFromDesigner(null);
+    if (!back) { setSettingsTab("general"); setActiveTab("design"); return; }
+    setActiveTab(back.tab); setSettingsTab(back.settingsTab);
+    openSubTab(back.subTab, subTabPage(back));
+    setSelectedOrder(back.orderId ? { id: back.orderId } : null);
+    if (back.bookId) openBookById.current(back.bookId);
+  };
+  const backToDesigner = fromDesigner && fromDesigner.pageKey !== "pending" ? { label: fromDesigner.label, onClick: () => { void returnToDesigner(); } } : null;
   const goToChild = async (_parent: string, child: string) => {
     if (child !== navChild && !(await leaveSettings())) return;
     setActiveTab("settings");
@@ -863,6 +908,7 @@ export function Dashboard() {
         <RailHost.Provider value={railEl}>
         <FlatSubTabs.Provider value={isSettingsPage}>
         <div className="rp-page" data-page={activeTab}>
+        {backToDesigner && <BackToDesigner {...backToDesigner} />}
         {/* The Overview board draws its own header (title, period, layout and Edit board). */}
         {/* An open order draws its own header (customer name, one status, its actions): no "Orders" title above it. */}
         {!ownMasthead && !(selectedOrder && activeTab === "orders") && (settingsHeader || <PageHeader
@@ -888,7 +934,7 @@ export function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
             >
-              <PageWarningsSlot.Provider value={warnings}><PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><AdminPageBoundary resetKey={activeTab + (selectedOrder ? "-detail" : "") + settingsTab}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{content}</Suspense></AdminPageBoundary></PageAlertsSlot.Provider></PageWarningsSlot.Provider>
+              <PageWarningsSlot.Provider value={warnings}><PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><AdminPageBoundary resetKey={activeTab + (selectedOrder ? "-detail" : "") + settingsTab}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{content}{!selectedOrder && <OnYourWebsite page={subPage} subTab={subTab} onOpen={(at) => { void openDesignerAt(at); }} />}</Suspense></AdminPageBoundary></PageAlertsSlot.Provider></PageWarningsSlot.Provider>
             </m.div>
           </AnimatePresence>
         </div>
@@ -943,9 +989,10 @@ export function Dashboard() {
                 startTab={editingBook ? editorTab : undefined}
                 prefill={editingBook ? null : newBookStart?.prefill}
                 onCreated={editingBook ? undefined : newBookStart?.onCreated}
-                onClose={() => setShowEditor(false)}
+                back={backToDesigner?.label}
+                onClose={() => { if (backToDesigner) backToDesigner.onClick(); else setShowEditor(false); }}
                 onSave={(opts) => {
-                  if (!opts?.stayOpen) setShowEditor(false);
+                  if (!opts?.stayOpen) { if (backToDesigner) backToDesigner.onClick(); else setShowEditor(false); }
                   if (activeTab === "catalog" || activeTab === "seo" || activeTab === "overview" || activeTab === "analytics") {
                     setCatalogRefreshKey(prev => prev + 1);
                   }
@@ -969,7 +1016,7 @@ export function Dashboard() {
               transition={{ duration: 0.4, ease: "circOut" }}
               className="fixed inset-0 z-[200] bg-black"
             >
-              <AdminPageBoundary label="Design studio" closeLabel="Back to Design" onClose={closeStudio}
+              <AdminPageBoundary label="Design studio" closeLabel="Close Design studio" onClose={closeStudio}
                 frame={appearance}>
               <Suspense fallback={<div className="rp" data-rp-appearance={appearance} style={{ height: "100%", display: "grid", placeItems: "center" }}><LoadingState label="Opening Design studio…" /></div>}>
               <StudioWorkspace
@@ -977,6 +1024,7 @@ export function Dashboard() {
                 initialLocation={studioLocation || undefined}
                 appearance={appearance}
                 settings={settings}
+                onOpenAdmin={openAdminFromDesigner}
                 onExit={closeStudio}
                 onPersisted={(design: any, published: boolean) =>
                   setSettings((prev: any) => ({ ...prev, draftDesign: design, ...(published ? { design } : {}) }))

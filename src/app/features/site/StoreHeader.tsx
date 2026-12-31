@@ -1,3 +1,4 @@
+import { inStudioPreview } from "./trackingSample";
 import { type CSSProperties, type ReactNode, type RefObject, Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { Heart, Search, ShoppingCart, User as UserIcon, X } from "lucide-react";
@@ -543,7 +544,8 @@ export function StoreHeader({ design, pages, books, shop }: { design: any; pages
   const shopMode = !!(shop || page);
   // Ctrl/⌘+K opens search on the shop pages, and everywhere once a layout is picked.
   useEffect(() => {
-    if (!shopMode) return;
+    // In Studio's preview the same keys open Studio's own Find.
+    if (!shopMode || (inStudioPreview() && window.parent !== window)) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();

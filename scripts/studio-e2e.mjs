@@ -2883,6 +2883,65 @@ await check("new screen: the page follows a slider while it is still being dragg
   if (steps < 4) throw new Error(`the page took ${steps} widths in a second of dragging`);
 });
 
+const askedAdmin = page => page.waitForFunction(() => window.__studioAdmin).then(() => page.evaluate(() => { const at = window.__studioAdmin; delete window.__studioAdmin; return at; }));
+// Studio opened at one place by the admin, as a line of "On your website" does.
+const openedAt = async (page, hash) => { await page.goto(`about:blank`); await page.goto(`${base}/studio-fixture.html#designer?${hash}`); await page.getByText("Preview connected").first().waitFor({ state: "attached", timeout: 30000 }); };
+
+await check("new screen: the admin opens one exact setting, its page says where the thing is kept, and leads there", { width: 1440, height: 900 }, async page => {
+  await openedAt(page, "o=cartDrawer/freeShip");
+  const kept = page.locator("#studio-left [data-kept-in]");
+  await kept.getByText("Prices and delivery places are set in Shipping.").waitFor();
+  await page.frameLocator("iframe[title=\"Live preview\"]").first().getByRole("dialog").first().waitFor({ timeout: 10000 });
+  await kept.getByRole("button", { name: "Open Shipping" }).click();
+  const { place, from } = await askedAdmin(page);
+  if (place !== "settings/shipping" || from.location.setting !== "cartDrawer/freeShip" || !from.label) throw new Error(JSON.stringify({ place, from }));
+});
+
+await check("new screen: a book's price leads to that book, and coming back lands on the same setting", { width: 1440, height: 900 }, async page => {
+  await openedAt(page, "t=productPage&b=paper-weather&o=productCard/price");
+  await page.frameLocator("iframe[title=\"Live preview\"]").first().getByRole("heading", { name: "Paper Weather" }).first().waitFor({ timeout: 15000 });
+  await page.locator("#studio-left [data-kept-in]").getByRole("button", { name: "Open this book" }).click();
+  const { place, from } = await askedAdmin(page);
+  if (place !== "catalog/book/b2") throw new Error(`it led to ${place}`);
+  if (from.location.productSlug !== "paper-weather" || from.location.setting !== "productCard/price") throw new Error(`back goes to ${JSON.stringify(from)}`);
+});
+
+await check("new screen: Find lists what is kept outside Studio apart, and opens it", { width: 1440, height: 900 }, async page => {
+  await previewFrame(page);
+  // Pressed inside the page, the keys open Studio's Find and never the shop's own search under it.
+  const shop = page.frameLocator("iframe[title=\"Live preview\"]").first();
+  await shop.locator("body").evaluate(el => el.ownerDocument.defaultView.focus());
+  await page.keyboard.press("Control+k");
+  const find = page.getByRole("dialog").getByRole("combobox");
+  await find.fill("phone number");
+  await page.getByRole("dialog").getByText("In the rest of your shop").waitFor();
+  await page.locator("[role=option]", { hasText: "Phone number and address" }).click();
+  if ((await askedAdmin(page)).place !== "settings/general/details@gs-location") throw new Error("Find did not open the phone number");
+  if (await shop.getByRole("dialog", { name: /search/i }).count()) throw new Error("the shop's search opened too");
+});
+
+await check("new screen: the admin's menu row opens the menu's links, a link leads to its page, and the page lists the link", { width: 1440, height: 900 }, async page => {
+  await openedAt(page, "m=top:/page/about");
+  const left = page.locator("#studio-left");
+  await left.locator("[data-link-leads]").waitFor({ timeout: 15000 });
+  await left.locator("[data-link-leads]").click();
+  await page.frameLocator("iframe[title=\"Live preview\"]").first().getByText("We publish books.").first().waitFor({ timeout: 15000 });
+  await openedAt(page, "t=page:about&tab=pages");
+  await left.locator("[data-page-menus] button").first().click();
+  await left.getByRole("heading", { name: "About" }).waitFor({ timeout: 10000 });
+});
+
+await check("new screen: the footer's email leads to where it is kept, and the draft is saved on the way out", { width: 390, height: 844 }, async page => {
+  await openedAt(page, "o=footer/shows");
+  await page.locator("#studio-left [role=switch]:visible").first().click();
+  const go = page.locator("[data-admin-link='settings/general/details@gs-identity']").first();
+  await go.scrollIntoViewIfNeeded();
+  await go.click();
+  await askedAdmin(page);
+  const saves = await savedDesigns(page);
+  if (!saves.length || saves.some(c => c.args[1]?.publish)) throw new Error(`${saves.length} saves on the way out`);
+});
+
 const workers = Math.max(1, Number(process.env.STUDIO_WORKERS) || 4);
 queue.sort((a, b) => LONG.test(b.name) - LONG.test(a.name));
 const again = [];

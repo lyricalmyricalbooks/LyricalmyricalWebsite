@@ -18,6 +18,7 @@ import { regionFieldDevice } from "../../features/site/storefrontRegions";
 import { SHORTCUTS, type ShortcutAction } from "./shortcuts";
 import { MORE_SETTINGS, STYLE_SUBSECTIONS, THEME_HEADINGS, TEXT_HEADINGS } from "./settingsMap";
 import { textSubsectionsFor } from "./wordTopics";
+import type { OutsideStudio } from "../websiteLinks";
 
 export type StudioTab = "sections" | "style" | "text" | "menus" | "pages" | "media" | "themes";
 export type StudioActionId =
@@ -39,6 +40,8 @@ export type SearchTarget =
   | { type: "element"; key: string }
   | { type: "book"; slug: string }
   | { type: "add"; section: string }
+  /** Something the shop keeps outside Studio (websiteLinks.ts › OUTSIDE_STUDIO). */
+  | { type: "admin"; place: string }
   | { type: "context"; id: ContextCommandId };
 
 /** Commands about what is selected right now (offered first in Find anything). */
@@ -89,6 +92,8 @@ export type IndexInput = {
   elements?: { key: string; label: string; where: string; target?: string }[];
   /** Books, to open their product page in the preview. */
   books?: { slug?: string; title?: string; author?: string }[];
+  /** What the shop keeps in the rest of the admin: taxes, the phone number, orders. */
+  outside?: OutsideStudio[];
 };
 
 // ── Words ───────────────────────────────────────────────────────────────────
@@ -325,6 +330,7 @@ export function buildStudioIndex(input: IndexInput): SearchEntry[] {
     seenBook.add(b.slug);
     out.push(staticEntry(`book:${b.slug}`, "book", b.title || b.slug, "Book pages", `product page ${b.author || ""} ${b.slug}`, { type: "book", slug: b.slug }, undefined, { bias: -1 }));
   }
+  for (const o of input.outside || []) out.push(staticEntry(`admin:${o.place}`, "area", o.label, o.where, o.words, { type: "admin", place: o.place }));
 
   const nameOf = (id: string) => id === "__global" ? "Header / footer sections" : input.templates.find(t => t.id === id)?.label || id;
   for (const [templateId, list] of Object.entries(input.sectionsByTemplate)) {
@@ -550,7 +556,8 @@ export type SearchOptions = {
   strict?: boolean;
 };
 
-const isCommand = (e: SearchEntry) => e.kind === "action" || e.kind === "area" || e.target.type === "context";
+const isOutside = (e: SearchEntry) => e.target.type === "admin";
+const isCommand = (e: SearchEntry) => !isOutside(e) && (e.kind === "action" || e.kind === "area" || e.target.type === "context");
 
 function rank(entries: SearchEntry[], words: string[], boost: (e: SearchEntry) => number, partial = false): SearchEntry[] {
   const alts = words.map(altsFor);
@@ -579,6 +586,8 @@ function rank(entries: SearchEntry[], words: string[], boost: (e: SearchEntry) =
   return scored.map(s => s.e);
 }
 
+export const OUTSIDE_TITLE = "In the rest of your shop";
+
 export type PaletteGroup = {
   title: string;
   entries: SearchEntry[];
@@ -605,7 +614,7 @@ export function paletteGroups(index: SearchEntry[], query: string, { limit = 24,
     } else {
       if (recentEntries.length) groups.push({ title: "Recent", entries: recentEntries.slice(0, 5) });
       const shown = new Set(groups.flatMap(g => g.entries.map(e => e.id)));
-      groups.push({ title: "Shortcuts", entries: index.filter(e => (e.kind === "action" || e.kind === "area" || e.kind === "page") && !shown.has(e.id) && !e.id.startsWith("howto:")) });
+      groups.push({ title: "Shortcuts", entries: index.filter(e => (e.kind === "action" || e.kind === "area" || e.kind === "page") && !isOutside(e) && !shown.has(e.id) && !e.id.startsWith("howto:")) });
     }
     return trim(groups, limit);
   }
@@ -624,7 +633,11 @@ export function paletteGroups(index: SearchEntry[], query: string, { limit = 24,
   }
   if (!note && plan.corrected && ranked.length) note = `Showing results for “${plan.corrected}”`;
   const title = commandsOnly ? "Commands" : "Results";
-  return trim([{ title: ranked.length > limit ? `${title} · best ${limit} of ${ranked.length}, type more words to narrow` : title, entries: ranked, ...(note ? { note } : {}) }], limit);
+  // What is kept outside Studio is listed apart, so opening it is never a surprise: first when it is the best match.
+  const outside = ranked.filter(isOutside).slice(0, 3), inside = ranked.filter(e => !isOutside(e));
+  const rest = { title: OUTSIDE_TITLE, entries: outside };
+  const own = { title: inside.length > limit ? `${title} · best ${limit} of ${inside.length}, type more words to narrow` : title, entries: inside, ...(note ? { note } : {}) };
+  return outside.length && isOutside(ranked[0]) ? trim([rest, own], limit) : [...trim([own], limit - outside.length), ...(outside.length ? [rest] : [])];
 }
 
 function trim(groups: PaletteGroup[], limit: number): PaletteGroup[] {
