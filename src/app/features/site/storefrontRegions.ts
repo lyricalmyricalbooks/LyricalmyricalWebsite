@@ -1,4 +1,5 @@
 import { accessibleText } from "./colorSchemes";
+import { wordScale } from "./wordStyles";
 import { DEVICE_MEDIA, UP_TO } from "./breakpoints";
 import { withFeatureRegions } from "./extras/featureKit";
 import { STOREFRONT_FEATURES } from "./extras/registry";
@@ -180,7 +181,7 @@ export type RegionDevice = typeof REGION_DEVICES[number];
 export const REGION_DEVICE_LABELS = { desktop: "Desktop", tablet: "Tablet", mobile: "Phone" };
 export const REGION_SUFFIXES = ["Visible", "Padding", "PaddingTop", "PaddingRight", "PaddingBottom", "PaddingLeft",
   "MarginTop", "MarginRight", "MarginBottom", "MarginLeft", "Gap", "Radius", "Width", "ElementWidth", "Height", "BorderWidth", "ImageFit", "ImagePositionX", "ImagePositionY",
-  "Background", "Border", "Color", "Size", "LineHeight", "LetterSpacing", "Font", "Weight", "Case", "Align", "Columns"];
+  "Background", "Border", "Color", "Size", "Scale", "LineHeight", "LetterSpacing", "Font", "Weight", "Italic", "Case", "Align", "Columns"];
 
 export function regionKey(id: string, suffix: string, device: RegionDevice = "desktop") {
   return id + (device === "desktop" ? "" : device === "tablet" ? "Tablet" : "Mobile") + suffix;
@@ -254,6 +255,8 @@ export function storefrontRegionCss(design: any): string {
       if (region.grid && numeric(value("Columns"), 6)) add("grid-template-columns", 'repeat(' + Math.round(numeric(value("Columns"), 6)!) + ', minmax(0, 1fr))');
       const size = numeric(value("Size"), 180);
       if (size != null && size > 0) add("font-size", size, "px", text);
+      // The bar above the words on the page (wordStyles.ts): a step bigger or smaller than whatever size they have.
+      if (device !== "tablet") add("zoom", wordScale(values[region.id + "Scale"], values[region.id + "MobileScale"], device === "mobile"), "", rules);
       add("line-height", numeric(value("LineHeight"), 3, 0.5), "", text);
       add("letter-spacing", numeric(value("LetterSpacing"), 20, -5), "px", text);
       const color = safe(value("Color"));
@@ -263,6 +266,7 @@ export function storefrontRegionCss(design: any): string {
       add("color", background ? accessibleText(color, background) : color, "", text);
       if (safe(value("Font"))) add("font-family", "'" + safe(value("Font")).replace(/'/g, "") + "',sans-serif", "", text);
       if (["300", "400", "500", "600", "700", "800", "900"].includes(String(value("Weight")))) add("font-weight", value("Weight"), "", text);
+      if (typeof value("Italic") === "boolean") add("font-style", value("Italic") ? "italic" : "normal", "", text);
       if (["inherit", "none", "uppercase", "lowercase", "capitalize"].includes(value("Case"))) add("text-transform", value("Case"), "", text);
       if (["left", "center", "right"].includes(value("Align"))) add("text-align", value("Align"), "", text);
       let imageCss = "";

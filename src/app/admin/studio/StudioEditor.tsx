@@ -72,6 +72,8 @@ import { StudioShopPart } from "./StudioShopPart";
 import { StudioHeaderPart } from "./StudioHeaderPart";
 import { ShowPhoneBeside, StudioPhoneBeside, useRoomBeside, type PhoneBesideHandle } from "./StudioPhoneBeside";
 import { WebsiteColoursProvider } from "./StudioColour";
+import { StudioWordColour, type WordsAt } from "./StudioWordColour";
+import { readWordHome, wordLookCss, writeWordLook, type WordHome, type WordPatch } from "./wordLook";
 import { websiteColours } from "./colourMath";
 import { lastPickShows } from "./lastPick";
 import { writePlaceColours } from "./partColours";
@@ -887,7 +889,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   }, []);
 
   // Every edit is one undo step with a name ("Undo: Move Newsletter up"); typing in one field merges.
-  const change = useCallback((fn: (d: any) => any, meta?: { label?: string; coalesce?: string }) =>
+  const change = useCallback((fn: (d: any) => any, meta?: { label?: string; coalesce?: string; session?: boolean }) =>
     setHist((h) => { const next = normalizeDesign(fn(h.present), defaults); return sameDesign(next, h.present) ? h : commit(h, next, meta); }), [defaults]);
   const setList = (fn: (l: Section[]) => Section[], meta?: { label?: string; coalesce?: string }) => change((d) => setSections(d, target,
     withoutDefaultParts(partSurface, fn(withParts(partSurface, getSections(d, target)) as Section[]))), meta);
@@ -1392,12 +1394,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   useEffect(() => { const t = setTimeout(sendPreviewState, 100); return () => clearTimeout(t); }, [design, sendPreviewState]);
   // Tell the preview which strings are editable copy, so double-clicking one jumps to its field.
   const sendCopyMap = useCallback(() => {
-    const items = COPY_SCHEMA.flatMap((g) => g.fields.map((f) => ({ key: f.key, group: g.group, label: f.label, multiline: Boolean(f.multiline), editable: !/[{}]/.test(designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? ""), text: (designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? "") })));
+    const items = COPY_SCHEMA.flatMap((g) => g.fields.map((f) => ({ key: f.key, group: g.group, label: f.label, multiline: Boolean(f.multiline), editable: !/[{}]/.test(designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? ""), text: (designRef.current.copy?.[f.key] ?? DEFAULT_COPY[f.key] ?? ""), style: designRef.current.siteWords?.[f.key] })));
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_COPY_MAP", items }, window.location.origin); } catch { /* ignore */ }
     const editable: any[] = [];
     const canvas: any[] = [];
     const scanBlocks = (section: Section, blocks: any[], linked = false) => (blocks || []).forEach((block: any) => {
-      for (const field of getBlockFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: block.id, shared: linked || Boolean(block.sharedBlockId), key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(block[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(block[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(block[field.key]) ? "" : String(block[field.key] ?? "") });
+      for (const field of getBlockFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: block.id, shared: linked || Boolean(block.sharedBlockId), key: field.key, label: field.label, style: block.wordStyles?.[field.key], multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(block[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(block[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(block[field.key]) ? "" : String(block[field.key] ?? "") });
       canvas.push({sectionId:section.id,blockId:block.id,actions:contextCapabilities(designRef.current, section.id, block.id, getBlocksKey),gaps:[],bounds:{}});
       scanBlocks(section, block.children || [], linked || Boolean(block.sharedBlockId));
     });
@@ -1408,12 +1410,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const gaps = getSectionFields(section.type).filter(f => GAP_KEYS.includes(f.key));
       const imageField = getSectionFields(section.type).find(f => f.kind === "image");
       canvas.push({sectionId:section.id,blockId:null,actions:contextCapabilities(designRef.current,section.id,undefined,getBlocksKey),addBlock:Boolean(getSectionMeta(section.type)?.blockType),gaps:gaps.map(f=>f.key),bounds:Object.fromEntries(gaps.map(f=>[f.key,fieldBounds(f)])),colorSchemeId:section.settings.colorSchemeId || "",imageKey:imageField?.key || "bgImageUrl"});
-      for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? "") });
+      for (const field of getSectionFields(section.type)) if (["text", "textarea", "html", "richtext"].includes(field.kind)) editable.push({ sectionId: section.id, blockId: null, key: field.key, label: field.label, style: section.settings.wordStyles?.[field.key], multiline: field.kind !== "text", format: ["html", "richtext"].includes(field.kind) ? "html" : undefined, editable: !isConnectedValue(section.settings[field.key]) && (field.kind === "text" || field.kind === "textarea" || canInlineFormat(String(section.settings[field.key] ?? "")) && ["html", "richtext"].includes(field.kind)), text: isDynamic(section.settings[field.key]) ? "" : String(section.settings[field.key] ?? "") });
       scanBlocks(section, resolveSharedBlocks(section.settings[getBlocksKey(section.type)] || section.settings.blocks || [], designRef.current.sharedBlocks || []));
     }
     const schemes = (designRef.current.colorSchemes?.length ? designRef.current.colorSchemes : DEFAULT_COLOR_SCHEMES).map((s: any) => ({ id: s.id, name: s.name, bg: s.background || s.bg || "#faf6ec", accent: s.accent || s.buttonBg || "#e8402a" }));
     try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_EDIT_MAP", items: editable }, window.location.origin); } catch { /* ignore */ }
-    try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || key, multiline: key === "announcementText", editable: true })) }, window.location.origin); } catch { /* ignore */ }
+    try { iframeRef.current?.contentWindow?.postMessage({ type: "SET_STYLE_TEXT_MAP", items: INLINE_STYLE_KEYS.map(key => ({ key, label: STYLE_GROUPS.flatMap(g => g.fields).find(f => f.key === key)?.label || key, multiline: key === "announcementText", editable: true, style: designRef.current.siteWords?.[key] })) }, window.location.origin); } catch { /* ignore */ }
     try { iframeRef.current?.contentWindow?.postMessage({type:"SET_CANVAS_MAP",items:canvas,device,schemes,hasCopiedStyle:Boolean(copiedStyleRef.current)},window.location.origin); } catch { /* ignore */ }
   }, [templates, device, copiedStyle]);
   // The edit map is a full scan of every section; run it only once typing/dragging settles, and when idle.
@@ -1789,6 +1791,18 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (freshRef.current) { setAdding(null); setBlockPicker(null); setBrandKit(false); setInspectorTab(undefined); }
     setQuickFor(freshRef.current ? null : key); setMobilePanel(freshRef.current ? "settings" : "preview");
   };
+  /** The page waits for typing to end before it redraws, so the look of the words being typed in is sent on its own. */
+  const wordHomeRef = useRef<WordHome | null>(null);
+  const [wordColour, setWordColour] = useState<{ home: WordHome; label: string; value: string; at: WordsAt; nonce: number } | null>(null);
+  const closeWordColour = useCallback(() => setWordColour(null), []);
+  const wordLook = (home: WordHome, patch: WordPatch, coalesce: string) => {
+    wordHomeRef.current = home;
+    change(d => writeWordLook(d, home, patch, { sectionFields: getSectionFields, blockFields: getBlockFields, blocksKey: getBlocksKey }), { label: "Change how words look", coalesce, session: true });
+  };
+  useEffect(() => {
+    const css = wordHomeRef.current && inlineEditingRef.current && wordLookCss(design, wordHomeRef.current, templateIdRef.current);
+    if (css) postPreview({ type: "WORD_STYLE_CSS", ...css });
+  }, [design]);
   // preview → editor messages
   useEffect(() => {
     const h = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === iframeRef.current?.contentWindow && e.data) fromPage(e.data); };
@@ -1955,6 +1969,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       if (d.type === "TEXT_EDIT_START") { inlineEditingRef.current = true; setInlineEditing(typeof d.label === "string" ? d.label : "Text"); }
       if (d.type === "TEXT_EDIT_END") {
         inlineEditingRef.current = false; setInlineEditing(null);
+        // Escape: this visit's typing goes as if it never happened, without leaving a step in Undo.
+        if (d.cancelled && d.session) setHist(h => h.lastKey === `typing:${d.session}` && h.past.length ? { ...undo(h), future: [], futureLabels: [], lastKey: undefined } : h);
         const next = afterTypingRef.current; afterTypingRef.current = null;
         setTimeout(() => { sendPreviewRef.current(); next?.(); }, 0);
       }
@@ -1967,7 +1983,15 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         // The preview only sends changed text, so an unchanged draft means the edit was refused (the
         // part moved, or that field can't be typed here): say so instead of letting the words snap back.
         if (applyInlineText(designRef.current, d, schema) === designRef.current) say("err", "That text couldn't be changed in the preview. Click the part and edit it in its settings.");
-        else change(current => applyInlineText(current, d, schema));
+        else change(current => applyInlineText(current, d, schema), { label: `Edit ${typeof d.label === "string" && d.label ? d.label : "words"}`, coalesce: `typing:${d.session}`, session: true });
+      }
+      if (d.type === "WORD_STYLE") { const home = readWordHome(d); if (home) wordLook(home, d.patch, `typing:${d.session}`); return; }
+      if (d.type === "WORD_COLOUR") {
+        const home = readWordHome(d), frame = iframeRef.current, box = frame?.getBoundingClientRect();
+        if (!home || !frame || !box || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
+        const k = box.width / (frame.clientWidth || box.width);
+        setWordColour({ home, label: typeof d.label === "string" ? d.label : "words", value: typeof d.now === "string" && d.now ? d.now : "#111111", at: { left: box.left + d.x * k, top: box.top + d.y * k, right: box.left + Number(d.right) * k, bottom: box.top + Number(d.bottom) * k }, nonce: Date.now() });
+        return;
       }
       if (d.type === "INLINE_TEXT_UNAVAILABLE") {
         setQuickFor(null);
@@ -4130,6 +4154,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       </MediaPickerContext.Provider>
       </CopyTargetContext.Provider>
       <MediaPickerDialog lib={mediaLib} />
+      {wordColour && <WebsiteColoursProvider value={siteColours}><StudioWordColour key={wordColour.nonce} at={wordColour.at} label={wordColour.label} value={wordColour.value}
+        onPick={colour => { setWordColour(w => w && { ...w, value: colour }); wordLook(wordColour.home, { color: colour }, `word-colour:${wordColour.nonce}`); }}
+        onUsual={() => { wordLook(wordColour.home, { color: null }, `word-colour:${wordColour.nonce}`); setWordColour(null); }} onClose={closeWordColour} /></WebsiteColoursProvider>}
       {fresh && pageMenu && (() => { const items = pageMenuItems(pageMenu); return items.length > 0 && <StudioPageMenu at={pageMenu.at} title={pageMenuTitle(pageMenu)} items={items} onClose={closePageMenu} />; })()}
 
       <Dialog open={!!moveDialog} onClose={() => setMoveDialog(null)}

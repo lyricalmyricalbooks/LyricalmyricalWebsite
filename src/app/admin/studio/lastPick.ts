@@ -25,5 +25,8 @@ export function lastPickShows(design: any, key: string, value: any): any {
     // Only what is really there is put back, so an untouched website gains no settings.
     for (const [other, off] of Object.entries(rule.clear || {})) if (read(next, other)) next = writeDesignValue(next, other, off, "all");
   }
+  // An exact size, picked in the panel, is the size: the step bigger or smaller from the bar on the page goes.
+  const sized = /^regions\.(\w+?)(?:Tablet|Mobile)?Size$/.exec(key);
+  for (const scale of sized ? [`regions.${sized[1]}Scale`, `regions.${sized[1]}MobileScale`] : []) if (read(next, scale)) next = writeDesignValue(next, scale, undefined, "all");
   return next;
 }
