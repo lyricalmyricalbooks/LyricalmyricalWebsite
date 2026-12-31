@@ -2283,6 +2283,11 @@ await check("new screen: on a phone the tools sit at the bottom and a sheet slid
   const nav = await page.locator("[data-studio-nav]").boundingBox();
   if (nav.y < 700) throw new Error("the tools aren't at the bottom");
   await frame.getByText(/^join the catalogue$/i).first().click();
+  // Tapping words types in them, with nothing over the page; the bar's own button opens their settings.
+  await frame.getByRole("toolbar", { name: "Edit preview text" }).waitFor();
+  await page.waitForTimeout(600);
+  if (await page.locator("#studio-left").getByLabel("Heading", { exact: true }).isVisible()) throw new Error("the settings cover the words being typed");
+  await frame.getByRole("toolbar", { name: "Edit preview text" }).getByRole("button", { name: "Settings", exact: true }).click();
   await page.locator("#studio-left").getByLabel("Heading", { exact: true }).waitFor();
   if (await page.locator("[data-studio-nav]").isVisible()) throw new Error("the tools cover the sheet");
   await bar(page, "Close").click();

@@ -1858,6 +1858,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         // Any section group (under the header, above the footer, pop-up) or page.
         const owner = findSectionOwner(designRef.current, d.instanceId);
         if (!owner) return;
+        // The shop page's parts show on the home page too. Opening their settings goes to the shop page, which would take
+        // the page away from under the words being typed: those stay, and the settings wait for the next click.
+        if (inlineEditingRef.current && !isGroupSurface(owner.surface) && owner.surface !== templateIdRef.current) return;
         if (isGroupSurface(owner.surface)) { setShowGlobal(true); setGlobalGroup(owner.surface); }
         else if (templates.some(t => t.id === owner.surface)) { setShowGlobal(false); setTemplateId(owner.surface); }
         else return;
