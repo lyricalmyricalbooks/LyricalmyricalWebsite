@@ -2017,10 +2017,12 @@ await check("new screen: the page fills the window and one panel comes and goes"
   if (await panelShown(page)) throw new Error("a panel is open before anything was picked");
   const width = await page.locator(".studio-canvas-col").evaluate(el => el.getBoundingClientRect().width);
   if (width < 1439) throw new Error(`the page has ${width}px of 1440`);
-  for (const [name, shows] of [["Parts", "Section tools"], ["Add", "Search sections"], ["Look", "Search style settings"]]) {
+  for (const [name, shows] of [["Parts", "Section tools"], ["Add", "Find a part"], ["Look", "Search style settings"]]) {
     await bar(page, name).click();
     await page.getByLabel(shows).first().waitFor();
     if (await bar(page, name).getAttribute("aria-pressed") !== "true") throw new Error(`${name} doesn't show as open`);
+    // Add is a window over the page, so it is closed before the next one is pressed.
+    if (name === "Add") await page.locator("[data-studio-add]").getByRole("button", { name: "Close", exact: true }).click();
   }
   await bar(page, "Look").click(); // pressing the open one closes it
   if (await panelShown(page)) throw new Error("Look didn't close");
