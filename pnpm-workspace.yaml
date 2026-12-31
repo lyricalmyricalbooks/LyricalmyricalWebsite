@@ -1,2 +1,15 @@
 packages:
   - '.'
+
+# The versions held for every package. They live here, not under "pnpm" in package.json: the update robot (Dependabot) reads
+# only this file, and wrote lock files without them, so its updates failed at the install. "overrides" in package.json is
+# the same list for npm; change both (scripts/heldVersions.test.ts).
+overrides:
+  vite: 8.3.7
+  '@grpc/grpc-js': ^1.14.6
+  protobufjs: ^7.6.6
+  browserslist: ^4.28.7
+  source-map-js: ^1.2.2
+  websocket-driver: '>=0.8.1'
+  parse5: ^8.1.1
+  es-toolkit: '>=1.53.1'
