@@ -99,6 +99,8 @@
   .seg{display:flex;background:var(--tile);border-radius:var(--r-card);padding:4px;margin-bottom:12px}
   .seg button{flex:1;height:44px;border-radius:var(--os-r-pill);font-weight:600;font-size:15px;text-align:center;color:var(--second);white-space:nowrap}
   .seg button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+  .seg:has(> :nth-child(4)){overflow-x:auto;scrollbar-width:none}
+  .seg:has(> :nth-child(4)) button{flex:1 0 auto;padding:0 14px}
   .seg i{font-style:normal;opacity:.65;margin-left:4px}
   .dock{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:10px;z-index:5;transition:transform .22s ease}
   .dock.off{transform:translateY(120px)}
