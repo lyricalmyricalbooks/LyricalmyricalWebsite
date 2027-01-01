@@ -171,7 +171,6 @@ export const BY = {
     admin/api › setShippoDynamicRates
     admin/overview/overviewBoardStore › writeRemoteBoards
     admin/overview/overviewNotesStore › writeNotes
-    admin/overview/visitorLinksStore › changeLinks
     admin/seo/seoChangesStore › noteWords
     lib/reviews › remove
     server › backupNow
@@ -274,6 +273,10 @@ export const NOT_YET = {
   // Undone by saving again; the page has its own screen with a preview.
   "Promote › Link page": names(`
     admin/api › saveLinkPage
+  `),
+  // Making, naming and deleting a link for a post; its visits and orders never depend on the saved list.
+  "Visitors › Links": names(`
+    admin/overview/visitorLinksStore › changeLinks
   `),
 };
 
