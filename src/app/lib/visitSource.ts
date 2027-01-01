@@ -6,7 +6,7 @@
 // ACQUISITION_JSON_MAX characters (`encodeAcquisition`; firestore.rules checks only that, because a per-key check
 // of a map went past the rules' expression budget). functions/acquisition.js is the server's copy.
 import { LINK_PATH } from "../../shared/linkPage";
-import { isErrand, mediumOfSource, sourceName } from "../../shared/visitSources";
+import { isErrand, mediumOfSource, sourceName, sourceOfHost } from "../../shared/visitSources";
 import { REFERRAL_KEY, referralSourceOf } from "./referralSource";
 
 export type Acquisition = {
@@ -19,9 +19,13 @@ export type Acquisition = {
   landingPage?: string;
   clickId?: string;
   firstSeenAt: string;
+  /** What first brought this shopper in the last 30 days, when something else brought them back later. */
+  firstSource?: string;
+  firstPage?: string;
+  firstAt?: string;
 };
 
-export const ACQUISITION_KEYS = ["source", "medium", "campaign", "term", "content", "referrer", "landingPage", "clickId", "firstSeenAt"] as const;
+export const ACQUISITION_KEYS = ["source", "medium", "campaign", "term", "content", "referrer", "landingPage", "clickId", "firstSeenAt", "firstSource", "firstPage", "firstAt"] as const;
 export const ACQUISITION_MAX = 200;
 export const ACQUISITION_JSON_MAX = 2000;
 export const VISIT_SOURCE_KEY = "lm:visit-source";
@@ -91,7 +95,19 @@ export function nextVisitSource(saved: Acquisition | null, fresh: Acquisition | 
   const live = saved && now.getTime() - Date.parse(saved.firstSeenAt) < VISIT_SOURCE_DAYS * 86_400_000 ? saved : null;
   if (!fresh) return live;
   if (fresh.source === "direct") return live || fresh;
-  return fresh;
+  return { ...fresh, ...firstVisit(live, now) };
+}
+
+/** The first visit, carried along when a later one takes over as the order's source. One older than the 30 days is let go. */
+function firstVisit(a: Acquisition | null, now: Date): Partial<Acquisition> {
+  if (!a) return {};
+  if (a.firstSource && a.firstAt && now.getTime() - Date.parse(a.firstAt) < VISIT_SOURCE_DAYS * 86_400_000) return { firstSource: a.firstSource, ...(a.firstPage ? { firstPage: a.firstPage } : {}), firstAt: a.firstAt };
+  return { firstSource: savedName(a), ...(a.landingPage ? { firstPage: a.landingPage } : {}), firstAt: a.firstSeenAt };
+}
+/** A visit a browser saved before 2 January 2027 could say "twitter" for ChatGPT and "google" for Gmail. Its page is dropped here, so this is the last chance to name it right. */
+function savedName(a: Acquisition): string {
+  const host = (a.referrer || "").split("/")[0];
+  return host && !a.campaign && !a.clickId && ["twitter", "google"].includes(a.source) ? sourceOfHost(host) : a.source;
 }
 
 /** Keeps only the known keys as bounded strings; null when there is no source. Takes the map or its JSON string. */
@@ -162,8 +178,9 @@ export function recordSessionSource(): void {
 /** A tap on the link page (/links), after the caller has checked consent: an order then says it came through that page, and
  *  which card (`content`; a book in a books card is "card.book"). Where the visit came from is kept when this same visit landed on the page (Instagram, say). */
 export function afterLinkTap(saved: Acquisition | null, card: string, now: Date = new Date()): Acquisition {
-  const here = saved && saved.landingPage === LINK_PATH && saved.source !== "direct" ? saved : null;
-  return { ...(here || { source: LINK_SOURCE, medium: "social", landingPage: LINK_PATH, firstSeenAt: now.toISOString() }), content: clip(card) };
+  const landed = saved?.landingPage === LINK_PATH, here = landed && saved!.source !== "direct" ? saved : null;
+  return { ...(here || { source: LINK_SOURCE, medium: "social", landingPage: LINK_PATH, firstSeenAt: now.toISOString(), // Opened straight on the page: that is this same visit, not an earlier one.
+    ...(landed ? {} : firstVisit(saved, now)) }), content: clip(card) };
 }
 export function recordLinkTap(card: string): void {
   if (typeof window === "undefined") return;

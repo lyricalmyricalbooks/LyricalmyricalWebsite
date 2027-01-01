@@ -84,7 +84,7 @@ await check("page speed +1 ok", assertSucceeds(setDoc(doc(anon, "analytics", tod
       date: busy, visits: 500, funnel: { view: 40, add_to_cart: 9, checkout_start: 5, purchase: 2 }, devices: { mobile: 9, tablet: 1, desktop: 4 },
       sources: many("s", 59), searches: many("q", 149), noResults: many("n", 149), bookViews: many("b", 299), categoryViews: many("c", 99),
       bookAdds: many("b", 299), wishlistAdds: many("b", 299), unbuyableViews: many("b", 299),
-      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, vitals: many("phone_gg", 1),
+      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, deliveryTo: many("Place", 110), vitals: many("phone_gg", 1),
     });
   });
   await check("busy day: a visit still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, visits: increment(1) }, { merge: true })));
@@ -92,6 +92,8 @@ await check("page speed +1 ok", assertSucceeds(setDoc(doc(anon, "analytics", tod
   await check("busy day: a funnel step still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, funnel: { view: increment(1) } }, { merge: true })));
   await check("busy day: a checkout step still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, checkout: { email: increment(1) } }, { merge: true })));
   await check("busy day: a page speed visit still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, vitals: { computer_ggg: increment(1) } }, { merge: true })));
+  await check("busy day: a delivery price seen still counts, with the checkout step", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, checkout: { delivery: increment(1) }, deliveryTo: { Italy_seen: increment(1) } }, { merge: true })));
+  await check("busy day: two countries in one write refused", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, deliveryTo: { Italy_pay: increment(1), France_pay: increment(1) } }, { merge: true })));
   await check("busy day: a checkout step can't go down", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, checkout: { pay: -5 } }, { merge: true })));
   await check("busy day: a sources map can't be emptied", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, sources: {} })));
 }
@@ -113,7 +115,7 @@ await check("combined: two visits in one write refused (planner splits them)", a
       date: busy2, visits: 500, funnel: { view: 40, add_to_cart: 9, checkout_start: 5, purchase: 2 }, devices: { mobile: 9, tablet: 1, desktop: 4 },
       sources: many("s", 50), searches: many("q", 140), noResults: many("n", 140), bookViews: many("b", 290), categoryViews: many("c", 90),
       bookAdds: many("b", 290), wishlistAdds: many("b", 290), unbuyableViews: many("b", 290),
-      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, vitals: many("phone_gg", 1),
+      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, deliveryTo: many("Place", 110), vitals: many("phone_gg", 1),
     });
   });
   const i = () => increment(1);

@@ -68,7 +68,17 @@ export interface Ga4Report {
   pdpTabs?: Array<{ "customEvent:tab": string; eventCount: number }> | null;
   filters?: Array<{ "customEvent:filter": string; "customEvent:value": string; eventCount: number }> | null;
   scrollDepth?: Array<{ "customEvent:percent": string; pagePath: string; eventCount: number }> | null;
-  /** Report keys of batches 4–7 Google refused with a request error (400) when asked one by one. */
+  // The Visitors page (2 January 2027). 8th batch, standard dimensions only.
+  /** People per site they came from and the first page they saw. */
+  sourcePages?: Array<{ sessionSource: string; landingPage: string; activeUsers: number }> | null;
+  /** People per site (and per country) who reached each step, as `deviceSteps`. */
+  sourceSteps?: Array<{ sessionSource: string; eventName: string; activeUsers: number }> | null;
+  countrySteps?: Array<{ country: string; eventName: string; activeUsers: number }> | null;
+  /** People per site that first brought them, however they came back. */
+  firstSources?: Array<{ firstUserSource: string; activeUsers: number }> | null;
+  /** People on each of the last eight weeks' days ("20270102"), whatever period is picked. */
+  lately?: Array<{ date: string; activeUsers: number }> | null;
+  /** Report keys of batches 4–8 Google refused with a request error (400) when asked one by one. */
   refusedReports?: string[];
 }
 export interface Ga4Answer {

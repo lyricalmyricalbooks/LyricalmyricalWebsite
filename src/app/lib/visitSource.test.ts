@@ -2,7 +2,7 @@ import { createRequire } from "module";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ACQUISITION_JSON_MAX, ACQUISITION_KEYS, ACQUISITION_MAX, cleanAcquisition, encodeAcquisition, nextVisitSource, sessionSource, visitSourceFrom } from "./visitSource";
+import { afterLinkTap, ACQUISITION_JSON_MAX, ACQUISITION_KEYS, ACQUISITION_MAX, cleanAcquisition, encodeAcquisition, nextVisitSource, sessionSource, visitSourceFrom } from "./visitSource";
 import { orderCameFrom } from "../admin/orderSource";
 
 const server = createRequire(import.meta.url)("../../../functions/acquisition.js");
@@ -62,9 +62,33 @@ describe("nextVisitSource", () => {
   });
   it("lets a new tagged visit replace it, and forgets it after 30 days", () => {
     const google = visitSourceFrom(`${SHOP}/`, "https://google.com/", later)!;
-    expect(nextVisitSource(insta, google, later)).toBe(google);
+    expect(nextVisitSource(insta, google, later)).toEqual({ ...google, firstSource: "instagram", firstPage: "/", firstAt: insta.firstSeenAt });
     expect(nextVisitSource(insta, direct, new Date("2026-12-01T00:00:00.000Z"))).toBe(direct);
     expect(nextVisitSource(null, direct, NOW)).toBe(direct);
+  });
+  it("keeps the very first visit through several later ones, and the server keeps it on the order", () => {
+    const google = visitSourceFrom(`${SHOP}/books/x`, "https://google.com/", later)!, pin = visitSourceFrom(`${SHOP}/`, "https://pinterest.com/", later)!;
+    const last = nextVisitSource(nextVisitSource(insta, google, later), pin, later)!;
+    expect(last).toMatchObject({ source: "pinterest", firstSource: "instagram", firstAt: insta.firstSeenAt });
+    expect(server.cleanAcquisition(encodeAcquisition(last))).toMatchObject({ source: "pinterest", firstSource: "instagram", firstPage: "/" });
+  });
+});
+
+describe("the first visit", () => {
+  const google = (at: Date) => visitSourceFrom(`${SHOP}/`, "https://google.com/", at)!, day = (n: number) => new Date(NOW.getTime() + n * 86_400_000);
+  it("is let go after its own 30 days, however often they return", () => {
+    const insta = visitSourceFrom(`${SHOP}/`, "https://instagram.com/", NOW)!, second = nextVisitSource(insta, google(day(20)), day(20));
+    expect(nextVisitSource(second, google(day(29)), day(29))!.firstSource).toBe("instagram");
+    expect(nextVisitSource(second, google(day(40)), day(40))).toMatchObject({ firstSource: "google", firstAt: day(20).toISOString() });
+  });
+  it("names a visit saved by the old rule right, and leaves a link's own tag alone", () => {
+    const old = { source: "twitter", medium: "referral", referrer: "chatgpt.com/c", landingPage: "/", firstSeenAt: NOW.toISOString() };
+    expect(nextVisitSource(old, google(day(1)), day(1))!.firstSource).toBe("chatgpt");
+    expect(nextVisitSource({ ...old, source: "newsletter", referrer: "mail.google.com" }, google(day(1)), day(1))!.firstSource).toBe("newsletter");
+  });
+  it("isn't invented by a tap on the link page in the same visit", () => {
+    expect(afterLinkTap(visitSourceFrom(`${SHOP}/links`, "", NOW), "shop", NOW).firstSource).toBeUndefined();
+    expect(afterLinkTap(visitSourceFrom(`${SHOP}/`, "https://instagram.com/", NOW), "shop", NOW).firstSource).toBe("instagram");
   });
 });
 

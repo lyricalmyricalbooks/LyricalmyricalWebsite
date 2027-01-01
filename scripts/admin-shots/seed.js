@@ -33,7 +33,7 @@ for (let d = DAYS - 1; d >= 0; d--) for (let k = 0; k < Math.floor(rand(d) * (BI
     ...(state === "shipped" || state === "delivered" ? { shippedAt: day(Math.max(0, d - 2)), trackingNumber: `7023210${n}4451`, carrier: "Canada Post" } : {}),
     subtotal, shipping, tax, ...(s % 7 === 2 ? { discount: Math.round(subtotal * 15) / 100, appliedDiscount: { code: s % 2 ? "WINTER15" : "FAIR10" } } : { discount: 0 }), total: subtotal + shipping + tax - (s % 7 === 2 ? Math.round(subtotal * 15) / 100 : 0), items, shippingMethod: "Expedited Parcel",
     customer: { name: who[0], email: `${(PEOPLE.includes(who) ? who[0].split(" ")[0] : who[0].replace(" ", ".")).toLowerCase()}@example.com`, phone: "416 555 0142", address: { line1: `${12 + s} Example Street`, address: `${12 + s} Example Street`, street: `${12 + s} Example Street`, city: who[1], province: who[2], state: who[2], country: who[3], postalCode: who[4], zip: who[4] } }, referralSource: ["google", "direct", "instagram", "newsletter"][s % 4],
-    acquisition: { source: ["google", "direct", "instagram", "newsletter"][s % 4], medium: ["organic", "", "social", "email"][s % 4], campaign: s % 8 === 3 ? "winter-books" : s % 8 === 6 ? "art-book-fair" : "", landingPage: s % 3 ? "/" : `/books/${b.slug}` } });
+    acquisition: { source: ["google", "direct", "instagram", "newsletter"][s % 4], medium: ["organic", "", "social", "email"][s % 4], campaign: s % 8 === 3 ? "winter-books" : s % 8 === 6 ? "art-book-fair" : "", landingPage: s % 3 ? "/" : `/books/${b.slug}`, firstSource: ["google", "instagram", "google", "chatgpt.com"][s % 4], firstPage: "/", firstAt: "2026-12-01" } });
   operations.push({ id, status: state === "new" ? "new" : "dispatched", notes: [], events: [{ at: day(d), message: "Order placed" }] });
 }
 // One order at each step of the order page: ready to pack, ready to ship, and a return at each stage.
@@ -87,6 +87,8 @@ if (typeof location !== "undefined" && /[?&]finder=1/.test(location.search)) {
   add("returned", { fulfillmentStatus: "delivered", status: "completed", customerRequest: { type: "return", status: "open", createdAt: day(1), message: "Could I send it back?" }, returnProgress: { state: "inspected", instructions: "Post it to 12 Example Street.", inspection: [{ index: 0, quantity: 1, ordered: 1, condition: "Like new" }] } });
   add("local", { fulfillmentSelection: { method: "local_delivery", label: "Local delivery" }, fulfillmentStatus: "ready_for_delivery" }, { packed: packingKey({ items: [book] }) });
 }
+// Checkouts begun and never paid (Visitors › Buying › Checkout trouble), and buyers who were found one way and bought another.
+[["Ines Moreau", 2, 62], ["Tom Achebe", 6, 48], ["Ruth Calder", 13, 115]].forEach(([name, ago, total], i) => orders.push({ id: `unpaid${i}`, orderId: `LMB-unpaid${i}`, orderNumber: `LMB-9${i}0`, createdAt: day(ago), currency: "CAD", paymentMethod: "Stripe", paymentStatus: "unpaid", status: "pending", subtotal: total, total, items: [{ id: books[i].id, title: books[i].title, quantity: 1, price: total }], customer: { name, email: `reader${i}@example.com` } }));
 orders.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 // `?link=on`: the link page switched on, with a few sales that came through it.
 const LINK_ON = typeof location !== "undefined" && new URLSearchParams(location.search).get("link") === "on";
@@ -97,7 +99,8 @@ const analytics = Array.from({ length: DAYS + 10 }, (_, i) => { const v = Math.r
   searches: Object.fromEntries([["photobook", 5], ["poetry", 4], ["japan", 3], ["zine", 3], ["signed", 2], ["risograph", 2], ["box set", 1]].map(([w, k]) => [w, Math.round(rand(i * 7 + k) * k)])),
   noResults: Object.fromEntries([["darkroom", 2], ["tote bag", 2], ["gift wrap", 1], ["cyanotype", 1], ["calendar 2027", 1]].map(([w, k]) => [w, Math.round(rand(i * 5 + w.length) * k * 0.7)])),
   funnel: { view: Math.round(v * 0.62), add_to_cart: Math.round(v * 0.11), checkout_start: Math.round(v * 0.05), purchase: Math.round(v * 0.021) },
-  checkout: { email: Math.round(v * 0.044), address: Math.round(v * 0.037), delivery: Math.round(v * 0.034), pay: Math.round(v * 0.024) },
+  checkout: { email: Math.round(v * 0.044), address: Math.round(v * 0.037), delivery: Math.round(v * 0.034), pay: Math.round(v * 0.024), fields: i % 3 ? 0 : 1, declined: i % 11 ? 0 : 1, failed: i % 17 ? 0 : 1 },
+  deliveryTo: { Canada_seen: Math.round(v * 0.02), Canada_pay: Math.round(v * 0.017), "United States_seen": Math.round(v * 0.01), "United States_pay": Math.round(v * 0.007), Italy_seen: i % 3 ? 0 : 1, Italy_pay: i % 12 ? 0 : 1 },
   devices: { phone: Math.round(v * 0.55), computer: Math.round(v * 0.4), tablet: Math.round(v * 0.05) },
   bookViews: Object.fromEntries(ids.slice(0, 9).map((id, j) => [id, Math.round(v * (0.16 - j * 0.015))])),
   bookAdds: Object.fromEntries(ids.slice(0, 9).map((id, j) => [id, j === 2 ? 0 : Math.round(v * (0.03 - j * 0.003) * rand(i + j) * 2)])),

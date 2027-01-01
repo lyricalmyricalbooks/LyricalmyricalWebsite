@@ -5,7 +5,14 @@ import { WIDGETS, type BandId, type Board, type WidgetType } from "./overviewBoa
 
 export type TopTab = BandId | "all";
 export type VisitorGroup = "now" | "from" | "move" | "do" | "leave";
-export type OverviewTab = { band: TopTab; sub: VisitorGroup | "all" };
+/** The designed Visitors page's own sub tabs (2 January 2027). */
+export type VisitorView = "summary" | "sources" | "buying";
+export const VISITOR_VIEWS: Array<{ id: VisitorView; label: string }> = [
+  { id: "summary", label: "Summary" },
+  { id: "sources", label: "Where from" },
+  { id: "buying", label: "Buying" },
+];
+export type OverviewTab = { band: TopTab; sub: VisitorGroup | "all"; view?: VisitorView };
 
 /** Address words for each tab ("traffic" is the Visitors band). */
 const SLUGS: Record<TopTab, string> = {
@@ -20,6 +27,10 @@ export const VISITOR_GROUPS: Array<{ id: VisitorGroup; label: string }> = [
   { id: "do", label: "What they do" },
   { id: "leave", label: "Where they leave" },
 ];
+const VIEW_IDS = new Set<string>(VISITOR_VIEWS.map(v => v.id));
+/** An older link to a group of widgets opens the sub tab that now answers it. */
+const VIEW_OF_GROUP: Partial<Record<VisitorGroup, VisitorView>> = { from: "sources", move: "buying", do: "buying", leave: "buying" };
+export const viewOf = (tab: OverviewTab): VisitorView => tab.view || (tab.sub !== "all" && VIEW_OF_GROUP[tab.sub]) || "summary";
 const GROUP_IDS = new Set<string>(VISITOR_GROUPS.map(g => g.id));
 
 /** Which Visitors sub tab each Visitors widget sits under. */
@@ -41,11 +52,11 @@ export function tabFromHash(hash: string): OverviewTab | null {
   const band = FROM_SLUG.get(parts[1]);
   if (!band) return null;
   const sub = band === "traffic" && GROUP_IDS.has(parts[2]) ? (parts[2] as VisitorGroup) : "all";
-  return { band, sub };
+  return band === "traffic" && VIEW_IDS.has(parts[2]) && parts[2] !== "summary" ? { band, sub, view: parts[2] as VisitorView } : { band, sub };
 }
 
 export function hashForTab(tab: OverviewTab): string {
-  return `#overview/${SLUGS[tab.band]}${tab.band === "traffic" && tab.sub !== "all" ? `/${tab.sub}` : ""}`;
+  return `#overview/${SLUGS[tab.band]}${tab.band !== "traffic" ? "" : tab.view && tab.view !== "summary" ? `/${tab.view}` : tab.sub !== "all" ? `/${tab.sub}` : ""}`;
 }
 
 /** Tabs that have something on this board, in the board's band order, then Everything. */
@@ -70,7 +81,9 @@ export function settleTab(tab: OverviewTab, board: Board, editing: boolean): Ove
   const band = tops.includes(tab.band) ? tab.band : tops[0];
   if (band !== "traffic") return { band, sub: "all" };
   const groups = visitorGroups(board);
-  return { band, sub: tab.sub !== "all" && groups.some(g => g.id === tab.sub) ? tab.sub : "all" };
+  // The sub tab is settled first: an older link to a group this board has no widget from still opens its sub tab.
+  const view = viewOf(tab);
+  return { band, sub: tab.sub !== "all" && groups.some(g => g.id === tab.sub) ? tab.sub : "all", ...(view !== "summary" ? { view } : {}) };
 }
 
 /** The tab a widget of this type is shown under (to switch there after adding or showing it). */

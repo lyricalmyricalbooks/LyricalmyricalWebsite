@@ -8,19 +8,19 @@ import { shopDayKey } from "../../lib/shopDay";
 import { newVsReturningRevenue, repeatTiming } from "../overview/overviewCohorts";
 import { cartRecovery, cartRows, rankMap, recordedSince, sumMap, visitorsWhoBuy } from "../overview/overviewTraffic";
 import { useSavedCarts } from "../overview/OverviewCustomers";
-import { chartRange, deltaWords, pageSeries, runningOut, sourceRows, stockCounts, stockLines, takings, trendPoints, trendStats } from "../overview/overviewPages";
+import { chartRange, deltaWords, pageSeries, runningOut, stockCounts, stockLines, takings, trendPoints, trendStats } from "../overview/overviewPages";
 import { topCountries } from "../overview/overviewInsights";
 import type { Preset } from "../overview/overviewRange";
 import type { ChartMetric } from "../overview/overviewSeries";
 import { newsletterWeeks, pageSpeedSummary, PASS_SHARE, VITAL_WORDS } from "../overview/overviewSignals";
 import { speedVerdict } from "../overview/OverviewSearchHealth";
-import { tabFromHash, type TopTab } from "../overview/overviewTabs";
-import { actionRows, livePagesOf, outboundRows, pageTimeRows, visitorMix } from "../overview/overviewVisitors";
+import { tabFromHash, viewOf, type TopTab } from "../overview/overviewTabs";
 import { COMPARE, MORE_PERIODS, PERIOD_BUTTONS, useOverview } from "../overview/useOverview";
 import { Big, Btn, Card, Chips, Clear, Failed, Fields, InSheet, KV, List, Nums, PageTop, Pic, Pill, Round, Row, Say, Screen, Sec, Waiting, Who, usePh, type PhoneApp } from "./kit";
 import { Ic } from "./icons";
 import { Chart, Meters, type Meter } from "./Chart";
 import { coverOf } from "./BooksScreen";
+import { VisitorsNumbers } from "./VisitorsNumbers";
 import { cad, cad0, dayWords, many, nameOf, names } from "./orderWork";
 import { at, bookAt, full, orderAt } from "./phoneRoute";
 
@@ -39,7 +39,7 @@ type Metric = keyof typeof METRIC;
 const Top = ({ title = "Numbers", right }: { title?: string; right?: React.ReactNode }) => <PageTop title={title} right={right} />;
 
 export function Numbers({ arg }: { arg: string }) {
-  const ph = usePh(), o = useOverview({}), asked = tabFromHash(`#overview/${arg}`)?.band;
+  const ph = usePh(), o = useOverview({}), tab = tabFromHash(`#overview/${arg}`), asked = tab?.band;
   const [board, setBoard] = useState<Board>(asked && asked !== "all" ? asked : "today");
   const more = () => ph.openSheet({ title: "Numbers", node: <InSheet><List>
     {o.periods && <Row lo icon="send" t="Save these sales as a spreadsheet" onClick={() => ph.closeSheet(o.downloadReport)} />}
@@ -53,7 +53,7 @@ export function Numbers({ arg }: { arg: string }) {
     <Screen top={<Top right={<Round n="dots" label="More for numbers" onClick={more} />} />}>
       <Chips label="Which numbers" value={board} onChange={setBoard} items={BOARDS} />
       <div className="tools"><Btn s w icon="cal" onClick={() => periodSheet(ph, o)}>{period}</Btn></div>
-      {board === "today" ? <Today o={o} /> : board === "sales" ? <Money o={o} /> : board === "titles" ? <Books o={o} /> : board === "traffic" ? <Visitors o={o} /> : board === "customers" ? <Readers o={o} /> : board === "search" ? <Searches o={o} /> : <Shelf o={o} />}
+      {board === "today" ? <Today o={o} /> : board === "sales" ? <Money o={o} /> : board === "titles" ? <Books o={o} /> : board === "traffic" ? <VisitorsNumbers o={o} asked={tab ? viewOf(tab) : undefined} /> : board === "customers" ? <Readers o={o} /> : board === "search" ? <Searches o={o} /> : <Shelf o={o} />}
       {o.ownOrderCount > 0 && <p className="quiet">{o.ownOrderCount === 1 ? "1 order you placed yourself is" : `${o.ownOrderCount} orders you placed yourself are`} left out.</p>}
     </Screen>
   );
@@ -141,36 +141,6 @@ function Books({ o }: { o: O }) {
     {rows.length ? <List>{rows.slice(0, 60).map((t) => <BookRow key={t.id} o={o} id={t.id} title={t.title} d={by === "looked" ? `${many(t.units, "copy", "copies")} sold` : by === "money" ? `${many(t.units, "copy", "copies")}` : t.units === t.prevUnits ? "Same as before" : `${moved(t.units, t.prevUnits, "count")} than before`}
       end={by === "money" ? cad0(t.revenue) : by === "looked" ? num(t.views || 0) : by === "none" ? <span className="bad">None left</span> : t.units} onClick={() => bookSheet(ph, o, t)} />)}</List> : <Clear title={by === "none" ? "Nothing is sold out" : "No book sold in these days"} />}
     {resting.length > 0 && <><Sec title="Not sold in three months" /><List>{resting.map((t) => <BookRow key={t.id} o={o} id={t.id} title={t.title} d={`${many(t.stock, "copy", "copies")} here`} onClick={() => ph.go(bookAt(t.id))} />)}</List></>}
-  </>;
-}
-
-function Visitors({ o }: { o: O }) {
-  const ph = usePh(), { visitors, funnel, sources, cur } = o.pagesInput, ga = o.gaReport as any, books = o.books;
-  const live = useMemo(() => (ga ? livePagesOf(ga) : null), [ga]), read = useMemo(() => (ga ? pageTimeRows(ga, books) : null), [ga, books]), did = useMemo(() => actionRows(ga, o.dailyCurrent, o.dailyPrevious), [ga, o.dailyCurrent, o.dailyPrevious]), out = useMemo(() => (ga ? outboundRows(ga) : null), [ga]), mix = useMemo(() => (ga ? visitorMix(ga) : null), [ga]);
-  if (!visitors) return o.trafficFailed && o.ga.status !== "loading" ? <Failed what="Your visits" retry={o.loadDaily} /> : <Waiting label="Counting visits" />;
-  const here = ga?.activeNow as number | null | undefined, all = sourceRows({ gaSources: ga && o.traffic?.source === "google" ? ga.sources : null, shopSources: sumMap(o.dailyCurrent, "sources") }, 30);
-  const steps: Meter[] | null = funnel && cur ? [["Came by", visitors.cur], ["Opened a book", funnel.view], ["Put one in the bag", funnel.add_to_cart], ["Started to pay", funnel.checkout_start], ["Bought", cur.webOrders]].map(([t, n]) => ({ t: t as string, n: n as number, end: num(n as number) })) : null;
-  const plain = (rows: any[], key: string): Meter[] => rows.map((r) => ({ t: String(r[key] || "Other").replace(/^\w/, (c) => c.toUpperCase()), n: Number(r.activeUsers ?? r.sessions) || 0 })).filter((r) => r.n > 0);
-  const places = ga ? plain(ga.countries || [], "country") : [], kinds = ga ? plain(ga.devices || [], "deviceCategory") : [];
-  const more: Array<{ t: string; d?: string; icon: "eye" | "books" | "spark" | "link" | "people" | "globe" | "phone"; run: () => void }> = [
-    ...(live?.length ? [{ t: "On these pages now", d: many(live.reduce((n, x) => n + x.people, 0), "person", "people"), icon: "eye" as const, run: () => bars(ph, "On these pages now", live.map((x) => ({ t: x.label, n: x.people }))) }] : []),
-    ...(read?.rows.length ? [{ t: "What they read", d: read.rows[0].label, icon: "books" as const, run: () => bars(ph, "What they read", read.rows.slice(0, 20).map((x) => ({ t: x.label, n: x.seconds, end: x.seconds >= 60 ? `${Math.floor(x.seconds / 60)} min ${Math.round(x.seconds % 60)} s` : `${Math.round(x.seconds)} s`, d: many(x.views, "view") })), "How long people stay on each page.") }] : []),
-    ...(did?.rows.length ? [{ t: "What they do", d: did.rows[0].label, icon: "spark" as const, run: () => bars(ph, "What they do", did.rows.map((x) => ({ t: x.label, n: x.people, end: num(x.people) })), "How many people did each.") }] : []),
-    ...(mix ? [{ t: "New or back again", d: `${num(mix.current.returning)} came back`, icon: "people" as const, run: () => bars(ph, "New or back again", [{ t: "New", n: mix.current.newVisitors }, { t: "Back again", n: mix.current.returning }]) }] : []),
-    ...(places.length ? [{ t: "Where they live", d: places[0].t, icon: "globe" as const, run: () => bars(ph, "Where they live", places.slice(0, 20)) }] : []),
-    ...(kinds.length ? [{ t: "Phone or computer", d: kinds[0].t, icon: "phone" as const, run: () => bars(ph, "Phone or computer", kinds) }] : []),
-    ...(out?.length ? [{ t: "Links that lead away", d: out[0].label, icon: "link" as const, run: () => bars(ph, "Links that lead away", out.slice(0, 20).map((x) => ({ t: x.label, n: x.clicks, d: x.domain }))) }] : []),
-  ];
-  return <>
-    <Big title={num(visitors.cur)} sub={`visitors, ${moved(visitors.cur, visitors.prev, "count").replace(/^S/, "s")}${visitors.cur === visitors.prev ? "" : ` than ${o.range.before}`}${typeof here === "number" ? `. ${here === 0 ? "Nobody is" : here === 1 ? "1 is" : `${here} are`} here now` : ""}`} />
-    <Trend o={o} metric="visitors" />
-    {steps && <><Sec title="From looking to buying" /><Meters rows={steps} /></>}
-    {all.length > 0 && <><Sec title="Where they come from" action={all.length > 4 ? "All" : undefined} onAction={() => bars(ph, "Where they come from", all.map((x) => ({ t: x.name, n: x.value })))} /><Meters rows={(sources || all).slice(0, 4).map((x) => ({ t: x.name, n: x.value }))} /></>}
-    {more.length > 0 && <><Sec title="More" /><List>{more.map((x) => <Row key={x.t} lo icon={x.icon} t={x.t} d={x.d} onClick={x.run} />)}</List></>}
-    <Sec title="Can I trust these?" />
-    <Card><KV rows={o.pagesInput.trust.rows.map((r): [string, string] => [r.label, r.value])} total={["In short", o.pagesInput.trust.chip]} /></Card>
-    {o.pagesInput.trust.note && <Say icon="help" tone={o.pagesInput.trust.tone === "amber" ? "hot" : undefined}>{o.pagesInput.trust.note}</Say>}
-    <List><Row lo icon="sliders" t="Leave your own visits out" onClick={() => ph.go("#settings/general/visitors")} /></List>
   </>;
 }
 

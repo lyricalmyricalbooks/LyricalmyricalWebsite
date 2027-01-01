@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trafficTrust, type TrustInput } from "./trafficTrust";
+import { latelyOn, trafficTrust, type TrustInput } from "./trafficTrust";
 
 const day = (n: number) => new Date(Date.parse("2027-01-20T12:00:00Z") - n * 86_400_000).toISOString().slice(0, 10);
 const base: TrustInput = {
@@ -20,6 +20,13 @@ describe("trafficTrust", () => {
     expect(trafficTrust(quiet)).toMatchObject({ tone: "amber", chip: "Google stopped counting", note: "Google has counted nobody since January 16." });
     // A period that ended before today says nothing about now.
     expect(trafficTrust({ ...quiet, endKey: day(1) }).chip).toBe("All counting");
+  });
+  it("judges Google by its last eight weeks, whatever days are picked", () => {
+    const key = (n: number) => day(n).replace(/-/g, "");
+    const lately = Array.from({ length: 50 }, (_, i) => ({ date: key(i + 3), activeUsers: 8 }));
+    const week = { ...base, startKey: day(6), google: { status: "connected" as const, visitors: 32, on: latelyOn({ lately }) } };
+    expect(trafficTrust(week).chip).toBe("Google stopped counting");
+    expect(latelyOn({ lately: null })).toBeUndefined();
   });
   it("never shows a zero for a count it doesn't have", () => {
     const t = trafficTrust({ ...base, google: { status: "off" }, shop: null, orders: null });

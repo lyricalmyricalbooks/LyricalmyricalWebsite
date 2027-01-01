@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WIDGETS, templateBoard, updateBand } from "./overviewBoard";
-import { VISITOR_GROUP_OF, hashForTab, settleTab, tabForType, tabFromHash, topTabs, visitorGroups } from "./overviewTabs";
+import { VISITOR_GROUP_OF, hashForTab, settleTab, tabForType, tabFromHash, topTabs, viewOf, visitorGroups } from "./overviewTabs";
 
 describe("overview tabs in the address", () => {
   it("round-trips every tab", () => {
@@ -9,6 +9,10 @@ describe("overview tabs in the address", () => {
     expect(hashForTab({ band: "sales", sub: "all" })).toBe("#overview/sales");
     expect(tabFromHash("#overview/all")).toEqual({ band: "all", sub: "all" });
     expect(tabFromHash("#overview/sales/move")).toEqual({ band: "sales", sub: "all" });
+  });
+  it("keeps each Visitors sub tab in the address, and sends older links to the one that answers them", () => {
+    for (const [hash, view] of [["", "summary"], ["/sources", "sources"], ["/buying", "buying"], ["/from", "sources"], ["/move", "buying"], ["/now", "summary"]]) expect(viewOf(tabFromHash(`#overview/visitors${hash}`)!), hash).toBe(view);
+    expect(hashForTab({ band: "traffic", sub: "all", view: "buying" })).toBe("#overview/visitors/buying");
   });
   it("ignores other pages and unknown tabs", () => {
     expect(tabFromHash("#overview")).toBeNull();
@@ -30,7 +34,9 @@ describe("which tab shows", () => {
     const b = templateBoard("stock");
     expect(settleTab({ band: "traffic", sub: "move" }, b, false).band).toBe(topTabs(b, false)[0]);
     const v = templateBoard("visitors");
-    expect(settleTab({ band: "traffic", sub: "move" }, v, false)).toEqual({ band: "traffic", sub: "move" });
+    expect(settleTab({ band: "traffic", sub: "move" }, v, false)).toEqual({ band: "traffic", sub: "move", view: "buying" });
+    // A board with no such widget still opens the sub tab that answers the old link.
+    expect(viewOf(settleTab({ band: "traffic", sub: "move" }, templateBoard("desk"), false))).toBe("buying");
     expect(visitorGroups(v).map(g => g.id)).toEqual(["now", "from", "move", "do", "leave"]);
   });
   it("puts every Visitors widget under a sub tab", () => {

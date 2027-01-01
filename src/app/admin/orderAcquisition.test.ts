@@ -29,6 +29,8 @@ describe("How they found you", () => {
     const acquisition = { source: "google", medium: "cpc", clickId: "gclid", referrer: "googleads.g.doubleclick.net/pagead" };
     expect(sourceSummary({ acquisition })).toBe("Google (a paid ad)");
     expect(orderReferral({ acquisition, referralSource: "google" })).toBe("google");
+    // A link tagged for a campaign, opened from an email, was counted under the name in its tag.
+    expect(orderReferral({ acquisition: { source: "google", campaign: "summer", referrer: "mail.google.com/mail" }, referralSource: "google" })).toBe("google");
   });
 
   it("names devices", () => {

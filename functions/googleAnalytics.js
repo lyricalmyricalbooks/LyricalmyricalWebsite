@@ -59,7 +59,7 @@ const CUSTOM_DEFINITIONS = {
 
 const onlyEvent = value => ({ filter: { fieldName: "eventName", stringFilter: { value } } });
 
-/** The reports the Overview shows, as seven batches (the API takes up to five reports per batch). */
+/** The reports the Overview shows, as eight batches (the API takes up to five reports per batch). */
 function buildBatches(range) {
   const cur = { startDate: range.startDate, endDate: range.endDate, name: "current" };
   const prev = { startDate: range.prevStartDate, endDate: range.prevEndDate, name: "previous" };
@@ -147,16 +147,33 @@ function buildBatches(range) {
       { key: "filters", dateRanges: [cur], dimensions: [dim("customEvent:filter"), dim("customEvent:value")], metrics: [metric("eventCount")], limit: 200, dimensionFilter: onlyEvent("filter_use"), orderBys: [{ metric: { metricName: "eventCount" }, desc: true }] },
       { key: "scrollDepth", dateRanges: [cur], dimensions: [dim("customEvent:percent"), dim("pagePath")], metrics: [metric("eventCount")], limit: 500, dimensionFilter: onlyEvent("scroll_depth"), orderBys: [{ metric: { metricName: "eventCount" }, desc: true }] },
     ],
+    // The Visitors page (2 January 2027): each site's first pages and steps, each country's steps, and what first brought
+    // people. Optional like the batches before it.
+    [
+      { key: "sourcePages", dateRanges: [cur], dimensions: [dim("sessionSource"), dim("landingPage")], metrics: [metric("activeUsers")], limit: 500, orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }] },
+      {
+        key: "sourceSteps", dateRanges: [cur], dimensions: [dim("sessionSource"), dim("eventName")], metrics: [metric("activeUsers")], limit: 500,
+        dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: STEP_EVENTS } } }, orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
+      },
+      {
+        key: "countrySteps", dateRanges: [cur], dimensions: [dim("country"), dim("eventName")], metrics: [metric("activeUsers")], limit: 500,
+        dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: STEP_EVENTS } } }, orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
+      },
+      { key: "firstSources", dateRanges: [cur], dimensions: [dim("firstUserSource")], metrics: [metric("activeUsers")], limit: 50, orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }] },
+      // Whatever days are picked: what "Google stopped counting" is judged from needs four weeks before the silence.
+      { key: "lately", dateRanges: [{ startDate: "56daysAgo", endDate: "today" }], dimensions: [dim("date")], metrics: [metric("activeUsers")], limit: 60 },
+    ],
   ];
 }
 
 /** Batches whose failure sets their keys to null ("Google didn't answer") instead of failing the whole report. */
-const OPTIONAL_BATCHES = [3, 4, 5, 6];
+const OPTIONAL_BATCHES = [3, 4, 5, 6, 7];
 const VISITOR_KEYS = ["pageTime", "when", "actions", "pageActions", "outbound"];
 const NAVIGATION_KEYS = ["moves", "landingPaths", "lists", "deviceSteps"];
 /** Batch 6 (standard dimensions) and batch 7 (custom dimensions): passed through as plain rows. */
 const EVENT_KEYS = ["newEvents", "notFound", "bagPeeks"];
 const CUSTOM_EVENT_KEYS = Object.keys(CUSTOM_DEFINITIONS);
+const SOURCE_KEYS = ["sourcePages", "sourceSteps", "countrySteps", "firstSources", "lately"];
 
 /** One API report → plain rows: `{ <dimension>: "…", <metric>: number }`, with `dateRange` when there are two windows. */
 function rowsOf(report) {
@@ -239,7 +256,7 @@ function shapeReport(batches, realtime, extra = {}) {
     ...pass("actions", rows => ({ current: eventMap(strip(inRange(rows, "current"))), previous: eventMap(strip(inRange(rows, "previous"))) })),
     ...pass("pageActions"),
     ...pass("outbound"),
-    ...Object.assign({}, ...[...NAVIGATION_KEYS, ...EVENT_KEYS, ...CUSTOM_EVENT_KEYS].map(k => pass(k))),
+    ...Object.assign({}, ...[...NAVIGATION_KEYS, ...EVENT_KEYS, ...CUSTOM_EVENT_KEYS, ...SOURCE_KEYS].map(k => pass(k))),
     // Reports Google refused on the one-by-one retry with a request error (400): for a custom-dimension report that means
     // its event parameters aren't registered in Admin › Custom definitions yet.
     ...(Array.isArray(extra.refused) && extra.refused.length ? { refusedReports: [...extra.refused] } : {}),

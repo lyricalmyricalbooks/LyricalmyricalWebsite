@@ -130,7 +130,7 @@ describe("firestore.rules round-2 security (#18, #111, #112)", () => {
     const steps = read("src/app/lib/commerce.ts").match(/CHECKOUT_STEPS = \[([^\]]+)\]/)?.[1].replace(/"/g, "'");
     expect(steps).toBeTruthy();
     expect(analytics).toContain(`hasOnly([${steps}])`);
-    for (const field of ["bookAdds", "wishlistAdds", "unbuyableViews", "checkout", "vitals"]) {
+    for (const field of ["bookAdds", "wishlistAdds", "unbuyableViews", "checkout", "deliveryTo", "vitals"]) {
       expect(analytics).toContain(`'${field}' in ch`);
       expect(analytics.match(new RegExp(`'${field}'`, "g"))!.length).toBeGreaterThanOrEqual(4);
     }

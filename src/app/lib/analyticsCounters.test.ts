@@ -67,7 +67,7 @@ describe("planCounterWrites", () => {
   it("reads the rule lists it mirrors from firestore.rules", () => {
     expect(FIXED.funnel).toEqual(["view", "add_to_cart", "checkout_start", "purchase"]);
     expect(FIXED.checkout).toEqual([...CHECKOUT_STEPS]);
-    expect(FREE).toEqual(expect.arrayContaining(["sources", "categoryViews", "bookViews", "unbuyableViews", "vitals", "searches", "noResults", "bookAdds", "wishlistAdds"]));
+    expect(FREE).toEqual(expect.arrayContaining(["sources", "categoryViews", "bookViews", "unbuyableViews", "vitals", "searches", "noResults", "bookAdds", "wishlistAdds", "deliveryTo"]));
     expect(UPDATABLE).toContain("visits");
     // commerce.ts ruleCost follows the rules' own check sizes.
     for (const f of [...Object.keys(COST), ...FREE]) expect(ruleCost(f)).toBe(COST[f] ?? 1);
@@ -181,6 +181,11 @@ describe("flushCounters", () => {
     expect(setDoc).toHaveBeenCalledTimes(1);
   });
 
+  it("counts a country's delivery price once as seen and once as paid", () => {
+    const w = planCounterWrites([{ day: "2027-01-02", field: "deliveryTo", key: "Canada_seen", n: 1 }, { day: "2027-01-02", field: "deliveryTo", key: "Canada_pay", n: 1 }]);
+    expect(w.map(rulesAccept)).toEqual(w.map(() => null));
+    expect(w.length).toBe(2);
+  });
   it("sends at once when the page is already hidden (page speed on leaving)", async () => {
     vi.useFakeTimers();
     (globalThis as any).document = { visibilityState: "hidden", addEventListener: vi.fn() };

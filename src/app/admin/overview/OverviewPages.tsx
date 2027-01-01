@@ -1,7 +1,7 @@
 // The Overview's designed pages (owner's handoff "UI Overview page redesign", 3 December 2026). Each page is one fixed
 // layout drawn from the figures the board already loads; nothing here reads Firestore. Model: overviewPages.ts.
 import type { BookTab } from "../BookEditor";
-import { BookOpen, Boxes, CircleX, Percent, ShoppingBag, ShoppingCart, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { Boxes, CircleX, Percent, ShoppingBag, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { ShareBar, TileSpark, type Tint, withGlyph } from "../riso/bento";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { PageWarningsSlot } from "../riso/components";
@@ -14,6 +14,9 @@ import type { Range } from "./overviewRange";
 import type { Funnel } from "./overviewSources";
 import { visitorsWhoBuy } from "./overviewTraffic";
 import type { Trust } from "./trafficTrust";
+import { VisitorsPage } from "./OverviewVisitorsPage";
+import type { VisitorsExtra } from "./useVisitors";
+import type { VisitorView } from "./overviewTabs";
 import type { LeadStory } from "./overviewStory";
 import type { BandId } from "./overviewBoard";
 import { TrendCard } from "./OverviewTrend";
@@ -35,7 +38,7 @@ export const PAGE_HEAD: Record<BandId | "all", { title: string; sub: string }> =
   all: { title: "Overview", sub: "" },
   sales: { title: "Money", sub: "What came in, and the newest orders." },
   titles: { title: "Books", sub: "Every book side by side." },
-  traffic: { title: "Visitors", sub: "Traffic, sources, and conversion." },
+  traffic: { title: "Visitors", sub: "" },
   search: { title: "Google", sub: "Searches and page speed." },
   customers: { title: "Customers", sub: "Who buys and comes back." },
   stock: { title: "Stock", sub: "What is running out or gone." },
@@ -54,6 +57,8 @@ export type PagesInput = {
   funnel: Funnel | null;
   /** "Can I trust these?": each count beside the others, and whether any has stopped. */
   trust: Trust;
+  /** What the Visitors page reads beside these, and its open sub tab. */
+  visits: VisitorsExtra; view?: VisitorView; openView?: (view: VisitorView) => void;
   sources: Array<{ name: string; value: number }> | null;
   story: LeadStory | null;
   needs: NeedsInput;
@@ -368,57 +373,6 @@ function Titles({ input }: { input: PagesInput }) {
   );
 }
 
-// ── Visitors ────────────────────────────────────────────────────────────────────────────────────────────────────
-function Visitors({ input }: { input: PagesInput }) {
-  const { visitors, funnel, cur } = input;
-  const steps = visitors && funnel && cur ? [
-    { n: "Visitors", v: visitors.cur }, { n: "Viewed a book", v: funnel.view }, { n: "Added to cart", v: funnel.add_to_cart }, { n: "Purchased", v: cur.webOrders },
-  ] : null;
-  const top = steps ? Math.max(steps[0].v, ...steps.map(s => s.v), 1) : 1;
-  const d = visitors ? deltaWords(visitors.cur, visitors.prev, "count") : null;
-  const series = useSeries(input);
-  const days = series && visitors ? trafficLine(series.buckets, "visitors", input.visitsSince) : [];
-  const STEPS: Array<{ icon: LucideIcon; tint: Tint }> = [{ icon: Users, tint: "sky" }, { icon: BookOpen, tint: "lilac" }, { icon: ShoppingCart, tint: "apricot" }, { icon: ShoppingBag, tint: "mint" }];
-  return (
-    <>
-      <div className="ovp-row ovp-row-21">
-        <article className="ovp-card ovp-blush" data-tint="sky">
-          <Mono className="ovp-ink-text">Visitors</Mono>
-          <div className="ovp-visitors-value">{visitors ? visitors.cur.toLocaleString() : input.trafficFailed ? "—" : "…"}</div>
-          {d && <div className="ovp-visitors-delta" data-tone={d.tone}>{d.tone === "flat" ? `Same as ${input.range.before}` : `${d.text} than ${input.range.before}`}</div>}
-          <TileSpark values={days} />
-        </article>
-        <article className="ovp-card">
-          <h2 className="ovp-h2 ovp-mb">Sources</h2>
-          <Bars rows={input.sources} tone="red" failed={input.trafficFailed} empty="No visits recorded in this period." />
-        </article>
-      </div>
-      <article className="ovp-card ovp-pad28">
-        <h2 className="ovp-h2 ovp-mb20">Visitor to sale</h2>
-        {input.trafficFailed ? <Wait>Visits could not be loaded.</Wait> : !steps ? <Wait /> : (
-          <ol className="ovp-funnel">
-            {steps.map((s, i) => {
-              const Icon = STEPS[i].icon;
-              return (
-                <li key={s.n} data-tint={STEPS[i].tint}>
-                  <span className="ovp-funnel-name"><span className="cb-mark" data-tint={STEPS[i].tint} aria-hidden="true"><Icon size={18} /></span>{s.n}</span>
-                  <span className="ovp-funnel-track"><span className="ovp-funnel-bar" data-step={i} style={{ width: `${s.v > 0 ? Math.max(2, (s.v / top) * 100) : 0}%` }} /></span>
-                  <b>{s.v.toLocaleString()}</b>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </article>
-      <article className="ovp-card">
-        <div className="ovp-card-head"><h2 className="ovp-h2">Can I trust these?</h2><span className="ovp-pill" data-tone={input.trust.tone === "mint" ? "up" : input.trust.tone === "amber" ? "amber" : undefined} role="status">{input.trust.chip}</span></div>
-        <dl className="ovp-money-rows ovp-trust">{input.trust.rows.map(r => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl>
-        {input.trust.note && <p className="ovp-muted ovp-trust-note">{input.trust.note} {input.trust.fix && <a className="ovp-link" href="#settings/general/visitors">Open settings</a>}</p>}
-      </article>
-    </>
-  );
-}
-
 // ── Stock ───────────────────────────────────────────────────────────────────────────────────────────────────────
 function Stock({ input }: { input: PagesInput }) {
   const lines: StockLine[] | null = useMemo(() => (input.books ? runningOut(stockLines(input.books, input.lowAt)) : null), [input.books, input.lowAt]);
@@ -468,7 +422,7 @@ export function OverviewPage({ page, input }: { page: DesignedPage; input: Pages
       {page === "today" || page === "all" ? <Desk input={input} go={go} />
         : page === "sales" ? <Sales input={input} />
         : page === "titles" ? <Titles input={input} />
-        : page === "traffic" ? <Visitors input={input} />
+        : page === "traffic" ? <VisitorsPage input={input} />
         : page === "customers" ? <Customers key={input.people.reloadKey} input={input} />
         : page === "search" ? <SearchHealth key={input.people.reloadKey} input={input} />
         : <Stock input={input} />}

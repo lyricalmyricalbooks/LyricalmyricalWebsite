@@ -169,7 +169,7 @@ export const MAX_WRITE_RULE_COST = 12;
  * Packs queued counters into as few writes as firestore.rules' analytics match accepts, keeping their order:
  * - `visits` and each fixed-key map entry (funnel, devices, checkout) rise by at most 1 per write;
  * - a free-key map (sources, searches, noResults, bookViews, categoryViews, bookAdds, wishlistAdds, unbuyableViews,
- *   vitals) may change ONE entry per write (repeats of that same entry are added together, which the rules allow);
+ *   deliveryTo, vitals) may change ONE entry per write (repeats of that same entry are added together, which the rules allow);
  * - each day is its own document;
  * - a write stays inside the rules engine's budget (ruleCost, MAX_WRITE_RULE_COST).
  * Nothing is dropped: a counter that fits no planned write starts a new one. Pure, so tests can check every plan
@@ -387,6 +387,16 @@ export const funnelApi = {
   trackCheckoutStep: async (step: CheckoutStep) => {
     if (!CHECKOUT_STEPS.includes(step) || typeof window === "undefined" || !firstThisSession(`fm_checkout_${step}_${dayKey()}`)) return;
     await bump({ checkout: { [step]: 1 } });
+  },
+
+  /**
+   * The delivery price a shopper saw, and whether they then pressed Pay, by country: the difference is who delivery
+   * put off (Overview › Visitors › Buying). Each once per session and day, for books that are posted.
+   */
+  trackDelivery: async (country: string, step: "seen" | "pay") => {
+    const place = mapKey(String(country || "").trim()).slice(0, 60);
+    if (!place || typeof window === "undefined" || !firstThisSession(`fm_delivery_${place}_${step}_${dayKey()}`)) return;
+    await bump({ deliveryTo: { [`${place}_${step}`]: 1 } });
   },
 
   /** Real page speed for this visit (lib/pageSpeed.ts), one combined entry per session. */
