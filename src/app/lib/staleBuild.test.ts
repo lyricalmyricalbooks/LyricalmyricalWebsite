@@ -34,7 +34,7 @@ describe("mayReloadAfterCrash", () => {
     for (const path of ["/", "/books/archaeology-of-presence", "/books/checkout-stories", "/artists", "/track"]) expect(at(path)).toBe(true);
   });
   it("never checkout or the admin, under any base path", () => {
-    for (const path of ["/checkout", "/checkout/", "/admin", "/admin/orders", "/LyricalmyricalWebsite/checkout"]) expect(at(path)).toBe(false);
+    for (const path of ["/checkout", "/checkout/", "/admin", "/admin/orders", "/LyricalmyricalWebsite/checkout", "/CHECKOUT", "/%63heckout", "/ADMIN/settings", "/%"]) expect(at(path)).toBe(false);
   });
   it("never a preview, a framed copy or an offline browser", () => {
     expect(at("/", { search: "?preview=true" })).toBe(false);
