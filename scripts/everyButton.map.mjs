@@ -171,6 +171,7 @@ export const BY = {
     admin/api › setShippoDynamicRates
     admin/overview/overviewBoardStore › writeRemoteBoards
     admin/overview/overviewNotesStore › writeNotes
+    admin/overview/visitorLinksStore › changeLinks
     admin/seo/seoChangesStore › noteWords
     lib/reviews › remove
     server › backupNow
