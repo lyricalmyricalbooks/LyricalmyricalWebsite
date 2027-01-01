@@ -1,7 +1,7 @@
 // How the shopper found the shop, saved on an order as one JSON string (`acquisition`). The server's copy of
 // cleanAcquisition / encodeAcquisition in src/app/lib/visitSource.ts (parity-tested there): known keys only, each a
 // string of at most 200, the whole string at most 2000 characters (the limit firestore.rules checks).
-const ACQUISITION_KEYS = ["source", "medium", "campaign", "term", "content", "referrer", "landingPage", "clickId", "firstSeenAt"];
+const ACQUISITION_KEYS = ["source", "medium", "campaign", "term", "content", "referrer", "landingPage", "clickId", "firstSeenAt", "firstSource", "firstPage", "firstAt"];
 const ACQUISITION_MAX = 200;
 const ACQUISITION_JSON_MAX = 2000;
 

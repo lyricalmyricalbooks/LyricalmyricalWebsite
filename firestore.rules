@@ -333,6 +333,7 @@ service cloud.firestore {
           && (!('wishlistAdds' in ch) || (d.wishlistAdds is map && d.wishlistAdds.size() <= 300))
           && (!('unbuyableViews' in ch) || (d.unbuyableViews is map && d.unbuyableViews.size() <= 300))
           && (!('checkout' in ch) || d.checkout is map)
+          && (!('deliveryTo' in ch) || (d.deliveryTo is map && d.deliveryTo.size() <= 120))
           && (!('vitals' in ch) || (d.vitals is map && d.vitals.size() <= 128));
       }
       // Counters only ever go up by one per write, and a write can't wipe or rewrite recorded data (#111).
@@ -371,6 +372,7 @@ service cloud.firestore {
           && (!('wishlistAdds' in ch) || freeMapStepOk(d.wishlistAdds, o.get('wishlistAdds', {})))
           && (!('unbuyableViews' in ch) || freeMapStepOk(d.unbuyableViews, o.get('unbuyableViews', {})))
           && (!('checkout' in ch) || checkoutStepOk(d.checkout, o.get('checkout', {})))
+          && (!('deliveryTo' in ch) || freeMapStepOk(d.deliveryTo, o.get('deliveryTo', {})))
           && (!('vitals' in ch) || freeMapStepOk(d.vitals, o.get('vitals', {})));
       }
       // Visitors write only today's day doc (commerce.ts dayKey / publicApi.recordVisit: the
@@ -384,7 +386,7 @@ service cloud.firestore {
       }
       allow create: if isAdmin() || (
         analyticsDayOk()
-        && request.resource.data.keys().hasOnly(['date', 'visits', 'orders', 'revenue', 'conversion', 'funnel', 'categoryViews', 'sources', 'devices', 'searches', 'noResults', 'bookViews', 'bookAdds', 'wishlistAdds', 'unbuyableViews', 'checkout', 'vitals'])
+        && request.resource.data.keys().hasOnly(['date', 'visits', 'orders', 'revenue', 'conversion', 'funnel', 'categoryViews', 'sources', 'devices', 'searches', 'noResults', 'bookViews', 'bookAdds', 'wishlistAdds', 'unbuyableViews', 'checkout', 'deliveryTo', 'vitals'])
         && (!('orders' in request.resource.data) || request.resource.data.orders == 0)
         && (!('revenue' in request.resource.data) || request.resource.data.revenue == 0)
         && request.resource.data.get('visits', 0) is int
@@ -396,7 +398,7 @@ service cloud.firestore {
       allow update: if isAdmin() || (
         analyticsDayOk()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['date', 'visits', 'funnel', 'categoryViews', 'sources', 'devices', 'searches', 'noResults', 'bookViews', 'bookAdds', 'wishlistAdds', 'unbuyableViews', 'checkout', 'vitals'])
+          .hasOnly(['date', 'visits', 'funnel', 'categoryViews', 'sources', 'devices', 'searches', 'noResults', 'bookViews', 'bookAdds', 'wishlistAdds', 'unbuyableViews', 'checkout', 'deliveryTo', 'vitals'])
         // Visits only ever go up by one: a visitor can't reset or shrink the day's count.
         && request.resource.data.get('visits', 0) - resource.data.get('visits', 0) <= 1
         && request.resource.data.get('visits', 0) >= resource.data.get('visits', 0)

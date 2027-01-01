@@ -19,9 +19,13 @@ export type Acquisition = {
   landingPage?: string;
   clickId?: string;
   firstSeenAt: string;
+  /** What first brought this shopper in the last 30 days, when something else brought them back later. */
+  firstSource?: string;
+  firstPage?: string;
+  firstAt?: string;
 };
 
-export const ACQUISITION_KEYS = ["source", "medium", "campaign", "term", "content", "referrer", "landingPage", "clickId", "firstSeenAt"] as const;
+export const ACQUISITION_KEYS = ["source", "medium", "campaign", "term", "content", "referrer", "landingPage", "clickId", "firstSeenAt", "firstSource", "firstPage", "firstAt"] as const;
 export const ACQUISITION_MAX = 200;
 export const ACQUISITION_JSON_MAX = 2000;
 export const VISIT_SOURCE_KEY = "lm:visit-source";
@@ -88,7 +92,14 @@ export function nextVisitSource(saved: Acquisition | null, fresh: Acquisition | 
   const live = saved && now.getTime() - Date.parse(saved.firstSeenAt) < VISIT_SOURCE_DAYS * 86_400_000 ? saved : null;
   if (!fresh) return live;
   if (fresh.source === "direct") return live || fresh;
-  return fresh;
+  return { ...fresh, ...firstVisit(live) };
+}
+
+/** The first visit, carried along when a later one takes over as the order's source. */
+function firstVisit(a: Acquisition | null): Partial<Acquisition> {
+  if (!a) return {};
+  const page = a.firstPage || a.landingPage;
+  return { firstSource: a.firstSource || a.source, ...(page ? { firstPage: page } : {}), firstAt: a.firstAt || a.firstSeenAt };
 }
 
 /** Keeps only the known keys as bounded strings; null when there is no source. Takes the map or its JSON string. */
@@ -160,7 +171,7 @@ export function recordSessionSource(): void {
  *  which card (`content`; a book in a books card is "card.book"). Where the visit came from is kept when this same visit landed on the page (Instagram, say). */
 export function afterLinkTap(saved: Acquisition | null, card: string, now: Date = new Date()): Acquisition {
   const here = saved && saved.landingPage === LINK_PATH && saved.source !== "direct" ? saved : null;
-  return { ...(here || { source: LINK_SOURCE, medium: "social", landingPage: LINK_PATH, firstSeenAt: now.toISOString() }), content: clip(card) };
+  return { ...(here || { source: LINK_SOURCE, medium: "social", landingPage: LINK_PATH, firstSeenAt: now.toISOString(), ...firstVisit(saved) }), content: clip(card) };
 }
 export function recordLinkTap(card: string): void {
   if (typeof window === "undefined") return;
