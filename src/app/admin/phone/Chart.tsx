@@ -13,7 +13,7 @@ export function Chart({ bars, title, now = bars.length - 1, rest, sub }: { bars:
       <div className="chart-t"><b>{title}</b>{said && <span aria-live="polite">{said}</span>}</div>
       {bars.length > 8
         ? <div className="bars many" ref={box} role="img" aria-label={bars.filter((b) => b.n).map((b) => b.tip).join(". ")} onPointerDown={slide} onPointerMove={(e) => { if (e.buttons || e.pointerType === "touch") slide(e); }}>{bars.map((b, i) => <span key={i} className={i === lit ? "stk now" : "stk"}>{inside(b)}</span>)}</div>
-        : <div className="bars tap">{bars.map((b, i) => <button type="button" key={i} className={i === lit ? "now" : undefined} aria-label={b.tip} aria-pressed={i === on} onClick={() => setOn(i === on ? null : i)}>{inside(b)}</button>)}</div>}
+        : <div className={bars.length > 2 && bars.filter((b) => b.label).length < 3 ? "bars tap ends" : "bars tap"}>{bars.map((b, i) => <button type="button" key={i} className={i === lit ? "now" : undefined} aria-label={b.tip} aria-pressed={i === on} onClick={() => setOn(i === on ? null : i)}>{inside(b)}</button>)}</div>}
       {sub}
     </div>
   );

@@ -514,7 +514,19 @@
   .sheet .in .fld textarea { background: var(--inset); }
   .bd > .row, .bd > .note2 { margin: 10px 0; }
   .bd > .row, .formtop > .row { background: var(--tile); border-radius: var(--r-card); padding-left: 16px; padding-right: 16px; }
-  .nums b { font-size: clamp(17px, 5vw, 24px); }
+  /* A long figure gets smaller letters, so it is never cut: --n is how many letters, --cols how many stand side by side. */
+  .nums b { font-size: clamp(12px, min(5vw, calc((100vw - 32px - var(--cols, 3) * 30px) / (var(--cols, 3) * var(--n, 5) * .65))), 24px); }
+  .nums > * { padding: 15px 11px 14px; }
+  /* A long heading takes a second line beside its button. */
+  .sec { gap: 12px; }
+  .sec h2 { white-space: normal; text-wrap: balance; }
+  .sec button, .sec a { flex: none; white-space: nowrap; }
+  @media (max-width: 375px) { .acts .b.s { padding: 0 9px; } }
+  .chart .bars.ends button:first-child > span { align-self: flex-start; width: max-content; }
+  .chart .bars.ends button:last-child > span { align-self: flex-end; width: max-content; }
+  /* The assistant's switch, tall enough for a thumb; what shows is the same 32px. */
+  .as-switch { height: 44px; border: solid transparent; border-width: 6px 0; border-radius: var(--os-r-pill); }
+  .as-switch[aria-checked] { background-clip: padding-box; }
   @media (max-width: 375px) { .seg button { font-size: 14px; } .seg i { margin-left: 3px; } .dk .top h1 { font-size: 27px; } }
   .asks { background: var(--mint); color: var(--oncol); }
   .asks h2 { font-size: 21px; }

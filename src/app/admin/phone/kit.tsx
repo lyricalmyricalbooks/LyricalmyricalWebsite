@@ -157,7 +157,7 @@ export const Failed = ({ what, retry }: { what: string; retry: () => void }) => 
 
 /** Two to four numbers. One that is pressed does something; `on` marks the one a chart is showing. */
 export const Nums = ({ items }: { items: Array<[value: ReactNode, label: string, onClick?: () => void, on?: boolean]> }) => (
-  <div className="nums">{items.map(([v, l, run, on]) => run
+  <div className="nums" style={{ "--cols": Math.min(3, items.length), "--n": Math.max(5, ...items.map(([v]) => (typeof v === "string" || typeof v === "number" ? String(v).length : 0))) } as CSSProperties}>{items.map(([v, l, run, on]) => run
     ? <button type="button" key={l} onClick={run} aria-pressed={on}><b>{v}</b><span>{l}</span></button>
     : <div key={l}><b>{v}</b><span>{l}</span></div>)}</div>
 );

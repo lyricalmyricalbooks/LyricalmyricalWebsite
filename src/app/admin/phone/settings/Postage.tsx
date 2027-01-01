@@ -145,7 +145,7 @@ function Profile({ p, all, again, show, setShow }: { p: any; all: any[]; again: 
   return (
     <Screen top={<PageTop title="Postage" right={<Round n="dots" label="More for this profile" onClick={more} />} />} foot={foot}>
       <Big title={p.name || "Untitled"} sub={zones.length ? `${many(zones.length, "zone")}${general ? ", for every book on no other profile" : `, ${many(mine.length, "book")}`}` : undefined} />
-      <Seg label="Which part" value={show} onChange={setShow} items={[["prices", "Prices"], ["books", "Books"], ["rules", general ? "Rules" : "Name and rules"]]} />
+      <Seg label="Which part" value={show} onChange={setShow} items={[["prices", "Prices"], ["books", "Books"], ["rules", general ? "Rules" : "Details"]]} />
       {show === "prices" && <>
         {!zones.length && <><Say tone="hot" icon="alert">No zones yet, so nobody can have these books sent.</Say><Btn w busy={busy} onClick={() => { void keep({ ...p, zones: starterZones(newShippingId) }, "Three zones added. Check their prices"); }}>Start me off with three</Btn></>}
         {zones.map((z) => { const rates: any[] = z.rates || [], on = rates.filter((r) => r.enabled !== false), lead = on[0]; return (

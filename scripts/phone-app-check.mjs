@@ -59,7 +59,7 @@ const faults = () => {
   for (const e of root.querySelectorAll("*")) {
     if (!shown(e) || e.closest("svg")) continue;
     const r = e.getBoundingClientRect(), s = getComputedStyle(e), own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-    if (r.width < 1 || r.height < 1 || e.closest(".vh")) continue;
+    if (r.width < 1 || r.height < 1 || e.closest(".vh, .as-sr")) continue;
     if (!slides(e) && (r.right > innerWidth + 1 || r.left < -1)) found.push(`off the side by ${Math.round(Math.max(r.right - innerWidth, -r.left))}px: ${name(e)}`);
     if (own && s.display !== "inline" && !/TEXTAREA|INPUT/.test(e.tagName) && e.scrollWidth > e.clientWidth + 2 && s.textOverflow !== "ellipsis") found.push(`words cut short by ${e.scrollWidth - e.clientWidth}px: ${name(e)}`);
     if (/^(BUTTON|A|INPUT|TEXTAREA)$/.test(e.tagName) && r.height < 38 && !e.closest(".fld, .find") && s.display !== "inline") found.push(`only ${Math.round(r.height)}px tall: ${name(e)}`);
@@ -96,7 +96,7 @@ async function openPage(ctx) {
   const go = async (hash) => { await page.goto(`${base}/admin?debug=true&covers=1${hash}`); await page.waitForSelector(".ph .layer .scr", { timeout: 90000 }); await page.waitForFunction(() => !document.querySelector(".ph .layer:not(.rest) .wait"), null, { timeout: 20000 }).catch(() => errors.push("still loading after 20 seconds")); await page.waitForTimeout(500); };
   const press = async (words) => {
     const scope = (await page.locator(".ph .stage.open .sheet").count()) ? page.locator(".ph .stage.open .sheet") : page.locator(".ph .layer:not(.rest):not([inert])");
-    await scope.locator("button, a").filter({ visible: true }).and(page.getByRole("button", { name: words }).or(page.getByRole("link", { name: words }))).first().tap({ timeout: 6000 }).catch((e) => errors.push(`couldn't press "${words}": ${e.message.split("\n")[0]}`));
+    await scope.locator("button, a").filter({ visible: true }).and(page.getByRole("button", { name: words }).or(page.getByRole("link", { name: words })).or(page.getByRole("switch", { name: words }))).first().tap({ timeout: 6000 }).catch((e) => errors.push(`couldn't press "${words}": ${e.message.split("\n")[0]}`));
     await page.waitForTimeout(550);
   };
   return { page, errors, go, press };
