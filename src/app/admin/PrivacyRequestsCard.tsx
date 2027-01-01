@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { FileDown, UserX } from "lucide-react";
 import { adminApi } from "./api";
+import { downloadPersonalData, erasedWords, eraseWords, type ReviewAction } from "./privacyActions";
 import { friendlyError } from "./settingsLayout";
 import { DestructiveButton, EmptyState, ErrorState, GhostButton, SecondaryButton, SectionCard, SelectField, TextField, useConfirm } from "./riso/components";
 import { MarkChip } from "./riso/bento";
@@ -20,7 +21,7 @@ export function PrivacyRequestsCard() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState("");
   // What happens to the person's published review text when their data is deleted.
-  const [reviewAction, setReviewAction] = useState<"anonymize" | "unpublish" | "remove-text">("anonymize");
+  const [reviewAction, setReviewAction] = useState<ReviewAction>("anonymize");
   const [ask, confirmNode] = useConfirm();
 
   const load = async () => {
@@ -32,14 +33,7 @@ export function PrivacyRequestsCard() {
   const exportData = async (address: string, requestId?: string) => {
     setBusy(`export:${address}`);
     try {
-      const data = await adminApi.privacyAction("privacyExport", address, requestId);
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `personal-data-${address.replace(/[^a-z0-9]+/gi, "-")}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await downloadPersonalData(address, requestId);
       toast.success("Data file downloaded. Send it to the customer from your email.");
       await load();
     } catch (err: any) {
@@ -50,16 +44,14 @@ export function PrivacyRequestsCard() {
   const eraseData = async (address: string, requestId?: string) => {
     const ok = await ask({
       title: `Delete ${address}'s data?`,
-      message: `This deletes their newsletter signup, back-in-stock alerts, saved carts, contact messages, email delivery log, review email, your note and tags about them, and customer account, and removes their name from reviews${reviewAction === "unpublish" ? " (and unpublishes the reviews)" : reviewAction === "remove-text" ? " (and blanks the review title and text)" : " (the review text stays as it is)"}. Gift cards they bought or received lose their names, emails and messages but keep their balance. Orders that were never paid lose the customer's details; paid orders are kept as tax records with private notes blanked. This can't be undone.`,
+      message: eraseWords(reviewAction),
       confirmLabel: "Delete their data",
     });
     if (!ok) return;
     setBusy(`erase:${address}`);
     try {
       const result = await adminApi.privacyAction("privacyErase", address, requestId, { reviewAction });
-      const kept = result.keptOrders?.length || 0;
-      const cleared = result.redactedUnpaidOrders?.length || 0;
-      toast.success(`Deleted. ${kept ? `${kept} paid order${kept === 1 ? "" : "s"} kept for tax records.` : "No paid orders on file."}${cleared ? ` ${cleared} unpaid order${cleared === 1 ? "" : "s"} cleared of customer details.` : ""}${result.incompleteScan?.length ? ` Some old records may remain in: ${result.incompleteScan.join(", ")}; run it again.` : ""}`);
+      toast.success(erasedWords(result));
       await load();
     } catch (err: any) {
       toast.error(friendlyError(err, "delete their data"));

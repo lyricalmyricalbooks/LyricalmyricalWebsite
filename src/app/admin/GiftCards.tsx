@@ -11,7 +11,7 @@ import {
   SecondaryButton, SectionCard, StatusBadge, TextArea, TextField, Toggle, useConfirm,
 } from "./riso/components";
 import {
-  createdTime, dollarsToMinor, formatMinor, giftCardStatus, giftCardsCsv, historyAmount, historyLabel, historyTime, issuePayload, maskedCode, matchesGiftCard,
+  createdTime, dollarsToMinor, formatMinor, giftCardStatus, giftCardsCsv, historyAmount, historyLabel, historyTime, issuePayload, maskedCode, matchesGiftCard, outcomeUnknown, EMPTY_ISSUE, MAYBE_DONE,
   type GiftCardStatus,
 } from "./giftCardsAdmin";
 
@@ -50,12 +50,7 @@ function CardFace({ amount, of, name, expires, code, status, share, dim }: {
   );
 }
 
-/** A failure after which the server may still have done the work: the connection dropped, timed out, or it answered with no reason. */
-const outcomeUnknown = (err: any) => err instanceof TypeError || err?.name === "AbortError"
-  || /network|failed to fetch|load failed|timed? ?out|couldn't be updated\.$/i.test(String(err?.message || ""));
-const MAYBE_DONE = "This may have gone through — check the list before trying again.";
 
-const EMPTY_ISSUE = { amount: "25", recipientEmail: "", recipientName: "", message: "", expiresOn: "", note: "", sendEmail: true };
 
 function IssueDialog({ onClose, onIssued }: { onClose: () => void; onIssued: () => void }) {
   const [form, setForm] = useState({ ...EMPTY_ISSUE });

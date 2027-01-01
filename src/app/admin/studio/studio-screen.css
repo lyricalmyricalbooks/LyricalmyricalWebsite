@@ -133,28 +133,58 @@
     .studio-topbar-nav .studio-bar-button > span, .studio-status:not([data-studio-status="error"]) { display: none; }
   }
   @media (max-width: 767px) {
-    /* The bar on top, the tools under the thumb, and what is being changed slides up under the page. */
-    .studio-topbar-wide { grid-template-columns: minmax(0, 1fr) auto; min-height: 56px; padding: 0 8px; }
-    .studio-topbar-side > * { order: 0; flex: none; }
-    .studio-topbar-side:first-child .studio-bar-button { flex: none; width: 44px; height: 44px; padding: 0; }
-    .studio-topbar-side:first-child > :is(.studio-picker, .studio-picker-wrap, .studio-picker-trigger) { flex: 0 1 auto; min-width: 0; } .studio-topbar-wide .studio-picker-trigger { max-width: 100%; gap: 4px; padding: 0 6px; } .studio-picker-trigger .studio-picker-group { display: none; }
-    .studio-topbar-wide :is(.studio-bar-icon, .studio-tools-menu .rp-icon-btn) { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
-    .studio-status:not([data-studio-status="error"]) { width: 14px; margin-left: 0; padding: 6px 0; } .studio-status:not([data-studio-status="error"]) > strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .studio-topbar-wide [data-studio-publish] { min-height: 44px; margin-left: 0; padding: 0 12px; }
-    .studio-topbar-nav { position: fixed; z-index: 310; left: 0; right: 0; bottom: 0; justify-content: space-around; height: calc(68px + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom); border-top: 1px solid var(--os-hair); background: var(--os-tile); }
-    .studio-topbar-nav .studio-bar-button { flex: 1; max-width: 104px; flex-direction: column; gap: 5px; height: 56px; padding: 0 6px; border-radius: var(--corner-16); font-size: 12px; }
-    .studio-panels { flex-direction: column; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
-    .studio-canvas-col { order: 0; width: 100%; min-height: 0; }
-    .studio-left-col, .studio-left-col[data-wide] { order: 1; z-index: 320; width: 100%; height: min(56dvh, 560px); margin: 0; padding-bottom: env(safe-area-inset-bottom); border-radius: var(--corner-22) var(--corner-22) 0 0; box-shadow: var(--os-menu-shadow); animation: studio-sheet-up 0.22s ease-out; }
-    .studio-panel-close { top: 10px; right: 10px; width: 44px; height: 44px; }
+    /* As the admin's phone app (admin/phone/README.md): round buttons on top, a floating dock under the thumb, and what is
+       being changed slides up under the page. A tapped part has its own tools there instead (StudioPhoneBar.tsx). */
+    --dock: calc(70px + 12px + env(safe-area-inset-bottom)); --dock-shadow: var(--os-menu-shadow);
+    background: var(--os-ground);
+    .studio-topbar-wide { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-height: 64px; padding: 8px 12px; border: 0; background: var(--os-ground); }
+    .studio-topbar-side > * { order: 0; flex: none; } .studio-topbar-side { gap: 8px; }
+    .studio-topbar-side:first-child .studio-bar-button { flex: none; width: 48px; height: 48px; padding: 0; background: var(--os-tile); } .studio-topbar-side:first-child .studio-bar-button > span { display: none; }
+    .studio-topbar-side:first-child > :is(.studio-picker, .studio-picker-wrap, .studio-picker-trigger) { flex: 0 1 auto; min-width: 0; } .studio-topbar-wide .studio-picker-trigger { max-width: 100%; min-height: 48px; gap: 4px; padding: 0 6px; font-size: 17px; } .studio-picker-trigger .studio-picker-group { display: none; }
+    .studio-topbar-wide .studio-bar-icon { width: 48px; min-width: 48px; height: 48px; min-height: 48px; background: var(--os-tile); } .studio-topbar-wide .studio-bar-icon:disabled { opacity: 0.45; }
+    .studio-status:not([data-studio-status="error"]) { width: 12px; margin: 0; padding: 6px 0; } .studio-status:not([data-studio-status="error"]) > strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .studio-topbar-wide [data-studio-publish] { min-height: 48px; margin-left: 0; padding: 0 16px; border-radius: var(--corner-pill); font-size: 15px; }
+    .studio-topbar-nav { position: fixed; z-index: 310; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); gap: 0; height: 70px; padding: 7px; border-radius: var(--corner-pill); background: var(--os-tile); box-shadow: var(--dock-shadow); }
+    :is(.studio-topbar-nav .studio-bar-button, .studio-bar-more) { flex: 1; min-width: 0; flex-direction: column; gap: 5px; height: 56px; padding: 0; border-radius: var(--corner-pill); font: 600 12px/1 var(--os-font); color: var(--os-muted); }
+    .studio-topbar-nav .studio-bar-button > svg { width: 22px; height: 22px; } .studio-topbar-nav .studio-bar-button[aria-pressed="true"] { background: var(--os-inset); color: var(--os-ink); }
+    /* Theme actions sits in the dock as More, and its list rises from the bottom. */
+    .studio-bar-more { position: relative; display: block; } .studio-bar-more > span { display: block; position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; pointer-events: none; }
+    .studio-bar-more .rp-menu-wrap { position: static; } .studio-bar-more .rp-icon-btn { position: absolute; inset: 0; width: 100%; min-width: 0; height: 56px; min-height: 56px; padding: 0 0 18px; border: 0; border-radius: var(--corner-pill); background: none; color: inherit; font-size: 20px; }
+    :is(.studio-bar-more .rp-menu, .studio-page-menu) { position: fixed; z-index: 460; top: auto !important; left: 0 !important; right: 0 !important; bottom: 0; width: 100%; max-width: none; max-height: 76dvh; padding: 22px 14px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: var(--corner-24) var(--corner-24) 0 0; background: var(--os-tile); box-shadow: 0 0 0 100vmax var(--rp-overlay); animation: studio-sheet-up 0.22s ease-out; }
+    :is(.studio-bar-more .rp-menu, .studio-page-menu, .studio-left-col)::before { content: ""; position: absolute; z-index: 7; top: 9px; left: calc(50% - 20px); width: 40px; height: 4px; border-radius: var(--corner-pill); background: var(--os-line); pointer-events: none; }
+    :is(.studio-bar-more .rp-menu-item, .studio-page-menu-row > button) { gap: 14px; min-height: 54px; padding: 0 10px; border-radius: var(--corner-14); font: 600 16px/1.25 var(--os-font); } .studio-bar-more .rp-menu-item > svg { width: 20px; height: 20px; color: var(--os-second); }
+    .studio-page-menu-title { padding: 6px 10px 10px; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--os-ink); } .studio-page-menu-row > button > kbd { display: none; }
+    .studio-page-menu-back { background: none; }
+    .studio-page-menu-side { position: static; width: auto !important; max-height: none !important; margin: 0 0 8px 32px !important; padding: 0 !important; border: 0; border-radius: 0; box-shadow: none; transform: none !important; } .studio-page-menu-side[data-across] { margin-left: 0 !important; padding: 6px 0 10px !important; }
+    .studio-page-menu-row > button[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
+    .studio-page-menu-list[data-across] > .studio-page-menu-row > button { font-size: 13px; }
+    /* A tapped part's tools. */
+    .studio-phone-bar { position: fixed; z-index: 312; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 8px; overflow: hidden; border-radius: var(--corner-24); background: var(--os-tile); color: var(--os-ink); box-shadow: var(--dock-shadow); animation: studio-sheet-up 0.18s ease-out; }
+    .studio-phone-bar > p { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 0 0 2px 12px; } .studio-phone-bar > p > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.3 var(--os-font); }
+    .studio-phone-done { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--corner-pill); background: var(--os-inset); color: inherit; }
+    .studio-phone-bar > div { display: flex; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .studio-phone-bar > div > button { flex: 1 0 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 60px; padding: 0 2px; border: 0; border-radius: var(--corner-16); background: none; color: inherit; font: 600 12.5px/1 var(--os-font); } .studio-phone-bar > div > button:active { background: var(--os-hover); } .studio-phone-bar > div > button:disabled { opacity: 0.3; }
+    .studio-panels { flex-direction: column; padding-bottom: var(--dock); background: var(--os-ground); }
+    .studio-canvas-col { order: 0; width: 100%; min-height: 0; overflow: clip; border-radius: var(--corner-22); }
+    .studio-left-col, .studio-left-col[data-wide] { order: 1; z-index: 320; width: 100%; height: min(56dvh, 560px); margin: 0; padding-top: 14px; padding-bottom: env(safe-area-inset-bottom); border-radius: var(--corner-24) var(--corner-24) 0 0; box-shadow: var(--os-menu-shadow); animation: studio-sheet-up 0.22s ease-out; }
+    .studio-left-col[data-tall] { height: 86dvh; }
+    .studio-sheet-grip { position: absolute; z-index: 8; top: 0; left: calc(50% - 44px); width: 88px; height: 26px; padding: 0; border: 0; background: none; }
+    .studio-panel-close { top: 14px; right: 12px; width: 44px; height: 44px; }
+    .studio-inspector-actions .rp-icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+    :is(.studio-inspector-head h2, .studio-category-header h3, .studio-panel-context h2) { font-size: 24px; letter-spacing: -.02em; }
+    .studio-topic-row { min-height: 66px; } .studio-topic-name strong { font-size: 16px; } .studio-topic-name small { font-size: 14px; } .studio-topic-icon { width: 44px; height: 44px; border-radius: var(--corner-14); }
+    /* Under 16px a phone zooms the page to what is being typed in. */
+    :is(.studio-left-col, .studio-all-pages, .studio-add-root) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { font-size: 16px; }
     /* The sheet is short: the heading of Add scrolls away and leaves the pictures the room. */
     .studio-library-head { position: static; }
-    &:is([data-panel], [data-typing], [data-shopper]) .studio-topbar-nav { display: none; }
+    &:is([data-panel], [data-typing], [data-shopper], [data-picked]) .studio-topbar-nav { display: none; }
     &:is([data-panel], [data-typing], [data-shopper]) .studio-panels { padding-bottom: 0; }
+    &[data-picked] .studio-panels { padding-bottom: calc(136px + env(safe-area-inset-bottom)); }
     /* The keyboard takes the lower half while words are typed on the page; the settings come back after. */
     &[data-typing] .studio-left-col { display: none; }
-    .studio-toast { top: 66px; }
+    .studio-toast { top: 74px; }
   }
+  @media (prefers-reduced-motion: reduce) { :is(.studio-phone-bar, .studio-bar-more .rp-menu, .studio-page-menu) { animation: none; } }
   @media (prefers-reduced-motion: reduce) { .studio-left-col { animation: none; } }
 }
 @keyframes studio-sheet-up { from { transform: translateY(40px); opacity: 0; } }

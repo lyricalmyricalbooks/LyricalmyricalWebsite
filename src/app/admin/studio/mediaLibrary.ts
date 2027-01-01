@@ -76,6 +76,12 @@ export function mediaRefOf(item: MediaItem): MediaRef {
     alt: String(item.alt || "").trim(),
   };
 }
+/** A library picture's resized copies, saved on the book photo so the shop can use `srcset`. */
+export function bookPhotoSizes(item: MediaItem): { srcset?: MediaRef["srcset"]; width?: number; height?: number } {
+  const ref = mediaRefOf(item);
+  if (ref.srcset.length < 2) return {};
+  return { srcset: ref.srcset, ...(ref.width && ref.height ? { width: ref.width, height: ref.height } : {}) };
+}
 
 /**
  * What to write into a section/block record when the owner picks `item` for `fieldKey`: the URL, its

@@ -90,6 +90,7 @@ import { buildPageStructure, primaryTarget, readStructure, structurePath, type P
 import { StudioInspector } from "./StudioInspector";
 import { StudioPartPanel } from "./StudioPartPanel";
 import { StudioPageMenu, tidyMenu, type PageMenuItem } from "./StudioPageMenu";
+import { StudioPhoneBar } from "./StudioPhoneBar";
 import { sectionTopicList, styleTopicsFor, topicsFor } from "./settingTopics";
 import { WordPage, WordTopics } from "./StudioWordTopics";
 import { textSubsectionsFor, topicOfWord } from "./wordTopics";
@@ -581,6 +582,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const homeOff = fresh && design ? design.showHero === false : null;
   useEffect(() => { if (homeOff && initialLocation?.templateId !== "heroPage") setTemplateId(id => id === "heroPage" ? "storefront" : id); }, [homeOff === null]); // eslint-disable-line react-hooks/exhaustive-deps
   const freshRef = useRef(fresh); freshRef.current = fresh;
+  const narrowRef = useRef(narrow); narrowRef.current = narrow;
   /** The tools for looking at the preview (width, zoom, vision, live shop), shown above it in the new screen on request. */
   const [viewTools, setViewTools] = useState(false);
   // On a phone the new screen shows the page as a phone has it.
@@ -600,6 +602,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [blockId, setBlockId] = useState<string | null>(null);
   const [mode, setMode] = useState<"edit" | "browse">("edit");
   // Which panel shows: the page list or a workspace ("outline"), what is open to edit ("settings"), or only the page ("preview").
+  /** A phone's sheet of settings, pulled up to most of the screen. */
+  const [sheetTall, setSheetTall] = useState(false);
   const [mobilePanel, setMobilePanel] = useState(() => !fresh || !initialLocation?.leftTab || initialLocation.after ? "preview" : initialLocation.leftTab === "style" || initialLocation.leftTab === "text" ? "settings" : "outline");
   // First link click swallowed in Edit mode: tell the owner once per browser how to follow links (Browse mode).
   const [linkHint, setLinkHint] = useState(false);
@@ -1959,10 +1963,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const closePageMenu = useCallback(() => setPageMenu(null), []);
   /** Does what the same message from the page would do (the right-click menu's own choices). */
   const fromPageRef = useRef<(d: any) => void>(() => {});
-  /** Something clicked on the page: its settings open beside it. In the old screen a small box of quick choices opens there first. */
-  const openPicked = (key: string) => {
+  /** New screen, on a phone: a list of choices opened from the tools under the page. */
+  const [phoneSheet, setPhoneSheet] = useState<{ title: string; items: PageMenuItem[]; across?: 2 | 4 | 5 } | null>(null);
+  const closePhoneSheet = useCallback(() => setPhoneSheet(null), []);
+  /**
+   * Something clicked on the page: its settings open beside it. In the old screen a small box of quick choices opens there
+   * first. On a phone its tools come up under the page (StudioPhoneBar.tsx), and `settings` is asked for from there.
+   */
+  const openPicked = (key: string, settings = false) => {
     if (freshRef.current) { setAdding(null); setBlockPicker(null); setBrandKit(false); setInspectorTab(undefined); }
-    setQuickFor(freshRef.current ? null : key); setMobilePanel(freshRef.current ? "settings" : "preview");
+    setQuickFor(freshRef.current ? null : key); setMobilePanel(freshRef.current && (settings || !narrowRef.current) ? "settings" : "preview");
   };
   /** The page waits for typing to end before it redraws, so the look of the words being typed in is sent on its own. */
   const wordHomeRef = useRef<WordHome | null>(null);
@@ -2012,7 +2022,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       }
       if ((d.type === "STUDIO_ELEMENT" || d.type === "ELEMENT_INFO") && typeof d.key === "string") {
         const el = elementFrom(d);
-        if (d.type === "STUDIO_ELEMENT") { setPartOpenAt(null); setSelectedId(null); setBlockId(null); setSelectedElement(el); setLeftTab("sections"); openPicked(`el:${el.key}`); }
+        if (d.type === "STUDIO_ELEMENT") { setPartOpenAt(null); setSelectedId(null); setBlockId(null); setSelectedElement(el); setLeftTab("sections"); openPicked(`el:${el.key}`, d.settings === true); }
         else setSelectedElement(cur => cur?.key === el.key ? { ...cur, ...el, label: cur.label || el.label } : cur);
         return;
       }
@@ -2041,7 +2051,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setLeftTab("sections");
         setSelectedId(d.instanceId);
         setBlockId(typeof d.blockId === "string" ? d.blockId : null);
-        if (d.click) openPicked(`s:${d.instanceId}:${typeof d.blockId === "string" ? d.blockId : ""}`);
+        if (d.click) openPicked(`s:${d.instanceId}:${typeof d.blockId === "string" ? d.blockId : ""}`, d.settings === true);
         else { setQuickFor(null); setMobilePanel("settings"); }
       }
       if (d.type === "SECTION_MOVE" && d.sectionId && d.beforeId) {
@@ -3156,6 +3166,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const shownBookId = isBookSurface(template.id) ? books.find(b => b.slug === productSlug || b.id === productSlug)?.id as string | undefined : undefined;
   const keptInAdmin = onOpenAdmin ? { find: (topics: (string | undefined)[]) => forBook(keptIn(topics), shownBookId), open: openAdmin } : null;
   // "On your website" on a page of the admin asked for one page of settings, or one setting on it.
+  // A link to one of Studio's tools (the phone app's Look screen) opens it over the page.
+  useEffect(() => {
+    const tool = initialLocation?.tool;
+    if (tool === "versions") { setHistoryOpen(true); loadVersions(); } else if (tool === "plan") openSchedule(null); else if (tool === "brand") openBrandKit(); else if (tool === "check") openHealth();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!initialLocation?.setting) return;
     const [groupId, topic, key] = initialLocation.setting.split("/");
@@ -4085,7 +4100,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const words = spot.words && { label: "Edit the words", icon: icon(Type), onPick: () => postPreview({ type: "MENU_WORDS" }) };
     if (spot.element) {
       const el = spot.element, tabs = elementTabs(el, device, design), state = el.region ? regionToggleState(el.region) : null;
-      const open = (id?: string) => () => { fromPageRef.current({ ...spot.raw, type: "STUDIO_ELEMENT" }); if (id) { setSelectedElement(cur => cur && { ...cur, own: true }); setPartOpenAt({ id, nonce: Date.now() }); } };
+      const open = (id?: string) => () => { fromPageRef.current({ ...spot.raw, type: "STUDIO_ELEMENT", settings: true }); if (id) { setSelectedElement(cur => cur && { ...cur, own: true }); setPartOpenAt({ id, nonce: Date.now() }); } };
       const topics = topicsFor([...tabs.visibility, ...tabs.style, ...tabs.layout]);
       // The header and the footer are picked as a whole from any of their pieces; elsewhere the layout is the page's own.
       const root = structurePath(structure, el.key)[0], frame = root === "Header" ? "header" as const : root === "Footer" ? "footer" as const : null;
@@ -4125,7 +4140,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     if (!owner) return [];
     const sec = owner.section, whole = !spot.blockId, id = sec.id, can = contextCapabilities(design, id, spot.blockId || undefined, getBlocksKey) as { up?: boolean; down?: boolean } | null;
     const here = owner.surface === (showGlobal ? globalGroup : template.id), meta = getSectionMeta(sec.type);
-    const pick = (blockId: string | null) => fromPageRef.current({ type: "SECTION_SELECT", instanceId: id, blockId, click: true });
+    const pick = (blockId: string | null) => fromPageRef.current({ type: "SECTION_SELECT", instanceId: id, blockId, click: true, settings: true });
     const open = (topic?: string) => () => { pick(topic ? null : spot.blockId); if (topic) setPartOpenAt({ id: topic, nonce: Date.now() }); };
     const act = (action: string) => () => fromPageRef.current({ type: "CONTEXT_ACTION", sectionId: id, blockId: spot.blockId || undefined, action });
     const add = (position: string) => () => fromPageRef.current({ type: "INSERT_AT", sectionId: id, position });
@@ -4322,6 +4337,11 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     : settingsTab && !selected && !selectedElement ? settingsInspector
     : mobilePanel === "settings" ? (selected ? inspectorPanel : partPanel) || null : null;
   const panelOpen = fresh && mode === "edit" && (libraryOpen || mobilePanel === "outline" || !!picked || (mobilePanel === "settings" && leftTab !== "sections"));
+  // A phone: what is tapped on the page has its tools under the page until one of them opens its settings.
+  const tapped: PageMenuSpot | null = fresh && narrow && !panelOpen && !addOpen && mode === "edit" && !inlineEditing && !pagesOpen && !schedule && previewStatus !== "error"
+    ? selected ? { at: { x: 0, y: 0 }, sectionId: selected.id, blockId, element: null, raw: null, words: false, photo: " " }
+      : selectedElement ? { at: { x: 0, y: 0 }, sectionId: null, blockId: null, element: selectedElement, raw: selectedElement, words: false, photo: "" } : null : null;
+  const tappedItems = tapped ? pageMenuItems(tapped) : [];
   const scheduleApi = {
     list: () => adminApi.listThemeSchedule() as any,
     add: async (entry: Omit<Parameters<typeof adminApi.addThemeSchedule>[0], "liveBase">) => {
@@ -4362,7 +4382,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     <DynamicSourcesContext.Provider value={dynamicSourcesValue}>
     <StudioAiContext.Provider value={aiValue}>
     <div className="rp studio-editor" data-rp-appearance={appearance} data-studio-editor data-screen={screen}
-      data-mobile-panel={fresh ? undefined : mobilePanel} data-panel={panelOpen || undefined} data-typing={(fresh && !!inlineEditing) || undefined} data-shopper={shopperView || undefined}>
+      data-mobile-panel={fresh ? undefined : mobilePanel} data-panel={panelOpen || undefined} data-picked={tappedItems.length > 0 || undefined} data-typing={(fresh && !!inlineEditing) || undefined} data-shopper={shopperView || undefined}>
           {!fresh && quickEdit && !inlineEditing && <StudioQuickEdit key={selectionKey} {...quickEdit} rect={selectionRect} frame={iframeRef} swatches={shopSwatches} onClose={clearSelection} />}
       {/* top bar */}
       {shopperView ? <div className="studio-shopper-pill" role="status"><span>You're seeing it as a shopper</span>
@@ -4500,12 +4520,13 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           <div className="studio-panels">
             {/* Here only while something is picked or opened; the page has the whole width the rest of the time. The page
                 list and the page being written stay mounted underneath, so nothing in them is lost. */}
-            <div id="studio-left" className="studio-left-col" hidden={!panelOpen} data-studio-left={picked ? "edit" : "structure"} data-workspace={leftTab}
+            <div id="studio-left" className="studio-left-col" hidden={!panelOpen} data-studio-left={picked ? "edit" : "structure"} data-workspace={leftTab} data-tall={(narrow && sheetTall) || undefined}
               data-wide={(!libraryOpen && (picked ? picked === settingsInspector && leftTab === "style" && styleCategory === "themeLook" : ["pages", "menus", "media", "themes"].includes(leftTab))) || undefined}>
               {!picked && !libraryOpen && leftTab !== "sections" && crumbs.length > 1 && breadcrumbNode}
               <div className="studio-left-structure" hidden={!!picked}>{sidebarPanel}</div>
               {picked}
               <button type="button" className="studio-panel-close" aria-label="Close" title="Close (Esc)" onClick={() => afterTyping(closePanel)}><X size={18} aria-hidden="true" /></button>
+              {narrow && <button type="button" className="studio-sheet-grip" aria-label={sheetTall ? "Show more of the page" : "Make this taller"} onClick={() => setSheetTall(on => !on)} />}
             </div>
             <div id="studio-canvas" className="studio-canvas-col">{canvasPanel}
               {pagesOpen && addingPage && <StudioAddPage pages={finishedChoices} picture={finishedPicture} onPick={addFinishedPage} onBack={() => setAddingPage(false)}
@@ -4566,6 +4587,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       {wordColour && <WebsiteColoursProvider value={siteColours}><StudioWordColour key={wordColour.nonce} at={wordColour.at} label={wordColour.label} value={wordColour.value}
         onPick={colour => { setWordColour(w => w && { ...w, value: colour }); wordLook(wordColour.home, { color: colour }, `word-colour:${wordColour.nonce}`); }}
         onUsual={() => { wordLook(wordColour.home, { color: null }, `word-colour:${wordColour.nonce}`); setWordColour(null); }} onClose={closeWordColour} /></WebsiteColoursProvider>}
+      {tapped && tappedItems.length > 0 && <StudioPhoneBar title={pageMenuTitle(tapped)} items={tappedItems} onSheet={setPhoneSheet} onDone={closePanel} />}
+      {tapped && phoneSheet && <StudioPageMenu at={{ x: 0, y: 0 }} title={phoneSheet.title} items={phoneSheet.items} across={phoneSheet.across} onClose={closePhoneSheet} />}
       {fresh && pageMenu && (() => { const items = pageMenuItems(pageMenu); return items.length > 0 && <StudioPageMenu at={pageMenu.at} title={pageMenuTitle(pageMenu)} items={items} onClose={closePageMenu} />; })()}
 
       <Dialog open={!!moveDialog} onClose={() => setMoveDialog(null)}

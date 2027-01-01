@@ -144,7 +144,7 @@ export const UPKEEP: Record<string, PressLine> = {
   },
   liveRates: async ({ enabled, countries, extra }) => { await (await api()).setShippoDynamicRates(enabled, countries, extra || undefined); },
   checkHealth: async () => {
-    const wrong = ((await (await import("../ConnectionsCard")).checkNow())?.checks || []).filter((c) => c.state === "problem");
+    const wrong = ((await (await import("../healthCheck")).checkNow())?.checks || []).filter((c) => c.state === "problem");
     return wrong.length ? { text: `${wrong.length} ${wrong.length === 1 ? "thing needs" : "things need"} you: ${wrong.map((c) => c.label).join(", ")}.`, link: { label: "Open Settings", href: "#settings" } } : { text: "Everything works." };
   },
   clearErrors: async ({ ids }) => { await (await api()).clearClientErrors(ids); },

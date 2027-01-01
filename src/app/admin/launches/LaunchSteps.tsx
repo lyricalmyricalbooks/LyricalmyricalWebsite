@@ -23,8 +23,17 @@ export function stepsOf(l: OneLaunch, mailOn: (id: TemplateKey) => boolean): Ste
   ];
 }
 
+/** The email of one step, as the reader gets it. */
+export function letterOf(id: TemplateKey, launch: OneLaunch, data: NotificationSettings, first: string) {
+  const values = { item_title: launch.title, launch_date: launch.date ? `on ${dayWords(launch.date)}` : "soon", customer_name: first || "Maya" };
+  return {
+    subject: fillSample(id, data[id]?.subject || DEFAULT_SETTINGS[id].subject, values),
+    html: compilePreviewHtml(id, data, null, { values, cover: launch.photo, foot: id === "launch_joined" ? "You asked to hear about this book. Leave the list." : "Don't want emails like this? Unsubscribe." }),
+  };
+}
+
 /** The letter itself. No script can run in it; its height is read so it never scrolls inside the page. */
-function Letter({ html, title }: { html: string; title: string }) {
+export function Letter({ html, title, className = "ln-letter" }: { html: string; title: string; className?: string }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(560);
   const fit = () => {
@@ -35,7 +44,7 @@ function Letter({ html, title }: { html: string; title: string }) {
     // Pictures arrive after the page does.
     for (const img of Array.from(doc.images)) if (!img.complete) img.addEventListener("load", size, { once: true });
   };
-  return <iframe ref={ref} className="ln-letter" srcDoc={html} sandbox="allow-same-origin" title={title} style={{ height }} onLoad={fit} />;
+  return <iframe ref={ref} className={className} srcDoc={html} sandbox="allow-same-origin" title={title} style={{ height }} onLoad={fit} />;
 }
 
 export function LaunchSteps({ launch, settings, first, children }: { launch: OneLaunch; settings: NotificationSettings | null; /** One reader who buys first, named in their email. */ first: string; children: ReactNode }) {
@@ -46,9 +55,7 @@ export function LaunchSteps({ launch, settings, first, children }: { launch: One
   const [picked, setPicked] = useState<TemplateKey | null>(null);
   const at = Math.max(0, picked ? steps.findIndex((s) => s.id === picked) : upNext);
   const step = steps[at] || steps[0];
-  const values = { item_title: launch.title, launch_date: launch.date ? `on ${dayWords(launch.date)}` : "soon", customer_name: first || "Maya" };
-  const subject = fillSample(step.id, data[step.id]?.subject || DEFAULT_SETTINGS[step.id].subject, values);
-  const html = compilePreviewHtml(step.id, data, null, { values, cover: launch.photo, foot: step.id === "launch_joined" ? "You asked to hear about this book. Leave the list." : "Don't want emails like this? Unsubscribe." });
+  const { subject, html } = letterOf(step.id, launch, data, first);
   return (
     <div className="ln-two">
       <div className="ln-side">

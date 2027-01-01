@@ -5,6 +5,8 @@ import { validIsbn } from "./catalogImport";
 import { metricWeightValue } from "../features/site/metricWeight";
 import { isLiveBook } from "../features/site/liveBook";
 import { resolveProductRoutes } from "../features/site/productRoutes";
+import { isHiddenPhoto, shownPhotos } from "../features/site/shownPhotos.mjs";
+import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleWindowProblem } from "./productExtras";
 
 const DERIVED_CURRENCY = ["usdPrice", "eurPrice", "usdCostPrice", "eurCostPrice", "usdSalePrice", "eurSalePrice"];
 
@@ -223,3 +225,119 @@ export function publishDateInput(raw: unknown): { ok: boolean; value: string } {
   if (day < 1 || day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return { ok: false, value: text };
   return { ok: true, value: `${y}-${mm}-${String(day).padStart(2, "0")}` };
 }
+
+// ── What every book editor starts from, checks and saves (the editor on a computer and the phone app) ────────
+
+export type BookTab = "details" | "media" | "pricing" | "inventory" | "editions" | "addons" | "boxset" | "organize" | "more" | "seo";
+/** A problem names the tab that fixes it, so a summary can jump there. */
+export type BookProblem = { text: string; tab: BookTab; field?: string };
+export const BOOK_FORMATS = ["Paperback", "Hardcover", "Special Edition", "Box Set", "Zine", "E-book (PDF)", "E-book (EPUB)", "Audiobook"];
+export const isDigitalFormat = (format: unknown) => ["E-book (PDF)", "E-book (EPUB)", "Audiobook"].includes(String(format));
+
+/** A book nobody has filled in yet. */
+export const blankBook = (): any => ({
+  title: "", subtitle: "", description: "", artistBio: "", isbn: "", barcode: "", sku: "",
+  retailPrice: 0, usdPrice: 0, eurPrice: 0, costPrice: 0, usdCostPrice: 0, eurCostPrice: 0, stockLevel: 0,
+  format: "Paperback", dimensions: "", weight: "", language: "English", status: "draft", shippingProfileId: "", authorId: "",
+  isFeatured: false, photos: [], slug: "", isOnSale: false, salePrice: 0, usdSalePrice: 0, eurSalePrice: 0, manualCurrencyOverrides: false,
+  categories: [], tags: [], variants: [], scheduleDate: "", publisher: "", publishDate: "", pageCount: 0, edition: "",
+  chargeTax: true, trackInventory: true, allowBackorder: false, preorder: false, metaTitle: "", metaDescription: "",
+  saleStartsAt: "", saleEndsAt: "", addOns: [], bundleItems: [],
+});
+
+/** A saved book as an editor's form: what it never had gets its default. Copied through JSON, so nothing of Firebase's own stays on it. */
+export function bookForm(book: any): any {
+  const list = (v: unknown) => (Array.isArray(v) ? v : []);
+  return JSON.parse(JSON.stringify({
+    ...blankBook(), ...book, photos: list(book.photos), variants: list(book.variants), categories: list(book.categories),
+    tags: list(book.tags), addOns: list(book.addOns), bundleItems: list(book.bundleItems),
+  }));
+}
+
+const rate = (rates: any, code: "USD" | "EUR") => rates?.[code] || (code === "USD" ? 0.73 : 0.67);
+/** The USD and EUR figures kept beside each CAD one for reference, worked out at today's rate. The same form when none of them moved. */
+export function referencePrices(form: any, rates: any): any {
+  const next: any = { ...form };
+  for (const [cad, usd, eur] of [["retailPrice", "usdPrice", "eurPrice"], ["costPrice", "usdCostPrice", "eurCostPrice"], ["salePrice", "usdSalePrice", "eurSalePrice"]]) {
+    next[usd] = Number(((form[cad] || 0) * rate(rates, "USD")).toFixed(2));
+    next[eur] = Number(((form[cad] || 0) * rate(rates, "EUR")).toFixed(2));
+  }
+  return DERIVED_CURRENCY.some((k) => next[k] !== form[k]) ? next : form;
+}
+/** The same for each edition. */
+export const editionReferencePrices = (variants: any[], rates: any): any[] => variants.map((v) => ({
+  ...v, usdPrice: Number((v.price * rate(rates, "USD")).toFixed(2)), eurPrice: Number((v.price * rate(rates, "EUR")).toFixed(2)),
+}));
+
+/** Everything that stops this form from being saved, listed together. */
+export function bookProblems(form: any, { bookId, catalog }: { bookId?: string; catalog: any[] }): BookProblem[] {
+  const found: BookProblem[] = [];
+  const add = (tab: BookTab, ...texts: string[]) => texts.forEach((text) => found.push({ text, tab }));
+  if (form.seoImage?.trim()) {
+    try {
+      if (new URL(form.seoImage.trim()).protocol !== "https:") add("seo", "Sharing image must use an HTTPS URL.");
+    } catch { add("seo", "Sharing image must be a valid HTTPS URL."); }
+  }
+  if (!form.title.trim()) found.push({ text: "Book title is required.", tab: "details", field: "title" });
+  const published = publishDateInput(form.publishDate);
+  if (!published.ok) found.push({ text: "Publication date: use a year (2024) or a full date (2024-05-14).", tab: "details", field: "publishDate" });
+  else if (form.preorder && published.value && published.value.length !== 10) found.push({ text: "Pre-orders need the full release day as the Publication date (2024-05-14).", tab: "details", field: "publishDate" });
+  if (form.retailPrice < 0) add("pricing", "Retail price cannot be negative.");
+  // An edition saved with a blank price would sell for $0.
+  (form.variants || []).forEach((v: any, i: number) => {
+    const p = v?.price;
+    if (p === "" || p == null || !Number.isFinite(Number(p)) || Number(p) < 0) add("editions", `Edition ${v?.name || i + 1} needs a price (0 or more).`);
+  });
+  const giftCard = isGiftCardProduct(form);
+  const boxSet = !giftCard && isBoxSet(form);
+  if (form.isOnSale && !giftCard) { const sale = saleWindowProblem(form); if (sale) add("pricing", sale); }
+  if (giftCard) add("editions", ...giftCardProblems(form));
+  else if (boxSet) add("boxset", ...bundleProblems({ ...form, id: bookId }, (id) => catalog.find((b: any) => b.id === id)));
+  else add("boxset", ...addOnProblems(form.addOns || []));
+  if (form.manualCurrencyOverrides) {
+    if (form.usdPrice < 0 || form.eurPrice < 0) add("pricing", "Override prices cannot be negative.");
+    if (form.costPrice < 0 || form.usdCostPrice < 0 || form.eurCostPrice < 0) add("pricing", "Cost prices cannot be negative.");
+    if (form.isOnSale && (form.usdSalePrice < 0 || form.eurSalePrice < 0)) add("pricing", "Sale prices cannot be negative.");
+  }
+  return found;
+}
+
+/** What a book still lacks before it is ready for the shop. */
+export function bookChecklist(form: any): Array<{ label: string; ok: boolean; tab: BookTab; field?: string }> {
+  return [
+    { label: "Title", ok: !!form.title?.trim(), tab: "details", field: "title" },
+    { label: "Description", ok: (form.description || "").trim().length >= 40, tab: "details", field: "description" },
+    { label: "Cover image", ok: shownPhotos(form.photos || []).length > 0, tab: "media" },
+    { label: "Price above $0", ok: (Number(form.retailPrice) || 0) > 0 || (form.variants || []).some((v: any) => (Number(v.price) || 0) > 0), tab: "pricing" },
+    { label: "ISBN or SKU", ok: !!(form.isbn || form.sku), tab: "details", field: "isbn" },
+    { label: "Category", ok: (form.categories || []).length > 0, tab: "organize" },
+    { label: "Search description", ok: !!form.metaDescription, tab: "seo" },
+  ];
+}
+
+/** The form as it is written: the date tidied, gift cards and box sets made whole (productExtras), metric weights. */
+export const bookToSave = (form: any): any => withMetricWeights(productForSave({ ...form, publishDate: publishDateInput(form.publishDate).value }));
+
+// ── Photos ───────────────────────────────────────────────────────
+
+export const MAX_BOOK_PHOTOS = 50;
+const withId = () => Math.random().toString(36).substr(2, 9);
+/** A picture or video just added. `name`: the file's own name stands in until someone describes it. */
+export const addedPhoto = (stored: any, name = "") => ({ ...stored, id: withId(), altText: name.replace(/\.[^.]+$/, "") });
+/** The photo shown on the website again (no `hidden` key left behind). */
+export const showPhoto = ({ hidden: _hidden, ...photo }: any) => photo;
+/** The cover is the first photo, and the shop shows it. */
+export const makeCover = (photos: any[], id: string) => { const p = photos.find((x) => x.id === id); return p ? [showPhoto(p), ...photos.filter((x) => x.id !== id)] : photos; };
+export const turnPhoto = (photos: any[], id: string) => photos.map((p) => (p.id !== id ? p : isHiddenPhoto(p) ? showPhoto(p) : { ...p, hidden: true }));
+
+// ── Editions ─────────────────────────────────────────────────────
+
+export const newEdition = (form: any, rates: any): any => ({
+  name: "", ...editionReferencePrices([{ price: form.retailPrice || 0 }], rates)[0], stock: 0, stockLevel: 0, photoUrl: "",
+  sku: `${form.sku || "SKU"}-${(form.variants || []).length + 1}`, weight: form.weight || "", id: crypto.randomUUID(),
+});
+export const giftAmount = (n: number, rates: any): any => ({
+  id: crypto.randomUUID(), name: `CA$${n}`, ...editionReferencePrices([{ price: n }], rates)[0], stock: 0, stockLevel: 0, photoUrl: "", sku: "", weight: "", digital: true,
+});
+/** The copy starts with no stock and no download file: stock and files belong to the original edition. */
+export const copyEdition = (v: any): any => ({ ...v, id: crypto.randomUUID(), name: v.name ? `${v.name} (copy)` : "", sku: v.sku ? `${v.sku}-2` : "", stock: 0, stockLevel: 0, digitalFileName: "", digitalFilePath: "" });

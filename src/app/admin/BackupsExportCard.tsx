@@ -3,10 +3,7 @@ import { doc, getDoc } from "firebase/firestore";
 import toast from "react-hot-toast";
 import { BookOpen, CloudUpload, DatabaseBackup, FileUp, Receipt, Users } from "lucide-react";
 import { db } from "../../lib/firebase";
-import { adminApi } from "./api";
-import { catalogToCsv } from "./bulkPricing";
-import { buildCustomers, customersToCsv } from "./customerInsights";
-import { exportOrdersCsv } from "./orderCsv";
+import { download, exportList } from "./exportLists";
 import {
   describeBackup,
   describeBackupDay,
@@ -31,22 +28,12 @@ import {
 } from "./riso/components";
 import { MarkChip, type Tint } from "./riso/bento";
 import { DayLeaf, RowItem, StateTile } from "./riso/drawn";
-import { shopDayKey } from "../lib/shopDay";
 
 const TONE_TINT: Record<string, Tint | undefined> & Record<"neutral" | "success" | "warning" | "danger", Tint> = { neutral: "lilac", success: "mint", warning: "apricot", danger: "alert" };
 
 const IAM_URL = "https://console.cloud.google.com/iam-admin/iam?project=lyricalmyrical-web-v2";
 
 const lastGood = (r: BackupRecord) => new Date(r?.lastSuccessAt || r?.lastAttemptAt || 0).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
-
-const today = () => shopDayKey(Date.now());
-
-function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement("a");
-  a.href = url; a.download = name; a.click();
-  URL.revokeObjectURL(url);
-}
 
 type RestoreTarget = {
   sourceLabel: string;
@@ -218,7 +205,6 @@ export function BackupsExportCard() {
       toast.error(friendlyError(err, "make the export"));
     } finally { setBusy(""); }
   };
-  const realOrders = async () => (await adminApi.getAllOrders()).filter((o: any) => o.isTest !== true);
 
   const view = record === undefined ? null : describeBackup(record);
   const outside = record === undefined || loadFailed ? null : describeOutside(record);
@@ -320,22 +306,10 @@ export function BackupsExportCard() {
 
       <div className="dr-sect"><h3>Take a list with you</h3><p>No test orders. Unpaid and cancelled included.</p></div>
       <ul className="dr-rows">
-        <RowItem lead={<MarkChip mark={{ icon: BookOpen, tint: "mint" }} />} title="Catalog" note="Every book" actions={<><SecondaryButton size="sm" disabled={!!busy} aria-label="Download the catalog as CSV" onClick={() => run("books-csv", async () => {
-          const books = await adminApi.getAllBooks();
-          return books.length ? [`catalog-${today()}.csv`, catalogToCsv(books), "text/csv;charset=utf-8"] : null;
-        })}>{busy === "books-csv" ? "Preparing…" : "CSV"}</SecondaryButton>
-        <SecondaryButton size="sm" disabled={!!busy} aria-label="Download the catalog as JSON" onClick={() => run("books-json", async () => {
-          const books = await adminApi.getAllBooks();
-          return books.length ? [`catalog-${today()}.json`, JSON.stringify(books.map(({ _lastDoc, ...b }: any) => b), null, 2), "application/json"] : null;
-        })}>{busy === "books-json" ? "Preparing…" : "JSON"}</SecondaryButton></>} />
-        <RowItem lead={<MarkChip mark={{ icon: Users, tint: "lilac" }} />} title="Customers" note="Everyone who ordered" actions={<><SecondaryButton size="sm" disabled={!!busy} aria-label="Download the customers as CSV" onClick={() => run("customers", async () => {
-          const rows = buildCustomers(await realOrders());
-          return rows.length ? [`customers-${today()}.csv`, customersToCsv(rows), "text/csv;charset=utf-8"] : null;
-        })}>{busy === "customers" ? "Preparing…" : "CSV"}</SecondaryButton></>} />
-        <RowItem lead={<MarkChip mark={{ icon: Receipt, tint: "sky" }} />} title="Orders" note="Every real order" actions={<><SecondaryButton size="sm" disabled={!!busy} aria-label="Download the orders as CSV" onClick={() => run("orders", async () => {
-          const orders = await realOrders();
-          return orders.length ? [`orders-${today()}.csv`, exportOrdersCsv(orders, { paidOnly: false }), "text/csv;charset=utf-8"] : null;
-        })}>{busy === "orders" ? "Preparing…" : "CSV"}</SecondaryButton></>} />
+        <RowItem lead={<MarkChip mark={{ icon: BookOpen, tint: "mint" }} />} title="Catalog" note="Every book" actions={<><SecondaryButton size="sm" disabled={!!busy} aria-label="Download the catalog as CSV" onClick={() => run("books-csv", () => exportList("books-csv"))}>{busy === "books-csv" ? "Preparing…" : "CSV"}</SecondaryButton>
+        <SecondaryButton size="sm" disabled={!!busy} aria-label="Download the catalog as JSON" onClick={() => run("books-json", () => exportList("books-json"))}>{busy === "books-json" ? "Preparing…" : "JSON"}</SecondaryButton></>} />
+        <RowItem lead={<MarkChip mark={{ icon: Users, tint: "lilac" }} />} title="Customers" note="Everyone who ordered" actions={<><SecondaryButton size="sm" disabled={!!busy} aria-label="Download the customers as CSV" onClick={() => run("customers", () => exportList("customers"))}>{busy === "customers" ? "Preparing…" : "CSV"}</SecondaryButton></>} />
+        <RowItem lead={<MarkChip mark={{ icon: Receipt, tint: "sky" }} />} title="Orders" note="Every real order" actions={<><SecondaryButton size="sm" disabled={!!busy} aria-label="Download the orders as CSV" onClick={() => run("orders", () => exportList("orders"))}>{busy === "orders" ? "Preparing…" : "CSV"}</SecondaryButton></>} />
       </ul>
 
       <Dialog

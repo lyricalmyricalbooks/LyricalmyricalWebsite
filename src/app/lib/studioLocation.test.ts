@@ -19,6 +19,10 @@ describe("Studio links", () => {
     expect(parseStudioLocation("#designer?t=heroPage&p=paid")).toEqual({ templateId: "heroPage" });
     expect(parseStudioLocation("#designer?o=../../x&p=free")).toEqual({});
   });
+  it("opens one of Studio's tools, and no other", () => {
+    for (const tool of ["versions", "plan", "brand", "check"] as const) expect(parseStudioLocation(studioHash({ tool }))).toEqual({ tool });
+    expect(parseStudioLocation("#designer?w=publish")).toEqual({});
+  });
   it("ignores anything unexpected", () => {
     expect(parseStudioLocation("#orders/123")).toBeNull();
     expect(parseStudioLocation("#designer?t=<script>&tab=hack&d=watch&words=all&b=../../x")).toEqual({});

@@ -3,81 +3,25 @@
 // Google words in seoWords.ts and seoChangesStore.ts. Nothing here changes a shop page by itself.
 import "../look/overview.css";
 import "../look/seo.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { adminApi } from "../api";
 import type { BookTab } from "../BookEditor";
 import { GoogleIndexDialog } from "../GoogleIndexDialog";
 import { SeoAuditDialog } from "../SeoAuditDialog";
-import { googleAnalyticsApi } from "../googleAnalytics";
-import { getOrdersCached } from "../ordersCache";
 import { ActionMenu } from "../riso/components";
 import { ClimbHigher } from "../overview/OverviewClimb";
 import { Failed } from "../overview/OverviewPageParts";
-import { OWN_HOSTS } from "../overview/overviewVisitorEvents";
-import type { ClimbOpen, ClimbShop } from "../overview/searchClimb";
-import { CanGoogleFind, SalesFromGoogle, useOnGoogle } from "./SeoFound";
+import type { ClimbOpen } from "../overview/searchClimb";
+import { CanGoogleFind, SalesFromGoogle } from "./SeoFound";
 import { Figures, NextFix } from "./SeoFigures";
 import { DidItHelp, WhatPeopleTyped, YourPages } from "./SeoLists";
-import { noteWords } from "./seoChangesStore";
-import { changeResults, googleSales, lostAddresses, PERIODS, seoRange, seoRows, visitsFrom, type SeoRow } from "./seoPages";
-import { bookMark, pageMark, shopMarks, type WordsChange } from "./seoWords";
-
-type Asked<T> = { data: T | null; failed: boolean; retry: () => void };
-/** Loads once per `key` (nothing while it is null) and keeps the last answer on screen until the next one is in. */
-function useAsked<T>(key: string | null, load: () => Promise<T>, clear = false): Asked<T> {
-  const [state, setState] = useState<{ data: T | null; failed: boolean }>({ data: null, failed: false });
-  const [attempt, setAttempt] = useState(0);
-  const latest = useRef(load);
-  latest.current = load;
-  useEffect(() => {
-    if (key === null) return;
-    let live = true;
-    setState(s => ({ data: clear ? null : s.data, failed: false }));
-    latest.current().then(data => { if (live) setState({ data, failed: false }); }, () => { if (live) setState(s => ({ data: s.data, failed: true })); });
-    return () => { live = false; };
-  }, [key, attempt, clear]);
-  return { ...state, retry: () => setAttempt(n => n + 1) };
-}
+import { PERIODS, type SeoRow } from "./seoPages";
+import { useSeo } from "./useSeo";
 
 export function SeoPage({ onEditBook, booksSaved, onSetUp }: { onEditBook: (book: any, tab?: BookTab) => void; /** Goes up after a book is saved. */ booksSaved: number; onSetUp: () => void }) {
   const [days, setDays] = useState(28), [tool, setTool] = useState<"audit" | "index" | null>(null);
-  const range = useMemo(() => seoRange(days), [days]), soldIn = useMemo(() => seoRange(days, Date.now(), 0), [days]);
-
-  // Books, pages and the shop's own words: read fresh, so a page edited in Studio counts on the way back.
-  const shopAsked = useAsked(`shop ${booksSaved}`, async () => {
-    const [books, pages, settings] = await Promise.all([adminApi.getAllBooks(), adminApi.getPages(), adminApi.getSettings()]);
-    return { books, pages, settings };
-  });
-  const loaded = shopAsked.data;
-  const shop = useMemo<ClimbShop | null>(() => (loaded ? { books: loaded.books, pages: loaded.pages, design: loaded.settings?.design || {}, about: loaded.settings?.info?.description } : null), [loaded]);
-
-  const google = useAsked(`google ${days}`, () => googleAnalyticsApi.searchConsoleDays(range), true);
-  const answer = google.data, report = answer?.connected ? answer.report : undefined, off = !!answer && !report;
-  const orders = useAsked("orders", () => getOrdersCached({ scope: "all" }));
-  const visitors = useAsked(`visitors ${days}`, () => googleAnalyticsApi.report(soldIn));
-  const redirects = useAsked("redirects", () => adminApi.getRedirects());
-
-  // Each opening looks at every page's Google words, so a change made anywhere is noted; the first look only starts the watch.
-  const [changes, setChanges] = useState<{ list: WordsChange[] | null; failed: boolean }>({ list: null, failed: false });
-  const [noteAgain, setNoteAgain] = useState(0);
-  useEffect(() => {
-    if (!loaded) return;
-    let live = true;
-    noteWords([...shopMarks(loaded.settings), ...loaded.books.map((b: any) => bookMark(b)), ...loaded.pages.map((p: any) => pageMark(p))])
-      .then(r => { if (live) setChanges({ list: r.changes, failed: false }); }, () => { if (live) setChanges({ list: null, failed: true }); });
-    return () => { live = false; };
-  }, [loaded, noteAgain]);
-  const changed = useMemo(() => changes.list || [], [changes.list]);
-  const from = off ? null : visitsFrom(changed);
-  const visits = useAsked(from && report ? `visits ${from}` : null, async () => (await googleAnalyticsApi.searchConsoleVisits(from!, seoRange(1).endDate)).visits || Promise.reject(new Error("No answer")));
-
-  const rows = useMemo(() => (shop && (report || off || google.failed) ? seoRows(shop, report || null, changed) : null), [shop, report, off, google.failed, changed]);
-  const urls = useMemo(() => (rows ? rows.map(r => r.url).sort() : null), [rows]);
-  const listed = useOnGoogle(off ? null : urls);
-  const lost = useMemo(() => (rows && redirects.data ? lostAddresses(visitors.data?.report, rows, redirects.data, [...OWN_HOSTS, window.location.host]) : null), [rows, redirects.data, visitors.data]);
-  const sales = useMemo(() => (orders.data && shop && rows ? googleSales(orders.data, rows, shop, soldIn) : null), [orders.data, shop, rows, soldIn]);
-  const results = useMemo(() => (shop && changes.list && (!from || visits.data || off) ? changeResults(changes.list, visits.data, shop) : null), [shop, changes.list, from, visits.data, off]);
+  const { range, shopAsked, shop, loaded, google, answer, report, off, orders, visitors, redirects, changes, changed, again, visits, from, rows, listed, lost, sales, results } = useSeo(days, `shop ${booksSaved}`);
 
   const request = useRef(0);
   const editBook = useCallback(async (id: string, tab?: BookTab) => {
@@ -114,7 +58,7 @@ export function SeoPage({ onEditBook, booksSaved, onSetUp }: { onEditBook: (book
       <ClimbHigher shop={shop} shopFailed={false} onRetry={shopAsked.retry} onOpen={open} />
       {!off && <div className="ovp-row ovp-row-11">
         <WhatPeopleTyped queries={report?.queries || null} failed={google.failed} onRetry={google.retry} />
-        <DidItHelp results={results} rows={rows || []} failed={changes.failed || visits.failed || (google.failed && !!from)} onRetry={() => { if (changes.failed) setNoteAgain(n => n + 1); else if (google.failed) google.retry(); else visits.retry(); }} />
+        <DidItHelp results={results} rows={rows || []} failed={changes.failed || visits.failed || (google.failed && !!from)} onRetry={() => { if (changes.failed) again(); else if (google.failed) google.retry(); else visits.retry(); }} />
       </div>}
       <YourPages rows={rows} onOpen={openRow} />
       <SeoAuditDialog open={tool === "audit"} onClose={() => setTool(null)} books={loaded?.books || []} onEditBook={(b: any) => { setTool(null); void editBook(b.id, "seo"); }} />

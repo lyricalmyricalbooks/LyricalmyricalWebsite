@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, History, Minus, PackagePlus, Plus, SlidersHorizontal } from "lucide-react";
-import { adminApi } from "./api";
-import { getOrdersCached } from "./ordersCache";
 import { inventoryApi, type InventoryLogEntry } from "./inventoryApi";
 import { InventoryLinkPanel } from "./InventoryLinkPanel";
 import { useSubTab } from "./settingsLayout";
-import { inventoryLinkApi } from "./inventoryLinkApi";
-import { isStockLinked, type InventoryLinks } from "./inventoryLink";
+import { rowName, saveInventoryCsv, useInventory } from "./useInventory";
 import { smallPhotoUrl } from "../features/site/photoSources";
-import { shopDayKey } from "../lib/shopDay";
 import {
-  buildInventory, inventorySummary, inventoryToCsv, lowStockThreshold, parseCost, parseReceive, parseStock,
-  waitingReaders, wakesRestockEmails, ADJUST_REASONS, STATUS_LABELS,
-  type AdjustReason, type InventoryRow, type StockChange, type StockStatus,
+  inventorySummary, parseCost, parseReceive, parseStock, ADJUST_REASONS, STATUS_LABELS,
+  type AdjustReason, type InventoryRow, type StockStatus,
 } from "./inventoryInsights";
 import {
   Checkbox, DataTable, Dialog, Drawer, EmptyState, ErrorState, IconButton, InkButton, LoadingState,
@@ -52,7 +47,6 @@ function useAsk() {
   return [ask, node] as const;
 }
 
-const rowName = (r: InventoryRow) => (r.edition ? `${r.title} (${r.edition})` : r.title);
 const PHONE_MQ = "(max-width: 767px)";
 /** A small cover for a phone row: the book's first photo (its smallest good copy), else its cover image. */
 const rowCoverUrl = (r: InventoryRow): string => {
@@ -63,14 +57,8 @@ const rowCoverUrl = (r: InventoryRow): string => {
 function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: InventoryProps) {
   const toast = useRisoToast();
   const [ask, askNode] = useAsk();
-  const [books, setBooks] = useState<any[]>([]);
-  const [orders, setOrders] = useState<any[]>([]);
-  const [costs, setCosts] = useState<Record<string, number>>({});
-  const [settings, setSettings] = useState<any>({});
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  // Parts of the page that fell back to defaults because they couldn't be read (low-stock line, cost prices, inventory app links).
-  const [partial, setPartial] = useState<string[]>([]);
+  const stock = useInventory({ ask, toast });
+  const { books, costs, loading, failed, partial, saving, threshold, everything, linked, load, refreshBooks, change, setLinks } = stock;
   const [tab, setTab] = useState<Tab>("all");
   // Phones (concept A): the table becomes a sheet of rows with a − / count / + stepper.
   const [phone, setPhone] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(PHONE_MQ).matches);
@@ -83,13 +71,12 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
   // Page sub tabs: the stock list, and the link to the inventory app.
   const [view, setView] = useSubTab<"inv-stock" | "inv-link">("inv-stock", subTab, onSubTabChange);
   const [q, setQ] = useState("");
-  const [threshold, setThreshold] = useState(5);
-  const [thresholdDraft, setThresholdDraft] = useState("5");
+  const [thresholdDraft, setThresholdDraft] = useState(String(threshold));
+  useEffect(() => setThresholdDraft(String(threshold)), [threshold]);
   const [showHidden, setShowHidden] = useState(false);
   const [reason, setReason] = useState<AdjustReason>("Count correction");
   const [page, setPage] = useState(1);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState<Set<string>>(new Set());
   const [receiving, setReceiving] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const toolsRef = useRef<HTMLDivElement>(null);
@@ -100,38 +87,6 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
   const [historyFor, setHistoryFor] = useState<InventoryRow | null>(null);
   const [history, setHistory] = useState<InventoryLogEntry[] | null>(null);
   const [historyError, setHistoryError] = useState(false);
-  // Books matched to the inventory app are counted there (Inventory app link); their stock is read-only here.
-  const [links, setLinks] = useState<InventoryLinks>({});
-  // Rows (and the bulk save) already being saved: a fast second click must not apply the change twice.
-  const inFlight = useRef<Set<string>>(new Set());
-  const bulkInFlight = useRef(false);
-  const linked = (r: InventoryRow) => r.kind === "stock" && isStockLinked(links, r.bookId, r.variantId);
-
-  const load = async () => {
-    setFailed(false); setLoading(true);
-    const missed: string[] = [];
-    const orEmpty = (label: string) => (e: unknown) => { console.error(e); missed.push(label); return {} as any; };
-    try {
-      const [b, o, s, c, l] = await Promise.all([
-        adminApi.getAllBooks(), getOrdersCached({ scope: "all" }),
-        inventoryApi.lowStockSetting().catch(orEmpty("the saved low-stock line")), inventoryApi.costs().catch(orEmpty("cost prices")),
-        inventoryLinkApi.links().catch(orEmpty("which books the inventory app counts")),
-      ]);
-      setPartial(missed);
-      setBooks(b); setLinks(l); setOrders(o.filter((x: any) => x.paymentStatus === "paid" && x.isTest !== true));
-      setSettings(s); setCosts(c);
-      const t = lowStockThreshold(s); setThreshold(t); setThresholdDraft(String(t));
-    } catch (e) { console.error(e); setFailed(true); }
-    finally { setLoading(false); }
-  };
-  useEffect(() => { load(); }, []);
-  // After the inventory app link changes stock: re-read the books only, keeping the page (and the link panel) as it is.
-  const refreshBooks = async () => {
-    try { setBooks(await adminApi.getAllBooks()); }
-    catch (e) { console.error(e); toast("Stock changed, but the list couldn't be refreshed. Reload the page to see the new counts.", { tone: "warn" }); }
-  };
-
-  const everything = useMemo(() => buildInventory(books, orders, threshold), [books, orders, threshold]);
   const all = useMemo(() => everything.filter((r) => showHidden || (!r.archived && !r.draft)), [everything, showHidden]);
   const hiddenCount = everything.length - everything.filter((r) => !r.archived && !r.draft).length;
   const sum = useMemo(() => inventorySummary(all, costs), [all, costs]);
@@ -151,85 +106,14 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
   const pageRows = receiving ? rows : rows.slice((Math.min(page, pageCount) - 1) * PAGE_SIZE, Math.min(page, pageCount) * PAGE_SIZE);
 
   const clearDraft = (id: string) => setDrafts((d) => { const { [id]: _, ...rest } = d; return rest; });
-  const applyLocal = (r: InventoryRow, to: number) => setBooks((bs) => bs.map((b) => {
-    if (b.id !== r.bookId) return b;
-    if (!r.variantId) return { ...b, stockLevel: to };
-    return { ...b, variants: (b.variants || []).map((v: any) => (v?.id === r.variantId ? { ...v, stock: to, stockLevel: to } : v)) };
-  }));
-
-  /** Readers who will be emailed if this row goes 0 → >0; asks first. false = the owner cancelled. */
-  const confirmRestockEmails = async (items: Array<{ row: InventoryRow; from: number; to: number }>) => {
-    const waking = items.filter((i) => wakesRestockEmails(i.row.book, i.from, i.to));
-    if (!waking.length) return true;
-    let readers = 0;
-    try {
-      for (const bookId of [...new Set(waking.map((w) => w.row.bookId))]) {
-        const alerts = await inventoryApi.stockAlerts(bookId);
-        waking.filter((w) => w.row.bookId === bookId).forEach((w) => { readers += waitingReaders(alerts, w.row.variantId); });
-      }
-    } catch { return ask({ title: "Back in stock", confirmLabel: "Save anyway", message: "Readers who asked to hear when this is back in stock may be emailed. Their sign-ups couldn't be checked just now." }); }
-    if (!readers) return true;
-    return ask({
-      title: "Readers will be emailed", confirmLabel: "Save and email them",
-      message: `${readers} reader${readers === 1 ? " is" : "s are"} waiting for ${waking.length === 1 ? rowName(waking[0].row) : "these books"} and will be emailed that ${waking.length === 1 ? "it's" : "they're"} back in stock.`,
-    });
-  };
-
-  /** One change through the safe path. Returns the change made, or null. */
-  const change = async (r: InventoryRow, ch: StockChange, why: AdjustReason, opts: { quiet?: boolean } = {}): Promise<{ from: number; to: number } | null> => {
-    if (inFlight.current.has(r.id)) return null;
-    inFlight.current.add(r.id);
-    setSaving((s) => new Set(s).add(r.id));
-    let confirmed = false;
-    try {
-      const preview = ch.kind === "delta" ? Math.max(0, r.stock + ch.delta) : ch.to;
-      if (!(await confirmRestockEmails([{ row: r, from: r.stock, to: preview }]))) return null;
-      confirmed = true;
-      const meta = { reason: why, title: r.title, edition: r.edition };
-      let res = await inventoryApi.adjustStock(r.bookId, r.variantId, ch, meta);
-      if (!res.ok && res.reason === "conflict" && ch.kind === "set") {
-        const go = await ask({
-          title: "Stock changed since you opened the page", confirmLabel: `Set to ${ch.to}`,
-          message: `This changed to ${res.live} since you opened the page (a sale?) — set it to ${ch.to} anyway?`,
-        });
-        if (!go) { applyLocal(r, res.live ?? r.stock); return null; }
-        res = await inventoryApi.adjustStock(r.bookId, r.variantId, ch, { ...meta, force: true });
-      }
-      if (!res.ok) {
-        toast(res.reason === "missing" ? `${rowName(r)} no longer exists. Reload the page.`
-          : res.reason === "linked" ? `${rowName(r)} is counted in the inventory app. Change it there; the website follows.`
-          : `${rowName(r)} isn't counted, so its stock can't be changed here.`, { tone: "err" });
-        return null;
-      }
-      applyLocal(r, res.to);
-      if (!opts.quiet && res.from !== res.to) {
-        toast(`${rowName(r)}: ${res.from} → ${res.to}`, {
-          actionLabel: "Undo",
-          onAction: () => { void undo(r, res as any); },
-        });
-      }
-      return { from: res.from, to: res.to };
-    } catch (e) { console.error(e); toast(`Could not update ${rowName(r)}`, { tone: "err" }); return null; }
-    finally {
-      inFlight.current.delete(r.id);
-      setSaving((s) => { const n = new Set(s); n.delete(r.id); return n; });
-      if (confirmed) clearDraft(r.id);
-    }
-  };
+  const settled = (r: InventoryRow) => ({ settled: () => clearDraft(r.id) });
 
   // − / +: with a typed count still in the box, step from that number (one change), else from the saved count.
   const step = (r: InventoryRow, delta: 1 | -1) => {
     const raw = drafts[r.id];
     const typed = raw === undefined ? null : parseStock(raw);
-    if (typed !== null) return change(r, { kind: "set", to: Math.max(0, typed + delta), expected: r.stock }, reason);
-    return change(r, { kind: "delta", delta }, reason);
-  };
-
-  // Undo puts back the difference (not the old absolute number), so a sale since is kept.
-  const undo = async (r: InventoryRow, done: { from: number; to: number }) => {
-    const res = await inventoryApi.adjustStock(r.bookId, r.variantId, { kind: "delta", delta: done.from - done.to }, { reason: "Undo", title: r.title, edition: r.edition })
-      .catch(() => null);
-    if (res?.ok) { applyLocal(r, res.to); toast(`${rowName(r)} back to ${res.to}`); } else toast(`Could not undo ${rowName(r)}`, { tone: "err" });
+    if (typed !== null) return change(r, { kind: "set", to: Math.max(0, typed + delta), expected: r.stock }, reason, settled(r));
+    return change(r, { kind: "delta", delta }, reason, settled(r));
   };
 
   const commit = (r: InventoryRow) => {
@@ -238,16 +122,13 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
     const n = parseStock(raw);
     if (n === null) { toast("Enter a whole number", { tone: "err" }); clearDraft(r.id); return; }
     if (n === r.stock) { clearDraft(r.id); return; }
-    void change(r, { kind: "set", to: n, expected: r.stock }, reason);
+    void change(r, { kind: "set", to: n, expected: r.stock }, reason, settled(r));
   };
 
   const saveThreshold = async () => {
     const n = parseStock(thresholdDraft);
     if (n === null) { setThresholdDraft(String(threshold)); return; }
-    setThreshold(n); setThresholdDraft(String(n));
-    if (n === lowStockThreshold(settings)) return;
-    try { await inventoryApi.setLowStockThreshold(n); setSettings((s: any) => ({ ...s, inventory: { ...(s.inventory || {}), lowStockThreshold: n } })); toast(`Low-stock line saved: ${n}`); }
-    catch { toast("Could not save the low-stock line", { tone: "err" }); }
+    await stock.saveThreshold(n);
   };
 
   const openHistory = async (r: InventoryRow) => {
@@ -263,45 +144,20 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
     if (bad.length) { toast(`Check ${bad.length} entr${bad.length === 1 ? "y" : "ies"}: type +12, -3 or =40`, { tone: "err" }); return; }
     const badCost = Object.values(costDrafts).filter((v) => parseCost(v) === undefined).length;
     if (badCost) { toast("A cost price isn't a number", { tone: "err" }); return; }
-    const items = plans.map(({ r, ch }) => {
-      const c = ch!.kind === "set" ? { ...ch!, expected: r.stock } : ch!;
-      return { row: r, ch: c, from: r.stock, to: c.kind === "delta" ? Math.max(0, r.stock + c.delta) : c.to };
-    });
-    if (bulkInFlight.current) return;
-    bulkInFlight.current = true;
     setBulkSaving(true);
     try {
-      if (!(await confirmRestockEmails(items))) return;
-      const out: Record<string, { ok: boolean; text: string }> = {};
-      const settled = await Promise.allSettled(items.map(async ({ row, ch }) => {
-        const res = await inventoryApi.adjustStock(row.bookId, row.variantId, ch, { reason, title: row.title, edition: row.edition });
-        if (res.ok) { applyLocal(row, res.to); out[row.id] = { ok: true, text: `${res.from} → ${res.to}` }; }
-        else out[row.id] = { ok: false, text: res.reason === "conflict" ? `Changed to ${res.live} meanwhile — not saved` : "Not saved" };
-        return res;
-      }));
-      settled.forEach((s, i) => { if (s.status === "rejected") out[items[i].row.id] = { ok: false, text: "Could not save — try again" }; });
-      const costResults = await Promise.allSettled(pendingCosts.map(([id, v]) => inventoryApi.setCost(id, parseCost(v) as number | null).then(() => [id, parseCost(v)] as const)));
-      const nextCosts = { ...costs };
-      costResults.forEach((c) => { if (c.status === "fulfilled") { const [id, v] = c.value; if (v) nextCosts[id] = v; else delete nextCosts[id]; } });
-      setCosts(nextCosts);
-      const failedCosts = costResults.filter((c) => c.status === "rejected").length;
-      setResults(out);
-      setReceive((d) => Object.fromEntries(Object.entries(d).filter(([id]) => out[id] && !out[id].ok)));
+      const done = await stock.saveMany(plans.map(({ r, ch }) => ({ row: r, ch: ch! })), pendingCosts.map(([id, v]) => [id, parseCost(v) as number | null]), reason);
+      if (!done) return;
+      setResults(done.out);
+      setReceive((d) => Object.fromEntries(Object.entries(d).filter(([id]) => done.out[id] && !done.out[id].ok)));
       // Only saved cost prices leave the form; a failed one stays typed in for another try.
-      const failedCostIds = new Set(pendingCosts.filter((_, i) => costResults[i].status === "rejected").map(([id]) => id));
-      setCostDrafts((d) => Object.fromEntries(Object.entries(d).filter(([id]) => failedCostIds.has(id))));
-      const okCount = Object.values(out).filter((x) => x.ok).length;
-      const failCount = Object.values(out).length - okCount;
-      toast(`${okCount} saved${failCount ? `, ${failCount} not saved (still filled in)` : ""}${failedCosts ? `, ${failedCosts} cost price(s) not saved (still filled in)` : ""}`, { tone: failCount || failedCosts ? "warn" : "ok" });
-    } finally { bulkInFlight.current = false; setBulkSaving(false); }
+      setCostDrafts((d) => Object.fromEntries(Object.entries(d).filter(([id]) => done.failedCosts.has(id))));
+    } finally { setBulkSaving(false); }
   };
 
   const exportCsv = () => {
     if (!rows.length) return toast("Nothing to export", { tone: "err" });
-    const url = URL.createObjectURL(new Blob([inventoryToCsv(rows)], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = `inventory-${shopDayKey(Date.now())}.csv`; a.click();
-    URL.revokeObjectURL(url);
+    saveInventoryCsv(rows);
   };
 
   const firstRowOfBook = new Set<string>();

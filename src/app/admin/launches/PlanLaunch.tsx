@@ -1,10 +1,10 @@
 // The three questions a launch asks: which book ("Plan a launch"), which day ("Change the date"), and how it goes on sale.
 import { useEffect, useMemo, useState } from "react";
-import { isGiftCardProduct } from "../../../shared/promotions";
 import { adminApi } from "../api";
 import { plainError } from "../plainError";
 import { Dialog, PrimaryButton, SearchField, SecondaryButton, TextField } from "../riso/components";
 import { Cover } from "./launchParts";
+import { launchBooks, type LaunchBook } from "./launchBooks";
 import { launchesApi } from "./launchesApi";
 import { count, dateProblem, dayWords, usualDay } from "./launchWords";
 
@@ -21,14 +21,8 @@ function DayFields({ value, onChange, known, onKnown }: { value: string; onChang
 }
 const dayReady = (known: boolean, day: string) => !known || (!!day && !dateProblem(day));
 
-type Choice = { id: string; title: string; author: string; photo: string; onSale: boolean };
-const asChoice = (b: any): Choice => ({
-  id: String(b.id), title: String(b.title || "No title yet"), author: String(b.subtitle || b.authorName || ""), onSale: !b.status || b.status === "published",
-  photo: (Array.isArray(b.photos) ? b.photos : []).find((p: any) => p?.url && p.hidden !== true && p.type !== "video")?.url || "",
-});
-
 export function PlanLaunch({ open, onClose, onPlanned }: { open: boolean; onClose: () => void; onPlanned: (id: string) => void }) {
-  const [books, setBooks] = useState<Choice[] | null>(null);
+  const [books, setBooks] = useState<LaunchBook[] | null>(null);
   const [q, setQ] = useState("");
   const [id, setId] = useState("");
   const [known, setKnown] = useState(true);
@@ -40,7 +34,7 @@ export function PlanLaunch({ open, onClose, onPlanned }: { open: boolean; onClos
     let alive = true;
     setBooks(null); setQ(""); setId(""); setKnown(true); setDay(usualDay()); setError("");
     adminApi.getAllBooks({ includePrivate: false }).then((all: any[]) => {
-      if (alive) setBooks((all || []).filter((b) => b.status !== "archived" && b.isTest !== true && b.comingSoon !== true && b.preorder !== true && !isGiftCardProduct(b)).map(asChoice).sort((a, b) => Number(a.onSale) - Number(b.onSale) || a.title.localeCompare(b.title)));
+      if (alive) setBooks(launchBooks(all));
     }, (err: unknown) => { if (alive) { setBooks([]); setError(plainError(err, "Your books couldn't be loaded")); } });
     return () => { alive = false; };
   }, [open]);

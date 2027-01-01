@@ -3,7 +3,7 @@ import { useContext, useState, useEffect, useMemo, useRef } from "react";
 import { adminApi } from "./api";
 import { functionUrl } from "../lib/functionsBase";
 import toast from "react-hot-toast";
-import { POLICY_KEYS, POLICY_TITLES, policySlug, type PolicyKey } from "../features/site/policyPages";
+import { POLICY_KEYS, POLICY_TITLES, policySlug } from "../features/site/policyPages";
 import { ActionMenu, Checkbox, FlatSubTabs, ConfirmDialog, LoadingState, MetricCard, DestructiveButton, Dialog, EmptyState, ErrorState, GhostButton, PrimaryButton, SaveBar, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TabPanel, Tabs, TextArea, TextField, Toggle, useConfirm } from "./riso/components";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
@@ -11,7 +11,8 @@ import { NotificationEditor } from "./NotificationEditor";
 import { COUNTRIES, CONTINENTS } from "../features/site/shippingZones";
 import { summarizeShipping, describeRatePrice, describeRateConditions, RATE_TYPES, starterZones, carrierIssues, issuesForTab, shippingIssueTab, SHIPPING_ISSUE_TAB_LABELS, type ShippingIssue, type ShippingIssueTab } from "./shippingHealth";
 import { quoteShipping } from "../features/site/shippingEngine";
-import { LocalFulfillmentSettings, useLocalFulfillmentDraft } from "./LocalFulfillmentSettings";
+import { LocalFulfillmentSettings } from "./LocalFulfillmentSettings";
+import { useLocalFulfillmentDraft } from "./localFulfillmentDraft";
 import { paymentHealth } from "./paymentHealth";
 import { stripeSecretKeyProblem } from "./privateKeys";
 import { StripeWebhookHealth } from "./StripeWebhookHealth";
@@ -26,13 +27,14 @@ import { GoogleAnalyticsCard } from "./GoogleAnalyticsCard";
 import { ClarityCard } from "./ClarityCard";
 import { OwnVisitsCard } from "./OwnVisitsCard";
 import { SearchConsoleCard } from "./SearchConsoleCard";
-import { assignedCountryNames, countryName, groupedCountries, remainingCountryNames, toCountryCodes } from "./shippingCountries";
+import { assignedCountryNames, countryName, groupedCountries, remainingCountryNames } from "./shippingCountries";
 import { saveSectionsInOrder } from "./settingsSave";
 import { NewShippingProfileDialog } from "./NewShippingProfileDialog";
 import { duplicateProfile, profileSummary } from "./shippingProfileStarters";
+import { HOLD_LIMITS, holdLimit, POLICY_STARTERS } from "./generalSettings";
+import { flipBadge, footerBadgeChoices, newManualMethod, withMethod } from "./paymentEdit";
+import { blockingIssues, MAX_LIVE_RATE_EXTRA, newRate, newShippingId, newZone, withRate, withRateCopy, withoutRate, withoutZone, withZone, withZoneCopy, zoneHasPlaces } from "./shippingEdit";
 
-/** Same cap as functions/liveRateExtra.js MAX_LIVE_RATE_EXTRA. */
-const MAX_LIVE_RATE_EXTRA = 50;
 import { TaxesSettings } from "./TaxesSettings";
 import { BackupsExportCard } from "./BackupsExportCard";
 import { ShopErrorsCard } from "./ShopErrorsCard";
@@ -128,13 +130,6 @@ export function ShopSettings({
     </div>
   );
 }
-const POLICY_STARTERS: Record<PolicyKey, string> = {
-  shipping: "We process orders within 1–3 business days of payment. Carrier transit time is additional and shown at checkout for your destination and selected service.\n\nYou will receive an email with tracking once your order ships. Digital titles are available to download immediately after payment.",
-  returns: "Once an order has shipped it can't be returned. Until it ships, you can ask to cancel it from the order tracking page (the link is in your order confirmation email).\n\nIf your book arrives damaged or incorrect, contact us within 30 days of delivery and we will replace it or refund you.\n\nDigital downloads are non-refundable once accessed, unless the file is faulty.",
-  privacy: "We collect only what we need to fulfil your order and, if you opt in, send you our newsletter: your name, email, shipping address and order details.\n\nPayments are processed by Stripe; we never see or store your card number. We do not sell your personal information. You can ask us to delete your data at any time.",
-  terms: "By placing an order you agree that the details you provide are accurate and that you are authorised to use the payment method.\n\nPrices are shown in Canadian dollars unless stated otherwise. We may cancel and refund an order if a title is unavailable or a pricing error occurred.",
-};
-
 // SaveBar names the cards that have unsaved edits, not the settings keys behind them.
 export const GENERAL_SECTION_TITLES: Record<string, string> = {
   maintenance: "Store status", stockHolds: "Checkout stock holds", info: "Store identity", domain: "Domain & visibility", location: "Location", policies: "Store policies",
@@ -287,14 +282,10 @@ function GeneralSettings({ settings, setSettings, originalSettings, hasChanges, 
         <SettingsAnchor id="gs-holds">
           <SectionCard title="Checkout stock holds" description="Held 30 minutes at checkout. E-books never count.">
             <div className="dr-dials">
-              {([
-                { key: "perBook", label: "Most copies of one book", hint: "Per shopper. Default 10.", max: 99, placeholder: "10" },
-                { key: "units", label: "Most copies in total", hint: "Default 50.", max: 2000, placeholder: "50" },
-                { key: "orders", label: "Most open checkouts", hint: "Default 3.", max: 50, placeholder: "3" },
-              ] as const).map((f) => (
+              {HOLD_LIMITS.map((f) => (
                 <TextField key={f.key} label={f.label} type="number" min={1} max={f.max} hint={f.hint} placeholder={f.placeholder}
                   value={String(settings.stockHolds?.[f.key] ?? "")}
-                  onChange={(e) => set("stockHolds", { [f.key]: e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value))) })} />
+                  onChange={(e) => set("stockHolds", { [f.key]: holdLimit(e.target.value) })} />
               ))}
             </div>
           </SectionCard>
@@ -363,30 +354,6 @@ function RateTester({ profile }: { profile: any }) {
       )}
     </SectionCard>
   );
-}
-
-const numOrNull = (v: any) => (v === "" || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Math.max(0, Number(v)));
-function normalizeRate(r: any) {
-  const type = r.type || "flat";
-  return {
-    ...r,
-    name: String(r.name || "").trim(),
-    type,
-    enabled: r.enabled !== false,
-    base: type === "free" || type === "pickup" ? 0 : Math.max(0, Number(r.base) || 0),
-    additional: type === "flat" ? Math.max(0, Number(r.additional) || 0) : 0,
-    perKg: type === "weight" ? Math.max(0, Number(r.perKg) || 0) : 0,
-    percent: type === "percent" ? Math.max(0, Number(r.percent) || 0) : 0,
-    handlingFee: numOrNull(r.handlingFee) ?? 0,
-    freeOver: numOrNull(r.freeOver),
-    minPrice: numOrNull(r.minPrice),
-    maxPrice: numOrNull(r.maxPrice),
-    minWeight: numOrNull(r.minWeight),
-    maxWeight: numOrNull(r.maxWeight),
-    minItems: numOrNull(r.minItems),
-    maxItems: numOrNull(r.maxItems),
-    note: String(r.note || "").trim(),
-  };
 }
 
 /** Carrier & labels › live rates: one amount added to every live carrier price the shopper sees and pays. */
@@ -532,7 +499,6 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
     }
   };
 
-  const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
   const handleSelectProfile = (profile: any) => {
     setSelectedProfileId(profile.id);
     setEditingProfile(JSON.parse(JSON.stringify(profile)));
@@ -568,7 +534,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
     if (duplicatingId) return;
     setDuplicatingId(profile.id);
     try {
-      const draft = duplicateProfile(profile, newId, profiles.map((p: any) => p.name));
+      const draft = duplicateProfile(profile, newShippingId, profiles.map((p: any) => p.name));
       const created = await adminApi.createShippingProfile(draft);
       await openNewProfile(created, `Copied as “${draft.name}”. Tick the books that use it; its prices are the same as “${profile.name}”.`);
     } catch {
@@ -599,8 +565,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
   const handleSaveProfile = async () => {
     if (!editingProfile || savingProfile) return;
     // Check the edited profile the way the Overview does; blocking issues need an explicit yes.
-    const blocking = summarizeShipping(profiles.map((p: any) => (p.id === editingProfile.id ? editingProfile : p)), books)
-      .issues.filter((issue) => issue.profileId === editingProfile.id && issue.severity === "blocking");
+    const blocking = blockingIssues(editingProfile, profiles, books);
     if (blocking.length && !(await askConfirm({
       title: `${blocking.length} blocking issue${blocking.length === 1 ? "" : "s"} — save anyway?`,
       message: `${blocking.map((i) => i.label).join(" · ")}. Some customers may not be able to check out until this is fixed.`,
@@ -655,50 +620,24 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
       copy.countries = (copy.countries || []).map(countryName);
       setActiveZone(copy);
     } else {
-      setActiveZone({
-        id: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36),
-        name: "",
-        countries: [],
-        rates: []
-      });
+      setActiveZone(newZone());
     }
     setCountrySearch("");
     setIsZoneModalOpen(true);
   };
 
   const handleSaveZone = () => {
-    // Older zones may be defined only by their region text (e.g. "Canada") — still valid.
-    const hasGeography = activeZone.restOfWorld === true || activeZone.countries.length > 0 || (activeZone.continents || []).length > 0 || !!String(activeZone.region || "").trim();
-    if (!activeZone.name.trim() || !hasGeography) {
+    if (!activeZone.name.trim() || !zoneHasPlaces(activeZone)) {
       toast.error("Please enter a zone name and select at least one country (or make it the rest-of-world zone).");
       return;
     }
-    // Checkout matches zones by ISO code: store codes, never display names.
-    const saved = {
-      ...activeZone,
-      countries: activeZone.restOfWorld ? [] : toCountryCodes(activeZone.countries),
-      continents: activeZone.restOfWorld ? [] : (activeZone.continents || []),
-    };
-
-    setEditingProfile((prev: any) => {
-      const zones = [...(prev.zones || [])];
-      const idx = zones.findIndex(z => z.id === saved.id);
-      if (idx > -1) {
-        zones[idx] = saved;
-      } else {
-        zones.push(saved);
-      }
-      return { ...prev, zones };
-    });
+    setEditingProfile((prev: any) => withZone(prev, activeZone));
     setIsZoneModalOpen(false);
   };
 
   const handleDeleteZone = async (zoneId: string) => {
     if (!(await askConfirm({ title: "Delete this zone?", message: "Its rates will be removed with it. Save the profile to apply.", confirmLabel: "Delete zone" }))) return;
-    setEditingProfile((prev: any) => {
-      const zones = (prev.zones || []).filter((z: any) => z.id !== zoneId);
-      return { ...prev, zones };
-    });
+    setEditingProfile((prev: any) => withoutZone(prev, zoneId));
   };
 
   // Rates helper
@@ -707,17 +646,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
     if (rate) {
       setActiveRate(JSON.parse(JSON.stringify(rate)));
     } else {
-      setActiveRate({
-        id: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36),
-        name: "Standard Shipping",
-        base: 15,
-        additional: 5,
-        deliveryDays: "",
-        type: "flat",
-        enabled: true,
-        minPrice: null,
-        maxPrice: null
-      });
+      setActiveRate(newRate());
     }
     setIsRateModalOpen(true);
   };
@@ -728,59 +657,25 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
       return;
     }
 
-    setEditingProfile((prev: any) => {
-      const zones = [...(prev.zones || [])];
-      const zoneIdx = zones.findIndex(z => z.id === parentZoneIdForRate);
-      if (zoneIdx === -1) return prev;
-
-      const zone = { ...zones[zoneIdx] };
-      const rates = [...(zone.rates || [])];
-      const rateIdx = rates.findIndex(r => r.id === activeRate.id);
-
-      const cleaned = normalizeRate(activeRate);
-      if (rateIdx > -1) rates[rateIdx] = cleaned; else rates.push(cleaned);
-
-      zone.rates = rates;
-      zones[zoneIdx] = zone;
-      return { ...prev, zones };
-    });
+    setEditingProfile((prev: any) => withRate(prev, parentZoneIdForRate!, activeRate));
     setIsRateModalOpen(false);
   };
 
   const handleDeleteRate = async (zoneId: string, rateId: string) => {
     if (!(await askConfirm({ title: "Delete this shipping rate?", message: "Save the profile to apply the change.", confirmLabel: "Delete rate" }))) return;
-    setEditingProfile((prev: any) => {
-      const zones = [...(prev.zones || [])];
-      const zoneIdx = zones.findIndex(z => z.id === zoneId);
-      if (zoneIdx === -1) return prev;
-
-      const zone = { ...zones[zoneIdx] };
-      zone.rates = (zone.rates || []).filter((r: any) => r.id !== rateId);
-      zones[zoneIdx] = zone;
-      return { ...prev, zones };
-    });
+    setEditingProfile((prev: any) => withoutRate(prev, zoneId, rateId));
   };
 
   const handleDuplicateRate = (zoneId: string, rate: any) => {
-    setEditingProfile((prev: any) => {
-      const zones = (prev.zones || []).map((z: any) => z.id !== zoneId ? z
-        : { ...z, rates: [...(z.rates || []), { ...JSON.parse(JSON.stringify(rate)), id: newId(), name: `${rate.name} (copy)` }] });
-      return { ...prev, zones };
-    });
+    setEditingProfile((prev: any) => withRateCopy(prev, zoneId, rate));
     toast.success("Rate copied — edit the copy, then save the profile.");
   };
   const handleDuplicateZone = (zone: any) => {
-    setEditingProfile((prev: any) => ({
-      ...prev,
-      zones: [...(prev.zones || []), {
-        ...JSON.parse(JSON.stringify(zone)), id: newId(), name: `${zone.name} (copy)`, countries: [], continents: [], restOfWorld: false,
-        rates: (zone.rates || []).map((r: any) => ({ ...JSON.parse(JSON.stringify(r)), id: newId() })),
-      }],
-    }));
+    setEditingProfile((prev: any) => withZoneCopy(prev, zone));
     toast.success("Zone copied with its rates — pick its countries, then save the profile.");
   };
   const handleAddStarterZones = () => {
-    setEditingProfile((prev: any) => ({ ...prev, zones: [...(prev.zones || []), ...starterZones(newId)] }));
+    setEditingProfile((prev: any) => ({ ...prev, zones: [...(prev.zones || []), ...starterZones(newShippingId)] }));
     toast.success("Starter zones added — adjust the prices, then save the profile.");
   };
 
@@ -1433,24 +1328,12 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
   };
 
   const openAddMethod = (type: "bank" | "cod" | "custom") => {
-    let defaultName = "";
-    let defaultInstructions = "";
-    if (type === "bank") {
-      defaultName = "Bank Deposit / e-Transfer";
-      defaultInstructions = `Please send your Interac e-Transfer to ${settings.info?.email || "lyricalmyricalbooks@gmail.com"}. Use your order number as the transaction message.`;
-    } else if (type === "cod") {
-      defaultName = "Cash on Delivery (COD)";
-      defaultInstructions = "Please prepare the exact amount of cash for your order. Our delivery agent will collect it upon delivery.";
-    } else {
-      defaultName = "Custom Payment Method";
-      defaultInstructions = "Please follow these instructions to complete payment for your order.";
-    }
+    const start = newManualMethod(type, settings.info?.email);
     setEditingMethod(null);
     setMethodType(type);
-    setMethodName(defaultName);
-    setMethodInstructions(defaultInstructions);
-    // Cash on delivery starts off: switch it on once you're ready to collect cash.
-    setMethodEnabled(type !== "cod");
+    setMethodName(start.name);
+    setMethodInstructions(start.instructions);
+    setMethodEnabled(start.enabled);
     setIsManualModalOpen(true);
   };
 
@@ -1469,23 +1352,7 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
       return;
     }
 
-    let updatedMethods = [];
-    if (editingMethod) {
-      updatedMethods = manualMethods.map((m: any) =>
-        m.id === editingMethod.id
-          ? { ...m, name: methodName, instructions: methodInstructions, enabled: methodEnabled }
-          : m
-      );
-    } else {
-      const newMethod = {
-        id: `manual_${Date.now()}`,
-        type: methodType,
-        name: methodName,
-        instructions: methodInstructions,
-        enabled: methodEnabled
-      };
-      updatedMethods = [...manualMethods, newMethod];
-    }
+    const updatedMethods = withMethod(manualMethods, { id: editingMethod?.id, type: methodType, name: methodName, instructions: methodInstructions, enabled: methodEnabled });
 
     setSettings({
       ...settings,
@@ -1702,18 +1569,12 @@ function PaymentsSettings({ settings, setSettings, originalSettings, setOriginal
           <SectionCard title="Footer payment icons" description="Studio's Payment icons win once set."
             actions={<SecondaryButton size="sm" onClick={() => { window.location.hash = studioHash({ setting: "footer/payment" }); }}>Open Studio</SecondaryButton>}>
             <div className="dr-pays">
-              {[
-                { id: "visa", label: "Visa" }, { id: "mastercard", label: "Mastercard" }, { id: "amex", label: "American Express" },
-                { id: "paypal", label: "PayPal" }, { id: "applepay", label: "Apple Pay" }, { id: "googlepay", label: "Google Pay" },
-                // Afterpay / Klarna aren't offered at checkout; shown only if an older save picked them.
-                ...[{ id: "afterpay", label: "Afterpay" }, { id: "klarna", label: "Klarna" }].filter((b) => footerBadges.includes(b.id)),
-              ].map((badge) => (
+              {footerBadgeChoices(footerBadges).map((badge) => (
                 <div key={badge.id} className="dr-pay" data-on={footerBadges.includes(badge.id) || undefined}>
                   <span className="dr-pay-mark" aria-hidden="true">{badge.id === "visa" ? <b>VISA</b> : PAYMENT_ICONS[badge.id]}</span>
                 <Checkbox label={badge.label} checked={footerBadges.includes(badge.id)}
                   onChange={() => {
-                    const next = footerBadges.includes(badge.id) ? footerBadges.filter((b: string) => b !== badge.id) : [...footerBadges, badge.id];
-                    setSettings({ ...settings, payments: { ...settings.payments, footerBadges: next } });
+                    setSettings({ ...settings, payments: { ...settings.payments, footerBadges: flipBadge(footerBadges, badge.id) } });
                   }} />
                 </div>
               ))}

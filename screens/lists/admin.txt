@@ -16,9 +16,6 @@ ask:src/app/admin/Discounts.tsx#DiscountDialog/ask[Discard your changes? or Disc
 ask:src/app/admin/GiftCards.tsx#CardDrawer/ask[Disable this gift card?]
 ask:src/app/admin/GiftCards.tsx#GiftCards/ask[Export with full codes?]
 ask:src/app/admin/GmailSendingCard.tsx#GmailSendingCard/ask[Remove the Gmail app password?]
-ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Back in stock]
-ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Readers will be emailed]
-ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Stock changed since you opened the page]
 ask:src/app/admin/InventoryLinkPanel.tsx#InventoryLinkPanel/ask[Use the app's *?]
 ask:src/app/admin/LocalFulfillmentSettings.tsx#LocalFulfillmentSettings/ask[Remove this *?]
 ask:src/app/admin/NotificationEditor.tsx#NotificationEditor/ask[Remove the stored Resend key?]
@@ -44,6 +41,9 @@ ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Put “*” back 
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Rename this board]
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Rename this widget]
 ask:src/app/admin/overview/OverviewMarketing.tsx#OverviewMarketing/ask[Start traffic counts again?]
+ask:src/app/admin/useInventory.tsx#file/ask[Back in stock]
+ask:src/app/admin/useInventory.tsx#file/ask[Readers will be emailed]
+ask:src/app/admin/useInventory.tsx#file/ask[Stock changed since you opened the page]
 fold:src/app/admin/AdminAlerts.tsx#AdminAlerts/button
 fold:src/app/admin/BackupsExportCard.tsx#BackupsExportCard/GhostButton~5
 fold:src/app/admin/BackupsExportCard.tsx#BackupsExportCard/details
@@ -120,7 +120,7 @@ menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu[More catalog actions]~
 menu:src/app/admin/BookEditor.tsx#BookEditor/ActionMenu[More for this book]
 menu:src/app/admin/BookEditor.tsx#SortablePhoto/ActionMenu[More for *]
 menu:src/app/admin/Dashboard.tsx#Dashboard/button[Administrator menu]
-menu:src/app/admin/Dashboard.tsx#Dashboard/div~6
+menu:src/app/admin/Dashboard.tsx#Dashboard/div~11
 menu:src/app/admin/Discounts.tsx#Discounts/ActionMenu[Actions for *]
 menu:src/app/admin/OrderDetail.tsx#OrderDetail/ActionMenu[More order actions]
 menu:src/app/admin/OrdersDesk.tsx#OrdersDesk/ActionMenu[More order actions]
@@ -253,6 +253,7 @@ popup:src/app/admin/overview/OverviewBoard.tsx#AddWidgetTray/Dialog[Add widgets]
 popup:src/app/admin/overview/OverviewBoard.tsx#NewBoardDialog/Dialog[New board]
 popup:src/app/admin/overview/OverviewBoard.tsx#WidgetSettingsDialog/Dialog[Settings: *]
 popup:src/app/admin/overview/OverviewClimb.tsx#ClimbHigher/Dialog
+popup:src/app/admin/phone/kit.tsx#SheetHost/div~2
 popup:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/Dialog[Activity logs]
 popup:src/app/admin/seo/SeoFound.tsx#SendDialog/Dialog[Send this address to a page]
 popup:src/app/admin/seo/SeoLists.tsx#WhatPeopleTyped/Dialog[What people typed]
@@ -307,7 +308,7 @@ tab:src/app/admin/Messages.tsx#Inbox/tabs[Message folder]:unread
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Email sender]:email-deliveries
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Email sender]:email-setup
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Email sender]:email-templates
-tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Event group]:shopAlerts
+tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Event group]:?
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Show deliveries]:all
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Show deliveries]:attention
 tab:src/app/admin/OrderDetail.tsx#OrderDetail/tabs[Activity filter]:all

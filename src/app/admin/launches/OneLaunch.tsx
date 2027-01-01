@@ -1,31 +1,19 @@
 // One launch: early buying, what happens next, and the list; once it is out, how it went.
-import { useCallback, useEffect, useRef, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
+import { useState } from "react";
 import toast from "react-hot-toast";
-import { db } from "../../../lib/firebase";
-import { DEFAULT_SETTINGS, type NotificationSettings } from "../emailDefaults";
-import { plainError } from "../plainError";
 import { Avatar } from "../riso/bento";
 import { ActionMenu, ErrorState, LoadingState, PrimaryButton, SecondaryButton, useConfirm } from "../riso/components";
 import { AfterLaunch } from "./AfterLaunch";
 import { EarlyBuying } from "./EarlyBuying";
 import { BarRow, LaunchHead, saveList } from "./launchParts";
 import { LaunchSteps } from "./LaunchSteps";
-import { launchesApi, type EarlyChoice, type LaunchPerson, type OneLaunch } from "./launchesApi";
-import { choiceProblem, comingLine, count, joinBars, joinedWords, momentWords } from "./launchWords";
+import { launchesApi, type LaunchPerson } from "./launchesApi";
+import { comingLine, count, joinBars, joinedWords, momentWords } from "./launchWords";
 import { GoOnSale, type Dated } from "./PlanLaunch";
+import { choiceOf, useLaunch } from "./useLaunch";
 
 const NEWEST = 4;
-const choiceOf = ({ on, who, first, picked, keep, max }: EarlyChoice): EarlyChoice => ({ on, who, first, picked, keep, max });
 const openBook = (slug: string) => window.open(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/books/${encodeURIComponent(slug)}`, "_blank", "noopener");
-/** The words and the look each launch email is sent with. */
-async function readEmails(): Promise<NotificationSettings> {
-  const saved = (await getDoc(doc(db, "settings", "notifications"))).data() as any;
-  const out: any = { ...DEFAULT_SETTINGS, ...saved, brand: { ...DEFAULT_SETTINGS.brand, ...saved?.brand } };
-  for (const id of ["launch_joined", "launch_early", "launch_out", "launch_reminder"] as const) out[id] = { ...DEFAULT_SETTINGS[id], ...saved?.[id] };
-  return out;
-}
-
 function TheList({ people, bars, onSave }: { people: LaunchPerson[]; bars: ReturnType<typeof joinBars>; onSave: () => void }) {
   const [all, setAll] = useState(false);
   return (
@@ -44,55 +32,13 @@ function TheList({ people, bars, onSave }: { people: LaunchPerson[]; bars: Retur
 }
 
 export function OneLaunchPage({ id, round, onBack, onDate }: { id: string; round: number; onBack: () => void; onDate: (l: Dated) => void }) {
-  const [launch, setLaunch] = useState<OneLaunch | null>(null);
-  const [failed, setFailed] = useState("");
-  const [choice, setChoice] = useState<EarlyChoice | null>(null);
-  const [emails, setEmails] = useState<NotificationSettings | null>(null);
-  const [busy, setBusy] = useState("");
+  const { launch, failed, load, choice, setChoice, saved, problem, dirty, emails, mailOn, busy, run } = useLaunch(id, round, { done: toast.success, failed: toast.error });
   const [selling, setSelling] = useState(false);
   const [confirm, confirmNode] = useConfirm();
-  const alive = useRef(true), asked = useRef(0), saving = useRef<Promise<unknown>>(Promise.resolve());
-
-  // An answer that a newer question overtook is dropped, so an older choice never comes back on screen.
-  // `sent`: the choice this answer is about. Something changed since then stays, and saves itself next.
-  const load = useCallback(async (quiet = false, sent: EarlyChoice | null = null) => {
-    const mine = ++asked.current;
-    if (!quiet) setFailed("");
-    try {
-      const found = await launchesApi.one(id);
-      if (!alive.current || mine !== asked.current) return;
-      setLaunch(found); setChoice((now) => (sent && now !== sent ? now : found.early ? choiceOf(found.early) : null));
-    } catch (err) {
-      if (alive.current && mine === asked.current) { if (quiet) toast.error(plainError(err, "This page couldn't be brought up to date")); else setFailed(plainError(err, "This launch couldn't be loaded")); }
-    }
-  }, [id]);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  useEffect(() => { void load(round > 0); }, [load, round]);
-  useEffect(() => { readEmails().then((e) => { if (alive.current) setEmails(e); }, (err) => console.warn("[admin] launch emails", err)); }, []);
-
-  const saved = launch?.early || null;
-  const problem = choice && saved ? choiceProblem(choice, saved.copies) : "";
-  const dirty = !!(choice && saved && JSON.stringify(choice) !== JSON.stringify(choiceOf(saved)));
-  // The sentence saves itself a moment after the last change; nothing in it reaches a reader before the button is pressed.
-  useEffect(() => {
-    if (!dirty || problem || !choice || busy) return undefined;
-    const timer = setTimeout(() => {
-      // One save at a time, so an older one can't land last.
-      saving.current = saving.current.then(() => launchesApi.plan(id, choice)).then(() => load(true, choice), (err) => { if (alive.current) { toast.error(plainError(err, "Early buying wasn't saved")); void load(true, choice); } });
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [dirty, problem, choice, id, load, busy]);
 
   if (failed) return <div className="rp-stack ln"><LaunchHead title="Launch" line="" onBack={onBack} /><ErrorState title="This launch couldn't be opened" description={failed} onRetry={() => { void load(); }} /></div>;
   if (!launch) return <div className="rp-stack ln"><LaunchHead title="Launch" line="Opening it now." onBack={onBack} /><LoadingState label="Opening this launch…" /></div>;
 
-  const mailOn = (k: "launch_joined" | "launch_early" | "launch_out" | "launch_reminder") => emails?.[k]?.enabled !== false;
-  const run = async (name: string, work: () => Promise<unknown>, done: string, failure: string) => {
-    setBusy(name);
-    try { await work(); toast.success(done); } catch (err) { toast.error(plainError(err, failure)); }
-    await load(true);
-    if (alive.current) setBusy("");
-  };
   if (!launch.upcoming) {
     const waiting = launch.results?.waiting || 0;
     const remind = async () => {

@@ -1,60 +1,19 @@
 // Promote › SEO, the second row: can Google find every page, and what the shop sold to people who came from Google.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ExternalLink, Link2Off } from "lucide-react";
 import { studioHash } from "../../lib/studioLocation";
-import { redirectProblem } from "../../features/site/redirects";
-import { adminApi } from "../api";
-import { MAX_INSPECT, searchConsoleInspectUrl, type Inspection } from "../googleIndex";
-import { googleAnalyticsApi } from "../googleAnalytics";
+import { searchConsoleInspectUrl } from "../googleIndex";
 import { Dialog, PrimaryButton, SecondaryButton, SelectField } from "../riso/components";
 import { Failed, Wait } from "../overview/OverviewPageParts";
 import { moneyFigure } from "../overview/OverviewParts";
 import { onGoogle, PERIODS, unlinked, type GoogleSales, type LostAddress, type SeoRow } from "./seoPages";
 import { PageMark } from "./SeoLists";
+import { checked, sendAddress, type OnGoogleState } from "./useSeo";
 
-const KEY = "seoFound", FRESH_MS = 20 * 3600_000, SHOWN = 4;
-type Kept = { at: number; results: Inspection[] };
-const kept = (): Kept | null => { try { const k = JSON.parse(localStorage.getItem(KEY) || "null"); return Array.isArray(k?.results) ? k : null; } catch { return null; } };
-
-/** Google's answer for each page, asked once a day at most: the answers change slowly and Google limits how many it gives. */
-export function useOnGoogle(urls: string[] | null) {
-  const [state, setState] = useState<{ kept: Kept | null; busy: boolean; failed: boolean; off: boolean }>(() => ({ kept: kept(), busy: false, failed: false, off: false }));
-  const [again, setAgain] = useState(0);
-  const key = urls?.join(" ") || "";
-  useEffect(() => {
-    if (!key) return;
-    let live = true;
-    const all = key.split(" "), had = kept(), fresh = !again && !!had && Date.now() - had.at < FRESH_MS;
-    const ask = fresh ? all.filter(u => !had.results.some(r => r.url === u)) : all;
-    if (!ask.length) { setState({ kept: had, busy: false, failed: false, off: false }); return; }
-    setState(s => ({ ...s, busy: true, failed: false }));
-    void (async () => {
-      const results = fresh ? [...had.results] : [];
-      try {
-        for (let i = 0; i < ask.length; i += MAX_INSPECT) {
-          const a = await googleAnalyticsApi.searchConsoleInspect(ask.slice(i, i + MAX_INSPECT));
-          if (!a.connected) { if (live) setState({ kept: null, busy: false, failed: false, off: true }); return; }
-          if (!a.results) throw new Error(a.error || "No answer");
-          results.push(...a.results);
-        }
-        const next = { at: fresh ? had.at : Date.now(), results };
-        // A page Google didn't answer for is asked about again next time.
-        try { localStorage.setItem(KEY, JSON.stringify({ ...next, results: results.filter(r => !r.error) })); } catch { /* private mode */ }
-        if (live) setState({ kept: next, busy: false, failed: false, off: false });
-      } catch { if (live) setState(s => ({ ...s, busy: false, failed: true })); }
-    })();
-    return () => { live = false; };
-  }, [key, again]);
-  return { ...state, check: () => setAgain(n => n + 1) };
-}
-
-const checked = (at: number) => {
-  const day = (t: number) => new Date(t).toDateString();
-  return day(at) === day(Date.now()) ? "Checked today" : day(at) === day(Date.now() - 864e5) ? "Checked yesterday" : `Checked ${new Date(at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })}`;
-};
+const SHOWN = 4;
 
 export function CanGoogleFind({ rows, google, lost, lostFailed, onSent }: {
-  rows: SeoRow[] | null; google: ReturnType<typeof useOnGoogle>; /** Null when Google Analytics can't say. */ lost: LostAddress[] | null; lostFailed: boolean; onSent: () => void;
+  rows: SeoRow[] | null; google: OnGoogleState; /** Null when Google Analytics can't say. */ lost: LostAddress[] | null; lostFailed: boolean; onSent: () => void;
 }) {
   const [all, setAll] = useState(false), [sending, setSending] = useState<LostAddress | null>(null);
   if (!rows) return <section className="ovp-card" aria-label="Can Google find you?"><h2 className="ovp-h2">Can Google find you?</h2><Wait>Looking through your pages…</Wait></section>;
@@ -91,13 +50,8 @@ function SendDialog({ lost, rows, onClose, onSent }: { lost: LostAddress; rows: 
   const [to, setTo] = useState(lost.to || "/"), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const save = async () => {
     setBusy(true); setError("");
-    try {
-      // Read again: Settings may have changed the list since this page opened, and saving replaces all of it.
-      const saved = await adminApi.getRedirects(), problem = redirectProblem({ from: lost.path, to }, saved);
-      if (problem) { setError(problem); setBusy(false); return; }
-      await adminApi.saveRedirects([...saved, { from: lost.path, to }]);
-      onSent();
-    } catch { setError("That couldn’t be saved. Check your connection and try again."); setBusy(false); }
+    const problem = await sendAddress(lost, to);
+    if (problem) { setError(problem); setBusy(false); } else onSent();
   };
   return (
     <Dialog open onClose={onClose} title="Send this address to a page" description={`People who open ${lost.path} land there instead of on “page not found”.`}

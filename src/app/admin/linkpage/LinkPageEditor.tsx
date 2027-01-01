@@ -2,34 +2,23 @@
 // what is on it and in what order, and sees it in a phone as they go; titles, prices and stock come from the shop.
 // Rules: shared/linkPage.ts. The page itself: features/site/links/LinkPage.tsx. Saved by adminApi.saveLinkPage.
 import "../look/linkpage.css";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Copy, ExternalLink, EyeOff, Plus, Smartphone } from "lucide-react";
 import toast from "react-hot-toast";
-import { EASY_LINK_CARDS, LINK_CARD_KINDS, LINK_PATH, MAX_LINK_CARDS, cleanLinkPage, movedCard, newLinkCard, starterLinkPage, type LinkCard, type LinkCardKind, type LinkPage } from "../../../shared/linkPage";
+import { EASY_LINK_CARDS, LINK_CARD_KINDS, MAX_LINK_CARDS, movedCard, newLinkCard, type LinkCard, type LinkCardKind, type LinkPage } from "../../../shared/linkPage";
 import { shopDate } from "../../../shared/preorder";
-import { newestFirst } from "../../features/site/loadCatalog";
-import { adminApi } from "../api";
 import { copyText } from "../clipboard";
-import { SEARCH_CONSOLE_PROPERTY } from "../googleIndex";
-import { mediaApi } from "../mediaApi";
-import { getOrdersCached } from "../ordersCache";
-import { plainError } from "../plainError";
 import { MarkChip } from "../riso/bento";
 import { ActionMenu, Dialog, ErrorState, LoadingState, PrimaryButton, SaveBar, SecondaryButton } from "../riso/components";
 import { useSettingsDirty } from "../settingsDirty";
-import { allUrls, mediaRefOf } from "../studio/mediaLibrary";
-import { buildPreviewState } from "../studio/studioWorkflow";
 import { InstagramSteps } from "./InstagramSteps";
 import { LinkCardForm } from "./LinkCardForm";
-import { LINK_KINDS, ONLY_ONE, cardName, cardNote, linkPlaces } from "./linkCardWords";
+import { LINK_KINDS, ONLY_ONE, cardName, cardNote } from "./linkCardWords";
 import { LinkNumbers } from "./LinkNumbers";
-import { linkResults, type LinkCounts } from "./linkPageResults";
 import { LinkPhone } from "./LinkPhone";
+import { ADDRESS, SITE, useLinkPage } from "./useLinkPage";
 
-const SITE = SEARCH_CONSOLE_PROPERTY.replace("sc-domain:", "https://");
-const ADDRESS = `${SITE}${LINK_PATH}`;
 const NARROW = "(max-width: 900px)";
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** On a phone the list comes first and a button opens the preview, so the page inside it isn't loaded until asked for. */
 function useNarrow(): boolean {
@@ -44,62 +33,18 @@ function useNarrow(): boolean {
   return narrow;
 }
 
-/** The first page, filled in from the shop. Its poster gets its smaller sizes when the media library has them. */
-async function starter(pages: any[]): Promise<LinkPage> {
-  const page = starterLinkPage(pages), poster = page.cards.find(c => c.photo);
-  if (poster) {
-    const item = (await mediaApi.list().catch(() => [])).find(i => allUrls(i).includes(poster.photo));
-    if (item) poster.photoMedia = mediaRefOf(item);
-  }
-  return cleanLinkPage(page);
-}
-
 export function LinkPageEditor({ settings, loading, onSaved }: { settings: any; loading: boolean; onSaved: (page: LinkPage) => void }) {
-  const [shop, setShop] = useState<{ books: any[]; pages: any[] } | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [saved, setSaved] = useState<LinkPage | null>(null);
-  const [draft, setDraft] = useState<LinkPage | null>(null);
+  const { shop, failed, load, saved, draft, setDraft, saving, isOn, counts, ordersRead, dirty, site, places, state, results, save: keep, nameOf } = useLinkPage({ settings, loading, onSaved, say: { done: toast.success, failed: toast.error } });
   const [open, setOpen] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"add" | "instagram" | "preview" | null>(null);
-  const [saving, setSaving] = useState(false);
   /** Boxes holding something that can't be read, by card and box. */
   const [bad, setBad] = useState<Record<string, boolean>>({});
   /** Counts Discard, so the open form starts again from the saved words. */
   const [round, setRound] = useState(0);
-  const [counts, setCounts] = useState<LinkCounts | "failed" | null>(null);
-  const [orders, setOrders] = useState<any[] | null>(null);
   const narrow = useNarrow();
   const list = useRef<HTMLUListElement>(null);
 
-  const load = async () => {
-    setFailed(false);
-    try {
-      if (!settings) throw new Error("The shop's settings didn't load.");
-      const [books, pages] = await Promise.all([adminApi.getAllBooks({ includePrivate: false }), adminApi.getPages()]);
-      const page = settings.linkPage ? cleanLinkPage(settings.linkPage) : await starter(pages);
-      setShop({ books: newestFirst(books as any[]), pages });
-      setSaved(page);
-      setDraft(page);
-    } catch (err) { console.error("Link page:", err); setFailed(true); }
-  };
-  useEffect(() => { if (!loading) void load(); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Only for a page that is on; the list never waits for them.
-  const isOn = saved?.on === true;
-  useEffect(() => {
-    if (!isOn) return;
-    let here = true;
-    void Promise.all([adminApi.linkPageCounts().catch(() => "failed" as const), getOrdersCached().catch(() => null)]).then(([c, o]) => { if (here) { setOrders(o); setCounts(c); } });
-    return () => { here = false; };
-  }, [isOn]);
-
-  const dirty = !!saved && !!draft && !same(draft, saved);
   useSettingsDirty("linkPage", dirty);
-  const categories = settings?.design?.categories;
-  const site = useMemo(() => ({ books: shop?.books || [], pages: shop?.pages || [], categories: categories || [] }), [shop, categories]);
-  const places = useMemo(() => linkPlaces(site), [site]);
-  const state = useMemo(() => (shop && draft ? buildPreviewState({ ...settings, linkPage: { ...draft, on: true } }, settings?.design || {}, shop.pages, shop.books) : null), [shop, draft, settings]);
-  const results = useMemo(() => (counts && counts !== "failed" && saved ? linkResults(counts, orders, saved) : null), [counts, orders, saved]);
 
   if (failed) return <ErrorState title="Your link page couldn't be loaded" description="It still works for anyone who opens it. Check your connection, then try again." onRetry={settings ? () => void load() : () => window.location.reload()} />;
   if (!shop || !draft || !saved || !state) return <LoadingState label="Opening your link page…" />;
@@ -110,14 +55,7 @@ export function LinkPageEditor({ settings, loading, onSaved }: { settings: any; 
   const save = async (next: LinkPage, done: string): Promise<boolean> => {
     const stuck = Object.keys(bad).find(box => bad[box]);
     if (stuck) { setOpen(stuck.split(" ")[0]); toast.error("One box can't be read yet. It's marked in the card that just opened."); return false; }
-    setSaving(true);
-    try {
-      const kept = await adminApi.saveLinkPage(next);
-      setSaved(kept); setDraft(kept); onSaved(kept);
-      toast.success(done);
-      return true;
-    } catch (err) { console.error("Link page save:", err); toast.error(plainError(err, "That didn't save. Your changes are still on screen")); return false; }
-    finally { setSaving(false); }
+    return keep(next, done);
   };
   const add = (kind: LinkCardKind) => {
     // Never an id this page had before: a removed card's taps and sales stay with it (linkPageResults).
@@ -136,16 +74,10 @@ export function LinkPageEditor({ settings, loading, onSaved }: { settings: any; 
     });
   };
   const choices = LINK_CARD_KINDS.filter(k => !(ONLY_ONE.includes(k) && draft.cards.some(c => c.kind === k)));
-  const nameOf = (id: string, book: string) => {
-    if (book) return shop.books.find(b => b.id === book)?.title || "A book that is gone";
-    const card = saved.cards.find(c => c.id === id);
-    return card ? cardName(card, places) : "No longer on your page";
-  };
-
   return (
     <div className="lkp">
       {isOn && counts === "failed" && <p className="lkp-quiet">Your visits and taps couldn't be loaded just now.</p>}
-      {isOn && results && <LinkNumbers results={results} ordersRead={!!orders} nameOf={nameOf} />}
+      {isOn && results && <LinkNumbers results={results} ordersRead={ordersRead} nameOf={nameOf} />}
       <div className="lkp-grid">
         <div className="lkp-side">
           <section className="lkp-tile lkp-link" data-tint={isOn ? "mint" : "apricot"} aria-labelledby="lkp-link">

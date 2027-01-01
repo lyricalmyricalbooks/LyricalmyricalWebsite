@@ -6,6 +6,8 @@ import {
   collection, getCountFromServer, getDocs, limit, orderBy, query, startAfter, where,
   type DocumentData, type Firestore, type QueryDocumentSnapshot,
 } from "firebase/firestore";
+import { reviewsApi, type Review } from "../lib/reviews";
+import { isVerifiedPurchase, purchaseIndex } from "./reviewInsights";
 
 export const PENDING_PAGE = 50;
 export const BROWSE_LIMIT = 200;
@@ -43,4 +45,20 @@ export async function loadReviewQueue(db: Firestore): Promise<QueuePage> {
 export async function loadMorePending(db: Firestore, cursor: QueueDoc): Promise<{ docs: QueueDoc[]; cursor: QueueDoc | null }> {
   const snap = await getDocs(query(...pendingBase(db), startAfter(cursor), limit(PENDING_PAGE)));
   return { docs: snap.docs, cursor: snap.docs.length >= PENDING_PAGE ? snap.docs[snap.docs.length - 1] : null };
+}
+
+/**
+ * The "Verified purchase" stamp for reviews about to be approved, from each reviewer's stored email. Left out (the review
+ * keeps whatever it had) when the orders (`purchases` null) or the emails could not be read, so a failed lookup never
+ * stamps a real buyer's review as unverified.
+ */
+export async function stampsFor(approving: Review[], purchases: ReturnType<typeof purchaseIndex> | null): Promise<Map<string, { verified?: boolean }>> {
+  if (!purchases || !approving.length) return new Map();
+  try {
+    const found = await reviewsApi.contactsFor(approving);
+    return new Map(approving.map((r) => {
+      const email = r.email || found[r.id];
+      return [r.id, email ? { verified: isVerifiedPurchase({ ...r, email }, purchases) } : {}];
+    }));
+  } catch { return new Map(); }
 }

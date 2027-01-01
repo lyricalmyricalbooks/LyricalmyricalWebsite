@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { adminApi } from "./api";
 import { PrimaryButton, SecondaryButton, StatusBadge, useConfirm } from "./riso/components";
 import { friendlyError } from "./settingsLayout";
-import { describeKeyReport, webhookState, type Check } from "./stripeChecks";
+import { describeKeyReport, webhookFixable, webhookState, type Check } from "./stripeChecks";
 import { Glyph } from "./riso/bento";
 
 type Report = Awaited<ReturnType<typeof adminApi.stripeWebhookHealth>>;
@@ -62,7 +62,7 @@ export function StripeWebhookHealth({ unsaved = false }: { unsaved?: boolean }) 
 
   const state = report ? webhookState(report) : null;
   // Fix webhook can only create/enable/re-point the endpoint and add events; a signing problem needs Reset.
-  const fixable = !!report && (!report.found || !report.enabled || !!report.wrongUrl || report.missingEvents.length > 0);
+  const fixable = !!report && webhookFixable(report);
 
   return (
     <div className="rp-keybox">

@@ -105,11 +105,11 @@ function Waiting({ changes, phone }: { changes: Change[]; phone: boolean }) {
   );
 }
 /** One change, or the parts of a bigger job, each under its own name. */
-function Parts({ changes }: { changes: Change[] }) {
+export function Parts({ changes }: { changes: Change[] }) {
   if (changes.length === 1 && !changes[0].job) return <ChangeBody change={changes[0]} />;
   return <>{changes.map((c) => <section key={c.id} className="as-need-part" aria-label={c.summary}><h4>{c.summary}</h4><ChangeBody change={c} /></section>)}</>;
 }
-const asked = (c: Change) => {
+export const asked = (c: Change) => {
   const t = whenText(c.createdAt);
   return `Asked ${c.askedBy === "inventory" ? "from the inventory app " : ""}${t === "Just now" ? "just now" : /^Yesterday/.test(t) ? t.replace("Yesterday", "yesterday") : /^\d+:/.test(t) ? `at ${t}` : t}`;
 };

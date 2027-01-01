@@ -114,12 +114,19 @@ describe("digital file upload (#4)", () => {
     expect(getDownloadURL).not.toHaveBeenCalled();
   });
 
-  it("the book editor uses it for digital-assets and stores the path, not a URL", async () => {
-    const { readFileSync } = await import("node:fs");
-    const editor = readFileSync(new URL("./BookEditor.tsx", import.meta.url), "utf8");
-    expect(editor).not.toMatch(/uploadFile\(file, `digital-assets/);
-    expect(editor).toMatch(/uploadStoragePath\(file, `digital-assets\/\$\{fileName\}`\)/);
+  it("both book editors keep a download by its path and its name, and never as a URL", async () => {
+    const { storeDownload } = await import("./bookSave");
+    const stored = await storeDownload(new File(["x"], "book.epub"));
     // downloadDigitalAsset opens digital-assets/<digitalFileName>, so the name must still be saved.
-    expect(editor).toMatch(/digitalFileName: fileName/);
+    expect(stored.digitalFileName).toMatch(/^\d+-book\.epub$/);
+    expect(stored).toEqual({ digitalFileName: stored.digitalFileName, digitalFilePath: `digital-assets/${stored.digitalFileName}` });
+    expect(getDownloadURL).not.toHaveBeenCalled();
+    const { readFileSync } = await import("node:fs");
+    for (const file of ["./BookEditor.tsx", "./phone/BookEdit.tsx", "./phone/BookParts.tsx"]) {
+      const code = readFileSync(new URL(file, import.meta.url), "utf8");
+      expect(code, file).toMatch(/storeDownload\(/);
+      expect(code, file).not.toMatch(/digital-assets\//);
+    }
   });
+
 });

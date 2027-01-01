@@ -1,7 +1,7 @@
 // Launches in words (pure, tested): days, who can buy first, how many copies are kept, and how a launch went.
 import { csvCell } from "../csvCell";
 import { addDays, SHOP_TZ, shopDayKey } from "../../lib/shopDay";
-import type { EarlyChoice, EarlyWho, JoinWeek, LaunchPerson, LaunchResults, Reach } from "./launchesApi";
+import type { ComingLaunch, EarlyChoice, EarlyWho, JoinWeek, LaunchPerson, LaunchResults, Reach } from "./launchesApi";
 
 const HOUR = 3600000;
 export const count = (n: number) => n.toLocaleString("en-US");
@@ -35,6 +35,16 @@ export const dateProblem = (day: string, now = Date.now()) => (!day ? "" : !/^\d
 /** What the date box starts with: four weeks from now. */
 export const usualDay = (now = Date.now()) => addDays(shopDayKey(now), 28);
 export const comingLine = (date: string, open: boolean, now = Date.now()) => `${date ? `Coming ${dayWords(date, now)}` : "Coming soon, no date yet"}${open ? ". Early buying is open." : ""}`;
+
+/** What happens next for a coming book, in a line. */
+export const nextLine = (l: ComingLaunch) => {
+  const when = l.date ? `${dayWords(l.date)}.` : "No date yet.";
+  if (l.draft) return `${when} Still a draft, so readers can't see it.`;
+  if (l.open) return `${when} Early buying is open.`;
+  const n = l.early?.people || 0;
+  if (l.early) return `${when} ${n ? `${count(n)} ${n === 1 ? "reader" : "readers"} can buy it first.` : "Early buying is ready to open."}`;
+  return `${when} ${l.waiting ? `${count(l.waiting)} ${l.waiting === 1 ? "reader is" : "readers are"} waiting.` : "Nobody has joined its list yet."}`;
+};
 
 // ---------------------------------------------------------------- the lists
 

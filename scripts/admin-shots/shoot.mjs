@@ -12,7 +12,7 @@ import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchesAnswer } from "./launches.mjs";
-import { gaAnswer, journeyAnswer } from "./google.mjs";
+import { shopAnswer } from "./google.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.join("=") || "true"]; }));
 // One to a line, so two new pages never clash.
@@ -81,41 +81,8 @@ for (const theme of themes) for (const size of squeeze ? sizes.slice(0, 1) : siz
     await page.route("**/createStripeCheckoutSession", (r) => {
       const ask = r.request().postDataJSON?.() || {};
       if (ask.action === "launches") return r.fulfill({ json: launchesAnswer(ask, args.query), headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
-      const row = (key, clicks, impressions, position) => ({ key, clicks, impressions, ctr: (clicks / impressions) * 100, position });
-      const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
-      const google = !/ga=off/.test(args.query || "");
-      const json = google && ask.action === "ga4Report" ? gaAnswer(ask.range || { startDate: daysAgo(29).slice(0, 10), endDate: daysAgo(0).slice(0, 10), prevStartDate: daysAgo(59).slice(0, 10), prevEndDate: daysAgo(30).slice(0, 10) }, slugs) : google && ask.action === "bigQueryJourneys" ? journeyAnswer({ startDate: ask.startDate, endDate: ask.endDate }, slugs) : ask.action === "backups" ? { backups: [...Array(14).keys()].map((n) => ({ day: daysAgo(n).slice(0, 10), createdAt: daysAgo(n), documents: 1284 - n * 6, complete: n !== 5, downloadable: true, hasExport: true })) } : ask.action !== "searchConsole" ? { connected: false } : { connected: true, site: "example.com", report: {
-        totals: { current: row("", 184, 5210, 11.4), previous: row("", 151, 4630, 12.9) },
-        queries: [row("lyricalmyrical books", 68, 140, 1.2), row("photobook toronto", 31, 820, 6.1), row("risograph zine", 19, 640, 9.8), row("small press poetry canada", 14, 505, 11.3), row("signed photobook", 9, 310, 14.2), row("artist book shop", 7, 288, 16)], pages: [row("https://example.com/", 96, 1900, 5.4)] } };
-      // Climb higher on Google asks with `detail`: which page each search led to, and the days before.
-      const climb = /climb=(\w+)/.exec(args.query || "")?.[1];
-      if (ask.detail && climb === "wait") return; // never answered
-      if (ask.detail && climb === "fail") return r.fulfill({ status: 500, json: { error: "Google didn't answer." }, headers: { "access-control-allow-origin": "*" } });
-      if (ask.detail && json.report) {
-        const rows = [["italian photobook", 214, 6.2, 9.1, "books/un-fantastico-altrove"], ["photobook publisher toronto", 168, 9, 0, ""], ["canadian photojournalism book", 96, 12.1, 10.8, "books/the-hound"], ["tree planting photobook", 71, 8.3, 13, "books/cream-show"], ["las vegas zine", 44, 5.1, 7.2, "books/injured-zine"]].slice(0, climb === "none" ? 0 : climb === "few" ? 1 : 9);
-        json.report.queries = [row("lyricalmyrical books", 68, 140, 1.2), ...rows.map(([words, seen, place]) => row(words, 2, seen, place))];
-        json.report.queriesBefore = rows.filter((x) => x[3]).map(([words, seen, , was]) => row(words, 1, seen, was));
-        json.report.pageWords = rows.map(([words, impressions, , , page]) => ({ page: `https://example.com/${page}`, words, clicks: 2, impressions }));
-      }
-      // Promote › SEO: `days` (each day of both periods), `visits` (page by day) and `inspect` (Google's list).
-      const seo = /seo=(\w+)/.exec(args.query || "")?.[1], at = (p) => `https://lyricalmyricalbooks.com/${p}`, dayOf = (n) => daysAgo(n).slice(0, 10);
-      if ((ask.days || ask.op === "inspect") && seo === "wait") return;
-      if ((ask.days || ask.op === "inspect") && seo === "fail") return r.fulfill({ status: 500, json: { error: "Google didn't answer." }, headers: { "access-control-allow-origin": "*" } });
-      if (seo === "off") return r.fulfill({ json: { connected: false }, headers: { "access-control-allow-origin": "*" } });
-      if (ask.days && json.report) {
-        const from = Math.round((Date.now() - Date.parse(ask.range.prevStartDate)) / 864e5), half = (from - 2) / 2;
-        json.report.days = Array.from({ length: from - 2 }, (_, i) => { const now = i >= half, k = i % half; return { day: dayOf(from - i), clicks: Math.round((now ? 4.6 + (k / half) * 3.6 : 4) + 1.6 * Math.sin(i * 1.7)), impressions: Math.round((now ? 160 + (k / half) * 60 : 165) + 28 * Math.sin(i * 1.3)) }; });
-        json.report.pages = [["", 96, 1900, 5.4], ["books/un-fantastico-altrove", 9, 812, 7.1], ["books/the-hound", 31, 690, 6.2], ["books/cream-show", 17, 402, 8.8], ["books/injured-zine", 12, 344, 9.5], ["books/content-unaware", 8, 288, 12]].map(([p, ...n]) => row(at(p), ...n));
-        if (seo === "none") Object.assign(json.report, { days: [], pages: [], queries: [], totals: { current: { clicks: 0, impressions: 0, ctr: 0, position: 0 }, previous: { clicks: 0, impressions: 0, ctr: 0, position: 0 } } });
-      }
-      if (ask.op === "visits") { json.report = undefined; json.visits = ["books/the-hound", "books/cream-show"].flatMap((p, n) => Array.from({ length: 70 }, (_, i) => ({ day: dayOf(i + 3), page: at(p), clicks: (i < 36 ? 1 : 0) + (i % (3 + n) === 0 ? 1 : 0) })).filter((v) => v.clicks)); }
-      if (ask.op === "inspect") { json.report = undefined; json.results = ask.urls.map((url) => (/oltre-il-tempo|archaeology/.test(url) ? { url, verdict: "NEUTRAL", coverageState: "Discovered - currently not indexed" } : { url, verdict: "PASS", coverageState: "Submitted and indexed" })); }
-      // Four weeks of the link page (--query=link=on; add stats=none for one nobody has opened yet).
-      if (ask.action === "linkPageAdmin") {
-        const quiet = /stats=none/.test(args.query || ""), [a, b] = [live.books?.[0]?.id || "salt-road", live.books?.[1]?.id || "winter-ledger"];
-        return r.fulfill({ json: { days: quiet ? [] : [...Array(28).keys()].map((n) => ({ day: daysAgo(n).slice(0, 10), visits: 9 + (n * 7) % 11, taps: 8, cards: { "top-1": 3, "products-1": 3, "link-1": 1, "signup-1": n % 2, gone: 1 - (n % 2) }, books: { [a]: 2, [b]: 1 } })) }, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
-      }
-      return r.fulfill({ json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+      const answer = shopAnswer(ask, { query: args.query, slugs, books: live.books });
+      return answer && r.fulfill({ ...(answer.status && { status: answer.status }), json: answer.json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
     });
     // Shippo's prices and the Assistant's monthly meter, made up.
     const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
