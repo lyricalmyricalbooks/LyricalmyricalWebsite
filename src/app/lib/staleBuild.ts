@@ -42,6 +42,26 @@ export function reloadForNewBuild(): boolean {
   }
 }
 
+/** Checkout or the admin, however the address is written: the router ignores case and decodes `%63heckout`. */
+function isProtectedPath(path: string): boolean {
+  try { return /\/(checkout|admin)(\/|$)/i.test(decodeURIComponent(path)); } catch { return true; }
+}
+
+/**
+ * Whether a shop page that crashed may reload itself. Never checkout (a payment may be on its way), the admin and
+ * Studio (unsaved work), a preview, or offline (the browser's own "no internet" page is worse than our error view).
+ */
+export function mayReloadAfterCrash(where: { path: string; search: string; framed: boolean; online: boolean }): boolean {
+  return where.online && !where.framed && !/[?&]preview=true\b/.test(where.search) && !isProtectedPath(where.path);
+}
+
+/** Reloads a crashed shop page, sharing the once-a-minute limit above, so a page that crashes again shows the error view. */
+export function reloadAfterCrash(): boolean {
+  const { pathname, search } = window.location;
+  return mayReloadAfterCrash({ path: pathname, search, framed: window.parent !== window, online: navigator.onLine !== false })
+    && reloadForNewBuild();
+}
+
 /** Vite fires `vite:preloadError` when a page's code can't be fetched: reload into the new build (main.tsx). */
 export function installStaleBuildRecovery(): void {
   if (typeof window === "undefined") return;

@@ -57,9 +57,16 @@ function buildId(): string {
 export function reportClientError(kind: ErrorKind, error: unknown, section = ""): boolean {
   try {
     if (!reportingAllowed()) return false;
-    const report = buildReport(kind, error, { path: window.location.pathname, section, build: buildId() });
+    return send(buildReport(kind, error, { path: window.location.pathname, section, build: buildId() }));
+  } catch {
+    return false;
+  }
+}
+
+function send(report: ErrorReport): boolean {
+  try {
     if (shouldIgnore(report.message)) return false;
-    const key = `${kind}|${section}|${report.message}`;
+    const key = `${report.kind}|${report.section}|${report.message}`;
     if (sent.has(key) || sent.size >= PAGE_LIMIT) return false;
     sent.add(key);
     functionFetch("validateDiscountCode", {
@@ -74,9 +81,32 @@ export function reportClientError(kind: ErrorKind, error: unknown, section = "")
   }
 }
 
+const KEPT_KEY = "fm_kept_error_report";
+
+/** Keeps a crash's report for the page that replaces this one (a crashed page reloads itself once, ErrorBoundary.tsx). */
+export function keepReportForReload(kind: ErrorKind, error: unknown): void {
+  try {
+    if (!reportingAllowed()) return;
+    sessionStorage.setItem(KEPT_KEY, JSON.stringify(buildReport(kind, error, { path: window.location.pathname, build: buildId() })));
+  } catch { /* storage blocked: this report is lost */ }
+}
+
+/** Sends the report a crashed page left behind, once. */
+export function sendKeptReport(): boolean {
+  try {
+    const kept = sessionStorage.getItem(KEPT_KEY);
+    if (!kept) return false;
+    sessionStorage.removeItem(KEPT_KEY);
+    return reportingAllowed() && send(JSON.parse(kept));
+  } catch {
+    return false;
+  }
+}
+
 /** Uncaught errors and rejected promises from the shop's own scripts (main.tsx installs it once). */
 export function installErrorReporting(): void {
   if (typeof window === "undefined") return;
+  sendKeptReport();
   window.addEventListener("error", event => {
     // Errors from other origins (extensions, embeds) carry no useful detail and aren't the shop's code.
     const file = event.filename || "";
