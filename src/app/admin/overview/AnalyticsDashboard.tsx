@@ -255,7 +255,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
     ),
     needs: <NeedsStrip setActiveTab={setActiveTab} input={needsInput} />,
     // The designed pages (owner's handoff "UI Overview page redesign", 3 December 2026).
-    page: (tab, openPage) => (DESIGNED.has(tab) ? <OverviewPage page={tab as DesignedPage} input={{ ...pagesInput, openPage }} /> : null),
+    page: (tab, openPage, view, openView) => (DESIGNED.has(tab) ? <OverviewPage page={tab as DesignedPage} input={{ ...pagesInput, openPage, view, openView }} /> : null),
     pageHead: tab => PAGE_HEAD[tab],
     stockAlert: insights && stock.books ? insights.shelf.soldOut + insights.reprint.filter(r => r.stock > 0).length : null,
     viewName: range.phrase,

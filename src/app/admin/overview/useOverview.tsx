@@ -360,6 +360,7 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   }, [ga.status, gaReport, shopCount, daily.error, allOrders.error, insights, health, trafficGap, range, shopSources]);
   const pagesInput: Omit<PagesInput, "openPage"> = {
     trust,
+    visits: { report: gaReport || null, shopSources, daily: dailyCurrent, dailyAll: daily.rows || [], allOrders: allOrders.orders ? allOrders.orders.filter(o => !isOwnOrder(o)) : null, titles: titleRows, setCompare: setCompareMode },
     range, money,
     paid: periods ? periods.paid : null, current: periods ? periods.current : null,
     cur: insights ? insights.cur : null, prev: insights ? insights.prev : null, ordersFailed: allOrders.error,

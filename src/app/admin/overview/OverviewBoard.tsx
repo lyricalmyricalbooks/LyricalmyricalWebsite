@@ -17,7 +17,7 @@ import { readLocalBoards, readRemoteBoards, writeLocalBoards, writeRemoteBoards 
 import { OVERVIEW_HASH_EVENT } from "../adminRoute";
 import { OVERVIEW_TAB_EVENT } from "../riso/nav";
 import {
-  DEFAULT_TAB, hashForTab, readSavedTab, saveTab, settleTab, tabForType, tabFromHash, topTabs,
+  DEFAULT_TAB, hashForTab, readSavedTab, saveTab, settleTab, tabForType, tabFromHash, topTabs, viewOf, type VisitorView,
   type OverviewTab, type TopTab,
 } from "./overviewTabs";
 import { Glyph, withGlyph } from "../riso/bento";
@@ -243,7 +243,7 @@ export type BoardHeader = {
   needs?: ReactNode;
   /** A designed page for this tab (every topic has one; Everything shows the desk), drawn
    *  above the tab's widgets; null for a tab the handoff didn't design. `openPage` switches the Overview's tab. */
-  page?: (tab: BandId | "all", openPage: (band: BandId) => void) => ReactNode | null;
+  page?: (tab: BandId | "all", openPage: (band: BandId) => void, view: VisitorView, openView: (view: VisitorView) => void) => ReactNode | null;
   /** The page's title and line under it, per tab. */
   pageHead?: (tab: BandId | "all") => { title: string; sub: string };
   /** Titles sold out or running low (null = not counted yet): the red count on Stock in the section menu. */
@@ -537,7 +537,7 @@ export function OverviewBoard({ store, setStore, saveState, saveError, onRetrySa
   const shownBands = tab.band === "all" ? bands : bands.filter(b => b.id === tab.band);
   // A designed page (not while editing) draws its own figures, so the bands below it leave out the widgets it covers,
   // and a band with nothing else on it disappears.
-  const pageNode = !editing && header.page ? header.page(tab.band, band => openTab({ band, sub: "all" })) : null;
+  const pageNode = !editing && header.page ? header.page(tab.band, band => openTab({ band, sub: "all" }), viewOf(tab), view => openTab({ band: "traffic", sub: "all", view })) : null;
   const onDesk = !!pageNode;
   // Customers and Search are their own subject: the shop-wide strip and totals stay on the desk and Everything.
   const plainTopic = !focus && (tab.band === "customers" || tab.band === "search");
