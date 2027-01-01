@@ -9,7 +9,7 @@ import { useOnline } from "../riso/components";
 import { Ic, type IconName } from "./icons";
 import { Btn, PageTop, PhoneContext, Screen, SheetHost, Waiting, cx, usePh, type PhoneApp, type PhoneBridge, type ToastOpts } from "./kit";
 import { usePhoneNav, type Layer } from "./nav";
-import { loadBooks, useOrderRefresh, useOrders } from "./phoneData";
+import { forgetPhoneData, loadBooks, useOrderRefresh, useOrders } from "./phoneData";
 import { TAB_HASH, tabOf, type TabId } from "./phoneRoute";
 import { toPack } from "./orderWork";
 import { Today } from "./Today";
@@ -24,6 +24,8 @@ import { Message } from "./Message";
 import { Reader } from "./Reader";
 import { Find } from "./Find";
 import { More } from "./More";
+import { forgetPeople } from "./peopleData";
+import { forgetLoads } from "./useLoad";
 import { Waits } from "./Waits";
 import { Waitlist } from "./Waitlist";
 import { Discount, DiscountEdit, Discounts } from "./Discounts";
@@ -178,7 +180,7 @@ export function PhoneAdmin({ page, pageHash, openRoute, locked, askToLeave, goRe
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setToastOn(false), opts.label || opts.bad ? 6500 : 3200);
   }, []);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => () => { window.clearTimeout(timer.current); forgetLoads(); forgetPhoneData(); forgetPeople(); }, []);
 
   const app = useMemo<PhoneApp>(() => ({ ...nav, toast: say, online, admin: bridge }), [nav, say, online, bridge]);
   const top = nav.top, tab = tabOf(top.place);

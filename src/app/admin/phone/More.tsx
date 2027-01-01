@@ -4,7 +4,7 @@ import { INVENTORY_APP_URL, useInventoryWaiting } from "../appSwitch";
 import { List, PageTop, Pill, Row, Screen, Sec, Say, Toggle, usePh } from "./kit";
 import { Ic } from "./icons";
 import { GROUPS } from "./places";
-import { at, full } from "./phoneRoute";
+import { at } from "./phoneRoute";
 
 export function More() {
   const ph = usePh(), a = ph.admin, waiting = useInventoryWaiting();

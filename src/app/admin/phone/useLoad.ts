@@ -23,7 +23,10 @@ export function useLoad<T>(key: string, read: () => Promise<T>) {
   const put = useCallback((v: T) => { setData(v); keep(key, v); }, [key]);
   return { data, failed: failed && !data, again, put };
 }
-/** Signing out. */
-export const forgetLoads = () => kept.clear();
+const others = new Set<() => void>();
+/** A screen that keeps its answers elsewhere says how to drop them. */
+export const alsoForget = (forget: () => void) => { others.add(forget); };
+/** Signing out: nothing that was read stays in the page. */
+export const forgetLoads = () => { kept.clear(); others.forEach((f) => f()); };
 /** Something changed elsewhere: this is read afresh the next time it is shown. */
 export const forgetLoad = (key: string) => { kept.delete(key); };

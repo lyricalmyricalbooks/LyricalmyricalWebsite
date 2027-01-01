@@ -45,7 +45,7 @@ export function Settings() {
           <Row icon="archive" t="Backups" d="Every night, and lists to take away" onClick={() => ph.go(at("set-backups"))} />
           <Row icon="lock" t="Privacy requests" d="A copy of someone's data, or deleting it" end={asks ? <Pill tone="a">{asks} waiting</Pill> : undefined} onClick={() => ph.go(at("set-privacy"))} />
           <Row icon="alert" t="Errors readers met" onClick={() => ph.go(at("set-errors"))} />
-          <Row icon="history" t="Who changed what" onClick={a.openLogs} />
+          <Row icon="history" t="Who changed what" onClick={() => ph.go(at("activity"))} />
         </List>
         <Sec title="As on a computer" />
         <List><Row lo icon="sliders" t="Every setting on one page" onClick={() => ph.go(full("settings/general"))} /></List>

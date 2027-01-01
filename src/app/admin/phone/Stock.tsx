@@ -6,7 +6,8 @@ import { inventoryApi, type InventoryLogEntry } from "../inventoryApi";
 import { ADJUST_REASONS, inventorySummary, type AdjustReason, type InventoryRow, type StockStatus } from "../inventoryInsights";
 import { smallPhotoUrl } from "../../features/site/photoSources";
 import { useSettingsDirty } from "../settingsDirty";
-import { rowName, saveInventoryCsv, useInventory, type StockItem } from "../useInventory";
+import { forgetInventory, rowName, saveInventoryCsv, useInventory, type StockItem } from "../useInventory";
+import { alsoForget } from "./useLoad";
 import { Big, Btn, Card, Chips, Clear, Failed, FindBox, InSheet, Keypad, LinkBtn, List, Nums, PageTop, Pic, Pill, Round, Row, Say, Screen, Sec, Waiting, usePh, type PhoneApp } from "./kit";
 import { askFirst } from "./askFirst";
 import { cad, cad0, dayWords, many } from "./orderWork";
@@ -16,6 +17,7 @@ const WHY: Record<string, string> = { Received: "Arrived", "Count correction": "
 const why = (r: string) => WHY[r] || r;
 const WHYS = ADJUST_REASONS.map((r) => [r, why(r)] as [(typeof ADJUST_REASONS)[number], string]);
 const STATE: Record<StockStatus, string> = { out: "None left", low: "Low", reprint: "Going fast", ok: "", digital: "File", untracked: "Not counted", bundle: "Box set", giftCard: "Gift card" };
+alsoForget(forgetInventory);
 const useStock = (ph: PhoneApp) => useInventory({ keep: true, ask: askFirst(ph), toast: (t, o) => ph.toast(t, { bad: o?.tone === "err" || o?.tone === "warn", label: o?.actionLabel, run: o?.onAction }) });
 const photo = (r: InventoryRow) => { const first = r.book?.photos?.[0]; return (typeof first === "string" ? first : smallPhotoUrl(first, 160)) || (typeof r.book?.coverImage === "string" ? r.book.coverImage : ""); };
 const copies = (n: number) => many(n, "copy", "copies");
