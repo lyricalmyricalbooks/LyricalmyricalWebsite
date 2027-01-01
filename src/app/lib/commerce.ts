@@ -322,6 +322,9 @@ export function shouldCountPurchase(orderId: string, order: any, storage: Pick<S
 export const CHECKOUT_STEPS = ["email", "address", "delivery", "pay", "fields", "declined", "failed"] as const;
 export type CheckoutStep = (typeof CHECKOUT_STEPS)[number];
 
+/** Several parts of one page load ask for the same link, and blocked browser storage can't remember that it was counted. */
+const linksCounted = new Set<string>();
+
 export const funnelApi = {
   track: async (event: "view" | "add_to_cart" | "checkout_start" | "purchase") => {
     await bump({ funnel: { [event]: 1 } });
@@ -356,6 +359,20 @@ export const funnelApi = {
     let source = "direct";
     try { source = mapKey((window.sessionStorage.getItem("referral_source") || "direct").toLowerCase()) || "direct"; } catch { /* direct */ }
     await bump({ sources: { [source]: 1 }, devices: { [deviceOf(window.innerWidth)]: 1 } });
+  },
+
+  /**
+   * A visit that arrived on a tagged link (`utm_campaign`): one made on Overview › Visitors › Links, or one in the
+   * shop's own emails. Once per link and session. `href` is the address they arrived on.
+   */
+  trackLink: async (href: string) => {
+    let name = "";
+    try { name = mapKey((new URL(href).searchParams.get("utm_campaign") || "").toLowerCase()); } catch { /* no address, no link */ }
+    // Never a name that looks like a person's address.
+    if (!name || name.includes("@") || typeof window === "undefined" || linksCounted.has(name)) return;
+    linksCounted.add(name);
+    if (!firstThisSession(`fm_link_${name}`)) return;
+    await bump({ links: { [name]: 1 } });
   },
 
   /** A product page opened — once per book per session. */

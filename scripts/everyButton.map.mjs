@@ -274,6 +274,10 @@ export const NOT_YET = {
   "Promote › Link page": names(`
     admin/api › saveLinkPage
   `),
+  // Making, naming and deleting a link for a post; its visits and orders never depend on the saved list.
+  "Visitors › Links": names(`
+    admin/overview/visitorLinksStore › changeLinks
+  `),
 };
 
 /** Written, but on no screen today, or run by the app itself: nothing to teach until a button uses it. */

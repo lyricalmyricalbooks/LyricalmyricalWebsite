@@ -4,16 +4,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LINK_PATH, cleanLinkPage, starterLinkPage, type LinkPage } from "../../../shared/linkPage";
 import { newestFirst } from "../../features/site/loadCatalog";
 import { adminApi } from "../api";
-import { SEARCH_CONSOLE_PROPERTY } from "../googleIndex";
 import { mediaApi } from "../mediaApi";
 import { getOrdersCached } from "../ordersCache";
 import { plainError } from "../plainError";
 import { allUrls, mediaRefOf } from "../studio/mediaLibrary";
 import { buildPreviewState } from "../studio/studioWorkflow";
 import { cardName, linkPlaces } from "./linkCardWords";
+import { SITE } from "./siteAddress";
 import { linkResults, type LinkCounts } from "./linkPageResults";
 
-export const SITE = SEARCH_CONSOLE_PROPERTY.replace("sc-domain:", "https://");
+export { SITE };
 export const ADDRESS = `${SITE}${LINK_PATH}`;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 

@@ -98,6 +98,9 @@ function preloadedSiteData() {
   return { books, settings: { ...settings }, pages };
 }
 
+/** The address this page load arrived on, kept before the shopper can move on: a tagged link is counted from it. */
+const ARRIVED_ON = typeof window === "undefined" ? "" : window.location.href;
+
 export function useSiteData() {
   const location = useLocation();
   const [cached] = useState(() => typeof window !== "undefined" ? readSiteCache() || preloadedSiteData() : null);
@@ -161,6 +164,7 @@ export function useSiteData() {
 
         // Its own try: blocked site storage must not turn a catalog that loaded fine into an error.
         try {
+          if (!isPreview && !sharing && consentAllows("analytics")) void funnelApi.trackLink(ARRIVED_ON);
           const sessionKey = `fm_visit_${new Date().toISOString().split("T")[0]}`;
           if (!isPreview && !sharing && consentAllows("analytics") && !sessionStorage.getItem(sessionKey)) {
             publicApi.recordVisit();

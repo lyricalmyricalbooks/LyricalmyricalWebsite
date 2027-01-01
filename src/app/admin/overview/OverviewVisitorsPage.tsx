@@ -1,23 +1,22 @@
-// Visitors, a page of sub tabs (the owner's concept of 1 January 2027): Summary, Where from and Buying. It draws the
+// Visitors, a page of sub tabs (the owner's concept of 1 January 2027): Summary, Where from, Buying and Links
+// (OverviewLinks.tsx). It draws the
 // figures visitorsPage.ts works out; the phone's version is phone/VisitorsNumbers.tsx.
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Drawer } from "../riso/components";
 import { CoverBlock, Failed, Wait } from "./OverviewPageParts";
 import { OrdersDrill } from "./OverviewDrill";
 import type { PagesInput } from "./OverviewPages";
-import { liveNow } from "./overviewNewLive";
+import { liveNow, type SalesNote } from "./overviewNewLive";
 import { followPage } from "./overviewNavigation";
 import { niceTicks } from "./overviewPages";
 import { isBookshopOrder, type Order } from "./overviewInsights";
 import { VISITOR_VIEWS, type VisitorView } from "./overviewTabs";
 import { livePagesOf } from "./overviewVisitors";
-import { useCameBars, useNotes, useVisitors, type CameBars, type VisitorFacts } from "./useVisitors";
+import { LinksTab } from "./OverviewLinks";
+import { useLinks, useMarks } from "./useVisitorLinks";
+import { useCameBars, useVisitors, type CameBars, type VisitorFacts } from "./useVisitors";
 import { boughtWords, cameWords, dollars, firstThenLast, topPages, type DoGo, type SourcePlace, type StepsFilter, type WorthDoing } from "./visitorsPage";
-
-const count = (n: number) => n.toLocaleString("en-CA");
-const plural = (n: number, one: string, more = `${one}s`) => `${count(n)} ${n === 1 ? one : more}`;
-
-type Behind = { title: string; orders: Order[]; extra?: (o: Order) => string | undefined; note?: string };
+import { Go, Head, Line, count, plural, type Behind } from "./VisitorsParts";
 
 function CameChart({ bars, before }: { bars: CameBars; before: string }) {
   const [at, setAt] = useState<number | null>(null), box = useRef<HTMLDivElement>(null), n = bars.length;
@@ -37,17 +36,9 @@ function CameChart({ bars, before }: { bars: CameBars; before: string }) {
         {bars.map((x, i) => <span key={i} data-on={i === at || undefined}><i data-note={x.notes.length > 0 || undefined} style={{ height: `${((x.cur || 0) / top) * 100}%` }} />{x.prev !== null && <u style={{ bottom: `${(x.prev / top) * 100}%` }} />}</span>)}
       </div>
       <div className="ovv-chart-foot"><span>{bars[0]?.label}</span><span aria-live="polite">{said}</span><span>{n > 1 ? bars[n - 1].label : ""}</span></div>
-      <div className="ovv-key"><i data-line="" aria-hidden="true" />{before.replace(/^\w/, c => c.toUpperCase())}{marked && <><i data-ink="" aria-hidden="true" />A day with one of your notes</>}</div>
+      <div className="ovv-key"><i data-line="" aria-hidden="true" />{before.replace(/^\w/, c => c.toUpperCase())}{marked && <><i data-ink="" aria-hidden="true" />A day something happened</>}</div>
     </div>
   );
-}
-
-const Head = ({ title, children }: { title: string; children?: ReactNode }) => <div className="ovp-card-head"><h2 className="ovp-h2">{title}</h2>{children}</div>;
-const Go = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => <button type="button" className="ovv-go" onClick={onClick}>{children}</button>;
-/** A named bar: what it is, its figures, and how long it is beside the longest. */
-function Line({ name, figures, part, tint = "sky", badge, onClick, on }: { name: ReactNode; figures: ReactNode; part: number; tint?: string; badge?: string | null; onClick?: () => void; on?: boolean }) {
-  const inside = <><span className="ovv-line-name">{name}{badge && <em>{badge}</em>}</span><span className="ovv-line-figures">{figures}</span><span className="ovv-track"><i data-tint={tint} style={{ width: `${part > 0 ? Math.max(1.5, Math.min(100, part * 100)) : 0}%` }} /></span></>;
-  return <li>{onClick ? <button type="button" className="ovv-line" aria-pressed={on} onClick={onClick}>{inside}</button> : <div className="ovv-line">{inside}</div>}</li>;
 }
 
 function Places({ places, on, onPick }: { places: SourcePlace[]; on?: string; onPick: (key: string) => void }) {
@@ -87,8 +78,8 @@ function OpenedBooks({ input, facts }: { input: PagesInput; facts: VisitorFacts 
   );
 }
 
-function Summary({ input, facts, go, behind, open }: { input: PagesInput; facts: VisitorFacts; go: (to: DoGo) => void; behind: (b: Behind) => void; open: (v: VisitorView) => void }) {
-  const { visitors, cur, range, current, trust } = input, notes = useNotes(), bars = useCameBars(input, notes), x = input.visits;
+function Summary({ input, facts, marks, go, behind, open }: { input: PagesInput; marks: SalesNote[]; facts: VisitorFacts; go: (to: DoGo) => void; behind: (b: Behind) => void; open: (v: VisitorView) => void }) {
+  const { visitors, cur, range, current, trust } = input, bars = useCameBars(input, marks), x = input.visits;
   const live = useMemo(() => (facts.report ? livePagesOf(facts.report) : null), [facts.report]), paying = x.allOrders ? liveNow(x.allOrders.filter(o => !isBookshopOrder(o)), null, Date.now(), 30).checkout : 0;
   const here = facts.report?.activeNow, lastYear = range.compare === "lastYear", steps = facts.steps({ by: "all" }), sold = current?.filter(o => !o.trade?.account) || [];
   return <>
@@ -192,7 +183,7 @@ function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput
 }
 
 export function VisitorsPage({ input }: { input: PagesInput }) {
-  const facts = useVisitors(input), view = input.view || "summary", open = (v: VisitorView) => input.openView?.(v);
+  const facts = useVisitors(input), store = useLinks(), marks = useMarks(input, store), view = input.view || "summary", open = (v: VisitorView) => input.openView?.(v);
   const [picked, setPicked] = useState<string | null>(null), [filter, setFilter] = useState<StepsFilter>({ by: "all" }), [behind, setBehind] = useState<Behind | null>(null);
   const toCard = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
   const go = (to: DoGo) => {
@@ -204,7 +195,7 @@ export function VisitorsPage({ input }: { input: PagesInput }) {
   return <>
     <nav className="ovv-nav" aria-label="Visitors">{VISITOR_VIEWS.map(v => <button key={v.id} type="button" aria-current={view === v.id ? "page" : undefined} onClick={() => open(v.id)}>{v.label}</button>)}</nav>
     {view === "sources" ? <WhereFrom input={input} facts={facts} picked={picked} pick={setPicked} behind={setBehind} /> : view === "buying" ? <Buying input={input} facts={facts} filter={filter} setFilter={setFilter} behind={setBehind} />
-      : <Summary input={input} facts={facts} go={go} behind={setBehind} open={open} />}
+      : view === "links" ? <LinksTab input={input} store={store} marks={marks} behind={setBehind} /> : <Summary input={input} facts={facts} marks={marks.marks} go={go} behind={setBehind} open={open} />}
     <Drawer open={!!behind} onClose={() => setBehind(null)} title={behind?.title || ""} description={behind?.note}>{behind && <OrdersDrill orders={behind.orders} label={behind.title} extra={behind.extra} />}</Drawer>
   </>;
 }

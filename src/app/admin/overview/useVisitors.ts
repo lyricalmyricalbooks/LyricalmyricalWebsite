@@ -1,13 +1,11 @@
 // The Visitors page's figures, worked out once from what useOverview has read. The computer's page and the phone's both draw these.
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Ga4Report } from "../googleAnalytics";
 import type { PagesInput } from "./OverviewPages";
 import type { SalesNote } from "./overviewNewLive";
-import { readNotes } from "./overviewNotesStore";
 import { chartRange, pageSeries, trendPoints } from "./overviewPages";
 import type { Order } from "./overviewInsights";
 import type { CompareMode } from "./overviewRange";
-import { sharedLoad } from "./overviewShared";
 import type { Daily } from "./overviewTraffic";
 import { shopMoves } from "./shopMoves";
 import { buyingSteps, checkoutTrouble, deliveryPutOff, firstAndLast, notesPerBar, openedBooks, sourcePlaces, stepChoices, worthDoing, type StepsFilter } from "./visitorsPage";
@@ -21,7 +19,7 @@ export interface VisitorsExtra {
   setCompare: (mode: CompareMode) => void;
 }
 
-type VisitorsInput = Omit<PagesInput, "openPage">;
+export type VisitorsInput = Omit<PagesInput, "openPage">;
 /** Everything the three tabs (and the phone) read, worked out once. */
 export function useVisitors(input: VisitorsInput) {
   const x = input.visits, { report, shopSources, daily, dailyAll, allOrders, titles } = x, { current, books, range, trust } = input;
@@ -38,12 +36,6 @@ export function useVisitors(input: VisitorsInput) {
   return { places, trouble, delivery, opened, doing, first, choices, steps, moves, report: fromGoogle };
 }
 export type VisitorFacts = ReturnType<typeof useVisitors>;
-/** The notes already on the sales chart ("Newsletter", "Book fair"). A failed read only leaves the marks out. */
-export function useNotes(): SalesNote[] {
-  const [notes, setNotes] = useState<SalesNote[]>([]);
-  useEffect(() => { let on = true; sharedLoad("overviewNotes", readNotes).then(rows => { if (on) setNotes(rows); }).catch(() => { /* no marks */ }); return () => { on = false; }; }, []);
-  return notes;
-}
 /** Visitors for each bar of the chart, with the same days before. */
 export function useCameBars(input: VisitorsInput, notes: SalesNote[]) {
   const { paid, range, visitsOn, visitsSince } = input;
