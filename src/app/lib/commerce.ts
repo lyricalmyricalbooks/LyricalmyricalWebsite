@@ -169,7 +169,7 @@ export const MAX_WRITE_RULE_COST = 12;
  * Packs queued counters into as few writes as firestore.rules' analytics match accepts, keeping their order:
  * - `visits` and each fixed-key map entry (funnel, devices, checkout) rise by at most 1 per write;
  * - a free-key map (sources, searches, noResults, bookViews, categoryViews, bookAdds, wishlistAdds, unbuyableViews,
- *   deliveryTo, vitals) may change ONE entry per write (repeats of that same entry are added together, which the rules allow);
+ *   deliveryTo, links, bookDid, vitals) may change ONE entry per write (repeats of that same entry are added together, which the rules allow);
  * - each day is its own document;
  * - a write stays inside the rules engine's budget (ruleCost, MAX_WRITE_RULE_COST).
  * Nothing is dropped: a counter that fits no planned write starts a new one. Pure, so tests can check every plan
@@ -289,14 +289,18 @@ export function queueVisit(): Promise<void> {
 
 /** True the first time `key` is seen this browser session (so reloads and back-and-forth don't double count). */
 function firstThisSession(key: string): boolean {
+  if (seenThisLoad.has(key)) return false;
+  seenThisLoad.add(key);
   try {
     if (window.sessionStorage.getItem(key)) return false;
     window.sessionStorage.setItem(key, "1");
   } catch {
-    // storage unavailable: count it
+    // storage unavailable: count it, once per page load
   }
   return true;
 }
+/** What this page load has counted: blocked browser storage can't remember it. */
+const seenThisLoad = new Set<string>();
 
 /**
  * Whether a completed purchase should be added to the funnel: never a sandbox/test order, and only once per
@@ -322,8 +326,12 @@ export function shouldCountPurchase(orderId: string, order: any, storage: Pick<S
 export const CHECKOUT_STEPS = ["email", "address", "delivery", "pay", "fields", "declined", "failed"] as const;
 export type CheckoutStep = (typeof CHECKOUT_STEPS)[number];
 
-/** Several parts of one page load ask for the same link, and blocked browser storage can't remember that it was counted. */
-const linksCounted = new Set<string>();
+/** Where this session came from, as the day's `sources` name it. */
+function sessionSource(): string {
+  try { return mapKey((window.sessionStorage.getItem("referral_source") || "direct").toLowerCase()) || "direct"; } catch { return "direct"; }
+}
+/** One entry of the day's `bookDid`: `<book>:photos`, `<book>:details` or `<book>:from:<source>` (Visitors › Books reads them). */
+const didKey = (bookId: string, what: string) => `${mapKey(bookId)}:${what}`;
 
 export const funnelApi = {
   track: async (event: "view" | "add_to_cart" | "checkout_start" | "purchase") => {
@@ -356,9 +364,7 @@ export const funnelApi = {
   /** Where this session came from and on what kind of screen — once per session, in its own write. */
   trackSession: async () => {
     if (typeof window === "undefined" || !firstThisSession(`fm_session_${dayKey()}`)) return;
-    let source = "direct";
-    try { source = mapKey((window.sessionStorage.getItem("referral_source") || "direct").toLowerCase()) || "direct"; } catch { /* direct */ }
-    await bump({ sources: { [source]: 1 }, devices: { [deviceOf(window.innerWidth)]: 1 } });
+    await bump({ sources: { [sessionSource()]: 1 }, devices: { [deviceOf(window.innerWidth)]: 1 } });
   },
 
   /**
@@ -369,16 +375,20 @@ export const funnelApi = {
     let name = "";
     try { name = mapKey((new URL(href).searchParams.get("utm_campaign") || "").toLowerCase()); } catch { /* no address, no link */ }
     // Never a name that looks like a person's address.
-    if (!name || name.includes("@") || typeof window === "undefined" || linksCounted.has(name)) return;
-    linksCounted.add(name);
-    if (!firstThisSession(`fm_link_${name}`)) return;
+    if (!name || name.includes("@") || typeof window === "undefined" || !firstThisSession(`fm_link_${name}`)) return;
     await bump({ links: { [name]: 1 } });
   },
 
   /** A product page opened — once per book per session. */
   trackProductView: async (bookId: string) => {
     if (!bookId || typeof window === "undefined" || !firstThisSession(`fm_bookview_${bookId}`)) return;
-    await bump({ bookViews: { [mapKey(bookId)]: 1 } });
+    await bump({ bookViews: { [mapKey(bookId)]: 1 }, bookDid: { [didKey(bookId, `from:${sessionSource()}`)]: 1 } });
+  },
+
+  /** Someone looked through a book's photos, or opened one of its tabs: each once per book per session. */
+  trackBookDid: async (bookId: string, what: "photos" | "details") => {
+    if (!bookId || typeof window === "undefined" || !firstThisSession(`fm_book${what}_${bookId}`)) return;
+    await bump({ bookDid: { [didKey(bookId, what)]: 1 } });
   },
 
   /** A book put in the bag (any button: book page, cards, wishlist, bag suggestion) — once per book per session. */

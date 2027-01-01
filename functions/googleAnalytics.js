@@ -59,7 +59,7 @@ const CUSTOM_DEFINITIONS = {
 
 const onlyEvent = value => ({ filter: { fieldName: "eventName", stringFilter: { value } } });
 
-/** The reports the Overview shows, as eight batches (the API takes up to five reports per batch). */
+/** The reports the Overview shows, as nine batches (the API takes up to five reports per batch). */
 function buildBatches(range) {
   const cur = { startDate: range.startDate, endDate: range.endDate, name: "current" };
   const prev = { startDate: range.prevStartDate, endDate: range.prevEndDate, name: "previous" };
@@ -163,17 +163,24 @@ function buildBatches(range) {
       // Whatever days are picked: what "Google stopped counting" is judged from needs four weeks before the silence.
       { key: "lately", dateRanges: [{ startDate: "56daysAgo", endDate: "today" }], dimensions: [dim("date")], metrics: [metric("activeUsers")], limit: 60 },
     ],
+    // Visitors › Books (3 January 2027): which sites send people to each book. A full batch holds five, so it has its own.
+    [
+      {
+        key: "bookSources", dateRanges: [cur], dimensions: [dim("sessionSource"), dim("pagePath")], metrics: [metric("activeUsers")], limit: 1000,
+        dimensionFilter: { filter: { fieldName: "pagePath", stringFilter: { matchType: "CONTAINS", value: "/books/" } } }, orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
+      },
+    ],
   ];
 }
 
 /** Batches whose failure sets their keys to null ("Google didn't answer") instead of failing the whole report. */
-const OPTIONAL_BATCHES = [3, 4, 5, 6, 7];
+const OPTIONAL_BATCHES = [3, 4, 5, 6, 7, 8];
 const VISITOR_KEYS = ["pageTime", "when", "actions", "pageActions", "outbound"];
 const NAVIGATION_KEYS = ["moves", "landingPaths", "lists", "deviceSteps"];
 /** Batch 6 (standard dimensions) and batch 7 (custom dimensions): passed through as plain rows. */
 const EVENT_KEYS = ["newEvents", "notFound", "bagPeeks"];
 const CUSTOM_EVENT_KEYS = Object.keys(CUSTOM_DEFINITIONS);
-const SOURCE_KEYS = ["sourcePages", "sourceSteps", "countrySteps", "firstSources", "lately"];
+const SOURCE_KEYS = ["sourcePages", "sourceSteps", "countrySteps", "firstSources", "lately", "bookSources"];
 
 /** One API report → plain rows: `{ <dimension>: "…", <metric>: number }`, with `dateRange` when there are two windows. */
 function rowsOf(report) {
@@ -357,7 +364,8 @@ async function handleGa4Report(body, deps) {
     post("runRealtimeReport", { metrics: [{ name: "activeUsers" }] }),
     post("runRealtimeReport", { dimensions: [{ name: "unifiedScreenName" }], metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }], limit: 10 }),
     post("runRealtimeReport", { dimensions: [{ name: "minutesAgo" }], metrics: [{ name: "activeUsers" }], limit: 30 }),
-    ...batches.map(asBatch),
+    // An optional batch that never answers leaves its own figures out, never the report.
+    ...batches.map((requests, i) => (OPTIONAL_BATCHES.includes(i) ? asBatch(requests).catch(() => ({ ok: false, status: 0 })) : asBatch(requests))),
   ]);
   const failed = results.find((res, i) => !OPTIONAL_BATCHES.includes(i) && !res.ok);
   if (failed) return fail(failed);

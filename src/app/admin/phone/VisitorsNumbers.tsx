@@ -14,14 +14,17 @@ import { Chart, Meters, type Meter } from "./Chart";
 import { Big, Btn, Card, Failed, Gap, InSheet, KV, List, Pic, Row, Say, Sec, Seg, Waiting, Who, usePh, type PhoneApp } from "./kit";
 import { cad, dayWords, many, nameOf } from "./orderWork";
 import { bookAt, orderAt } from "./phoneRoute";
+import { Books } from "./VisitorsBooks";
 import { Links } from "./VisitorsLinks";
+import { Readers } from "./VisitorsReaders";
 
 type O = ReturnType<typeof useOverview>;
 const num = (n: number) => Math.round(n).toLocaleString("en-CA");
 const Quiet = ({ children }: { children: string }) => <p className="quiet">{children}</p>;
 const bars = (ph: PhoneApp, title: string, rows: Meter[], note?: string) => ph.openSheet({ title, node: <InSheet>{note && <p className="sm2">{note}</p>}<Meters rows={rows} /></InSheet> });
-/** The orders behind a number. */
-const behind = (ph: PhoneApp, title: string, orders: Order[], extra?: (o: Order) => string | undefined) => ph.openSheet({ title, node: <InSheet><List>{[...orders].sort((a, b) => Number(new Date(b.createdAt as any)) - Number(new Date(a.createdAt as any))).slice(0, 60).map((x: any) =>
+/** The orders behind a number, with one thing to do about them. */
+export type Behind = (ph: PhoneApp, title: string, orders: Order[], extra?: (o: Order) => string | undefined, action?: { label: string; run: () => void }) => void;
+const behind: Behind = (ph, title, orders, extra, action) => ph.openSheet({ title, node: <InSheet foot={action && <Btn k full onClick={action.run}>{action.label}</Btn>}><List>{[...orders].sort((a, b) => Number(new Date(b.createdAt as any)) - Number(new Date(a.createdAt as any))).slice(0, 60).map((x: any) =>
   <Row key={x.id} pic={<Who name={nameOf(x)} />} t={nameOf(x)} d={extra?.(x) || dayWords(x.createdAt)} end={cad(x.total)} onClick={() => ph.go(orderAt(x.id))} />)}</List></InSheet> });
 /** One place people come from, in a sheet. */
 function placeSheet(ph: PhoneApp, p: SourcePlace, connected: boolean) {
@@ -122,6 +125,6 @@ export function VisitorsNumbers({ o, asked }: { o: O; asked?: VisitorView }) {
   if (!o.pagesInput.visitors) return o.trafficFailed && o.ga.status !== "loading" ? <Failed what="Your visits" retry={o.loadDaily} /> : <Waiting label="Counting visits" />;
   return <>
     <Seg label="Visitors" value={view} items={VISITOR_VIEWS.map((v): [VisitorView, string] => [v.id, v.label])} onChange={setView} />
-    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : view === "links" ? <Links o={o} store={store} marks={days} behind={behind} /> : <Summary o={o} facts={facts} days={days.marks} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
+    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : view === "books" ? <Books o={o} openLinks={() => setView("links")} behind={behind} /> : view === "readers" ? <Readers o={o} behind={behind} /> : view === "links" ? <Links o={o} store={store} marks={days} behind={behind} /> : <Summary o={o} facts={facts} days={days.marks} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
   </>;
 }

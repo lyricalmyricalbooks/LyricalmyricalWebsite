@@ -105,6 +105,7 @@ const analytics = Array.from({ length: DAYS + 10 }, (_, i) => { const v = Math.r
   devices: { phone: Math.round(v * 0.55), computer: Math.round(v * 0.4), tablet: Math.round(v * 0.05) },
   bookViews: Object.fromEntries(ids.slice(0, 9).map((id, j) => [id, Math.round(v * (0.16 - j * 0.015))])),
   bookAdds: Object.fromEntries(ids.slice(0, 9).map((id, j) => [id, j === 2 ? 0 : Math.round(v * (0.03 - j * 0.003) * rand(i + j) * 2)])),
+  bookDid: Object.fromEntries(ids.slice(0, 9).flatMap((id, j) => { const n = v * (0.16 - j * 0.015); return [[`${id}:photos`, Math.round(n * 0.7)], [`${id}:details`, Math.round(n * 0.3)], [`${id}:from:google`, Math.round(n * 0.5)], [`${id}:from:instagram`, Math.round(n * 0.3)], [`${id}:from:direct`, Math.round(n * 0.2)]]; })),
   wishlistAdds: Object.fromEntries(ids.slice(0, 5).map((id, j) => [id, Math.round(rand(i * 3 + j) * 1.1)])),
   unbuyableViews: Object.fromEntries(ids.slice(2, 5).map((id, j) => [id, Math.round(v * (0.06 - j * 0.015))])),
   categoryViews: { Photobooks: Math.round(v * 0.12), Zines: Math.round(v * 0.07), Books: Math.round(v * 0.05) },

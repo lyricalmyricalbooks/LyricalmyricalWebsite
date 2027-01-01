@@ -1,8 +1,8 @@
-// Visitors, a page of sub tabs (the owner's concept of 1 January 2027): Summary, Where from, Buying and Links
-// (OverviewLinks.tsx). It draws the
-// figures visitorsPage.ts works out; the phone's version is phone/VisitorsNumbers.tsx.
+// Visitors, a page of sub tabs (the owner's concept of 1 January 2027): Summary, Where from, Buying, Books
+// (OverviewBooksTab.tsx), Readers (OverviewReadersTab.tsx) and Links (OverviewLinks.tsx). It draws the figures
+// visitorsPage.ts works out; the phone's version is phone/VisitorsNumbers.tsx.
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Drawer } from "../riso/components";
+import { Drawer, PrimaryButton } from "../riso/components";
 import { CoverBlock, Failed, Wait } from "./OverviewPageParts";
 import { OrdersDrill } from "./OverviewDrill";
 import type { PagesInput } from "./OverviewPages";
@@ -12,7 +12,9 @@ import { niceTicks } from "./overviewPages";
 import { isBookshopOrder, type Order } from "./overviewInsights";
 import { VISITOR_VIEWS, type VisitorView } from "./overviewTabs";
 import { livePagesOf } from "./overviewVisitors";
+import { BooksTab } from "./OverviewBooksTab";
 import { LinksTab } from "./OverviewLinks";
+import { ReadersTab } from "./OverviewReadersTab";
 import { useLinks, useMarks } from "./useVisitorLinks";
 import { useCameBars, useVisitors, type CameBars, type VisitorFacts } from "./useVisitors";
 import { boughtWords, cameWords, dollars, firstThenLast, topPages, type DoGo, type SourcePlace, type StepsFilter, type WorthDoing } from "./visitorsPage";
@@ -184,7 +186,7 @@ function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput
 
 export function VisitorsPage({ input }: { input: PagesInput }) {
   const facts = useVisitors(input), store = useLinks(), marks = useMarks(input, store), view = input.view || "summary", open = (v: VisitorView) => input.openView?.(v);
-  const [picked, setPicked] = useState<string | null>(null), [filter, setFilter] = useState<StepsFilter>({ by: "all" }), [behind, setBehind] = useState<Behind | null>(null);
+  const [picked, setPicked] = useState<string | null>(null), [book, setBook] = useState<string | null>(null), [filter, setFilter] = useState<StepsFilter>({ by: "all" }), [behind, setBehind] = useState<Behind | null>(null);
   const toCard = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
   const go = (to: DoGo) => {
     if (to.to === "book") input.onEditBook?.(to.id);
@@ -195,7 +197,8 @@ export function VisitorsPage({ input }: { input: PagesInput }) {
   return <>
     <nav className="ovv-nav" aria-label="Visitors">{VISITOR_VIEWS.map(v => <button key={v.id} type="button" aria-current={view === v.id ? "page" : undefined} onClick={() => open(v.id)}>{v.label}</button>)}</nav>
     {view === "sources" ? <WhereFrom input={input} facts={facts} picked={picked} pick={setPicked} behind={setBehind} /> : view === "buying" ? <Buying input={input} facts={facts} filter={filter} setFilter={setFilter} behind={setBehind} />
+      : view === "books" ? <BooksTab input={input} picked={book} pick={setBook} open={open} behind={setBehind} /> : view === "readers" ? <ReadersTab input={input} behind={setBehind} />
       : view === "links" ? <LinksTab input={input} store={store} marks={marks} behind={setBehind} /> : <Summary input={input} facts={facts} marks={marks.marks} go={go} behind={setBehind} open={open} />}
-    <Drawer open={!!behind} onClose={() => setBehind(null)} title={behind?.title || ""} description={behind?.note}>{behind && <OrdersDrill orders={behind.orders} label={behind.title} extra={behind.extra} />}</Drawer>
+    <Drawer open={!!behind} onClose={() => setBehind(null)} title={behind?.title || ""} description={behind?.note}>{behind && <>{behind.action && <div className="ovv-pick"><PrimaryButton onClick={() => { const { run } = behind.action!; setBehind(null); run(); }}>{behind.action.label}</PrimaryButton></div>}<OrdersDrill orders={behind.orders} label={behind.title} extra={behind.extra} /></>}</Drawer>
   </>;
 }
