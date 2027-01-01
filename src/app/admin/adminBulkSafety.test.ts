@@ -9,7 +9,7 @@ const src = (file: string) => readFileSync(new URL(`./${file}`, import.meta.url)
 
 describe("full-catalog reads", () => {
   it("Inventory and Reviews load every book, not the first page", () => {
-    for (const file of ["Inventory.tsx", "ReviewsModeration.tsx"]) {
+    for (const file of ["useInventory.tsx", "ReviewsModeration.tsx"]) {
       expect(src(file)).not.toMatch(/adminApi\.getBooks\(/);
       expect(src(file)).toMatch(/adminApi\.getAllBooks\(\)/);
     }

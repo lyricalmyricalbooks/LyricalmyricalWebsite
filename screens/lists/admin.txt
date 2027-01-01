@@ -16,9 +16,6 @@ ask:src/app/admin/Discounts.tsx#DiscountDialog/ask[Discard your changes? or Disc
 ask:src/app/admin/GiftCards.tsx#CardDrawer/ask[Disable this gift card?]
 ask:src/app/admin/GiftCards.tsx#GiftCards/ask[Export with full codes?]
 ask:src/app/admin/GmailSendingCard.tsx#GmailSendingCard/ask[Remove the Gmail app password?]
-ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Back in stock]
-ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Readers will be emailed]
-ask:src/app/admin/Inventory.tsx#InventoryPage/ask[Stock changed since you opened the page]
 ask:src/app/admin/InventoryLinkPanel.tsx#InventoryLinkPanel/ask[Use the app's *?]
 ask:src/app/admin/LocalFulfillmentSettings.tsx#LocalFulfillmentSettings/ask[Remove this *?]
 ask:src/app/admin/NotificationEditor.tsx#NotificationEditor/ask[Remove the stored Resend key?]
@@ -44,6 +41,9 @@ ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Put “*” back 
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Rename this board]
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Rename this widget]
 ask:src/app/admin/overview/OverviewMarketing.tsx#OverviewMarketing/ask[Start traffic counts again?]
+ask:src/app/admin/useInventory.tsx#file/ask[Back in stock]
+ask:src/app/admin/useInventory.tsx#file/ask[Readers will be emailed]
+ask:src/app/admin/useInventory.tsx#file/ask[Stock changed since you opened the page]
 fold:src/app/admin/AdminAlerts.tsx#AdminAlerts/button
 fold:src/app/admin/BackupsExportCard.tsx#BackupsExportCard/GhostButton~5
 fold:src/app/admin/BackupsExportCard.tsx#BackupsExportCard/details

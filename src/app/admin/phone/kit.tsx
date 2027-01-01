@@ -1,6 +1,7 @@
 // The phone app's parts. Every screen is made of these, so they all move, press and read the same way (README.md).
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Ic, type IconName } from "./icons";
+import type { LinkPage } from "../../../shared/linkPage";
 import type { AdminAlert } from "../adminAlerts";
 import type { Nav } from "./nav";
 
@@ -23,6 +24,7 @@ export type PhoneBridge = {
   toggleTheme: () => void; signOut: () => void; openLogs: () => void; openHelp: () => void; openSite: () => void;
   openStudio: () => void; editBook: (book: any, tab?: string) => void; addBook: () => void;
   refreshBadges: () => void; desktopView: () => void;
+  settingsLoading: boolean; linkPageSaved: (page: LinkPage) => void;
 };
 export const PhoneContext = createContext<PhoneApp | null>(null);
 export function usePh(): PhoneApp { const v = useContext(PhoneContext); if (!v) throw new Error("usePh outside the phone app"); return v; }
@@ -153,9 +155,10 @@ export const Clear = ({ title, sub }: { title: string; sub?: string }) => <div c
 export const Waiting = ({ label = "Loading" }: { label?: string }) => <div className="wait" role="status" aria-label={label}><i /><i /><i /></div>;
 export const Failed = ({ what, retry }: { what: string; retry: () => void }) => <div className="card"><h2>{what} didn't load</h2><p className="sm" style={{ margin: "6px 0 14px" }}>Check your connection, then try again.</p><Btn k full onClick={retry}>Try again</Btn></div>;
 
-export const Nums = ({ items }: { items: Array<[value: ReactNode, label: string, onClick?: () => void]> }) => (
-  <div className="nums">{items.map(([v, l, run]) => run
-    ? <button type="button" key={l} onClick={run}><b>{v}</b><span>{l}</span></button>
+/** Two to four numbers. One that is pressed does something; `on` marks the one a chart is showing. */
+export const Nums = ({ items }: { items: Array<[value: ReactNode, label: string, onClick?: () => void, on?: boolean]> }) => (
+  <div className="nums">{items.map(([v, l, run, on]) => run
+    ? <button type="button" key={l} onClick={run} aria-pressed={on}><b>{v}</b><span>{l}</span></button>
     : <div key={l}><b>{v}</b><span>{l}</span></div>)}</div>
 );
 export const KV = ({ rows, total }: { rows: Array<[string, ReactNode]>; total?: [string, ReactNode] }) => (

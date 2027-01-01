@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { launchesApi } from "../launches/launchesApi";
 // @ts-expect-error a plain script, shared with the screenshots
 import { launchesAnswer } from "../../../../scripts/admin-shots/launches.mjs";
+// @ts-expect-error a plain script, shared with the screenshots
+import { shopAnswer } from "../../../../scripts/admin-shots/google.mjs";
+import { googleAnalyticsApi } from "../googleAnalytics";
 
 vi.mock("firebase/firestore", () => import("../../../../scripts/admin-shots/fakeFirestore.js"));
 vi.mock("firebase/firestore/lite", () => import("../../../../scripts/admin-shots/fakeFirestore.js"));
@@ -47,6 +50,9 @@ beforeEach(() => {
   (globalThis as any).IntersectionObserver ||= class { observe() {} unobserve() {} disconnect() {} };
   const press = (op: string) => (id: string) => Promise.resolve(launchesAnswer({ op, id }));
   Object.assign(launchesApi, { list: () => Promise.resolve(launchesAnswer({ op: "list" })), one: (id: string) => Promise.resolve(structuredClone(launchesAnswer({ op: "one", id }))), plan: (id: string, c: any) => Promise.resolve(launchesAnswer({ op: "plan", id, ...c })), open: press("open"), remind: press("remind"), release: vi.fn(() => Promise.resolve()) });
+  // Google's figures, as the shop's server would answer.
+  const ask = async (b: object) => shopAnswer(b).json;
+  Object.assign(googleAnalyticsApi, { report: (range: object) => ask({ action: "ga4Report", range }), searchConsole: (range: object) => ask({ action: "searchConsole", range, detail: true }), searchConsoleDays: (range: object) => ask({ action: "searchConsole", range, days: true }), searchConsoleVisits: () => ask({ action: "searchConsole", op: "visits" }), searchConsoleInspect: (urls: string[]) => ask({ action: "searchConsole", op: "inspect", urls }) });
   Element.prototype.scrollTo ||= (() => {}) as any;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -68,6 +74,9 @@ describe("the admin's phone app", () => {
       ["#settings/payments", /At checkout.*By hand/], ["#m/pay-stripe", /Stripe/], ["#m/pay-hand/new", /What to tell them/], ["#m/pay-icons", /Visa/], ["#m/pay-test", /Turn on test mode/], ["#settings/taxes", /Collect sales tax/], ["#m/tax/new", /How much/],
       ["#settings/notifications", /Order paid.*Emails to you/], ["#m/email/order_confirmation", /Send it by itself/], ["#settings/notifications/setup", /Answers go to/], ["#settings/notifications/deliveries", /What went out/],
       ["#m/set-links", /Connections/], ["#m/set-ai", /How it should sound/], ["#m/set-privacy", /Someone wrote to you/], ["#m/set-backups", /Each day/], ["#m/set-errors", /Errors readers met/], ["#settings/general/visitors", /Your own visits/],
+      ["#inventory", /157 copies.*Low Tide.*For the whole shop/], ["#m/stock-one/winter-ledger", /Winter Ledger.*copies on the shelf.*Why.*What changed/], ["#m/receive", /Arrived.*Blue Hour/],
+      ["#m/numbers", /Money in.*came in.*What changed/], ["#overview/sales", /came in.*What it's made of.*Newest orders/], ["#overview/titles", /Most sold.*The Salt Road/], ["#overview/visitors", /visitors.*From looking to buying/], ["#overview/customers", /of buyers came back.*Your best readers/], ["#overview/search", /They looked for/], ["#overview/stock", /none left.*Low Tide/],
+      ["#seo", /Opened your site.*Fix this next.*Nearly at the top.*What people typed/], ["#link-page", /See it.*Your page is off/],
       ["#m/find", /Places/], ["#m/more", /Your shop.*Sign out/],
     ];
     for (const [hash, says] of screens) { await go(hash); expect(words(), hash).toMatch(says); expect(words(), hash).not.toContain("stopped working"); }
@@ -166,6 +175,64 @@ describe("the admin's phone app", () => {
     expect(launchesApi.release).not.toHaveBeenCalled();
     await press("Put it on sale");
     expect(launchesApi.release).toHaveBeenCalledWith("glass-orchard", "Glass Orchard", false);
+  }, 30000);
+
+  const book = async (id: string) => { const f: any = await import("firebase/firestore"); return (await f.getDoc(f.doc({}, "books", id))).data(); };
+  const put = async (path: [string, string], data: object) => { const f: any = await import("firebase/firestore"); await f.setDoc(f.doc({}, ...path), data); };
+  it("changes a count with its reason, keeps it in the story, and takes it back", async () => {
+    await open("#m/stock-one/winter-ledger");
+    await press("One more"); await press("One more");
+    expect(words()).toContain("105 now, 2 more");
+    expect((await book("winter-ledger")).stockLevel).toBe(105);
+    await press("Reprint"); await press("Save 107");
+    await until(() => /Reprint.*105 to 107/.test(words()));
+    expect((await book("winter-ledger")).stockLevel).toBe(107);
+    await press("Undo", document.querySelector(".ph .toast"));
+    await until(() => /107 to 105/.test(words()));
+    expect((await book("winter-ledger")).stockLevel).toBe(105);
+  }, 30000);
+
+  it("asks before a restock that emails the readers who wait, and saves nothing on a no", async () => {
+    await put(["stockAlerts", "a1"], { bookId: "low-tide", email: "ana@example.com", status: "waiting" });
+    await open("#m/receive");
+    await press("One more of Low Tide");
+    await press("Save 1 book");
+    await until(() => /2 readers are waiting for Low Tide/.test(words(sheet())));
+    await press("Not now");
+    await until(() => !sheet());
+    expect((await book("low-tide")).stockLevel).toBe(0);
+    expect(words()).toContain("0 to 1");
+    await press("Save 1 book");
+    await until(() => sheet());
+    await press("Save and email them");
+    await until(() => !sheet());
+    await vi.waitFor(async () => { await wait(20); expect((await book("low-tide")).stockLevel).toBe(1); }, { timeout: 4000 });
+  }, 30000);
+
+  it("only shows the count of a book the inventory app counts", async () => {
+    await put(["systemStatus", "inventoryLink"], { links: { "glass-orchard": { _: "inv-1" } } });
+    const { forgetInventory } = await import("../useInventory"); forgetInventory();
+    await open("#m/stock-one/glass-orchard");
+    expect(words()).toMatch(/The inventory app keeps count of this one/);
+    expect([...top().querySelectorAll("button")].map(label)).not.toContain("One more");
+    await go("#m/receive");
+    expect(words()).toMatch(/1 book is counted in the inventory app/);
+    expect(words()).not.toContain("Glass Orchard");
+  }, 30000);
+
+  it("moves, hides and saves what is on the link page, and turns nothing on by itself", async () => {
+    await open("#link-page");
+    await until(() => /Change it/.test(words()));
+    await press("Change it");
+    const rows = () => [...top().querySelectorAll(".row.cnt .t")].map((e) => words(e)), before = rows();
+    await press(`Move ${before[1]} up`);
+    expect(rows().slice(0, 2)).toEqual([before[1], before[0]]);
+    await press("Put back");
+    expect(rows()).toEqual(before);
+    await press(`Move ${before[1]} up`);
+    await press("Save");
+    const f: any = await import("firebase/firestore");
+    await vi.waitFor(async () => { await wait(20); const page = (await f.getDoc(f.doc({}, "settings", "website"))).data().linkPage; expect(page.cards.length).toBe(before.length); expect(!!page.on).toBe(false); }, { timeout: 4000 });
   }, 30000);
 });
 

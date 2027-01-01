@@ -14,7 +14,7 @@ const HOME: Place = { screen: "today", arg: "" };
 const PEOPLE: Record<string, string> = { messages: "messages", reviews: "reviews", customers: "buyers" };
 
 /** Admin pages that are one phone screen. */
-const OWN: Record<string, string> = { discounts: "discounts", bookshops: "shops" };
+const OWN: Record<string, string> = { discounts: "discounts", bookshops: "shops", inventory: "stock", seo: "google", linkPage: "links" };
 
 /** Each page of Settings, by its address. What isn't here opens as it is. */
 const SETUP: Record<string, string> = {
@@ -48,6 +48,8 @@ export function placeFromHash(hash: string): Place | null {
   if (route.tab === "launches") return route.launchId ? { screen: "launch", arg: route.launchId } : { screen: "launches", arg: "" };
   if (raw === "settings" || SETUP[raw.slice(9)] && raw.startsWith("settings/")) return { screen: SETUP[raw.slice(9)] || "set", arg: "" };
   if (OWN[route.tab] && !route.subTab) return { screen: OWN[route.tab], arg: "" };
+  // The boards of the overview are one screen; "Everything" stays the whole page.
+  if (route.tab === "overview" && raw.split("/")[1] !== "all") return { screen: "numbers", arg: raw.split("/")[1]?.split("?")[0] || "" };
   if (PEOPLE[route.tab]) return { screen: "people", arg: PEOPLE[route.tab] };
   return { screen: "page", arg: raw, route };
 }
@@ -65,7 +67,7 @@ const TAB_OF: Record<string, TabId> = { today: "today", orders: "orders", books:
 export const tabOf = (p: Place): TabId | undefined => TAB_OF[p.screen];
 
 /** Going back is a pop, one of these screens rises from the bottom, and everything else slides in. */
-const RISES = new Set(["pack", "counter", "more", "find", "share", "discount-edit", "gift-new", "shop-new", "launch-new", "post-new"]);
+const RISES = new Set(["pack", "counter", "more", "find", "share", "discount-edit", "gift-new", "shop-new", "launch-new", "post-new", "receive"]);
 /** These rise only when they make something new. */
 const NEW_RISES = new Set(["box", "pickup-place", "pickup-zone", "pay-hand", "tax"]);
 export const rises = (p: Place | null) => !!p && (RISES.has(p.screen) || (NEW_RISES.has(p.screen) && /^new\b/.test(p.arg)) || (/^post-(zone|rate)$/.test(p.screen) && p.arg.endsWith("/new")));

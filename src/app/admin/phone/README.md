@@ -23,6 +23,9 @@ of screens, drawn for a thumb. It is not the desktop design made narrow, and new
 1. Write it with `kit.tsx` (Screen, Big, List, Row, Card, Btn, sheets). One big headline that says the answer, one main button at
    the bottom, details one tap down. Short everyday words; no desktop table, filter bar or tab strip.
 2. Add it to `SCREENS` in `PhoneAdmin.tsx`, and to `placeFromHash` if it takes over an admin page.
+   A screen opened less often is exported from `moreScreens.ts` and added with `part(more, …)`: one lazy file for all of them.
+   When a page's rules sit inside its desktop component, move them to a hook both use first, as with `useInventory.tsx`,
+   `overview/useOverview.tsx`, `seo/useSeo.ts` and `linkpage/useLinkPage.ts`.
 3. Add it to `phoneAdmin.test.tsx` and to `SCREENS` in `scripts/phone-app-check.mjs`. CI's `phone-app` job opens each one in a
    real phone-sized browser, by day and by night, and keeps the pictures.
 
