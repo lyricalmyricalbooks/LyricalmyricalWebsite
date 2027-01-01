@@ -12,7 +12,6 @@
   import { readSiteCache } from "./app/features/site/siteCache";
   import { takeOwnerDeviceLink } from "./app/lib/ownerDevice";
   import { listenShopSignals } from "./app/lib/shopSignals";
-  import { watchPageSpeed } from "./app/lib/pageSpeed";
   import { installErrorReporting } from "./app/lib/errorReport";
   import { installStaleBuildRecovery } from "./app/lib/staleBuild";
   import { ErrorBoundary } from "./app/components/ErrorBoundary";
@@ -35,7 +34,9 @@
   takeOwnerDeviceLink();
   // Per-book bag and wishlist counts, and real page speed, for Overview › Dig deeper (lib/commerce.ts decides what counts).
   listenShopSignals();
-  watchPageSpeed();
+  // Its own small file, so no page waits for it: what was drawn before it arrives is still reported to it.
+  const firstPage = window.location.pathname;
+  void import("./app/lib/pageSpeed").then(m => m.watchPageSpeed(firstPage)).catch(() => { /* this visit's speed isn't counted */ });
   // Admin › Discounts › Copy share link: remember ?discount=CODE for checkout and tidy the address.
   captureSharedDiscount();
 

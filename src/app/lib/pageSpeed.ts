@@ -44,13 +44,12 @@ export function pageLeftKey(path: string, base: string, lcp: number | null, left
 const SEND_AFTER_MS = 45_000;
 let watching = false;
 
-/** Run once at start-up (main.tsx). Never on admin pages, the Studio preview or a page opened in the background. */
-export function watchPageSpeed(): void {
+/** Run once at start-up (main.tsx), with the address the visit began on. Never on admin pages, the Studio preview or a page opened in the background. */
+export function watchPageSpeed(firstPage: string): void {
   if (watching || typeof window === "undefined" || typeof PerformanceObserver === "undefined") return;
-  if (/(^|\/)(admin|studio-fixture)(\/|\.|$)/.test(window.location.pathname) || window.location.search.includes("preview=true")) return;
+  if (/(^|\/)(admin|studio-fixture)(\/|\.|$)/.test(firstPage) || window.location.search.includes("preview=true")) return;
   if (document.visibilityState === "hidden") return;
   watching = true;
-  const firstPage = window.location.pathname;
   let lcp: number | null = null;
   let inp: number | null = null;
   // CLS the way Google counts it: the worst burst of shifts (gaps under 1 s, bursts at most 5 s long).
