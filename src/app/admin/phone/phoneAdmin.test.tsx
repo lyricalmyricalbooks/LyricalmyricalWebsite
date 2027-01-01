@@ -32,14 +32,16 @@ async function press(name: string | RegExp, where: Element | null = sheet() || t
 }
 async function open(hash = "") {
   window.history.replaceState(null, "", `/admin?debug=true${hash}`);
-  const { Dashboard } = await import("../Dashboard");
+  const { Dashboard } = await import("../Dashboard"), { CurrencyProvider } = await import("../../CurrencyContext");
   const box = document.createElement("div"); document.body.append(box);
   root = createRoot(box);
-  await act(async () => { root!.render(<Dashboard />); });
+  await act(async () => { root!.render(<CurrencyProvider><Dashboard /></CurrencyProvider>); });
   await until(() => document.querySelector(".ph .layer .scr") && !top().querySelector(".wait"));
 }
 async function go(hash: string) { await act(async () => { window.location.hash = hash; }); await wait(50); await until(() => !top().querySelector(".wait")); }
 async function back() { await act(async () => { window.history.back(); }); await wait(60); }
+const field = (name: string) => [...(sheet() || top()).querySelectorAll<HTMLInputElement>(".fld input, .fld textarea, .fld select")].find((e) => (e.closest(".fld")!.querySelector("span")?.textContent || "") === name)!;
+async function type(name: string, value: string) { const el = field(name); if (!el) throw new Error(`No field ${name} in ${words(sheet() || top())}`); await act(async () => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!.set!.call(el, value); el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true })); }); await wait(); }
 /** What the shop keeps about an order's handling, as it was saved. */
 const saved = async (id: string) => { const f: any = await import("firebase/firestore"); return (await f.getDoc(f.doc({}, "order-operations", id))).data() || {}; };
 
@@ -77,6 +79,11 @@ describe("the admin's phone app", () => {
       ["#inventory", /157 copies.*Low Tide.*For the whole shop/], ["#m/stock-one/winter-ledger", /Winter Ledger.*copies on the shelf.*Why.*What changed/], ["#m/receive", /Arrived.*Blue Hour/],
       ["#m/numbers", /Money in.*came in.*What changed/], ["#overview/sales", /came in.*What it's made of.*Newest orders/], ["#overview/titles", /Most sold.*The Salt Road/], ["#overview/visitors", /visitors.*From looking to buying/], ["#overview/customers", /of buyers came back.*Your best readers/], ["#overview/search", /They looked for/], ["#overview/stock", /none left.*Low Tide/],
       ["#seo", /Opened your site.*Fix this next.*Nearly at the top.*What people typed/], ["#link-page", /See it.*Your page is off/],
+      ["#m/order-all/o1262", /Money.*Total.*Also.*What happened/], ["#m/order-return/o1262", /No return/],
+      ["#m/book-edit/winter-ledger", /Winter Ledger.*of 7 ready.*Photos.*On Google.*Delete it/], ["#m/book-edit/winter-ledger/words", /About the book.*Its address/], ["#m/book-edit/winter-ledger/facts", /ISBN.*Lines on its page.*For parcels abroad/],
+      ["#m/book-edit/winter-ledger/photos", /Cover.*Add photos|No photos yet.*Add photos/], ["#m/book-edit/winter-ledger/price", /left over from each.*On sale/], ["#m/book-edit/winter-ledger/stock", /Count the copies.*Coming soon/], ["#m/book-edit/salt-road/editions", /Signed.*Unsigned/],
+      ["#m/book-edit/winter-ledger/extras", /Extras people can add.*A set of books/], ["#m/book-edit/winter-ledger/filed", /Categories.*Tags/], ["#m/book-edit/winter-ledger/google", /Name on Google.*Checks/], ["#m/book-edit/winter-ledger/asks", /questions/], ["#m/book-edit/winter-ledger/shows", /On the home page/],
+      ["#m/book-new", /stays hidden/], ["#m/activity", /Today.*Updated the price/], ["#m/book-edit/no-such-book", /Not here/],
       ["#m/find", /Places/], ["#m/more", /Your shop.*Sign out/],
     ];
     for (const [hash, says] of screens) { await go(hash); expect(words(), hash).toMatch(says); expect(words(), hash).not.toContain("stopped working"); }
@@ -236,12 +243,6 @@ describe("the admin's phone app", () => {
   }, 30000);
 });
 
-/** Types in the field with this label. */
-async function type(field: string, value: string, where: Element = sheet() || top()) {
-  const box = [...where.querySelectorAll("label.fld")].find((l) => words(l.querySelector("span")) === field)?.querySelector<HTMLInputElement>("input, textarea, select");
-  if (!box) throw new Error(`No field ${field}. There are: ${[...where.querySelectorAll("label.fld > span")].map((e) => words(e)).join(" | ")}`);
-  await act(async () => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), "value")!.set!.call(box, value); box.dispatchEvent(new Event(box.tagName === "SELECT" ? "change" : "input", { bubbles: true })); });
-}
 
 describe("the phone app's settings save what the settings pages save", () => {
   const fake = async () => { const f: any = await import("firebase/firestore"); return { read: async (...p: [string, string]) => (await f.getDoc(f.doc({}, ...p))).data() || {}, put: (p: [string, string], v: any) => f.setDoc(f.doc({}, ...p), v, { merge: true }) }; };
@@ -356,5 +357,113 @@ describe("the phone app's settings save what the settings pages save", () => {
     await press("Delete it all");
     await until(() => act2.mock.calls.length);
     expect(act2.mock.calls[0]).toEqual(["privacyErase", "noor@example.com", expect.any(String), { reviewAction: "anonymize" }]);
+  }, 30000);
+});
+
+describe("the assistant, returns and the whole book, on a phone", () => {
+  it("does what the assistant offers only after the press, and nothing when told not now", async () => {
+    const { setAssistantBackend } = await import("../assistant/assistantApi"), asked: any[] = [];
+    const offer = (id: string, summary: string) => ({ id, action: "product.update", summary, status: "proposed", createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 6e8).toISOString(), appliedAt: "", undoneAt: "", skipped: [], make: null, changes: [{ productId: "winter-ledger", variantId: "", field: "retailPrice", from: 31.5, to: 30, label: "Price", product: "Winter Ledger" }] });
+    let changes = [offer("c1", "New price for Winter Ledger"), offer("c2", "New price for Night Ferry")];
+    const meter = { capDollars: 20, spentMicros: 0, requests: 0, rest: "" };
+    setAssistantBackend(async (body: any) => {
+      asked.push(body);
+      if (body.op === "apply" || body.op === "dismiss") { const change = { ...changes.find((c) => c.id === body.id)!, status: body.op === "apply" ? "done" : "dismissed" }; changes = changes.map((c) => (c.id === body.id ? change : c)); return { change }; }
+      return { on: true, changes, meter, note: { at: "", items: [], used: [], missing: "" }, goals: [], rules: [], test: { total: 0, done: 0, right: 0, forbidden: 0, left: [], passed: true } };
+    });
+    const did = () => asked.filter((b) => b.op === "apply" || b.op === "dismiss");
+    await open("#m/assistant-yes");
+    await until(() => /2 things/.test(heading()));
+    expect(did()).toEqual([]);
+    await press(/^Yes/);
+    await until(() => did().length);
+    expect(did()).toEqual([expect.objectContaining({ op: "apply", id: "c1" })]);
+    await press("Not now");
+    await until(() => did().length > 1);
+    expect(did()[1]).toMatchObject({ op: "dismiss", id: "c2" });
+  }, 30000);
+
+  it("refunds the part chosen, and puts back only the copies chosen", async () => {
+    const { adminApi } = await import("../api");
+    const refund = vi.spyOn(adminApi, "refundOrder").mockResolvedValue({ status: "succeeded" } as any);
+    await open("#orders/o1262");
+    await press("More for this order");
+    await until(() => sheet());
+    await press("Refund");
+    await until(() => /They paid|Everything they paid/.test(words(sheet())));
+    for (const k of ["1", "2", ".", "5"]) await press(k);
+    await press("Next");
+    await press("One more");
+    expect(refund).not.toHaveBeenCalled();
+    await press(/^Refund/);
+    expect(refund).toHaveBeenCalledWith("o1262", { reason: "Customer request", restock: false, amountMinor: 1250, restockLines: [{ index: 0, quantity: 1 }] });
+  }, 30000);
+
+  it("sends what came back from a return only once every line is counted", async () => {
+    await open("#orders");
+    const { peekOrders } = await import("../ordersCache"), { adminApi } = await import("../api");
+    const step = vi.spyOn(adminApi, "manageReturn").mockResolvedValue({} as any);
+    const o = (peekOrders() || []).find((x: any) => x.returnProgress?.state === "received");
+    await go(`#m/order-return/${o.id}`);
+    expect(top().querySelector<HTMLButtonElement>(".ft button:last-child")!.disabled).toBe(true);
+    for (const b of [...top().querySelectorAll<HTMLElement>(".bd button")].filter((e) => label(e) === "One more")) await act(async () => { b.click(); });
+    for (const b of [...top().querySelectorAll<HTMLElement>(".bd button")].filter((e) => label(e) === "Can be sold")) await act(async () => { b.click(); });
+    expect(step).not.toHaveBeenCalled();
+    await press("That's what came");
+    expect(step).toHaveBeenCalledTimes(1);
+    const [id, what, sent] = step.mock.calls[0] as any[];
+    expect([id, what]).toEqual([o.id, "inspected"]);
+    expect(sent.inspection).toEqual(o.items.map((_: any, index: number) => ({ index, quantity: 1, condition: "resellable" })));
+  }, 30000);
+
+  it("saves only what changed in a part of a book, and asks before leaving it unsaved", async () => {
+    const { adminApi } = await import("../api");
+    const write = vi.spyOn(adminApi, "updateBook").mockResolvedValue({} as any);
+    await open("#catalog/book/winter-ledger");
+    await press("Edit everything");
+    await until(() => /of 7 ready/.test(words()));
+    await press(/^Price and sale/);
+    expect(top().querySelector<HTMLButtonElement>(".ft button")!.disabled).toBe(true);
+    await type("It cost you", "12.25");
+    await back();
+    await until(() => document.querySelector(".rp-dialog"));
+    expect(window.location.hash).toBe("#m/book-edit/winter-ledger/price");
+    expect(write).not.toHaveBeenCalled();
+    await press(/Stay|Keep editing|Cancel/, document.querySelector(".rp-dialog"));
+    await press("Save");
+    await until(() => write.mock.calls.length);
+    const [id, now, was, how] = write.mock.calls[0] as any[];
+    expect(id).toBe("winter-ledger");
+    expect(now).toMatchObject({ title: "Winter Ledger", costPrice: 12.25 });
+    expect(Object.keys(now).filter((k) => !/^(usd|eur)/.test(k)).sort()).toEqual(["costPrice", "title"]);
+    expect(was).toMatchObject({ costPrice: 0 });
+    expect(how).toEqual({ removeMissing: true });
+    await until(() => window.location.hash === "#m/book-edit/winter-ledger");
+  }, 30000);
+
+  it("says what is wrong instead of saving, and takes a book off the site with that one change", async () => {
+    const { adminApi } = await import("../api");
+    const write = vi.spyOn(adminApi, "updateBook").mockResolvedValue({} as any);
+    await open("#m/book-edit/winter-ledger/words");
+    await type("Name of the book", " ");
+    await press("Save");
+    expect(words()).toMatch(/Book title is required/);
+    expect(write).not.toHaveBeenCalled();
+    await type("Name of the book", "Winter Ledger");
+    await go("#m/book-edit/winter-ledger");
+    await go("#m/book-edit/night-ferry/shows");
+    await type("Now", "draft"); await press("Save");
+    await until(() => write.mock.calls.length);
+    expect((write.mock.calls[0] as any[])[1]).toEqual({ title: "Night Ferry", status: "draft" });
+  }, 30000);
+
+  it("adds a new book hidden, then opens the rest of it", async () => {
+    const { adminApi } = await import("../api");
+    const add = vi.spyOn(adminApi, "createBook");
+    await open("#m/book-new");
+    await type("Name of the book", "A Small River"); await type("Price", "28.5"); await type("Copies you have", "40");
+    await press("Add it");
+    await until(() => /A Small River/.test(words()));
+    expect(add.mock.calls[0][0]).toMatchObject({ title: "A Small River", slug: "a-small-river", retailPrice: 28.5, stockLevel: 40, status: "draft", trackInventory: true });
   }, 30000);
 });

@@ -18,6 +18,18 @@ of screens, drawn for a thumb. It is not the desktop design made narrow, and new
 - **The way back:** More › "The admin as it was on a phone" keeps the earlier layout on that phone (`lm:phone-view`); its account
   menu has "Phone app" to return.
 
+## Books, orders and the assistant
+
+- **A book** (`BookEdit.tsx`, `BookParts.tsx`, `bookPart.tsx`) is edited a part at a time (`#m/book-edit/<id>/<part>`). What a form starts
+  from, what stops a save and what is written are `bookEditorState.ts` and `bookSave.ts`, which the editor on a computer uses too: put
+  a new rule there. A part saves only the fields it changed (`savePart`). Cropping, the shop's own questions and selling a gift card open the
+  whole editor.
+- **An order**: `OrderScreen.tsx` has the next step, `OrderMore.tsx` everything else, `OrderReturn.tsx` a return (`returnCase.ts`, shared with
+  `ReturnWorkbench.tsx`).
+- **The assistant** (`Assistant.tsx`) is the desktop's store, calls and cards in phone screens, so what needs a press is the same on both. See it
+  on a made-up shop with `?debug=true&sample=assistant#assistant`.
+- **Unsaved work**: `useSettingsDirty(key, dirty)`. The phone app asks before leaving any screen that has some.
+
 ## Adding a screen
 
 1. Write it with `kit.tsx` (Screen, Big, List, Row, Card, Btn, sheets). One big headline that says the answer, one main button at

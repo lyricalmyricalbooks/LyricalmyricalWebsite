@@ -44,11 +44,11 @@ export function BooksScreen() {
         {list.length ? <div className="cols">{sides.map((side, n) => <div key={n}>{side.map((b) => { const s = standing(b, byId); return (
           <button type="button" key={b.id} className={cx2(s.quiet)} onClick={() => ph.go(bookAt(b.id))}><Pic c="cover" src={coverOf(b)} name={b.title} /><span className="x"><span className="t">{b.title || "No name yet"}</span><span className="d"><span>{s.words}</span></span></span></button>); })}</div>)}</div>
           : <p className="quiet">{words ? "No book matches that." : "No books here."}</p>}
-        <Btn full k icon="plus" onClick={ph.admin.addBook}>Add a book</Btn>
+        <Btn full k icon="plus" onClick={() => ph.go(at("book-new"))}>Add a book</Btn>
         <div className="gap2" />
         <List>
           <Row icon="tally" t="Stock" d="Counts, and what runs out next" onClick={() => ph.go("#inventory")} />
-          <Row icon="tag" t="Prices, and many at once" onClick={() => ph.go(full("catalog"))} />
+          <Row icon="tag" t="Many at once" d="Prices, categories, and books from a file" onClick={() => ph.go(full("catalog"))} />
           <Row icon="rocket" t="Launches" onClick={() => ph.go("#launches")} />
           <Row icon="percent" t="Discounts" onClick={() => ph.go("#discounts")} />
           <Row icon="search" t="On Google" onClick={() => ph.go("#seo")} />

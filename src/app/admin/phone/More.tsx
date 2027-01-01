@@ -4,7 +4,7 @@ import { INVENTORY_APP_URL, useInventoryWaiting } from "../appSwitch";
 import { List, PageTop, Pill, Row, Screen, Sec, Say, Toggle, usePh } from "./kit";
 import { Ic } from "./icons";
 import { GROUPS } from "./places";
-import { at } from "./phoneRoute";
+import { at, full } from "./phoneRoute";
 
 export function More() {
   const ph = usePh(), a = ph.admin, waiting = useInventoryWaiting();
@@ -25,7 +25,7 @@ export function More() {
       <List>
         <Row icon="books" t="Inventory app" d="Stock, shops, sales and money" end={waiting ? <Pill tone="a">{waiting} waiting</Pill> : undefined} href={INVENTORY_APP_URL} />
         <Toggle t="Night" on={a.appearance === "dark"} onChange={a.toggleTheme} />
-        <Row lo icon="history" t="What was changed, and when" onClick={a.openLogs} />
+        <Row lo icon="history" t="What was changed, and when" onClick={() => ph.go(at("activity"))} />
         <Row lo icon="doc" t="The admin as it was on a phone" onClick={a.desktopView} />
         <Row lo icon="key" t="Sign out" end={<span className="sm">{a.user.email}</span>} next={false} onClick={a.signOut} />
       </List>

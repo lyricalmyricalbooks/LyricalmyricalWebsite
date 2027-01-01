@@ -33,7 +33,7 @@ export function Find({ arg }: { arg: string }) {
           {found.books.length > 0 && <><Sec title="Books" /><List>{found.books.map((b) => <Row key={b.id} pic={<Pic c="th" src={coverOf(b, 160)} name={b.title} />} t={b.title} d={standing(b).words} onClick={() => ph.go(bookAt(b.id))} />)}</List></>}
           {found.people.length > 0 && <><Sec title="People" /><List>{found.people.map((p) => <Row key={p.email} pic={<Who name={p.name || p.email} />} t={p.name || p.email} d={p.name ? p.email : ""} onClick={() => ph.go(at("reader", p.email.toLowerCase()))} />)}</List></>}
         </>}
-      {w && <><div className="gap" /><List><Row lo icon="books" t={`Look for “${q.trim()}” in the inventory app`} href={inventorySearchUrl(q) || INVENTORY_APP_URL} /></List></>}
+      {w && <><div className="gap" /><List><Row lo icon="spark" t={`Ask the assistant “${q.trim()}”`} onClick={() => ph.go(at("assistant", q.trim()))} /><Row lo icon="books" t={`Look for “${q.trim()}” in the inventory app`} href={inventorySearchUrl(q) || INVENTORY_APP_URL} /></List></>}
     </Screen>
   );
 }

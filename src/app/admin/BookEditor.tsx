@@ -77,22 +77,18 @@ import { AddOnsEditor, BoxSetEditor, ProductTypeCard, SaleWindowFields } from ".
 import { MediaLibraryDialog, WeightField, DescriptionLinkDialog } from "./BookEditorFields";
 import { applyFormat, linkMarkup, type FormatAction } from "../features/site/descriptionLinks";
 import { DescriptionText } from "../features/site/DescriptionText";
-import { redirectsAfterMove } from "../features/site/redirects";
-import { bookAddressMove, editorDirty, fillEmpty, isbnWarning, lookupIsbn, needsPublishReview, publishDateInput, slugClash, slugFollowsTitle, slugLocked, slugifyTitle, withMetricWeights } from "./bookEditorState";
+import { MAX_BOOK_PHOTOS, addedPhoto, blankBook, BOOK_FORMATS, bookChecklist, bookForm, bookProblems, bookToSave, copyEdition, editionReferencePrices, editorDirty, fillEmpty, giftAmount, isbnWarning, isDigitalFormat, lookupIsbn, makeCover, needsPublishReview, newEdition, publishDateInput, referencePrices, slugClash, slugFollowsTitle, slugLocked, slugifyTitle, turnPhoto, type BookTab } from "./bookEditorState";
+import { addCategory, saveWholeBook, storeDownload } from "./bookSave";
 import { LOW_STOCK } from "./catalogList";
 import { inventoryLinkApi } from "./inventoryLinkApi";
 import { isStockLinked, type InventoryLinks } from "./inventoryLink";
 import { releaseArrived } from "../features/site/liveBook";
 import { DETAILS_FIELD_TAB, detailsSubTabs, shownDetailsSubTab, type DetailsSubTab } from "./bookDetailsTabs";
-import { addOnProblems, bundleProblems, giftCardProblems, isBoxSet, isGiftCardProduct, productForSave, saleStatus, saleWindowProblem } from "./productExtras";
+import { isBoxSet, isGiftCardProduct, saleStatus } from "./productExtras";
 import { Glyph } from "./riso/bento";
 import { BlankCover } from "./riso/drawn";
 
-const MAX_BOOK_PHOTOS = 50;
-/** The photo shown on the website again (no `hidden` key left behind). */
-const showPhoto = ({ hidden: _hidden, ...photo }: any) => photo;
-
-export type BookTab = "details" | "media" | "pricing" | "inventory" | "editions" | "addons" | "boxset" | "organize" | "more" | "seo";
+export type { BookTab };
 
 function SortablePhoto({ photo, index, coverIndex, onlyShown, onRemove, onAlt, onMakeCover, onToggleHidden, onCrop, onDescribe, describing, aiLocked }: {
   photo: any; index: number; coverIndex: number; onlyShown: boolean; onRemove: (id: string) => void; onAlt: (id: string, alt: string) => void; onMakeCover: (id: string) => void;
@@ -188,55 +184,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [isbnBusy, setIsbnBusy] = useState(false);
   const [isbnResult, setIsbnResult] = useState<{ text: string; cover?: string } | null>(null);
-  const [formData, setFormData] = useState<any>({
-    title: "",
-    subtitle: "",
-    description: "",
-    artistBio: "",
-    isbn: "",
-    barcode: "",
-    sku: "",
-    retailPrice: 0,
-    usdPrice: 0,
-    eurPrice: 0,
-    costPrice: 0,
-    usdCostPrice: 0,
-    eurCostPrice: 0,
-    stockLevel: 0,
-    format: "Paperback",
-    dimensions: "",
-    weight: "",
-    language: "English",
-    status: "draft",
-    shippingProfileId: "",
-    authorId: "",
-    isFeatured: false,
-    photos: [],
-    slug: "",
-    isOnSale: false,
-    salePrice: 0,
-    usdSalePrice: 0,
-    eurSalePrice: 0,
-    manualCurrencyOverrides: false,
-    categories: [],
-    tags: [],
-    variants: [],
-    scheduleDate: "",
-    publisher: "",
-    publishDate: "",
-    pageCount: 0,
-    edition: "",
-    chargeTax: true,
-    trackInventory: true,
-    allowBackorder: false,
-    preorder: false,
-    metaTitle: "",
-    metaDescription: "",
-    saleStartsAt: "",
-    saleEndsAt: "",
-    addOns: [],
-    bundleItems: [],
-  });
+  const [formData, setFormData] = useState<any>(blankBook);
 
   const [publishReview, setPublishReview] = useState(false);
   const [shippingProfiles, setShippingProfiles] = useState<any[]>([]);
@@ -317,65 +265,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
     adminApi.getAllBooks().then(setRecommendationCatalog).catch(() => setRecommendationError(true));
     const book = bookProp;
     if (book) {
-      const defaults = {
-        title: "",
-        subtitle: "",
-        description: "",
-        artistBio: "",
-        isbn: "",
-        barcode: "",
-        sku: "",
-        retailPrice: 0,
-        usdPrice: 0,
-        eurPrice: 0,
-        costPrice: 0,
-        usdCostPrice: 0,
-        eurCostPrice: 0,
-        stockLevel: 0,
-        format: "Paperback",
-        dimensions: "",
-        weight: "",
-        language: "English",
-        status: "draft",
-        shippingProfileId: "",
-        authorId: "",
-        isFeatured: false,
-        slug: "",
-        isOnSale: false,
-        salePrice: 0,
-        usdSalePrice: 0,
-        eurSalePrice: 0,
-        manualCurrencyOverrides: false,
-        scheduleDate: "",
-        publisher: "",
-        publishDate: "",
-        pageCount: 0,
-        edition: "",
-        chargeTax: true,
-        trackInventory: true,
-        allowBackorder: false,
-        preorder: false,
-        metaTitle: "",
-        metaDescription: "",
-        saleStartsAt: "",
-        saleEndsAt: "",
-      };
-
-      const dataToLoad = {
-        ...defaults,
-        ...book,
-        photos: Array.isArray(book.photos) ? book.photos : [],
-        variants: Array.isArray(book.variants) ? book.variants : [],
-        categories: Array.isArray(book.categories) ? book.categories : [],
-        tags: Array.isArray((book as any).tags) ? (book as any).tags : [],
-        addOns: Array.isArray((book as any).addOns) ? (book as any).addOns : [],
-        bundleItems: Array.isArray((book as any).bundleItems) ? (book as any).bundleItems : [],
-      };
-      // Sanitize through JSON round-trip to strip any non-serializable Firebase
-      // SDK internals (e.g. PlatformLoggerServiceImpl) that Firestore may attach
-      // to document objects. Without this they end up in formData and cause a
-      // DataCloneError when the live-preview postMessage fires, crashing the editor.
-      const safeData = JSON.parse(JSON.stringify(dataToLoad));
+      const safeData = bookForm(book);
       setFormData(safeData);
       setInitialData(JSON.parse(JSON.stringify(safeData)));
       setBoxSetOn(isBoxSet(safeData));
@@ -421,42 +311,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
   // Auto-calculate USD/EUR prices using exchange rates if manual overrides are disabled
   useEffect(() => {
     if (!formData.manualCurrencyOverrides) {
-      const usdRate = rates.USD || 0.73;
-      const eurRate = rates.EUR || 0.67;
-      
-      setFormData((prev: any) => {
-        const retailPrice = prev.retailPrice || 0;
-        const costPrice = prev.costPrice || 0;
-        const salePrice = prev.salePrice || 0;
-
-        const newUsdPrice = Number((retailPrice * usdRate).toFixed(2));
-        const newEurPrice = Number((retailPrice * eurRate).toFixed(2));
-        const newUsdCostPrice = Number((costPrice * usdRate).toFixed(2));
-        const newEurCostPrice = Number((costPrice * eurRate).toFixed(2));
-        const newUsdSalePrice = Number((salePrice * usdRate).toFixed(2));
-        const newEurSalePrice = Number((salePrice * eurRate).toFixed(2));
-
-        if (
-          prev.usdPrice === newUsdPrice &&
-          prev.eurPrice === newEurPrice &&
-          prev.usdCostPrice === newUsdCostPrice &&
-          prev.eurCostPrice === newEurCostPrice &&
-          prev.usdSalePrice === newUsdSalePrice &&
-          prev.eurSalePrice === newEurSalePrice
-        ) {
-          return prev;
-        }
-
-        return {
-          ...prev,
-          usdPrice: newUsdPrice,
-          eurPrice: newEurPrice,
-          usdCostPrice: newUsdCostPrice,
-          eurCostPrice: newEurCostPrice,
-          usdSalePrice: newUsdSalePrice,
-          eurSalePrice: newEurSalePrice,
-        };
-      });
+      setFormData((prev: any) => referencePrices(prev, rates));
     }
   }, [
     formData.retailPrice,
@@ -470,20 +325,13 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
   const prevVariantPricesRef = useRef<string>("");
   useEffect(() => {
     if (!formData.manualCurrencyOverrides && Array.isArray(formData.variants)) {
-      const usdRate = rates.USD || 0.73;
-      const eurRate = rates.EUR || 0.67;
-      
       const currentPricesHash = formData.variants.map((v: any) => `${v.id}:${v.price}`).join(",");
       if (currentPricesHash !== prevVariantPricesRef.current) {
         prevVariantPricesRef.current = currentPricesHash;
         
         setFormData((prev: any) => ({
           ...prev,
-          variants: prev.variants.map((v: any) => ({
-            ...v,
-            usdPrice: Number((v.price * usdRate).toFixed(2)),
-            eurPrice: Number((v.price * eurRate).toFixed(2)),
-          }))
+          variants: editionReferencePrices(prev.variants, rates),
         }));
       }
     }
@@ -583,34 +431,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
     if (loading) return;
 
     // Collect every problem so the editor can list them together (not one toast at a time), with the tab that fixes it.
-    const found: Array<{ text: string; tab: BookTab; field?: string }> = [];
-    const add = (tab: BookTab, ...texts: string[]) => texts.forEach((text) => found.push({ text, tab }));
-    if (formData.seoImage?.trim()) {
-      try {
-        if (new URL(formData.seoImage.trim()).protocol !== "https:") add("seo", "Sharing image must use an HTTPS URL.");
-      } catch { add("seo", "Sharing image must be a valid HTTPS URL."); }
-    }
-    if (!formData.title.trim()) found.push({ text: "Book title is required.", tab: "details", field: "title" });
-    const published = publishDateInput(formData.publishDate);
-    if (!published.ok) found.push({ text: "Publication date: use a year (2024) or a full date (2024-05-14).", tab: "details", field: "publishDate" });
-    else if (formData.preorder && published.value && published.value.length !== 10) found.push({ text: "Pre-orders need the full release day as the Publication date (2024-05-14).", tab: "details", field: "publishDate" });
-    if (formData.retailPrice < 0) add("pricing", "Retail price cannot be negative.");
-    // An edition saved with a blank price would sell for $0.
-    (formData.variants || []).forEach((v: any, i: number) => {
-      const p = v?.price;
-      if (p === "" || p == null || !Number.isFinite(Number(p)) || Number(p) < 0) add("editions", `Edition ${v?.name || i + 1} needs a price (0 or more).`);
-    });
-    const giftCard = isGiftCardProduct(formData);
-    const boxSet = !giftCard && isBoxSet(formData);
-    if (formData.isOnSale && !giftCard) { const sale = saleWindowProblem(formData); if (sale) add("pricing", sale); }
-    if (giftCard) add("editions", ...giftCardProblems(formData));
-    else if (boxSet) add("boxset", ...bundleProblems({ ...formData, id: book?.id }, (id) => recommendationCatalog.find((b: any) => b.id === id)));
-    else add("boxset", ...addOnProblems(formData.addOns || []));
-    if (formData.manualCurrencyOverrides) {
-      if (formData.usdPrice < 0 || formData.eurPrice < 0) add("pricing", "Override prices cannot be negative.");
-      if (formData.costPrice < 0 || formData.usdCostPrice < 0 || formData.eurCostPrice < 0) add("pricing", "Cost prices cannot be negative.");
-      if (formData.isOnSale && (formData.usdSalePrice < 0 || formData.eurSalePrice < 0)) add("pricing", "Sale prices cannot be negative.");
-    }
+    const found = bookProblems(formData, { bookId: book?.id, catalog: recommendationCatalog });
     setValidationErrors(found);
     const problems = found.map((p) => p.text);
     if (problems.length) {
@@ -621,31 +442,16 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
     // Review when the book goes live, or when a live book gains a problem it didn't have when opened.
     if (!reviewed && needsPublishReview(formData, book ? initialData : null)) { setPublishReview(true); return; }
     // Gift cards are digital and untracked; box sets take stock from the books inside (productExtras).
-    const toSave = withMetricWeights(productForSave({ ...formData, publishDate: published.value }));
+    const toSave = bookToSave(formData);
     // Edits typed while the save is in flight are kept (and stay unsaved), never replaced by the saved copy.
     const snapshot = formData;
     setLoading(true);
     try {
       if (book) {
         // Pass what the editor loaded so untouched stock keeps its live value.
-        const saved: any = await adminApi.updateBook(book.id, toSave, initialData, { removeMissing: true });
+        const says = await saveWholeBook(book.id, toSave, initialData, recommendationCatalog);
         toast.success("Book updated successfully");
-        // Pre-order switch or release date changed: updateBook carried the new date onto paid, unsent pre-orders.
-        const sync = saved?.preorderSync;
-        if (sync?.failed) toast.error("Book saved, but its paid pre-orders couldn't be updated. Save again to retry.");
-        else if (sync?.updated) toast.success(`Release date updated on ${sync.updated} paid pre-order${sync.updated === 1 ? "" : "s"}.`);
-        // A live book's new web address: forward the old one (Shopify's "Create a URL redirect"), so links people
-        // already have keep working. Best effort: the book is saved either way.
-        const moved = bookAddressMove(recommendationCatalog, { ...initialData, id: book.id }, { ...toSave, id: book.id });
-        if (moved) {
-          try {
-            const next = redirectsAfterMove(await adminApi.getRedirects(), moved.from, moved.to);
-            if (next) await adminApi.saveRedirects(next);
-            toast.success(`Old address ${moved.from} now forwards here.`);
-          } catch {
-            toast.error(`Book saved, but the old address couldn't be forwarded. Add ${moved.from} in Settings › General › URL redirects.`);
-          }
-        }
+        says.forEach((s) => (s.bad ? toast.error(s.text) : toast.success(s.text)));
         setSlugUnlocked(false);
         setBook({ ...(book as any), ...toSave, id: book.id });
       } else {
@@ -705,7 +511,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
     for (const file of list.slice(0, room)) {
       try {
         const uploaded = await uploadBookPhoto(file);
-        setFormData((prev: any) => ({ ...prev, photos: [...prev.photos, { ...uploaded, id: Math.random().toString(36).substr(2, 9), altText: file.name.replace(/\.[^.]+$/, "") }] }));
+        setFormData((prev: any) => ({ ...prev, photos: [...prev.photos, addedPhoto(uploaded, file.name)] }));
       } catch (err: any) {
         console.error("Upload error:", err);
         failedNames.push(file.name);
@@ -736,7 +542,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
       setVideoStatus(`${label}…`);
       try {
         const uploaded = await uploadBookVideo(file, (share) => setVideoStatus(`${label} · ${Math.round(share * 100)}%`));
-        setFormData((prev: any) => ({ ...prev, photos: [...prev.photos, { ...uploaded, id: Math.random().toString(36).substr(2, 9), altText: file.name.replace(/\.[^.]+$/, "") }] }));
+        setFormData((prev: any) => ({ ...prev, photos: [...prev.photos, addedPhoto(uploaded, file.name)] }));
       } catch (err: any) {
         console.error("Video upload error:", err);
         failed.push(err?.message && /video|MP4|browser/i.test(err.message) ? err.message : `Couldn't upload ${file.name}. Check the connection and try again.`);
@@ -776,8 +582,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
     setFormData((prev: any) => {
       const src = (prev.variants || []).find((v: any) => v.id === id);
       if (!src) return prev;
-      // The copy starts with no stock and no download file: stock and files belong to the original edition.
-      return { ...prev, variants: [...prev.variants, { ...src, id: crypto.randomUUID(), name: src.name ? `${src.name} (copy)` : "", sku: src.sku ? `${src.sku}-2` : "", stock: 0, stockLevel: 0, digitalFileName: "", digitalFilePath: "" }] };
+      return { ...prev, variants: [...prev.variants, copyEdition(src)] };
     });
   };
 
@@ -787,16 +592,8 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
 
     setUploadingDigital(true);
     try {
-      const fileName = `${Date.now()}-${file.name}`;
-      // digital-assets/ cannot be read from a browser (storage.rules), so keep the Storage path, not a download URL;
-      // downloadDigitalAsset opens digital-assets/<digitalFileName> on the server (#4).
-      const path = await adminApi.uploadStoragePath(file, `digital-assets/${fileName}`);
-      setFormData((prev: any) => ({
-        ...prev,
-        digitalFilePath: path,
-        digitalFileUrl: "",
-        digitalFileName: fileName,
-      }));
+      const stored = await storeDownload(file);
+      setFormData((prev: any) => ({ ...prev, ...stored, digitalFileUrl: "" }));
       toast.success("Digital asset uploaded successfully");
     } catch (err: any) {
       console.error("Digital upload error:", err);
@@ -813,11 +610,10 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
     if (!file || !variantId) return;
     setUploadingVariantFile(variantId);
     try {
-      const fileName = `${Date.now()}-${file.name}`;
-      const path = await adminApi.uploadStoragePath(file, `digital-assets/${fileName}`);
+      const stored = await storeDownload(file);
       setFormData((prev: any) => ({
         ...prev,
-        variants: (prev.variants || []).map((v: any) => v.id === variantId ? { ...v, digital: true, digitalFileName: fileName, digitalFilePath: path } : v),
+        variants: (prev.variants || []).map((v: any) => v.id === variantId ? { ...v, digital: true, ...stored } : v),
       }));
       toast.success("Edition file uploaded");
     } catch (err: any) {
@@ -837,25 +633,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
   };
 
   const addVariant = () => {
-    const usdRate = rates.USD || 0.73;
-    const eurRate = rates.EUR || 0.67;
-    const variantPrice = formData.retailPrice || 0;
-
-    setFormData((prev: any) => ({
-      ...prev,
-      variants: [...(prev.variants || []), { 
-        name: "", 
-        price: variantPrice, 
-        usdPrice: Number((variantPrice * usdRate).toFixed(2)),
-        eurPrice: Number((variantPrice * eurRate).toFixed(2)),
-        stock: 0, 
-        stockLevel: 0,
-        photoUrl: "",
-        sku: `${prev.sku || 'SKU'}-${(prev.variants || []).length + 1}`,
-        weight: prev.weight || "",
-        id: crypto.randomUUID() 
-      }]
-    }));
+    setFormData((prev: any) => ({ ...prev, variants: [...(prev.variants || []), newEdition(prev, rates)] }));
   };
 
   const updateVariant = (id: string, field: string, value: any) => {
@@ -903,23 +681,12 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
   const createCategory = async () => {
     const name = newCategory.trim();
     if (!name || savingCategoryRef.current) return;
-    if (categoryDefinitions.some((category) => category.name?.toLocaleLowerCase() === name.toLocaleLowerCase())) {
-      toast.error("That category already exists.");
-      return;
-    }
-    const category = {
-      id: `cat-${crypto.randomUUID()}`,
-      name,
-      description: "",
-      showInNav: true,
-      ...(newCategoryParent ? { parentId: newCategoryParent } : {}),
-    };
-    const next = [...categoryDefinitions, category];
     savingCategoryRef.current = true;
     setSavingCategory(true);
     try {
-      await adminApi.addShopCategory(category);
-      setCategoryDefinitions(next);
+      const category = await addCategory(name, newCategoryParent, categoryDefinitions);
+      if (!category) { toast.error("That category already exists."); return; }
+      setCategoryDefinitions([...categoryDefinitions, category]);
       setCategories((current) => [...current, name]);
       setCategoryParents((current) => ({
         ...current,
@@ -1067,17 +834,12 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
     });
   };
   const giftCard = isGiftCardProduct(formData);
-  const giftAmount = (n: number) => ({
-    id: crypto.randomUUID(), name: `CA$${n}`, price: n,
-    usdPrice: Number((n * (rates.USD || 0.73)).toFixed(2)), eurPrice: Number((n * (rates.EUR || 0.67)).toFixed(2)),
-    stock: 0, stockLevel: 0, photoUrl: "", sku: "", weight: "", digital: true,
-  });
   // Switching type only changes what the editor shows; nothing is discarded until the book is saved.
   // Switching back to Book restores the inventory setting and editions it had (the CA$ amounts added here go away).
   const setProductType = (type: "book" | "giftCard") => {
     if (type === "giftCard") {
       if (!isGiftCardProduct(formData)) preGiftRef.current = { trackInventory: formData.trackInventory, variants: formData.variants || [] };
-      setFormData((prev: any) => ({ ...prev, productType: "giftCard", trackInventory: false, variants: (prev.variants || []).length ? prev.variants : [25, 50, 100].map(giftAmount) }));
+      setFormData((prev: any) => ({ ...prev, productType: "giftCard", trackInventory: false, variants: (prev.variants || []).length ? prev.variants : [25, 50, 100].map((n) => giftAmount(n, rates)) }));
       return;
     }
     const before = preGiftRef.current;
@@ -1117,12 +879,11 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
       toast.error("Couldn't copy the link. Your browser blocked the clipboard.");
     }
   };
-  const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const num = (n: any) => Number(n) || 0;
   const fmt = (n: any) => num(n).toFixed(2);
   const overrides = !!formData.manualCurrencyOverrides;
   const hasVariants = (formData.variants || []).length > 0;
-  const isDigital = ["E-book (PDF)", "E-book (EPUB)", "Audiobook"].includes(formData.format);
+  const isDigital = isDigitalFormat(formData.format);
   // The price shoppers pay today: a scheduled sale that hasn't started (or has ended) doesn't count.
   const saleNow = saleStatus(formData) === "on";
   const activePrice = saleNow ? num(formData.salePrice) : num(formData.retailPrice);
@@ -1138,21 +899,13 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
   const slugWarn =slugClash(formData.slug, book?.id, recommendationCatalog);
   const lowStock = formData.trackInventory && !hasVariants && num(formData.stockLevel) <= LOW_STOCK;
 
-  const checklist = [
-    { label: "Title", ok: !!formData.title?.trim(), tab: "details" as BookTab, field: "title" },
-    { label: "Description", ok: (formData.description || "").trim().length >= 40, tab: "details" as BookTab, field: "description" },
-    { label: "Cover image", ok: shownCount > 0, tab: "media" as BookTab },
-    { label: "Price above $0", ok: num(formData.retailPrice) > 0 || (formData.variants || []).some((v: any) => num(v.price) > 0), tab: "pricing" as BookTab },
-    { label: "ISBN or SKU", ok: !!(formData.isbn || formData.sku), tab: "details" as BookTab, field: "isbn" },
-    { label: "Category", ok: (formData.categories || []).length > 0, tab: "organize" as BookTab },
-    { label: "Search description", ok: !!formData.metaDescription, tab: "seo" as BookTab },
-  ];
+  const checklist = bookChecklist(formData);
   const doneCount = checklist.filter((c) => c.ok).length;
   const tabIssues: Record<BookTab, number> = { details: 0, media: 0, pricing: 0, inventory: 0, editions: 0, addons: 0, boxset: 0, organize: 0, more: 0, seo: 0 };
   checklist.filter((c) => !c.ok).forEach((c) => { tabIssues[c.tab] += 1; });
   const detailsIssues: Partial<Record<DetailsSubTab, number>> = {};
   checklist.forEach((c) => {
-    const sub = !c.ok && c.tab === "details" && "field" in c && c.field ? DETAILS_FIELD_TAB[c.field] : undefined;
+    const sub = !c.ok && c.tab === "details" && c.field ? DETAILS_FIELD_TAB[c.field] : undefined;
     if (sub) detailsIssues[sub] = (detailsIssues[sub] || 0) + 1;
   });
   const detailsTabs = detailsSubTabs({ customs: !giftCard && !isDigital, issues: detailsIssues });
@@ -1287,7 +1040,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
                     <div className="be-inline-actions">
                       {addressLocked
                         ? <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => setConfirmSlug(true)}><RefreshCw size={13} aria-hidden /> Change web address</button>
-                        : <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => set("slug", slugify(formData.title || ""))}><RefreshCw size={13} aria-hidden /> Regenerate from title</button>}
+                        : <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => set("slug", slugifyTitle(formData.title || ""))}><RefreshCw size={13} aria-hidden /> Regenerate from title</button>}
                       <button type="button" className="rp-btn rp-btn-ghost rp-btn-sm" onClick={() => void copyBookLink()} disabled={!book?.slug}
                         title={!book?.slug ? "Save the book first to get its link." : book.slug !== formData.slug ? "Copies the saved web address. Save to use the new one." : undefined}><Copy size={13} aria-hidden /> Copy link</button>
                     </div>
@@ -1363,7 +1116,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
                   <TextField label="SKU" name="sku" value={formData.sku} onChange={handleChange} placeholder="LM-2024-…" />
                   <TextField label="Barcode / UPC" name="barcode" value={formData.barcode || ""} onChange={handleChange} placeholder="0-00000-00000-0" />
                   <SelectField label="Format" name="format" value={formData.format} onChange={handleChange}>
-                    {["Paperback", "Hardcover", "Special Edition", "Box Set", "Zine", "E-book (PDF)", "E-book (EPUB)", "Audiobook"].map((f) => <option key={f}>{f}</option>)}
+                    {BOOK_FORMATS.map((f) => <option key={f}>{f}</option>)}
                   </SelectField>
                   <TextField label="Publisher" name="publisher" value={formData.publisher || ""} onChange={handleChange} placeholder="Lyricalmyrical Books" />
                   <TextField label="Edition" name="edition" value={formData.edition || ""} onChange={handleChange} placeholder="First Edition" />
@@ -1471,8 +1224,8 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
                           onAlt={(id, alt) => setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => (p.id === id ? { ...p, altText: alt } : p)) }))}
                           onCrop={setCropId}
                           onDescribe={describeOne} describing={describingIds.has(photo.id)} aiLocked={describingIds.size > 0}
-                          onMakeCover={(id) => setFormData((prev: any) => { const p = prev.photos.find((x: any) => x.id === id); return { ...prev, photos: [showPhoto(p), ...prev.photos.filter((x: any) => x.id !== id)] }; })}
-                          onToggleHidden={(id) => setFormData((prev: any) => ({ ...prev, photos: prev.photos.map((p: any) => (p.id !== id ? p : isHiddenPhoto(p) ? showPhoto(p) : { ...p, hidden: true })) }))} />
+                          onMakeCover={(id) => setFormData((prev: any) => ({ ...prev, photos: makeCover(prev.photos, id) }))}
+                          onToggleHidden={(id) => setFormData((prev: any) => ({ ...prev, photos: turnPhoto(prev.photos, id) }))} />
                       ))}
                     </SortableContext>
                     {formData.photos.length < MAX_BOOK_PHOTOS && (
@@ -1673,14 +1426,14 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
           {shownTab === "editions" && (
             <SectionCard title={giftCard ? "Gift card amounts" : "Editions & pricing"}
               description={giftCard ? "Each edition is an amount, e.g. CA$25. Shoppers pick one; the card is worth what they pay. Every amount must be more than $0." : "Sell multiple formats or special editions of the same book. Base price and stock are replaced by these."}
-              actions={<button type="button" onClick={giftCard ? () => set("variants", [...(formData.variants || []), { ...giftAmount(0), name: "", price: "" }]) : addVariant} className="rp-btn rp-btn-primary rp-btn-sm"><Plus size={14} aria-hidden /> {giftCard ? "Add amount" : "Add edition"}</button>}>
+              actions={<button type="button" onClick={giftCard ? () => set("variants", [...(formData.variants || []), { ...giftAmount(0, rates), name: "", price: "" }]) : addVariant} className="rp-btn rp-btn-primary rp-btn-sm"><Plus size={14} aria-hidden /> {giftCard ? "Add amount" : "Add edition"}</button>}>
               {giftCard && (
                 <div className="be-inline-actions" role="group" aria-label="Quick add amounts">
                   <span className="be-label-xs">Quick add:</span>
                   {[10, 25, 50, 100].map((n) => (
                     <button key={n} type="button" className="rp-btn rp-btn-secondary rp-btn-sm"
                       disabled={(formData.variants || []).some((v: any) => num(v.price) === n)}
-                      onClick={() => set("variants", [...(formData.variants || []), giftAmount(n)])}><Plus size={13} aria-hidden /> CA${n}</button>
+                      onClick={() => set("variants", [...(formData.variants || []), giftAmount(n, rates)])}><Plus size={13} aria-hidden /> CA${n}</button>
                   ))}
                 </div>
               )}
@@ -1878,7 +1631,7 @@ export function BookEditor({ book: bookProp, back, onClose, onSave, prefill = nu
             <ul className="be-check">
               {checklist.map((c) => (
                 <li key={c.label} className={c.ok ? "is-ok" : ""}>
-                  <button type="button" onClick={() => goTo(c.tab, "field" in c ? c.field : undefined)}><Glyph k={c.ok ? "✓" : "○"} /> {c.label}{!c.ok && <em className="rp-sr-only"> (missing)</em>}</button>
+                  <button type="button" onClick={() => goTo(c.tab, c.field)}><Glyph k={c.ok ? "✓" : "○"} /> {c.label}{!c.ok && <em className="rp-sr-only"> (missing)</em>}</button>
                 </li>
               ))}
             </ul>

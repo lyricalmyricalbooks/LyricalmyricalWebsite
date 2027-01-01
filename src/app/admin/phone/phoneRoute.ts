@@ -45,6 +45,7 @@ export function placeFromHash(hash: string): Place | null {
   if (route.tab === "orders") return route.orderId ? { screen: "order", arg: route.orderId } : { screen: "orders", arg: "" };
   if (route.tab === "catalog") return route.bookId ? { screen: "book", arg: route.bookId } : { screen: "books", arg: "" };
   if (route.tab === "giftCards") return route.giftCardId ? { screen: "gift", arg: route.giftCardId } : { screen: "gifts", arg: "" };
+  if (route.tab === "assistant") { const view = (route.subTab || "").replace(/^as-/, ""); return { screen: view && view !== "chat" ? `assistant-${view}` : "assistant", arg: "" }; }
   if (route.tab === "launches") return route.launchId ? { screen: "launch", arg: route.launchId } : { screen: "launches", arg: "" };
   if (raw === "settings" || SETUP[raw.slice(9)] && raw.startsWith("settings/")) return { screen: SETUP[raw.slice(9)] || "set", arg: "" };
   if (OWN[route.tab] && !route.subTab) return { screen: OWN[route.tab], arg: "" };
@@ -58,6 +59,8 @@ export function placeFromHash(hash: string): Place | null {
 export const at = (screen: string, arg = "") => `#m/${screen}${arg ? `/${encodeURIComponent(arg)}` : ""}`;
 export const orderAt = (id: string) => `#orders/${encodeURIComponent(id)}`;
 export const bookAt = (id: string) => `#catalog/book/${encodeURIComponent(id)}`;
+/** Everything about a book, or one part of it ("photos", "price"). */
+export const bookPartAt = (id: string, part = "") => `${at("book-edit", id)}${part && `/${part}`}`;
 /** A whole page of the admin, as it is on a computer, in the phone app's frame: `full("orders")`, `full("settings/payments")`. */
 export const full = (page: string) => `#m/full/${page}`;
 
@@ -67,7 +70,7 @@ const TAB_OF: Record<string, TabId> = { today: "today", orders: "orders", books:
 export const tabOf = (p: Place): TabId | undefined => TAB_OF[p.screen];
 
 /** Going back is a pop, one of these screens rises from the bottom, and everything else slides in. */
-const RISES = new Set(["pack", "counter", "more", "find", "share", "discount-edit", "gift-new", "shop-new", "launch-new", "post-new", "receive"]);
+const RISES = new Set(["pack", "counter", "more", "find", "share", "discount-edit", "gift-new", "shop-new", "launch-new", "post-new", "receive", "book-new", "assistant"]);
 /** These rise only when they make something new. */
 const NEW_RISES = new Set(["box", "pickup-place", "pickup-zone", "pay-hand", "tax"]);
 export const rises = (p: Place | null) => !!p && (RISES.has(p.screen) || (NEW_RISES.has(p.screen) && /^new\b/.test(p.arg)) || (/^post-(zone|rate)$/.test(p.screen) && p.arg.endsWith("/new")));

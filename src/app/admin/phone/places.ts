@@ -57,9 +57,13 @@ export const DEEP: PlaceLink[] = [
   { t: "Inventory app link", icon: "link", to: "#inventory/link", also: "sync stock" },
   { t: "Orders not paid yet", icon: "cash", to: at("waiting", "money"), also: "etransfer pending unpaid" },
   { t: "Orders for books not out yet", icon: "cal", to: at("waiting", "ahead"), also: "preorder" },
+  { t: "Add a book", icon: "plus", to: at("book-new"), also: "new title isbn" },
+  { t: "Books from a file, and many at once", icon: "books", to: full("catalog"), also: "csv import export spreadsheet bulk prices" },
+  { t: "What was changed, and when", icon: "history", to: at("activity"), also: "log history audit who" },
   { t: "People waiting for a book", icon: "clock", to: at("waitlist"), also: "back in stock notify" },
   { t: "The assistant's record", icon: "history", to: "#assistant/record", also: "what it changed" },
   { t: "The assistant's rules and limit", icon: "sliders", to: "#assistant/settings", also: "ai cost spend" },
+  { t: "What the assistant waits to do", icon: "spark", to: at("assistant-yes"), also: "approve changes yes" },
 ];
 export function findPlaces(words: string): PlaceLink[] {
   const w = words.trim().toLowerCase(); if (!w) return [];

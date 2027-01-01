@@ -1,72 +1,38 @@
 import "./look/orders.css";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { adminApi } from "./api";
-import { isDigitalItem, packingInfo } from "./fulfillment";
-import { RETURN_STEPS, chargedOf, formatMinor, parseMoneyToMinor, refundableMinor, returnStepLabel, returnStepsDone, returnedValueMinor } from "./orderLines";
+import { packingInfo } from "./fulfillment";
+import { RETURN_STEPS, formatMinor, refundableMinor, returnStepLabel, returnStepsDone } from "./orderLines";
+import { inspectionState, returnAmount, returnLines, returnRefund, takeReturnStep, whole, type Inspection, type ReturnRow, type ReturnStep } from "./returnCase";
 import { SectionCard, TextArea, TextField, SelectField, PrimaryButton, SecondaryButton, GhostButton, ConfirmDialog } from "./riso/components";
 import { Glyph } from "./riso/bento";
-
-type Row = { quantity: string; condition: string; restockQuantity?: string };
-// An empty box means "not entered yet", never zero.
-const whole = (text: string | undefined) => (text != null && /^\d+$/.test(text.trim()) ? Number(text) : null);
 
 export function ReturnWorkbench({ order, onUpdated, books }: { order: any; onUpdated: () => Promise<void>; books?: Record<string, any> }) {
   const saved = order.operations?.returnCase;
   const state = order.returnProgress?.state || "requested";
   const [instructions, setInstructions] = useState(saved?.instructions || "");
-  const [inspection, setInspection] = useState<Record<number, Row>>({});
+  const [inspection, setInspection] = useState<Inspection>({});
   const [busy, setBusy] = useState(false);
   const [confirmRefund, setConfirmRefund] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [confirmCloseApproved, setConfirmCloseApproved] = useState(false);
   const [confirmDecline, setConfirmDecline] = useState(false);
-  const lines = (order.items || []).map((item: any, index: number) => ({ ...item, index })).filter((item: any) => !isDigitalItem({ ...item, format: item.format || item.variantName }));
-  // After inspection: did every copy come back? Then the full order is refunded (as before); otherwise the returned books' value.
-  const inspected: any[] = Array.isArray(saved?.inspection) ? saved.inspection : [];
-  const everythingBack = inspected.length > 0 && inspected.every((row: any) => Number(row.quantity) === Number(row.ordered ?? order.items?.[row.index]?.quantity));
-  const suggested = returnedValueMinor(order, Object.fromEntries(inspected.map((row: any) => [row.index, Number(row.quantity) || 0])));
-  const currency = chargedOf(order).currency;
+  const lines = returnLines(order);
+  const { inspected, everythingBack, suggested, currency } = returnRefund(order);
   const [amount, setAmount] = useState(() => (suggested / 100).toFixed(2));
-  const amountMinor = parseMoneyToMinor(amount);
-  const amountError = amountMinor == null || amountMinor <= 0 ? "Enter an amount like 12.50." : amountMinor > refundableMinor(order) ? `At most ${formatMinor(refundableMinor(order), currency)}.` : "";
+  const { minor: amountMinor, error: amountError } = returnAmount(order, amount);
 
-  const run = async (action: string) => {
+  const run = async (action: ReturnStep) => {
     setBusy(true);
     try {
-      if (action === "refund") {
-        await adminApi.refundOrder(order.id, everythingBack
-          ? { reason: "Customer return", restock: true }
-          : { reason: "Customer return (partial)", restock: true, amountMinor });
-      }
-      // Nothing to send back (e-book order, goodwill refund): close the request without a return.
-      else if (action === "close") await adminApi.updateOrder(order.id, { customerRequest: { ...order.customerRequest, status: "handled", handledAt: new Date().toISOString() } });
-      else await adminApi.manageReturn(order.id, action, {
-        instructions,
-        inspection: lines.map((item: any) => {
-          const row = inspection[item.index] || { quantity: "", condition: "" };
-          return { index: item.index, quantity: whole(row.quantity), condition: row.condition, ...(row.condition === "mixed" ? { restockQuantity: whole(row.restockQuantity) } : {}) };
-        }),
-      });
+      await takeReturnStep(order, action, { instructions, inspection, amountMinor });
       toast.success(action === "refund" ? "Refund recorded; provider status determines completion." : action === "close" || action === "closed" ? "Request closed." : "Return updated.");
       await onUpdated();
     } catch (error: any) { toast.error(error.message || "Could not update return."); }
     finally { setBusy(false); }
   };
-  const set = (index: number, patch: Partial<Row>) => setInspection(previous => ({ ...previous, [index]: { quantity: "", condition: "", ...(previous[index] as Row | undefined), ...patch } }));
-  const lineOk = (item: any) => {
-    const row = inspection[item.index];
-    const qty = whole(row?.quantity);
-    if (qty == null || qty > Number(item.quantity)) return false;
-    if (qty === 0) return true;
-    if (!["resellable", "damaged", "mixed"].includes(row?.condition || "")) return false;
-    if (row?.condition !== "mixed") return true;
-    const restock = whole(row.restockQuantity);
-    return restock != null && restock <= qty;
-  };
-  const totalBack = lines.reduce((n: number, item: any) => n + (whole(inspection[item.index]?.quantity) || 0), 0);
-  const completeInspection = lines.length > 0 && lines.every(lineOk) && totalBack > 0;
-  const missing = lines.reduce((n: number, item: any) => n + Math.max(0, Number(item.quantity) - (whole(inspection[item.index]?.quantity) ?? Number(item.quantity))), 0);
+  const set = (index: number, patch: Partial<ReturnRow>) => setInspection(previous => ({ ...previous, [index]: { quantity: "", condition: "", ...(previous[index] as ReturnRow | undefined), ...patch } }));
+  const { complete: completeInspection, missing } = inspectionState(lines, inspection);
 
   const stepsDone = returnStepsDone(state);
   // The strip below already says which step it is, so the line under the title keeps only what to do.

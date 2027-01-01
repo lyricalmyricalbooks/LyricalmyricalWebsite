@@ -188,6 +188,15 @@ export default defineConfig(({ command }) => ({
               priority: 12,
             },
             {
+              // What an order says (its state, tracking, money lines) and the rules for a discount code: the order page and the admin. On their own for the same
+              // reason: the phone app's order and book screens once folded these into what every book page downloads.
+              name: 'order-words',
+              test: /[\\/]src[\\/](app[\\/](lib|features[\\/]site)|shared)[\\/](orderMoney|tradeOrder|tracking|fulfillmentTracking|orderStatus|orderLineNotes|digitalLine|emailLinkSignIn|previewStep|fieldLimits|discountCategories|discountValidation)\.ts$/,
+              minShareCount: 2,
+              entriesAware: true,
+              priority: 12,
+            },
+            {
               // Code several lazy pages share, split by which pages use it. One chunk for all of it (or a "firebase"
               // vendor chunk) makes every shop page download the full Firebase SDK that only checkout, account and
               // the admin need. The threshold folds small pieces together, so pages keep few script files.

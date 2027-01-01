@@ -13,3 +13,8 @@ export * from "./settings/Pickup";
 export * from "./settings/Pay";
 export * from "./settings/Emails";
 export * from "./settings/Behind";
+export * from "./OrderMore";
+export * from "./OrderReturn";
+export * from "./BookEdit";
+export * from "./Activity";
+export * from "./Assistant";
