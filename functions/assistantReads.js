@@ -177,9 +177,9 @@ function createReads({ db, store, now = () => new Date(), prepared = async () =>
   }
   /** Where an unsent order stands, in the owner's words. */
   function nextStep(order) {
-    const queue = queueOf(order), ops = order.operations;
+    const at = now().getTime(), queue = queueOf(order, at), ops = order.operations;
     if (ops.hold) return `on hold: ${withoutDetails(text(ops.hold, 300), order.customer?.name)}`;
-    if (queue === "Awaiting release") return `waits for a book that comes out ${preorderShipDate(order) || "on a day not known yet"}`;
+    if (queue === "Awaiting release") return `waits for a book that comes out ${preorderShipDate(order, at) || "on a day not known yet"}`;
     if (queue !== "Needs attention") return { "Ready to pack": "to pack", "Ready to ship": "packed, ready to send", "Ready for pickup": "ready to be picked up", "Ready for local delivery": "ready to be delivered" }[queue] || queue.toLowerCase();
     if (order.customerRequest?.status === "open") return "the customer is waiting for your answer";
     if (disputeOpen(order)) return "the card payment is disputed";
@@ -204,7 +204,7 @@ function createReads({ db, store, now = () => new Date(), prepared = async () =>
       const queues = TO_PRINT[which] || TO_PRINT["to pack or send"];
       const paid = all.filter((o) => clearedToShip(o) && !o.archivedAt && !DONE.includes(o.fulfillmentStatus) && o.status !== "completed" && o.status !== "cancelled");
       const ops = paid.length ? await db.getAll(...paid.map((o) => db.collection("order-operations").doc(o.id))) : [];
-      picked = paid.filter((o, i) => queues.includes(queueOf({ ...o, operations: ops[i].exists ? ops[i].data() || {} : {} }))).map((o) => o.id);
+      picked = paid.filter((o, i) => queues.includes(queueOf({ ...o, operations: ops[i].exists ? ops[i].data() || {} : {} }, now().getTime()))).map((o) => o.id);
       if (!picked.length) return { error: paid.length ? "No order is ready for that yet: the ones waiting still need their address checked, or are on hold." : "No order is waiting to be sent." };
     }
     const ids = [...new Set(picked)], pick = what === "pick_list";

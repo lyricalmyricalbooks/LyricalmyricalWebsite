@@ -33,7 +33,10 @@ describe("Cloud Functions runtime stays supported", () => {
   it(`is not within ${WARN_DAYS} days of Google deprecating it`, () => {
     const date = DEPRECATION[runtime];
     expect(date, `add ${runtime}'s deprecation date to this test`).toBeTruthy();
-    const daysLeft = (Date.parse(`${date}T00:00:00Z`) - Date.now()) / 864e5;
+    // The real date, also in the year-ahead run (shiftedClock.ts moves Date, not performance): there this warning would
+    // come 16 months early and, every Monday, keep the weekly check from reaching the live shop.
+    const today = performance.timeOrigin + performance.now();
+    const daysLeft = (Date.parse(`${date}T00:00:00Z`) - today) / 864e5;
     expect(daysLeft, `${runtime} is deprecated on ${date}: move the Functions to the next Node.js version`).toBeGreaterThan(WARN_DAYS);
   });
 });

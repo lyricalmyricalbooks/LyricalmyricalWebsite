@@ -25,11 +25,11 @@ const shift = (day, by) => new Date(Date.parse(`${day}T12:00:00Z`) + by * 864000
 const daysBetween = (from, to) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86400000);
 
 /** Why an order can't be sent today, in the owner's words; "" when it can. `ask` = the boxes its address misses. */
-function stuck(o) {
+function stuck(o, now) {
   if (o.customerRequest?.status === "open") return { why: `The buyer asked to ${o.customerRequest.type === "return" ? "send it back" : "cancel it"}. Answer that first` };
   if (disputeOpen(o)) return { why: "Its payment is disputed. Keep the books until that is settled" };
   if (refundFailed(o)) return { why: "Its refund didn't go through at the bank. Settle that first" };
-  if (queueOf(o) === "Awaiting release") return { why: `Waits for a book that comes out ${preorderShipDate(o) || "on a day not known yet"}` };
+  if (queueOf(o, now) === "Awaiting release") return { why: `Waits for a book that comes out ${preorderShipDate(o, now) || "on a day not known yet"}` };
   if (o.operations.hold) return { why: "You put it on hold" };
   if (o.operations.labelPurchasePending) return { why: "A label was being bought and nobody heard how that ended. Look in Shippo" };
   if (fulfillmentMethod(o) === "pickup" || !addressIssues(o).length) return null;
@@ -53,8 +53,9 @@ function dayJobs({ db, now, refuse, text, plural, copiesOf, listOf, letter, long
 
     const pack = [], presses = [], waits = [], texts = [];
     let toFetch = 0;
+    const at = now().getTime();
     for (const o of orders) {
-      const number = websiteOrderNumber(o.id), queue = queueOf(o), problem = o.fulfillmentStatus === "ready_for_pickup" ? null : stuck(o);
+      const number = websiteOrderNumber(o.id), queue = queueOf(o, at), problem = o.fulfillmentStatus === "ready_for_pickup" ? null : stuck(o, at);
       if (problem) {
         waits.push({ id: o.id, title: number, sub: problem.why });
         if (problem.ask?.length && texts.length < MAX_ASKS) texts.push({ title: `Ask about the address on ${number}`, text: letter(`Thank you for your order ${number}. Before we can send it we need ${listOf(problem.ask)}. Could you reply with your full address?`, "Thank you,") });
