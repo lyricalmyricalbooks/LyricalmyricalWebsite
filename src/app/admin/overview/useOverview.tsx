@@ -353,10 +353,11 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
       google: { status: ga.status, visitors: google?.visitors.cur, on: google?.visitsOn },
       shop: shopCount ? shopCount.visitors.cur : null,
       orders: insights ? { web: insights.cur.webOrders, bookshop: insights.cur.orders - insights.cur.webOrders } : null,
+      failed: { shop: !!daily.error, orders: !!allOrders.error },
       counting: health?.checks?.find(c => c.id === "counting"), gap: trafficGap,
       startKey: range.startKey, endKey: range.endKey, today: shopDayKey(Date.now()), shopSources,
     });
-  }, [ga.status, gaReport, shopCount, insights, health, trafficGap, range, shopSources]);
+  }, [ga.status, gaReport, shopCount, daily.error, allOrders.error, insights, health, trafficGap, range, shopSources]);
   const pagesInput: Omit<PagesInput, "openPage"> = {
     trust,
     range, money,

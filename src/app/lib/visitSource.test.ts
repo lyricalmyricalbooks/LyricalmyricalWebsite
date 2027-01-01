@@ -35,6 +35,8 @@ describe("visitSourceFrom", () => {
   it("uses ?ref= tags", () => {
     expect(visitSourceFrom(`${SHOP}/?ref=Newsletter`, "", NOW)).toMatchObject({ source: "newsletter", medium: "email" });
     expect(visitSourceFrom(`${SHOP}/?ref=ArtBookFair`, "", NOW)).toMatchObject({ source: "artbookfair", medium: "referral" });
+    // Instagram adds its own click id to the owner's link: the name on the link still wins.
+    expect(visitSourceFrom(`${SHOP}/?ref=autumn-fair&fbclid=x`, "https://l.instagram.com/", NOW)).toMatchObject({ source: "autumn-fair", medium: "social", clickId: "fbclid" });
   });
 
   it("names an assistant that tags its own links, and doesn't take paying or signing in for a new visit", () => {
@@ -77,6 +79,7 @@ describe("sessionSource", () => {
     expect(sessionSource(null, `${SHOP}/`, "https://pinterest.com/")).toBe("pinterest");
     expect(sessionSource("google", `${SHOP}/`, "https://pinterest.com/")).toBe("google");
     expect(sessionSource(null, `${SHOP}/`, "")).toBeNull();
+    expect(sessionSource(null, `${SHOP}/`, SHOP.replace("://", "://www."))).toBeNull();
     expect(sessionSource("google", `${SHOP}/books/a`, `${SHOP}/`)).toBe("google");
   });
 });

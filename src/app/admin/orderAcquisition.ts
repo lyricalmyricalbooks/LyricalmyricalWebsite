@@ -25,8 +25,10 @@ const CLICK_WORDS: Record<string, string> = {
 };
 
 /** The source the order's own visit was counted under (the daily `sources` count), named right. */
-export const orderReferral = (order: any): string =>
-  correctedSource(order?.referralSource || "direct", cleanAcquisition(order?.acquisition)?.referrer) || "direct";
+export const orderReferral = (order: any): string => {
+  const a = cleanAcquisition(order?.acquisition);
+  return correctedSource(order?.referralSource || "direct", a?.clickId ? undefined : a?.referrer) || "direct";
+};
 
 /** "Phone · iPhone", "Computer · Windows"… from the browser description checkout saved on the order. */
 export function deviceFromUserAgent(ua: unknown): string {

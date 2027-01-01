@@ -1,7 +1,6 @@
 // Promote › SEO (30 December 2026): what the page works out from Google's figures, the shop's books, pages and orders.
 // Pure. "Climb higher on Google" keeps its own rules (overview/searchClimb.ts), which also name every page.
 import { canonicalUrl } from "../../lib/canonicalUrl";
-import { cleanAcquisition } from "../../lib/visitSource";
 import { isOwnOrder } from "../../lib/ownerDevice";
 import { addDays, shopDayKey } from "../../lib/shopDay";
 import { artistDirectory } from "../../features/site/artistPages.mjs";
@@ -11,6 +10,7 @@ import { isLiveBook } from "../../features/site/liveBook";
 import { resolveProductRoutes } from "../../features/site/productRoutes";
 import { findRedirect, normalizePath, type Redirect } from "../../features/site/redirects";
 import { auditBookSeo, auditPageSeo, type SeoFault } from "../seoAudit";
+import { orderCameFrom } from "../orderSource";
 import { otherCanonical, type Inspection } from "../googleIndex";
 import type { Ga4Range, Ga4Report, PageVisits, SearchConsoleAnswer, SearchDay } from "../googleAnalytics";
 import { isRealPaidOrder, orderDay, refundedAmount, type Order } from "../overview/overviewInsights";
@@ -189,7 +189,7 @@ export function googleSales(orders: Order[], rows: SeoRow[], shop: ClimbShop, ra
   const find = pageFinder(shop, new URL(SITE).host), byKey = new Map(rows.map(r => [r.key, r])), pages = new Map<string, GoogleSales["pages"][number]>();
   const out: GoogleSales = { recorded: false, sold: 0, orders: 0, before: 0, pages: [] };
   for (const order of orders) {
-    const from = cleanAcquisition((order as any).acquisition);
+    const from = orderCameFrom(order);
     if (from) out.recorded = true;
     if (!from || !/\bgoogle\b/i.test(from.source) || from.medium !== "organic" || !isRealPaidOrder(order) || isOwnOrder(order)) continue;
     const day = orderDay(order.createdAt), worth = Math.max(0, (Number(order.total) || 0) - refundedAmount(order));
