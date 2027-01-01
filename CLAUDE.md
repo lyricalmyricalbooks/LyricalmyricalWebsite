@@ -142,7 +142,7 @@ After completing any code enhancement, end your turn with a short **"Next moves"
 
 ## Pull Requests & App release notes
 
-- **New PR:** when asked, push immediately (`git push -u origin <branch>`) and open a ready-for-review PR via `gh` / GitHub MCP. After a PR merges, start the next change on a brand-new branch.
+- **Every finished change gets a pull request, without being asked** (every AI tool; unless the owner wants it kept local): push the branch (`git push -u origin <branch>`) and open a ready-for-review PR via `gh` / GitHub MCP. If your tool can't, say so in the reply. After a PR merges, start the next change on a brand-new branch.
 - **Auto-merge PRs (owner's standing instruction):** wait for `ready to merge` and `release-note` to turn green (`ready to merge` covers every check in `ci.yml`; a skipped check counts as passed), then, with no conflicts, merge it yourself (merge commit pinned to head SHA). Never merge while either is red, pending or missing.
 - **Stuck pull requests:** a check after every merge (`stuck-pulls.yml`) comments on a pull request that clashes with main, whose checks never started or that stayed red. If one lands on yours, fix it then; one waiting for the owner's yes is kept ready, not merged.
 - **Keep clear of other open pull requests:** before starting on a screen, see what the open ones change (`gh api repos/{owner}/{repo}/pulls`, then each one's `/files`); if one changes the same file, build on its branch or wait. Lists (pages, page ids, icons) stay one entry to a line, and a new page goes beside its own kind. A new note is always a new file.

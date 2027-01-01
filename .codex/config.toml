@@ -1,0 +1,3 @@
+# Codex looks for AGENTS.md by default; this repository keeps every rule in CLAUDE.md.
+# Read only when Codex trusts this folder.
+project_doc_fallback_filenames = ["CLAUDE.md"]
