@@ -123,14 +123,14 @@ export const BY = {
     return › rejected
   `),
   "message.answer": names(`
-    admin/Messages › replyCall
+    admin/messageApi › replyToMessage
   `),
   "message.delete": names(`
-    admin/Messages › confirmDelete
+    admin/messageApi › deleteMessage
     admin/assistant/presses › deleteMessage
   `),
   "message.mark": names(`
-    admin/Messages › setStatuses
+    admin/messageApi › setMessageStatus
     admin/assistant/presses › markMessage
   `),
   "design.step": names(`

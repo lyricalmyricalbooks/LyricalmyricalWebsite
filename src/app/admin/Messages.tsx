@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  collection, deleteDoc, doc, getCountFromServer, getDocs, limit, orderBy, query, startAfter, updateDoc, where,
-  type QueryDocumentSnapshot,
-} from "firebase/firestore";
+import { collection, getCountFromServer, getDocs, limit, query, where, type QueryDocumentSnapshot } from "firebase/firestore";
 import { Archive, ArchiveRestore, Mail, MailOpen, Send, Trash2 } from "lucide-react";
-import { auth, db } from "../../lib/firebase";
-import { functionFetch } from "../lib/functionsBase";
+import { db } from "../../lib/firebase";
+import { deleteMessage, filterMessages, hasReplied, isUnread, loadMessages, replyToMessage, restoredStatus, setMessageStatus, toDate, type ContactMessage, type Filter } from "./messageApi";
 import { plainError } from "./plainError";
 import { openMessage, useAssistant } from "./assistant/assistantStore";
 import {
@@ -14,52 +11,7 @@ import {
 } from "./riso/components";
 import { Avatar } from "./riso/bento";
 
-// Messages sent from the storefront Contact Form section (collection `contactMessages`).
-export type ContactMessage = {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  subject?: string;
-  message: string;
-  page?: string;
-  status?: "new" | "emailed" | "read" | "archived" | "replied";
-  replies?: Array<{ at: string; body: string; by?: string }>;
-  createdAt?: any;
-};
-export type Filter = "inbox" | "unread" | "replied" | "archived";
-
-const PAGE = 100;
-export const isUnread = (m: ContactMessage) => m.status === "new" || m.status === "emailed" || !m.status;
-export const hasReplied = (m: ContactMessage) => m.status === "replied" || (Array.isArray(m.replies) && m.replies.length > 0);
-const toDate = (v: any): Date | null => (v?.toDate ? v.toDate() : v ? new Date(v) : null);
-
-export function filterMessages(list: ContactMessage[], filter: Filter, q: string) {
-  const needle = q.trim().toLowerCase();
-  return list.filter((m) => {
-    if (filter === "archived" ? m.status !== "archived" : m.status === "archived") return false;
-    if (filter === "unread" && !isUnread(m)) return false;
-    if (filter === "replied" && !hasReplied(m)) return false;
-    if (!needle) return true;
-    return [m.name, m.email, m.subject, m.message].some((s) => (s || "").toLowerCase().includes(needle));
-  });
-}
-
-/** Status a message returns to when it leaves the archive (or after undoing an archive). */
-export const restoredStatus = (m: ContactMessage): ContactMessage["status"] => (hasReplied(m) ? "replied" : "read");
-
-async function replyCall(messageId: string, body: string) {
-  const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error("Sign in again as the shop administrator.");
-  const response = await functionFetch("sendTestEmail", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify({ action: "replyToMessage", messageId, body }),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `The email service answered ${response.status}. Check that Cloud Functions are deployed.`);
-  return data.reply as { at: string; body: string; by?: string };
-}
+export { filterMessages, hasReplied, isUnread, restoredStatus, type ContactMessage, type Filter } from "./messageApi";
 
 type OrderSummary = { count: number; latestId: string | null; more: boolean };
 
@@ -95,10 +47,8 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
   async function load() {
     setLoading(true); setError(false); setSelected(new Set());
     try {
-      const snap = await getDocs(query(collection(db, "contactMessages"), orderBy("createdAt", "desc"), limit(PAGE)));
-      setMessages(snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) })));
-      setCursor(snap.docs[snap.docs.length - 1] || null);
-      setHasMore(snap.docs.length === PAGE);
+      const page = await loadMessages();
+      setMessages(page.list); setCursor(page.cursor); setHasMore(page.more);
     } catch { setError(true); } finally { setLoading(false); }
     loadTotals();
   }
@@ -108,10 +58,9 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
     if (!cursor) return;
     setLoadingMore(true);
     try {
-      const snap = await getDocs(query(collection(db, "contactMessages"), orderBy("createdAt", "desc"), startAfter(cursor), limit(PAGE)));
-      setMessages((cur) => [...cur, ...snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }))]);
-      setCursor(snap.docs[snap.docs.length - 1] || cursor);
-      setHasMore(snap.docs.length === PAGE);
+      const page = await loadMessages(cursor);
+      setMessages((cur) => [...cur, ...page.list]);
+      setCursor(page.cursor || cursor); setHasMore(page.more);
     } catch { toast("Could not load more messages.", { tone: "err" }); } finally { setLoadingMore(false); }
   };
 
@@ -119,7 +68,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
     const next = (m: ContactMessage) => (typeof status === "function" ? status(m) : status);
     const ids = new Map(list.map((m) => [m.id, next(m)]));
     setMessages((all) => all.map((x) => (ids.has(x.id) ? { ...x, status: ids.get(x.id) } : x)));
-    const results = await Promise.allSettled(list.map((m) => updateDoc(doc(db, "contactMessages", m.id), { status: next(m) })));
+    const results = await Promise.allSettled(list.map((m) => setMessageStatus(m.id, next(m))));
     const failed = results.filter((r) => r.status === "rejected").length;
     if (failed) { toast(`Could not update ${failed} message${failed === 1 ? "" : "s"}.`, { tone: "err" }); load(); }
     else loadTotals();
@@ -154,7 +103,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
     if (!body) { toast("Write a reply first.", { tone: "err" }); return; }
     setSending(m.id);
     try {
-      const reply = await replyCall(m.id, body);
+      const reply = await replyToMessage(m.id, body);
       setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, status: "replied", replies: [...(x.replies || []), reply] } : x)));
       setDrafts((d) => { const { [m.id]: _, ...rest } = d; return rest; });
       toast(`Reply sent to ${m.email}`, { tone: "ok" });
@@ -170,7 +119,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
     if (!deleting) return;
     const list = deleting;
     setDeleting(null);
-    const results = await Promise.allSettled(list.map((m) => deleteDoc(doc(db, "contactMessages", m.id))));
+    const results = await Promise.allSettled(list.map((m) => deleteMessage(m.id)));
     const failed = results.filter((r) => r.status === "rejected").length;
     toast(failed ? `Could not delete ${failed} message${failed === 1 ? "" : "s"}.` : list.length === 1 ? "Message deleted" : `${list.length} messages deleted`, { tone: failed ? "err" : undefined });
     load();

@@ -6,7 +6,7 @@ import { filterReviews, isVerifiedPurchase, moderationOutcome, purchaseIndex, re
 import { resolveProductRoutes } from "../features/site/productRoutes";
 import { db } from "../../lib/firebase";
 import { reviewsApi, type Review } from "../lib/reviews";
-import { loadMorePending, loadReviewQueue, PENDING_PAGE, type QueueDoc } from "./reviewQueue";
+import { loadMorePending, loadReviewQueue, PENDING_PAGE, stampsFor, type QueueDoc } from "./reviewQueue";
 import {
   ActionMenu, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, FilterBar, IconButton, LoadingState, PrimaryButton,
   SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, Tabs, TextArea, ToastProvider, useRisoToast, type BadgeTone,
@@ -101,19 +101,7 @@ function Queue() {
   const purchases = useMemo(() => purchaseIndex(orders || []), [orders]);
   // The reviewer's email lives in admin-only reviewContacts, not on the review itself.
   const verified = (r: Review) => r.verified === true || isVerifiedPurchase({ ...r, email: r.email || emails[r.id] }, purchases);
-  // The "Verified purchase" stamp for an approval, from each reviewer's stored email. Left out
-  // (the review keeps whatever it had) when the orders or the emails could not be read, so a
-  // failed lookup never stamps a real buyer's review as unverified.
-  async function verifiedStamps(approving: Review[]): Promise<Map<string, { verified?: boolean }>> {
-    if (!orders || !approving.length) return new Map();
-    try {
-      const found = await reviewsApi.contactsFor(approving);
-      return new Map(approving.map((r) => {
-        const email = r.email || found[r.id];
-        return [r.id, email ? { verified: isVerifiedPurchase({ ...r, email }, purchases) } : {}];
-      }));
-    } catch { return new Map(); }
-  }
+  const verifiedStamps = (approving: Review[]) => stampsFor(approving, orders ? purchases : null);
   const bookUrl = (id: string) => `${import.meta.env.BASE_URL}books/${encodeURIComponent(slugs[id] || id)}`;
   const stats = useMemo(() => reviewStats(reviews), [reviews]);
 

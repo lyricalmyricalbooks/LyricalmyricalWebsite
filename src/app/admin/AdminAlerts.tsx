@@ -8,12 +8,19 @@ import { Glyph } from "./riso/bento";
 const KEY = "admin-dismissed-alerts";
 /** Hidden alerts are remembered in this browser (not just this tab), newest last, so closing one keeps it closed. */
 const KEEP = 200;
-const readDismissed = (): string[] => {
+export const readDismissed = (): string[] => {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || "[]");
     return Array.isArray(saved) ? saved.filter((s) => typeof s === "string") : [];
   } catch { return []; }
 };
+
+/** Hides one alert in this browser; returns the whole remembered list. */
+export function rememberDismissed(a: AdminAlert, dismissed = readDismissed()): string[] {
+  const next = [...dismissed.filter((s) => s !== alertSignature(a)), alertSignature(a)].slice(-KEEP);
+  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode */ }
+  return next;
+}
 
 const RANK: Record<string, number> = { danger: 0, warning: 1 };
 const GLYPH: Record<string, string> = { danger: "✕", warning: "⚠" };
@@ -59,11 +66,7 @@ export function AdminAlerts({ alerts, quiet, onCount, onOpenOrder, onOpenOrders,
   useEffect(() => { onCount?.(count); }, [count, onCount]);
   if (!count) return null;
 
-  const dismiss = (a: AdminAlert) => {
-    const next = [...dismissed.filter((s) => s !== alertSignature(a)), alertSignature(a)].slice(-KEEP);
-    setDismissed(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode */ }
-  };
+  const dismiss = (a: AdminAlert) => setDismissed(rememberDismissed(a, dismissed));
   // The inventory app's own to-do: the app switch brings its tab forward (or the phone hands the link over).
   const openApp = (hash = "#todo") => {
     const url = `${INVENTORY_APP_URL}${hash}`;

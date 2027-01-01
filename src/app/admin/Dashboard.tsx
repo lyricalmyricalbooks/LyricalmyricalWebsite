@@ -3,7 +3,7 @@ import { markOwnerDeviceOnSignIn, SHOP_OWNER_EMAIL } from "../lib/ownerDevice";
 // `m` + the app-wide LazyMotion (domAnimation): the full `motion` component would pull layout/drag code into the shop's first load.
 import { m, AnimatePresence } from "motion/react";
 import {
-  LogOut, History, Globe, Menu, HelpCircle, Sun, Moon, ChevronDown,
+  LogOut, History, Globe, Menu, HelpCircle, Sun, Moon, ChevronDown, Smartphone,
 } from "lucide-react";
 
 import { Login } from "./Login";
@@ -40,9 +40,11 @@ import { readPlace } from "./websiteLinks";
 import { useAdminAppManifest } from "./adminApp";
 import { isHelpShortcut } from "./riso/helpShortcut";
 import { NAV, OVERVIEW_TAB_EVENT, PAGE_COPY, RAILS, SETTINGS_COPY, pageEyebrow } from "./riso/nav";
-import { OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabFromSlug, subTabPage } from "./adminRoute";
+import { type AdminRoute, OVERVIEW_HASH_EVENT, adminDocumentTitle, hashForRoute, keepsSubTab, routeFromHash, sameSection, searchFromHash, settingsPageOf, subTabFromSlug, subTabPage } from "./adminRoute";
 import { StudioWorkspace } from "./studio/StudioWorkspace";
 import { fetchDesignerSoon } from "./studio/fetchDesigner";
+import { usePhone } from "./usePhone";
+import { followAdmin } from "./phone/phoneRoute";
 
 // Studio is large, so its editor comes in its own chunk, beside the draft (studio/fetchDesigner.ts).
 // Heavy admin pages have their own chunks. The page in the address bar starts downloading at once (not after sign-in is
@@ -82,6 +84,7 @@ const DesignPage = lazy(() => PAGE_CODE.design().then(m => ({ default: m.DesignP
 const Messages = lazy(PAGE_CODE.messages);
 const AssistantPage = lazy(() => import("./assistant/AssistantPage").then(m => ({ default: m.AssistantPage })));
 const AssistantHeaderActions = lazy(() => import("./assistant/AssistantPage").then(m => ({ default: m.AssistantHeaderActions })));
+const PhoneAdmin = lazy(() => import("./phone/PhoneAdmin").then(m => ({ default: m.PhoneAdmin })));
 const AssistantPanel = lazy(() => import("./assistant/AssistantPanel").then(m => ({ default: m.AssistantPanel })));
 
 // Every shared orders load also refreshes the Orders list memory (its instant return and "Ship orders").
@@ -105,8 +108,20 @@ function readBootRoute() {
   return { ...(routeFromHash(hash) || { tab: "overview" }), studio: null as StudioLocation | null };
 }
 
+/** "old": this phone keeps the admin's earlier phone layout instead of the phone app (phone/README.md). */
+const PHONE_VIEW_KEY = "lm:phone-view";
+const keepsOldPhoneView = () => { try { return localStorage.getItem(PHONE_VIEW_KEY) === "old"; } catch { return false; } };
+
 export function Dashboard() {
   const online = useOnline();
+  // Phones get their own app (phone/PhoneAdmin.tsx). It reads the address bar itself; this page's state follows it only
+  // for the pages it shows whole, and `phoneShows` is the address of the one it asked for.
+  const phone = usePhone();
+  const [oldPhoneView, setOldPhoneView] = useState(keepsOldPhoneView);
+  const phoneApp = phone && !oldPhoneView;
+  const inPhoneApp = useRef(phoneApp); inPhoneApp.current = phoneApp;
+  const phoneShows = useRef<string | null>(null), phoneGo = useRef<((hash: string, swap?: boolean) => void) | null>(null);
+  const choosePhoneView = (old: boolean) => { try { if (old) localStorage.setItem(PHONE_VIEW_KEY, "old"); else localStorage.removeItem(PHONE_VIEW_KEY); } catch { /* this visit only */ } phoneShows.current = null; setOldPhoneView(old); };
   useAdminAppManifest();
   useWebsiteTabName();
   const [boot] = useState(readBootRoute);
@@ -187,7 +202,7 @@ export function Dashboard() {
         history.pushState(null, "", window.location.pathname + window.location.search + lastHash.current);
         return;
       }
-      const search = searchFromHash(hash);
+      const search = inPhoneApp.current ? null : searchFromHash(hash);
       if (search) {
         // Open the search over the page on screen, and put that page's address back.
         setSearchRequest({ q: search, n: Date.now() });
@@ -202,6 +217,7 @@ export function Dashboard() {
         setSettingsTab("designer");
         return;
       }
+      if (inPhoneApp.current) return; // the phone app reads the rest itself
       const route = routeFromHash(hash);
       if (!route) return;
       setShowEditor(false);
@@ -217,8 +233,8 @@ export function Dashboard() {
     const overviewWrote = () => { lastHash.current = window.location.hash; };
     // The admin opened from one of those links (the boot route already chose the page).
     const bootSearch = searchFromHash(window.location.hash);
-    if (bootSearch) setSearchRequest({ q: bootSearch, n: Date.now() });
-    if (boot.bookId) openBookById.current(boot.bookId);
+    if (bootSearch && !inPhoneApp.current) setSearchRequest({ q: bootSearch, n: Date.now() });
+    if (boot.bookId && !inPhoneApp.current) openBookById.current(boot.bookId);
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
     window.addEventListener("popstate", openFromHash);
@@ -236,6 +252,15 @@ export function Dashboard() {
     if (!user) return;
     const next = hashForRoute({ tab: activeTab, settingsTab, subTab, orderId: activeTab === "orders" ? selectedOrder?.id : undefined, launchId: openLaunch });
     const current = window.location.hash;
+    if (phoneApp) {
+      // The phone app holds the address. Only a change made in here (a link inside a page it shows) moves it.
+      const asked = phoneShows.current;
+      phoneShows.current = next;
+      if (asked === null || asked === next || next === "#designer") return;
+      const to = followAdmin(current, next);
+      phoneGo.current?.(to.hash, to.replace);
+      return;
+    }
     // The Overview keeps its own sub tab after the page name (#overview/visitors/move).
     if (current === next || keepsSubTab(current, next)) { lastHash.current = current; return; }
     const currentRoute = routeFromHash(current);
@@ -245,7 +270,7 @@ export function Dashboard() {
     if (replace) history.replaceState(null, "", url);
     else history.pushState(null, "", url);
     lastHash.current = next;
-  }, [user, activeTab, settingsTab, subTab, selectedOrder?.id, openLaunch]);
+  }, [user, activeTab, settingsTab, subTab, selectedOrder?.id, openLaunch, phoneApp]);
 
   // Orders waiting on the publisher, shown as a badge on the Orders nav item.
   const [ordersBadge, setOrdersBadge] = useState(0);
@@ -592,6 +617,7 @@ export function Dashboard() {
   const closeStudio = () => {
     const back = beforeDesigner.current;
     setFromDesigner(null);
+    if (phoneApp) phoneShows.current = null; // the phone app is still where it was, under Studio
     if (!back) { setSettingsTab("general"); setActiveTab("design"); return; }
     setActiveTab(back.tab); setSettingsTab(back.settingsTab);
     openSubTab(back.subTab, subTabPage(back));
@@ -643,6 +669,7 @@ export function Dashboard() {
   const accountActions = [
     { key: "logs", label: "Activity logs", icon: <History size={16} aria-hidden />, run: () => setShowLogs(true) },
     { key: "site", label: "View site", icon: <Globe size={16} aria-hidden />, run: openSite },
+    ...(phone && oldPhoneView ? [{ key: "phone", label: "Phone app", icon: <Smartphone size={16} aria-hidden />, run: () => choosePhoneView(false) }] : []),
     { key: "help", label: "Help & shortcuts", icon: <HelpCircle size={16} aria-hidden />, run: () => setHelpOpen(true) },
     { key: "theme", label: adminTheme === "light" ? "Dark appearance" : "Light appearance", icon: adminTheme === "light" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />, run: toggleTheme },
     { key: "logout", label: loggingOut ? "Logging out…" : "Log out", icon: <LogOut size={16} aria-hidden />, run: handleLogout, tone: "danger" as const, busy: loggingOut },
@@ -802,13 +829,81 @@ export function Dashboard() {
     />
   );
 
+  // The page itself, with its title: inside the shell on a computer, inside the phone app's frame on a phone.
+  const page = (
+        <RailHost.Provider value={railEl}>
+        <FlatSubTabs.Provider value={isSettingsPage}>
+        <div className="rp-page" data-page={activeTab}>
+        {backToDesigner && <BackToDesigner {...backToDesigner} />}
+        {/* The Overview board draws its own header (title, period, layout and Edit board). */}
+        {/* An open order draws its own header (customer name, one status, its actions): no "Orders" title above it. */}
+        {!ownMasthead && !(selectedOrder && activeTab === "orders") && (settingsHeader || <PageHeader
+          breadcrumbs={trail.length > 2 ? <Breadcrumbs trail={trail} /> : undefined}
+          eyebrow={pageEyebrow(NAV, selectedOrder ? "orders" : activeTab) || undefined}
+          title={selectedOrder && activeTab !== "orders" ? "Order detail" : (activeTab === "assistant" && assistantTitle(subTab)) || copy.title}
+          description={selectedOrder ? undefined
+            : activeTab === "reviews" && otherBadges.pendingReviews != null ? `${otherBadges.pendingReviews} waiting`
+            : activeTab === "messages" && otherBadges.unreadMessages != null ? `${otherBadges.unreadMessages} unread`
+            : copy.description}
+          actions={headerActions}
+        />)}
+        {!ownMasthead && pageAlerts}
+        {/* The page's section menu (calm v4): a page's own `Tabs rail` draws itself into this column. */}
+        <div className="rp-page-body">
+        <div className="rp-subrail-slot" ref={setRailEl} />
+        {/* Feature pages still use legacy utility classes; scope the compatibility layer to them only. */}
+        <div className="rp-page-main" style={{ background: "transparent", minHeight: 480 }}>
+          <AnimatePresence mode="wait">
+            <m.div
+              key={activeTab + (selectedOrder ? "-detail" : "") + settingsTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+            >
+              <PageWarningsSlot.Provider value={warnings}><PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><AdminPageBoundary resetKey={activeTab + (selectedOrder ? "-detail" : "") + settingsTab}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{content}{!selectedOrder && <OnYourWebsite page={subPage} subTab={subTab} onOpen={(at) => { void openDesignerAt(at); }} />}</Suspense></AdminPageBoundary></PageAlertsSlot.Provider></PageWarningsSlot.Provider>
+            </m.div>
+          </AnimatePresence>
+        </div>
+        </div>
+        </div>
+        </FlatSubTabs.Provider>
+        </RailHost.Provider>
+  );
+  const pageHash = hashForRoute({ tab: activeTab, settingsTab, subTab, orderId: activeTab === "orders" ? selectedOrder?.id : undefined, launchId: openLaunch });
+  /** The phone app asks for a whole page: this page's state becomes that page. */
+  const openRouteForPhone = (route: AdminRoute) => {
+    setShowEditor(false);
+    setActiveTab(route.tab);
+    if (route.settingsTab) setSettingsTab(route.settingsTab);
+    setSubTabState({ page: subTabPage(route), id: route.subTab });
+    setSelectedOrder(route.orderId ? { id: route.orderId } : null);
+    setOpenGiftCard(route.giftCardId || null);
+    setOpenLaunch(route.launchId);
+    phoneShows.current = hashForRoute(route);
+  };
+  const inStudio = activeTab === "settings" && settingsTab === "designer";
+
   return (
     <ToastProvider>
       <Dialog open={!!bookLinkProblem} onClose={() => setBookLinkProblem(null)} title="Couldn't open that book"
         footer={<SecondaryButton data-autofocus onClick={() => setBookLinkProblem(null)}>Close</SecondaryButton>}>
         <p style={{ margin: 0 }}>{bookLinkProblem}</p>
       </Dialog>
-      <AppShell
+      {phoneApp ? (
+        <AdminPageBoundary label="The phone app" closeLabel="Use the earlier phone layout" onClose={() => choosePhoneView(true)}>
+        <Suspense fallback={<div className="rp" data-rp-appearance={appearance}><PageSkeleton label="Opening the admin…" /></div>}>
+          <PhoneAdmin page={page} pageHash={pageHash} openRoute={openRouteForPhone} locked={showEditor || inStudio} askToLeave={leaveSettings} goRef={phoneGo}
+            bridge={{
+              appearance, user: { name: userName || "", email: user.email || "" }, settings, badges: otherBadges,
+              alerts: [...settingsAlerts(originalSettings), ...alerts], checkAgain: () => refreshAlertsRef.current(),
+              wallOn: !!settings?.design?.showUnderConstruction, checkoutPaused: maintenanceOn, setWall: toggleUnderConstruction,
+              toggleTheme, signOut: () => { void handleLogout(); }, openLogs: () => setShowLogs(true), openHelp: () => setHelpOpen(true), openSite,
+              openStudio: () => openStudio(), editBook: (book, tab) => handleEditBook(book, tab as BookTab | undefined), addBook: handleAddBook,
+              refreshBadges: () => { adminApi.getAdminBadgeCounts().then(setOtherBadges).catch(() => {}); }, desktopView: () => choosePhoneView(true),
+            }} />
+        </Suspense>
+        </AdminPageBoundary>
+      ) : <AppShell
         appearance={appearance}
         aside={assistantOpen && assistant.status?.on && activeTab !== "assistant" && !showEditor ? (
           <Suspense fallback={null}><AssistantPanel onClose={() => setAssistantOpen(false)} onOpenTab={openPage} onFullPage={() => { setAssistantOpen(false); void goTo("assistant"); }} /></Suspense>
@@ -905,44 +1000,8 @@ export function Dashboard() {
           </Topbar>
         }
       >
-        <RailHost.Provider value={railEl}>
-        <FlatSubTabs.Provider value={isSettingsPage}>
-        <div className="rp-page" data-page={activeTab}>
-        {backToDesigner && <BackToDesigner {...backToDesigner} />}
-        {/* The Overview board draws its own header (title, period, layout and Edit board). */}
-        {/* An open order draws its own header (customer name, one status, its actions): no "Orders" title above it. */}
-        {!ownMasthead && !(selectedOrder && activeTab === "orders") && (settingsHeader || <PageHeader
-          breadcrumbs={trail.length > 2 ? <Breadcrumbs trail={trail} /> : undefined}
-          eyebrow={pageEyebrow(NAV, selectedOrder ? "orders" : activeTab) || undefined}
-          title={selectedOrder && activeTab !== "orders" ? "Order detail" : (activeTab === "assistant" && assistantTitle(subTab)) || copy.title}
-          description={selectedOrder ? undefined
-            : activeTab === "reviews" && otherBadges.pendingReviews != null ? `${otherBadges.pendingReviews} waiting`
-            : activeTab === "messages" && otherBadges.unreadMessages != null ? `${otherBadges.unreadMessages} unread`
-            : copy.description}
-          actions={headerActions}
-        />)}
-        {!ownMasthead && pageAlerts}
-        {/* The page's section menu (calm v4): a page's own `Tabs rail` draws itself into this column. */}
-        <div className="rp-page-body">
-        <div className="rp-subrail-slot" ref={setRailEl} />
-        {/* Feature pages still use legacy utility classes; scope the compatibility layer to them only. */}
-        <div className="rp-page-main" style={{ background: "transparent", minHeight: 480 }}>
-          <AnimatePresence mode="wait">
-            <m.div
-              key={activeTab + (selectedOrder ? "-detail" : "") + settingsTab}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
-            >
-              <PageWarningsSlot.Provider value={warnings}><PageAlertsSlot.Provider value={ownMasthead ? pageAlerts : null}><AdminPageBoundary resetKey={activeTab + (selectedOrder ? "-detail" : "") + settingsTab}><Suspense fallback={<PageSkeleton label="Opening page…" />}>{content}{!selectedOrder && <OnYourWebsite page={subPage} subTab={subTab} onOpen={(at) => { void openDesignerAt(at); }} />}</Suspense></AdminPageBoundary></PageAlertsSlot.Provider></PageWarningsSlot.Provider>
-            </m.div>
-          </AnimatePresence>
-        </div>
-        </div>
-        </div>
-        </FlatSubTabs.Provider>
-        </RailHost.Provider>
-      </AppShell>
+        {page}
+      </AppShell>}
 
       <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} title="Help & shortcuts" appearance={appearance}
         footer={<PrimaryButton onClick={() => setHelpOpen(false)}>Got it</PrimaryButton>}>
