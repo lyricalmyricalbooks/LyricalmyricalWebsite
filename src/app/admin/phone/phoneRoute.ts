@@ -14,7 +14,7 @@ const HOME: Place = { screen: "today", arg: "" };
 const PEOPLE: Record<string, string> = { messages: "messages", reviews: "reviews", customers: "buyers" };
 
 /** Admin pages that are one phone screen. */
-const OWN: Record<string, string> = { discounts: "discounts", bookshops: "shops" };
+const OWN: Record<string, string> = { discounts: "discounts", bookshops: "shops", design: "look" };
 
 /** The phone screen for an address. `null`: not for the phone app (Studio). */
 export function placeFromHash(hash: string): Place | null {

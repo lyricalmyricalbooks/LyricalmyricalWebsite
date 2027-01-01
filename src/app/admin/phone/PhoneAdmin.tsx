@@ -32,7 +32,7 @@ import { GiftCard, GiftCards, GiftNew } from "./GiftCards";
 export type ScreenProps = { arg: string };
 /** Screens opened less often come as their own small file, fetched the first time one of them is opened. */
 const part = <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) => lazy(() => load().then((m) => ({ default: m[name] as ComponentType<ScreenProps> })));
-const shops = () => import("./Bookshops"), launches = () => import("./Launches");
+const shops = () => import("./Bookshops"), launches = () => import("./Launches"), look = () => import("./Look");
 const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   today: Today,
   orders: OrdersScreen,
@@ -59,6 +59,7 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   "shop-new": part(shops, "BookshopNew"),
   launches: part(launches, "Launches"),
   launch: part(launches, "Launch"),
+  look: part(look, "Look"),
   "launch-new": part(launches, "LaunchNew"),
 };
 const TABS: Array<[TabId, string, IconName]> = [["today", "Today", "today"], ["orders", "Orders", "bag"], ["books", "Books", "books"], ["people", "People", "people"]];

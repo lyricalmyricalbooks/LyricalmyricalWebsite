@@ -115,7 +115,7 @@ export const TEXT_TOOLS_SOURCE = String.raw`
     var notes=[target.shared?'Everywhere this block is used':target.kind!=='section'?"Changes everywhere it's used":'',styled&&styled.phone?'Size: phones only':''].filter(Boolean).join(' · ');
     if(notes){var where=document.createElement('span');where.textContent=notes;where.style.cssText='flex-shrink:0;padding:0 8px 0 10px;white-space:nowrap;color:#d8d5cd;font-weight:500;';toolbar.appendChild(where);}
     // A phone has no room for the settings beside the page, so typing doesn't open them: this does.
-    if(clickOpens&&innerWidth<600)toolbar.appendChild(toolButton('Settings',function(){var message=openMessage;finish(false);if(message)send(message);}));
+    if(clickOpens&&innerWidth<600)toolbar.appendChild(toolButton('Settings',function(){var message=openMessage;finish(false);if(message){message.settings=true;send(message);}}));
     var done=toolButton('Done',function(){finish(false);});done.style.background='#fff';done.style.color='#111';if(toolbar.childElementCount)done.style.marginLeft='4px';toolbar.appendChild(done);
     // On a phone the bar is swiped sideways; Done stays in reach.
     if(innerWidth<600){done.style.position='sticky';done.style.right='0';done.style.boxShadow='-10px 0 10px #141413,8px 0 0 #141413';}

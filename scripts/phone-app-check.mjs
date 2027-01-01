@@ -26,6 +26,7 @@ const SCREENS = {
   discounts: ["#discounts"], discount: ["#m/discount/d1"], "discount-new": ["#m/discount-edit/new"], "discount-many": ["#m/discount-edit/new", "Many codes"],
   gifts: ["#gift-cards"], gift: ["#gift-cards/g1"], "gift-balance": ["#gift-cards/g1", "Change balance"], "gift-new": ["#m/gift-new"],
   shops: ["#bookshops"], "shop-asks": ["#bookshops", "Look"], "shop-no": ["#bookshops", "Say no"], shop: ["#m/shop/harbour@example.com"], "shop-new": ["#m/shop-new"],
+  look: ["#design"], "look-pages": ["#design", "Shop, checkout and the rest"],
   launches: ["#launches"], "launch-ready": ["#launches/glass-orchard"], "launch-letter": ["#launches/glass-orchard", "Early buying opens"], "launch-early": ["#launches/glass-orchard", "Open early buying"], "launch-sell": ["#launches/low-tide", "Put it on sale"], "launch-off": ["#launches/blue-hour"], "launch-went": ["#launches/salt-road"], "launch-remind": ["#launches/salt-road", "You can remind them once"], "launch-new": ["#m/launch-new"],
 };
 const SIZES = [{ name: "small", width: 360, height: 680, theme: "light" }, { name: "large", width: 412, height: 915, theme: "dark" }];

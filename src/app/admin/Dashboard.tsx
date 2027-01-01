@@ -139,6 +139,8 @@ export function Dashboard() {
   // Studio opened this page ("Open Shipping"): the way back shows on this page only. "pending" until the page has changed.
   const [fromDesigner, setFromDesigner] = useState<(StudioReturn & { pageKey: string }) | null>(null);
   // Where Studio was opened from, so closing it returns there.
+  /** Studio was opened by a link in the admin, so the address before it is one Back step away. */
+  const studioStep = useRef(false);
   const beforeDesigner = useRef<{ tab: string; settingsTab: string; subTab?: string; orderId?: string; bookId?: string } | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(boot.orderId ? { id: boot.orderId } : null);
   const [openGiftCard, setOpenGiftCard] = useState<string | null>(boot.giftCardId || null);
@@ -193,6 +195,7 @@ export function Dashboard() {
   // Reload, Back/Forward and links from emails, What's new and the book editor all open the page they name.
   useEffect(() => {
     if (!user) return;
+    let started = false; // false only for the address the admin was opened with
     const openFromHash = () => {
       const hash = window.location.hash;
       if (hash === lastHash.current) return;
@@ -211,6 +214,7 @@ export function Dashboard() {
       }
       lastHash.current = hash;
       if (studio) {
+        studioStep.current = started;
         setShowEditor(false);
         setStudioLocation({ ...studio, key: Date.now() });
         setActiveTab("settings");
@@ -235,7 +239,7 @@ export function Dashboard() {
     const bootSearch = searchFromHash(window.location.hash);
     if (bootSearch && !inPhoneApp.current) setSearchRequest({ q: bootSearch, n: Date.now() });
     if (boot.bookId && !inPhoneApp.current) openBookById.current(boot.bookId);
-    openFromHash();
+    openFromHash(); started = true;
     window.addEventListener("hashchange", openFromHash);
     window.addEventListener("popstate", openFromHash);
     window.addEventListener(OVERVIEW_HASH_EVENT, overviewWrote);
@@ -617,7 +621,11 @@ export function Dashboard() {
   const closeStudio = () => {
     const back = beforeDesigner.current;
     setFromDesigner(null);
-    if (phoneApp) phoneShows.current = null; // the phone app is still where it was, under Studio
+    if (phoneApp) {
+      phoneShows.current = null; // the phone app is still where it was, under Studio
+      // Its own address comes back too: the step before, or Look when Studio is what the admin was opened with.
+      if (parseStudioLocation(window.location.hash)) { if (studioStep.current) window.history.back(); else phoneGo.current?.("#design", true); }
+    }
     if (!back) { setSettingsTab("general"); setActiveTab("design"); return; }
     setActiveTab(back.tab); setSettingsTab(back.settingsTab);
     openSubTab(back.subTab, subTabPage(back));

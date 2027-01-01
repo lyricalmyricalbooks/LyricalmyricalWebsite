@@ -63,6 +63,7 @@ describe("the admin's phone app", () => {
       ["#discounts", /WINTER15/], ["#m/discount/d1", /WINTER15.*used/], ["#m/discount-edit/new", /What it does/], ["#gift-cards", /still to spend/], ["#gift-cards/g1", /Ben Osei/], ["#m/gift-new", /Who it's for/],
       ["#bookshops", /owed to you.*Riverside Books.*Harbour Books/], ["#m/shop/harbour@example.com", /Harbour Books.*Terms.*Orders/], ["#m/shop-new", /Email they sign in with/],
       ["#launches", /Low Tide.*Coming up.*Already out/], ["#launches/glass-orchard", /What happens.*Who buys first/], ["#launches/salt-road", /Who bought.*Still waiting/], ["#m/launch-new", /Which book/],
+      ["#design", /Look of the site.*Home.*Book page.*Menu at the top.*Versions/],
       ["#m/find", /Places/], ["#m/more", /Your shop.*Sign out/],
     ];
     for (const [hash, says] of screens) { await go(hash); expect(words(), hash).toMatch(says); expect(words(), hash).not.toContain("stopped working"); }
@@ -162,4 +163,16 @@ describe("the admin's phone app", () => {
     await press("Put it on sale");
     expect(launchesApi.release).toHaveBeenCalledWith("glass-orchard", "Glass Orchard", false);
   }, 30000);
+
+  it("opens the page editor at the place picked on Look, and comes back to Look", async () => {
+    await open("#design");
+    await until(() => /Book page/.test(words()));
+    await press("Book page");
+    await until(() => document.querySelector(".studio-editor [aria-label='Page to edit']"));
+    expect(window.location.hash).toMatch(/^#designer\?t=productPage/);
+    await press("Exit", document.body);
+    await until(() => !document.querySelector(".studio-editor") && window.location.hash === "#design" && /Look of the site/.test(words()));
+    await press(/^Versions/);
+    await until(() => document.querySelector(".studio-editor") && /Version history/.test(document.body.textContent || ""));
+  }, 40000);
 });

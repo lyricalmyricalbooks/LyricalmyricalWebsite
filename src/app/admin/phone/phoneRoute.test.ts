@@ -4,8 +4,8 @@ import { at, bookAt, followAdmin, full, orderAt, placeFromHash, rises, tabOf } f
 const place = (hash: string) => { const p = placeFromHash(hash); return p && `${p.screen}:${p.arg}`; };
 describe("where the phone app is", () => {
   it("opens the phone's own screen for the admin's addresses, so old links keep working", () => {
-    expect(["", "#overview", "#orders", "#orders/o1266", "#catalog", "#catalog/book/winter-ledger", "#messages", "#reviews", "#customers", "#bookshops", "#launches", "#launches/low-tide"].map(place))
-      .toEqual(["today:", "today:", "orders:", "order:o1266", "books:", "book:winter-ledger", "people:messages", "people:reviews", "people:buyers", "shops:", "launches:", "launch:low-tide"]);
+    expect(["", "#overview", "#orders", "#orders/o1266", "#catalog", "#catalog/book/winter-ledger", "#messages", "#reviews", "#customers", "#bookshops", "#launches", "#launches/low-tide", "#design"].map(place))
+      .toEqual(["today:", "today:", "orders:", "order:o1266", "books:", "book:winter-ledger", "people:messages", "people:reviews", "people:buyers", "shops:", "launches:", "launch:low-tide", "look:"]);
   });
   it("shows a page with no phone screen whole, in its frame", () => {
     for (const page of ["inventory", "settings/payments", "overview/sales"]) expect(placeFromHash(`#${page}`), page).toMatchObject({ screen: "page", arg: page });

@@ -532,6 +532,14 @@
   .chart .bars.many span.b > span { font-size: 12px; color: var(--second); white-space: nowrap; }
   .chart .bars.many span.b:last-child > span { align-self: flex-end; }
   .chart .bars.many .now i { background: var(--ink); }
+
+  .site { display: block; width: 100%; padding: 26px 22px 24px; border-radius: var(--r-big); text-align: left; box-shadow: inset 0 0 0 1px var(--line); }
+  .site b, .site span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .site b { font-size: 34px; line-height: 1.1; font-weight: 700; }
+  .site span { margin-top: 8px; font-size: 17px; }
+  .site i { display: inline-block; margin-top: 18px; padding: 13px 20px; border-radius: var(--r-small); font-style: normal; font-weight: 600; font-size: 15px; }
+  .dots { display: inline-flex; gap: 6px; padding-top: 5px; }
+  .dots i { width: 20px; height: 20px; border-radius: var(--os-r-pill); box-shadow: inset 0 0 0 1px var(--line); }
 }
 /* A page of the admin that has no phone screen of its own yet, inside the phone app's frame. */
 .phframe { position: absolute; left: 0; right: 0; top: calc(64px + var(--up)); bottom: 0; overflow: auto; background: var(--os-ground); padding: 0 16px calc(24px + var(--down)); overscroll-behavior: contain; }
