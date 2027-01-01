@@ -20,9 +20,9 @@ export function Chart({ bars, title, now = bars.length - 1, rest, sub }: { bars:
 }
 
 /** Long bars, one under another, each with its share. */
-export type Meter = { t: string; n: number; end?: ReactNode; d?: string; run?: () => void };
+export type Meter = { t: string; n: number; /** How full the bar is, 0 to 1, when rows aren't the same kind of thing. */ part?: number; end?: ReactNode; d?: string; run?: () => void };
 export function Meters({ rows, of }: { rows: Meter[]; /** What a full bar is; the longest row when left out. */ of?: number }) {
   const most = of || Math.max(1e-9, ...rows.map((r) => r.n));
-  return <div className={rows.length > 3 ? "card meters plain" : "card meters"}>{rows.map((r, i) => { const inner = <><p><b>{r.t}</b><span>{r.end ?? r.n.toLocaleString("en-CA")}</span></p><i><u style={{ width: `${r.n ? Math.max(2, Math.min(100, Math.round((r.n / most) * 100))) : 0}%` }} /></i>{r.d && <small>{r.d}</small>}</>;
+  return <div className={rows.length > 3 ? "card meters plain" : "card meters"}>{rows.map((r, i) => { const inner = <><p><b>{r.t}</b><span>{r.end ?? r.n.toLocaleString("en-CA")}</span></p><i><u style={{ width: `${r.n ? Math.max(2, Math.min(100, Math.round((r.part ?? r.n / most) * 100))) : 0}%` }} /></i>{r.d && <small>{r.d}</small>}</>;
     return r.run ? <button type="button" key={`${r.t}${i}`} onClick={r.run}>{inner}</button> : <div key={`${r.t}${i}`}>{inner}</div>; })}</div>;
 }

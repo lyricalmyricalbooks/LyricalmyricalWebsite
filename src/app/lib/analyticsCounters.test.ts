@@ -67,7 +67,7 @@ describe("planCounterWrites", () => {
   it("reads the rule lists it mirrors from firestore.rules", () => {
     expect(FIXED.funnel).toEqual(["view", "add_to_cart", "checkout_start", "purchase"]);
     expect(FIXED.checkout).toEqual([...CHECKOUT_STEPS]);
-    expect(FREE).toEqual(expect.arrayContaining(["sources", "categoryViews", "bookViews", "unbuyableViews", "vitals", "searches", "noResults", "bookAdds", "wishlistAdds", "deliveryTo", "links", "bookDid"]));
+    expect(FREE).toEqual(expect.arrayContaining(["sources", "categoryViews", "bookViews", "unbuyableViews", "vitals", "searches", "noResults", "bookAdds", "wishlistAdds", "deliveryTo", "links", "bookDid", "pageSpeed"]));
     expect(UPDATABLE).toContain("visits");
     // commerce.ts ruleCost follows the rules' own check sizes.
     for (const f of [...Object.keys(COST), ...FREE]) expect(ruleCost(f)).toBe(COST[f] ?? 1);

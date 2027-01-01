@@ -1961,6 +1961,12 @@ export const adminApi = {
     return docs.map(d => ({ id: d.id, ...d.data() }));
   }),
 
+  /** What changed on the shop between two days (functions/shopDiary.js writes it; only the admin reads it). */
+  getShopChanges: async (fromKey: string, toKey: string) => {
+    const snap = await getDocs(query(collection(db, "shopChanges"), where("day", ">=", fromKey), where("day", "<=", toKey), orderBy("day", "desc"), limit(200)));
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  },
+
   /** The oldest daily traffic doc's day (when the shop's own counter started, or was last reset), or null. */
   getFirstAnalyticsDay: async (): Promise<string | null> => {
     const snap = await getDocs(query(collection(db, "analytics"), orderBy("date"), limit(1)));

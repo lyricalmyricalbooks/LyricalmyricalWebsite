@@ -276,6 +276,7 @@ export const NOT_YET = {
   `),
   // Making, naming and deleting a link for a post; its visits and orders never depend on the saved list.
   "Visitors › Links": names(`
+    admin/overview/visitorGoalsStore › saveGoals
     admin/overview/visitorLinksStore › changeLinks
   `),
 };

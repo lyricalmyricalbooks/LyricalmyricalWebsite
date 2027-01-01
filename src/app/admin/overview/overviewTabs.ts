@@ -6,7 +6,7 @@ import { WIDGETS, type BandId, type Board, type WidgetType } from "./overviewBoa
 export type TopTab = BandId | "all";
 export type VisitorGroup = "now" | "from" | "move" | "do" | "leave";
 /** The designed Visitors page's own sub tabs (2 January 2027). */
-export type VisitorView = "summary" | "sources" | "buying" | "books" | "readers" | "links";
+export type VisitorView = "summary" | "sources" | "buying" | "books" | "readers" | "links" | "changes";
 export const VISITOR_VIEWS: Array<{ id: VisitorView; label: string }> = [
   { id: "summary", label: "Summary" },
   { id: "sources", label: "Where from" },
@@ -14,6 +14,7 @@ export const VISITOR_VIEWS: Array<{ id: VisitorView; label: string }> = [
   { id: "books", label: "Books" },
   { id: "readers", label: "Readers" },
   { id: "links", label: "Links" },
+  { id: "changes", label: "Changes" },
 ];
 export type OverviewTab = { band: TopTab; sub: VisitorGroup | "all"; view?: VisitorView };
 

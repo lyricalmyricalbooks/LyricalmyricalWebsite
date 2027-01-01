@@ -254,6 +254,7 @@ popup:src/app/admin/overview/OverviewBoard.tsx#AddWidgetTray/Dialog[Add widgets]
 popup:src/app/admin/overview/OverviewBoard.tsx#NewBoardDialog/Dialog[New board]
 popup:src/app/admin/overview/OverviewBoard.tsx#WidgetSettingsDialog/Dialog[Settings: *]
 popup:src/app/admin/overview/OverviewClimb.tsx#ClimbHigher/Dialog
+popup:src/app/admin/overview/OverviewGoals.tsx#GoalsCard/Drawer[Your goals]
 popup:src/app/admin/overview/OverviewLinks.tsx#LinksTab/Drawer
 popup:src/app/admin/overview/OverviewReadersTab.tsx#ReadersTab/Drawer[“*”]
 popup:src/app/admin/overview/OverviewVisitorsPage.tsx#VisitorsPage/Drawer
