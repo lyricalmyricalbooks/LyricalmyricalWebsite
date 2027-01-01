@@ -329,12 +329,47 @@ jobs:
           path: studio-control-audit-*.json
           if-no-files-found: ignore
 
+  phone-app:
+    # Every screen of the admin's phone app in Chromium at two phone sizes, by day and by night, on made-up orders: nothing
+    # throws, runs off the side or hides under the dock, and a parcel can be packed by touch (scripts/phone-app-check.mjs).
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' phone_app ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: ./.github/actions/chromium
+
+      - name: Every phone screen
+        run: pnpm run test:phone
+        env:
+          PHONE_SHOTS: phone-shots
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: phone-screenshots
+          path: phone-shots
+          if-no-files-found: ignore
+
   # The one check to wait for before merging. A skipped check counts as passed on GitHub, so without this a `changes` job
   # that broke would skip everything and still look ready.
   ready:
     name: ready to merge
     if: always() && github.event_name == 'pull_request'
-    needs: [changes, test, firestore-rules, dependency-audit, storefront-smoke, checkout-rehearsal, studio-browser-shard, studio-controls-shard]
+    needs: [changes, test, firestore-rules, dependency-audit, storefront-smoke, checkout-rehearsal, studio-browser-shard, studio-controls-shard, phone-app]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminApi } from "../api";
 import { plainError } from "../plainError";
-import { Big, Btn, Clear, PageTop, Pick, Screen, Waiting, usePh } from "./kit";
+import { Big, Btn, Clear, PageTop, Pick, Screen, Sure, Waiting, usePh } from "./kit";
 import { Ic } from "./icons";
 import { useOrders } from "./phoneData";
-import { many, nameOf, numberOf, placeOf, toHand } from "./orderWork";
+import { many, nameOf, names, numberOf, placeOf, toHand } from "./orderWork";
 import { handOver } from "./orderDo";
 import { orderAt } from "./phoneRoute";
 
@@ -27,8 +27,11 @@ export function Counter() {
     ph.toast(`${many(all.length, "parcel")} on the way`);
     if (!left.size) ph.back();
   };
+  // It can't be taken back once the emails are out, so it says who hears about it first.
+  const ask = () => ph.openSheet({ title: going.length === 1 ? "Handed it over?" : `Handed over all ${going.length}?`, node: <Sure yes="Yes, they're gone" no="Not yet"
+    text={`${names(going.map(nameOf))}: ${emails === false ? "marked as sent. Nobody is emailed, because the shipping email is off." : "marked as sent, and emailed their tracking."}`} run={() => { ph.closeSheet(() => { void done(); }); }} /> });
   return (
-    <Screen top={<PageTop close title="At the counter" />} foot={going.length > 0 && <Btn k w busy={busy > 0} onClick={() => { void done(); }}>{busy ? `Saving, ${busy} to go` : going.length === 1 ? "Handed over" : `All ${going.length} handed over`}</Btn>}>
+    <Screen top={<PageTop close title="At the counter" />} foot={going.length > 0 && <Btn k w busy={busy > 0} onClick={ask}>{busy ? `Saving, ${busy} to go` : going.length === 1 ? "Handed over" : `All ${going.length} handed over`}</Btn>}>
       {!ready ? <Waiting label="Loading your parcels" /> : !list.length ? <div style={{ marginTop: 12 }}><Clear title="Nothing to hand over" sub="Parcels come here once their postage is bought." /></div> : <>
         <Big title={many(list.length, "parcel")} sub={emails === false ? "The shipping email is off, so nobody is told" : emails === null ? "Each one is marked as sent" : "Each reader gets their tracking by email"} />
         {list.map((o) => <div key={o.id} className="hand">

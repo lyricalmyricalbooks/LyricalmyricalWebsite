@@ -170,7 +170,7 @@ function Postage({ o, top, picture, who, onNext, one }: Part) {
           <div className="gap" /><Row lo icon="truck" t="Send it another way" onClick={() => trackingSheet(ph, o)} />
         </>}</div></>}
       foot={blocked ? (pending ? <Btn k w onClick={() => ph.openSheet({ title: "No label in Shippo?", node: <InSheet foot={<><Btn i w onClick={() => ph.closeSheet()}>Not yet</Btn><Btn k w onClick={() => { void go.allowNewLabel(o).then(() => ph.closeSheet(() => ph.toast("You can buy postage now")), (e) => ph.closeSheet(() => ph.toast(plainError(e, "Couldn't do that"), { bad: true }))); }}>I checked</Btn></>}><p>Only if Shippo shows no label for this order, or you voided it there. Otherwise you pay twice.</p></InSheet> })}>I've checked Shippo</Btn> : <Btn k w onClick={() => moreSheet(ph, o)}>More</Btn>)
-        : !ph.online || !rates || !chosen ? <Btn k w disabled={!one && !ph.online ? false : true} onClick={() => onNext(false)}>{!ph.online ? (one ? "Waiting for a signal" : "Next parcel") : !rates ? "Getting the prices" : "Pick one"}</Btn>
+        : !ph.online || !rates || !chosen ? <Btn k w disabled={one || ph.online} onClick={() => onNext(false)}>{!ph.online ? (one ? "Waiting for a signal" : "Next parcel") : !rates ? "Getting the prices" : "Pick one"}</Btn>
         : <SlideToPay label={`pay ${price(chosen)}`} busy={paying} onDone={() => { void pay(); }} />} />
   );
 }

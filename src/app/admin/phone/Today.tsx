@@ -10,7 +10,7 @@ import { alertDoor, shownAlerts } from "./phoneAlerts";
 import { Big, Btn, Clear, Failed, Gap, InSheet, LinkBtn, List, Pic, Pill, Row, Screen, Sec, TabTop, Waiting, usePh } from "./kit";
 import { Ic } from "./icons";
 import { useBooks, useOrders, loadOrders } from "./phoneData";
-import { cad0, many, nameOf, toHand, toPack, waited } from "./orderWork";
+import { cad0, many, nameOf, names, toHand, toPack, waited } from "./orderWork";
 import { at, full } from "./phoneRoute";
 
 const DAYS = 7;
@@ -45,7 +45,7 @@ export function Today() {
   const wait = [
     hand.length && { icon: "truck" as const, t: `${many(hand.length, "parcel")} to hand over`, d: "Their postage is bought", go: at("counter") },
     local.length && { icon: "pin" as const, t: `${many(local.length, "order")} for pickup or local delivery`, d: local.slice(0, 2).map(nameOf).join(" and "), go: "#orders" },
-    look.length && { icon: "alert" as const, t: `${many(look.length, "order")} to look at`, d: look.slice(0, 2).map(nameOf).join(" and "), go: look.length === 1 ? `#orders/${encodeURIComponent(look[0].id)}` : "#orders" },
+    look.length && { icon: "alert" as const, t: `${many(look.length, "order")} to look at`, d: names(look.map(nameOf)), go: look.length === 1 ? `#orders/${encodeURIComponent(look[0].id)}` : "#orders" },
     badges.unreadMessages && { icon: "chat" as const, t: many(badges.unreadMessages, "new message"), d: "From the form on your site", go: "#messages" },
     badges.pendingReviews && { icon: "star" as const, t: `${many(badges.pendingReviews, "review")} to read`, d: "They show once you say yes", go: "#reviews" },
     badges.askingShops && { icon: "shop" as const, t: `${many(badges.askingShops, "bookshop")} asking for an account`, d: "To order at trade prices", go: full("bookshops") },

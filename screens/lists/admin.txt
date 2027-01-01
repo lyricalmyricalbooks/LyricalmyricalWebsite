@@ -120,7 +120,7 @@ menu:src/app/admin/BookCatalog.tsx#BookCatalog/ActionMenu[More catalog actions]~
 menu:src/app/admin/BookEditor.tsx#BookEditor/ActionMenu[More for this book]
 menu:src/app/admin/BookEditor.tsx#SortablePhoto/ActionMenu[More for *]
 menu:src/app/admin/Dashboard.tsx#Dashboard/button[Administrator menu]
-menu:src/app/admin/Dashboard.tsx#Dashboard/div~6
+menu:src/app/admin/Dashboard.tsx#Dashboard/div~11
 menu:src/app/admin/Discounts.tsx#Discounts/ActionMenu[Actions for *]
 menu:src/app/admin/OrderDetail.tsx#OrderDetail/ActionMenu[More order actions]
 menu:src/app/admin/OrdersDesk.tsx#OrdersDesk/ActionMenu[More order actions]
@@ -253,6 +253,7 @@ popup:src/app/admin/overview/OverviewBoard.tsx#AddWidgetTray/Dialog[Add widgets]
 popup:src/app/admin/overview/OverviewBoard.tsx#NewBoardDialog/Dialog[New board]
 popup:src/app/admin/overview/OverviewBoard.tsx#WidgetSettingsDialog/Dialog[Settings: *]
 popup:src/app/admin/overview/OverviewClimb.tsx#ClimbHigher/Dialog
+popup:src/app/admin/phone/kit.tsx#SheetHost/div~2
 popup:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/Dialog[Activity logs]
 popup:src/app/admin/seo/SeoFound.tsx#SendDialog/Dialog[Send this address to a page]
 popup:src/app/admin/seo/SeoLists.tsx#WhatPeopleTyped/Dialog[What people typed]

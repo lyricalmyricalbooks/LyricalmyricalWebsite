@@ -16,6 +16,7 @@
     "typecheck": "node scripts/typecheck-ratchet.mjs",
     "lint": "node scripts/lint-ratchet.mjs",
     "test:studio": "node scripts/studio-e2e.mjs",
+    "test:phone": "node scripts/phone-app-check.mjs",
     "test:storefront": "node scripts/storefront-smoke.mjs",
     "test:checkout": "npx --yes firebase-tools@15.38.1 emulators:exec --only firestore --project demo-checkout \"node scripts/checkout-rehearsal/run.mjs\"",
     "test:pages": "node scripts/pages-before-after.mjs",

@@ -56,7 +56,8 @@ export const finished = (orders: any[], q = "") => live(deskOrders(orders, "ship
 
 export const daysOld = (o: any, now = Date.now()) => { const t = orderTime(o); return t ? Math.max(0, Math.floor((now - t) / DAY)) : 0; };
 export const waited = (o: any, now = Date.now()) => { const d = daysOld(o, now); return d === 0 ? "Today" : d === 1 ? "1 day" : `${d} days`; };
-export const dayWords = (iso: unknown) => { const d = new Date(String(iso || "")); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-CA", { month: "short", day: "numeric", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }); };
+/** "Dec 30"; the year only when the day is more than about ten months away, so January doesn't put one on every line. */
+export const dayWords = (iso: unknown, now = Date.now()) => { const d = new Date(String(iso || "")); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-CA", { month: "short", day: "numeric", ...(Math.abs(+d - now) < 300 * DAY ? {} : { year: "numeric" }) }); };
 
 export function addressLines(o: any): string[] {
   const a = addressOf(o);
@@ -86,3 +87,9 @@ export function storyOf(o: any): Array<{ t: string; d: string }> {
   return [...out.map(([at, t]) => ({ t, d: dayWords(at) })), { t: o.paymentStatus === "paid" && !o.paidAt ? `Ordered and paid ${cad(o.total)}` : "Ordered", d: dayWords(o.createdAt) }];
 }
 export const closed = (o: any) => terminal(o);
+
+/** "Ana", "Ana and Ben", "Ana, Ben and 3 more": each name once. */
+export function names(list: string[]): string {
+  const all = [...new Set(list)];
+  return all.length < 3 ? all.join(" and ") : `${all[0]}, ${all[1]} and ${all.length - 2} more`;
+}

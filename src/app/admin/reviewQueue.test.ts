@@ -59,7 +59,9 @@ describe("the Reviews screen", () => {
     const screen = readFileSync(new URL("./ReviewsModeration.tsx", import.meta.url), "utf8");
     expect(screen).not.toMatch(/contactsFor\(list\)/);
     expect(screen).toMatch(/reviewsApi\.contactsFor\(\[r\]\)/);
-    expect(screen).toMatch(/reviewsApi\.contactsFor\(approving\)/);
+    // Approving goes through stampsFor, which the phone app uses too.
+    expect(screen).toMatch(/stampsFor\(/);
+    expect(readFileSync(new URL("./reviewQueue.ts", import.meta.url), "utf8")).toMatch(/reviewsApi\.contactsFor\(approving\)/);
     expect(screen).toMatch(/Show email/);
   });
 });

@@ -169,3 +169,10 @@ if (typeof location !== "undefined" && /[?&]finder=1/.test(location.search)) {
   seed.books[1] = { ...seed.books[1], photos: [{ id: "ph1", url: picture("#c96"), altText: "A rust-coloured cover" }, { id: "ph2", url: picture("#69c") }], bundleItems: [{ bookId: seed.books[2].id, quantity: 1 }], description: "<p>A ledger of one winter.</p>", metaTitle: "Winter Ledger", metaDescription: "A ledger of one winter." };
   seed.books[4] = { ...seed.books[4], format: "E-book (PDF)", digitalFileName: "low-tide.pdf", digitalFilePath: "digital/low-tide.pdf" };
 }
+
+// ?covers=1: a made-up cover for every book, so the phone app's picture-led screens look as they do with a real shop's photos.
+if (typeof location !== "undefined" && /[?&]covers=1/.test(location.search)) {
+  const inks = [["#1f4e79", "#ffcca2"], ["#b9573a", "#efede8"], ["#3c5a3e", "#f0c7f9"], ["#1f1e1b", "#f08a3c"], ["#a9e8c6", "#1f1e1b"], ["#ffd9d1", "#a8372a"]];
+  const cover = (title, [paper, ink]) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="760"><rect width="600" height="760" fill="${paper}"/><circle cx="420" cy="250" r="150" fill="${ink}" opacity=".85"/><text x="48" y="620" font-family="sans-serif" font-size="64" font-weight="700" fill="${ink}">${title.split(" ").slice(0, 2).join(" ")}</text></svg>`)}`;
+  seed.books = seed.books.map((b, i) => (b.photos?.length ? b : { ...b, photos: [{ id: `cover${i}`, url: cover(b.title, inks[i % inks.length]) }] }));
+}

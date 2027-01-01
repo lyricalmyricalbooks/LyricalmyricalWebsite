@@ -60,7 +60,7 @@ export function Message({ arg: id }: { arg: string }) {
       <div className="msg pre">{m.subject && <b className="blk">{m.subject}</b>}{m.message}</div>
       <p className="sm" style={{ margin: "6px 6px 0" }}>{m.email}{m.phone ? `, ${m.phone}` : ""}</p>
       {(m.replies || []).map((r, i) => <div key={i}><div className="msg me pre">{r.body}</div><p className="sm" style={{ textAlign: "right", margin: "6px 6px 0" }}>Sent {new Date(r.at).toLocaleDateString("en-CA", { month: "short", day: "numeric" })}</p></div>)}
-      {theirs.length > 0 && <><div className="sec"><h2>Their orders</h2></div><List>{theirs.slice(0, 5).map((o) => <OrderRow key={o.id} o={o} />)}</List></>}
+      {theirs.length > 0 && <><div className="sec"><h2>Their orders</h2></div><List>{theirs.slice(0, 5).map((o) => <OrderRow key={o.id} o={o} mine />)}</List></>}
     </Screen>
   );
 }

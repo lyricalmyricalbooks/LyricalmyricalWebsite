@@ -807,7 +807,7 @@ export function Dashboard() {
   // The Overview redesign (owner's handoff, 3 December 2026): its header sits beside the page list, with each page's own
   // title, so the shell's header steps aside there. Every other page gets the one-row header (calm v4).
   const ownMasthead = (activeTab === "launches" || activeTab === "overview" || activeTab === "analytics") && !selectedOrder;
-  const pageAlerts = (
+  const pageAlerts = phoneApp ? null : (
     <AdminAlerts
       quiet={warningsClaimed ? { open: warningsOpen } : undefined}
       onCount={setWarningCount}
