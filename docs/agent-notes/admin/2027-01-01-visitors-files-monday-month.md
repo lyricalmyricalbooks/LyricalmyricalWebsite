@@ -7,3 +7,4 @@
 - **Spreadsheets** (`overview/visitorFiles.ts`) hold what the open sub tab shows. Counts only, never a name or an email address, and every cell goes through `csvCell`. An empty table isn't offered.
 - **Today** has one card with who came by and the top "Worth doing", on desktop and phone.
 - The PDF has the admin's look. The email keeps the shop's own email layout (`emailTheme.js`).
+- **Shared files only the admin uses** are listed in `vite.config.ts` › `admin-shared`. Add a new one there: shared by the computer and phone screens, it otherwise lands in what every book page downloads (`scripts/shopPageScripts.test.ts` holds the limit).
