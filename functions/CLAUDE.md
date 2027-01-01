@@ -1,6 +1,6 @@
 # Cloud Functions, payments, email and server rules
 
-Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discounts, email, privacy and the anonymous-abuse limits. Never weaken payment, inventory or webhook authority. The repo-wide rules are in the root `CLAUDE.md`.
+Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discounts, email, privacy and the anonymous-abuse limits. Never weaken payment, inventory or webhook authority.
 
 ## Standing rules
 
@@ -47,7 +47,7 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 - Don't change the consent defaults in `lib/consent.ts` (owner's closed decision).
 
 ### Scheduled jobs
-- Wrap every scheduled job's handler in `beat("<exportName>", async () => …)` and give it a `JOB_LIMITS` entry in `healthWatch.js` (`healthWatch.test.js` checks), so a job that stops is noticed and shown in the admin (alerts and Overview › Needs you; never emailed, owner's call 8 December 2026).
+- Wrap every scheduled job's handler in `beat("<exportName>", async () => …)` and give it a `JOB_LIMITS` entry in `healthWatch.js` (`healthWatch.test.js` checks), so a job that stops is noticed and shown in the admin (alerts and Overview › Needs you; never emailed, owner's call).
 - A new scheduled job uses `onSchedule({ name: "<exportName>", schedule, … })`: in index.js that registers it with the five-minute `tick` (`functions/tick.js`, one Cloud Scheduler job instead of one per job; Google bills each). Use `onScheduleReal` only for jobs that need more memory or a long run (backup, image sweep) or must notice a stopped tick (`healthWatch`). `tick.test.js` lists the registered names.
 
 ### Deploy
@@ -56,38 +56,4 @@ Server side: Stripe/PayPal, webhooks, refunds, stock holds, gift cards, discount
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/functions.md`](../docs/agent-notes/functions.md) (read the section before changing that feature; Grep its heading). Newer ones each have their own file in `docs/agent-notes/functions/` (the file name says what it is about, so list them nowhere). Sections of the older file:
-- Cloud Functions (`functions/index.js`)
-- Health watch and Connections (4 December 2026)
-- Shipping engine
-- Discount codes: start date and one-use-per-customer (6 October 2026)
-- Customer bug sweep (6 October 2026)
-- The Assistant: its own file, [`docs/agent-notes/assistant.md`](../docs/agent-notes/assistant.md)
-- Bug sweep #2 (6 October 2026)
-- Paid-but-unpaid recovery + Riso order tracking (6 October 2026)
-- Stripe ↔ shop payment sync hardening (6 October 2026)
-- Payments & shipping panel repair (7 October 2026)
-- reCAPTCHA / App Check
-- Bug sweep #3 — ready for sales (7 October 2026)
-- Email abuse budget and proof of owner (10 October 2026)
-- Anonymous-abuse hardening (9 October 2026)
-- Bug sweep #4 (7 October 2026)
-- Readiness fixes from the 5-agent audit (7 October 2026)
-- Commerce access, navigation and merchandising (7 October 2026)
-- Cart estimates, returns and catalog review (7 October 2026)
-- Bug sweep #5 (8 October 2026)
-- Bug sweep #6 + shop filters (8 October 2026)
-- Bug sweep #7 (8 October 2026)
-- Pre-orders (8 October 2026)
-- Gift cards, box sets, automatic discounts, add-ons and scheduled sales (9 October 2026)
-- Shop errors (25 October 2026)
-- Payment-integrity audit fixes (9 October 2026)
-- Round-2 payment fixes (10 October 2026)
-- Orders, returns and Shippo labels (round 2, PR 8, 10 October 2026)
-- Privacy and newsletter (10 October 2026)
-- Round-2 security: private book fields, public endpoints, rules (10 October 2026)
-- Round-2 digital downloads (10 October 2026)
-- Live carrier choices (moved from the root guide)
-- Bookshops' trade orders (23 December 2026)
-- The shop's own files (30 December 2026)
-- Launches and early buying (30 December 2026)
+Before changing a feature, read its notes. `grep -n '^## ' docs/agent-notes/functions.md` lists the older ones (it is long: read only your section); the newer ones are one file each in `docs/agent-notes/functions/`. A new note is a new file there. The Assistant has its own file, `docs/agent-notes/assistant.md`.
