@@ -14,7 +14,7 @@ const HOME: Place = { screen: "today", arg: "" };
 const PEOPLE: Record<string, string> = { messages: "messages", reviews: "reviews", customers: "buyers" };
 
 /** Admin pages that are one phone screen. */
-const OWN: Record<string, string> = { discounts: "discounts" };
+const OWN: Record<string, string> = { discounts: "discounts", bookshops: "shops" };
 
 /** The phone screen for an address. `null`: not for the phone app (Studio). */
 export function placeFromHash(hash: string): Place | null {
@@ -37,6 +37,7 @@ export function placeFromHash(hash: string): Place | null {
   if (route.tab === "orders") return route.orderId ? { screen: "order", arg: route.orderId } : { screen: "orders", arg: "" };
   if (route.tab === "catalog") return route.bookId ? { screen: "book", arg: route.bookId } : { screen: "books", arg: "" };
   if (route.tab === "giftCards") return route.giftCardId ? { screen: "gift", arg: route.giftCardId } : { screen: "gifts", arg: "" };
+  if (route.tab === "launches") return route.launchId ? { screen: "launch", arg: route.launchId } : { screen: "launches", arg: "" };
   if (OWN[route.tab] && !route.subTab) return { screen: OWN[route.tab], arg: "" };
   if (PEOPLE[route.tab]) return { screen: "people", arg: PEOPLE[route.tab] };
   return { screen: "page", arg: raw, route };
@@ -55,7 +56,7 @@ const TAB_OF: Record<string, TabId> = { today: "today", orders: "orders", books:
 export const tabOf = (p: Place): TabId | undefined => TAB_OF[p.screen];
 
 /** Going back is a pop, one of these screens rises from the bottom, and everything else slides in. */
-const RISES = new Set(["pack", "counter", "more", "find", "share", "discount-edit", "gift-new"]);
+const RISES = new Set(["pack", "counter", "more", "find", "share", "discount-edit", "gift-new", "shop-new", "launch-new"]);
 export const rises = (p: Place | null) => !!p && RISES.has(p.screen);
 
 /**

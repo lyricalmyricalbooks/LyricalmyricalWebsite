@@ -8,6 +8,7 @@ import { createServer } from "vite";
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { launchesAnswer } from "./admin-shots/launches.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = resolve(process.env.PHONE_SHOTS || "phone-shots"); mkdirSync(out, { recursive: true });
@@ -16,14 +17,16 @@ const only = process.argv.find((a) => a.startsWith("only="))?.slice(5).split(","
 const SCREENS = {
   today: ["#overview"], "today-warning": ["#overview", "waiting on a cancel"],
   orders: ["#orders"], "orders-way": ["#orders", "On the way"], "orders-done": ["#orders", "Done"], "orders-find": ["#orders", "Find an order"],
-  order: ["#orders/o1266"], "order-more": ["#orders/o1266", "More for this order"], "order-refund": ["#m/pack", "More for this order", "Refund"],
+  order: ["#orders/o1266"], "order-more": ["#orders/o1266", "More for this order"], "order-refund": ["#orders/o1262", "More for this order", "Refund"],
   pack: ["#m/pack"], "pack-books": ["#m/pack", "The address is right"], "pack-more": ["#m/pack", "More for this order"],
   counter: ["#m/counter"], "counter-sure": ["#m/counter", "anded over"], unpaid: ["#m/waiting/money"], ahead: ["#m/waiting/ahead"],
   books: ["#catalog"], book: ["#catalog/book/winter-ledger"], "book-price": ["#catalog/book/winter-ledger", "Price"], "book-share": ["#catalog/book/winter-ledger", "Share"], waitlist: ["#m/waitlist"],
   messages: ["#messages"], reviews: ["#reviews"], buyers: ["#customers"], message: ["#m/message/m1"], reader: ["#m/reader/mara@example.com"], "reader-note": ["#m/reader/mara@example.com", "Write a note"],
   find: ["#m/find"], more: ["#m/more"], "whole-page": ["#settings/general"],
   discounts: ["#discounts"], discount: ["#m/discount/d1"], "discount-new": ["#m/discount-edit/new"], "discount-many": ["#m/discount-edit/new", "Many codes"],
-  gifts: ["#gift-cards"], gift: ["#gift-cards/g1"], "gift-balance": ["#gift-cards/g1", "Change the balance"], "gift-new": ["#m/gift-new"],
+  gifts: ["#gift-cards"], gift: ["#gift-cards/g1"], "gift-balance": ["#gift-cards/g1", "Change balance"], "gift-new": ["#m/gift-new"],
+  shops: ["#bookshops"], "shop-asks": ["#bookshops", "Look"], "shop-no": ["#bookshops", "Say no"], shop: ["#m/shop/harbour@example.com"], "shop-new": ["#m/shop-new"],
+  launches: ["#launches"], "launch-ready": ["#launches/glass-orchard"], "launch-letter": ["#launches/glass-orchard", "Early buying opens"], "launch-early": ["#launches/glass-orchard", "Open early buying"], "launch-sell": ["#launches/low-tide", "Put it on sale"], "launch-off": ["#launches/blue-hour"], "launch-went": ["#launches/salt-road"], "launch-remind": ["#launches/salt-road", "You can remind them once"], "launch-new": ["#m/launch-new"],
 };
 const SIZES = [{ name: "small", width: 360, height: 680, theme: "light" }, { name: "large", width: 412, height: 915, theme: "dark" }];
 
@@ -67,10 +70,11 @@ const rate = (id, name, amount, estimatedDays) => ({ id, name, carrier: "Canada 
 async function openPage(ctx) {
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(`error: ${e.message}`));
-  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR|FirebaseError/.test(m.text())) errors.push(`console: ${m.text().slice(0, 200)}`); });
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|net::ERR|FirebaseError|must be signed in as admin/.test(m.text())) errors.push(`console: ${m.text().slice(0, 200)}`); });
   // Nothing may reach the shop's server or anyone else's.
   await page.route("**/*", (r) => { const u = r.request().url(); return u.startsWith(base) || /^(data|blob):/.test(u) ? r.continue() : r.abort(); });
   await page.route("**/createShippingLabel", (r) => r.fulfill({ headers: cors, json: r.request().postDataJSON?.()?.mode === "purchase" ? { success: true, labelUrl: "https://example.com/label.pdf", trackingNumber: "7023210039414604" } : { shipmentId: "shot", rates: [rate("r1", "Regular Parcel", 14.82, 6), rate("r2", "Expedited Parcel", 17.35, 3), rate("r3", "Xpresspost", 24.6, 2)] } }));
+  await page.route("**/createStripeCheckoutSession", (r) => { const ask = r.request().postDataJSON?.() || {}; return r.fulfill({ headers: cors, json: ask.action === "launches" ? launchesAnswer(ask) : {} }); });
   const go = async (hash) => { await page.goto(`${base}/admin?debug=true&covers=1${hash}`); await page.waitForSelector(".ph .layer .scr", { timeout: 90000 }); await page.waitForFunction(() => !document.querySelector(".ph .layer:not(.rest) .wait"), null, { timeout: 20000 }).catch(() => errors.push("still loading after 20 seconds")); await page.waitForTimeout(500); };
   const press = async (words) => {
     const scope = (await page.locator(".ph .stage.open .sheet").count()) ? page.locator(".ph .stage.open .sheet") : page.locator(".ph .layer:not(.rest):not([inert])");

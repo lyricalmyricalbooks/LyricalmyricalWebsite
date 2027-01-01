@@ -4,6 +4,9 @@
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { launchesApi } from "../launches/launchesApi";
+// @ts-expect-error a plain script, shared with the screenshots
+import { launchesAnswer } from "../../../../scripts/admin-shots/launches.mjs";
 
 vi.mock("firebase/firestore", () => import("../../../../scripts/admin-shots/fakeFirestore.js"));
 vi.mock("firebase/firestore/lite", () => import("../../../../scripts/admin-shots/fakeFirestore.js"));
@@ -42,6 +45,8 @@ beforeEach(() => {
   window.matchMedia = ((q: string) => ({ matches: /max-width: 767px/.test(q), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as any;
   (globalThis as any).ResizeObserver ||= class { observe() {} unobserve() {} disconnect() {} };
   (globalThis as any).IntersectionObserver ||= class { observe() {} unobserve() {} disconnect() {} };
+  const press = (op: string) => (id: string) => Promise.resolve(launchesAnswer({ op, id }));
+  Object.assign(launchesApi, { list: () => Promise.resolve(launchesAnswer({ op: "list" })), one: (id: string) => Promise.resolve(structuredClone(launchesAnswer({ op: "one", id }))), plan: (id: string, c: any) => Promise.resolve(launchesAnswer({ op: "plan", id, ...c })), open: press("open"), remind: press("remind"), release: vi.fn(() => Promise.resolve()) });
   Element.prototype.scrollTo ||= (() => {}) as any;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -56,6 +61,8 @@ describe("the admin's phone app", () => {
       ["#catalog", /on sale/], ["#catalog/book/winter-ledger", /Winter Ledger.*Price.*Copies/], ["#m/waitlist", /Waiting for a book/],
       ["#messages", /Noor Aziz/], ["#reviews", /Beautifully made/], ["#customers", /Everyone/], ["#m/message/m1", /consignment/], ["#m/reader/mara@example.com", /Mara Ellison.*orders/],
       ["#discounts", /WINTER15/], ["#m/discount/d1", /WINTER15.*used/], ["#m/discount-edit/new", /What it does/], ["#gift-cards", /still to spend/], ["#gift-cards/g1", /Ben Osei/], ["#m/gift-new", /Who it's for/],
+      ["#bookshops", /owed to you.*Riverside Books.*Harbour Books/], ["#m/shop/harbour@example.com", /Harbour Books.*Terms.*Orders/], ["#m/shop-new", /Email they sign in with/],
+      ["#launches", /Low Tide.*Coming up.*Already out/], ["#launches/glass-orchard", /What happens.*Who buys first/], ["#launches/salt-road", /Who bought.*Still waiting/], ["#m/launch-new", /Which book/],
       ["#m/find", /Places/], ["#m/more", /Your shop.*Sign out/],
     ];
     for (const [hash, says] of screens) { await go(hash); expect(words(), hash).toMatch(says); expect(words(), hash).not.toContain("stopped working"); }
@@ -130,5 +137,29 @@ describe("the admin's phone app", () => {
     await press(/The admin as it was on a phone/);
     await until(() => !document.querySelector(".ph"));
     expect(localStorage.getItem("lm:phone-view")).toBe("old");
+  }, 30000);
+
+  it("lets a bookshop in on the terms chosen, and says so", async () => {
+    const { adminApi } = await import("../api");
+    const step = vi.spyOn(adminApi, "tradeAdmin").mockImplementation(async (_s: string, b: any) => ({ account: { email: b.email, shop: "Riverside Books", status: "approved", ...b.terms }, emailed: false }));
+    await open("#bookshops");
+    await press("Look");
+    await until(() => heading() === "Riverside Books");
+    await press("Let them in");
+    expect(step).toHaveBeenCalledWith("approve", { email: "riverside@example.com", terms: { percent: 40, pay: "card", days: expect.any(Number) } });
+    await until(() => /their email didn't go out/.test(words(document.querySelector(".ph .toast"))));
+    await until(() => /Pause/.test(words()));
+  }, 30000);
+
+  it("opens early buying only after a yes, then puts the book on sale", async () => {
+    await open("#launches/glass-orchard");
+    await press("Open early buying");
+    expect(words(sheet())).toMatch(/18 of them get an email now/);
+    await press("Open it");
+    await until(() => !sheet() && /Put it on sale/.test(words()));
+    await press("Put it on sale");
+    expect(launchesApi.release).not.toHaveBeenCalled();
+    await press("Put it on sale");
+    expect(launchesApi.release).toHaveBeenCalledWith("glass-orchard", "Glass Orchard", false);
   }, 30000);
 });

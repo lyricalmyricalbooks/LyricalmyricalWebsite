@@ -2,12 +2,12 @@
 // shows it instead of its desktop shell below 768px (README.md). It reads and changes the shop through the same code as
 // the desktop pages; a page without a phone screen yet is shown as it is, in the phone app's frame.
 import "./phone.css";
-import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { anyDirty } from "../settingsDirty";
 import { hashForRoute, type AdminRoute } from "../adminRoute";
 import { useOnline } from "../riso/components";
 import { Ic, type IconName } from "./icons";
-import { Btn, PageTop, PhoneContext, Screen, SheetHost, cx, usePh, type PhoneApp, type PhoneBridge, type ToastOpts } from "./kit";
+import { Btn, PageTop, PhoneContext, Screen, SheetHost, Waiting, cx, usePh, type PhoneApp, type PhoneBridge, type ToastOpts } from "./kit";
 import { usePhoneNav, type Layer } from "./nav";
 import { loadBooks, useOrderRefresh, useOrders } from "./phoneData";
 import { TAB_HASH, tabOf, type TabId } from "./phoneRoute";
@@ -30,6 +30,9 @@ import { Discount, DiscountEdit, Discounts } from "./Discounts";
 import { GiftCard, GiftCards, GiftNew } from "./GiftCards";
 
 export type ScreenProps = { arg: string };
+/** Screens opened less often come as their own small file, fetched the first time one of them is opened. */
+const part = <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) => lazy(() => load().then((m) => ({ default: m[name] as ComponentType<ScreenProps> })));
+const shops = () => import("./Bookshops"), launches = () => import("./Launches");
 const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   today: Today,
   orders: OrdersScreen,
@@ -51,6 +54,12 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   gifts: GiftCards,
   gift: GiftCard,
   "gift-new": GiftNew,
+  shops: part(shops, "Bookshops"),
+  shop: part(shops, "Bookshop"),
+  "shop-new": part(shops, "BookshopNew"),
+  launches: part(launches, "Launches"),
+  launch: part(launches, "Launch"),
+  "launch-new": part(launches, "LaunchNew"),
 };
 const TABS: Array<[TabId, string, IconName]> = [["today", "Today", "today"], ["orders", "Orders", "bag"], ["books", "Books", "books"], ["people", "People", "people"]];
 
@@ -128,7 +137,7 @@ export function PhoneAdmin({ page, pageHash, openRoute, locked, askToLeave, goRe
   const draw = (l: Layer) => {
     if (l.place.screen === "page") return <PageScreen />;
     const S = SCREENS[l.place.screen] || Today;
-    return <Guard><S arg={l.place.arg} /></Guard>;
+    return <Guard><Suspense fallback={<Screen top={<PageTop />}><Waiting /></Screen>}><S arg={l.place.arg} /></Suspense></Guard>;
   };
   return (
     <PhoneContext.Provider value={app}>

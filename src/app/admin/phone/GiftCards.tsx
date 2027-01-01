@@ -66,7 +66,7 @@ export function GiftCard({ arg }: { arg: string }) {
   const off = () => ph.openSheet({ title: "Turn it off?", node: <Sure yes="Turn it off" text={`${maskedCode(c)} stops working until you turn it back on. Its ${money(c.balanceMinor)} is kept.`} run={() => turn(false)} /> });
   const turn = async (enabled: boolean) => { const bad = await act(async () => { await adminApi.giftCardAdmin("setEnabled", { id: c.id, enabled }); return enabled ? "It works again" : "It's off"; }); if (bad) ph.closeSheet(() => ph.toast(bad, { bad: true })); };
   return (
-    <Screen top={<PageTop title={maskedCode(c)} />} foot={<><Btn onClick={resend}>Send again</Btn><Btn k w onClick={adjust}>Change the balance</Btn></>}>
+    <Screen top={<PageTop title={maskedCode(c)} />} foot={<><Btn onClick={resend}>Send again</Btn><Btn k w onClick={adjust}>Change balance</Btn></>}>
       <div className={cx("card gft", k !== "active" && k !== "test" && "dim")}><span className="between"><b className="big">{money(c.balanceMinor)}</b><Pill>{STATE[k]}</Pill></span><span className="b6 blk face">{who(c)}</span><span className="sm between"><span>{c.expiresOn ? `Until ${day(c.expiresOn)}` : "Lasts for ever"}</span><span>of {money(c.initialMinor)}</span></span></div>
       {c.code && <List><Row icon="key" t={<span className="num">{shown ? c.code : maskedCode(c)}</span>} d={shown ? "Tap to copy it" : "Tap to see the code"} next={false} onClick={() => { if (shown) void copyText(c.code, "Code"); else setShown(true); }} /></List>}
       <Gap />

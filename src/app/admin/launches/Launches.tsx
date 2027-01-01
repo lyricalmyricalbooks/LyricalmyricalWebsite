@@ -6,20 +6,11 @@ import toast from "react-hot-toast";
 import { ActionMenu, EmptyState, ErrorState, LoadingState, PrimaryButton, SecondaryButton, SectionCard, StatusBadge } from "../riso/components";
 import { BarRow, Cover, downloadList, LaunchHead } from "./launchParts";
 import { launchesApi, type LaunchList } from "./launchesApi";
-import { count, dayWords, joinBars, momentWords, takings } from "./launchWords";
+import { count, dayWords, joinBars, momentWords, nextLine, takings } from "./launchWords";
 import { OneLaunchPage } from "./OneLaunch";
 import { ChangeDate, PlanLaunch, type Dated } from "./PlanLaunch";
 
 const LINE = "Who is waiting for each coming book.";
-const nextLine = (l: LaunchList["upcoming"][number]) => {
-  const when = l.date ? `${dayWords(l.date)}.` : "No date yet.";
-  if (l.draft) return `${when} Still a draft, so readers can't see it.`;
-  if (l.open) return `${when} Early buying is open.`;
-  const n = l.early?.people || 0;
-  if (l.early) return `${when} ${n ? `${count(n)} ${n === 1 ? "reader" : "readers"} can buy it first.` : "Early buying is ready to open."}`;
-  return `${when} ${l.waiting ? `${count(l.waiting)} ${l.waiting === 1 ? "reader is" : "readers are"} waiting.` : "Nobody has joined its list yet."}`;
-};
-
 export function Launches({ openId, onOpen }: { openId?: string; onOpen: (id?: string) => void }) {
   const [list, setList] = useState<LaunchList | null>(null);
   const [failed, setFailed] = useState(false);

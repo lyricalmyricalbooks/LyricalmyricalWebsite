@@ -18,3 +18,5 @@ export function useLoad<T>(key: string, read: () => Promise<T>) {
 }
 /** Signing out. */
 export const forgetLoads = () => kept.clear();
+/** Something changed elsewhere: this is read afresh the next time it is shown. */
+export const forgetLoad = (key: string) => { kept.delete(key); };
