@@ -11,7 +11,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 let broken = true;
 const Page = () => { if (broken) throw new Error("bad setting"); return h("p", null, "Shop is back"); };
 
-afterEach(() => { document.body.innerHTML = ""; window.history.replaceState(null, "", "/"); broken = true; });
+afterEach(() => { sessionStorage.clear(); document.body.innerHTML = ""; window.history.replaceState(null, "", "/"); broken = true; });
 
 async function mount() {
   const el = document.createElement("div");
@@ -34,8 +34,16 @@ it("retries the page when Studio sends its next snapshot", async () => {
 });
 
 it("keeps the error panel for shoppers (no preview messages)", async () => {
+  sessionStorage.setItem("fm_stale_build_reload", String(Date.now())); // it already reloaded itself once
   const el = await mount();
   broken = false;
   await act(async () => { window.dispatchEvent(snapshot()); });
   expect(el.querySelector("[role='alert']")).not.toBeNull();
+});
+
+it("shows the error panel at checkout without reloading", async () => {
+  window.history.replaceState(null, "", "/checkout");
+  const el = await mount();
+  expect(el.querySelector("[role='alert']")).not.toBeNull();
+  expect(sessionStorage.getItem("fm_stale_build_reload")).toBeNull();
 });
