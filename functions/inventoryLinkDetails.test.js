@@ -46,6 +46,11 @@ describe("the website's linked editions", () => {
     const at = Date.parse("2027-01-01T12:00:00Z"), one = (more) => link.linkedForApp([{ id: "b1", title: "The Hound", ...more }], LINKS, at)[0].status;
     expect(one({ status: "draft" })).toBe("draft");
     expect(one({ status: "published" })).toBe("published");
+    expect(one({ status: "archived" })).toBe("archived");
+    // 8 pm on the 1st in Toronto is already the 2nd in UTC: the page isn't out until the shop's own day begins.
+    const eve = Date.parse("2027-01-02T01:00:00Z"), book = { id: "b1", title: "The Hound", status: "published", scheduleDate: "2027-01-02" };
+    expect(link.linkedForApp([book], LINKS, eve)[0].status).toBe("scheduled");
+    expect(link.linkedForApp([book], LINKS, Date.parse("2027-01-02T05:00:00Z"))[0].status).toBe("published");
   });
   test("the patch Use the app's writes: the right field, on the edition when it has its own", () => {
     expect(link.detailPatch(BOOKS[0], { field: "author", app: "Ana Lee, ill. Bo" })).toEqual({ subtitle: "Ana Lee, ill. Bo" });
