@@ -30,9 +30,9 @@ import { Discount, DiscountEdit, Discounts } from "./Discounts";
 import { GiftCard, GiftCards, GiftNew } from "./GiftCards";
 
 export type ScreenProps = { arg: string };
-/** Screens opened less often come as their own small file, fetched the first time one of them is opened. */
+/** Screens opened less often come in a file of their own (moreScreens), fetched the first time one of them is opened. */
 const part = <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) => lazy(() => load().then((m) => ({ default: m[name] as ComponentType<ScreenProps> })));
-const shops = () => import("./Bookshops"), launches = () => import("./Launches");
+const more = () => import("./moreScreens");
 const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   today: Today,
   orders: OrdersScreen,
@@ -54,12 +54,18 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   gifts: GiftCards,
   gift: GiftCard,
   "gift-new": GiftNew,
-  shops: part(shops, "Bookshops"),
-  shop: part(shops, "Bookshop"),
-  "shop-new": part(shops, "BookshopNew"),
-  launches: part(launches, "Launches"),
-  launch: part(launches, "Launch"),
-  "launch-new": part(launches, "LaunchNew"),
+  shops: part(more, "Bookshops"),
+  shop: part(more, "Bookshop"),
+  "shop-new": part(more, "BookshopNew"),
+  launches: part(more, "Launches"),
+  launch: part(more, "Launch"),
+  "launch-new": part(more, "LaunchNew"),
+  stock: part(more, "Stock"),
+  "stock-one": part(more, "StockOne"),
+  receive: part(more, "Receive"),
+  numbers: part(more, "Numbers"),
+  google: part(more, "OnGoogle"),
+  links: part(more, "LinkPageScreen"),
 };
 const TABS: Array<[TabId, string, IconName]> = [["today", "Today", "today"], ["orders", "Orders", "bag"], ["books", "Books", "books"], ["people", "People", "people"]];
 

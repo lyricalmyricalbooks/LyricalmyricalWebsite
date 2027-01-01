@@ -899,7 +899,8 @@ export function Dashboard() {
               wallOn: !!settings?.design?.showUnderConstruction, checkoutPaused: maintenanceOn, setWall: toggleUnderConstruction,
               toggleTheme, signOut: () => { void handleLogout(); }, openLogs: () => setShowLogs(true), openHelp: () => setHelpOpen(true), openSite,
               openStudio: () => openStudio(), editBook: (book, tab) => handleEditBook(book, tab as BookTab | undefined), addBook: handleAddBook,
-              refreshBadges: () => { adminApi.getAdminBadgeCounts().then(setOtherBadges).catch(() => {}); }, desktopView: () => choosePhoneView(true),
+              refreshBadges: () => { adminApi.getAdminBadgeCounts().then(setOtherBadges).catch(() => {}); }, desktopView: () => choosePhoneView(true), settingsLoading,
+              linkPageSaved: (linkPage) => { setSettings((p: any) => p && ({ ...p, linkPage })); setOriginalSettings((p: any) => p && ({ ...p, linkPage })); },
             }} />
         </Suspense>
         </AdminPageBoundary>

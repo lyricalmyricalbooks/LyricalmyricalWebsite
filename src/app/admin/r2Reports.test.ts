@@ -150,7 +150,7 @@ describe("#81 incremental Orders refresh", () => {
 describe("#33/#81/#85 source guards", () => {
   const read = (f: string) => readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
   it("Inventory reads every order through the shared cache, not the newest 500", () => {
-    const src = read("Inventory.tsx");
+    const src = read("useInventory.tsx");
     expect(src).not.toContain("getOrders(500)");
     expect(src).toContain("getOrdersCached({ scope: \"all\" })");
   });

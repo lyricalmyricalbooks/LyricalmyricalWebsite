@@ -11,7 +11,7 @@ import { countryName } from "../shippingCountries";
 export type Step = "address" | "pack" | "postage" | "hand" | "ready" | "collected" | "look" | "wait";
 const DAY = 86_400_000;
 
-export const cad = (n: unknown) => `CA$${(Number(n) || 0).toFixed(2)}`;
+export const cad = (n: unknown) => `CA$${(Number(n) || 0).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** Whole dollars, for the big figures. */
 export const cad0 = (n: unknown) => `CA$${Math.round(Number(n) || 0).toLocaleString("en-CA")}`;
 export const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-CA")} ${n === 1 ? one : more}`;

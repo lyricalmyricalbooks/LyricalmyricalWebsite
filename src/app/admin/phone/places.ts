@@ -13,7 +13,7 @@ export const GROUPS: Array<{ title: string; items: PlaceLink[] }> = [
     { t: "Stock", icon: "tally", to: "#inventory", also: "inventory copies count reprint" },
   ] },
   { title: "Being found", items: [
-    { t: "Numbers", icon: "chart", to: full("overview"), also: "analytics sales report overview" },
+    { t: "Numbers", icon: "chart", to: at("numbers"), also: "analytics sales report overview" },
     { t: "Visitors", icon: "eye", to: "#overview/visitors", also: "traffic where from country" },
     { t: "On Google", icon: "search", to: "#seo", also: "seo search words" },
     { t: "Link page", icon: "link", to: "#link-page", also: "instagram bio links" },
@@ -33,6 +33,10 @@ export const GROUPS: Array<{ title: string; items: PlaceLink[] }> = [
 export const DEEP: PlaceLink[] = [
   { t: "Close or open the shop", icon: "eye", to: at("more"), also: "under construction wall pause checkout maintenance" },
   { t: "Backups and your data", icon: "archive", to: "#settings/general/tools", also: "export download privacy erase" },
+  { t: "Receive books", icon: "plus", to: at("receive"), also: "delivery arrived reprint restock correct stock count" },
+  { t: "Money that came in", icon: "cash", to: "#overview/sales", also: "revenue income takings" },
+  { t: "Searches on your site", icon: "search", to: "#overview/search", also: "what people look for speed" },
+  { t: "Every number on one page", icon: "grid", to: full("overview/all"), also: "overview board everything analytics" },
   { t: "Your own visits", icon: "eye", to: "#settings/general/visitors", also: "ignore me analytics" },
   { t: "Shop name, email and address", icon: "pencil", to: "#settings/general/details" },
   { t: "Ways to pay", icon: "card", to: "#settings/payments/methods", also: "etransfer paypal apple google pay cash" },

@@ -14,7 +14,7 @@ import { choiceOf, useLaunch } from "../launches/useLaunch";
 import { useSettingsDirty } from "../settingsDirty";
 import { shopDayKey } from "../../lib/shopDay";
 import { Big, Btn, Clear, Failed, Fields, FindBox, Gap, InSheet, List, Pic, Pick, Pill, Round, Row, Say, Screen, PageTop, Sec, Sure, Toggle, Waiting, Who, Nums, usePh, type Field, type PhoneApp, type Values } from "./kit";
-import { Chart } from "./Chart";
+import { Chart, Meters } from "./Chart";
 import { forgetLoad, useLoad } from "./useLoad";
 import { bookAt, at } from "./phoneRoute";
 
@@ -36,8 +36,8 @@ export function Launches() {
         <span><span className="big">{untilWords(next.date)}</span><span className="b6">{next.title}</span><span className="sm3">{nextLine(next)}</span></span>
       </button> : <Clear title="Nothing planned" sub="Choose a book. Your site shows it as coming soon, with a list readers can join." />}
       {weeks.some((w) => w.n) && <Chart title="Joined a list" bars={weekBars(weeks)} rest={`${count(weeks[weeks.length - 1]?.n || 0)} this week`} />}
-      {rest.length > 0 && <><Sec title="Coming up" /><List>{rest.map((l) => <Row key={l.id} pic={<Pic src={l.photo} name={l.title} />} t={l.title} d={l.date ? dayWords(l.date) : "No date yet"} end={l.draft ? <Pill>Draft</Pill> : `${count(l.waiting)} waiting`} onClick={() => ph.go(launchAt(l.id))} />)}</List></>}
-      {past.length > 0 && <><Sec title="Already out" /><List>{past.map((l) => <Row key={l.id} pic={<Pic src={l.photo} name={l.title} />} t={l.title} d={`${momentWords(l.launchedAt)}, ${takings(l.firstDay)} on the first day`} onClick={() => ph.go(launchAt(l.id))} />)}</List></>}
+      {rest.length > 0 && <><Sec title="Coming up" /><List>{rest.map((l) => <Row key={l.id} pic={<Pic c="th" src={l.photo} name={l.title} />} t={l.title} d={l.date ? dayWords(l.date) : "No date yet"} end={l.draft ? <Pill>Draft</Pill> : `${count(l.waiting)} waiting`} onClick={() => ph.go(launchAt(l.id))} />)}</List></>}
+      {past.length > 0 && <><Sec title="Already out" /><List>{past.map((l) => <Row key={l.id} pic={<Pic c="th" src={l.photo} name={l.title} />} t={l.title} d={`${momentWords(l.launchedAt)}, ${takings(l.firstDay)} on the first day`} onClick={() => ph.go(launchAt(l.id))} />)}</List></>}
     </Screen>
   );
 }
@@ -161,7 +161,7 @@ export function Launch({ arg }: { arg: string }) {
     <List>{(all ? l.people : l.people.slice(0, 4)).map((p) => <Row key={p.email} pic={<Who name={p.name || p.email} />} t={p.name || p.email} d={`Joined ${joinedWords(p.joinedAt)}`} end={p.first ? <Pill tone="m">Buys first</Pill> : undefined} href={`mailto:${p.email}`} />)}</List></>;
 
   if (!l.upcoming && l.results) {
-    const r = l.results, hours = hourBars(r.hours, l.launchedAt), sent = l.reminder, rows = buyerRows(r), most = Math.max(1, ...rows.map((b) => b.people));
+    const r = l.results, hours = hourBars(r.hours, l.launchedAt), sent = l.reminder, rows = buyerRows(r);
     const canRemind = !sent && r.waiting > 0 && !l.noReminder && mailOn("launch_reminder");
     const remind = () => ph.openSheet({ title: `Remind ${r.waiting === 1 ? "1 reader" : `${count(r.waiting)} readers`}?`, node: <Sure yes="Send it" no="Not now" text="One short email to everyone still waiting. Only once for this book." run={async () => { if (await run("remind", () => launchesApi.remind(l.id, l.title), "The reminder is on its way", "The reminder wasn't sent")) ph.closeSheet(); }} /> });
     return (
@@ -171,7 +171,7 @@ export function Launch({ arg }: { arg: string }) {
         <Gap />
         {hours.top ? <Chart title="Hour by hour" rest={hours.top} now={hours.bars.findIndex((b) => b.on)} bars={hours.bars.map((b) => ({ n: b.value, label: b.end, tip: b.tip }))} /> : <Say icon="clock">{soldLine(r)}</Say>}
         <Sec title="Who bought" />
-        <div className="card meters">{rows.map((b) => <div key={b.name}><p><b>{b.name}</b><span>{count(b.people)}</span></p><i><u style={{ width: `${Math.round((b.people / most) * 100)}%` }} /></i><small>{b.of}{b.money ? `, ${takings(b.money)}` : ""}</small></div>)}</div>
+        <Meters rows={rows.map((b) => ({ t: b.name, n: b.people, end: count(b.people), d: `${b.of}${b.money ? `, ${takings(b.money)}` : ""}` }))} />
         <Sec title="Still waiting" />
         <List><Row icon="mail" wrap t={r.waiting ? `${count(r.waiting)} asked and ${r.waiting === 1 ? "hasn't" : "haven't"} bought` : l.people.length ? "Everyone on the list bought it" : "Nobody was on the list"}
           d={sent ? `Reminded ${momentWords(sent.askedAt)}` : r.waiting ? l.noReminder || (mailOn("launch_reminder") ? "You can remind them once" : "The reminder email is switched off") : undefined} end={canRemind ? "Remind" : undefined} onClick={canRemind && !busy ? remind : undefined} /></List>

@@ -9,6 +9,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchesAnswer } from "./admin-shots/launches.mjs";
+import { shopAnswer } from "./admin-shots/google.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = resolve(process.env.PHONE_SHOTS || "phone-shots"); mkdirSync(out, { recursive: true });
@@ -27,6 +28,10 @@ const SCREENS = {
   gifts: ["#gift-cards"], gift: ["#gift-cards/g1"], "gift-balance": ["#gift-cards/g1", "Change balance"], "gift-new": ["#m/gift-new"],
   shops: ["#bookshops"], "shop-asks": ["#bookshops", "Look"], "shop-no": ["#bookshops", "Say no"], shop: ["#m/shop/harbour@example.com"], "shop-new": ["#m/shop-new"],
   launches: ["#launches"], "launch-ready": ["#launches/glass-orchard"], "launch-letter": ["#launches/glass-orchard", "Early buying opens"], "launch-early": ["#launches/glass-orchard", "Open early buying"], "launch-sell": ["#launches/low-tide", "Put it on sale"], "launch-off": ["#launches/blue-hour"], "launch-went": ["#launches/salt-road"], "launch-remind": ["#launches/salt-road", "You can remind them once"], "launch-new": ["#m/launch-new"],
+  stock: ["#inventory"], "stock-more": ["#inventory", "More for stock"], "stock-low": ["#inventory", "Say “low” at"], "stock-one": ["#m/stock-one/winter-ledger", "One more"], "stock-type": ["#m/stock-one/winter-ledger", "Type the count"], receive: ["#m/receive", "One more of Blue Hour"],
+  numbers: ["#m/numbers"], "numbers-days": ["#m/numbers", "The last 30 days"], money: ["#overview/sales"], titles: ["#overview/titles"], "titles-one": ["#overview/titles", "The Salt Road"], visitors: ["#overview/visitors"], "visitors-read": ["#overview/visitors", "What they read"], "readers-board": ["#overview/customers"], searches: ["#overview/search"], shelf: ["#overview/stock"],
+  google: ["#seo"], "google-find": ["#seo", "Can Google find every page?"], "google-pages": ["#seo", "Every page, checked"], "google-climb": ["#seo", "photobook publisher toronto"],
+  links: ["&link=on#link-page"], "links-off": ["#link-page", "Change it"], "links-change": ["&link=on#link-page", "Change it"], "links-card": ["&link=on#link-page", "Change it", "Books"], "links-add": ["&link=on#link-page", "Change it", "Add something"], "links-numbers": ["&link=on#link-page", "Numbers"],
 };
 const SIZES = [{ name: "small", width: 360, height: 680, theme: "light" }, { name: "large", width: 412, height: 915, theme: "dark" }];
 
@@ -74,7 +79,7 @@ async function openPage(ctx) {
   // Nothing may reach the shop's server or anyone else's.
   await page.route("**/*", (r) => { const u = r.request().url(); return u.startsWith(base) || /^(data|blob):/.test(u) ? r.continue() : r.abort(); });
   await page.route("**/createShippingLabel", (r) => r.fulfill({ headers: cors, json: r.request().postDataJSON?.()?.mode === "purchase" ? { success: true, labelUrl: "https://example.com/label.pdf", trackingNumber: "7023210039414604" } : { shipmentId: "shot", rates: [rate("r1", "Regular Parcel", 14.82, 6), rate("r2", "Expedited Parcel", 17.35, 3), rate("r3", "Xpresspost", 24.6, 2)] } }));
-  await page.route("**/createStripeCheckoutSession", (r) => { const ask = r.request().postDataJSON?.() || {}; return r.fulfill({ headers: cors, json: ask.action === "launches" ? launchesAnswer(ask) : {} }); });
+  await page.route("**/createStripeCheckoutSession", (r) => { const ask = r.request().postDataJSON?.() || {}; return r.fulfill({ headers: cors, ...(ask.action === "launches" ? { json: launchesAnswer(ask) } : ask.action ? shopAnswer(ask, { query: page.url(), slugs: ["winter-ledger", "night-ferry", "glass-orchard", "low-tide", "blue-hour"] }) : { json: {} }) }); });
   const go = async (hash) => { await page.goto(`${base}/admin?debug=true&covers=1${hash}`); await page.waitForSelector(".ph .layer .scr", { timeout: 90000 }); await page.waitForFunction(() => !document.querySelector(".ph .layer:not(.rest) .wait"), null, { timeout: 20000 }).catch(() => errors.push("still loading after 20 seconds")); await page.waitForTimeout(500); };
   const press = async (words) => {
     const scope = (await page.locator(".ph .stage.open .sheet").count()) ? page.locator(".ph .stage.open .sheet") : page.locator(".ph .layer:not(.rest):not([inert])");
