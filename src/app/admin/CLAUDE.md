@@ -1,16 +1,13 @@
 # Admin dashboard
 
-The admin (route `/admin`): Colophon bento look (shared pieces in `riso/`, the folder name is historical), Orders/fulfilment, Overview analytics, inventory app link, settings. Studio (the theme editor) has its own guide in `studio/CLAUDE.md`. The repo-wide rules are in the root `CLAUDE.md`.
-
-**No import loop through `api.ts` (27 October 2026).** Most screens import `adminApi` from `api.ts`, so nothing `api.ts`
-imports may import it back: a loop makes one of the two run half set up. `themeStore.ts` did, for the audit log, which
-now lives in `auditLog.ts` (`adminApi.recordAuditLog` / `getAuditLog` hand on to it). A helper `api.ts` uses that needs
-another admin call takes it from its own small file the same way. `adminApiImports.test.ts` fails on any new loop.
+The admin (route `/admin`): Colophon bento look (shared pieces in `riso/`, the folder name is historical), Orders/fulfilment, Overview analytics, inventory app link, settings. Studio (the theme editor) has its own guide in `studio/CLAUDE.md`.
 
 ## Standing rules
 
+- Nothing `api.ts` imports may import `api.ts` back: one of the two then runs half set up. A helper it uses takes an admin call from a small file of its own, as `auditLog.ts` does (`adminApiImports.test.ts`).
+
 ### Look and components
-- Build pages from `riso/components.tsx` (Tabs, Dialog, DataTable, SaveBar, `useConfirm()`…). **The look is one set of sheets in `look/`: read [`look/README.md`](look/README.md) before any change someone will see.** Change the rule that draws a thing; never add a sheet or a stronger selector on top (`look/oneStyle.test.ts`). Owner's words, 31 December 2026: replace stacked layers with one Colophon bento style. The sign-in page stays the owner's black poster. Studio draws its own three sheets over these.
+- Build pages from `riso/components.tsx` (Tabs, Dialog, DataTable, SaveBar, `useConfirm()`…). **The look is one set of sheets in `look/`: read [`look/README.md`](look/README.md) before any change someone will see.** Change the rule that draws a thing; never add a sheet or a stronger selector on top (`look/oneStyle.test.ts`). The sign-in page stays the owner's black poster. Studio draws its own three sheets over these.
 - White tiles; apricot only for what needs the owner (late, low, waiting); pastels only in icon squares, avatars and charts. Every order shows its one next step.
 - List pages: statuses are `Tabs variant="pills"` (the count is the filter; `tiles` for figures worth seeing big), one toolbar, one black button, rare actions in an `ActionMenu`. Look at real pages on made-up data with `scripts/admin-shots/shoot.mjs`.
 - Never show raw `err.message`: use `admin/plainError.ts`, `friendlyError` or `admin/loginError.ts`.
@@ -50,18 +47,4 @@ another admin call takes it from its own small file the same way. `adminApiImpor
 
 ## Feature notes
 
-Details of each feature live in [`docs/agent-notes/admin.md`](../../../docs/agent-notes/admin.md) (read the section before changing that feature; Grep its heading). Newer ones each have their own file in `docs/agent-notes/admin/` (the file name says what it is about, so list them nowhere). Sections of the older file:
-- Inventory app link (11 October 2026)
-- Riso Press admin design system
-- Publisher fulfillment desk (2 October 2026)
-- Fulfillment workspace UX repair (2 October 2026)
-- Order page: Next step (14 November 2026)
-- Admin improvement pass (10 October 2026)
-- Reports, analytics and performance (10 October 2026)
-- Overview analytics 2.0 + Google Analytics (13 October 2026)
-- Overview analytics 3.0 + your own visits (18 October 2026)
-- Round-2 catalog and settings (10 October 2026)
-- AI writing assistant (13 October 2026)
-- URL redirects (11 October 2026)
-- Launches (30 December 2026)
-- Link page for Instagram (30 December 2026)
+Before changing a feature, read its notes. `grep -n '^## ' docs/agent-notes/admin.md` lists the older ones (it is long: read only your section); the newer ones are one file each in `docs/agent-notes/admin/`. A new note is a new file there.
