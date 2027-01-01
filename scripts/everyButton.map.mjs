@@ -160,7 +160,7 @@ export const BY = {
     inventory link › unignoreAppBooks
   `),
   "shop.step": names(`
-    admin/ConnectionsCard › checkNow
+    admin/healthCheck › checkNow
     admin/api › clearClientErrors
     admin/api › closePrivacyRequest
     admin/api › createShippingProfile
@@ -245,7 +245,7 @@ export const OWN = {
   "Keys and connected accounts": names(`
     admin/AddressFinderCard › save
     admin/AddressFinderCard › verify
-    admin/AiWriterCard › save
+    admin/aiSettings › saveAiSettings
     admin/GmailSendingCard › save
     admin/api › markKeysMigrated
     admin/api › registerStripePaymentDomain

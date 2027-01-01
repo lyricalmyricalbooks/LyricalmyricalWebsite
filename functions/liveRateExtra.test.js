@@ -31,7 +31,7 @@ describe("extra amount on live carrier rates", () => {
     // The checkout display is priced in shippoEndpoints.js (getShippoRates, moved out of index.js as is).
     const shippo = readFileSync(new URL("./shippoEndpoints.js", import.meta.url), "utf8");
     expect(shippo).toMatch(/rates\.map\(checkoutRate\)\.map\(\(rate\) => extra \?/);
-    const admin = readFileSync(new URL("../src/app/admin/ShopSettings.tsx", import.meta.url), "utf8");
+    const admin = readFileSync(new URL("../src/app/admin/shippingEdit.ts", import.meta.url), "utf8");
     expect(admin).toContain(`const MAX_LIVE_RATE_EXTRA = ${MAX_LIVE_RATE_EXTRA};`);
   });
 });

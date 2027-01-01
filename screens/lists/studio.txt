@@ -77,8 +77,11 @@ menu:src/app/admin/studio/StudioHistory.tsx#StudioHistory/ActionMenu[More action
 menu:src/app/admin/studio/StudioPageMenu.tsx#MenuList/button
 menu:src/app/admin/studio/StudioPageMenu.tsx#MenuList/div
 menu:src/app/admin/studio/StudioPages.tsx#StudioPages/ActionMenu[More for *]
+menu:src/app/admin/studio/StudioPhoneBar.tsx#StudioPhoneBar/button~2
+menu:src/app/admin/studio/StudioPhoneBar.tsx#StudioPhoneBar/button~3
 menu:src/app/admin/studio/StudioThemes.tsx#StudioThemes/ActionMenu[More actions for *]
 menu:src/app/admin/studio/StudioTopBar.tsx#StudioTopBar/ActionMenu[Theme actions]
+menu:src/app/admin/studio/StudioTopBar.tsx#StudioTopBar/ActionMenu[Theme actions]~2
 menu:src/app/admin/studio/TemplatePicker.tsx#TemplatePicker/button[Choose the page you are designing]
 page:design/accountPage
 page:design/artistPage
