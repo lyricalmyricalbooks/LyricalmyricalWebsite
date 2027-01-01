@@ -9,7 +9,7 @@ import { getOrdersCached, peekOrders } from "../ordersCache";
 import { salesReportCsv } from "./salesReport";
 import { launchReadiness } from "../launchReadiness";
 import toast from "react-hot-toast";
-import { bestSellers, customerMix, dormantStock, newestSales, newsletterSummary, orderTodos, reprintWatch, reviewSummary, splitRange, stockValue, titleStock, toFulfil, totals } from "./overviewInsights";
+import { bestSellers, customerMix, dormantStock, isBookshopOrder, newestSales, newsletterSummary, orderTodos, reprintWatch, reviewSummary, splitRange, stockValue, titleStock, toFulfil, totals, type Order } from "./overviewInsights";
 import { recordedSince, sumMap, visitorsWhoBuy } from "./overviewTraffic";
 import { PRESETS, resolveRange, trafficShift, trafficWindow, type CompareMode, type Preset } from "./overviewRange";
 import { monthPace } from "./overviewSeries";
@@ -266,12 +266,16 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
     visits: trafficReady ? visits : null, before: range.before, money,
   }) : null), [insights, periods, trafficReady, visits.cur, visits.prev, range.before]);
 
-  const titleRows = useMemo(() => (periods ? titlePerformance({
-    current: periods.current, previous: periods.previous, books, costs,
+  const titlesOf = (orders: Order[]) => (periods ? titlePerformance({
+    current: orders, previous: periods.previous, books, costs,
     viewsById: recordedSince(daily.rows || [], "bookViews") ? sumMap(dailyCurrent, "bookViews") : null,
     addsById: recordedSince(daily.rows || [], "bookAdds") ? sumMap(dailyCurrent, "bookAdds") : null,
     stock: insights?.stockRows || [],
-  }) : []), [periods, books, costs, daily.rows, dailyCurrent, insights]);
+  }) : []);
+  const titleDeps = [periods, books, costs, daily.rows, dailyCurrent, insights];
+  const titleRows = useMemo(() => titlesOf(periods?.current || []), titleDeps);
+  // Visitors sets sales beside openings and bags, so a bookshop's order of thirty stays out of it.
+  const webTitles = useMemo(() => titlesOf((periods?.current || []).filter(o => !isBookshopOrder(o))), titleDeps);
 
   // Real sales only: abandoned/unpaid card attempts and test orders are not orders to look at here.
   const recentOrders = useMemo(() => newestSales(allOrders.orders || []), [allOrders.orders]);
@@ -360,7 +364,7 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   }, [ga.status, gaReport, shopCount, daily.error, allOrders.error, insights, health, trafficGap, range, shopSources]);
   const pagesInput: Omit<PagesInput, "openPage"> = {
     trust,
-    visits: { report: gaReport || null, shopSources, daily: dailyCurrent, dailyAll: daily.rows || [], allOrders: allOrders.orders ? allOrders.orders.filter(o => !isOwnOrder(o)) : null, titles: titleRows, setCompare: setCompareMode },
+    visits: { report: gaReport || null, shopSources, daily: dailyCurrent, dailyAll: daily.rows, dailyFailed: !!daily.error && !daily.rows, allOrders: allOrders.orders ? allOrders.orders.filter(o => !isOwnOrder(o)) : null, titles: webTitles, setCompare: setCompareMode },
     range, money,
     paid: periods ? periods.paid : null, current: periods ? periods.current : null,
     cur: insights ? insights.cur : null, prev: insights ? insights.prev : null, ordersFailed: allOrders.error,

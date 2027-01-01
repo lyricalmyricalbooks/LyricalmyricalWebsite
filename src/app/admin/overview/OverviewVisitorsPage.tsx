@@ -8,7 +8,7 @@ import type { PagesInput } from "./OverviewPages";
 import { liveNow } from "./overviewNewLive";
 import { followPage } from "./overviewNavigation";
 import { niceTicks } from "./overviewPages";
-import type { Order } from "./overviewInsights";
+import { isBookshopOrder, type Order } from "./overviewInsights";
 import { VISITOR_VIEWS, type VisitorView } from "./overviewTabs";
 import { livePagesOf } from "./overviewVisitors";
 import { useCameBars, useNotes, useVisitors, type CameBars, type VisitorFacts } from "./useVisitors";
@@ -89,7 +89,7 @@ function OpenedBooks({ input, facts }: { input: PagesInput; facts: VisitorFacts 
 
 function Summary({ input, facts, go, behind, open }: { input: PagesInput; facts: VisitorFacts; go: (to: DoGo) => void; behind: (b: Behind) => void; open: (v: VisitorView) => void }) {
   const { visitors, cur, range, current, trust } = input, notes = useNotes(), bars = useCameBars(input, notes), x = input.visits;
-  const live = useMemo(() => (facts.report ? livePagesOf(facts.report) : null), [facts.report]), paying = x.allOrders ? liveNow(x.allOrders, null, Date.now(), 30).checkout : 0;
+  const live = useMemo(() => (facts.report ? livePagesOf(facts.report) : null), [facts.report]), paying = x.allOrders ? liveNow(x.allOrders.filter(o => !isBookshopOrder(o)), null, Date.now(), 30).checkout : 0;
   const here = facts.report?.activeNow, lastYear = range.compare === "lastYear", steps = facts.steps({ by: "all" }), sold = current?.filter(o => !o.trade?.account) || [];
   return <>
     {typeof here === "number" && (here > 0 || paying > 0) && (
@@ -174,12 +174,12 @@ function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput
     </article>
     <div className="ovp-row ovp-row-11">
       <article className="ovp-card" id="ovv-checkout"><Head title="Checkout trouble">{!!trouble?.unpaid.length && <Go onClick={() => behind({ title: "Started to pay, never finished", orders: trouble.unpaid, note: "One line for each shopper. Anyone who came back and paid is left out." })}>See who</Go>}</Head>
-        {input.trafficFailed || input.ordersFailed ? <Failed what={input.trafficFailed ? "Visits" : "Orders"} onRetry={input.onRetry} /> : !trouble ? <Wait /> : <>
+        {input.visits.dailyFailed || input.ordersFailed ? <Failed what={input.visits.dailyFailed ? "Visits" : "Orders"} onRetry={input.onRetry} /> : !trouble ? <Wait /> : <>
           <p className="ovv-stake"><strong>{dollars(trouble.atStake)}</strong><span>{trouble.unpaid.length ? `in ${plural(trouble.unpaid.length, "checkout")} nobody finished` : "left unpaid at the checkout"}</span></p>
           {trouble.recorded ? <dl className="ovp-money-rows ovp-trust"><div><dt>Pressed Pay with something missing</dt><dd>{count(trouble.missing)}</dd></div><div><dt>Card declined</dt><dd>{count(trouble.declined)}</dd></div><div><dt>Payment failed</dt><dd>{count(trouble.failed)}</dd></div></dl> : <Wait>Checkout problems aren't recorded yet.</Wait>}
         </>}</article>
       <article className="ovp-card" id="ovv-delivery"><Head title="Put off by delivery"><Go onClick={() => { window.location.hash = "#settings/shipping"; }}>Delivery prices</Go></Head>
-        {input.trafficFailed ? <Failed what="Visits" onRetry={input.onRetry} /> : !delivery ? <Wait>This fills in as people reach the checkout.</Wait> : !delivery.length ? <Wait>Nobody reached the delivery price in these days.</Wait>
+        {input.visits.dailyFailed ? <Failed what="Visits" onRetry={input.onRetry} /> : !input.visits.dailyAll ? <Wait /> : !delivery ? <Wait>This fills in as people reach the checkout.</Wait> : !delivery.length ? <Wait>Nobody reached the delivery price in these days.</Wait>
           : <ul className="ovv-lines">{delivery.slice(0, 7).map(r => <Line key={r.country} name={r.country} part={r.left / saw} tint="apricot" figures={<><b>{count(r.saw)}</b> saw the price, <b>{count(r.left)}</b> left</>} />)}</ul>}</article>
     </div>
     <article className="ovp-card"><Head title="Paths through the shop" />

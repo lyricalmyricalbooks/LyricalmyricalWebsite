@@ -34,7 +34,9 @@ describe("which tab shows", () => {
     const b = templateBoard("stock");
     expect(settleTab({ band: "traffic", sub: "move" }, b, false).band).toBe(topTabs(b, false)[0]);
     const v = templateBoard("visitors");
-    expect(settleTab({ band: "traffic", sub: "move" }, v, false)).toEqual({ band: "traffic", sub: "move" });
+    expect(settleTab({ band: "traffic", sub: "move" }, v, false)).toEqual({ band: "traffic", sub: "move", view: "buying" });
+    // A board with no such widget still opens the sub tab that answers the old link.
+    expect(viewOf(settleTab({ band: "traffic", sub: "move" }, templateBoard("desk"), false))).toBe("buying");
     expect(visitorGroups(v).map(g => g.id)).toEqual(["now", "from", "move", "do", "leave"]);
   });
   it("puts every Visitors widget under a sub tab", () => {

@@ -253,6 +253,7 @@ popup:src/app/admin/overview/OverviewBoard.tsx#AddWidgetTray/Dialog[Add widgets]
 popup:src/app/admin/overview/OverviewBoard.tsx#NewBoardDialog/Dialog[New board]
 popup:src/app/admin/overview/OverviewBoard.tsx#WidgetSettingsDialog/Dialog[Settings: *]
 popup:src/app/admin/overview/OverviewClimb.tsx#ClimbHigher/Dialog
+popup:src/app/admin/overview/OverviewVisitorsPage.tsx#VisitorsPage/Drawer
 popup:src/app/admin/phone/kit.tsx#SheetHost/div~2
 popup:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/Dialog[Activity logs]
 popup:src/app/admin/seo/SeoFound.tsx#SendDialog/Dialog[Send this address to a page]

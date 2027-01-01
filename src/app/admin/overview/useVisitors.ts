@@ -15,7 +15,8 @@ import { buyingSteps, checkoutTrouble, deliveryPutOff, firstAndLast, notesPerBar
 /** What only this page needs, beside the figures every page shares. */
 export interface VisitorsExtra {
   report: Ga4Report | null; shopSources: Record<string, number>;
-  daily: Daily[]; dailyAll: Daily[]; allOrders: Order[] | null;
+  /** The shop's own daily counts; `dailyAll` is null until they are read. */
+  daily: Daily[]; dailyAll: Daily[] | null; dailyFailed: boolean; allOrders: Order[] | null;
   titles: Array<{ id: string; title: string; views: number | null; adds: number | null; units: number }>;
   setCompare: (mode: CompareMode) => void;
 }
@@ -23,11 +24,11 @@ export interface VisitorsExtra {
 type VisitorsInput = Omit<PagesInput, "openPage">;
 /** Everything the three tabs (and the phone) read, worked out once. */
 export function useVisitors(input: VisitorsInput) {
-  const x = input.visits, { report, shopSources, daily, dailyAll, allOrders, titles } = x, { current, paid, books, range, trust } = input;
+  const x = input.visits, { report, shopSources, daily, dailyAll, allOrders, titles } = x, { current, books, range, trust } = input;
   const fromGoogle = input.trafficSource === "google" ? report : null;
   const places = useMemo(() => (current && input.sources ? sourcePlaces({ report: fromGoogle, shopSources, orders: current, books }) : null), [current, input.sources, fromGoogle, shopSources, books]);
-  const trouble = useMemo(() => (allOrders && paid && !input.trafficFailed ? checkoutTrouble(daily, dailyAll, allOrders, paid, range) : null), [allOrders, paid, input.trafficFailed, daily, dailyAll, range]);
-  const delivery = useMemo(() => deliveryPutOff(daily, dailyAll), [daily, dailyAll]);
+  const trouble = useMemo(() => (allOrders && dailyAll ? checkoutTrouble(daily, dailyAll, allOrders, range) : null), [allOrders, daily, dailyAll, range]);
+  const delivery = useMemo(() => (dailyAll ? deliveryPutOff(daily, dailyAll) : null), [daily, dailyAll]);
   const opened = useMemo(() => openedBooks(titles), [titles]);
   const doing = useMemo(() => (places && current ? worthDoing({ trust, places, trouble, delivery, report: fromGoogle, orders: current, titles }) : null), [trust, places, trouble, delivery, fromGoogle, current, titles]);
   const first = useMemo(() => (current ? firstAndLast(current) : null), [current]);
