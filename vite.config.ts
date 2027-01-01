@@ -206,6 +206,12 @@ export default defineConfig(({ command }) => ({
               priority: 13,
             },
             {
+              // How fast the page was, counted after it is up: on its own, so no shop page waits for it.
+              name: 'page-speed',
+              test: /[\\/]src[\\/]app[\\/]lib[\\/]pageSpeed\.ts$/,
+              priority: 12,
+            },
+            {
               // Code several lazy pages share, split by which pages use it. One chunk for all of it (or a "firebase"
               // vendor chunk) makes every shop page download the full Firebase SDK that only checkout, account and
               // the admin need. The threshold folds small pieces together, so pages keep few script files.
