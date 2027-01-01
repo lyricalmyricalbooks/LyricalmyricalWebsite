@@ -322,6 +322,9 @@ export function shouldCountPurchase(orderId: string, order: any, storage: Pick<S
 export const CHECKOUT_STEPS = ["email", "address", "delivery", "pay", "fields", "declined", "failed"] as const;
 export type CheckoutStep = (typeof CHECKOUT_STEPS)[number];
 
+/** Several parts of one page load ask for the same link, and blocked browser storage can't remember that it was counted. */
+const linksCounted = new Set<string>();
+
 export const funnelApi = {
   track: async (event: "view" | "add_to_cart" | "checkout_start" | "purchase") => {
     await bump({ funnel: { [event]: 1 } });
@@ -366,7 +369,9 @@ export const funnelApi = {
     let name = "";
     try { name = mapKey((new URL(href).searchParams.get("utm_campaign") || "").toLowerCase()); } catch { /* no address, no link */ }
     // Never a name that looks like a person's address.
-    if (!name || name.includes("@") || typeof window === "undefined" || !firstThisSession(`fm_link_${name}`)) return;
+    if (!name || name.includes("@") || typeof window === "undefined" || linksCounted.has(name)) return;
+    linksCounted.add(name);
+    if (!firstThisSession(`fm_link_${name}`)) return;
     await bump({ links: { [name]: 1 } });
   },
 

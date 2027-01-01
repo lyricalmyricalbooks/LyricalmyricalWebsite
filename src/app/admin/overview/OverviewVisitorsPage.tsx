@@ -183,7 +183,7 @@ function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput
 }
 
 export function VisitorsPage({ input }: { input: PagesInput }) {
-  const facts = useVisitors(input), store = useLinks(), marks = useMarks(input, store.links), view = input.view || "summary", open = (v: VisitorView) => input.openView?.(v);
+  const facts = useVisitors(input), store = useLinks(), marks = useMarks(input, store), view = input.view || "summary", open = (v: VisitorView) => input.openView?.(v);
   const [picked, setPicked] = useState<string | null>(null), [filter, setFilter] = useState<StepsFilter>({ by: "all" }), [behind, setBehind] = useState<Behind | null>(null);
   const toCard = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
   const go = (to: DoGo) => {
@@ -195,7 +195,7 @@ export function VisitorsPage({ input }: { input: PagesInput }) {
   return <>
     <nav className="ovv-nav" aria-label="Visitors">{VISITOR_VIEWS.map(v => <button key={v.id} type="button" aria-current={view === v.id ? "page" : undefined} onClick={() => open(v.id)}>{v.label}</button>)}</nav>
     {view === "sources" ? <WhereFrom input={input} facts={facts} picked={picked} pick={setPicked} behind={setBehind} /> : view === "buying" ? <Buying input={input} facts={facts} filter={filter} setFilter={setFilter} behind={setBehind} />
-      : view === "links" ? <LinksTab input={input} store={store} marks={marks} behind={setBehind} /> : <Summary input={input} facts={facts} marks={marks} go={go} behind={setBehind} open={open} />}
+      : view === "links" ? <LinksTab input={input} store={store} marks={marks} behind={setBehind} /> : <Summary input={input} facts={facts} marks={marks.marks} go={go} behind={setBehind} open={open} />}
     <Drawer open={!!behind} onClose={() => setBehind(null)} title={behind?.title || ""} description={behind?.note}>{behind && <OrdersDrill orders={behind.orders} label={behind.title} extra={behind.extra} />}</Drawer>
   </>;
 }

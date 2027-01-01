@@ -196,6 +196,14 @@ describe("flushCounters", () => {
     const w = planCounterWrites([{ day: "2027-01-02", field: "visits", key: "", n: 1 }, { day: "2027-01-02", field: "sources", key: "instagram", n: 1 }, { day: "2027-01-02", field: "devices", key: "mobile", n: 1 }, { day: "2027-01-02", field: "links", key: "low-tide-story", n: 1 }]);
     expect(w.map(rulesAccept)).toEqual(w.map(() => null));
   });
+  it("counts a visit on a link once with the browser's storage blocked", async () => {
+    // Nothing here has a sessionStorage, so reading it throws, as in a browser that blocks it.
+    const here = "https://shop.example/?utm_campaign=winter-card";
+    void funnelApi.trackLink(here); void funnelApi.trackLink(here);
+    await new Promise(r => setTimeout(r, 0));
+    await flushCounters();
+    expect((setDoc.mock.calls.at(-1) as any)[1].links).toEqual({ "winter-card": { inc: 1 } });
+  });
   it("sends at once when the page is already hidden (page speed on leaving)", async () => {
     vi.useFakeTimers();
     (globalThis as any).document = { visibilityState: "hidden", addEventListener: vi.fn() };

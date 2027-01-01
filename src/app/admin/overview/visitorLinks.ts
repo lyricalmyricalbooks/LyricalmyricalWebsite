@@ -65,9 +65,11 @@ export function cleanLinks(raw: unknown): VisitorLink[] {
   return out.sort((a, b) => b.day.localeCompare(a.day) || a.name.localeCompare(b.name)).slice(0, MAX_LINKS);
 }
 
-/** "Low Tide story, January" → "low-tide-story-january", with a number when another link has it. */
+/** The shop's own emails tag themselves; their names read as words, and no link may take one. */
+const EMAILS: Record<string, string> = { back_in_stock: "Back in stock", bag_reminder: "Bag reminder", review_request: "Review request", launch: "Launch email", welcome: "Welcome email" };
+/** "Low Tide story, January" → "low-tide-story-january", with a number when it is taken. */
 export function campaignFor(name: string, taken: Iterable<string>): string {
-  const used = new Set(taken), base = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 34).replace(/-+$/, "") || "link";
+  const used = new Set([...Object.keys(EMAILS), ...taken]), base = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 34).replace(/-+$/, "") || "link";
   for (let i = 1; ; i++) { const campaign = i === 1 ? base : `${base}-${i}`; if (!used.has(campaign)) return campaign; }
 }
 export function linkAddress(link: Pick<VisitorLink, "path" | "place" | "campaign">, site: string): string {
@@ -87,8 +89,6 @@ export interface LinkRow {
   came: number | null; orders: Order[]; money: number;
   link: VisitorLink | null;
 }
-/** The shop's own emails tag themselves; their names read as words. */
-const EMAILS: Record<string, string> = { back_in_stock: "Back in stock", bag_reminder: "Bag reminder", review_request: "Review request", launch: "Launch email", welcome: "Welcome email" };
 const worth = (o: Order) => Math.max(0, num(o.total) - refundedAmount(o));
 const keyOf = (campaign: unknown) => analyticsKey(String(campaign ?? "").toLowerCase());
 const ofCampaign = (orders: Order[]) => {
@@ -97,8 +97,11 @@ const ofCampaign = (orders: Order[]) => {
   return m;
 };
 
+/** Every name a visit or an order has ever carried: a deleted link's name is not free again, or the next one would inherit its past. */
+export const takenNames = (links: VisitorLink[], dailyAll: Daily[], paid: Order[]): string[] => [...links.map(l => l.campaign), ...Object.keys(sumMap(dailyAll, "links")), ...paid.map(o => keyOf(orderCameFrom(o)?.campaign)).filter(Boolean)];
+
 /** Every link the owner made, and every other tagged link that brought someone in these days; most visitors first. */
-export function linkRows(i: { links: VisitorLink[]; daily: Daily[]; dailyAll: Daily[]; report?: Ga4Report | null; orders: Order[] }): LinkRow[] {
+export function linkRows(i: { links: VisitorLink[]; daily: Daily[]; dailyAll: Daily[]; report?: Ga4Report | null; orders: Order[]; /** The first day shown. */ from: string }): LinkRow[] {
   const shop = new Map(Object.entries(sumMap(i.daily, "links")).map(([k, n]) => [keyOf(k), n])), google = new Map<string, { n: number; source: string }>();
   (i.report?.campaigns || []).forEach((r: any) => {
     const name = String(r.sessionCampaignName || "");
@@ -106,7 +109,8 @@ export function linkRows(i: { links: VisitorLink[]; daily: Daily[]; dailyAll: Da
     const k = keyOf(name), was = google.get(k);
     google.set(k, { n: (was?.n || 0) + num(r.sessions), source: was?.source || String(r.sessionSource || "") });
   });
-  const counted = !!i.report?.campaigns || recordedSince(i.dailyAll, "links") !== null, orders = ofCampaign(i.orders), mine = new Map(i.links.map(l => [l.campaign, l]));
+  // A none is only said for days that were all counted.
+  const since = recordedSince(i.dailyAll, "links"), counted = !!i.report?.campaigns || (since !== null && since <= i.from), orders = ofCampaign(i.orders), mine = new Map(i.links.map(l => [l.campaign, l]));
   const keys = new Set([...mine.keys(), ...shop.keys(), ...google.keys(), ...orders.keys()].filter(Boolean));
   return [...keys].map((key): LinkRow => {
     const link = mine.get(key) || null, bought = orders.get(key) || [], source = link ? placeOf(link.place).source : google.get(key)?.source || (bought[0] ? orderSource(bought[0]) : "");
@@ -115,7 +119,7 @@ export function linkRows(i: { links: VisitorLink[]; daily: Daily[]; dailyAll: Da
       key, link, name: link?.name || ours || key.replace(/[_-]+/g, " ").replace(/^./, c => c.toUpperCase()), at: link ? placeOf(link.place).name : ours ? "Your shop's emails" : source ? sourceLabel(correctedSource(sourceName(source))) : "",
       tint: group.tint,
       // Google answers a day late and the shop at once, so the larger of the two is the nearer one.
-      came: counted ? Math.max(shop.get(key) || 0, google.get(key)?.n || 0) : null,
+      came: Math.max(shop.get(key) || 0, google.get(key)?.n || 0) || (counted ? 0 : null),
       orders: bought, money: bought.reduce((n, o) => n + worth(o), 0),
     };
   }).sort((a, b) => (b.came || 0) - (a.came || 0) || b.money - a.money || a.name.localeCompare(b.name));
@@ -133,6 +137,11 @@ export function costOf(typed: string): number | null | undefined {
   return !t ? null : /^\d{1,6}(\.\d{1,2})?$/.test(t) ? Number(t) : undefined;
 }
 
+/** What is wrong with the day a link went out, if anything. */
+export const dayProblem = (day: string, today: string): string | undefined => (!DAY_KEY.test(day) || day < "2020-01-01" ? "Choose a full date." : day > today ? "Choose today or an earlier day." : undefined);
+/** Said when a link was copied and its save failed. */
+export const NOT_KEPT = "Copied, but not saved. Press Copy link again before you post it.";
+
 // ── A post's report: the week before against the week after ─────────────────────────────────────────────────────
 export interface PostReport {
   /** Whole days compared on each side: 7, or fewer while the week after is still running. 0 on the day itself. */
@@ -146,19 +155,20 @@ export function postWindow(day: string, today: string): { days: number; from: st
   const gone = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${day}T12:00:00Z`)) / 86_400_000), days = Math.max(0, Math.min(7, gone));
   return { days, from: day, to: addDays(day, Math.max(0, days - 1)), beforeFrom: addDays(day, -Math.max(1, days)) };
 }
-export function postReport(day: string, today: string, daily: Daily[], paid: Order[], books: Book[] | null): PostReport {
+/** `firstDay`: the first day the shop counted visits. A week that began before it has no visits to compare. */
+export function postReport(day: string, today: string, daily: Daily[], paid: Order[], books: Book[] | null, firstDay: string | null): PostReport {
   const w = postWindow(day, today), between = (d: string, a: string, b: string) => d >= a && d <= b, dayOf = (d: Daily) => String((d as any).date || (d as any).id || "");
   const after = daily.filter(d => between(dayOf(d), w.from, w.to)), before = daily.filter(d => between(dayOf(d), w.beforeFrom, addDays(w.from, -1)));
   const web = paid.filter(o => !isBookshopOrder(o)), oAfter = web.filter(o => between(orderDay(o.createdAt), w.from, w.to)), oBefore = web.filter(o => between(orderDay(o.createdAt), w.beforeFrom, addDays(w.from, -1)));
   const visits = (rows: Daily[]) => rows.reduce((n, d) => n + num((d as any).visits), 0);
   const sold = (rows: Order[]) => { const m = new Map<string, number>(); rows.forEach(o => (o.items || []).forEach((x: any) => { const id = String(x.bookId || x.id || ""); if (id) m.set(id, (m.get(id) || 0) + num(x.quantity)); })); return m; };
-  const sNow = sold(oAfter), sWas = sold(oBefore), views = recordedSince(daily, "bookViews") !== null, vNow = sumMap(after, "bookViews"), vWas = sumMap(before, "bookViews");
+  const sNow = sold(oAfter), sWas = sold(oBefore), views = recordedSince(before, "bookViews") !== null, vNow = sumMap(after, "bookViews"), vWas = sumMap(before, "bookViews");
   const title = new Map((books || []).map(b => [String(b.id), String(b.title || "Book")]));
   const moved = [...new Set([...sNow.keys(), ...Object.keys(vNow)])].filter(id => title.has(id)).map(id => ({
     id, title: title.get(id)!, sold: [sWas.get(id) || 0, sNow.get(id) || 0] as [number, number], opened: views ? [num(vWas[id]), num(vNow[id])] as [number, number] : null,
   })).filter(b => b.sold[1] > b.sold[0] || (b.opened && b.opened[1] > b.opened[0]))
     .sort((a, b) => (b.sold[1] - b.sold[0]) - (a.sold[1] - a.sold[0]) || ((b.opened?.[1] || 0) - (b.opened?.[0] || 0)) - ((a.opened?.[1] || 0) - (a.opened?.[0] || 0)) || a.title.localeCompare(b.title)).slice(0, 5);
-  return { ...w, came: daily.length ? [visits(before), visits(after)] : null, bought: [oBefore.length, oAfter.length], money: [oBefore.reduce((n, o) => n + worth(o), 0), oAfter.reduce((n, o) => n + worth(o), 0)], books: w.days ? moved : [] };
+  return { ...w, came: firstDay && firstDay <= w.beforeFrom ? [visits(before), visits(after)] : null, bought: [oBefore.length, oAfter.length], money: [oBefore.reduce((n, o) => n + worth(o), 0), oAfter.reduce((n, o) => n + worth(o), 0)], books: w.days ? moved : [] };
 }
 
 // ── Marks on the chart ──────────────────────────────────────────────────────────────────────────────────────────
@@ -177,17 +187,22 @@ export const marksIn = (marks: SalesNote[], from: string, to: string) => marks.f
 
 // ── Sites that link to you ──────────────────────────────────────────────────────────────────────────────────────
 export interface SiteRow { site: string; came: number; orders: Order[]; money: number; page: string | null; isNew: boolean }
-/** Other websites sending readers, most first. New: nobody had come from it in the days before these that were read. */
+/** Fewer earlier days than this can't say that a site is new. */
+const NEW_NEEDS = 28;
+/** Other websites sending readers, most first. New: nobody had come from it in the days before these, when there are four weeks of them. */
 export function siteRows(i: { report?: Ga4Report | null; shopSources: Record<string, number>; dailyBefore: Daily[]; orders: Order[]; books: Book[] | null }): SiteRow[] {
-  const rows = new Map<string, SiteRow & { first: number }>(), isSite = (s: unknown) => groupOfSource(s).key === "sites";
-  const at = (written: unknown) => { const site = sourceLabel(written); let r = rows.get(site); if (!r) rows.set(site, r = { site, came: 0, orders: [], money: 0, page: null, isNew: false, first: 0 }); return r; };
+  // The shop keeps "printedmatter.gallery" without its full stop, so one site is matched by that shorter form, and called by the full one when an order or Google has it.
+  const rows = new Map<string, SiteRow & { first: number }>(), idOf = (s: unknown) => analyticsKey(sourceName(s)), full = new Map<string, string>();
+  [...(i.report?.sources || []).map((r: any) => r.sessionSource), ...i.orders.map(orderSource)].forEach(s => { if (groupOfSource(s).key === "sites" && sourceName(s).includes(".")) full.set(idOf(s), sourceLabel(s)); });
+  const isSite = (s: unknown) => full.has(idOf(s)) || groupOfSource(s).key === "sites";
+  const at = (written: unknown) => { const id = idOf(written); let r = rows.get(id); if (!r) rows.set(id, r = { site: full.get(id) || sourceLabel(written), came: 0, orders: [], money: 0, page: null, isNew: false, first: 0 }); return r; };
   const counted: Array<[unknown, number]> = i.report?.sources?.length ? i.report.sources.map((r: any) => [r.sessionSource, num(r.activeUsers ?? r.sessions)]) : Object.entries(i.shopSources);
   counted.forEach(([s, n]) => { if (n > 0 && isSite(s)) at(s).came += n; });
   i.orders.forEach(o => { const s = orderSource(o); if (isBookshopOrder(o) || !isSite(s)) return; const r = at(s); r.orders.push(o); r.money += worth(o); });
   i.report?.sourcePages?.forEach(p => {
-    const r = isSite(p.sessionSource) ? rows.get(sourceLabel(p.sessionSource)) : undefined, n = num(p.activeUsers);
+    const r = isSite(p.sessionSource) ? rows.get(idOf(p.sessionSource)) : undefined, n = num(p.activeUsers);
     if (r && p.landingPage && p.landingPage !== "(not set)" && n > r.first) { r.first = n; r.page = pageLabel(p.landingPage, i.books); }
   });
-  const known = recordedSince(i.dailyBefore, "sources") !== null, before = new Set(Object.keys(sumMap(i.dailyBefore, "sources")).map(s => sourceLabel(s)));
-  return [...rows.values()].map(({ first: _first, ...r }) => ({ ...r, isNew: known && !before.has(r.site) })).sort((a, b) => b.came - a.came || b.money - a.money || a.site.localeCompare(b.site));
+  const known = i.dailyBefore.filter(d => Object.keys((d as any).sources || {}).length).length >= NEW_NEEDS, before = new Set(Object.keys(sumMap(i.dailyBefore, "sources")).map(idOf));
+  return [...rows].map(([id, { first: _first, ...r }]) => ({ ...r, isNew: known && !before.has(id) })).sort((a, b) => b.came - a.came || b.money - a.money || a.site.localeCompare(b.site));
 }

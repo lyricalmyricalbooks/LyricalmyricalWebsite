@@ -117,11 +117,11 @@ function Buying({ o, facts, filter, setFilter }: { o: O; facts: VisitorFacts; fi
 }
 
 export function VisitorsNumbers({ o, asked }: { o: O; asked?: VisitorView }) {
-  const facts = useVisitors(o.pagesInput), store = useLinks(), days = useMarks(o.pagesInput, store.links), [view, setView] = useState<VisitorView>(asked || "summary"), [filter, setFilter] = useState<StepsFilter>({ by: "all" });
+  const facts = useVisitors(o.pagesInput), store = useLinks(), days = useMarks(o.pagesInput, store), [view, setView] = useState<VisitorView>(asked || "summary"), [filter, setFilter] = useState<StepsFilter>({ by: "all" });
   if (o.allOrders.error) return <Failed what="Your orders" retry={o.refresh} />;
   if (!o.pagesInput.visitors) return o.trafficFailed && o.ga.status !== "loading" ? <Failed what="Your visits" retry={o.loadDaily} /> : <Waiting label="Counting visits" />;
   return <>
     <Seg label="Visitors" value={view} items={VISITOR_VIEWS.map((v): [VisitorView, string] => [v.id, v.label])} onChange={setView} />
-    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : view === "links" ? <Links o={o} store={store} marks={days} behind={behind} /> : <Summary o={o} facts={facts} days={days} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
+    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : view === "links" ? <Links o={o} store={store} marks={days} behind={behind} /> : <Summary o={o} facts={facts} days={days.marks} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
   </>;
 }

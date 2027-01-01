@@ -10,18 +10,19 @@ import { friendlyError } from "../settingsLayout";
 import { CoverBlock, Failed, Wait } from "./OverviewPageParts";
 import type { PagesInput } from "./OverviewPages";
 import type { SalesNote } from "./overviewNewLive";
-import { useLinkMaker, useLinkRows, usePostReport, type useLinks } from "./useVisitorLinks";
-import { LINK_PLACES, MAX_LINK_NAME, costOf, linkAddress, linkEver, marksIn, placeOf, suggestedName, type LinkPlaceId, type LinkRow, type VisitorLink } from "./visitorLinks";
+import { useLinkMaker, useLinkRows, usePostReport, type Marks, type useLinks } from "./useVisitorLinks";
+import { LINK_PLACES, MAX_LINK_NAME, NOT_KEPT, costOf, dayProblem, linkAddress, linkEver, marksIn, placeOf, suggestedName, type LinkPlaceId, type LinkRow, type VisitorLink } from "./visitorLinks";
 import { dollars } from "./visitorsPage";
-import { Head, Line, count, plural, type Behind } from "./VisitorsParts";
+import { Go, Head, Line, count, plural, type Behind } from "./VisitorsParts";
 
 const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
 const sold = (orders: unknown[], money: number) => (orders.length ? <>{orders.length} sold <b>{dollars(money)}</b></> : "none yet");
 type Store = ReturnType<typeof useLinks>;
+const SHOWN = 12;
 type Open = { kind: "link"; key: string } | { kind: "day"; mark: SalesNote };
 
-export function LinksTab({ input, store, marks, behind }: { input: PagesInput; store: Store; marks: SalesNote[]; behind: (b: Behind) => void }) {
-  const { rows, sites } = useLinkRows(input, store.links), [open, setOpen] = useState<Open | null>(null), { range } = input;
+export function LinksTab({ input, store, marks: known, behind }: { input: PagesInput; store: Store; marks: Marks; behind: (b: Behind) => void }) {
+  const { rows, sites } = useLinkRows(input, store.links), [open, setOpen] = useState<Open | null>(null), [all, setAll] = useState(false), { range } = input, { marks } = known;
   const most = Math.max(1, ...(rows || []).map(r => r.came || 0)), siteMost = Math.max(1, ...(sites || []).map(s => s.came)), days = useMemo(() => marksIn(marks, range.startKey, range.endKey), [marks, range.startKey, range.endKey]);
   const row = open?.kind === "link" ? rows?.find(r => r.key === open.key) : undefined, down = input.visits.dailyFailed || input.ordersFailed;
   const press = (r: LinkRow) => (r.link ? setOpen({ kind: "link", key: r.key }) : behind({ title: `Bought after ${r.name}`, orders: r.orders }));
@@ -29,14 +30,15 @@ export function LinksTab({ input, store, marks, behind }: { input: PagesInput; s
     <div className="ovp-row ovp-row-11">
       <article className="ovp-card"><Head title="What each one brought" />
         {store.failed ? <Failed what="Your links" onRetry={store.retry} /> : down ? <Failed what={input.ordersFailed ? "Orders" : "Visits"} onRetry={input.onRetry} /> : !rows ? <Wait /> : !rows.length ? <Wait>Make your first link, and what it brings shows here.</Wait>
-          : <ul className="ovv-lines">{rows.slice(0, 20).map(r => <Line key={r.key} name={<>{r.name} {r.at && <small>{r.at}</small>}</>} part={(r.came || 0) / most} tint={r.tint} onClick={r.link || r.orders.length ? () => press(r) : undefined}
+          : <ul className="ovv-lines">{(all ? rows : rows.slice(0, SHOWN)).map(r => <Line key={r.key} name={<>{r.name} {r.at && <small>{r.at}</small>}</>} part={(r.came || 0) / most} tint={r.tint} onClick={r.link || r.orders.length ? () => press(r) : undefined}
             figures={<>{r.came === null ? "not counted yet" : <><b>{count(r.came)}</b> came</>}, {sold(r.orders, r.money)}</>} />)}</ul>}
+        {rows && rows.length > SHOWN && !all && <div className="ovv-pick"><Go onClick={() => setAll(true)}>{`See all ${rows.length}`}</Go></div>}
       </article>
       <Maker input={input} store={store} />
     </div>
     <div className="ovp-row ovp-row-11">
       <article className="ovp-card"><Head title="The week after" />
-        {!days.length ? <Wait>Mark a link on the chart, or add a note, to compare the week after it.</Wait>
+        {!days.length && known.part ? (known.part === "failed" ? <Failed what="What happened" onRetry={known.retry} /> : <Wait />) : !days.length ? <Wait>Mark a link on the chart, or add a note, to compare the week after it.</Wait>
           : <ul className="ovv-days">{days.slice(0, 10).map(m => <li key={m.id}><button type="button" className="ovv-line" onClick={() => setOpen({ kind: "day", mark: m })}><span className="ovv-line-name">{m.text}</span><span className="ovv-line-figures">{dayWords(m.day)}</span></button></li>)}</ul>}
       </article>
       <article className="ovp-card"><Head title="Sites that link to you" />
@@ -55,7 +57,7 @@ function Maker({ input, store }: { input: PagesInput; store: Store }) {
   const m = useLinkMaker(input, store), [busy, setBusy] = useState(false), place = placeOf(m.place), draft = m.draft(place.name), groups = [...new Set(m.places.map(p => p.group))];
   const keep = async (link: VisitorLink) => { setBusy(true); try { await m.save(link); return true; } catch (e) { toast.error(friendlyError(e, "save this link")); return false; } finally { setBusy(false); } };
   // Copied first: a browser only allows it right at the press.
-  const copy = async () => { if (!draft) return; const copied = copyText(linkAddress(draft, SITE), "Link"); if (!m.made) await keep(draft); await copied; };
+  const copy = async () => { if (!draft) return; const copied = copyText(linkAddress(draft, SITE), "Link"), kept = !!m.made || await keep(draft); await copied; if (!kept) toast.error(NOT_KEPT); };
   const mark = async () => { if (draft && await keep({ ...draft, mark: !draft.mark })) toast.success(draft.mark ? "Taken off the chart" : "Marked on the chart"); };
   return (
     <article className="ovp-card ovv-make"><Head title="Make a link" />
@@ -69,8 +71,8 @@ function Maker({ input, store }: { input: PagesInput; store: Store }) {
 }
 
 function LinkSheet({ row, link, input, store, behind, done }: { row: LinkRow; link: VisitorLink; input: PagesInput; store: Store; behind: (b: Behind) => void; done: () => void }) {
-  const ever = useMemo(() => linkEver(link, input.paid || []), [link, input.paid]), [cost, setCost] = useState(link.cost === null ? "" : String(link.cost)), [busy, setBusy] = useState(false), [confirm, asked] = useConfirm();
-  const typed = costOf(cost), wrong = typed === undefined ? "Type an amount, like 40." : undefined;
+  const ever = useMemo(() => linkEver(link, input.paid || []), [link, input.paid]), [cost, setCost] = useState(link.cost === null ? "" : String(link.cost)), [day, setDay] = useState(link.day), [busy, setBusy] = useState(false), [confirm, asked] = useConfirm();
+  const typed = costOf(cost), wrong = typed === undefined ? "Type an amount, like 40." : undefined, wrongDay = dayProblem(day, shopDayKey(Date.now())), changed = typed !== link.cost || day !== link.day;
   const save = async (patch: Partial<VisitorLink>) => { setBusy(true); try { await store.change(rows => rows.map(l => (l.id === link.id ? { ...l, ...patch } : l))); } catch (e) { toast.error(friendlyError(e, "save this link")); } finally { setBusy(false); } };
   const remove = async () => {
     if (!await confirm({ title: `Delete ${link.name}?`, message: "Its name and cost go. The link itself keeps working, and its orders keep where they came from.", confirmLabel: "Delete link" })) return;
@@ -84,10 +86,11 @@ function LinkSheet({ row, link, input, store, behind, done }: { row: LinkRow; li
       <p className="ovv-address">{linkAddress(link, SITE).replace(/^https:\/\//, "")}</p>
       <div className="ovv-pick"><PrimaryButton onClick={() => { void copyText(linkAddress(link, SITE), "Link"); }}>Copy link</PrimaryButton></div>
       <div className="ovv-cost">
-        <TextField label="What it cost, in dollars" inputMode="decimal" placeholder="Nothing" value={cost} error={wrong} onChange={e => setCost(e.target.value)} onBlur={() => { if (typed !== undefined && typed !== link.cost) void save({ cost: typed }); }} />
+        <TextField label="What it cost, in dollars" inputMode="decimal" placeholder="Nothing" value={cost} error={wrong} onChange={e => setCost(e.target.value)} />
         {link.cost !== null && <p>It cost {dollars(link.cost)} and has brought in <b>{dollars(ever.money)}</b> from {plural(ever.orders.length, "order")} so far.</p>}
       </div>
-      <TextField label="The day it went out" type="date" max={shopDayKey(Date.now())} value={link.day} onChange={e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) void save({ day: e.target.value }); }} />
+      <TextField label="The day it went out" type="date" max={shopDayKey(Date.now())} value={day} error={wrongDay} onChange={e => setDay(e.target.value)} />
+      {changed && <div className="ovv-pick"><PrimaryButton busy={busy} disabled={typed === undefined || !!wrongDay} onClick={() => { void save({ cost: typed ?? null, day }); }}>Save</PrimaryButton></div>}
       <Toggle label="Mark it on the chart" checked={link.mark} disabled={busy} onChange={mark => { void save({ mark }); }} />
       <Week day={link.day} input={input} />
       <div className="ovv-pick"><SecondaryButton onClick={() => { void remove(); }}>Delete link</SecondaryButton></div>
