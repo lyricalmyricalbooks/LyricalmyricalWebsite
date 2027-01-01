@@ -46,7 +46,7 @@ export const CHECKS = {
   checkout: (f, removed) => browserHit("checkout")(f, removed) || under(f, "firestore.rules", "scripts/checkout-rehearsal/") || (f.startsWith("functions/") && !/\.test\.[jt]s$|\.md$/.test(f)),
   rules: (f) => under(f, "firestore.rules", "storage.rules", "firebase.json", "functions/") || graphFrom("scripts/firestore-rules-emulator.mjs", "scripts/backup-rehearsal.mjs", "scripts/restore-json-backup.mjs").has(f),
   // The admin's phone app, screen by screen in a real phone-sized browser (scripts/phone-app-check.mjs).
-  phone_app: (f) => !NOT_DRAWN.test(f) && under(f, "src/app/admin/phone/", "src/app/admin/Dashboard.tsx", "src/app/admin/usePhone.ts", "src/app/admin/look/one-style.css", "scripts/phone-app-check.mjs", "scripts/admin-shots/", "package.json", "pnpm-lock.yaml", "vite.config.ts"),
+  phone_app: (f) => !NOT_DRAWN.test(f) && under(f, "src/app/admin/phone/", "src/app/admin/Dashboard.tsx", "src/app/admin/usePhone.ts", "src/app/admin/look/one-style.css", "scripts/phone-app-check.mjs", "scripts/phone-try/", "scripts/admin-shots/", "package.json", "pnpm-lock.yaml", "vite.config.ts"),
   // Package advisories are checked on main after every merge; on a pull request only when packages change, so a new
   // advisory about a package already in use doesn't stop every open pull request.
   packages: (f) => /(^|\/)(package(-lock)?\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$/.test(f),

@@ -357,6 +357,13 @@ jobs:
         env:
           PHONE_SHOTS: phone-shots
 
+      # The copy the owner tries before anything goes live, in a locked-down frame like the one it is shown in.
+      - name: The practice copy
+        if: always()
+        run: pnpm run test:practice
+        env:
+          PHONE_SHOTS: phone-shots
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
