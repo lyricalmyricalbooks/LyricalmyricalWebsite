@@ -67,7 +67,7 @@ describe("planCounterWrites", () => {
   it("reads the rule lists it mirrors from firestore.rules", () => {
     expect(FIXED.funnel).toEqual(["view", "add_to_cart", "checkout_start", "purchase"]);
     expect(FIXED.checkout).toEqual([...CHECKOUT_STEPS]);
-    expect(FREE).toEqual(expect.arrayContaining(["sources", "categoryViews", "bookViews", "unbuyableViews", "vitals", "searches", "noResults", "bookAdds", "wishlistAdds", "deliveryTo", "links"]));
+    expect(FREE).toEqual(expect.arrayContaining(["sources", "categoryViews", "bookViews", "unbuyableViews", "vitals", "searches", "noResults", "bookAdds", "wishlistAdds", "deliveryTo", "links", "bookDid"]));
     expect(UPDATABLE).toContain("visits");
     // commerce.ts ruleCost follows the rules' own check sizes.
     for (const f of [...Object.keys(COST), ...FREE]) expect(ruleCost(f)).toBe(COST[f] ?? 1);
@@ -167,9 +167,9 @@ describe("flushCounters", () => {
     void funnelApi.trackProductView("bk9");
     await new Promise(r => setTimeout(r, 0));
     await flushCounters();
-    expect(setDoc).toHaveBeenCalledTimes(3);
+    expect(setDoc).toHaveBeenCalledTimes(4);
     const singles = setDoc.mock.calls.slice(1).map(c => Object.keys(c[1] as object).filter(k => k !== "date"));
-    expect(singles).toEqual([["funnel"], ["bookViews"]]);
+    expect(singles).toEqual([["funnel"], ["bookViews"], ["bookDid"]]);
   });
 
   it("doesn't retry counter by counter on a network failure", async () => {

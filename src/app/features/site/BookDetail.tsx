@@ -137,7 +137,9 @@ export default function BookDetail() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   // A format with its own photo shows it when chosen; picking a thumbnail afterwards wins.
   const [variantPhotoPinned, setVariantPhotoPinned] = useState(true);
-  const pickPhoto = (next: number | ((p: number) => number)) => { setVariantPhotoPinned(false); setActivePhoto(next as any); };
+  // For Overview › Visitors › Books: each once per book and visit.
+  const did = (what: "photos" | "details") => { if (book?.id) void funnelApi.trackBookDid(book.id, what); };
+  const pickPhoto = (next: number | ((p: number) => number)) => { did("photos"); setVariantPhotoPinned(false); setActivePhoto(next as any); };
   const [added, setAdded]             = useState(false);
   // Coming soon: the button opens the "email me when it's out" signup.
   const [soonOpen, setSoonOpen]       = useState(false);
@@ -543,7 +545,7 @@ export default function BookDetail() {
 
   // Google Analytics: a swipe through the photos counts once per book per visit; a missing book only once the
   // fresh read confirms it (the same condition as the "not found" view and its redirect).
-  const gaPhotoSwipe = () => { if (book?.id) ga4Once(`photo_swipe_${book.id}`, "pdp_interact", { action: "photo_swipe" }); };
+  const gaPhotoSwipe = () => { if (book?.id) ga4Once(`photo_swipe_${book.id}`, "pdp_interact", { action: "photo_swipe" }); did("photos"); };
   useEffect(() => { if (missingBook) ga4PageNotFound(); }, [missingBook, slug]);
 
   useEffect(() => {
@@ -765,7 +767,7 @@ export default function BookDetail() {
   const pickThumb = (i: number) => {
     pickPhoto(i);
     if (!thumbsAfterBuy) return;
-    if (storefrontDesign.showPhotoLightbox !== false) { setLightboxOpen(true); ga4PdpInteract("photo_enlarge"); }
+    if (storefrontDesign.showPhotoLightbox !== false) { setLightboxOpen(true); did("photos"); ga4PdpInteract("photo_enlarge"); }
     else document.querySelector(".fm-pdp-frame")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   const thumbStrip = showThumbRail && (
@@ -869,7 +871,7 @@ export default function BookDetail() {
     e.preventDefault();
     const n = detailTabs.length;
     const next = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
-    if (detailTabs[next].id !== activeTab) ga4PdpInteract("tab_open", { tab: pdpTabName(detailTabs[next].id) });
+    if (detailTabs[next].id !== activeTab) { did("details"); ga4PdpInteract("tab_open", { tab: pdpTabName(detailTabs[next].id) }); }
     setDetailsTab(detailTabs[next].id);
     document.getElementById(`pdp-tab-${detailTabs[next].id}`)?.focus();
   };
@@ -909,7 +911,7 @@ export default function BookDetail() {
             aria-selected={activeTab === t.id}
             aria-controls="pdp-tabpanel"
             tabIndex={activeTab === t.id ? 0 : -1}
-            onClick={() => { if (activeTab !== t.id) ga4PdpInteract("tab_open", { tab: pdpTabName(t.id) }); setDetailsTab(t.id); }}
+            onClick={() => { if (activeTab !== t.id) { did("details"); ga4PdpInteract("tab_open", { tab: pdpTabName(t.id) }); } setDetailsTab(t.id); }}
             onKeyDown={(e) => onTabKey(e, i)}
             className="fm-pdp-tab"
           >
@@ -934,7 +936,7 @@ export default function BookDetail() {
             type="button"
             aria-expanded={!!openAccordions[t.id]}
             aria-controls={`pdp-acc-${t.id}`}
-            onClick={() => { if (!openAccordions[t.id]) ga4PdpInteract("tab_open", { tab: pdpTabName(t.id) }); toggleAccordion(t.id); }}
+            onClick={() => { if (!openAccordions[t.id]) { did("details"); ga4PdpInteract("tab_open", { tab: pdpTabName(t.id) }); } toggleAccordion(t.id); }}
             className="w-full min-h-[56px] px-5 flex items-center justify-between gap-4 text-[10px] font-black tracking-[0.28em] uppercase text-left"
           >
             <span>{t.label}</span>
@@ -1649,7 +1651,7 @@ export default function BookDetail() {
                       {storefrontDesign.showPhotoLightbox !== false && activeUrl && (
                         <button
                           type="button"
-                          onClick={() => { setLightboxOpen(true); ga4PdpInteract("photo_enlarge"); }}
+                          onClick={() => { setLightboxOpen(true); did("photos"); ga4PdpInteract("photo_enlarge"); }}
                           aria-label={getCopy(settings?.design, "ariaEnlargePhoto")}
                           aria-haspopup="dialog"
                           data-fm-enlarge

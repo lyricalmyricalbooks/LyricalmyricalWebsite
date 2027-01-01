@@ -84,10 +84,13 @@ await check("page speed +1 ok", assertSucceeds(setDoc(doc(anon, "analytics", tod
       date: busy, visits: 500, funnel: { view: 40, add_to_cart: 9, checkout_start: 5, purchase: 2 }, devices: { mobile: 9, tablet: 1, desktop: 4 },
       sources: many("s", 59), searches: many("q", 149), noResults: many("n", 149), bookViews: many("b", 299), categoryViews: many("c", 99),
       bookAdds: many("b", 299), wishlistAdds: many("b", 299), unbuyableViews: many("b", 299),
-      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, deliveryTo: many("Place", 110), links: many("post", 110), vitals: many("phone_gg", 1),
+      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, deliveryTo: many("Place", 110), links: many("post", 110), bookDid: many("b~from~s", 480), vitals: many("phone_gg", 1),
     });
   });
   await check("busy day: a visit on a tagged link counts, with the visit and its source", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, visits: increment(1), sources: { s1: increment(1) }, devices: { mobile: increment(1) }, links: { "low-tide-story": increment(1) } }, { merge: true })));
+  await check("busy day: a book opened, with who sent them", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, funnel: { view: increment(1) }, bookViews: { b2: increment(1) }, unbuyableViews: { b2: increment(1) }, categoryViews: { c2: increment(1) }, bookDid: { "b2:from:google": increment(1) } }, { merge: true })));
+  await check("busy day: a book's photos looked through", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, bookDid: { "b2:photos": increment(1) } }, { merge: true })));
+  await check("busy day: two book marks in one write refused", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, bookDid: { "b2:photos": increment(1), "b2:details": increment(1) } }, { merge: true })));
   await check("busy day: two links in one write refused", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, links: { a: increment(1), b: increment(1) } }, { merge: true })));
   await check("busy day: a visit still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, visits: increment(1) }, { merge: true })));
   await check("busy day: a book view still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, bookViews: { b1: increment(1) } }, { merge: true })));
@@ -117,7 +120,7 @@ await check("combined: two visits in one write refused (planner splits them)", a
       date: busy2, visits: 500, funnel: { view: 40, add_to_cart: 9, checkout_start: 5, purchase: 2 }, devices: { mobile: 9, tablet: 1, desktop: 4 },
       sources: many("s", 50), searches: many("q", 140), noResults: many("n", 140), bookViews: many("b", 290), categoryViews: many("c", 90),
       bookAdds: many("b", 290), wishlistAdds: many("b", 290), unbuyableViews: many("b", 290),
-      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, deliveryTo: many("Place", 110), links: many("post", 110), vitals: many("phone_gg", 1),
+      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, deliveryTo: many("Place", 110), links: many("post", 110), bookDid: many("b~from~s", 480), vitals: many("phone_gg", 1),
     });
   });
   const i = () => increment(1);
