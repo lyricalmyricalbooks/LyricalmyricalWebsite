@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "backup:rehearse": "npx --yes firebase-tools@15.32.1 emulators:exec --only firestore --project demo-rehearsal \"node scripts/backup-rehearsal.mjs\"",
+    "backup:rehearse": "npx --yes firebase-tools@15.38.1 emulators:exec --only firestore --project demo-rehearsal \"node scripts/backup-rehearsal.mjs\"",
     "build": "vite build && node scripts/generate-sitemap.mjs && node scripts/build-storefront-data.mjs && node scripts/prerender-storefront.mjs",
     "build:shared": "node scripts/build-shared.mjs",
     "build:catalog": "node scripts/build-site-catalog.mjs",
@@ -57,7 +57,6 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "1.1.1",
-    "date-fns": "4.4.0",
     "embla-carousel-react": "8.6.0",
     "firebase": "13.5.1",
     "input-otp": "1.5.0",

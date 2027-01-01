@@ -36,13 +36,14 @@ function cleanLink(value) {
 }
 
 /**
- * Each step: `can(order)` = why not, or ""; `shown` = what the card says; `set` = what is written, on the order itself and
- * on its private record (null = the field goes); `label` = the card's row. `order.operations` is that private record.
+ * Each step: `can(order, now)` = why not, or ""; `shown` = what the card says; `set` = what is written, on the order itself
+ * and on its private record (null = the field goes); `label` = the card's row. `order.operations` is that private record.
+ * `now` (ms) is always passed in, never read from the clock: whether a pre-order still waits depends on it.
  */
 const STEPS = {
   hold: {
     label: "On hold", say: (n) => `Hold ${n}`, done: "Held by the owner through the Assistant",
-    can: (o) => (!["Needs attention", "Ready to pack", "Ready to ship"].includes(queueOf(o)) ? "Only an order that hasn't been sent can be held." : ""),
+    can: (o, now) => (!["Needs attention", "Ready to pack", "Ready to ship"].includes(queueOf(o, now)) ? "Only an order that hasn't been sent can be held." : ""),
     shown: (o, { reason }) => ({ from: o.operations.hold || "No", to: reason }), set: (o, { reason }) => ({ ops: { hold: reason } }),
   },
   release: {
@@ -52,9 +53,9 @@ const STEPS = {
   },
   confirm_address: {
     label: "Address checked", say: (n) => `Mark the address of ${n} as checked`, done: "Address confirmed through the Assistant", secret: true,
-    can: (o) => {
+    can: (o, now) => {
       if (fulfillmentMethod(o) === "pickup") return "It is picked up, so there is no address to check.";
-      if (!NOT_SENT.includes(queueOf(o))) return "It has already been sent.";
+      if (!NOT_SENT.includes(queueOf(o, now))) return "It has already been sent.";
       if (addressIssues(o).length) return addressIssues(o).join(" ");
       return o.operations.addressReviewed === addressKey(o) ? "Its address was already checked." : "";
     },
@@ -62,8 +63,8 @@ const STEPS = {
   },
   packed: {
     label: "Packed", say: (n) => `Mark ${n} as packed`, done: "Packed, noted through the Assistant",
-    can: (o) => {
-      const queue = queueOf(o);
+    can: (o, now) => {
+      const queue = queueOf(o, now);
       if (queue === "Ready to pack") return "";
       if (o.operations.packed === packingKey(o)) return "It is already packed.";
       if (queue === "Needs attention") return o.operations.hold ? "It is on hold. Take it off hold first." : "Its address has to be checked first, or something else about it needs you.";
@@ -75,24 +76,24 @@ const STEPS = {
   /** Both ticks at once, for "get today's orders out" (assistantDays.js): the owner packed it and read where it goes. */
   checked_and_packed: {
     label: "Goes to", say: (n) => `Mark ${n} as packed, with the ${n.includes("orders") ? "addresses" : "address"} checked`, done: "Packed and its address checked, noted through the Assistant", secret: true,
-    can: (o) => (fulfillmentMethod(o) !== "pickup" && addressIssues(o).length ? addressIssues(o).join(" ") : STEPS.packed.can(checkedOf(o))),
+    can: (o, now) => (fulfillmentMethod(o) !== "pickup" && addressIssues(o).length ? addressIssues(o).join(" ") : STEPS.packed.can(checkedOf(o), now)),
     shown: (o) => ({ from: "", to: fulfillmentMethod(o) === "pickup" ? "Picked up at the shop" : placeOf(o) }), holdsTo: (o) => `${addressKey(o)}|${packingKey(o)}`,
     set: (o, _, at) => ({ ops: { ...(fulfillmentMethod(o) === "pickup" ? {} : { addressReviewed: addressKey(o) }), packed: packingKey(o), packedAt: at }, order: { fulfillmentStatus: "processing" } }),
   },
   not_packed: {
     label: "Packed", say: (n) => `Mark ${n} as not packed yet`, done: "Packing undone through the Assistant",
-    can: (o) => (!o.operations.packed ? "It isn't packed yet." : !["Ready to ship", "Ready to pack", "Needs attention"].includes(queueOf(o)) ? "It is past packing already." : o.labelUrl || o.operations.labelPurchasePending ? "It already has a label." : ""),
+    can: (o, now) => (!o.operations.packed ? "It isn't packed yet." : !["Ready to ship", "Ready to pack", "Needs attention"].includes(queueOf(o, now)) ? "It is past packing already." : o.labelUrl || o.operations.labelPurchasePending ? "It already has a label." : ""),
     shown: () => ({ from: "Yes", to: "No" }), set: () => ({ ops: { packed: "", packedAt: "" } }),
   },
   ready_early: {
     label: "Can be sent", say: (n) => `Send ${n} without waiting for the release day`, done: "Pre-order released early through the Assistant",
-    can: (o) => (queueOf(o) === "Awaiting release" ? "" : "It isn't waiting for a book to come out."),
-    shown: (o) => ({ from: preorderShipDate(o) ? `From ${preorderShipDate(o)}` : "When the book is out", to: "Now" }),
+    can: (o, now) => (queueOf(o, now) === "Awaiting release" ? "" : "It isn't waiting for a book to come out."),
+    shown: (o, _, now) => ({ from: preorderShipDate(o, now) ? `From ${preorderShipDate(o, now)}` : "When the book is out", to: "Now" }),
     set: (_, __, at) => ({ ops: { preorderReleased: true, preorderReleasedAt: at }, order: { preorderReleasedAt: at } }),
   },
   archive: {
     label: "Archived", say: (n) => `Archive ${n}`, done: "Archived through the Assistant", any: true,
-    can: (o) => (o.archivedAt ? "It is already archived." : openTradeInvoice(o) ? "Its invoice isn't paid yet." : clearedToShip(o) && NOT_SENT.includes(queueOf(o)) ? "It still has to be sent." : o.customerRequest?.status === "open" ? "The customer is waiting for an answer about it." : ""),
+    can: (o, now) => (o.archivedAt ? "It is already archived." : openTradeInvoice(o) ? "Its invoice isn't paid yet." : clearedToShip(o) && NOT_SENT.includes(queueOf(o, now)) ? "It still has to be sent." : o.customerRequest?.status === "open" ? "The customer is waiting for an answer about it." : ""),
     shown: () => ({ from: "No", to: "Yes" }), set: (_, __, at) => ({ order: { archivedAt: at } }),
   },
   unarchive: {
@@ -121,10 +122,10 @@ function orderActions({ refuse, text, same }) {
     return found[0].id;
   }
   const nameOf = (id) => `Order ${websiteOrderNumber(id)}`;
-  const canWork = (order, step) => {
+  const canWork = (order, step, now) => {
     if (!order) return "It isn't there any more.";
     if (!step.any && (order.isTest === true || !clearedToShip(order) || order.status === "cancelled" || ["cancelled", "refunded"].includes(order.fulfillmentStatus))) return "Only a paid order that hasn't been cancelled can be prepared.";
-    return step.can(order);
+    return step.can(order, now);
   };
 
   async function planWork(ctx, request) {
@@ -139,7 +140,7 @@ function orderActions({ refuse, text, same }) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) refuse("Give dates as year-month-day.");
       const snap = await get(db.collection("orders").orderBy("createdAt", "desc").limit(MAX_ORDERS).select("createdAt", "archivedAt", "paymentStatus", "tradeInvoice", "status", "fulfillmentStatus", "items", "fulfillmentSelection", "customerRequest", "isTest"));
       // Only what is finished: sent, cancelled or refunded. An unpaid order or invoice may still be paid.
-      ids = snap.docs.filter((d) => { const o = d.data(); return Date.parse(o.createdAt || "") && shopDate(new Date(o.createdAt)) < before && !o.archivedAt && !openTradeInvoice(o) && ["Completed", "In transit"].includes(queueOf({ ...o, operations: {} })); }).map((d) => d.id);
+      ids = snap.docs.filter((d) => { const o = d.data(); return Date.parse(o.createdAt || "") && shopDate(new Date(o.createdAt)) < before && !o.archivedAt && !openTradeInvoice(o) && ["Completed", "In transit"].includes(queueOf({ ...o, operations: {} }, now.getTime())); }).map((d) => d.id);
       if (!ids.length) refuse("There are no finished orders from before then.");
       ids = ids.slice(-MAX_AT_ONCE); // the oldest first
     } else if (Array.isArray(request.orderIds)) {
@@ -154,11 +155,11 @@ function orderActions({ refuse, text, same }) {
     const lines = [], orders = [], not = [], people = new Set();
     for (const id of ids) {
       const order = await read(get, db, id);
-      const why = canWork(order, step);
+      const why = canWork(order, step, now.getTime());
       if (why) { not.push(`${nameOf(id)}: ${why}`); continue; }
       if (order.customer?.email) people.add(noteId(order.customer.email));
       orders.push({ id, ...(step.holdsTo ? { held: noteId(step.holdsTo(order)) } : {}) });
-      lines.push({ productId: "", variantId: "", field: `order.${act}`, from: null, to: true, label: step.label, product: nameOf(id), shown: step.shown(order, { reason }, now), ...(step.secret || order.operations.hold ? { secret: true } : {}) });
+      lines.push({ productId: "", variantId: "", field: `order.${act}`, from: null, to: true, label: step.label, product: nameOf(id), shown: step.shown(order, { reason }, now.getTime()), ...(step.secret || order.operations.hold ? { secret: true } : {}) });
     }
     if (!orders.length) refuse(not.slice(0, 5).join(" "));
     return { lines, people: [...people], make: { type: "orderWork", data: { act, reason, orders, ...(not.length ? { not: not.slice(0, 20) } : {}) } } };
@@ -273,7 +274,7 @@ function orderActions({ refuse, text, same }) {
         const step = STEPS[data.act], skipped = [], ready = [], kept = {};
         for (const { id, held } of data.orders) {
           const order = await read((r) => tx.get(r), db, id);
-          const why = canWork(order, step) || (held && held !== noteId(step.holdsTo(order)) ? LEFT : "");
+          const why = canWork(order, step, Date.parse(at)) || (held && held !== noteId(step.holdsTo(order)) ? LEFT : "");
           if (why) skipped.push({ product: nameOf(id), label: step.label, reason: why }); else ready.push(order);
         }
         if (!ready.length) refuse(skipped.map((s) => `${s.product}: ${s.reason}`).slice(0, 3).join(" "));

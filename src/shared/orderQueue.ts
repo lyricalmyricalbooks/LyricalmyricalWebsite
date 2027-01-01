@@ -75,7 +75,7 @@ const waitingLines = (o: any, now: number = Date.now()): any[] =>
 /** Physical pre-order lines still waiting for their release date (see features/site/preorder.ts). */
 export const awaitingRelease = (o: any, now: number = Date.now()) => waitingLines(o, now).length > 0;
 /** The date a waiting pre-order order can ship ("" = not announced yet). */
-export const preorderShipDate = (o: any) => shipDateOf(waitingLines(o));
+export const preorderShipDate = (o: any, now: number = Date.now()) => shipDateOf(waitingLines(o, now));
 /** A card dispute the shop hasn't won or closed yet. */
 /** A refund the bank rejected after it was accepted: the order is paid again but the customer was told it was refunded. */
 export const refundFailed = (o: any) => o?.paymentStatus === "paid" && o?.refund?.status === "failed";

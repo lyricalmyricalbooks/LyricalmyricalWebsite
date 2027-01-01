@@ -65,7 +65,7 @@ src/
     CartContext.tsx / CurrencyContext.tsx / Checkout.tsx
     admin/                  /admin/* (api.ts, Dashboard.tsx, riso/ = shared pieces, studio/)
     components/             MainSite, CartDrawer, shared components, ui/ (shadcn)
-    features/site/          BookDetail, ArtistPage, CollectionPage, Wishlist, Account,
+    features/site/          BookDetail, ArtistPage, Wishlist, Account, TradePage,
                             OrderTracking, Search, Reviews, constants/storeCopy/types
     lib/                    seo, wishlist, recentlyViewed, functionsBase
   lib/                      firebase.ts, firebaseApp.ts, firestoreLite.ts
@@ -74,7 +74,7 @@ functions/                  Cloud Functions (Node 24, separate package) + shared
 scripts/                    sitemap, readability, typecheck/lint ratchets, studio/storefront checks
 ```
 
-- **Routes (`src/app/App.tsx`):** `/` · `/books/:slug` · `/artists` · `/artists/:slug` · `/collections/:slug` · `/cart` · `/wishlist` · `/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track` · `/links` · anything else → 404.
+- **Routes (`src/app/App.tsx`):** `/` · `/books/:slug` · `/artists` · `/artists/:slug` · `/collections/:slug` · `/cart` · `/wishlist` · `/account/*` · `/page/:slug` · `/admin/*` · `/checkout` · `/track` · `/trade` · `/links` · anything else → 404.
 - **Firestore collections:** `books`, `authors`, `orders`, `discounts`, `reviews`, `pages`, `newsletter`, `analytics`, `settings/*`, `adminSecrets/*`, `themes/*`, `savedThemes/*`, `auditLog`, `linkPageStats/*`.
 
 ## Where the rest lives

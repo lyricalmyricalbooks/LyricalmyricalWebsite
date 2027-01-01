@@ -113,7 +113,7 @@ const waitingLines = (o, now = Date.now()) => (o?.items || []).some((i) => i?.pr
 const awaitingRelease = (o, now = Date.now()) => waitingLines(o, now).length > 0;
 exports.awaitingRelease = awaitingRelease;
 /** The date a waiting pre-order order can ship ("" = not announced yet). */
-const preorderShipDate = (o) => (0, preorder_1.shipDateOf)(waitingLines(o));
+const preorderShipDate = (o, now = Date.now()) => (0, preorder_1.shipDateOf)(waitingLines(o, now));
 exports.preorderShipDate = preorderShipDate;
 /** A card dispute the shop hasn't won or closed yet. */
 /** A refund the bank rejected after it was accepted: the order is paid again but the customer was told it was refunded. */
