@@ -69,6 +69,16 @@ jobs:
           echo "Checking $SMOKE_URL"
           pnpm run test:storefront
 
+      - name: The same walk in Safari's engine
+        env:
+          CUSTOM_SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          set -euo pipefail
+          timeout 600 pnpm exec playwright install --with-deps webkit
+          CUSTOM_SITE_URL="$(printf '%s' "$CUSTOM_SITE_URL" | tr '[:upper:]' '[:lower:]')"
+          export SMOKE_URL="${CUSTOM_SITE_URL:-https://lyricalmyrical-web-v2.web.app}"
+          SMOKE_BROWSER=webkit pnpm run test:storefront
+
   report:
     needs: check
     if: failure()

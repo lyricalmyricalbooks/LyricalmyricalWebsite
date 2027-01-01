@@ -4,14 +4,17 @@
 //
 //   pnpm exec vite build && node scripts/storefront-smoke.mjs
 //   CHROMIUM_PATH=/path/to/chrome …   (use an installed Chromium)
+//   SMOKE_BROWSER=webkit …            (Safari's engine: CI job `storefront-safari`)
 //   SMOKE_URL=https://…               (check a running site instead of serving dist/)
 //
 // It writes nothing: the cookie banner is answered "Reject" (no analytics, no saved cart), automated browsers are never
 // counted (trackingGuard), no email is typed at checkout and no payment is attempted. Checkout is filled in up to the
 // Pay button (name and a Toronto address, then a delivery choice) and left there.
 import { readdirSync, readFileSync } from "node:fs";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { preview } from "vite";
+import { sitemapArtifacts } from "./sitemapData.mjs";
+import { readStorefrontData } from "./storefrontDataFile.mjs";
 
 let server = null;
 let base = process.env.SMOKE_URL;
@@ -20,7 +23,9 @@ if (!base) {
   base = server.resolvedUrls.local[0].replace(/\/$/, "");
 }
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const safari = process.env.SMOKE_BROWSER === "webkit";
+const browser = safari ? await webkit.launch() : await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+console.log(`Browser: ${safari ? "WebKit (Safari)" : "Chromium"} ${browser.version()}`);
 const crashes = [];
 const failures = [];
 const consoleErrors = [];
@@ -158,6 +163,46 @@ await step("phone: home and a book page", async () => {
 await step("phone: the Instagram link opens the link page, or the home page while it is off", async () => {
   await p2.goto(`${base}/links`);
   await p2.waitForSelector(".fm-lp-page, .fm-card-title", { timeout: 30000 });
+}, p2);
+// Every page a shopper can reach, not only the ones the walk above stops at, on a phone and a computer.
+await step("every page opens on a phone and a computer", async () => {
+  const project = readFileSync("src/lib/firebaseApp.ts", "utf8").match(/projectId:\s*"([^"]+)"/)[1];
+  const data = await readStorefrontData(`https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents`, project);
+  // Pages kept out of search engines are still pages a shopper opens.
+  const shown = (records) => records.map((record) => ({ ...record, seoNoindex: false }));
+  const listed = sitemapArtifacts(base, shown(data.books), shown(data.pages), [], data.settings, { includeEmptyCollections: true }).paths;
+  if (!listed.some((p) => p.startsWith("/books/"))) throw new Error("the catalog lists no books");
+  const paths = [...new Set([...listed, "/cart", "/checkout", "/wishlist", "/account", "/track", "/trade", "/links", "/admin",
+    "/books/no-such-book", "/artists/nobody", "/page/no-such-page", "/collections/no-such-list"])];
+  const sizes = { phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, computer: { viewport: { width: 1280, height: 900 } } };
+  const queue = paths.flatMap((path) => Object.keys(sizes).map((size) => [path, size]));
+  const unopened = [];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let next = queue.pop(); next; next = queue.pop()) {
+      const [path, size] = next;
+      const context = await browser.newContext(sizes[size]);
+      // Only the shop's own files and catalog reads: nothing here can write, and photos would only slow it down.
+      await context.route((url) => url.origin !== new URL(base).origin, (route) => {
+        const url = new URL(route.request().url());
+        const read = url.hostname === "firestore.googleapis.com" && (route.request().method() === "GET" || /:(batchGet|runQuery)$/.test(url.pathname));
+        return read ? route.continue() : route.abort();
+      });
+      const tab = await context.newPage();
+      watch(tab, `[${size}]`);
+      try {
+        await tab.goto(`${base}${path}`, { waitUntil: "domcontentloaded" });
+        await tab.waitForSelector("header, main, h1, button", { timeout: 20000 });
+        await tab.waitForTimeout(1000);
+        await tab.evaluate(async () => {
+          for (let y = 0; y < Math.min(document.body.scrollHeight, 15000); y += 700) { window.scrollTo(0, y); await new Promise((done) => setTimeout(done, 40)); }
+        });
+        await noErrorPanel(tab);
+      } catch (e) { unopened.push(`${path} (${size}): ${String(e.message).split("\n")[0]}`); }
+      await context.close();
+    }
+  }));
+  if (unopened.length) throw new Error(`${unopened.length} page(s) didn't open: ${unopened.join("; ")}`);
+  console.log(`  ${paths.length} pages, each on ${Object.keys(sizes).length} screens`);
 }, p2);
 // Which on-demand file arrives first differs from visit to visit. Two files that load each other then work in one order
 // and crash in another ("Class extends value undefined", 1 January 2027), which one walk through the shop can miss:
