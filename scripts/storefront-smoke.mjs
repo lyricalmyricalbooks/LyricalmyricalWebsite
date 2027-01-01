@@ -9,6 +9,7 @@
 // It writes nothing: the cookie banner is answered "Reject" (no analytics, no saved cart), automated browsers are never
 // counted (trackingGuard), no email is typed at checkout and no payment is attempted. Checkout is filled in up to the
 // Pay button (name and a Toronto address, then a delivery choice) and left there.
+import { readdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { preview } from "vite";
 
@@ -157,6 +158,29 @@ await step("phone: home and a book page", async () => {
 await step("phone: the Instagram link opens the link page, or the home page while it is off", async () => {
   await p2.goto(`${base}/links`);
   await p2.waitForSelector(".fm-lp-page, .fm-card-title", { timeout: 30000 });
+}, p2);
+// Which on-demand file arrives first differs from visit to visit. Two files that load each other then work in one order
+// and crash in another ("Class extends value undefined", 1 January 2027), which one walk through the shop can miss:
+// open each file first, on an empty page of its own.
+if (server) await step("every code file works whichever one arrives first", async () => {
+  const html = readFileSync("dist/index.html", "utf8");
+  const files = readdirSync("dist/assets").filter((f) => f.endsWith(".js") && !html.includes(`<script type="module" crossorigin src="/assets/${f}"`));
+  if (files.length < 20) throw new Error(`only ${files.length} code files in dist/assets`);
+  const context = await browser.newContext();
+  await context.route(`${base}/empty-page`, (route) => route.fulfill({ contentType: "text/html", body: "<div id=root></div>" }));
+  const broken = [];
+  const queue = [...files];
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let file = queue.pop(); file; file = queue.pop()) {
+      const empty = await context.newPage();
+      await empty.goto(`${base}/empty-page`);
+      const error = await empty.evaluate((url) => import(url).then(() => "", (e) => String(e?.message || e)), `/assets/${file}`);
+      if (error) broken.push(`${file.slice(0, 60)}: ${error}`);
+      await empty.close();
+    }
+  }));
+  await context.close();
+  if (broken.length) throw new Error(`${broken.length} of ${files.length} can't be opened first, e.g. ${broken[0]}`);
 }, p2);
 await browser.close();
 await server?.close();
