@@ -1,74 +1,25 @@
 // Visitors, a page of sub tabs (the owner's concept of 1 January 2027): Summary, Where from and Buying. It draws the
 // figures visitorsPage.ts works out; the phone's version is phone/VisitorsNumbers.tsx.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Drawer } from "../riso/components";
-import type { Ga4Report } from "../googleAnalytics";
 import { CoverBlock, Failed, Wait } from "./OverviewPageParts";
 import { OrdersDrill } from "./OverviewDrill";
 import type { PagesInput } from "./OverviewPages";
-import { liveNow, type SalesNote } from "./overviewNewLive";
+import { liveNow } from "./overviewNewLive";
 import { followPage } from "./overviewNavigation";
-import { readNotes } from "./overviewNotesStore";
-import { chartRange, niceTicks, pageSeries, trendPoints } from "./overviewPages";
+import { niceTicks } from "./overviewPages";
 import type { Order } from "./overviewInsights";
-import type { CompareMode } from "./overviewRange";
-import { sharedLoad } from "./overviewShared";
-import type { Daily } from "./overviewTraffic";
 import { VISITOR_VIEWS, type VisitorView } from "./overviewTabs";
 import { livePagesOf } from "./overviewVisitors";
-import { shopMoves } from "./shopMoves";
-import {
-  boughtWords, buyingSteps, cameWords, checkoutTrouble, deliveryPutOff, dollars, firstAndLast, firstThenLast, notesPerBar, openedBooks, sourcePlaces, stepChoices, topPages, worthDoing,
-  type DoGo, type SourcePlace, type StepsFilter, type WorthDoing,
-} from "./visitorsPage";
-
-/** What only this page needs, beside the figures every page shares. */
-export interface VisitorsExtra {
-  report: Ga4Report | null; shopSources: Record<string, number>;
-  daily: Daily[]; dailyAll: Daily[]; allOrders: Order[] | null;
-  titles: Array<{ id: string; title: string; views: number | null; adds: number | null; units: number }>;
-  setCompare: (mode: CompareMode) => void;
-}
+import { useCameBars, useNotes, useVisitors, type CameBars, type VisitorFacts } from "./useVisitors";
+import { boughtWords, cameWords, dollars, firstThenLast, topPages, type DoGo, type SourcePlace, type StepsFilter, type WorthDoing } from "./visitorsPage";
 
 const count = (n: number) => n.toLocaleString("en-CA");
 const plural = (n: number, one: string, more = `${one}s`) => `${count(n)} ${n === 1 ? one : more}`;
 
-/** Everything the three tabs (and the phone) read, worked out once. */
-export function useVisitors(input: PagesInput) {
-  const x = input.visits, { report, shopSources, daily, dailyAll, allOrders, titles } = x, { current, paid, books, range, trust } = input;
-  const fromGoogle = input.trafficSource === "google" ? report : null;
-  const places = useMemo(() => (current && input.sources ? sourcePlaces({ report: fromGoogle, shopSources, orders: current, books }) : null), [current, input.sources, fromGoogle, shopSources, books]);
-  const trouble = useMemo(() => (allOrders && paid && !input.trafficFailed ? checkoutTrouble(daily, dailyAll, allOrders, paid, range) : null), [allOrders, paid, input.trafficFailed, daily, dailyAll, range]);
-  const delivery = useMemo(() => deliveryPutOff(daily, dailyAll), [daily, dailyAll]);
-  const opened = useMemo(() => openedBooks(titles), [titles]);
-  const doing = useMemo(() => (places && current ? worthDoing({ trust, places, trouble, delivery, report: fromGoogle, orders: current, titles }) : null), [trust, places, trouble, delivery, fromGoogle, current, titles]);
-  const first = useMemo(() => (current ? firstAndLast(current) : null), [current]);
-  const choices = useMemo(() => stepChoices(fromGoogle), [fromGoogle]);
-  const steps = (filter: StepsFilter) => (input.visitors && input.funnel && current ? buyingSteps({ filter, report: fromGoogle, orders: current, visitors: input.visitors.cur, funnel: input.funnel }) : null);
-  const moves = useMemo(() => shopMoves(fromGoogle, books), [fromGoogle, books]);
-  return { places, trouble, delivery, opened, doing, first, choices, steps, moves, report: fromGoogle };
-}
-type Facts = ReturnType<typeof useVisitors>;
-/** The notes already on the sales chart ("Newsletter", "Book fair"). A failed read only leaves the marks out. */
-export function useNotes(): SalesNote[] {
-  const [notes, setNotes] = useState<SalesNote[]>([]);
-  useEffect(() => { let on = true; sharedLoad("overviewNotes", readNotes).then(rows => { if (on) setNotes(rows); }).catch(() => { /* no marks */ }); return () => { on = false; }; }, []);
-  return notes;
-}
-/** Visitors for each bar of the chart, with the same days before. */
-export function useCameBars(input: PagesInput, notes: SalesNote[]) {
-  const { paid, range, visitsOn, visitsSince } = input;
-  return useMemo(() => {
-    if (!paid || !visitsOn) return null;
-    const { range: shown, grain } = chartRange(range), buckets = pageSeries(paid, range, visitsOn);
-    const marks = notesPerBar(buckets.map(b => b.date), shown.endKey, notes);
-    return trendPoints(buckets, "visitors", grain, visitsSince, shown.startKey).map((p, i) => ({ ...p, notes: marks[i] }));
-  }, [paid, range, visitsOn, visitsSince, notes]);
-}
-type Bars = NonNullable<ReturnType<typeof useCameBars>>;
 type Behind = { title: string; orders: Order[]; extra?: (o: Order) => string | undefined; note?: string };
 
-function CameChart({ bars, before }: { bars: Bars; before: string }) {
+function CameChart({ bars, before }: { bars: CameBars; before: string }) {
   const [at, setAt] = useState<number | null>(null), box = useRef<HTMLDivElement>(null), n = bars.length;
   const top = niceTicks(Math.max(1, ...bars.flatMap(b => [b.cur || 0, b.prev || 0]))).at(-1) || 1;
   const pick = (e: PointerEvent<HTMLDivElement>) => { const r = box.current?.getBoundingClientRect(); if (r?.width && n) setAt(Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n)))); };
@@ -105,7 +56,7 @@ function Places({ places, on, onPick }: { places: SourcePlace[]; on?: string; on
     figures={<><b>{count(p.came)}</b> came, {p.orders.length ? <>{p.orders.length} sold <b>{dollars(p.money)}</b></> : "none yet"}</>} />)}</ul>;
 }
 
-function Steps({ steps, onOrders }: { steps: NonNullable<ReturnType<Facts["steps"]>>; onOrders: (o: Order[]) => void }) {
+function Steps({ steps, onOrders }: { steps: NonNullable<ReturnType<VisitorFacts["steps"]>>; onOrders: (o: Order[]) => void }) {
   const TINT = ["sky", "sky", "apricot", "sky", "mint"], most = Math.max(1, ...steps.map(s => s.n));
   return (
     <ol className="ovv-steps">{steps.map((s, i) => (
@@ -118,7 +69,7 @@ function Steps({ steps, onOrders }: { steps: NonNullable<ReturnType<Facts["steps
   );
 }
 
-function OpenedBooks({ input, facts }: { input: PagesInput; facts: Facts }) {
+function OpenedBooks({ input, facts }: { input: PagesInput; facts: VisitorFacts }) {
   const byId = useMemo(() => new Map((input.books || []).map(b => [String(b.id), b])), [input.books]), rows = facts.opened, most = Math.max(1, ...rows.map(r => r.opened));
   return (
     <article className="ovp-card">
@@ -136,7 +87,7 @@ function OpenedBooks({ input, facts }: { input: PagesInput; facts: Facts }) {
   );
 }
 
-function Summary({ input, facts, go, behind, open }: { input: PagesInput; facts: Facts; go: (to: DoGo) => void; behind: (b: Behind) => void; open: (v: VisitorView) => void }) {
+function Summary({ input, facts, go, behind, open }: { input: PagesInput; facts: VisitorFacts; go: (to: DoGo) => void; behind: (b: Behind) => void; open: (v: VisitorView) => void }) {
   const { visitors, cur, range, current, trust } = input, notes = useNotes(), bars = useCameBars(input, notes), x = input.visits;
   const live = useMemo(() => (facts.report ? livePagesOf(facts.report) : null), [facts.report]), paying = x.allOrders ? liveNow(x.allOrders, null, Date.now(), 30).checkout : 0;
   const here = facts.report?.activeNow, lastYear = range.compare === "lastYear", steps = facts.steps({ by: "all" }), sold = current?.filter(o => !o.trade?.account) || [];
@@ -173,7 +124,7 @@ function Summary({ input, facts, go, behind, open }: { input: PagesInput; facts:
   </>;
 }
 
-function WhereFrom({ input, facts, picked, pick, behind }: { input: PagesInput; facts: Facts; picked: string | null; pick: (key: string) => void; behind: (b: Behind) => void }) {
+function WhereFrom({ input, facts, picked, pick, behind }: { input: PagesInput; facts: VisitorFacts; picked: string | null; pick: (key: string) => void; behind: (b: Behind) => void }) {
   const { places, first } = facts;
   if (input.trafficFailed || input.ordersFailed) return <article className="ovp-card"><Failed what={input.trafficFailed ? "Visits" : "Orders"} onRetry={input.onRetry} /></article>;
   if (!places) return <article className="ovp-card"><Wait /></article>;
@@ -205,7 +156,7 @@ function WhereFrom({ input, facts, picked, pick, behind }: { input: PagesInput; 
 }
 
 const DEVICES = [["", "Everyone"], ["mobile", "Phones"], ["desktop", "Computers"]] as const;
-function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput; facts: Facts; filter: StepsFilter; setFilter: (f: StepsFilter) => void; behind: (b: Behind) => void }) {
+function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput; facts: VisitorFacts; filter: StepsFilter; setFilter: (f: StepsFilter) => void; behind: (b: Behind) => void }) {
   const { choices, trouble, delivery, moves } = facts, steps = facts.steps(filter), [page, setPage] = useState<string | null>(null);
   const device = filter.by === "device" ? filter.key : filter.by === "all" ? "" : null, shown = moves?.pages.slice(0, 6) || [], at = shown.find(p => p.path === page) || shown[0], links = moves && at ? followPage(moves, at.path) : null;
   const saw = Math.max(1, ...(delivery || []).map(r => r.saw));
@@ -228,7 +179,7 @@ function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput
           {trouble.recorded ? <dl className="ovp-money-rows ovp-trust"><div><dt>Pressed Pay with something missing</dt><dd>{count(trouble.missing)}</dd></div><div><dt>Card declined</dt><dd>{count(trouble.declined)}</dd></div><div><dt>Payment failed</dt><dd>{count(trouble.failed)}</dd></div></dl> : <Wait>Checkout problems aren't recorded yet.</Wait>}
         </>}</article>
       <article className="ovp-card" id="ovv-delivery"><Head title="Put off by delivery"><Go onClick={() => { window.location.hash = "#settings/shipping"; }}>Delivery prices</Go></Head>
-        {input.trafficFailed ? <Failed what="Visits" onRetry={input.onRetry} /> : !delivery ? <Wait>Counting started on 2 January. This fills in as people reach the checkout.</Wait> : !delivery.length ? <Wait>Nobody reached the delivery price in these days.</Wait>
+        {input.trafficFailed ? <Failed what="Visits" onRetry={input.onRetry} /> : !delivery ? <Wait>This fills in as people reach the checkout.</Wait> : !delivery.length ? <Wait>Nobody reached the delivery price in these days.</Wait>
           : <ul className="ovv-lines">{delivery.slice(0, 7).map(r => <Line key={r.country} name={r.country} part={r.left / saw} tint="apricot" figures={<><b>{count(r.saw)}</b> saw the price, <b>{count(r.left)}</b> left</>} />)}</ul>}</article>
     </div>
     <article className="ovp-card"><Head title="Paths through the shop" />
