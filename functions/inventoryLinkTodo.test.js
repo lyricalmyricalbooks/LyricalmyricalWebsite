@@ -211,6 +211,11 @@ describe("review fixes", () => {
     expect(link.smallCover({ photos: ["https://x/old.jpg"] })).toBe("https://x/old.jpg");
     expect(link.smallCover({ coverImage: "https://x/cover.jpg" })).toBe("https://x/cover.jpg");
   });
+  test("a cover is the small copy, as the shop keeps its copies, never the full-size photo", () => {
+    const srcset = [{ url: "https://x/big.jpg", w: 6000 }, { url: "https://x/m-960w.webp", w: "960" }, { url: "https://x/m-480w.webp", w: 480 }];
+    expect(link.smallCover({ photos: [{ url: "https://x/still.jpg", videoUrl: "https://x/v.mp4" }, { url: "https://x/big.jpg", srcset }] })).toBe("https://x/m-480w.webp");
+    expect(link.smallCover({ photos: [{ url: "https://x/only.jpg", srcset: [] }] })).toBe("https://x/only.jpg");
+  });
   test("Save matches refuses when a match arrived from the app in the meantime", async () => {
     const db = fakeDb({ "systemStatus/inventoryLink": { ...STATE }, "books/b1": { title: "The Hound" }, "books/b2": { title: "Moth Hours" } });
     const store = fakeStore();
