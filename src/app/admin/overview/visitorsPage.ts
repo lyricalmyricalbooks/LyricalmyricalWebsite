@@ -141,7 +141,9 @@ export function firstAndLast(orders: Order[]): FirstAndLast | null {
 /** "Instagram first, then Google" under an order in the list. */
 export function firstThenLast(o: Order): string | undefined {
   const a = cleanAcquisition(o.acquisition);
-  return a?.firstSource ? `${groupOfSource(a.firstSource).name} first, then ${groupOfSource(orderSource(o)).name}` : undefined;
+  if (!a?.firstSource) return undefined;
+  const first = groupOfSource(a.firstSource), last = groupOfSource(orderSource(o));
+  return first.key === last.key ? undefined : `${first.name} first, then ${last.name}`;
 }
 
 // ── Five steps to a sale ────────────────────────────────────────────────────────────────────────────────────────
@@ -211,10 +213,11 @@ const time = (v: unknown) => Date.parse(String((v as any)?.toDate?.()?.toISOStri
 /** A checkout this fresh may still be paying. */
 const STILL_PAYING = 30 * 60_000;
 
-export function checkoutTrouble(daily: Daily[], dailyAll: Daily[], allOrders: Order[], paid: Order[], range: Pick<Range, "startKey" | "endKey">, now = Date.now()): CheckoutTrouble {
+export function checkoutTrouble(daily: Daily[], dailyAll: Daily[], allOrders: Order[], range: Pick<Range, "startKey" | "endKey">, now = Date.now()): CheckoutTrouble {
   const steps = sumMap(daily, "checkout"), lastPaid = new Map<string, number>(), seen = new Set<string>();
-  paid.forEach(o => { const who = email(o); if (who) lastPaid.set(who, Math.max(lastPaid.get(who) || 0, time(o.paidAt || o.createdAt))); });
-  const unpaid = allOrders.filter(o => {
+  // Paid and later refunded is still a shopper who came back and paid.
+  allOrders.forEach(o => { const who = o.paymentStatus === "paid" || o.paymentStatus === "refunded" ? email(o) : ""; if (who) lastPaid.set(who, Math.max(lastPaid.get(who) || 0, time(o.paidAt || o.createdAt))); });
+  const unpaid = webOnly(allOrders).filter(o => {
     const day = orderDay(o.createdAt);
     return isOpenCheckout(o) && day >= range.startKey && day <= range.endKey && now - time(o.createdAt) > STILL_PAYING;
   }).sort((a, b) => time(b.createdAt) - time(a.createdAt)).filter(o => {
@@ -280,7 +283,7 @@ export function worthDoing(i: WorthInput, limit = 3): WorthDoing[] {
   if (gap) out.push({ key: "phones", title: PHONE_GAP[gap.step][0], why: `${gap.from.toLocaleString("en-CA")} ${PHONE_GAP[gap.step][1]}, ${gap.to || "none"} ${PHONE_GAP[gap.step][2]}.`, button: "See the steps", go: { to: "steps", device: "mobile" } });
   if (bagged) out.push({ key: "abandoned", title: `${bagged.t.title} is left in the bag`, why: `Put in the bag ${many(bagged.t.adds || 0, "time")}, sold ${bagged.t.units || "none"}. Check its price with delivery.`, button: "Open the book", go: { to: "book", id: bagged.t.id } });
   const idle = i.places.find(p => p.came >= 30 && !p.orders.length && !["direct", "unknown"].includes(p.key));
-  if (idle && i.orders.length) out.push({ key: "source", title: `${idle.name}: many look, none buy`, why: `${many(idle.came, "person", "people")} came. See which page they land on first.`, button: "See where they land", go: { to: "source", key: idle.key } });
+  if (idle && webOnly(i.orders).length) out.push({ key: "source", title: `${idle.name}: many look, none buy`, why: `${many(idle.came, "person", "people")} came. See which page they land on first.`, button: "See where they land", go: { to: "source", key: idle.key } });
   return out.slice(0, limit);
 }
 

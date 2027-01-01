@@ -105,9 +105,9 @@ function Buying({ o, facts, filter, setFilter }: { o: O; facts: VisitorFacts; fi
     <Sec title="From looking to buying" />
     {steps ? <Steps steps={steps} /> : <Waiting label="Counting visits" />}
     <Sec title="Checkout trouble" action={trouble?.unpaid.length ? "See who" : undefined} onAction={() => behind(ph, "Started to pay, never finished", trouble!.unpaid)} />
-    {!trouble ? <Waiting /> : <Card><KV rows={trouble.recorded ? [["Something missing", num(trouble.missing)], ["Card declined", num(trouble.declined)], ["Payment failed", num(trouble.failed)]] : []} total={[trouble.unpaid.length ? `${many(trouble.unpaid.length, "checkout")} not finished` : "Left unpaid", dollars(trouble.atStake)]} /></Card>}
+    {o.pagesInput.visits.dailyFailed ? <Failed what="Your visits" retry={o.loadDaily} /> : !trouble ? <Waiting /> : <Card><KV rows={trouble.recorded ? [["Something missing", num(trouble.missing)], ["Card declined", num(trouble.declined)], ["Payment failed", num(trouble.failed)]] : []} total={[trouble.unpaid.length ? `${many(trouble.unpaid.length, "checkout")} not finished` : "Left unpaid", dollars(trouble.atStake)]} /></Card>}
     <Sec title="Put off by delivery" action="Prices" onAction={() => ph.go("#settings/shipping")} />
-    {delivery?.length ? <Meters rows={delivery.slice(0, 7).map((r) => ({ t: r.country, n: r.left, end: `${num(r.left)} left`, d: `${num(r.saw)} saw the price` }))} /> : <Quiet>{delivery ? "Nobody reached the delivery price in these days." : "This fills in as people reach the checkout."}</Quiet>}
+    {o.pagesInput.visits.dailyFailed ? <Failed what="Your visits" retry={o.loadDaily} /> : !o.pagesInput.visits.dailyAll ? <Waiting /> : delivery?.length ? <Meters rows={delivery.slice(0, 7).map((r) => ({ t: r.country, n: r.left, end: `${num(r.left)} left`, d: `${num(r.saw)} saw the price` }))} /> : <Quiet>{delivery ? "Nobody reached the delivery price in these days." : "This fills in as people reach the checkout."}</Quiet>}
     {!!moves?.pages.length && <><Sec title="Paths through the shop" /><List>{moves.pages.slice(0, 6).map((p) => <Row key={p.path} lo t={p.label} onClick={() => path(p.path, p.label)} />)}</List></>}
     <Opened o={o} facts={facts} />
   </>;

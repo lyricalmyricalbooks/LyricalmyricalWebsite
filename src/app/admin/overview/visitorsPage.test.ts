@@ -88,11 +88,16 @@ describe("checkout trouble", () => {
     const back = { customer: { email: "Back@example.com" } }, twice = { customer: { email: "two@example.com" } };
     const all = [open(back), open(twice), open({ ...twice, createdAt: "2027-01-11T15:00:00Z", total: 60 }), open({ createdAt: "2027-01-20T11:50:00Z" }), open({ createdAt: "2026-12-10T15:00:00Z" })];
     const paid = [order({ customer: { email: "back@example.com" }, createdAt: "2027-01-12T15:00:00Z" })];
-    const t = checkoutTrouble([{ date: "2027-01-10", checkout: { declined: 2, fields: 4 } }] as any, [{ date: "2027-01-10", checkout: { declined: 2 } }] as any, all, paid, range, now);
+    const t = checkoutTrouble([{ date: "2027-01-10", checkout: { declined: 2, fields: 4 } }] as any, [{ date: "2027-01-10", checkout: { declined: 2 } }] as any, [...all, ...paid], range, now);
     expect(t).toMatchObject({ recorded: true, declined: 2, missing: 4, failed: 0, atStake: 60 });
     expect(t.unpaid).toHaveLength(1);
   });
-  it("says when it was never counted", () => expect(checkoutTrouble([], [], [], [], range, now).recorded).toBe(false));
+  it("says when it was never counted", () => expect(checkoutTrouble([], [], [], range, now).recorded).toBe(false));
+  it("leaves out a bookshop's order, and a shopper who paid and was refunded later", () => {
+    const who = { customer: { email: "r@example.com" } };
+    const all = [open({ total: 900, trade: { account: "shop" } }), open(who), order({ ...who, paymentStatus: "refunded", createdAt: "2027-01-12T15:00:00Z" })];
+    expect(checkoutTrouble([], [], all, range, now)).toMatchObject({ atStake: 0, unpaid: [] });
+  });
 });
 
 describe("put off by delivery", () => {

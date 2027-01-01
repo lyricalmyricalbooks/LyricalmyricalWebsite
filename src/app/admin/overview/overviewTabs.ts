@@ -81,7 +81,9 @@ export function settleTab(tab: OverviewTab, board: Board, editing: boolean): Ove
   const band = tops.includes(tab.band) ? tab.band : tops[0];
   if (band !== "traffic") return { band, sub: "all" };
   const groups = visitorGroups(board);
-  return { band, sub: tab.sub !== "all" && groups.some(g => g.id === tab.sub) ? tab.sub : "all", ...(tab.view ? { view: tab.view } : {}) };
+  // The sub tab is settled first: an older link to a group this board has no widget from still opens its sub tab.
+  const view = viewOf(tab);
+  return { band, sub: tab.sub !== "all" && groups.some(g => g.id === tab.sub) ? tab.sub : "all", ...(view !== "summary" ? { view } : {}) };
 }
 
 /** The tab a widget of this type is shown under (to switch there after adding or showing it). */
