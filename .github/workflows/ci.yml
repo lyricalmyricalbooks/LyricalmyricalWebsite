@@ -192,6 +192,35 @@ jobs:
       - name: Phone speed guard
         run: pnpm run test:speed
 
+  storefront-safari:
+    # The same walk, and every page, in WebKit (Safari's engine, which every iPhone browser uses): readers there met a
+    # crash that no Chromium check had seen (1 January 2027).
+    needs: changes
+    if: github.event_name == 'pull_request' && contains(needs.changes.outputs.run, ' storefront ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: WebKit and its system packages
+        run: timeout 600 pnpm exec playwright install --with-deps webkit
+
+      - run: pnpm exec vite build
+
+      - name: Shopper click-through in Safari's engine
+        run: SMOKE_BROWSER=webkit pnpm run test:storefront
+
   checkout-rehearsal:
     # A shopper buys books in a private copy of the shop: the real pages, Cloud Functions and Firestore rules on the local
     # emulator, with stand-ins for Stripe and the email service (scripts/checkout-rehearsal/). Declined cards, lost
@@ -376,7 +405,7 @@ jobs:
   ready:
     name: ready to merge
     if: always() && github.event_name == 'pull_request'
-    needs: [changes, test, firestore-rules, dependency-audit, storefront-smoke, checkout-rehearsal, studio-browser-shard, studio-controls-shard, phone-app]
+    needs: [changes, test, firestore-rules, dependency-audit, storefront-smoke, storefront-safari, checkout-rehearsal, studio-browser-shard, studio-controls-shard, phone-app]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
