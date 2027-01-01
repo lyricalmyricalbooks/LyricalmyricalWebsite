@@ -656,8 +656,10 @@ div.rp-wb-more { padding: 0 6px 6px; }
 .ovp-axis-bars > span { white-space: nowrap; }
 .ovp-axis-bars > span:last-child { display: flex; justify-content: flex-end; }
 .ovp-axis-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: center; }
-.ovv-nav { display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; }
+.ovv-nav { display: flex; gap: clamp(16px, 2cqi, 24px); overflow-x: auto; scrollbar-width: none; }
 .ovv-nav button { flex: none; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--os-muted); font: 600 15px/1 var(--os-font); cursor: pointer; }
+.ovv-nav span { flex: none; margin-left: auto; }
+.ovv-nav .ovv-go { min-height: 36px; padding: 0 16px; border: 0; background: var(--os-tile); color: var(--os-ink); font-size: 13px; }
 .ovv-nav button:hover { color: var(--os-ink); }
 .ovv-nav [aria-current="page"] { border-bottom-color: var(--os-ink); color: var(--os-ink); }
 .ovv-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 14px; font-size: 14px; }
@@ -668,6 +670,9 @@ div.rp-wb-more { padding: 0 6px 6px; }
 .ovv-came { display: flex; flex-direction: column; gap: 18px; }
 .ovv-hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 22px; }
 .ovv-hero strong { font: 700 clamp(72px, 11cqi, 112px)/0.95 var(--os-font); letter-spacing: -0.05em; }
+.ovv-came:has(> .ovv-hero:only-child) { justify-content: center; }
+.ovv-hero:only-child { align-items: center; }
+.ovv-hero:only-child strong { font-size: 72px; }
 .ovv-hero p { flex: 1 1 220px; margin: 0; font-size: 17px; font-weight: 500; line-height: 1.4; }
 .ovv-hero .ovp-link { font-size: inherit; }
 .ovv-chart { display: grid; gap: 10px; }
@@ -747,6 +752,12 @@ button.ovv-line:is(:hover, [aria-pressed="true"]) .ovv-track { background: var(-
 .ovv-make .ovp-card-head { margin-bottom: 0; }
 .ovv-address { margin: 0; padding: 12px 14px; border-radius: var(--os-r-field); background: var(--os-inset); color: var(--os-muted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
 .ovv-days { display: grid; margin: 0; padding: 0; list-style: none; }
+.ovv-files { display: grid; margin: 0; padding: 0; list-style: none; }
+.ovv-files li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--os-inset); }
+.ovv-files li:first-child { border-top: 0; }
+.ovv-files span { display: grid; gap: 2px; min-width: 0; font-size: 15px; }
+.ovv-files small { color: var(--os-muted); font-size: 13px; }
+.ovv-files .ovv-go { align-self: center; }
 .ovv-sheet { display: flex; flex-direction: column; gap: 18px; container-type: inline-size; }
 .ovv-cost { display: grid; gap: 8px; }
 .ovv-cost p { margin: 0; font-size: 15px; }

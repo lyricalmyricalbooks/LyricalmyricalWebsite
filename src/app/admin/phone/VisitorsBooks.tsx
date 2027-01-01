@@ -1,5 +1,4 @@
 // Visitors › Books on the phone: the computer's tab (overview/OverviewBooksTab.tsx), from the same figures.
-import { useState } from "react";
 import { useSharedLeadDays } from "../overview/OverviewNewLive";
 import type { useOverview } from "../overview/useOverview";
 import { useVisitorBooks } from "../overview/useVisitorBooks";
@@ -16,8 +15,8 @@ const num = (n: number) => Math.round(n).toLocaleString("en-CA");
 const Quiet = ({ children }: { children: string }) => <p className="quiet">{children}</p>;
 const Sent = ({ rows }: { rows: SentRow[] }) => <Meters rows={rows.slice(0, 7).map((r) => ({ t: r.name, n: r.n }))} />;
 
-export function Books({ o, openLinks, behind }: { o: ReturnType<typeof useOverview>; openLinks: () => void; behind: Behind }) {
-  const ph = usePh(), input = o.pagesInput, [picked, setPicked] = useState<string | null>(null), f = useVisitorBooks(input, picked), lead = useSharedLeadDays(), { line, one, launch } = f;
+export function Books({ o, picked, setPicked, openLinks, behind }: { o: ReturnType<typeof useOverview>; picked: string | null; setPicked: (id: string | null) => void; openLinks: () => void; behind: Behind }) {
+  const ph = usePh(), input = o.pagesInput, f = useVisitorBooks(input, picked), lead = useSharedLeadDays(), { line, one, launch } = f;
   if (input.booksFailed) return <Failed what="Your books" retry={o.refresh} />;
   if (input.visits.dailyFailed) return <Failed what="Your visits" retry={o.loadDaily} />;
   if (!f.lines) return <Waiting label="Reading your books" />;

@@ -384,6 +384,26 @@ async function handleGa4Report(body, deps) {
   return { status: 200, body: { ...base, connected: true, range, streamIds, report: shapeReport(answers, realtime.ok ? realtime.body : null, extra) } };
 }
 
+/**
+ * Just how many people came in two periods, for the Monday email and the month report: the same number the Visitors page
+ * shows. Null when Google isn't connected, didn't answer or counted nobody; the caller then uses the shop's own count,
+ * as that page does.
+ */
+async function readPeople(input, deps) {
+  const range = cleanRange(input);
+  const propertyId = cleanPropertyId((await deps.readSettings())?.propertyId);
+  if (!range || !propertyId) return null;
+  const { accessToken } = await deps.credentials();
+  const res = await fetchJson(deps.fetchImpl, `${DATA_API}${propertyId}:runReport`, {
+    method: "POST", headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ dateRanges: [{ startDate: range.startDate, endDate: range.endDate, name: "current" }, { startDate: range.prevStartDate, endDate: range.prevEndDate, name: "previous" }], metrics: [metric("activeUsers")] }),
+  });
+  if (!res.ok) return null;
+  const rows = rowsOf(res.body), people = name => Number(inRange(rows, name)[0]?.activeUsers) || 0;
+  return people("current") > 0 ? { cur: people("current"), prev: people("previous") } : null;
+}
+
 module.exports = {
+  readPeople,
   cleanPropertyId, propertyIdProblem, cleanRange, buildBatches, rowsOf, shapeReport, streamIdsOf, realtimePagesOf, realtimeMinutesOf, ACTION_EVENTS, STEP_EVENTS, SHOP_EVENTS, CUSTOM_DEFINITIONS, VISITOR_KEYS, NAVIGATION_KEYS, EVENT_KEYS, CUSTOM_EVENT_KEYS, OPTIONAL_BATCHES, gaErrorMessage, handleGa4Report, metadataCredentials, fetchJson,
 };

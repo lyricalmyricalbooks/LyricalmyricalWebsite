@@ -18,6 +18,7 @@ export const LOOKS = names(`
   admin/api › giftCardAdmin
   admin/backupCalls › callServer
   admin/backupCalls › fetchBackupText
+  admin/monthReportCall › fetchMonthReport
   admin/MerchantFeedDialog › MerchantFeedDialog
   admin/aiWriter › checkClaude
   admin/assistant/assistantApi › server

@@ -9,6 +9,8 @@ import { useLinks, useMarks } from "../overview/useVisitorLinks";
 import { useCameBars, useVisitors, type VisitorFacts } from "../overview/useVisitors";
 import type { SalesNote } from "../overview/overviewNewLive";
 import { boughtWords, cameWords, dollars, firstThenLast, topPages, type DoGo, type SourcePlace, type StepsFilter } from "../overview/visitorsPage";
+import { VisitorTables, saveTable, useMonthReports, type TablesProps } from "../overview/VisitorTables";
+import { friendlyError } from "../settingsLayout";
 import { coverOf } from "./BooksScreen";
 import { Chart, Meters, type Meter } from "./Chart";
 import { Big, Btn, Card, Failed, Gap, InSheet, KV, List, Pic, Row, Say, Sec, Seg, Waiting, Who, usePh, type PhoneApp } from "./kit";
@@ -124,12 +126,26 @@ function Buying({ o, facts, filter, setFilter }: { o: O; facts: VisitorFacts; fi
   </>;
 }
 
-export function VisitorsNumbers({ o, asked }: { o: O; asked?: VisitorView }) {
-  const facts = useVisitors(o.pagesInput), store = useLinks(), days = useMarks(o.pagesInput, store), [view, setView] = useState<VisitorView>(asked || "summary"), [filter, setFilter] = useState<StepsFilter>({ by: "all" });
+/** The open tab as spreadsheets, and the last months as a PDF. */
+function Files(p: Omit<TablesProps, "children">) {
+  const ph = usePh(), { months, busy, save } = useMonthReports((e) => ph.toast(friendlyError(e, "make the report"), { bad: true }));
+  return <InSheet>
+    <VisitorTables {...p}>{(tables, waiting) => !tables.length ? (waiting ? <Waiting /> : <Quiet>Nothing to save in these days.</Quiet>)
+      : <List>{tables.map((t) => <Row key={t.name} lo icon="send" next={false} t={t.name} d={many(t.rows.length, "row")} onClick={() => saveTable(t, p.input)} />)}</List>}</VisitorTables>
+    <Sec title="Month report" />
+    <List>{months.map((m) => <Row key={m.id} lo icon="send" next={false} disabled={!!busy} t={m.name} d={busy === m.id ? "Making it…" : "Two-page PDF"} onClick={() => { void save(m.id); }} />)}</List>
+  </InSheet>;
+}
+
+export function VisitorsNumbers({ o, asked, phones }: { o: O; asked?: VisitorView; phones?: boolean }) {
+  const ph = usePh(), facts = useVisitors(o.pagesInput), store = useLinks(), days = useMarks(o.pagesInput, store), [view, setView] = useState<VisitorView>(asked || "summary"), [filter, setFilter] = useState<StepsFilter>(phones ? { by: "device", key: "mobile" } : { by: "all" }), [book, setBook] = useState<string | null>(null);
+  // A sheet keeps the figures it opened with, so it waits for them.
+  const { books, booksFailed, current, ordersFailed } = o.pagesInput, ready = (!!current || ordersFailed) && (!!books || booksFailed);
   if (o.allOrders.error) return <Failed what="Your orders" retry={o.refresh} />;
   if (!o.pagesInput.visitors) return o.trafficFailed && o.ga.status !== "loading" ? <Failed what="Your visits" retry={o.loadDaily} /> : <Waiting label="Counting visits" />;
   return <>
     <Seg label="Visitors" value={view} items={VISITOR_VIEWS.map((v): [VisitorView, string] => [v.id, v.label])} onChange={setView} />
-    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : view === "books" ? <Books o={o} openLinks={() => setView("links")} behind={behind} /> : view === "readers" ? <Readers o={o} behind={behind} /> : view === "links" ? <Links o={o} store={store} marks={days} behind={behind} /> : view === "changes" ? <Changes o={o} /> : <Summary o={o} facts={facts} days={days.marks} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
+    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : view === "books" ? <Books o={o} picked={book} setPicked={setBook} openLinks={() => setView("links")} behind={behind} /> : view === "readers" ? <Readers o={o} behind={behind} /> : view === "links" ? <Links o={o} store={store} marks={days} behind={behind} /> : view === "changes" ? <Changes o={o} /> : <Summary o={o} facts={facts} days={days.marks} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
+    <Gap /><List><Row lo icon="send" disabled={!ready} t="Save as a spreadsheet or PDF" onClick={() => ph.openSheet({ title: "Save these", node: <Files view={view} input={o.pagesInput} facts={facts} store={store} marks={days} filter={filter} book={book} /> })} /></List>
   </>;
 }

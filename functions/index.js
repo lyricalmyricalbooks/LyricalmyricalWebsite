@@ -1866,6 +1866,7 @@ const CHECKOUT_FUNCTION_ACTIONS = {
   backupNow: handleBackupNow,
   healthCheck: handleHealthCheck,
   restockRefunded: handleRestockRefunded,
+  monthReport: handleMonthReport,
   ...adminReportActions({ db, admin, requireAdmin, readAdminSecret, hitLimit, LIMITS }),
   cancelOrder: handleCancelOrder,
   resolvePaymentMismatch: handleResolveMismatch,
@@ -3781,7 +3782,9 @@ async function handleOrderUpdated(event) {
 }
 
 const { digestSince, digestNeedsOperations, DIGEST_ORDER_LIMIT } = require("./orderDigest");
-const { lastWeek, buildWeeklySummary, weeklyHighlights, weeklySummaryEnabled, firstOrders, WEEKLY_PDF_LINE } = require("./weeklySummary");
+const { lastWeek, buildWeeklySummary, weeklyHighlights, weeklySummaryEnabled, firstOrders, WEEKLY_PDF_LINE, monthPeriod, lastMonthKey, endedMonth, isMonthReportDay, wordsFor } = require("./weeklySummary");
+const { readPeople, metadataCredentials: googleCredentials } = require("./googleAnalytics");
+const { monthReportBody } = require("./shared/monthReport");
 const { buildWeeklyPdf, weeklyPdfName } = require("./weeklyPdf");
 const { weeklyProblems, isJanuaryCheckup, torontoDate, buildCheckupEmail } = require("./weeklyProblems");
 const { pruneOldCarts } = require("./cartCleanup");
@@ -3805,16 +3808,66 @@ exports.dailyOrderDigest = jobs.dailyOrderDigest;
 
 exports.weeklySummary = jobs.weeklySummary;
 
-async function sendWeeklySummary(nowMs = Date.now()) {
-  const week = lastWeek(nowMs);
-  const paidSnap = await db.collection("orders").where("paymentStatus", "==", "paid")
+/** Every paid order, with only what the summary and the month report count. */
+async function readPaidOrders() {
+  const snap = await db.collection("orders").where("paymentStatus", "==", "paid")
     .select("createdAt", "paidAt", "paymentStatus", "isTest", "sandboxPayment", "customer.email", "total",
       "refundedAmountMinor", "expectedAmountMinor", "expectedCurrency", "checkoutCurrency", "items", "trade.account")
     .limit(20000).get();
-  const paid = paidSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-  // Analytics docs are keyed by UTC day; the two weeks plus a day either side cover the Toronto weeks.
-  const dailySnap = await db.collection("analytics").where("date", ">=", week.prevStart).where("date", "<=", week.end).get();
-  const daily = dailySnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+/** The visits of a period and the one before it: the shop's own daily counts, and Google's people when it answers. */
+async function readVisits(period) {
+  const [snap, people] = await Promise.all([
+    db.collection("analytics").where("date", ">=", period.prevStart).where("date", "<=", period.end).get(),
+    readPeople({ startDate: period.start, endDate: period.end, prevStartDate: period.prevStart, prevEndDate: period.prevEnd },
+      { readSettings: () => readAdminSecret("googleAnalytics"), credentials: () => googleCredentials(fetch), fetchImpl: fetch })
+      .catch(err => { console.warn("Visits: Google's count unavailable, using the shop's own:", err.message); return null; }),
+  ]);
+  return { daily: snap.docs.map(d => ({ id: d.id, ...d.data() })), people };
+}
+
+/** Each book's title, for what people looked at. */
+async function readBookTitles() {
+  const snap = await db.collection("books").select("title").get();
+  return new Map(snap.docs.map(d => [d.id, String(d.data()?.title || "")]));
+}
+
+/** A whole month's report ("2026-12") as a PDF, from orders and titles already read. */
+async function monthReportFile(month, orders, bookTitles) {
+  const period = monthPeriod(month);
+  const content = buildWeeklyPdf(weeklyHighlights({ orders, ...(await readVisits(period)), week: period, firstOrderIds: firstOrders(orders), bookTitles }));
+  return { filename: weeklyPdfName(period), content, contentType: "application/pdf", name: wordsFor(period).now };
+}
+
+/** Overview › Visitors › Download › Month report (admin): reads only. */
+async function handleMonthReport(req, res) {
+  if (!(await requireAdmin(req, res))) return;
+  const body = readBody(req, res, monthReportBody);
+  if (!body) return;
+  const month = endedMonth(body.month, Date.now());
+  if (!month) return res.status(400).json({ error: "Choose a month that has ended." });
+  if (!(await hitLimit(db, "month-report", req, LIMITS.ga4))) return res.status(429).json({ error: "Too many reports. Wait a few minutes." });
+  try {
+    const [orders, bookTitles] = await Promise.all([readPaidOrders(), readBookTitles()]);
+    const file = await monthReportFile(month, orders, bookTitles);
+    res.set("Content-Type", file.contentType);
+    res.set("Content-Disposition", `attachment; filename="${file.filename}"`);
+    res.set("Cache-Control", "no-store");
+    return res.status(200).send(file.content);
+  } catch (err) {
+    console.error("Month report failed:", err);
+    return res.status(500).json({ error: "The report couldn't be made just now. Try again in a minute." });
+  }
+}
+
+async function sendWeeklySummary(nowMs = Date.now()) {
+  const week = lastWeek(nowMs);
+  const [paid, { daily, people }, bookTitles] = await Promise.all([
+    readPaidOrders(), readVisits(week),
+    readBookTitles().catch(err => { console.warn("Weekly summary: book titles unavailable:", err.message); return new Map(); }),
+  ]);
   // "Waiting to ship" uses the daily digest's rule on the last 180 days of paid orders.
   const recentSnap = await db.collection("orders").where("paymentStatus", "==", "paid")
     .where("createdAt", ">=", digestSince(nowMs)).orderBy("createdAt", "desc").limit(DIGEST_ORDER_LIMIT).get();
@@ -3822,20 +3875,20 @@ async function sendWeeklySummary(nowMs = Date.now()) {
   const firstOrderIds = firstOrders(paid);
   const problems = await readWeeklyProblems(nowMs).catch(err => { console.warn("Weekly summary: problems unavailable:", err.message); return []; });
   const checkupYear = isJanuaryCheckup(nowMs) ? torontoDate(nowMs).year : null;
-  const { subject, html } = buildWeeklySummary({ orders: paid, daily, week, firstOrderIds, toDo: { toShip }, link: siteLink, withPdf: true, problems, checkupYear });
-  // The attached PDF (functions/weeklyPdf.js) names the most looked-at books, so it needs their titles.
-  const bookTitles = new Map();
-  await db.collection("books").select("title").get()
-    .then(snap => snap.docs.forEach(d => bookTitles.set(d.id, String(d.data()?.title || ""))))
-    .catch(err => console.warn("Weekly summary: book titles unavailable:", err.message));
+  // The first Monday of a month also carries the report on the month that just ended.
+  const month = isMonthReportDay(nowMs) ? await monthReportFile(lastMonthKey(nowMs), paid, bookTitles)
+    .catch(err => { console.error("Month report failed; sending the email without it:", err); return null; }) : null;
+  const { subject, html } = buildWeeklySummary({ orders: paid, daily, week, firstOrderIds, toDo: { toShip }, link: siteLink, withPdf: true, problems, checkupYear, people, bookTitles, monthReport: month ? month.name : "" });
   let attachments = [];
   try {
-    const pdf = buildWeeklyPdf(weeklyHighlights({ orders: paid, daily, week, firstOrderIds, bookTitles }));
+    const pdf = buildWeeklyPdf(weeklyHighlights({ orders: paid, daily, week, firstOrderIds, bookTitles, people }));
     attachments = [{ filename: weeklyPdfName(week), content: pdf, contentType: "application/pdf" }];
   } catch (err) {
     console.error("Weekly summary PDF failed; sending the email without it:", err);
   }
-  await sendEmail({ to: ADMIN_TO, subject, html: attachments.length ? html : html.replace(WEEKLY_PDF_LINE, ""), secret: RESEND_API_KEY.value(), attachments });
+  const body = attachments.length ? html : html.replace(WEEKLY_PDF_LINE, "");
+  if (month) attachments.push({ filename: month.filename, content: month.content, contentType: month.contentType });
+  await sendEmail({ to: ADMIN_TO, subject, html: body, secret: RESEND_API_KEY.value(), attachments });
   return { subject };
 }
 

@@ -50,7 +50,7 @@ export function useCameBars(input: VisitorsInput, notes: SalesNote[]) {
     if (!paid || !visitsOn) return null;
     const { range: shown, grain } = chartRange(range), buckets = pageSeries(paid, range, visitsOn);
     const marks = notesPerBar(buckets.map(b => b.date), shown.endKey, notes);
-    return trendPoints(buckets, "visitors", grain, visitsSince, shown.startKey).map((p, i) => ({ ...p, notes: marks[i] }));
+    return trendPoints(buckets, "visitors", grain, visitsSince, shown.startKey).map((p, i) => ({ ...p, date: buckets[i].date, notes: marks[i] }));
   }, [paid, range, visitsOn, visitsSince, notes]);
 }
 export type CameBars = NonNullable<ReturnType<typeof useCameBars>>;

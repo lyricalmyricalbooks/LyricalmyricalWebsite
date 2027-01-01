@@ -3,7 +3,7 @@
 import type { BookTab } from "../BookEditor";
 import { Boxes, CircleX, Percent, ShoppingBag, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { ShareBar, TileSpark, type Tint, withGlyph } from "../riso/bento";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PageWarningsSlot } from "../riso/components";
 import { openOrdersQueue } from "../Orders";
 import { bookAuthor } from "../catalogList";
@@ -15,7 +15,8 @@ import type { Funnel } from "./overviewSources";
 import { visitorsWhoBuy } from "./overviewTraffic";
 import type { Trust } from "./trafficTrust";
 import { VisitorsPage } from "./OverviewVisitorsPage";
-import type { VisitorsExtra } from "./useVisitors";
+import { useVisitors, type VisitorsExtra } from "./useVisitors";
+import { boughtWords, cameWords, doingHref, type DoGo } from "./visitorsPage";
 import type { VisitorView } from "./overviewTabs";
 import type { LeadStory } from "./overviewStory";
 import type { BandId } from "./overviewBoard";
@@ -178,6 +179,23 @@ function useSeries(input: PagesInput) {
   }, [input.paid, input.range, input.visitsOn]);
 }
 
+/** Who came, in the same words as the Visitors page, and the first thing worth doing about it. */
+function Came({ input, go }: { input: PagesInput; go: Go }) {
+  const { visitors, cur, range } = input, { doing } = useVisitors(input), first = doing?.[0];
+  return (
+    <div className="ovp-row ovp-row-21">
+      <article className="ovp-card ovv-came">
+        {input.trafficFailed ? <Wait>Visits could not be loaded.</Wait> : !visitors ? <Wait /> : <div className="ovv-hero"><strong>{visitors.cur.toLocaleString("en-CA")}</strong>
+          <p>{cameWords(visitors.cur, visitors.prev, range.before)} {cur && boughtWords(cur.webOrders)} <button type="button" className="ovp-link" onClick={() => go.page("traffic")}>See visitors</button></p></div>}
+      </article>
+      <article className="ovp-card ovp-ink ovv-doing"><h2 className="ovp-h2">Worth doing</h2>
+        {!doing ? <Wait>{input.ordersFailed || input.trafficFailed ? "Some figures could not be loaded." : "Loading…"}</Wait> : !first ? <p className="ovv-quiet">Nothing stands out in these days.</p>
+          : <ul><li><strong>{first.title}</strong><span>{first.why}</span><button type="button" className="ovv-go" onClick={() => go.doing(first.go)}>{first.button}</button></li></ul>}
+      </article>
+    </div>
+  );
+}
+
 function Desk({ input, go }: { input: PagesInput; go: Go }) {
   const { cur, prev, visitors, money, range } = input;
   const series = useSeries(input);
@@ -219,6 +237,7 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
         </article>
         {kpis.map(({ id, ...k }) => <Figure key={id} {...k} values={spark(id)} />)}
       </div>
+      <Came input={input} go={go} />
       <div className="ovp-row ovp-row-111">
         <article className="ovp-card ovp-lead">
           <Mono className="ovp-lead-kicker">Lead story · {range.phrase}</Mono>
@@ -409,20 +428,22 @@ function Stock({ input }: { input: PagesInput }) {
   );
 }
 
-type Go = { link: (to: NeedsLink) => void; page: (p: BandId) => void };
+type Go = { link: (to: NeedsLink) => void; page: (p: BandId) => void; doing: (to: DoGo) => void };
 
 /** One designed page. Everything shows the Daily desk (the handoff), with the whole board below it. */
 export function OverviewPage({ page, input }: { page: DesignedPage; input: PagesInput }) {
+  const asked = useRef<DoGo | null>(null); // what Today's button asked Visitors to show
   const go: Go = {
     link: to => { if (to.hash) { window.location.hash = to.hash; return; } if (to.queue) openOrdersQueue(to.queue); input.setActiveTab?.(to.tab); },
     page: p => input.openPage(p),
+    doing: to => { if (to.to === "book") { input.onEditBook?.(to.id); return; } asked.current = to; window.location.hash = doingHref(to); },
   };
   return (
     <div className="ovp-page" data-page={page}>
       {page === "today" || page === "all" ? <Desk input={input} go={go} />
         : page === "sales" ? <Sales input={input} />
         : page === "titles" ? <Titles input={input} />
-        : page === "traffic" ? <VisitorsPage input={input} />
+        : page === "traffic" ? <VisitorsPage input={input} asked={asked} />
         : page === "customers" ? <Customers key={input.people.reloadKey} input={input} />
         : page === "search" ? <SearchHealth key={input.people.reloadKey} input={input} />
         : <Stock input={input} />}

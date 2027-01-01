@@ -15,7 +15,8 @@ describe("the period in words", () => {
     expect(cameWords(40, 34, "the 30 days before")).toBe("people came by, 6 more than the 30 days before.");
     expect(cameWords(1, 3, "last week")).toBe("person came by, 2 fewer than last week.");
     expect(cameWords(5, 5, "last week")).toBe("people came by, the same as last week.");
-    expect([0, 1, 9, 35].map(boughtWords)).toEqual(["Nobody bought yet.", "One bought.", "Nine bought.", "35 bought."]);
+    expect(cameWords(5, 0, "last week")).toBe("people came by.");
+    expect([0, 1, 9, 35].map(n => boughtWords(n))).toEqual(["Nobody bought yet.", "One bought.", "Nine bought.", "35 bought."]);
   });
   it("puts each note on the bar that covers its day", () => {
     expect(notesPerBar(["2027-01-01", "2027-01-08"], "2027-01-12", [{ day: "2027-01-03", text: "Fair" }, { day: "2027-01-12", text: "Email" }, { day: "2027-01-13", text: "Later" }] as any)).toEqual([["Fair"], ["Email"]]);

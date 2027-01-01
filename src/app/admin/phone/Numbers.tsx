@@ -14,12 +14,14 @@ import type { Preset } from "../overview/overviewRange";
 import type { ChartMetric } from "../overview/overviewSeries";
 import { newsletterWeeks, pageSpeedSummary, PASS_SHARE, VITAL_WORDS } from "../overview/overviewSignals";
 import { speedVerdict } from "../overview/OverviewSearchHealth";
-import { tabFromHash, viewOf, type TopTab } from "../overview/overviewTabs";
+import { tabFromHash, viewOf, type TopTab, type VisitorView } from "../overview/overviewTabs";
 import { COMPARE, MORE_PERIODS, PERIOD_BUTTONS, useOverview } from "../overview/useOverview";
 import { Big, Btn, Card, Chips, Clear, Failed, Fields, InSheet, KV, List, Nums, PageTop, Pic, Pill, Round, Row, Say, Screen, Sec, Waiting, Who, usePh, type PhoneApp } from "./kit";
 import { Ic } from "./icons";
 import { Chart, Meters, type Meter } from "./Chart";
 import { coverOf } from "./BooksScreen";
+import { useVisitors } from "../overview/useVisitors";
+import { boughtWords, cameWords, doingHref } from "../overview/visitorsPage";
 import { VisitorsNumbers } from "./VisitorsNumbers";
 import { cad, cad0, dayWords, many, nameOf, names } from "./orderWork";
 import { at, bookAt, full, orderAt } from "./phoneRoute";
@@ -40,7 +42,7 @@ const Top = ({ title = "Numbers", right }: { title?: string; right?: React.React
 
 export function Numbers({ arg }: { arg: string }) {
   const ph = usePh(), o = useOverview({}), tab = tabFromHash(`#overview/${arg}`), asked = tab?.band;
-  const [board, setBoard] = useState<Board>(asked && asked !== "all" ? asked : "today");
+  const [board, setBoard] = useState<Board>(asked && asked !== "all" ? asked : "today"), [view, setView] = useState<{ view?: VisitorView; phones?: boolean }>({ view: tab ? viewOf(tab) : undefined });
   const more = () => ph.openSheet({ title: "Numbers", node: <InSheet><List>
     {o.periods && <Row lo icon="send" t="Save these sales as a spreadsheet" onClick={() => ph.closeSheet(o.downloadReport)} />}
     <Row lo icon="history" t="Read them again" next={false} onClick={() => ph.closeSheet(() => { o.refresh(); ph.toast("Reading them again"); })} />
@@ -53,7 +55,7 @@ export function Numbers({ arg }: { arg: string }) {
     <Screen top={<Top right={<Round n="dots" label="More for numbers" onClick={more} />} />}>
       <Chips label="Which numbers" value={board} onChange={setBoard} items={BOARDS} />
       <div className="tools"><Btn s w icon="cal" onClick={() => periodSheet(ph, o)}>{period}</Btn></div>
-      {board === "today" ? <Today o={o} /> : board === "sales" ? <Money o={o} /> : board === "titles" ? <Books o={o} /> : board === "traffic" ? <VisitorsNumbers o={o} asked={tab ? viewOf(tab) : undefined} /> : board === "customers" ? <Readers o={o} /> : board === "search" ? <Searches o={o} /> : <Shelf o={o} />}
+      {board === "today" ? <Today o={o} visitors={(view, phones) => { setView({ view, phones }); setBoard("traffic"); }} /> : board === "sales" ? <Money o={o} /> : board === "titles" ? <Books o={o} /> : board === "traffic" ? <VisitorsNumbers o={o} asked={view.view} phones={view.phones} /> : board === "customers" ? <Readers o={o} /> : board === "search" ? <Searches o={o} /> : <Shelf o={o} />}
       {o.ownOrderCount > 0 && <p className="quiet">{o.ownOrderCount === 1 ? "1 order you placed yourself is" : `${o.ownOrderCount} orders you placed yourself are`} left out.</p>}
     </Screen>
   );
@@ -87,7 +89,19 @@ const Down = ({ o, what = "Your orders" }: { o: O; what?: string }) => <Failed w
 /** What a sheet of long bars looks like. */
 const bars = (ph: PhoneApp, title: string, rows: Meter[], note?: string) => ph.openSheet({ title, node: <InSheet>{note && <p className="sm2">{note}</p>}<Meters rows={rows} /></InSheet> });
 
-function Today({ o }: { o: O }) {
+type OpenVisitors = (v: VisitorView, phones?: boolean) => void;
+/** Who came, in the same words as Visitors, and the first thing worth doing about it. */
+function Came({ o, open }: { o: O; open: OpenVisitors }) {
+  const ph = usePh(), { visitors, cur } = o.pagesInput, first = useVisitors(o.pagesInput).doing?.[0];
+  if (!visitors) return null;
+  const run = () => { const go = first!.go; if (go.to === "book") ph.go(bookAt(go.id)); else if (go.to === "settings") ph.go(doingHref(go)); else open(go.to === "source" ? "sources" : "buying", go.to === "steps" && !!go.device); };
+  return <List>
+    <Row wrap icon="people" t={`${num(visitors.cur)} ${cameWords(visitors.cur, visitors.prev, o.range.before)}`} d={cur ? boughtWords(cur.webOrders) : undefined} onClick={() => open("summary")} />
+    {first && <Row wrap icon="spark" t={first.title} d={first.why} onClick={run} />}
+  </List>;
+}
+
+function Today({ o, visitors: open }: { o: O; visitors: OpenVisitors }) {
   const ph = usePh(), [metric, setMetric] = useState<Metric>("revenue"), { cur, prev, visitors, sources } = o.pagesInput;
   if (o.allOrders.error) return <Down o={o} />;
   const buys = cur && prev && visitors ? visitorsWhoBuy(visitors, cur, prev) : null, conv = buys ? [buys.cur, buys.prev] : null, wait = o.trafficFailed ? "None" : "…";
@@ -97,6 +111,7 @@ function Today({ o }: { o: O }) {
     <Trend o={o} metric={metric} />
     <p className="sm2 under-bars">{pair ? `${moved(pair[0], pair[1], METRIC[metric].kind)}${pair[0] === pair[1] ? "" : ` than ${o.range.before}`}` : "Counting"}</p>
     <Nums items={[[cur ? cad0(cur.net) : "…", "came in", () => setMetric("revenue"), metric === "revenue"], [cur ? num(cur.orders) : "…", cur?.orders === 1 ? "order" : "orders", () => setMetric("orders"), metric === "orders"], [visitors ? num(visitors.cur) : wait, "visitors", () => setMetric("visitors"), metric === "visitors"], [conv ? pct(conv[0]) : wait, "of them buy", () => setMetric("conversion"), metric === "conversion"]]} />
+    <Came o={o} open={open} />
     {o.story && <Card cls="tint"><h2>{o.story.headline}</h2><p className="sm2">{o.story.dek}</p></Card>}
     {o.insights?.pace && o.insights.pace.soFar > 0 && <Say icon="chart">{cad0(o.insights.pace.soFar)} so far this month. At this pace it ends near <b>{cad0(o.insights.pace.projected)}</b>.</Say>}
     {!!o.changes?.length && <><Sec title="What changed" /><List>{o.changes.slice(0, 5).map((c) => <Row key={c.id} wrap t={c.title} d={c.detail} end={c.delta ? <span className={c.tone === "warn" || c.tone === "down" ? "warn" : undefined}>{c.delta}</span> : undefined} />)}</List></>}
