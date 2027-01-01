@@ -7,7 +7,7 @@
 const crypto = require("crypto");
 const { stockLines, isBundle, isGiftCardProduct } = require("./shared/promotions");
 const { isPhysicalItem } = require("./shared/localFulfillment");
-const { shopDate } = require("./paymentGuards");
+const { shopDate, releaseArrived } = require("./paymentGuards");
 
 const WEB_VERSION = 1;
 // An order counts once its payment was accepted; a refund keeps it (its copies may not be back).
@@ -520,10 +520,10 @@ function smallCover(book) {
   return /^https:\/\//.test(url) ? text(url, 1000) : "";
 }
 
+/** Whether a book's page is out, by the shop's own rule (`releaseArrived`: a plain date starts on that day in Toronto). */
 const bookState = (book, now = Date.now()) => {
-  if (book?.status === "draft") return "draft";
-  const at = Date.parse(book?.scheduleDate || "");
-  return Number.isFinite(at) && at > now ? "scheduled" : "published";
+  if (book?.status === "draft" || book?.status === "archived") return book.status;
+  return releaseArrived(book?.scheduleDate, new Date(now).toISOString()) ? "published" : "scheduled";
 };
 
 /** Live match suggestions (pairs the owner hasn't said "Not these" to), by edition key. */
@@ -647,7 +647,7 @@ const MAX_APP_INDEX = 1000;
 const DETAIL_FIELDS = ["title", "author", "isbn", "price"];
 
 /** Every printed website edition matched to an app book, for the app (`websiteLink/catalog.linked`). */
-function linkedForApp(books, links) {
+function linkedForApp(books, links, now = Date.now()) {
   const byId = new Map((books || []).map(b => [b.id, b]));
   const rows = linkableEditions(books).map(e => ({ e, inventoryBookId: linkFor(links, e.bookId, e.variantId) })).filter(r => r.inventoryBookId);
   const shared = new Map();
@@ -661,6 +661,8 @@ function linkedForApp(books, links) {
       // An edition sells at its own price only (no price = can't be bought), so never fall back to the book's.
       price: positivePrice(e.variantId ? variant && variant.price : book.retailPrice),
       sharedWith: shared.get(inventoryBookId),
+      // For the app's new book checklist: is the page really out?
+      status: bookState(book, now),
     };
   });
 }
