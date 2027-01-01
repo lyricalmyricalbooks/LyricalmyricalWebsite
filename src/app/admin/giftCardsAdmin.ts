@@ -101,3 +101,10 @@ export function giftCardsCsv(cards: any[], { fullCodes = false, today = shopDate
   ]);
   return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
 }
+
+/** A failure after which the server may still have done the work: the connection dropped, timed out, or it answered with no reason. */
+export const outcomeUnknown = (err: any) => err instanceof TypeError || err?.name === "AbortError"
+  || /network|failed to fetch|load failed|timed? ?out|couldn't be updated\.$/i.test(String(err?.message || ""));
+export const MAYBE_DONE = "This may have gone through — check the list before trying again.";
+
+export const EMPTY_ISSUE = { amount: "25", recipientEmail: "", recipientName: "", message: "", expiresOn: "", note: "", sendEmail: true };

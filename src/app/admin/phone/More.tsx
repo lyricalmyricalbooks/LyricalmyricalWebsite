@@ -17,6 +17,7 @@ export function More() {
       {a.checkoutPaused && <Say tone="hot" icon="alert">Checkout is paused, so nobody can order. Turn it back on in Shop details.</Say>}
       <List>
         <Toggle t="Closed for now" d={a.wallOn ? "Readers see the “under construction” page" : "Readers can browse and buy"} on={a.wallOn} busy={busy || !a.settings} onChange={(on) => { setBusy(true); void a.setWall(on).then((ok) => { if (ok) ph.toast(on ? "Closed. Readers see the “under construction” page" : "Open. Readers can buy again"); }).finally(() => setBusy(false)); }} />
+        <Row lo icon="sliders" t="Every setting" onClick={() => ph.go(full("settings/general"))} />
         <Row lo icon="globe" t="See your site" onClick={a.openSite} />
         <Row lo icon="palette" t="Change a page" onClick={a.openStudio} />
       </List>
@@ -28,7 +29,6 @@ export function More() {
         <Row lo icon="doc" t="The admin as it was on a phone" onClick={a.desktopView} />
         <Row lo icon="key" t="Sign out" end={<span className="sm">{a.user.email}</span>} next={false} onClick={a.signOut} />
       </List>
-      <p className="sm" style={{ textAlign: "center", margin: "16px 0 0" }}><button type="button" onClick={() => ph.go(full("settings/general"))}>All settings</button></p>
     </Screen>
   );
 }

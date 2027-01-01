@@ -126,6 +126,7 @@
   .shelf .t{display:block;font-weight:600;font-size:17px;line-height:1.2}
   .shelf .d{display:block;font-size:14px;color:var(--second);margin-top:4px}
   .shelf b{font-size:42px;letter-spacing:-.045em;padding-right:18px;font-variant-numeric:tabular-nums}
+  .shelf .zero{color:var(--muted);opacity:.55}
   .cols{display:flex;gap:10px}
   .cols>div{flex:1}
   .cols .tile{display:block;width:100%;margin:0 0 10px}
@@ -136,6 +137,8 @@
   .rail::-webkit-scrollbar{display:none}
   .slip{flex:none;width:80%;background:var(--tile);border-radius:var(--r-big);padding:18px;scroll-snap-align:center}
   .slip:only-child{width:100%}
+  .codes .slip{width:88%;text-align:center}
+  .codes .slip:only-child{width:100%}
   .tag{display:flex;align-items:center;gap:6px;height:48px;width:100%;font-size:15px;color:var(--second);margin-bottom:6px;white-space:nowrap}
   .tag .ic{width:18px;height:18px}
   .sw{position:relative;border-top:1px solid var(--line);margin:0 -14px;overflow:hidden}
@@ -373,6 +376,15 @@
   .jobs button{flex:none;width:132px;height:112px;border-radius:var(--r-card);background:var(--tile);padding:16px;display:flex;flex-direction:column;justify-content:space-between;font-weight:600;font-size:15px;line-height:1.2}
   .paper p{color:#1f1e1b}
   .list+.sec,.card+.sec{padding-top:22px}
+  .coup{display:block;width:100%;margin-bottom:10px}
+  .coup b{font-size:22px;letter-spacing:-.01em}
+  .coup .cut{display:block;border-top:2px dashed var(--line);margin:14px -18px;position:relative}
+  .coup .cut:before,.coup .cut:after{content:"";position:absolute;width:20px;height:20px;border-radius:var(--os-r-pill);background:var(--ground);top:-11px;left:-10px}
+  .coup .cut:after{left:auto;right:-10px}
+  .coup+.coup{margin-top:0}
+  .gft{display:block;width:100%;background:var(--ink);color:var(--on);margin-bottom:10px}
+  .gft .sm{color:inherit;opacity:.75}
+  .gft+.gft{margin-top:0}
   .l1 i{flex-basis:100%}
   .l2 i:first-child{flex-basis:100%}
   .l3 i{flex-basis:40%}
@@ -467,6 +479,21 @@
   .clear .sm { margin-top: 4px; }
   .pick[disabled] { opacity: .5; }
   .hd .t1 { font-weight: 600; }
+  .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .coup .sm.blk { margin-top: 4px; }
+  .coup + .chips, .gft + .chips, .gft + .list { margin-top: 10px; }
+  .coup.dim, .gft.dim { opacity: .68; }
+  .gft .big { font-size: 34px; }
+  .gft .face { margin: 14px 0 2px; }
+  .gft .pill { background: var(--tile); color: var(--ink); }
+  .fld select { background: var(--tile); }
+  .sheet .fld select, .sheet .fld input, .sheet textarea { background: var(--inset); }
+  :where(.bd) > textarea, .bd .fld textarea { background: var(--tile); }
+  .sheet .in .fld textarea { background: var(--inset); }
+  .bd > .row, .bd > .note2 { margin: 10px 0; }
+  .bd > .row { background: var(--tile); border-radius: var(--r-card); padding-left: 16px; padding-right: 16px; }
+  .nums b { font-size: clamp(17px, 5vw, 24px); }
+  @media (max-width: 375px) { .seg button { font-size: 14px; } .seg i { margin-left: 3px; } .dk .top h1 { font-size: 27px; } }
 }
 /* A page of the admin that has no phone screen of its own yet, inside the phone app's frame. */
 .phframe { position: absolute; left: 0; right: 0; top: calc(64px + var(--up)); bottom: 0; overflow: auto; background: var(--os-ground); padding: 0 16px calc(24px + var(--down)); overscroll-behavior: contain; }

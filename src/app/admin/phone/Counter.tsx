@@ -28,7 +28,7 @@ export function Counter() {
     if (!left.size) ph.back();
   };
   // It can't be taken back once the emails are out, so it says who hears about it first.
-  const ask = () => ph.openSheet({ title: going.length === 1 ? "Handed it over?" : `Handed over all ${going.length}?`, node: <Sure yes="Yes, they're gone" no="Not yet"
+  const ask = () => ph.openSheet({ title: going.length === 1 ? "Handed it over?" : `Handed over all ${going.length}?`, node: <Sure yes="They're gone" no="Not yet"
     text={`${names(going.map(nameOf))}: ${emails === false ? "marked as sent. Nobody is emailed, because the shipping email is off." : "marked as sent, and emailed their tracking."}`} run={() => { ph.closeSheet(() => { void done(); }); }} /> });
   return (
     <Screen top={<PageTop close title="At the counter" />} foot={going.length > 0 && <Btn k w busy={busy > 0} onClick={ask}>{busy ? `Saving, ${busy} to go` : going.length === 1 ? "Handed over" : `All ${going.length} handed over`}</Btn>}>

@@ -16,12 +16,14 @@ const only = process.argv.find((a) => a.startsWith("only="))?.slice(5).split(","
 const SCREENS = {
   today: ["#overview"], "today-warning": ["#overview", "waiting on a cancel"],
   orders: ["#orders"], "orders-way": ["#orders", "On the way"], "orders-done": ["#orders", "Done"], "orders-find": ["#orders", "Find an order"],
-  order: ["#orders/o1266"], "order-more": ["#orders/o1266", "More for this order"], "order-refund": ["#orders/o1266", "More for this order", "Refund"],
+  order: ["#orders/o1266"], "order-more": ["#orders/o1266", "More for this order"], "order-refund": ["#m/pack", "More for this order", "Refund"],
   pack: ["#m/pack"], "pack-books": ["#m/pack", "The address is right"], "pack-more": ["#m/pack", "More for this order"],
   counter: ["#m/counter"], "counter-sure": ["#m/counter", "anded over"], unpaid: ["#m/waiting/money"], ahead: ["#m/waiting/ahead"],
   books: ["#catalog"], book: ["#catalog/book/winter-ledger"], "book-price": ["#catalog/book/winter-ledger", "Price"], "book-share": ["#catalog/book/winter-ledger", "Share"], waitlist: ["#m/waitlist"],
   messages: ["#messages"], reviews: ["#reviews"], buyers: ["#customers"], message: ["#m/message/m1"], reader: ["#m/reader/mara@example.com"], "reader-note": ["#m/reader/mara@example.com", "Write a note"],
-  find: ["#m/find"], more: ["#m/more"], "whole-page": ["#discounts"],
+  find: ["#m/find"], more: ["#m/more"], "whole-page": ["#settings/general"],
+  discounts: ["#discounts"], discount: ["#m/discount/d1"], "discount-new": ["#m/discount-edit/new"], "discount-many": ["#m/discount-edit/new", "Many codes"],
+  gifts: ["#gift-cards"], gift: ["#gift-cards/g1"], "gift-balance": ["#gift-cards/g1", "Change the balance"], "gift-new": ["#m/gift-new"],
 };
 const SIZES = [{ name: "small", width: 360, height: 680, theme: "light" }, { name: "large", width: 412, height: 915, theme: "dark" }];
 

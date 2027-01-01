@@ -26,6 +26,8 @@ import { Find } from "./Find";
 import { More } from "./More";
 import { Waits } from "./Waits";
 import { Waitlist } from "./Waitlist";
+import { Discount, DiscountEdit, Discounts } from "./Discounts";
+import { GiftCard, GiftCards, GiftNew } from "./GiftCards";
 
 export type ScreenProps = { arg: string };
 const SCREENS: Record<string, ComponentType<ScreenProps>> = {
@@ -43,6 +45,12 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   more: More,
   waiting: Waits,
   waitlist: Waitlist,
+  discounts: Discounts,
+  discount: Discount,
+  "discount-edit": DiscountEdit,
+  gifts: GiftCards,
+  gift: GiftCard,
+  "gift-new": GiftNew,
 };
 const TABS: Array<[TabId, string, IconName]> = [["today", "Today", "today"], ["orders", "Orders", "bag"], ["books", "Books", "books"], ["people", "People", "people"]];
 

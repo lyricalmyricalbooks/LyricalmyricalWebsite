@@ -50,8 +50,8 @@ export function OrdersScreen() {
   const list = q.trim() ? found : part === "send" ? send : part === "way" ? way : done;
   return (
     <Screen top={<TabTop title="Orders" />}>
-      <Big title={!ready ? "Orders" : part === "way" ? (way.length ? `${way.length} on the way` : "None on the way") : part === "done" ? "Done" : send.length || q ? `${toSendCount(orders)} to send` : "All sent"}
-        sub={part === "way" ? "Sent, and not there yet" : part === "done" ? "Arrived, or picked up" : send.length ? "Push one right to do it, left to hold it" : "New orders show up here"} />
+      <Big title={!ready ? "Orders" : part === "way" ? (way.length ? `${way.length} sent` : "None sent") : part === "done" ? "Done" : send.length || q ? `${toSendCount(orders)} to send` : "All sent"}
+        sub={part === "way" ? "On the way, and not there yet" : part === "done" ? "Arrived, or picked up" : send.length ? "Push one right to do it, left to hold it" : "New orders show up here"} />
       {failed ? <Failed what="Your orders" retry={() => { void loadOrders(true); }} /> : !ready ? <Waiting label="Loading your orders" /> : <>
         {finding ? <FindBox auto label="Name, number, book or email" value={q} onChange={(v) => { setQ(v); setMore(SHOW); if (!v) setFinding(false); }} />
           : <Seg label="Which orders" value={part} onChange={(p) => { setPart(p); setMore(SHOW); }} items={[["send", "To send", send.length], ["way", "On the way", way.length], ["done", "Done"]]} />}

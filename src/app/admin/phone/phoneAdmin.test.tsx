@@ -55,6 +55,7 @@ describe("the admin's phone app", () => {
       ["#orders", /to send/], ["#orders/o1266", /Mara Ellison.*Send to/], ["#m/pack", /Send to/], ["#m/counter", /parcel/], ["#m/waiting/money", /paid|Not paid/i], ["#m/waiting/ahead", /ahead/i],
       ["#catalog", /on sale/], ["#catalog/book/winter-ledger", /Winter Ledger.*Price.*Copies/], ["#m/waitlist", /Waiting for a book/],
       ["#messages", /Noor Aziz/], ["#reviews", /Beautifully made/], ["#customers", /Everyone/], ["#m/message/m1", /consignment/], ["#m/reader/mara@example.com", /Mara Ellison.*orders/],
+      ["#discounts", /WINTER15/], ["#m/discount/d1", /WINTER15.*used/], ["#m/discount-edit/new", /What it does/], ["#gift-cards", /still to spend/], ["#gift-cards/g1", /Ben Osei/], ["#m/gift-new", /Who it's for/],
       ["#m/find", /Places/], ["#m/more", /Your shop.*Sign out/],
     ];
     for (const [hash, says] of screens) { await go(hash); expect(words(), hash).toMatch(says); expect(words(), hash).not.toContain("stopped working"); }
@@ -122,9 +123,9 @@ describe("the admin's phone app", () => {
   }, 30000);
 
   it("shows a page it has no screen for whole, in its frame, and keeps the earlier phone layout one tap away", async () => {
-    await open("#discounts");
+    await open("#settings/payments");
     await until(() => document.querySelector(".phframe .rp-page"));
-    await until(() => /WINTER15/.test(words(document.querySelector(".phframe"))));
+    await until(() => /Payments/.test(words(document.querySelector(".phframe"))));
     await go("#m/more");
     await press(/The admin as it was on a phone/);
     await until(() => !document.querySelector(".ph"));

@@ -61,10 +61,10 @@ export function usePhoneNav({ locked, mustAsk, ask }: { locked: () => boolean; m
       }
       if (guard.current.locked()) return;
       const hash = window.location.hash, list = shown(now.current), top = list[list.length - 1];
-      if (top?.place.screen === "page" && hash !== top.hash && guard.current.mustAsk()) {
-        // Unsaved changes on that page: stay on it, and go only once the owner says so.
+      if (top && hash !== top.hash && guard.current.mustAsk()) {
+        // Unsaved changes on that screen: stay on it, and go only once the owner says so.
         window.history.pushState(null, "", urlFor(top.hash));
-        void guard.current.ask().then((ok) => { if (ok) { window.location.hash = hash || "#overview"; } });
+        void guard.current.ask().then((ok) => { if (ok) { swapping.current = true; window.location.hash = hash || "#overview"; } });
         return;
       }
       arrive(hash);

@@ -179,6 +179,15 @@ export default defineConfig(({ command }) => ({
               priority: 15,
             },
             {
+              // The checkout's own form pieces (the card box, the address fields). On their own: the group below folds small
+              // pieces together, and a new admin page once folded these into what every book page downloads.
+              name: 'checkout-form',
+              test: /[\\/]features[\\/]site[\\/](cardAttempt|StripeCardForm|paymentContrast|CheckoutFields|CountryField|GoogleMark|addressSuggest|comboboxAria)\.tsx?$/,
+              minShareCount: 2,
+              entriesAware: true,
+              priority: 12,
+            },
+            {
               // Code several lazy pages share, split by which pages use it. One chunk for all of it (or a "firebase"
               // vendor chunk) makes every shop page download the full Firebase SDK that only checkout, account and
               // the admin need. The threshold folds small pieces together, so pages keep few script files.

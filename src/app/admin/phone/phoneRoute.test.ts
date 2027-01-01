@@ -8,7 +8,7 @@ describe("where the phone app is", () => {
       .toEqual(["today:", "today:", "orders:", "order:o1266", "books:", "book:winter-ledger", "people:messages", "people:reviews", "people:buyers"]);
   });
   it("shows a page with no phone screen whole, in its frame", () => {
-    for (const page of ["inventory", "launches", "settings/payments", "overview/sales", "discounts"]) expect(placeFromHash(`#${page}`), page).toMatchObject({ screen: "page", arg: page });
+    for (const page of ["inventory", "launches", "settings/payments", "overview/sales"]) expect(placeFromHash(`#${page}`), page).toMatchObject({ screen: "page", arg: page });
     expect(placeFromHash(full("orders"))).toMatchObject({ screen: "page", route: { tab: "orders" } });
     expect(placeFromHash(full("orders/o1"))).toMatchObject({ screen: "page", route: { tab: "orders", orderId: "o1" } });
   });

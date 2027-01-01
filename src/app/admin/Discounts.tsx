@@ -7,11 +7,11 @@ import toast from "react-hot-toast";
 import { discountCategoryChoices } from "../features/site/discountCategories";
 import { discountState as state, today, NEW_DISCOUNT_EVENT } from "./discountState";
 import { discountPerformance, duplicateDiscount, perfKey } from "./discountPerformance";
-import { validateDiscountDraft, draftFrom } from "./discountValidation";
+import { saveDiscountBatch, shareLinkFor } from "./discountActions";
+import { EMPTY_DISCOUNT as EMPTY, discountPayload, validateDiscountDraft, draftFrom } from "./discountValidation";
 import { describeDiscount, discountStub } from "./discountDescribe";
 import { copyText } from "./clipboard";
-import { discountShareLink } from "../features/site/sharedDiscount";
-import { MAX_BATCH, batchCodes, cleanPrefix, codesCsv, randomCode } from "./discountCodes";
+import { MAX_BATCH, batchCodes, cleanPrefix, randomCode } from "./discountCodes";
 import {
   ActionMenu, Checkbox, ConfirmDialog, Dialog, EmptyState, ErrorState, FilterBar, IconButton, LoadingState,
   PrimaryButton, SearchField, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField,
@@ -59,13 +59,6 @@ const isAutomatic = (d: any) => d?.method === "automatic";
 /** The name the owner knows a discount by: its code, or an automatic offer's title. */
 const discountName = (d: any) => (isAutomatic(d) ? d.title || "Automatic offer" : d.code);
 
-const EMPTY: any = {
-  code: "", type: "percentage", value: 10, isActive: true, startDate: "", expiryDate: "", minOrderAmount: "", minQuantity: "", maxDiscountAmount: "",
-  usageLimit: "", onePerCustomer: false, appliesTo: "all", selectedCategories: [], selectedProducts: [],
-  allowedEmailDomains: "", allowedCustomerEmails: "", description: "", buyQuantity: 1, getQuantity: 1,
-  getDiscountValue: 100, tiers: [{ minSpend: 0, value: 0, type: "percentage" }],
-  method: "code", title: "", giftBookId: "", giftVariantId: "",
-};
 
 // ─── Create / edit dialog ─────────────────────────────────────────────────────
 
@@ -112,29 +105,7 @@ function DiscountDialog({ initial, otherCodes = [], books, shopCategories, onClo
       const save = batch.on && !isEdit && !automatic
         ? (data: any) => onSaveBatch({ ...data, usageLimit: 1 }, batchCodes(batch.prefix, Number(batch.count), otherCodes))
         : onSave;
-      await save({
-        ...form,
-        method: automatic ? "automatic" : "code",
-        // Automatic offers have no code, so they can never be typed in at checkout.
-        code: automatic ? "" : String(form.code || "").toUpperCase().trim(),
-        title: automatic ? String(form.title || "").trim() : "",
-        giftBookId: form.type === "gift" ? form.giftBookId || null : null,
-        giftVariantId: form.type === "gift" ? form.giftVariantId || null : null,
-        onePerCustomer: automatic ? false : !!form.onePerCustomer,
-        value: form.type === "freeship" || form.type === "gift" ? 0 : Number(form.value) || 0,
-        minOrderAmount: form.minOrderAmount !== "" ? Number(form.minOrderAmount) : null,
-        minQuantity: form.minQuantity !== "" ? Number(form.minQuantity) : null,
-        maxDiscountAmount: form.maxDiscountAmount !== "" && form.maxDiscountAmount != null && form.type !== "freeship" && form.type !== "gift" ? Number(form.maxDiscountAmount) : null,
-        usageLimit: form.usageLimit !== "" ? Number(form.usageLimit) : null,
-        selectedCategories: form.appliesTo === "categories" ? (form.selectedCategories || []) : [],
-        selectedProducts: form.appliesTo === "products" ? (form.selectedProducts || []) : [],
-        allowedEmailDomains: automatic ? "" : form.allowedEmailDomains || "",
-        allowedCustomerEmails: automatic ? "" : form.allowedCustomerEmails || "",
-        buyQuantity: form.type === "bogo" ? (Number(form.buyQuantity) || 1) : null,
-        getQuantity: form.type === "bogo" ? (Number(form.getQuantity) || 1) : null,
-        getDiscountValue: form.type === "bogo" ? Number(form.getDiscountValue ?? 100) : null,
-        tiers: form.type === "tiered" ? (form.tiers || []) : null,
-      });
+      await save(discountPayload(form));
     } finally {
       setSaving(false);
     }
@@ -349,7 +320,6 @@ const shopDay = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date)
   ? new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
   : new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
-const shareLinkFor = (code: string) => discountShareLink(code, window.location.origin, import.meta.env.BASE_URL);
 
 // The link a shopper opens to get the code filled in at checkout (sharedDiscount.ts). Checkout checks
 // it with the server like a typed code, so a paused, expired or used-up code is simply refused there.
@@ -425,20 +395,10 @@ export function Discounts() {
 
   // Single-use batch: one createDiscount per code; reports what worked and downloads those codes.
   const handleSaveBatch = async (data: any, codes: string[]) => {
-    const results = await Promise.allSettled(codes.map(code => adminApi.saveDiscount({ ...data, code })));
-    const created = codes.filter((_, i) => results[i].status === "fulfilled");
-    const failed = codes.length - created.length;
-    if (created.length) {
-      try {
-        const url = URL.createObjectURL(new Blob([codesCsv(created, describeDiscount(data, books || []))], { type: "text/csv;charset=utf-8" }));
-        const a = document.createElement("a");
-        a.href = url; a.download = `discount-codes-${today()}.csv`; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch { /* the codes are still in the list */ }
-    }
+    const { created, failed, why } = await saveDiscountBatch(data, codes, books || []);
     if (!failed) toast.success(`${created.length} single-use codes created`);
     else if (created.length) toast.error(`${created.length} codes created; ${failed} failed. Create the rest again.`);
-    else toast.error(plainError((results.find(r => r.status === "rejected") as PromiseRejectedResult | undefined)?.reason, "No codes could be created"));
+    else toast.error(plainError(why, "No codes could be created"));
     // Nothing created: keep the dialog (and what was typed) as it is for another try.
     if (created.length) { setDialogOpen(false); setEditing(null); load(); }
   };

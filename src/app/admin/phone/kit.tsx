@@ -268,10 +268,20 @@ export function Sure({ text, yes, no = "Keep it", danger, run }: { text: ReactNo
 }
 
 export type Field =
-  | { id: string; label: string; kind?: "text" | "long" | "number" | "money" | "date" | "email" | "url" | "tel"; hint?: string; placeholder?: string; required?: boolean; max?: number }
+  | { id: string; label: string; kind?: "text" | "long" | "number" | "money" | "date" | "email" | "url" | "tel"; hint?: string; placeholder?: string; required?: boolean; max?: number; rows?: number }
   | { id: string; label: string; kind: "pick"; options: Array<[value: string, label: string]>; hint?: string; required?: boolean }
   | { id: string; label: string; kind: "switch"; hint?: string };
-type Values = Record<string, string>;
+export type Values = Record<string, string>;
+/** A form's fields, in a sheet or on a page. A switch is "1" or "". `wrong`: what to say under a field. */
+export function Fields({ fields, v, set, first, wrong = {} }: { fields: Array<Field | false | null | undefined>; v: Values; set: (id: string, value: string) => void; first?: boolean; wrong?: Record<string, string | undefined> }) {
+  return <>{fields.filter((f): f is Field => !!f).map((f, n) => f.kind === "switch"
+    ? <Toggle key={f.id} t={f.label} d={f.hint} on={v[f.id] === "1"} onChange={(on) => set(f.id, on ? "1" : "")} />
+    : <label className="fld" key={f.id}><span>{f.label}</span>
+      {f.kind === "long" ? <textarea data-first={first && !n ? "" : undefined} rows={f.rows || 5} maxLength={f.max} value={v[f.id]} placeholder={f.placeholder} onChange={(e) => set(f.id, e.target.value)} />
+        : f.kind === "pick" ? <select value={v[f.id]} onChange={(e) => set(f.id, e.target.value)}>{f.options.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select>
+        : <input data-first={first && !n ? "" : undefined} type={f.kind === "number" || f.kind === "money" ? "text" : f.kind || "text"} inputMode={f.kind === "number" ? "numeric" : f.kind === "money" ? "decimal" : undefined} maxLength={f.max} autoComplete="off" placeholder={"placeholder" in f ? f.placeholder : undefined} value={v[f.id]} onChange={(e) => set(f.id, e.target.value)} />}
+      {wrong[f.id] ? <small className="bad b6" role="alert">{wrong[f.id]}</small> : f.hint && <small>{f.hint}</small>}</label>)}</>;
+}
 /** A short form in a sheet. `save` returns a message to keep it open, or nothing when it is done. */
 export function Form({ fields, start = {}, save, button = "Save", note, danger }: { fields: Field[]; start?: Values; save: (v: Values) => Promise<string | void> | string | void; button?: string; note?: ReactNode; danger?: boolean }) {
   const [v, setV] = useState<Values>(() => Object.fromEntries(fields.map((f) => [f.id, start[f.id] ?? (f.kind === "pick" ? f.options[0]?.[0] ?? "" : "")])));
@@ -287,13 +297,7 @@ export function Form({ fields, start = {}, save, button = "Save", note, danger }
   return (
     <InSheet foot={<Btn k={!danger} danger={danger} full busy={busy} onClick={() => { void press(); }}>{button}</Btn>}>
       {note && <p className="sm" style={{ margin: "0 4px 12px" }}>{note}</p>}
-      {fields.map((f, n) => f.kind === "switch"
-        ? <Toggle key={f.id} t={f.label} d={f.hint} on={v[f.id] === "1"} onChange={(on) => change(f.id, on ? "1" : "")} />
-        : <label className="fld" key={f.id}><span>{f.label}</span>
-          {f.kind === "long" ? <textarea data-first={n ? undefined : ""} rows={5} maxLength={f.max} value={v[f.id]} placeholder={f.placeholder} onChange={(e) => change(f.id, e.target.value)} />
-            : f.kind === "pick" ? <select value={v[f.id]} onChange={(e) => change(f.id, e.target.value)}>{f.options.map(([o, l]) => <option key={o} value={o}>{l}</option>)}</select>
-            : <input data-first={n ? undefined : ""} type={f.kind === "number" || f.kind === "money" ? "text" : f.kind || "text"} inputMode={f.kind === "number" ? "numeric" : f.kind === "money" ? "decimal" : undefined} maxLength={f.max} autoComplete="off" placeholder={"placeholder" in f ? f.placeholder : undefined} value={v[f.id]} onChange={(e) => change(f.id, e.target.value)} />}
-          {f.hint && <small>{f.hint}</small>}</label>)}
+      <Fields fields={fields} v={v} set={change} first />
       {problem && <p className="bad b6" role="alert">{problem}</p>}
     </InSheet>
   );
