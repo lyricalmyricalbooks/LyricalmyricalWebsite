@@ -175,4 +175,17 @@ if (typeof location !== "undefined" && /[?&]covers=1/.test(location.search)) {
   const inks = [["#1f4e79", "#ffcca2"], ["#b9573a", "#efede8"], ["#3c5a3e", "#f0c7f9"], ["#1f1e1b", "#f08a3c"], ["#a9e8c6", "#1f1e1b"], ["#ffd9d1", "#a8372a"]];
   const cover = (title, [paper, ink]) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="760"><rect width="600" height="760" fill="${paper}"/><circle cx="420" cy="250" r="150" fill="${ink}" opacity=".85"/><text x="48" y="620" font-family="sans-serif" font-size="64" font-weight="700" fill="${ink}">${title.split(" ").slice(0, 2).join(" ")}</text></svg>`)}`;
   seed.books = seed.books.map((b, i) => (b.photos?.length ? b : { ...b, photos: [{ id: `cover${i}`, url: cover(b.title, inks[i % inks.length]) }] }));
+  // Postage, ways to pay and pickup as a shop that sells has them, for the phone app's settings screens.
+  const rate = (id, name, base, additional, days, more) => ({ id, name, type: "flat", enabled: true, base, additional, perKg: 0, percent: 0, handlingFee: 0, freeOver: null, minPrice: null, maxPrice: null, minWeight: null, maxWeight: null, minItems: null, maxItems: null, deliveryDays: days, note: "", ...more });
+  const zone = (id, name, countries, rates) => ({ id, name, countries, continents: [], restOfWorld: !countries.length, rates });
+  seed["shipping-profiles"] = [
+    { id: "general-profile", name: "General Profile", freeShippingOver: 150, handlingFee: null, defaultItemWeightG: 500, zones: [zone("z1", "Canada", ["CA"], [rate("r1", "Standard", 14, 4, "3-5"), rate("r2", "Express", 24, 6, "1-2", { minWeight: 1000, enabled: false })]), zone("z2", "United States", ["US"], [rate("r3", "Standard", 19, 6, "6-10")]), zone("z3", "Europe", ["IT", "FR", "DE", "ES", "NL"], [rate("r4", "Airmail", 32, 9, "10-15")]), zone("z4", "Everywhere else", [], [rate("r5", "Airmail", 38, 11, "15-20")])] },
+    { id: "zines", name: "Zines", freeShippingOver: null, handlingFee: null, defaultItemWeightG: 150, zones: [zone("z5", "Canada", ["CA"], [rate("r6", "Letter post", 5, 1, "4-7")])] },
+  ];
+  const site = seed.settings.find((x) => x.id === "website");
+  site.payments = { ...site.payments, stripe: { ...site.payments?.stripe, connected: true, applePay: true, publicKey: `pk_live_${"x".repeat(24)}`, secretKeyStored: true }, paypal: { ...site.payments?.paypal, connected: false }, footerBadges: ["visa", "mastercard", "applepay"], manualMethods: [{ id: "manual_1", type: "bank", name: "E-transfer", instructions: "Send it to books@example.com with your order number.", enabled: true }] };
+  seed.adminSecrets = [...(seed.adminSecrets || []).filter((x) => x.id !== "stripe"), { id: "stripe", secretKey: "saved" }];
+  site.location = { street: "12 Made-up Lane", city: "Toronto", state: "Ontario", zip: "M6G 1A1", country: "Canada", ...site.location };
+  site.policies = { shipping: "We send books within three days, from Toronto.", privacy: "We keep what we need to send your order.", ...site.policies };
+  site.localFulfillment = { enabled: true, pickupLocations: [{ id: "studio", enabled: true, name: "The studio", price: 0, postalPrefixes: ["M"], address: { street: "", city: "Toronto", state: "ON", zip: "", country: "Canada" }, instructions: "Ring the second bell.", hours: "Fridays, 12 to 6", estimate: "In 1 or 2 working days" }], deliveryZones: [{ id: "downtown", enabled: false, name: "Downtown", price: 6, minimumSubtotal: 40, postalPrefixes: ["M5V", "M6G"], postalCodes: [], instructions: "", estimate: "Within 2 working days" }] };
 }

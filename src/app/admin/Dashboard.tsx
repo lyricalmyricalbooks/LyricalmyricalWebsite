@@ -22,7 +22,6 @@ import { anyDirty, useBeforeUnloadWhenDirty } from "./settingsDirty";
 import { adminApi } from "./api";
 import { scrubSavedSecrets } from "./privateKeys";
 import toast from "react-hot-toast";
-import { shopDayKey } from "../lib/shopDay";
 import {
   AppShell, Sidebar, Topbar, PageHeader, Breadcrumbs, PrimaryButton, SecondaryButton,
   IconButton, Dialog, ToastProvider, Tabs, SyncChip, useOnline, LoadingState, PageSkeleton, useConfirm, PageAlertsSlot, PageWarningsSlot, RailHost, FlatSubTabs,
@@ -120,7 +119,7 @@ export function Dashboard() {
   const [oldPhoneView, setOldPhoneView] = useState(keepsOldPhoneView);
   const phoneApp = phone && !oldPhoneView;
   const inPhoneApp = useRef(phoneApp); inPhoneApp.current = phoneApp;
-  const phoneShows = useRef<string | null>(null), phoneGo = useRef<((hash: string, swap?: boolean) => void) | null>(null);
+  const phoneShows = useRef<string | null>(null), phonePage = useRef<string | null>(null), phoneGo = useRef<((hash: string, swap?: boolean) => void) | null>(null);
   const choosePhoneView = (old: boolean) => { try { if (old) localStorage.setItem(PHONE_VIEW_KEY, "old"); else localStorage.removeItem(PHONE_VIEW_KEY); } catch { /* this visit only */ } phoneShows.current = null; setOldPhoneView(old); };
   useAdminAppManifest();
   useWebsiteTabName();
@@ -254,7 +253,10 @@ export function Dashboard() {
     const current = window.location.hash;
     if (phoneApp) {
       // The phone app holds the address. Only a change made in here (a link inside a page it shows) moves it.
-      const asked = phoneShows.current;
+      const asked = phoneShows.current, first = phonePage.current === null;
+      phonePage.current = next;
+      // Opened straight on a whole page: it was asked for before this page's own first look, which still says Overview.
+      if (first && asked !== null) return;
       phoneShows.current = next;
       if (asked === null || asked === next || next === "#designer") return;
       const to = followAdmin(current, next);
@@ -701,17 +703,7 @@ export function Dashboard() {
   };
   // Taxes › Download tax report: this year so far, day by day (the Overview's sales report, paid real orders only).
   const downloadTaxReport = async () => {
-    try {
-      const { salesReportCsv } = await import("./overview/salesReport");
-      const { isRealPaidOrder } = await import("./overview/overviewInsights");
-      const end = shopDayKey(Date.now());
-      const start = `${end.slice(0, 4)}-01-01`;
-      const csv = salesReportCsv((await getOrdersCached({ scope: "all" })).filter(isRealPaidOrder), start, end);
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-      const a = document.createElement("a");
-      a.href = url; a.download = `tax-report-${start}-to-${end}.csv`; a.click();
-      URL.revokeObjectURL(url);
-    } catch { toast.error("Couldn't build the tax report. Try again."); }
+    try { await (await import("./taxReport")).downloadTaxReport(); } catch { toast.error("Couldn't build the tax report. Try again."); }
   };
   // Email sender › Send a test email: the Emails tab's own "Send test" box.
   const showTestEmail = () => {
@@ -895,6 +887,7 @@ export function Dashboard() {
           <PhoneAdmin page={page} pageHash={pageHash} openRoute={openRouteForPhone} locked={showEditor || inStudio} askToLeave={leaveSettings} goRef={phoneGo}
             bridge={{
               appearance, user: { name: userName || "", email: user.email || "" }, settings, badges: otherBadges,
+              saved: originalSettings, settingsFailed: !settingsLoading && !originalSettings, loadSettings: () => { void loadSettings(); }, saveSection,
               alerts: [...settingsAlerts(originalSettings), ...alerts], checkAgain: () => refreshAlertsRef.current(),
               wallOn: !!settings?.design?.showUnderConstruction, checkoutPaused: maintenanceOn, setWall: toggleUnderConstruction,
               toggleTheme, signOut: () => { void handleLogout(); }, openLogs: () => setShowLogs(true), openHelp: () => setHelpOpen(true), openSite,

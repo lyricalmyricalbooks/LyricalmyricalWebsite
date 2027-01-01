@@ -9,7 +9,7 @@ import { Big, Failed, Form, LinkBtn, List, Nums, PageTop, Pic, Row, Say, Screen,
 import { readConsent, readNotes, saveNoteHere, usePeople } from "./peopleData";
 import { OrderRow, useCover } from "./OrdersScreen";
 import { cad0, dayWords, placeOf, stepOf } from "./orderWork";
-import { at, full } from "./phoneRoute";
+import { at } from "./phoneRoute";
 
 export function Reader({ arg }: { arg: string }) {
   const ph = usePh(), cover = useCover();
@@ -41,7 +41,7 @@ export function Reader({ arg }: { arg: string }) {
       <List>
         <Row lo icon="copy" t="Copy their email" next={false} onClick={() => { void copyText(key, "Email address"); }} />
         <Row lo icon="gift" t="Send a gift card" onClick={() => ph.go(at("gift-new", key))} />
-        <Row lo icon="doc" t="Their data, to download or erase" onClick={() => ph.go(full("settings/general"))} />
+        <Row lo icon="doc" t="Their data, to download or erase" onClick={() => ph.go(at("set-privacy", key))} />
       </List>
     </Screen>
   );

@@ -26,6 +26,15 @@ of screens, drawn for a thumb. It is not the desktop design made narrow, and new
 3. Add it to `phoneAdmin.test.tsx` and to `SCREENS` in `scripts/phone-app-check.mjs`. CI's `phone-app` job opens each one in a
    real phone-sized browser, by day and by night, and keeps the pictures.
 
+## Settings
+
+`settings/` holds the shop's settings: `Shop` (open or closed, name, policies, limits), `Postage`, `Pickup`, `Pay` (and taxes),
+`Emails` and `Behind` (connections, AI, privacy, backups, errors, visitors). A screen keeps its own draft and saves one part with
+`saveSection`, the Dashboard's own (`settings/saved.tsx`), or with the call the desktop page uses. The rules both layouts share are in
+`shippingEdit.ts`, `paymentEdit.ts`, `localFulfillmentDraft.ts`, `emailSettings.ts`, `generalSettings.ts`, `privacyActions.ts`, `exportLists.ts`
+and `aiSettings.ts`: change a rule there, never here. Keys and passwords are never shown or typed here; a row opens the whole page for them.
+`useLoad` tells every mounted screen when something is read again, since the screens underneath stay mounted.
+
 ## The sheet
 
 `phone.css` is one sheet under `.ph`. Colours come from `look/one-style.css`; corners from its five names (`--r-big` to

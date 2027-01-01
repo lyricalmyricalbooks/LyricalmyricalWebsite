@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { adminApi } from './api';
 import type { LocalFulfillmentConfig } from '../features/site/types';
 import { quoteLocalFulfillment, validateLocalFulfillment } from '../features/site/localFulfillment';
 import { SecondaryButton, DestructiveButton, SectionCard, TextField, TextArea, Toggle, SelectField, SaveBar, useConfirm } from './riso/components';
+import { areaPrefixes, newDeliveryZone, newTorontoPickup, pickupArea, postalList, quickPickupOn, useLocalFulfillmentDraft, withQuickPickup, type PickupArea } from './localFulfillmentDraft';
 import { useSettingsDirty } from './settingsDirty';
 import { friendlyError } from './settingsLayout';
 import { Bike, Check, MapPin, Store } from "lucide-react";
@@ -14,37 +15,6 @@ const money = (n: number) => (n > 0 ? `CA$${n.toFixed(2)}` : "Free");
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', paddingTop: 8 } as const;
 const GRID = { display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', alignItems: 'start' } as const;
 
-// Toronto postal codes all begin with M.
-const TORONTO_AREA = ['M'];
-const newTorontoPickup = () => ({ id: crypto.randomUUID(), enabled: false, name: 'Local pickup', price: 0, postalPrefixes: [...TORONTO_AREA], address: { street: '', city: 'Toronto', state: 'ON', zip: '', country: 'Canada' }, instructions: 'Free pickup for those in Toronto. We\u2019ll email you the pickup details.', hours: '', estimate: '' });
-
-export function useLocalFulfillmentDraft(load = true) {
-  const [config, setConfig] = useState<LocalFulfillmentConfig>({ enabled: false, pickupLocations: [], deliveryZones: [] });
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  // What is saved in Firestore, so the quick pickup switch can save only its own change.
-  const [saved, setSaved] = useState<LocalFulfillmentConfig | null>(null);
-  useEffect(() => {
-    if (!load) return;
-    let active = true;
-    adminApi.getSettings().then(settings => {
-      if (!active) return;
-      const raw = settings.localFulfillment ?? { enabled: false, pickupLocations: [], deliveryZones: [] };
-      const text = (value: unknown) => typeof value === 'string' ? value : '';
-      const records = (value: unknown) => Array.isArray(value) ? value : [];
-      const common = (record: any) => ({ ...record, id: text(record?.id) || crypto.randomUUID(), enabled: record?.enabled === true, name: text(record?.name), price: typeof record?.price === 'number' ? record.price : NaN, instructions: text(record?.instructions), estimate: text(record?.estimate) });
-      const next: LocalFulfillmentConfig = { enabled: raw.enabled === true, pickupLocations: records(raw.pickupLocations).map(record => ({ ...common(record), hours: text(record?.hours), postalPrefixes: records(record?.postalPrefixes).map(text), address: Object.fromEntries(['street', 'city', 'state', 'zip', 'country'].map(field => [field, text(record?.address?.[field])])) as any })), deliveryZones: records(raw.deliveryZones).map(record => ({ ...common(record), minimumSubtotal: typeof record?.minimumSubtotal === 'number' ? (record as any).minimumSubtotal : NaN, postalPrefixes: records(record?.postalPrefixes).map(text), postalCodes: records(record?.postalCodes).map(text) })) };
-      setConfig(next);
-      setSaved(next);
-      if (validateLocalFulfillment(raw).length) setNotice('Saved local configuration needs repair. Review all fields before saving.');
-      setLoaded(true);
-    }).catch(() => { if (active) setNotice('Could not load local fulfillment. Reload before saving.'); });
-    return () => { active = false; };
-  }, [load]);
-  return { config, setConfig, notice, setNotice, busy, setBusy, loaded, saved, setSaved };
-}
-
 export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof useLocalFulfillmentDraft> } = {}) {
   const localDraft = useLocalFulfillmentDraft(!draft);
   const { config, setConfig, notice, setNotice, busy, setBusy, loaded, saved, setSaved } = draft ?? localDraft;
@@ -53,7 +23,7 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
   const [postal, setPostal] = useState('');
   const [askConfirm, confirmNode] = useConfirm();
   // The chosen "Who can choose pickup" mode per location: a custom list of just ['M'] would otherwise read back as Toronto only.
-  const [areaModes, setAreaModes] = useState<Record<string, 'toronto' | 'custom' | 'everyone'>>({});
+  const [areaModes, setAreaModes] = useState<Record<string, PickupArea>>({});
   async function remove(kind: 'pickupLocations' | 'deliveryZones', id: string, name: string) {
     const what = kind === 'pickupLocations' ? 'pickup location' : 'delivery zone';
     if (!(await askConfirm({ title: `Remove this ${what}?`, message: `${name ? `“${name}”` : `This ${what}`} will be removed when you save. Discard instead of saving to keep it.`, confirmLabel: `Remove ${what}` }))) return;
@@ -67,7 +37,7 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
   function move(kind: 'pickupLocations' | 'deliveryZones', index: number, offset: number) {
     setConfig(current => { const records = [...current[kind]]; const target = index + offset; if (target < 0 || target >= records.length) return current; [records[index], records[target]] = [records[target], records[index]]; return { ...current, [kind]: records }; });
   }
-  const pickupOn = config.enabled && config.pickupLocations.some(location => location.enabled);
+  const pickupOn = quickPickupOn(config);
   async function save(next: LocalFulfillmentConfig) {
     const problems = validateLocalFulfillment(next);
     if (problems.length) { setNotice(problems.join(' ')); return false; }
@@ -78,12 +48,6 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
   }
   // One click: turn on (creating a Toronto pickup if there isn't one) or off, and save straight away.
   // Applied to the saved settings only, so other unsaved edits on this page are never saved with it.
-  const withQuickPickup = (base: LocalFulfillmentConfig, on: boolean): LocalFulfillmentConfig => {
-    const locations = base.pickupLocations.length ? base.pickupLocations : [newTorontoPickup()];
-    return on
-      ? { ...base, enabled: true, pickupLocations: locations.map((location, index) => index === 0 ? { ...location, enabled: true, address: { ...location.address, state: location.address.state || 'ON', country: location.address.country || 'Canada' } } : location) }
-      : { ...base, pickupLocations: base.pickupLocations.map(location => ({ ...location, enabled: false })) };
-  };
   async function setQuickPickup(on: boolean) {
     const base = saved ?? config;
     const nextSaved = withQuickPickup(base, on);
@@ -108,18 +72,18 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
     </SectionCard>
     {config.pickupLocations.map((record, index) => {
       const areas = record.postalPrefixes ?? [];
-      const area = areaModes[record.id] ?? (!areas.length ? 'everyone' : areas.length === 1 && areas[0].trim().toUpperCase() === 'M' ? 'toronto' : 'custom');
+      const area = areaModes[record.id] ?? pickupArea(areas);
       return <SectionCard key={record.id} title={record.name || 'New pickup location'}>
         <div className="dr-beside">
         <div className="rp-stack">
           <Toggle label="Show this pickup at checkout" checked={record.enabled} onChange={enabled => patch('pickupLocations', record.id, { enabled })} />
           <TextField label="Name shoppers see" value={record.name} onChange={e => patch('pickupLocations', record.id, { name: e.target.value })} />
-          <SelectField label="Who can choose pickup" hint="Checked against the postal code the shopper enters at checkout." value={area} onChange={e => { const mode = e.target.value as 'toronto' | 'custom' | 'everyone'; setAreaModes(current => ({ ...current, [record.id]: mode })); patch('pickupLocations', record.id, { postalPrefixes: mode === 'toronto' ? [...TORONTO_AREA] : mode === 'everyone' ? [] : areas.length ? areas : ['M'] }); }}>
+          <SelectField label="Who can choose pickup" hint="Checked against the postal code the shopper enters at checkout." value={area} onChange={e => { const mode = e.target.value as PickupArea; setAreaModes(current => ({ ...current, [record.id]: mode })); patch('pickupLocations', record.id, { postalPrefixes: areaPrefixes(mode, areas) }); }}>
             <option value="toronto">Toronto only (postal codes starting with M)</option>
             <option value="custom">Specific postal areas…</option>
             <option value="everyone">Everyone, anywhere</option>
           </SelectField>
-          {area === 'custom' && <TextArea label="Pickup postal areas" hint="M = all of Toronto. M6G = one area." value={areas.join(', ')} onChange={e => patch('pickupLocations', record.id, { postalPrefixes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} />}
+          {area === 'custom' && <TextArea label="Pickup postal areas" hint="M = all of Toronto. M6G = one area." value={areas.join(', ')} onChange={e => patch('pickupLocations', record.id, { postalPrefixes: postalList(e.target.value) })} />}
           <div style={GRID}>
           <TextField label="Pickup fee (CAD)" hint="Use 0 for free pickup." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('pickupLocations', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
           <TextField label="When it's ready" hint="E.g. Ready in 1–2 business days." value={record.estimate ?? ''} onChange={e => patch('pickupLocations', record.id, { estimate: e.target.value })} />
@@ -137,7 +101,7 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
       </SectionCard>;
     })}
 
-    <SectionCard title="Local delivery" description="Hand-delivered to nearby postal areas." actions={<SecondaryButton onClick={() => setConfig({ ...config, deliveryZones: [...config.deliveryZones, { id: crypto.randomUUID(), enabled: false, name: '', price: 0, minimumSubtotal: 0, postalPrefixes: [], postalCodes: [], instructions: '', estimate: '' }] })}>Add delivery zone</SecondaryButton>}>
+    <SectionCard title="Local delivery" description="Hand-delivered to nearby postal areas." actions={<SecondaryButton onClick={() => setConfig({ ...config, deliveryZones: [...config.deliveryZones, newDeliveryZone()] })}>Add delivery zone</SecondaryButton>}>
       {!config.deliveryZones.length && <p className="rp-hint">No delivery zones yet. Choose <strong>Add delivery zone</strong>, list the postal areas you deliver to, set a fee, then switch it on.</p>}
     </SectionCard>
     {config.deliveryZones.map((record, index) => <SectionCard key={record.id} title={record.name || 'New delivery zone'}>
@@ -147,8 +111,8 @@ export function LocalFulfillmentSettings({ draft }: { draft?: ReturnType<typeof 
         <TextField label="Name shoppers see" value={record.name} onChange={e => patch('deliveryZones', record.id, { name: e.target.value })} />
         <div style={GRID}><TextField label="Delivery fee (CAD)" hint="Use 0 for free delivery." type="number" min={0} step="0.01" value={Number.isFinite(record.price) ? record.price : ''} onChange={e => patch('deliveryZones', record.id, { price: e.target.value === '' ? NaN : Number(e.target.value) })} />
         <TextField label="Smallest order (CAD)" hint="Printed books, after discounts. 0 = none." type="number" min={0} step="0.01" value={Number.isFinite(record.minimumSubtotal) ? record.minimumSubtotal : ''} onChange={e => patch('deliveryZones', record.id, { minimumSubtotal: e.target.value === '' ? NaN : Number(e.target.value) })} /></div>
-        <div style={GRID}><TextArea label="Postal prefixes" rows={2} hint="Three characters each, separated by commas or new lines." value={record.postalPrefixes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalPrefixes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} />
-        <TextArea label="Exact postal codes" rows={2} hint="Comma or line separated." value={record.postalCodes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalCodes: e.target.value.split(/[,\n]/).map(v => v.trim()).filter(Boolean) })} /></div>
+        <div style={GRID}><TextArea label="Postal prefixes" rows={2} hint="Three characters each, separated by commas or new lines." value={record.postalPrefixes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalPrefixes: postalList(e.target.value) })} />
+        <TextArea label="Exact postal codes" rows={2} hint="Comma or line separated." value={record.postalCodes.join(', ')} onChange={e => patch('deliveryZones', record.id, { postalCodes: postalList(e.target.value) })} /></div>
         <TextArea label="Delivery instructions shoppers see" value={record.instructions ?? ''} onChange={e => patch('deliveryZones', record.id, { instructions: e.target.value })} />
         <TextField label="When it arrives" hint="Shown to shoppers, e.g. Delivered within 2 business days." value={record.estimate ?? ''} onChange={e => patch('deliveryZones', record.id, { estimate: e.target.value })} />
         <div style={ROW}>{config.deliveryZones.length > 1 && <><SecondaryButton size="sm" disabled={index === 0} onClick={() => move('deliveryZones', index, -1)}>Move up</SecondaryButton><SecondaryButton size="sm" disabled={index === config.deliveryZones.length - 1} onClick={() => move('deliveryZones', index, 1)}>Move down</SecondaryButton></>}<span style={{ flex: 1 }} /><DestructiveButton size="sm" onClick={() => void remove('deliveryZones', record.id, record.name)}>Remove</DestructiveButton></div>

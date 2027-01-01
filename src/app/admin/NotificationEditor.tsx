@@ -1,10 +1,9 @@
 import { useState, useEffect, type ReactNode, type SyntheticEvent } from "react";
-import { collection, doc, getDoc, getDocs, limit, orderBy, query } from "firebase/firestore";
-import { db, auth } from "../../lib/firebase";
+import { auth } from "../../lib/firebase";
 import toast from "react-hot-toast";
-import { safeLogoUrl, slipWords } from "./emailTheme";
+import { safeLogoUrl } from "./emailTheme";
 import { orderPreviewVars, SLIP_HEADLINES } from "./emailPreviewData";
-import { compilePreviewHtml, ownSlipWords } from "./emailPreview";
+import { compilePreviewHtml } from "./emailPreview";
 import { clearWantedEmail, wantedEmail } from "./emailFocus";
 import { GmailSendingCard } from "./GmailSendingCard";
 import { currentRows, emailLogBadge, emailLogDetail, needsAttention } from "./emailLogDisplay";
@@ -15,6 +14,10 @@ import { useSettingsDirty } from "./settingsDirty";
 import { resendKeyProblem } from "./privateKeys";
 import { senderOf, senderProblems, withSender, type Sender } from "./senderSettings";
 import { BarChart3, BellRing, BookOpen, CheckCheck, CircleX, Hourglass, KeyRound, ListPlus, MapPin, Receipt, ShoppingBag, Star, Store, Truck, Undo2 } from "lucide-react";
+import {
+  ALERTS, defaultTemplate, GROUP_IDS, GROUP_LABELS, isDefaultTemplate, isSending, MAX_TRIES, ownWordsOf, plainName, readEmailLog, readEmailQueue, readEmailSettings, sendTestEmail, sentTemplate, TABS, TEMPLATE_IDS,
+  type AlertKey, type EmailLogEntry, type QueuedEmail,
+} from "./emailSettings";
 import { emailFunction, lastGmailProblem } from "./notificationApi";
 import { plainError } from "./plainError";
 import { useSubTab } from "./settingsLayout";
@@ -26,42 +29,6 @@ import { Envelope } from "./riso/drawn";
 
 type EmailView = "email-templates" | "email-setup" | "email-deliveries";
 
-type EmailLogEntry = {
-  id: string;
-  at?: string;
-  to?: string;
-  subject?: string;
-  /** "fallback" = Gmail missed and the backup sender (Resend) was tried; the next row has the outcome.
-   *  "queued" = every sender refused it; the retry queue will try again. "cancelled" = the owner stopped it. */
-  status?: "sent" | "failed" | "fallback" | "bounced" | "complained" | "queued" | "cancelled";
-  error?: string;
-  note?: string;
-  keySource?: string;
-  sandbox?: boolean;
-  from?: string;
-  attempt?: number;
-  retryAt?: string | null;
-  outboxId?: string;
-};
-
-/** One email in the server's retry queue (Settings › Notifications › Waiting to send). Never its HTML. */
-type QueuedEmail = {
-  id: string;
-  to: string;
-  subject: string;
-  kind: string;
-  status: "pending" | "failed";
-  attempts: number;
-  nextAttemptAt: string | null;
-  lastError: string;
-  createdAt: string | null;
-};
-
-const MAX_TRIES = 8;
-
-const GROUP_LABELS: Record<string, string> = { orders: "Orders", cart: "Cart", account: "Account", contact: "Contact form", giftCards: "Gift cards", bookshops: "Bookshops", launches: "Launches", other: "Other" };
-const TEMPLATE_IDS = Object.keys(DEFAULT_SETTINGS).filter((k) => k !== "brand" && k !== "new_order_admin" && k !== "shopAlerts") as TemplateKey[];
-const TABS = TEMPLATE_IDS.map((id) => ({ id, label: TAB_META[id]?.label || id.replace(/_/g, " "), group: TAB_META[id]?.group || "other" }));
 /** Each email's own icon in the picker. */
 const EMAIL_MARKS: Partial<Record<TemplateKey, Mark>> = {
   order_confirmation: { icon: CheckCheck, tint: "mint" }, order_pending_payment: { icon: Hourglass, tint: "apricot" }, shipping_confirmation: { icon: Truck, tint: "sky" },
@@ -69,17 +36,12 @@ const EMAIL_MARKS: Partial<Record<TemplateKey, Mark>> = {
   trade_approved: { icon: Store, tint: "mint" }, trade_declined: { icon: CircleX, tint: "alert" }, trade_order: { icon: Receipt, tint: "sky" },
   launch_joined: { icon: ListPlus, tint: "lilac" }, launch_early: { icon: KeyRound, tint: "mint" }, launch_out: { icon: BookOpen, tint: "sky" }, launch_reminder: { icon: BellRing, tint: "apricot" },
 };
-const ALERTS: Array<{ key: "newOrder" | "shipped" | "dailyOrderDigest" | "weeklySummary"; title: string; when: string; about: string; mark: Mark }> = [
-  { key: "newOrder", title: "New order", when: "Straight away", about: "A paid order, or one waiting for a manual payment. The subject always starts “[NEW ORDER]”, so filters keep working.", mark: { icon: ShoppingBag, tint: "mint" } },
-  { key: "shipped", title: "Shipped copy", when: "Straight away", about: "A copy of each order you mark as shipped.", mark: { icon: Truck, tint: "sky" } },
-  { key: "dailyOrderDigest", title: "Orders needing you", when: "Every day, 8am", about: "Late orders, stuck parcels, odd labels. Silent on quiet days.", mark: { icon: BellRing, tint: "apricot" } },
-  { key: "weeklySummary", title: "Last week's summary", when: "Mondays, 8am", about: "Sales, visits and best sellers against the week before, with a PDF of the highlights.", mark: { icon: BarChart3, tint: "lilac" } },
-];
-/** {{customer_name}} reads "Customer name" on its button. */
-const PLAIN_NAMES: Record<string, string> = { order_id: "Order number", ship_date: "Day it left", items_table: "List of books", book_titles: "Book titles", tracking_carrier: "Carrier", code: "Gift card code", item_title: "Book title", launch_date: "When it comes out" };
-const plainName = (name: string) => { const words = PLAIN_NAMES[name] || name.replace(/_url$/, " link").replace(/_/g, " "); return words[0].toUpperCase() + words.slice(1); };
-const isSending = (id: TemplateKey, data: NotificationSettings) => (id === "review_request" ? data[id]?.enabled === true : data[id]?.enabled !== false);
-const GROUP_IDS = [...Object.keys(GROUP_LABELS).filter((g) => TABS.some((t) => t.group === g)), "shopAlerts"];
+const ALERT_MARKS: Record<AlertKey, Mark> = {
+  newOrder: { icon: ShoppingBag, tint: "mint" },
+  shipped: { icon: Truck, tint: "sky" },
+  dailyOrderDigest: { icon: BellRing, tint: "apricot" },
+  weeklySummary: { icon: BarChart3, tint: "lilac" },
+};
 
 export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   focus?: "sender";
@@ -146,9 +108,9 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
 
   async function loadDeliveries(count = deliveryLimit) {
     try {
-      const snap = await getDocs(query(collection(db, "emailLog"), orderBy("at", "desc"), limit(count)));
-      setDeliveries(snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) })));
-      setDeliveriesMore(snap.docs.length >= count);
+      const rows = await readEmailLog(count);
+      setDeliveries(rows);
+      setDeliveriesMore(rows.length >= count);
       setDeliveriesError("");
     } catch (err: any) {
       console.warn("Could not load email delivery log:", err);
@@ -161,8 +123,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
 
   async function loadQueue() {
     try {
-      const data = await emailFunction({ action: "emailQueue" });
-      setQueue(Array.isArray(data.entries) ? data.entries : []);
+      setQueue(await readEmailQueue());
       setQueueError(false);
     } catch (err) {
       // Don't hide the card silently: emails may be waiting. Recent deliveries still lists every attempt.
@@ -207,58 +168,11 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     setLoadFailed(false);
     setLoading(true);
     try {
-      const docRef = doc(db, "settings", "notifications");
-      const snap = await getDoc(docRef);
-      if (snap.exists()) {
-        const dbData = snap.data() as any;
-        // Merge dbData with default settings to prevent issues with missing fields
-        // Every template (and anything else saved, e.g. shop alerts) merged over its defaults.
-        const loaded: any = { ...dbData, brand: { ...DEFAULT_SETTINGS.brand, ...(dbData.brand || {}) } };
-        for (const id of TEMPLATE_IDS) loaded[id] = { ...DEFAULT_SETTINGS[id], ...(dbData[id] || {}) };
-        // An older saved new_order_admin.enabled carries over until shopAlerts is saved.
-        loaded.shopAlerts = {
-          ...(dbData.shopAlerts || {}),
-          newOrder: dbData.shopAlerts?.newOrder ?? (dbData.new_order_admin?.enabled !== false),
-          shipped: dbData.shopAlerts?.shipped !== false,
-        };
-        if (dbData.brand?.resendApiKey || dbData.resendApiKey) {
-          // Older saves left the key in the public doc: move it to adminSecrets now.
-          // Blank the on-screen copy only once the move succeeded: otherwise the next Save would erase the only copy.
-          try {
-            await adminApi.saveNotificationSettings({ ...dbData, brand: { ...(dbData.brand || {}), resendApiKey: dbData.brand?.resendApiKey || dbData.resendApiKey } });
-            loaded.brand.resendApiKey = "";
-            await adminApi.markKeysMigrated("resend").catch(err => console.warn("Could not mark the Resend key as moved:", err));
-          } catch (err) {
-            console.warn("Could not move Resend key:", err);
-            loaded.brand.resendApiKey = dbData.brand?.resendApiKey || dbData.resendApiKey;
-            toast.error("Couldn't move your saved Resend key to the admin-only store. It has been kept; Save this page to try again.");
-          }
-        }
-        const flags = await adminApi.getPrivateKeyFlags();
-        loaded.brand.resendApiKeyStored = flags.resend;
-        setResendWasPublic(flags.resendMigrated);
-        setData(loaded);
-        setOriginal(JSON.stringify(loaded));
-      } else {
-        setOriginal(JSON.stringify(DEFAULT_SETTINGS));
-        // Pre-fill general site settings logo if available
-        try {
-          const generalSnap = await getDoc(doc(db, "settings", "website"));
-          if (generalSnap.exists()) {
-            const generalData = generalSnap.data();
-            const siteLogo = generalData.general?.logoUrl || "";
-            setData(prev => ({
-              ...prev,
-              brand: {
-                ...prev.brand,
-                logoUrl: siteLogo
-              }
-            }));
-          }
-        } catch (err) {
-          console.warn("Could not load logo default:", err);
-        }
-      }
+      const found = await readEmailSettings();
+      if (found.keyMoveFailed) toast.error("Couldn't move your saved Resend key to the admin-only store. It has been kept; Save this page to try again.");
+      setResendWasPublic(found.resendWasPublic);
+      setData(found.data);
+      setOriginal(found.original);
     } catch (err) {
       console.error("Failed to load notifications settings:", err);
       setLoadFailed(true);
@@ -318,15 +232,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
     setTestResult(null);
     try {
       // What is on screen, saved or not: the template's words and the email branding.
-      const { subject, body, buttonText, signoff, headline } = currentTemplate;
-      const extra = Object.fromEntries((Object.keys(SLIP_FIELDS) as SlipField[]).filter((k) => currentTemplate[k]).map((k) => [k, currentTemplate[k]]));
-      const { logoUrl, brandColor, emailTheme, emailStyle } = data.brand || ({} as NotificationSettings["brand"]);
-      await emailFunction({
-        templateId: activeTab,
-        email: testEmail.trim(),
-        template: { subject, body, buttonText, signoff, headline, ...extra },
-        brand: { logoUrl, brandColor, emailTheme, emailStyle },
-      });
+      await sendTestEmail(activeTab, currentTemplate, data.brand, testEmail);
 
       setTestResult({ ok: true, message: `Sent to ${testEmail.trim()}. Check that inbox (and its spam folder).` });
       toast.success(`Test email sent to ${testEmail}!`);
@@ -349,10 +255,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   if (loading) return <LoadingState label="Loading notification templates…" />;
   if (loadFailed) return <ErrorState title="Your email templates couldn't be loaded" description="Nothing has been changed. Saving is switched off until they load, so the defaults can't replace your saved emails." onRetry={() => { void loadSettings(); }} />;
 
-  const slipLook = data.brand?.emailStyle === "slip";
-  const ownWords: Partial<Record<SlipField, string>> | null = slipLook ? ownSlipWords(activeTab) : null;
-  // The words the email really sends: in the Order slip look the older default words are swapped for its own.
-  const currentTemplate: TemplateFields = ownWords ? { ...(data[activeTab] || DEFAULT_SETTINGS[activeTab]), ...slipWords(activeTab, data[activeTab]) } : data[activeTab] || DEFAULT_SETTINGS[activeTab];
+  const ownWords = ownWordsOf(activeTab, data);
+  const currentTemplate: TemplateFields = sentTemplate(activeTab, data);
   const dirty = JSON.stringify(data) !== original;
   const groupTabs = TABS.filter((t) => t.group === group);
   const pickGroup = (g: string) => {
@@ -376,8 +280,8 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
   const subjectPreview = fillSample(activeTab, currentTemplate.subject || DEFAULT_SETTINGS[activeTab].subject, orderPreviewVars((recentOrders || []).find((o) => o.id === previewOrderId)));
   const badColor = !!data.brand?.brandColor && !/^#[0-9a-f]{3,8}$/i.test(data.brand.brandColor.trim());
   const problems = templateProblems(activeTab, currentTemplate);
-  const defaults: TemplateFields = ownWords ? { ...DEFAULT_SETTINGS[activeTab], ...ownWords } : DEFAULT_SETTINGS[activeTab];
-  const isDefault = (["subject", "body", "buttonText", "signoff", "headline", ...(ownWords ? Object.keys(SLIP_FIELDS) as SlipField[] : [])] as const).every((k) => (currentTemplate[k] || "") === (defaults[k] || ""));
+  const defaults = defaultTemplate(activeTab, data);
+  const isDefault = isDefaultTemplate(activeTab, data);
   const resetTemplate = () => {
     setData((prev) => ({ ...prev, [activeTab]: { ...defaults, enabled: prev[activeTab]?.enabled } }));
     toast.success("Default words restored. Save to keep them, or Discard to undo.");
@@ -595,7 +499,7 @@ export function NotificationEditor({ focus, subTab, onSubTabChange }: {
             <ul className="nt-alerts">
               {ALERTS.map((alert) => (
                 <li key={alert.key}>
-                  <MarkChip mark={alert.mark} />
+                  <MarkChip mark={ALERT_MARKS[alert.key]} />
                   <span className="nt-alert-words"><strong>{alert.title}</strong> <small>{alert.when}</small><span>{alert.about}</span></span>
                   <Toggle label={`${alert.title} email`} checked={shopAlerts[alert.key] !== false} onChange={(on) => setShopAlert({ shopAlerts: { ...shopAlerts, [alert.key]: on } })} />
                 </li>

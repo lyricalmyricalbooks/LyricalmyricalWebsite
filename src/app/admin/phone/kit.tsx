@@ -14,6 +14,8 @@ export type PhoneBridge = {
   appearance: "light" | "dark";
   user: { name: string; email: string };
   settings: any;
+  /** The shop's settings as they are stored (`null` until they are read), and the one way to save a part of them. */ saved: any; settingsFailed: boolean; loadSettings: () => void;
+  saveSection: (section: string, data: any) => Promise<boolean>;
   badges: { pendingReviews: number | null; unreadMessages: number | null; openPrivacyRequests: number | null; askingShops?: number | null };
   alerts: AdminAlert[]; checkAgain: () => void;
   wallOn: boolean; checkoutPaused: boolean;

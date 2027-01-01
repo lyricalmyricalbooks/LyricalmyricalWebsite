@@ -2,14 +2,18 @@
 import { alertRoute, alertSignature, type AdminAlert } from "../adminAlerts";
 import { hashForRoute } from "../adminRoute";
 import { INVENTORY_APP_URL } from "../appSwitch";
-import { orderAt } from "./phoneRoute";
+import { at, orderAt } from "./phoneRoute";
 
 const RANK: Record<string, number> = { danger: 0, warning: 1 };
 export const shownAlerts = (alerts: AdminAlert[], hidden: string[]) =>
   alerts.filter((a) => !hidden.includes(alertSignature(a))).sort((a, b) => (RANK[a.tone] ?? 2) - (RANK[b.tone] ?? 2));
 
+/** Warnings with a phone screen of their own: on a computer these share one long page. */
+const OWN: Record<string, string> = { backup: "set-backups", "backup-outside": "set-backups", "shop-errors": "set-errors", connections: "set-links" };
+
 /** Where an alert is put right, and the words for its button. No address: it only needs trying again. */
 export function alertDoor(a: AdminAlert): { to: string; words: string } {
+  if (OWN[a.id]) return { to: at(OWN[a.id]), words: "Show me" };
   const route = alertRoute(a);
   if (route) return { to: hashForRoute({ tab: route.tab, settingsTab: route.settingsTab, subTab: route.subTab }), words: "Show me" };
   switch (a.action) {

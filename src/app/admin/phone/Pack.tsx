@@ -9,7 +9,7 @@ import { Btn, Chips, InSheet, PageTop, Pic, Pick, Round, Row, Say, Screen, Slide
 import { Ic } from "./icons";
 import { keepOrder, loadOrders, useOrders } from "./phoneData";
 import { useCover } from "./OrdersScreen";
-import { addressLines, cad, extrasOf, firstName, linesToPack, many, nameOf, numberOf, placeOf, problemsWith, stepOf, toHand, toPack } from "./orderWork";
+import { addressLines, boxInches, cad, extrasOf, firstName, linesToPack, many, nameOf, numberOf, placeOf, problemsWith, stepOf, toHand, toPack } from "./orderWork";
 import { addressSheet, moreSheet, trackingSheet } from "./orderSheets";
 import * as go from "./orderDo";
 import { at } from "./phoneRoute";
@@ -178,12 +178,12 @@ function Postage({ o, top, picture, who, onNext, one }: Part) {
 function BoxSheet({ box, presets, suggested, onChange }: { box: Parcel; presets: Preset[]; suggested: string; onChange: (p: Partial<Parcel>) => void }) {
   const ph = usePh();
   const [b, setB] = useState(box);
-  const same = (p: Partial<Parcel>) => (["length", "width", "height"] as const).every((k) => Number(p[k]) === Number(b[k]));
+  const same = (p: Partial<Parcel>) => (["length", "width", "height"] as const).every((k) => Number(boxInches(p)[k]) === Number(b[k]));
   const ok = (["length", "width", "height", "weight"] as const).every((k) => Number(b[k]) > 0);
   const field = (k: "length" | "width" | "height", label: string) => <label className="fld grow"><span>{label}</span><input inputMode="decimal" value={b[k]} onChange={(e) => setB({ ...b, [k]: e.target.value.replace(/[^\d.]/g, "") })} /></label>;
   return (
     <InSheet foot={<Btn k full disabled={!ok} onClick={() => ph.closeSheet(() => onChange(b))}>Use this</Btn>}>
-      {presets.length > 0 && <Chips label="Your boxes" value={presets.find((p) => same(p.parcel))?.name || ""} items={presets.map((p) => [p.name, p.name])} onChange={(name) => { const p = presets.find((x) => x.name === name); if (p) setB({ ...b, ...p.parcel, weight: b.weight, mass_unit: "g", distance_unit: "in" } as Parcel); }} />}
+      {presets.length > 0 && <Chips label="Your boxes" value={presets.find((p) => same(p.parcel))?.name || ""} items={presets.map((p) => [p.name, p.name])} onChange={(name) => { const p = presets.find((x) => x.name === name); if (p) setB({ ...b, ...boxInches(p.parcel), mass_unit: "g", distance_unit: "in" } as Parcel); }} />}
       <div className="fld two">{field("length", "Long, in")}{field("width", "Wide, in")}{field("height", "High, in")}</div>
       <label className="fld"><span>Weight, grams</span><input inputMode="numeric" value={b.weight} onChange={(e) => setB({ ...b, weight: e.target.value.replace(/\D/g, "") })} /><small>{Number(suggested).toLocaleString("en-CA")} g worked out from the books and the box</small></label>
     </InSheet>

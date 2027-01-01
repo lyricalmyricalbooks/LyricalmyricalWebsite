@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { auth } from "../../lib/firebase";
-import { functionFetch } from "../lib/functionsBase";
 import { adminApi } from "./api";
 import { FIX_ROUTES, ago, checkBadge, healthSummary, routeHash, type HealthRecord } from "./connections";
+import { checkNow } from "./healthCheck";
 import { friendlyError } from "./settingsLayout";
 import { SecondaryButton, SectionCard, StatusBadge } from "./riso/components";
 import { DatabaseBackup, Mail, Wallet, Zap } from "lucide-react";
@@ -16,18 +15,6 @@ const SERVICE_MARKS: Record<string, Mark> = { paypal: { icon: Wallet, tint: "sky
 // Settings › General › Upkeep › Connections: every service the shop relies on, from the hourly health watch
 // (functions/healthWatch.js). Check now (action "healthCheck") re-checks the sign-ins at once. Problems show as an
 // alert above every admin page and on the Overview's Needs you; nothing is emailed.
-export async function checkNow(): Promise<HealthRecord> {
-  const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error("You must be signed in as admin.");
-  const response = await functionFetch("createStripeCheckoutSession", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify({ action: "healthCheck" }),
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || "The check didn't finish. Try again in a minute.");
-  return result.health || null;
-}
 
 /** The admin address of a Fix route (`#settings/payments/methods`); the hash listener opens it. */
 function fixHash(fix: string): string {

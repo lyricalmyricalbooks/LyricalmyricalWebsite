@@ -33,6 +33,7 @@ export type ScreenProps = { arg: string };
 /** Screens opened less often come as their own small file, fetched the first time one of them is opened. */
 const part = <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) => lazy(() => load().then((m) => ({ default: m[name] as ComponentType<ScreenProps> })));
 const shops = () => import("./Bookshops"), launches = () => import("./Launches");
+const shop = () => import("./settings/Shop"), postage = () => import("./settings/Postage"), pickup = () => import("./settings/Pickup"), pay = () => import("./settings/Pay"), emails = () => import("./settings/Emails"), behind = () => import("./settings/Behind");
 const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   today: Today,
   orders: OrdersScreen,
@@ -60,6 +61,39 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   launches: part(launches, "Launches"),
   launch: part(launches, "Launch"),
   "launch-new": part(launches, "LaunchNew"),
+  set: part(shop, "Settings"),
+  "set-state": part(shop, "ShopState"),
+  "set-shop": part(shop, "ShopDetails"),
+  "set-policies": part(shop, "Policies"),
+  "set-limits": part(shop, "Limits"),
+  "set-links": part(behind, "Links"),
+  "set-ai": part(behind, "AiWriting"),
+  "set-privacy": part(behind, "PrivacyAsks"),
+  "set-backups": part(behind, "Backups"),
+  "set-errors": part(behind, "ShopErrors"),
+  "set-visits": part(behind, "Counting"),
+  post: part(postage, "Postage"),
+  "post-new": part(postage, "PostageNew"),
+  "post-profile": part(postage, "PostageProfile"),
+  "post-zone": part(postage, "PostageZone"),
+  "post-rate": part(postage, "PostageRate"),
+  "post-try": part(postage, "PostageTry"),
+  labels: part(postage, "Labels"),
+  box: part(postage, "Box"),
+  pickup: part(pickup, "Pickup"),
+  "pickup-place": part(pickup, "PickupPlace"),
+  "pickup-zone": part(pickup, "PickupZone"),
+  pay: part(pay, "Payments"),
+  "pay-stripe": part(pay, "Stripe"),
+  "pay-hand": part(pay, "PayByHand"),
+  "pay-icons": part(pay, "PayIcons"),
+  "pay-test": part(pay, "TestSale"),
+  taxes: part(pay, "Taxes"),
+  tax: part(pay, "Tax"),
+  emails: part(emails, "Emails"),
+  email: part(emails, "Email"),
+  sender: part(emails, "EmailSender"),
+  sent: part(emails, "EmailsSent"),
 };
 const TABS: Array<[TabId, string, IconName]> = [["today", "Today", "today"], ["orders", "Orders", "bag"], ["books", "Books", "books"], ["people", "People", "people"]];
 

@@ -8,7 +8,7 @@ const hit = (c: Choice, q: string) => !q || `${c.t} ${c.d || ""} ${c.words || ""
 function Many({ items, start, onDone, empty }: { items: Choice[]; start: string[]; onDone: (ids: string[]) => void; empty: string }) {
   const ph = usePh();
   const [on, setOn] = useState(new Set(start)), [q, setQ] = useState("");
-  const list = items.filter((c) => hit(c, q.trim().toLowerCase())).slice(0, 80);
+  const list = items.filter((c) => hit(c, q.trim().toLowerCase())).slice(0, 200);
   return (
     <InSheet foot={<Btn k full onClick={() => ph.closeSheet(() => onDone([...on]))}>{on.size ? `Use these ${on.size}` : "Use none"}</Btn>}>
       {items.length > 8 && <FindBox label="Find one" value={q} onChange={setQ} />}
@@ -22,7 +22,7 @@ export const pickMany = (ph: PhoneApp, o: { title: string; items: Choice[]; star
 
 function One({ items, onDone, empty }: { items: Choice[]; onDone: (id: string) => void; empty: string }) {
   const ph = usePh(), [q, setQ] = useState("");
-  const list = items.filter((c) => hit(c, q.trim().toLowerCase())).slice(0, 80);
+  const list = items.filter((c) => hit(c, q.trim().toLowerCase())).slice(0, 200);
   return (
     <InSheet>
       {items.length > 8 && <FindBox label="Find one" value={q} onChange={setQ} />}

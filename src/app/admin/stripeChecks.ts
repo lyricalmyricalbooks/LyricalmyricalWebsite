@@ -72,3 +72,6 @@ export function webhookState(r: WebhookReport): WebhookState {
   else state = "healthy";
   return { state, signatureFailing, processingFailing, noSecret };
 }
+
+/** Fix webhook can only create, enable or re-point the endpoint and add events; a signing problem needs Reset. */
+export const webhookFixable = (r: WebhookReport): boolean => !r.found || !r.enabled || r.wrongUrl || r.missingEvents.length > 0;

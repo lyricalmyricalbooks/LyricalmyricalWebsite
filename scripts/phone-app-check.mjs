@@ -22,11 +22,18 @@ const SCREENS = {
   counter: ["#m/counter"], "counter-sure": ["#m/counter", "anded over"], unpaid: ["#m/waiting/money"], ahead: ["#m/waiting/ahead"],
   books: ["#catalog"], book: ["#catalog/book/winter-ledger"], "book-price": ["#catalog/book/winter-ledger", "Price"], "book-share": ["#catalog/book/winter-ledger", "Share"], waitlist: ["#m/waitlist"],
   messages: ["#messages"], reviews: ["#reviews"], buyers: ["#customers"], message: ["#m/message/m1"], reader: ["#m/reader/mara@example.com"], "reader-note": ["#m/reader/mara@example.com", "Write a note"],
-  find: ["#m/find"], more: ["#m/more"], "whole-page": ["#settings/general"],
+  find: ["#m/find"], more: ["#m/more"], "whole-page": ["#m/full/settings/general"],
   discounts: ["#discounts"], discount: ["#m/discount/d1"], "discount-new": ["#m/discount-edit/new"], "discount-many": ["#m/discount-edit/new", "Many codes"],
   gifts: ["#gift-cards"], gift: ["#gift-cards/g1"], "gift-balance": ["#gift-cards/g1", "Change balance"], "gift-new": ["#m/gift-new"],
   shops: ["#bookshops"], "shop-asks": ["#bookshops", "Look"], "shop-no": ["#bookshops", "Say no"], shop: ["#m/shop/harbour@example.com"], "shop-new": ["#m/shop-new"],
   launches: ["#launches"], "launch-ready": ["#launches/glass-orchard"], "launch-letter": ["#launches/glass-orchard", "Early buying opens"], "launch-early": ["#launches/glass-orchard", "Open early buying"], "launch-sell": ["#launches/low-tide", "Put it on sale"], "launch-off": ["#launches/blue-hour"], "launch-went": ["#launches/salt-road"], "launch-remind": ["#launches/salt-road", "You can remind them once"], "launch-new": ["#m/launch-new"],
+  settings: ["#settings/general"], "set-state": ["#m/set-state"], "set-pause": ["#m/set-state", "Paused"], "set-shop": ["#settings/general/details"], "set-policies": ["#m/set-policies"], "set-limits": ["#m/set-limits"],
+  post: ["#settings/shipping"], "post-new": ["#m/post-new"], "post-profile": ["#m/post-profile/general-profile"], "post-books": ["#m/post-profile/zines", "Books"], "post-rules": ["#m/post-profile/general-profile", "Rules"], "post-more": ["#m/post-profile/zines", "More for this profile"],
+  "post-zone": ["#m/post-zone/general-profile%2Fz3"], "post-places": ["#m/post-zone/general-profile%2Fz3", "5 places"], "post-zone-new": ["#m/post-zone/general-profile%2Fnew"], "post-rate": ["#m/post-rate/general-profile%2Fz1%2Fr2"], "post-try": ["#m/post-try"],
+  labels: ["#settings/shipping/carrier"], box: ["#m/box/One%20paperback"], pickup: ["#settings/shipping/local"], "pickup-place": ["#m/pickup-place/studio"], "pickup-zone": ["#m/pickup-zone/downtown"],
+  pay: ["#settings/payments"], "pay-off": ["#settings/payments", "Cards"], "pay-stripe": ["#m/pay-stripe"], "pay-hand": ["#m/pay-hand/manual_1"], "pay-hand-new": ["#m/pay-hand/new"], "pay-icons": ["#m/pay-icons"], "pay-test": ["#m/pay-test"], taxes: ["#settings/taxes"], tax: ["#m/tax/1"],
+  emails: ["#settings/notifications"], email: ["#m/email/order_confirmation"], "email-test": ["#m/email/order_confirmation", "Send a test"], sender: ["#settings/notifications/setup"], sent: ["#settings/notifications/deliveries"],
+  links: ["#m/set-links"], "ai-writing": ["#m/set-ai"], privacy: ["#m/set-privacy"], "privacy-sure": ["#m/set-privacy", "Delete"], backups: ["#m/set-backups"], errors: ["#m/set-errors"], visits: ["#settings/general/visitors"],
 };
 const SIZES = [{ name: "small", width: 360, height: 680, theme: "light" }, { name: "large", width: 412, height: 915, theme: "dark" }];
 

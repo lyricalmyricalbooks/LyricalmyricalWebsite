@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addressKey, packingKey } from "../fulfillment";
-import { addressLines, cad, copiesIn, dayWords, extrasOf, finished, names, onTheWay, placeOf, stepOf, stepWords, storyOf, toHand, toPack, toSend } from "./orderWork";
+import { addressLines, boxInches, cad, copiesIn, dayWords, extrasOf, finished, names, onTheWay, placeOf, stepOf, stepWords, storyOf, toHand, toPack, toSend } from "./orderWork";
 
 const now = Date.now(), ago = (d: number) => new Date(now - d * 864e5).toISOString();
 const order = (over: any = {}): any => ({
@@ -69,4 +69,11 @@ describe("words", () => {
     expect(storyOf(o).map((s) => s.t)).toEqual(["Sent", "Packed", "Paid CA$40.00", "Ordered"]);
   });
   it("asks for nothing extra when a book is plain", () => { expect(extrasOf(order())).toEqual([]); });
+});
+
+describe("a saved box", () => {
+  it("is measured in inches when a parcel is packed, however it was saved", () => {
+    expect(boxInches({ length: "26", width: "20", height: "4", distance_unit: "cm" })).toEqual({ length: "10.2", width: "7.9", height: "1.6" });
+    expect(boxInches({ length: "9", width: 6, height: "1" })).toEqual({ length: "9", width: "6", height: "1" });
+  });
 });

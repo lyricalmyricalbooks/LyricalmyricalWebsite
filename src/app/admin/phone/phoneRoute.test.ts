@@ -8,9 +8,15 @@ describe("where the phone app is", () => {
       .toEqual(["today:", "today:", "orders:", "order:o1266", "books:", "book:winter-ledger", "people:messages", "people:reviews", "people:buyers", "shops:", "launches:", "launch:low-tide"]);
   });
   it("shows a page with no phone screen whole, in its frame", () => {
-    for (const page of ["inventory", "settings/payments", "overview/sales"]) expect(placeFromHash(`#${page}`), page).toMatchObject({ screen: "page", arg: page });
+    for (const page of ["inventory", "settings/seo", "overview/sales"]) expect(placeFromHash(`#${page}`), page).toMatchObject({ screen: "page", arg: page });
     expect(placeFromHash(full("orders"))).toMatchObject({ screen: "page", route: { tab: "orders" } });
     expect(placeFromHash(full("orders/o1"))).toMatchObject({ screen: "page", route: { tab: "orders", orderId: "o1" } });
+  });
+  it("opens each part of Settings on its phone screen, and the whole page when it is asked for", () => {
+    expect(["#settings/general", "#settings/general/details", "#settings/general/visitors", "#settings/payments", "#settings/payments/methods", "#settings/shipping", "#settings/shipping/profiles", "#settings/shipping/carrier", "#settings/shipping/local", "#settings/taxes", "#settings/notifications", "#settings/notifications/setup", "#settings/notifications/deliveries"].map(place))
+      .toEqual(["set:", "set-shop:", "set-visits:", "pay:", "pay:", "post:", "post:", "labels:", "pickup:", "taxes:", "emails:", "sender:", "sent:"]);
+    expect(placeFromHash(full("settings/payments/methods"))).toMatchObject({ screen: "page", arg: "settings/payments/methods", route: { tab: "settings", settingsTab: "payments" } });
+    expect(place(at("post-rate", "general-profile/z1/new"))).toBe("post-rate:general-profile/z1/new");
   });
   it("leaves Studio to Studio, and sends nonsense home", () => {
     expect(placeFromHash("#designer")).toBeNull();
@@ -29,9 +35,12 @@ describe("where the phone app is", () => {
     expect(["#overview", "#orders", "#catalog", "#messages", "#m/pack", "#orders/1"].map((h) => tabOf(placeFromHash(h)!))).toEqual(["today", "orders", "books", "people", undefined, undefined]);
     expect(rises(placeFromHash("#m/pack"))).toBe(true);
     expect(rises(placeFromHash("#orders"))).toBe(false);
+    expect([at("tax", "new"), at("tax", "3"), at("pay-hand", "new"), at("pay-hand", "manual_1"), at("post-zone", "p/new"), at("post-zone", "p/z1")].map((h) => rises(placeFromHash(h)))).toEqual([true, false, true, false, true, false]);
   });
   it("follows a link pressed inside a whole page, and stays on the whole order page when it moves to the next order", () => {
     expect(followAdmin("#m/full/overview", "#orders/o1")).toEqual({ hash: "#orders/o1", replace: false });
+    expect(followAdmin("#m/full/settings/payments", "#settings/payments/methods")).toEqual({ hash: "#m/full/settings/payments/methods", replace: true });
+    expect(followAdmin("#m/full/settings/general/tools", "#inventory")).toEqual({ hash: "#inventory", replace: false });
     expect(followAdmin("#m/full/orders/o1", "#orders/o2")).toEqual({ hash: "#m/full/orders/o2", replace: true });
   });
 });

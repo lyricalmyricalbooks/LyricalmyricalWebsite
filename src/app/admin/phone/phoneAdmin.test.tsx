@@ -63,6 +63,11 @@ describe("the admin's phone app", () => {
       ["#discounts", /WINTER15/], ["#m/discount/d1", /WINTER15.*used/], ["#m/discount-edit/new", /What it does/], ["#gift-cards", /still to spend/], ["#gift-cards/g1", /Ben Osei/], ["#m/gift-new", /Who it's for/],
       ["#bookshops", /owed to you.*Riverside Books.*Harbour Books/], ["#m/shop/harbour@example.com", /Harbour Books.*Terms.*Orders/], ["#m/shop-new", /Email they sign in with/],
       ["#launches", /Low Tide.*Coming up.*Already out/], ["#launches/glass-orchard", /What happens.*Who buys first/], ["#launches/salt-road", /Who bought.*Still waiting/], ["#m/launch-new", /Which book/],
+      ["#settings/general", /The shop is open.*Selling.*Behind it/], ["#m/set-state", /Readers can look and buy/], ["#m/set-shop", /Parcels come from/], ["#m/set-policies", /Policies/], ["#m/set-limits", /30 minutes/],
+      ["#settings/shipping", /Profiles.*Labels/], ["#m/post-new", /Start with/], ["#m/post-profile/gone", /Not here/], ["#m/post-try", /They would see/], ["#settings/shipping/carrier", /Shippo/], ["#settings/shipping/local", /Free pickup in Toronto/], ["#m/pickup-place/new", /Who can choose it/], ["#m/pickup-zone/new", /Codes that start with/],
+      ["#settings/payments", /At checkout.*By hand/], ["#m/pay-stripe", /Stripe/], ["#m/pay-hand/new", /What to tell them/], ["#m/pay-icons", /Visa/], ["#m/pay-test", /Turn on test mode/], ["#settings/taxes", /Collect sales tax/], ["#m/tax/new", /How much/],
+      ["#settings/notifications", /Order paid.*Emails to you/], ["#m/email/order_confirmation", /Send it by itself/], ["#settings/notifications/setup", /Answers go to/], ["#settings/notifications/deliveries", /What went out/],
+      ["#m/set-links", /Connections/], ["#m/set-ai", /How it should sound/], ["#m/set-privacy", /Someone wrote to you/], ["#m/set-backups", /Each day/], ["#m/set-errors", /Errors readers met/], ["#settings/general/visitors", /Your own visits/],
       ["#m/find", /Places/], ["#m/more", /Your shop.*Sign out/],
     ];
     for (const [hash, says] of screens) { await go(hash); expect(words(), hash).toMatch(says); expect(words(), hash).not.toContain("stopped working"); }
@@ -130,7 +135,7 @@ describe("the admin's phone app", () => {
   }, 30000);
 
   it("shows a page it has no screen for whole, in its frame, and keeps the earlier phone layout one tap away", async () => {
-    await open("#settings/payments");
+    await open("#m/full/settings/payments");
     await until(() => document.querySelector(".phframe .rp-page"));
     await until(() => /Payments/.test(words(document.querySelector(".phframe"))));
     await go("#m/more");
@@ -161,5 +166,128 @@ describe("the admin's phone app", () => {
     expect(launchesApi.release).not.toHaveBeenCalled();
     await press("Put it on sale");
     expect(launchesApi.release).toHaveBeenCalledWith("glass-orchard", "Glass Orchard", false);
+  }, 30000);
+});
+
+/** Types in the field with this label. */
+async function type(field: string, value: string, where: Element = sheet() || top()) {
+  const box = [...where.querySelectorAll("label.fld")].find((l) => words(l.querySelector("span")) === field)?.querySelector<HTMLInputElement>("input, textarea, select");
+  if (!box) throw new Error(`No field ${field}. There are: ${[...where.querySelectorAll("label.fld > span")].map((e) => words(e)).join(" | ")}`);
+  await act(async () => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), "value")!.set!.call(box, value); box.dispatchEvent(new Event(box.tagName === "SELECT" ? "change" : "input", { bubbles: true })); });
+}
+
+describe("the phone app's settings save what the settings pages save", () => {
+  const fake = async () => { const f: any = await import("firebase/firestore"); return { read: async (...p: [string, string]) => (await f.getDoc(f.doc({}, ...p))).data() || {}, put: (p: [string, string], v: any) => f.setDoc(f.doc({}, ...p), v, { merge: true }) }; };
+
+  it("keeps a limit at checkout, and nothing else", async () => {
+    const { adminApi } = await import("../api"), save = vi.spyOn(adminApi, "updateSettings");
+    const was = (await adminApi.getSettings()).stockHolds;
+    await open("#m/set-limits");
+    await type("Most of one book", "4");
+    await press("Save");
+    await until(() => save.mock.calls.length);
+    expect(save.mock.calls.map(([d]) => d)).toEqual([{ stockHolds: { ...was, perBook: 4 } }]);
+    expect((await (await fake()).read("settings", "website")).stockHolds).toMatchObject({ perBook: 4 });
+  }, 30000);
+
+  it("pauses checkout only after a yes, and opens it again", async () => {
+    const { adminApi } = await import("../api"), save = vi.spyOn(adminApi, "updateSettings");
+    await open("#m/set-state");
+    await press(/^Paused/);
+    await until(() => sheet());
+    expect(save).not.toHaveBeenCalled();
+    await press("Pause it");
+    await until(() => !sheet() && /Your message/.test(words()));
+    expect(save.mock.calls[0][0]).toMatchObject({ maintenance: { enabled: true } });
+    await press(/^Open/);
+    await until(() => save.mock.calls.length === 2);
+    expect(save.mock.calls[1][0]).toMatchObject({ maintenance: { enabled: false } });
+  }, 30000);
+
+  it("keeps a changed postage price as the profile editor does, and the other prices as they were", async () => {
+    const { adminApi } = await import("../api"), { withRate } = await import("../shippingEdit"), { forgetLoad } = await import("./useLoad");
+    const rate = (id: string, base: number) => ({ id, name: `Price ${id}`, type: "flat", enabled: true, base, additional: 4, deliveryDays: "3-5", minPrice: null, maxPrice: null });
+    const was = { id: "general-profile", name: "General Profile", zones: [{ id: "z1", name: "Canada", countries: ["CA"], continents: [], restOfWorld: false, rates: [rate("r1", 14), rate("r2", 24)] }, { id: "z2", name: "Everywhere else", countries: [], continents: [], restOfWorld: true, rates: [rate("r3", 38)] }] };
+    vi.spyOn(adminApi, "getShippingProfiles").mockResolvedValue([was] as any);
+    const save = vi.spyOn(adminApi, "updateShippingProfile").mockResolvedValue(undefined as any);
+    forgetLoad("ship-profiles");
+    await open("#m/post-rate/general-profile%2Fz1%2Fr1");
+    await type("First book, CA$", "16.50");
+    await type("Free over, CA$", "120");
+    await press("Save");
+    await until(() => save.mock.calls.length);
+    const [id, kept] = save.mock.calls[0] as any;
+    expect(id).toBe("general-profile");
+    expect(kept).toEqual(withRate(was, "z1", { ...rate("r1", 14), base: "16.50", freeOver: "120" }));
+    expect(kept.zones[0].rates[0]).toMatchObject({ base: 16.5, additional: 4, freeOver: 120 });
+    expect([kept.zones[0].rates[1], kept.zones[1]]).toEqual([was.zones[0].rates[1], was.zones[1]]);
+  }, 30000);
+
+  it("says what would stop readers checking out before it keeps it", async () => {
+    const { adminApi } = await import("../api"), { forgetLoad } = await import("./useLoad");
+    const one = { id: "r1", name: "Standard", type: "flat", enabled: true, base: 14, additional: 4, minPrice: null, maxPrice: null };
+    vi.spyOn(adminApi, "getShippingProfiles").mockResolvedValue([{ id: "general-profile", name: "General Profile", zones: [{ id: "z1", name: "Canada", countries: ["CA"], rates: [one] }] }] as any);
+    const save = vi.spyOn(adminApi, "updateShippingProfile").mockResolvedValue(undefined as any);
+    forgetLoad("ship-profiles");
+    await open("#m/post-rate/general-profile%2Fz1%2Fr1");
+    await press("Offer it at checkout");
+    await press("Save");
+    await until(() => /may not be able to check out/.test(words(sheet())));
+    expect(save).not.toHaveBeenCalled();
+    await press("Save anyway");
+    await until(() => save.mock.calls.length);
+    expect((save.mock.calls[0] as any)[1].zones[0].rates[0].enabled).toBe(false);
+  }, 30000);
+
+  it("adds a way to pay by hand, then changes it, keeping its id and every other payment setting", async () => {
+    const { adminApi } = await import("../api"), save = vi.spyOn(adminApi, "updateSettings");
+    await open("#m/pay-hand/new");
+    await type("Name", "E-transfer");
+    await type("What to tell them", "Send it to books@example.com.");
+    await press("Add it");
+    await until(() => save.mock.calls.length);
+    const before = save.mock.calls[0][0].payments, [method] = before.manualMethods.slice(-1);
+    expect(method).toEqual({ id: expect.stringMatching(/^manual_\d+$/), type: "bank", name: "E-transfer", instructions: "Send it to books@example.com.", enabled: true });
+    await go(`#m/pay-hand/${method.id}`);
+    await type("What to tell them", "Send it to pay@example.com.");
+    await press("Save");
+    await until(() => save.mock.calls.length === 2);
+    expect(save.mock.calls[1][0]).toEqual({ payments: { ...before, manualMethods: [...before.manualMethods.slice(0, -1), { ...method, instructions: "Send it to pay@example.com." }] } });
+  }, 30000);
+
+  it("changes one tax and leaves the others alone, and refuses one that isn't a number", async () => {
+    const { adminApi } = await import("../api"), save = vi.spyOn(adminApi, "updateSettings");
+    const was = (await (await fake()).read("settings", "website")).taxes;
+    await open("#m/tax/1");
+    await type("How much, %", "abc");
+    await press("Save");
+    await until(() => top().querySelector('[role="alert"]'));
+    expect(save).not.toHaveBeenCalled();
+    await type("How much, %", "14");
+    await press("Save");
+    await until(() => save.mock.calls.length);
+    expect(save.mock.calls[0][0]).toEqual({ taxes: { ...was, rates: was.rates.map((r: any, n: number) => (n === 1 ? { ...r, rate: "14" } : r)) } });
+  }, 30000);
+
+  it("keeps an email's words with every other email as it was", async () => {
+    const { adminApi } = await import("../api"), { readEmailSettings } = await import("../emailSettings"), save = vi.spyOn(adminApi, "saveNotificationSettings").mockResolvedValue(undefined as any);
+    const { data } = await readEmailSettings();
+    await open("#m/email/customer_welcome");
+    await type("Subject", "Hello, {{customer_name}}");
+    await press("Save");
+    await until(() => save.mock.calls.length);
+    expect(save.mock.calls[0][0]).toEqual({ ...data, customer_welcome: { ...data.customer_welcome, subject: "Hello, {{customer_name}}" } });
+  }, 30000);
+
+  it("asks before it deletes someone's data", async () => {
+    const { adminApi } = await import("../api"), act2 = vi.spyOn(adminApi, "privacyAction").mockResolvedValue({ keptOrders: ["o1"] } as any);
+    await open("#m/set-privacy");
+    await until(() => /Wants everything deleted/.test(words()));
+    await press("Delete");
+    await until(() => sheet());
+    expect(act2).not.toHaveBeenCalled();
+    await press("Delete it all");
+    await until(() => act2.mock.calls.length);
+    expect(act2.mock.calls[0]).toEqual(["privacyErase", "noor@example.com", expect.any(String), { reviewAction: "anonymize" }]);
   }, 30000);
 });

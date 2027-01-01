@@ -93,3 +93,9 @@ export function names(list: string[]): string {
   const all = [...new Set(list)];
   return all.length < 3 ? all.join(" and ") : `${all[0]}, ${all[1]} and ${all.length - 2} more`;
 }
+
+/** A saved box's sides in inches, which is what Pack measures in: one saved in centimetres is turned into them. */
+export function boxInches(p: { length?: unknown; width?: unknown; height?: unknown; distance_unit?: unknown }): { length: string; width: string; height: string } {
+  const side = (v: unknown) => (p.distance_unit === "cm" ? String(Math.round((Number(v) / 2.54) * 10) / 10) : String(v ?? ""));
+  return { length: side(p.length), width: side(p.width), height: side(p.height) };
+}

@@ -308,7 +308,7 @@ tab:src/app/admin/Messages.tsx#Inbox/tabs[Message folder]:unread
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Email sender]:email-deliveries
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Email sender]:email-setup
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Email sender]:email-templates
-tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Event group]:shopAlerts
+tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Event group]:?
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Show deliveries]:all
 tab:src/app/admin/NotificationEditor.tsx#NotificationEditor/tabs[Show deliveries]:attention
 tab:src/app/admin/OrderDetail.tsx#OrderDetail/tabs[Activity filter]:all

@@ -1,24 +1,21 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { deleteField, doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { deleteField } from "firebase/firestore";
 import toast from "react-hot-toast";
 import { ShieldCheck } from "lucide-react";
-import { db } from "../../lib/firebase";
 import { HowTo, friendlyError } from "./settingsLayout";
 import { CLAUDE_CAPS, DEFAULT_CLAUDE_CAP, checkClaude, claudeKeyProblem, claudeMeter, usd, type ClaudeChoice } from "./aiWriter";
+import { readAiSettings, readClaudeUsage, saveAiSettings, VOICE_MAX } from "./aiSettings";
 import { loadAssistant, saveLimit, useAssistant } from "./assistant/assistantStore";
 import { GhostButton, PrimaryButton, SecondaryButton, SectionCard, SelectField, StatusBadge, TextArea, TextField, useConfirm } from "./riso/components";
 import { Glyph } from "./riso/bento";
 
 type Check = { ok: boolean; message: string } | null;
 type Saver = (fields: Record<string, unknown>, done: string) => Promise<boolean>;
-const VOICE_MAX = 1000;
 const REST_TEXT = {
   credits: "Paused: your Claude credits ran out. Add credits, then try again.",
   limit: "Paused: your Anthropic monthly spending limit was reached.",
   cap: "Paused until next month: this month's limit is used up.",
 };
-const aiDoc = () => doc(db, "adminSecrets", "ai");
-const usageDoc = () => doc(db, "adminSecrets", "claudeUsage");
 
 // Settings › General › AI writing assistant: what the Write with AI buttons cost this month (one limit and meter with
 // the Assistant, functions/aiDeepseek.js) and the owner's house style (admin-only adminSecrets/ai.voice). The Claude key
@@ -34,8 +31,8 @@ export function AiWriterCard() {
 
   const load = () => {
     setReadFailed(false);
-    getDoc(aiDoc())
-      .then((snap) => { const data = snap.exists() ? snap.data() || {} : {}; setSaved(data); setVoice(String(data.voice || "")); })
+    readAiSettings()
+      .then((data) => { setSaved(data); setVoice(String(data.voice || "")); })
       .catch(() => setReadFailed(true));
   };
   useEffect(() => { load(); void loadAssistant(); }, []);
@@ -43,7 +40,7 @@ export function AiWriterCard() {
   const save: Saver = async (fields, done) => {
     setSaving(true);
     try {
-      await setDoc(aiDoc(), { ...fields, updatedAt: serverTimestamp() }, { merge: true });
+      await saveAiSettings(fields);
       toast.success(done);
       return true;
     } catch (err: any) {
@@ -164,7 +161,7 @@ function InventoryClaude({ saved, saving, save, keep }: { saved: Record<string, 
   const cap = saved.claudeCap != null && saved.claudeCap !== "" && CLAUDE_CAPS.includes(Number(saved.claudeCap)) ? Number(saved.claudeCap) : DEFAULT_CLAUDE_CAP;
   const meter = claudeMeter(usage, cap);
 
-  const loadUsage = () => getDoc(usageDoc()).then((snap) => setUsage(snap.exists() ? snap.data() || {} : {})).catch(() => setUsage({}));
+  const loadUsage = () => readClaudeUsage().then(setUsage);
   useEffect(() => { void loadUsage(); }, []);
 
   const verify = async () => {

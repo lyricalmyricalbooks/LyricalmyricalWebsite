@@ -16,6 +16,14 @@ const PEOPLE: Record<string, string> = { messages: "messages", reviews: "reviews
 /** Admin pages that are one phone screen. */
 const OWN: Record<string, string> = { discounts: "discounts", bookshops: "shops" };
 
+/** Each page of Settings, by its address. What isn't here opens as it is. */
+const SETUP: Record<string, string> = {
+  general: "set", "general/store": "set", "general/details": "set-shop", "general/visitors": "set-visits", "general/tools": "set",
+  payments: "pay", "payments/status": "pay", "payments/methods": "pay", "payments/more": "pay-icons", taxes: "taxes",
+  shipping: "post", "shipping/overview": "post", "shipping/profiles": "post", "shipping/carrier": "labels", "shipping/local": "pickup",
+  notifications: "emails", "notifications/templates": "emails", "notifications/setup": "sender", "notifications/deliveries": "sent", communications: "sender",
+};
+
 /** The phone screen for an address. `null`: not for the phone app (Studio). */
 export function placeFromHash(hash: string): Place | null {
   const raw = hash.replace(/^#/, "");
@@ -38,6 +46,7 @@ export function placeFromHash(hash: string): Place | null {
   if (route.tab === "catalog") return route.bookId ? { screen: "book", arg: route.bookId } : { screen: "books", arg: "" };
   if (route.tab === "giftCards") return route.giftCardId ? { screen: "gift", arg: route.giftCardId } : { screen: "gifts", arg: "" };
   if (route.tab === "launches") return route.launchId ? { screen: "launch", arg: route.launchId } : { screen: "launches", arg: "" };
+  if (raw === "settings" || SETUP[raw.slice(9)] && raw.startsWith("settings/")) return { screen: SETUP[raw.slice(9)] || "set", arg: "" };
   if (OWN[route.tab] && !route.subTab) return { screen: OWN[route.tab], arg: "" };
   if (PEOPLE[route.tab]) return { screen: "people", arg: PEOPLE[route.tab] };
   return { screen: "page", arg: raw, route };
@@ -56,14 +65,17 @@ const TAB_OF: Record<string, TabId> = { today: "today", orders: "orders", books:
 export const tabOf = (p: Place): TabId | undefined => TAB_OF[p.screen];
 
 /** Going back is a pop, one of these screens rises from the bottom, and everything else slides in. */
-const RISES = new Set(["pack", "counter", "more", "find", "share", "discount-edit", "gift-new", "shop-new", "launch-new"]);
-export const rises = (p: Place | null) => !!p && RISES.has(p.screen);
+const RISES = new Set(["pack", "counter", "more", "find", "share", "discount-edit", "gift-new", "shop-new", "launch-new", "post-new"]);
+/** These rise only when they make something new. */
+const NEW_RISES = new Set(["box", "pickup-place", "pickup-zone", "pay-hand", "tax"]);
+export const rises = (p: Place | null) => !!p && (RISES.has(p.screen) || (NEW_RISES.has(p.screen) && /^new\b/.test(p.arg)) || (/^post-(zone|rate)$/.test(p.screen) && p.arg.endsWith("/new")));
 
 /**
  * The admin's own state changed while the phone app is open (a link inside a page): the address the phone should go to.
- * On the whole order page, moving to the next order stays on that page.
+ * On the whole order page, moving to the next order stays on that page; the whole settings pages stay whole from tab to tab.
  */
 export function followAdmin(current: string, next: string): { hash: string; replace: boolean } {
   if (current.startsWith("#m/full/orders/") && next.startsWith("#orders/")) return { hash: `#m/full/${next.slice(1)}`, replace: true };
+  if (/^#m\/full\/settings\b/.test(current) && /^#settings\b/.test(next)) return { hash: `#m/full/${next.slice(1)}`, replace: true };
   return { hash: next, replace: false };
 }

@@ -48,8 +48,8 @@ export function Today() {
     look.length && { icon: "alert" as const, t: `${many(look.length, "order")} to look at`, d: names(look.map(nameOf)), go: look.length === 1 ? `#orders/${encodeURIComponent(look[0].id)}` : "#orders" },
     badges.unreadMessages && { icon: "chat" as const, t: many(badges.unreadMessages, "new message"), d: "From the form on your site", go: "#messages" },
     badges.pendingReviews && { icon: "star" as const, t: `${many(badges.pendingReviews, "review")} to read`, d: "They show once you say yes", go: "#reviews" },
-    badges.askingShops && { icon: "shop" as const, t: `${many(badges.askingShops, "bookshop")} asking for an account`, d: "To order at trade prices", go: full("bookshops") },
-    badges.openPrivacyRequests && { icon: "person" as const, t: many(badges.openPrivacyRequests, "request about someone's data", "requests about someone's data"), d: "Each has a date to answer by", go: full("settings/general") },
+    badges.askingShops && { icon: "shop" as const, t: `${many(badges.askingShops, "bookshop")} asking for an account`, d: "To order at trade prices", go: "#bookshops" },
+    badges.openPrivacyRequests && { icon: "person" as const, t: many(badges.openPrivacyRequests, "request about someone's data", "requests about someone's data"), d: "Each has a date to answer by", go: at("set-privacy") },
     yes && { icon: "spark" as const, t: `${many(yes, "change")} waiting for your yes`, d: "From the assistant", go: "#assistant" },
   ].filter((x) => !!x && typeof x === "object");
 
@@ -75,7 +75,7 @@ export function Today() {
         <Gap />
         <List>
           {ph.admin.wallOn && <Row icon="eye" t="Your shop is closed to readers" d="The “under construction” page is up" end={<Pill tone="a">Closed</Pill>} onClick={() => ph.go(at("more"))} />}
-          {ph.admin.checkoutPaused && <Row icon="cash" t="Checkout is paused" d="Nobody can order just now" end={<Pill tone="a">Paused</Pill>} onClick={() => ph.go(full("settings/general"))} />}
+          {ph.admin.checkoutPaused && <Row icon="cash" t="Checkout is paused" d="Nobody can order just now" end={<Pill tone="a">Paused</Pill>} onClick={() => ph.go(at("set-state"))} />}
           <Row icon="chart" t="Who came, and from where" onClick={() => ph.go("#overview/visitors")} />
           <Row icon="rocket" t="Launches" onClick={() => ph.go("#launches")} />
           <Row icon="cal" t="Your week, in one page" onClick={() => ph.go("#assistant/week")} />
