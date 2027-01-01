@@ -50,7 +50,9 @@ export function visitSourceFrom(href: string, referrer: string, now: Date = new 
   const params = url.searchParams;
   let ref: URL | null = null;
   try { ref = referrer ? new URL(referrer) : null; } catch { ref = null; }
-  const external = ref && ref.hostname !== url.hostname && !isErrand(ref.hostname) ? ref : null;
+  // The shop's own www. address counts as the shop.
+  const own = (host: string) => host === url.hostname || host.endsWith(`.${url.hostname}`);
+  const external = ref && !own(ref.hostname) && !isErrand(ref.hostname) ? ref : null;
   const base: Pick<Acquisition, "landingPage" | "firstSeenAt" | "referrer"> = {
     landingPage: clip(url.pathname || "/"),
     firstSeenAt: now.toISOString(),
@@ -69,12 +71,13 @@ export function visitSourceFrom(href: string, referrer: string, now: Date = new 
       clickId: clickId ? clickId[0] : "",
     });
   }
+  // Before the click id: Facebook and Instagram add theirs to every link, and the owner's own name says more.
+  const tag = sourceName(lower(params.get("ref")));
+  if (tag) return tidy({ ...base, source: tag, medium: mediumOfSource(tag) || clickId?.[2] || "referral", clickId: clickId ? clickId[0] : "" });
   if (clickId) {
     const fromRef = external ? referralSourceOf(external.href, url.hostname) : null;
     return tidy({ ...base, source: clickId[1] === "facebook" && fromRef ? fromRef : clickId[1], medium: clickId[2], clickId: clickId[0], campaign: clip(params.get("utm_campaign")) });
   }
-  const tag = sourceName(lower(params.get("ref")));
-  if (tag) return tidy({ ...base, source: tag, medium: mediumOf(tag) });
   if (external) {
     const source = referralSourceOf(external.href, url.hostname) || lower(external.hostname);
     return tidy({ ...base, source, medium: mediumOf(source) });

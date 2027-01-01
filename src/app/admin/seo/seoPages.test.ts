@@ -89,6 +89,10 @@ describe("sales from Google", () => {
     expect(res).toMatchObject({ recorded: true, orders: 3, sold: 140, before: 50 });
     expect(res.pages.map(p => [p.name, p.orders])).toEqual([["tide", 2], ["Other pages", 1]]);
   });
+  it("leaves out an order from Gmail that was once saved as Google", () => {
+    const gmail = order("2026-12-20", "/", { acquisition: { source: "google", medium: "organic", landingPage: "/", referrer: "mail.google.com" } });
+    expect(googleSales([gmail], rows(), shop, seoRange(28, NOW, 0))).toMatchObject({ recorded: true, orders: 0 });
+  });
   it("says so when no order knows where it began", () => {
     expect(googleSales([order("2026-12-20", "/", { acquisition: undefined })], rows(), shop, seoRange(28, NOW, 0)).recorded).toBe(false);
   });

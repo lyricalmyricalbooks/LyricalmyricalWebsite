@@ -1,4 +1,5 @@
 import { createRequire } from "module";
+import { readFileSync } from "fs";
 import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
@@ -51,6 +52,11 @@ describe("Monday summary", () => {
     expect(html).toContain("2 paid orders have waited 3 days or more to ship");
   });
 
+  it("asks for the field that tells a bookshop's order apart", () => {
+    const index = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+    const job = index.slice(index.indexOf("async function sendWeeklySummary"));
+    expect(job.slice(0, job.indexOf(".limit("))).toContain('"trade.account"');
+  });
   it("counts a bookshop's order as a sale, never as a visit that bought", () => {
     const orders = [order("a", "2026-10-13T15:00:00Z"), order("b", "2026-10-14T15:00:00Z", { trade: { account: "corner-books" } })];
     const { html, figures } = buildWeeklySummary({ orders, daily: [{ date: "2026-10-13", visits: 50 }], week: lastWeek(MONDAY) });

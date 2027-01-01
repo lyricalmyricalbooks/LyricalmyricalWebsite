@@ -10,8 +10,10 @@ export const NAMES_RIGHT_SINCE = "2027-01-02";
 
 export interface TrustInput {
   google: { status: "loading" | "off" | "error" | "connected"; visitors?: number; on?: (day: string) => number };
-  /** The shop's own count, null while it loads or if it couldn't be read. */
+  /** The shop's own count, null while it loads. */
   shop: number | null;
+  /** What could not be read, so a failure never looks like loading. */
+  failed?: { shop?: boolean; orders?: boolean };
   orders: { web: number; bookshop: number } | null;
   /** The server's hourly check of the shop's own count. */
   counting?: HealthCheck | null;
@@ -36,11 +38,12 @@ const count = (n: number) => n.toLocaleString("en-CA");
 export function trafficTrust(i: TrustInput): Trust {
   const g = i.google;
   const googleValue = g.status === "connected" ? count(g.visitors || 0) : g.status === "loading" ? "…" : g.status === "off" ? "Not connected" : "Couldn't be read";
+  const waiting = (failed?: boolean) => failed ? "Couldn't be read" : "…";
   const rows = [
     { label: "Google counted", value: googleValue },
-    { label: "The shop counted", value: i.shop === null ? "…" : count(i.shop) },
-    { label: "Paid orders on the website", value: i.orders ? count(i.orders.web) : "…" },
-    { label: "Bookshop orders, kept apart", value: i.orders ? count(i.orders.bookshop) : "…" },
+    { label: "The shop counted", value: i.shop === null ? waiting(i.failed?.shop) : count(i.shop) },
+    { label: "Paid orders on the website", value: i.orders ? count(i.orders.web) : waiting(i.failed?.orders) },
+    { label: "Bookshop orders, kept apart", value: i.orders ? count(i.orders.bookshop) : waiting(i.failed?.orders) },
   ];
   const say = (tone: Trust["tone"], chip: string, note: string | null = null, fix = false): Trust => ({ tone, chip, rows, note, fix });
 
@@ -52,6 +55,7 @@ export function trafficTrust(i: TrustInput): Trust {
     return say("amber", "Google is missing visitors", i.gap.mismatch ? "The Google number you connected belongs to another site." : "Google counted nobody here, so this page shows the shop's count.", true);
   }
   if (i.gap?.kind === "empty") return say("flat", "Nobody counted yet");
+  if (i.shop === null && i.failed?.shop) return say("amber", "The shop's count didn't load", "Refresh to try again.");
   if (g.status === "loading" || i.shop === null) return say("flat", "Checking");
   if (g.status === "error") return say("amber", "Google didn't answer", "This page shows the shop's own count meanwhile.");
   // The shop's count has no page of its own for the past, so only it carries the old mix-up.

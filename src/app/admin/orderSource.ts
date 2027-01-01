@@ -11,8 +11,8 @@ import { cleanAcquisition, type Acquisition } from "../lib/visitSource";
 export function orderCameFrom(order: any): Acquisition | null {
   const a = cleanAcquisition(order?.acquisition);
   if (!a) return null;
-  // A tagged link said its own name, whatever page it was on.
-  const source = a.campaign || a.term ? correctedSource(a.source) : correctedSource(a.source, a.referrer);
+  // A tagged link or an ad said its own name, whatever page it was on.
+  const source = a.campaign || a.term || a.clickId ? correctedSource(a.source) : correctedSource(a.source, a.referrer);
   if (source === a.source) return a;
   const medium = a.clickId || !a.medium || a.campaign ? a.medium : mediumOfSource(source) || a.medium;
   return { ...a, source, ...(medium ? { medium } : {}) };

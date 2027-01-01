@@ -25,6 +25,9 @@ describe("trafficTrust", () => {
     const t = trafficTrust({ ...base, google: { status: "off" }, shop: null, orders: null });
     expect(t.rows.map((r) => r.value)).toEqual(["Not connected", "…", "…", "…"]);
     expect(t.tone).toBe("flat");
+    const failed = trafficTrust({ ...base, shop: null, orders: null, failed: { shop: true, orders: true } });
+    expect(failed.rows.map((r) => r.value)).toEqual(["220", "Couldn't be read", "Couldn't be read", "Couldn't be read"]);
+    expect(failed).toMatchObject({ tone: "amber", chip: "The shop's count didn't load" });
     expect(trafficTrust({ ...base, google: { status: "error" } })).toMatchObject({ tone: "amber", chip: "Google didn't answer" });
   });
   it("warns that older days of the shop's own count mixed some sites up", () => {
