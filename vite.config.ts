@@ -197,6 +197,15 @@ export default defineConfig(({ command }) => ({
               priority: 12,
             },
             {
+              // The animation library's shared pieces, on their own: folded in with shop code they could land in two
+              // files that load each other, and then a class was built before the class it extends existed.
+              name: 'motion-base',
+              test: /[\\/]node_modules[\\/](motion-dom|motion-utils|framer-motion)[\\/]/,
+              minShareCount: 2,
+              entriesAware: true,
+              priority: 13,
+            },
+            {
               // Code several lazy pages share, split by which pages use it. One chunk for all of it (or a "firebase"
               // vendor chunk) makes every shop page download the full Firebase SDK that only checkout, account and
               // the admin need. The threshold folds small pieces together, so pages keep few script files.
