@@ -50,7 +50,7 @@ export function placeFromHash(hash: string): Place | null {
   if (raw === "settings" || SETUP[raw.slice(9)] && raw.startsWith("settings/")) return { screen: SETUP[raw.slice(9)] || "set", arg: "" };
   if (OWN[route.tab] && !route.subTab) return { screen: OWN[route.tab], arg: "" };
   // The boards of the overview are one screen; "Everything" stays the whole page.
-  if (route.tab === "overview" && raw.split("/")[1] !== "all") return { screen: "numbers", arg: raw.split("/")[1]?.split("?")[0] || "" };
+  if (route.tab === "overview" && raw.split("/")[1] !== "all") return { screen: "numbers", arg: raw.split("?")[0].split("/").slice(1).join("/") };
   if (PEOPLE[route.tab]) return { screen: "people", arg: PEOPLE[route.tab] };
   return { screen: "page", arg: raw, route };
 }

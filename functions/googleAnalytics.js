@@ -160,6 +160,8 @@ function buildBatches(range) {
         dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: STEP_EVENTS } } }, orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
       },
       { key: "firstSources", dateRanges: [cur], dimensions: [dim("firstUserSource")], metrics: [metric("activeUsers")], limit: 50, orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }] },
+      // Whatever days are picked: what "Google stopped counting" is judged from needs four weeks before the silence.
+      { key: "lately", dateRanges: [{ startDate: "56daysAgo", endDate: "today" }], dimensions: [dim("date")], metrics: [metric("activeUsers")], limit: 60 },
     ],
   ];
 }
@@ -171,7 +173,7 @@ const NAVIGATION_KEYS = ["moves", "landingPaths", "lists", "deviceSteps"];
 /** Batch 6 (standard dimensions) and batch 7 (custom dimensions): passed through as plain rows. */
 const EVENT_KEYS = ["newEvents", "notFound", "bagPeeks"];
 const CUSTOM_EVENT_KEYS = Object.keys(CUSTOM_DEFINITIONS);
-const SOURCE_KEYS = ["sourcePages", "sourceSteps", "countrySteps", "firstSources"];
+const SOURCE_KEYS = ["sourcePages", "sourceSteps", "countrySteps", "firstSources", "lately"];
 
 /** One API report → plain rows: `{ <dimension>: "…", <metric>: number }`, with `dateRange` when there are two windows. */
 function rowsOf(report) {

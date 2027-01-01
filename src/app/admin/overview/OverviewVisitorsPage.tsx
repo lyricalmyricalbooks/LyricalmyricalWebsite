@@ -30,14 +30,14 @@ function CameChart({ bars, before }: { bars: CameBars; before: string }) {
     e.preventDefault(); setAt(i => Math.max(0, Math.min(n - 1, (i ?? (step > 0 ? -1 : n)) + step)));
   };
   const b = at === null ? null : bars[at], marked = bars.some(x => x.notes.length);
-  const said = b ? `${b.label}: ${b.cur === null ? "not counted yet" : plural(b.cur, "person", "people")}${b.prev === null ? "" : `, ${count(b.prev)} before`}${b.notes.length ? `. ${b.notes.join(", ")}` : ""}` : marked ? "Dark: a day with one of your notes" : "";
+  const said = b ? `${b.label}: ${b.cur === null ? "not counted yet" : plural(b.cur, "person", "people")}${b.prev === null ? "" : `, ${count(b.prev)} before`}${b.notes.length ? `. ${b.notes.join(", ")}` : ""}` : "";
   return (
     <div className="ovv-chart">
       <div className="ovv-bars" ref={box} role="img" tabIndex={0} aria-label="People each day. Use the arrow keys to read each bar." onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)} onKeyDown={key}>
         {bars.map((x, i) => <span key={i} data-on={i === at || undefined}><i data-note={x.notes.length > 0 || undefined} style={{ height: `${((x.cur || 0) / top) * 100}%` }} />{x.prev !== null && <u style={{ bottom: `${(x.prev / top) * 100}%` }} />}</span>)}
       </div>
       <div className="ovv-chart-foot"><span>{bars[0]?.label}</span><span aria-live="polite">{said}</span><span>{n > 1 ? bars[n - 1].label : ""}</span></div>
-      <div className="ovv-key"><i aria-hidden="true" />{before.replace(/^\w/, c => c.toUpperCase())}</div>
+      <div className="ovv-key"><i data-line="" aria-hidden="true" />{before.replace(/^\w/, c => c.toUpperCase())}{marked && <><i data-ink="" aria-hidden="true" />A day with one of your notes</>}</div>
     </div>
   );
 }
@@ -81,7 +81,7 @@ function OpenedBooks({ input, facts }: { input: PagesInput; facts: VisitorFacts 
             <span className="ovv-line-figures"><b>{count(r.opened)}</b> opened{r.bagged === null ? "" : <>, <b>{count(r.bagged)}</b> bagged</>}, <b>{r.sold}</b> sold</span>
             <span className="ovv-track"><i data-tint="lilac" style={{ width: `${(r.opened / most) * 100}%` }} />{!!r.bagged && <i data-deep="" style={{ width: `${Math.min(100, (r.bagged / most) * 100)}%` }} />}</span></span>
         </button></li>)}</ul>
-        <p className="ovv-note">Light: opened the book. Dark: put it in the bag.</p>
+        <div className="ovv-key"><i data-open="" aria-hidden="true" />Opened the book<i data-deep="" aria-hidden="true" />Put it in the bag</div>
       </>}
     </article>
   );

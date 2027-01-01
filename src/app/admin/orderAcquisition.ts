@@ -24,10 +24,10 @@ const CLICK_WORDS: Record<string, string> = {
   msclkid: "Microsoft (Bing) Ads", ttclid: "TikTok", li_fat_id: "LinkedIn",
 };
 
-/** The source the order's own visit was counted under (the daily `sources` count), named right. */
+/** The source the order's own visit was counted under (the daily `sources` count), named right. A tagged link or an ad said its own name. */
 export const orderReferral = (order: any): string => {
   const a = cleanAcquisition(order?.acquisition);
-  return correctedSource(order?.referralSource || "direct", a?.clickId ? undefined : a?.referrer) || "direct";
+  return correctedSource(order?.referralSource || "direct", a?.clickId || a?.campaign || a?.term ? undefined : a?.referrer) || "direct";
 };
 
 /** "Phone · iPhone", "Computer · Windows"… from the browser description checkout saved on the order. */

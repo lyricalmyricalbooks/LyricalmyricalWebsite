@@ -15,7 +15,7 @@ import { PRESETS, resolveRange, trafficShift, trafficWindow, type CompareMode, t
 import { monthPace } from "./overviewSeries";
 import { mergeNewestPage } from "../ordersDesk";
 import { googleTraffic, pickTraffic, shopRowsIn, shopTraffic } from "./overviewSources";
-import { trafficTrust } from "./trafficTrust";
+import { latelyOn, trafficTrust } from "./trafficTrust";
 import { whatChanged } from "./overviewChanges";
 import { profitSummary, titlePerformance } from "./overviewProfit";
 import { forgetReports, googleAnalyticsApi } from "../googleAnalytics";
@@ -350,7 +350,7 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const trust = useMemo(() => {
     const google = gaReport ? googleTraffic(gaReport) : null;
     return trafficTrust({
-      google: { status: ga.status, visitors: google?.visitors.cur, on: google?.visitsOn },
+      google: { status: ga.status, visitors: google?.visitors.cur, on: latelyOn(gaReport) },
       shop: shopCount ? shopCount.visitors.cur : null,
       orders: insights ? { web: insights.cur.webOrders, bookshop: insights.cur.orders - insights.cur.webOrders } : null,
       failed: { shop: !!daily.error, orders: !!allOrders.error },

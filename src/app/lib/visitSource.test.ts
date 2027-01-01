@@ -62,9 +62,15 @@ describe("nextVisitSource", () => {
   });
   it("lets a new tagged visit replace it, and forgets it after 30 days", () => {
     const google = visitSourceFrom(`${SHOP}/`, "https://google.com/", later)!;
-    expect(nextVisitSource(insta, google, later)).toBe(google);
+    expect(nextVisitSource(insta, google, later)).toEqual({ ...google, firstSource: "instagram", firstPage: "/", firstAt: insta.firstSeenAt });
     expect(nextVisitSource(insta, direct, new Date("2026-12-01T00:00:00.000Z"))).toBe(direct);
     expect(nextVisitSource(null, direct, NOW)).toBe(direct);
+  });
+  it("keeps the very first visit through several later ones, and the server keeps it on the order", () => {
+    const google = visitSourceFrom(`${SHOP}/books/x`, "https://google.com/", later)!, pin = visitSourceFrom(`${SHOP}/`, "https://pinterest.com/", later)!;
+    const last = nextVisitSource(nextVisitSource(insta, google, later), pin, later)!;
+    expect(last).toMatchObject({ source: "pinterest", firstSource: "instagram", firstAt: insta.firstSeenAt });
+    expect(server.cleanAcquisition(encodeAcquisition(last))).toMatchObject({ source: "pinterest", firstSource: "instagram", firstPage: "/" });
   });
 });
 

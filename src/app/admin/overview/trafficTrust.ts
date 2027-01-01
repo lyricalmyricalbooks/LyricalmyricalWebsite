@@ -2,6 +2,7 @@
 // paid on the website, bookshop orders) and one verdict. The shop's own count is watched every hour by the server
 // (functions/healthWatch.js "counting"); Google's is judged here from its own daily figures. Pure.
 import { countingStopped } from "../../../shared/counting";
+import type { Ga4Report } from "../googleAnalytics";
 import type { HealthCheck } from "../connections";
 import type { TrafficGap } from "./overviewSources";
 
@@ -30,6 +31,13 @@ export interface Trust {
   note: string | null;
   /** Whether the fix is in Settings › General › Visitors. */
   fix: boolean;
+}
+
+/** Google's people on a day, from its last eight weeks. Undefined when it didn't send them: a short period can't say a count has stopped. */
+export function latelyOn(report?: Pick<Ga4Report, "lately"> | null): ((day: string) => number) | undefined {
+  if (!report?.lately) return undefined;
+  const days = new Map(report.lately.map(r => [r.date, Number(r.activeUsers) || 0]));
+  return day => days.get(day.replace(/-/g, "")) || 0;
 }
 
 const dayWords = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("en-CA", { day: "numeric", month: "long", timeZone: "UTC" });

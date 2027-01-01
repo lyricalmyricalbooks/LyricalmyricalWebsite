@@ -9,7 +9,7 @@ import { useCameBars, useNotes, useVisitors, type VisitorFacts } from "../overvi
 import { boughtWords, cameWords, dollars, firstThenLast, topPages, type DoGo, type SourcePlace, type StepsFilter } from "../overview/visitorsPage";
 import { coverOf } from "./BooksScreen";
 import { Chart, Meters, type Meter } from "./Chart";
-import { Big, Btn, Card, Failed, InSheet, KV, List, Pic, Pill, Row, Say, Sec, Seg, Waiting, Who, usePh, type PhoneApp } from "./kit";
+import { Big, Btn, Card, Failed, Gap, InSheet, KV, List, Pic, Row, Say, Sec, Seg, Waiting, Who, usePh, type PhoneApp } from "./kit";
 import { cad, dayWords, many, nameOf } from "./orderWork";
 import { bookAt, orderAt } from "./phoneRoute";
 
@@ -39,8 +39,8 @@ function Steps({ steps }: { steps: NonNullable<ReturnType<VisitorFacts["steps"]>
 function Opened({ o, facts }: { o: O; facts: VisitorFacts }) {
   const ph = usePh();
   if (!facts.opened.length) return null;
-  return <><Sec title="Books people open" /><List>{facts.opened.map((r) => <Row key={r.id} pic={<Pic c="th" src={coverOf(o.books.find((b: any) => String(b.id) === r.id), 160)} name={r.title} />} t={r.title} d={`${r.bagged === null ? "" : `${num(r.bagged)} bagged, `}${r.sold} sold`}
-    end={r.badge ? <Pill tone="a">{r.badge}</Pill> : num(r.opened)} onClick={() => ph.go(bookAt(r.id))} />)}</List></>;
+  return <><Sec title="Books people open" /><List>{facts.opened.map((r) => <Row key={r.id} pic={<Pic c="th" src={coverOf(o.books.find((b: any) => String(b.id) === r.id), 160)} name={r.title} />} t={r.title} d={`${r.bagged === null ? "" : `${num(r.bagged)} bagged, `}${r.sold} sold`} d2={r.badge}
+    end={num(r.opened)} onClick={() => ph.go(bookAt(r.id))} />)}</List></>;
 }
 
 function Summary({ o, facts, open, toSteps }: { o: O; facts: VisitorFacts; open: (v: VisitorView) => void; toSteps: (f: StepsFilter) => void }) {
@@ -68,7 +68,7 @@ function Summary({ o, facts, open, toSteps }: { o: O; facts: VisitorFacts; open:
   return <>
     <Big title={num(visitors!.cur)} sub={`${cameWords(visitors!.cur, visitors!.prev, o.range.before)} ${cur ? boughtWords(cur.webOrders) : ""}${typeof here === "number" && here > 0 ? ` ${here === 1 ? "1 is" : `${here} are`} here now.` : ""}`} />
     {marks && <Chart title="Each day" rest={marks.some((b) => b.notes.length) ? "Slide to read a day" : undefined} bars={marks.map((b, i) => ({ n: b.cur || 0, was: b.prev, label: n <= 8 || i === 0 || i === n - 1 ? b.label : "", tip: `${b.label}: ${b.cur === null ? "not counted" : num(b.cur)}${b.notes.length ? `, ${b.notes.join(", ")}` : ""}` }))} />}
-    <div className="tools"><Btn s w k={!last} onClick={() => o.setCompareMode("previous")}>The days before</Btn><Btn s w k={last} onClick={() => o.setCompareMode("lastYear")}>Last year</Btn></div>
+    <Gap /><div className="tools"><Btn s w k={!last} onClick={() => o.setCompareMode("previous")}>The days before</Btn><Btn s w k={last} onClick={() => o.setCompareMode("lastYear")}>Last year</Btn></div>
     {sold.length > 0 && <List><Row lo icon="bag" t={sold.length === 1 ? "See the order" : `See the ${sold.length} orders`} onClick={() => behind(ph, "Who bought", sold)} /></List>}
     {!!facts.doing?.length && <><Sec title="Worth doing" /><List>{facts.doing.map((d) => <Row key={d.key} wrap icon="spark" t={d.title} d={d.why} onClick={() => go(d.go)} />)}</List></>}
     {!!facts.places?.length && <><Sec title="Where they came from" action="Each one" onAction={() => open("sources")} /><Meters rows={meters(facts.places.slice(0, 4), (p) => placeSheet(ph, p, !!ga))} /></>}

@@ -106,11 +106,11 @@ describe("handleGa4Report", () => {
     expect((await handleGa4Report({ op: "report", range: { startDate: "x" } }, deps({ fetchImpl: vi.fn(async () => reply(200, {})) }))).status).toBe(400);
     expect((await handleGa4Report({ op: "report", range: RANGE }, deps({ allow: async () => false }))).status).toBe(429);
   });
-  it("report: seven batches (campaigns, visitor, navigation, shop events, event details) plus three realtime calls", async () => {
+  it("report: eight batches (campaigns, visitor, navigation, shop events, event details, sources) plus three realtime calls", async () => {
     const d = deps({ fetchImpl: vi.fn(async () => reply(200, { reports: [] })) });
     const { body } = await handleGa4Report({ op: "report", range: RANGE }, d);
     expect(body.connected).toBe(true);
-    expect(d.fetchImpl).toHaveBeenCalledTimes(11);
+    expect(d.fetchImpl).toHaveBeenCalledTimes(12);
     expect(d.fetchImpl.mock.calls.filter(([url]) => url.includes(":runRealtimeReport"))).toHaveLength(3);
     expect(d.fetchImpl.mock.calls.filter(([url]) => url.includes("analyticsadmin.googleapis.com"))).toHaveLength(1);
     expect(body.report.totals.current).toEqual({});
@@ -306,7 +306,10 @@ describe("GA4 shop-event batches (6: standard dimensions, 7: custom dimensions)"
 describe("GA4 visitor batch", () => {
   it("is the 4th batch, five reports, with the visitor keys and valid filters", () => {
     const batches = buildBatches(RANGE);
-    expect(batches).toHaveLength(7);
+    expect(batches).toHaveLength(8);
+    // Google answers at most five reports in one batch.
+    batches.forEach(b => expect(b.length).toBeLessThanOrEqual(5));
+    expect(batches[7].map(r => r.key)).toEqual(["sourcePages", "sourceSteps", "countrySteps", "firstSources", "lately"]);
     expect(batches[3].map(r => r.key)).toEqual(["pageTime", "when", "actions", "pageActions", "outbound"]);
     const outbound = batches[3][4];
     expect(outbound.dimensionFilter.andGroup.expressions.map(e => e.filter.fieldName)).toEqual(["eventName", "outbound"]);

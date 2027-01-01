@@ -268,7 +268,7 @@ const PHONE_GAP = [["", ""], ["Few phones open a book", "came by on a phone", "o
 /** At most three things, the surest loss first. Each needs enough people behind it to mean something. */
 export function worthDoing(i: WorthInput, limit = 3): WorthDoing[] {
   const out: WorthDoing[] = [];
-  if (i.trust.tone === "amber") out.push({ key: "trust", title: i.trust.chip, why: i.trust.note || "The numbers below may be short.", button: i.trust.fix ? "Open settings" : "See the counts", go: { to: "settings" } });
+  if (i.trust.tone === "amber" && i.trust.fix) out.push({ key: "trust", title: i.trust.chip, why: i.trust.note || "The numbers below may be short.", button: "Open settings", go: { to: "settings" } });
   const t = i.trouble;
   if (t && t.declined + t.failed >= 3) out.push({ key: "checkout", title: "Some payments didn't go through", why: [t.declined && many(t.declined, "card was declined", "cards were declined"), t.failed && many(t.failed, "payment failed", "payments failed")].filter(Boolean).join(", ") + ".", button: "See what happened", go: { to: "checkout" } });
   const put = i.delivery?.find(r => r.saw >= 5 && r.paid / r.saw < 0.4);
