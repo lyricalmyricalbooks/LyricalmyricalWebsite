@@ -18,7 +18,7 @@ export type PhoneBridge = {
   alerts: AdminAlert[]; checkAgain: () => void;
   wallOn: boolean; checkoutPaused: boolean;
   setWall: (on: boolean) => Promise<boolean>;
-  toggleTheme: () => void; signOut: () => void; openLogs: () => void; openHelp: () => void; openSite: () => void;
+  toggleTheme: () => void; signOut: () => void; openHelp: () => void; openSite: () => void;
   openStudio: () => void; editBook: (book: any, tab?: string) => void; addBook: () => void;
   refreshBadges: () => void; desktopView: () => void;
 };

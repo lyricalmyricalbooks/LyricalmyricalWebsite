@@ -12,7 +12,8 @@ import { Btn, Form, InSheet, List, Pick, Row, Sure, typed, usePh, type PhoneApp 
 import { Ic } from "./icons";
 import { addressOf, cad, firstName, nameOf, numberOf } from "./orderWork";
 import * as go from "./orderDo";
-import { full } from "./phoneRoute";
+import { at } from "./phoneRoute";
+import { Stepper } from "./Stepper";
 
 /** Runs a change, closes the sheet and says what happened; a refusal stays on the sheet as plain words. */
 export async function doIt(ph: PhoneApp, run: () => Promise<unknown>, said: string, failed: string) {
@@ -63,6 +64,7 @@ function Refund({ o }: { o: any }) {
   const [why, setWhy] = useState(REASONS[0]);
   const [other, setOther] = useState("");
   const [shelf, setShelf] = useState(defaultRestockOnRefund(o));
+  const [copies, setCopies] = useState<Record<number, number>>({});
   const [step, setStep] = useState<0 | 1>(0);
   const [busy, setBusy] = useState(false);
   const minor = v ? Math.round(Number(v) * 100) : left, part = minor < left, tooMuch = minor > left;
@@ -71,7 +73,7 @@ function Refund({ o }: { o: any }) {
   const send = async () => {
     setBusy(true);
     try {
-      const r: any = await go.refund(o, part ? { reason, restock: false, amountMinor: minor, restockLines: [] } : { reason, restock: shelf });
+      const r: any = await go.refund(o, part ? { reason, restock: false, amountMinor: minor, restockLines: Object.entries(copies).filter(([, n]) => n > 0).map(([index, quantity]) => ({ index: Number(index), quantity })) } : { reason, restock: shelf });
       ph.closeSheet(() => ph.toast(r?.provider === "manual" ? `Written down. Send ${formatMinor(minor, currency)} back yourself` : r?.status === "pending" ? `${formatMinor(minor, currency)} is on its way back` : `${formatMinor(minor, currency)} refunded`));
     } catch (e) { ph.closeSheet(() => ph.toast(plainError(e, "The refund didn't go through"), { bad: true })); }
   };
@@ -87,6 +89,7 @@ function Refund({ o }: { o: any }) {
       <p className="sm" style={{ margin: "0 4px 10px" }}>{by ? `${formatMinor(minor, currency)} goes back to ${nameOf(o)} ${by}. This can't be undone.` : `This writes the refund down. You send ${formatMinor(minor, currency)} back yourself.`}{part ? " The order stays paid." : " The order is cancelled."}</p>
       {REASONS.map((r) => <Pick key={r} on={why === r} t={r === "Customer request" ? "They asked for it" : r === "Duplicate order" ? "Ordered twice" : r === "Wrong item sent" ? "Wrong book sent" : r} onClick={() => setWhy(r)} />)}
       {why === "Other" && <label className="fld" style={{ marginTop: 10 }}><span>What happened</span><input value={other} maxLength={300} onChange={(e) => setOther(e.target.value)} /></label>}
+      {part && (o.items || []).some((i: any) => !isDigitalItem(i)) && <><p className="b6" style={{ margin: "16px 4px 6px" }}>Put copies back on the shelf?</p><List>{(o.items || []).map((i: any, n: number) => (isDigitalItem(i) ? null : <div className="row" key={n}><span className="m"><span className="t blk wraps">{i.title}</span><span className="d blk">{copies[n] ? `${copies[n]} back in stock` : "None go back"}</span></span><Stepper label={`Copies of ${i.title} to put back`} value={copies[n] || 0} max={Number(i.quantity) || 0} onChange={(v) => setCopies((c) => ({ ...c, [n]: v }))} /></div>))}</List></>}
       {!part && (o.items || []).some((i: any) => !isDigitalItem(i)) && <Pick on={shelf} t="Put the books back on the shelf" d="Their copies count as stock again" onClick={() => setShelf(!shelf)} />}
     </InSheet>
   );
@@ -113,7 +116,7 @@ function More({ o }: { o: any }) {
     <InSheet><List>
       {mail && <Row lo icon="mail" t={`Email ${firstName(o)}`} href={mail} next={false} />}
       {phone && <Row lo icon="phone" t={`Call ${firstName(o)}`} href={phone} next={false} />}
-      <Row lo icon="doc" t="Everything about this order" onClick={() => ph.go(full(`orders/${encodeURIComponent(o.id)}`))} next={false} />
+      <Row lo icon="doc" t="Everything about this order" onClick={() => ph.go(at("order-all", o.id))} next={false} />
       {waiting && (held
         ? <Row lo icon="clock" t="Take off hold" next={false} onClick={() => { void doIt(ph, () => go.takeOffHold(o), "Back in the line", "Couldn't take it off hold"); }} />
         : <Row lo icon="clock" t="Put on hold" next={false} onClick={() => holdSheet(ph, o)} />)}

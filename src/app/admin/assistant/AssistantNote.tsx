@@ -2,8 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Boxes, CalendarDays, ListTodo, Mail, TriangleAlert, Package, Star, Store, Truck, X, EqualNot, type LucideIcon } from "lucide-react";
 import { INVENTORY_APP_URL, openInventoryApp } from "../appSwitch";
 import type { NoteItem, Rule } from "./assistantApi";
-import { addRule, answerGoal, askAssistant, dropRule, hush, loadNote, planJob, useAssistant } from "./assistantStore";
+import { addRule, dropRule, hush, loadNote, useAssistant } from "./assistantStore";
 import { greeting, noteLine, ruleLine } from "./assistantView";
+import { noteAction } from "./noteAction";
 import { Face } from "./AssistantParts";
 
 const LOOKS: Record<string, [LucideIcon, string]> = {
@@ -13,13 +14,10 @@ const looksOf = (id: string) => LOOKS[id.split("-")[0]] || LOOKS.inventory;
 
 function Go({ item, phone, onOpenTab }: { item: NoteItem; phone: boolean; onOpenTab: (tab: string) => void }) {
   const { goalBusy } = useAssistant();
-  const { label, short, tab, ask, job, goal } = item.action;
+  const { label, short, goal } = item.action, run = noteAction(item, onOpenTab);
   const props = { className: "as-btn as-btn-sm", "aria-label": `${label}: ${item.title}` };
   const words = phone ? short : label;
-  if (goal) return <button type="button" {...props} disabled={!!goalBusy} onClick={() => void answerGoal(goal)}>{words}</button>;
-  if (tab) return <button type="button" {...props} onClick={() => onOpenTab(tab)}>{words}</button>;
-  if (job) return <button type="button" {...props} onClick={() => void planJob(job, `${label}: ${item.title}`)}>{words}</button>;
-  if (ask) return <button type="button" {...props} onClick={() => void askAssistant(ask)}>{words}</button>;
+  if (run) return <button type="button" {...props} disabled={!!goal && !!goalBusy} onClick={run}>{words}</button>;
   return <a {...props} href={INVENTORY_APP_URL} target="_blank" rel="opener" onClick={(e) => { if (openInventoryApp(window)) e.preventDefault(); }}>{words}</a>;
 }
 

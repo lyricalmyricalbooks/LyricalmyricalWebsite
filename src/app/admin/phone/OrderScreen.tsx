@@ -12,7 +12,7 @@ import { useCover } from "./OrdersScreen";
 import { addressLines, cad, closed, daysOld, firstName, nameOf, numberOf, problemsWith, stepOf, stepWords, storyOf, waited } from "./orderWork";
 import { addressSheet, doIt, moreSheet } from "./orderSheets";
 import * as go from "./orderDo";
-import { at, bookAt, full } from "./phoneRoute";
+import { at, bookAt } from "./phoneRoute";
 
 /** The order, from the list on hand or read by itself (an old one). */
 export function useOrder(id: string): { o: any | null; state: "loading" | "ok" | "gone" | "failed"; again: () => void } {
@@ -58,7 +58,7 @@ function TheOrder({ o, ph }: { o: any; ph: ReturnType<typeof usePh> }) {
     if (step === "address" || step === "pack" || step === "postage") return <Btn k w onClick={() => ph.go(at("pack", o.id))}>{stepWords(o)}</Btn>;
     if (step === "hand") return <Btn k w onClick={() => ph.go(at("counter"))}>{stepWords(o)}</Btn>;
     if (step === "ready" || step === "collected" || (method === "local_delivery" && o.fulfillmentStatus === "out_for_delivery")) return <Btn k w busy={busy} onClick={local}>{o.fulfillmentStatus === "out_for_delivery" ? "It arrived" : stepWords(o)}</Btn>;
-    if (step === "look") return <Btn k w onClick={() => ph.go(full(`orders/${encodeURIComponent(o.id)}`))}>{next.act ? next.label : "See everything about it"}</Btn>;
+    if (step === "look") return <Btn k w onClick={() => ph.go(at("order-all", o.id))}>{next.act ? next.label : "See everything about it"}</Btn>;
     if (q === "Awaiting release") return <Btn k w onClick={() => sure("Is the book here?", "Only if every book on this order is in the shop. It moves to Pack now, before its date.", "It's here", () => go.releasePreorder(o), "It's in the line to pack", "Couldn't move it")}>The book is here</Btn>;
     if (q === "In transit" && method === "shipping") return <>{link && <LinkBtn w href={link}>Track it</LinkBtn>}<Btn k w onClick={() => sure("Did it arrive?", `${firstName(o)} is told, if that email is on.`, "Yes, it did", () => go.markArrived(o), "Delivered", "Couldn't save that")}>It arrived</Btn></>;
     if (link && o.fulfillmentStatus === "delivered") return <LinkBtn k w href={link}>See its tracking</LinkBtn>;

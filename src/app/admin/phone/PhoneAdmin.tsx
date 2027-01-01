@@ -32,15 +32,21 @@ import { GiftCard, GiftCards, GiftNew } from "./GiftCards";
 export type ScreenProps = { arg: string };
 /** Screens opened less often come as their own small file, fetched the first time one of them is opened. */
 const part = <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) => lazy(() => load().then((m) => ({ default: m[name] as ComponentType<ScreenProps> })));
+const order = () => import("./OrderMore"), back = () => import("./OrderReturn"), book = () => import("./BookEdit"), log = () => import("./Activity"), ai = () => import("./Assistant");
 const shops = () => import("./Bookshops"), launches = () => import("./Launches");
 const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   today: Today,
   orders: OrdersScreen,
   order: OrderScreen,
+  "order-all": part(order, "OrderMore"),
+  "order-return": part(back, "OrderReturn"),
   pack: Pack,
   counter: Counter,
   books: BooksScreen,
   book: BookScreen,
+  "book-edit": part(book, "BookEdit"),
+  "book-new": part(book, "BookNew"),
+  activity: part(log, "Activity"),
   people: People,
   message: Message,
   reader: Reader,
@@ -54,6 +60,14 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   gifts: GiftCards,
   gift: GiftCard,
   "gift-new": GiftNew,
+  assistant: part(ai, "Assistant"),
+  "assistant-yes": part(ai, "AssistantYes"),
+  "assistant-jobs": part(ai, "AssistantJobs"),
+  "assistant-record": part(ai, "AssistantRecord"),
+  "assistant-entry": part(ai, "AssistantEntry"),
+  "assistant-week": part(ai, "AssistantWeek"),
+  "assistant-rules": part(ai, "AssistantRules"),
+  "assistant-settings": part(ai, "AssistantSettings"),
   shops: part(shops, "Bookshops"),
   shop: part(shops, "Bookshop"),
   "shop-new": part(shops, "BookshopNew"),

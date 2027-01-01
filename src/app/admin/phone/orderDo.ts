@@ -24,6 +24,10 @@ export const sendShippingEmailAgain = (o: any) => act(o, "resend_shipping_email"
 export const sendConfirmationAgain = (o: any) => act(o, "resend_confirmation_email");
 export const removeAppLabel = (o: any) => act(o, "clear_app_label");
 
+/** Right the carrier, number or link of a parcel already on its way. `replaced`: its label was voided, so its number is typed by hand. Nobody is emailed. */
+export const editTracking = (o: any, t: { carrier: string; number: string; link: string; replaced: boolean }) => act(o, "edit_tracking", { trackingCarrier: t.carrier, trackingNumber: t.number, trackingUrl: t.link || linkFor(t.carrier, t.number), ...(t.replaced ? { replaceLabel: true } : {}) });
+export const outForDelivery = (o: any) => act(o, "delivery_status", { status: "out_for_delivery" });
+
 const linkFor = (carrier: string, number: string, own = "") => {
   if (own) return own;
   const url = number ? getTrackingUrl(carrier, number) : "";
@@ -34,10 +38,16 @@ export const trackingLink = (o: any) => (o?.trackingNumber ? getTrackingUrl(o.tr
 const then = async <T,>(o: any, run: () => Promise<T>): Promise<T> => { try { return await run(); } finally { await reloadOrder(o.id).catch(() => null); } };
 export const fixAddress = (o: any, address: any) => then(o, () => adminApi.correctOrderAddress(o.id, address, addressKey(o)));
 export const buyPostage = (o: any, shipmentId: string, rateId: string) => then(o, () => adminApi.buyCanadaPostLabel(o.id, shipmentId, rateId));
-export const voidPostage = (o: any) => then(o, () => adminApi.voidLabel(o.id, false));
+export const voidPostage = (o: any, elsewhere = false) => then(o, () => adminApi.voidLabel(o.id, elsewhere));
 export const allowNewLabel = (o: any) => then(o, () => adminApi.clearLabelPurchaseLock(o.id));
 export const addNote = (o: any, words: string) => then(o, () => adminApi.addOrderNote(o.id, words));
 export const markPaid = (o: any) => then(o, () => adminApi.markOrderPaid(o.id));
 export const cancelUnpaid = (o: any) => then(o, () => adminApi.cancelUnpaidOrder(o.id));
 export const refund = (o: any, options: Parameters<typeof adminApi.refundOrder>[1]) => then(o, () => adminApi.refundOrder(o.id, options));
 export const requestHandled = (o: any) => then(o, () => adminApi.updateOrder(o.id, { customerRequest: { ...o.customerRequest, status: "handled", handledAt: new Date().toISOString() } }));
+/** The shop was paid the wrong amount, or a gift card fell short, and it was settled elsewhere: only the warning goes. */
+export const settled = (o: any) => then(o, () => adminApi.resolvePaymentMismatch(o.id));
+export const booksBack = (o: any) => then(o, () => adminApi.restockRefundedOrder(o.id));
+export const freshDownloads = (o: any) => then(o, () => adminApi.updateOrder(o.id, { downloadCounts: {} }));
+export const askStripe = (o: any) => then(o, () => adminApi.recheckStripePayment(o.id));
+export const archive = (o: any, away: boolean) => then(o, async () => { const r = await adminApi.archiveOrders([o.id], away); if (!r.changed) throw new Error("That didn't save. Try again."); });

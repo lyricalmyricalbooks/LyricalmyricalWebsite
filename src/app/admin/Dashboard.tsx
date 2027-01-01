@@ -569,8 +569,10 @@ export function Dashboard() {
 
   // Leaving a Settings page with unsaved edits asks first; leaving drops those edits.
   const asksToLeave = isSettingsPage || activeTab === "linkPage";
-  const leaveSettings = async (): Promise<boolean> => {
-    if (!asksToLeave || !anyDirty()) return true;
+  const leaveSettings = async (): Promise<boolean> => !asksToLeave || askUnsaved();
+  /** Whatever page it is: the phone app asks on its own screens too, where no Settings page is open. */
+  const askUnsaved = async (): Promise<boolean> => {
+    if (!anyDirty()) return true;
     const ok = await confirm({ title: "Leave without saving?", message: "This page has changes that haven't been saved. Leaving discards them.", confirmLabel: "Leave without saving" });
     if (ok && originalSettings) setSettings(JSON.parse(JSON.stringify(originalSettings)));
     return ok;
@@ -892,12 +894,12 @@ export function Dashboard() {
       {phoneApp ? (
         <AdminPageBoundary label="The phone app" closeLabel="Use the earlier phone layout" onClose={() => choosePhoneView(true)}>
         <Suspense fallback={<div className="rp" data-rp-appearance={appearance}><PageSkeleton label="Opening the admin…" /></div>}>
-          <PhoneAdmin page={page} pageHash={pageHash} openRoute={openRouteForPhone} locked={showEditor || inStudio} askToLeave={leaveSettings} goRef={phoneGo}
+          <PhoneAdmin page={page} pageHash={pageHash} openRoute={openRouteForPhone} locked={showEditor || inStudio} askToLeave={askUnsaved} goRef={phoneGo}
             bridge={{
               appearance, user: { name: userName || "", email: user.email || "" }, settings, badges: otherBadges,
               alerts: [...settingsAlerts(originalSettings), ...alerts], checkAgain: () => refreshAlertsRef.current(),
               wallOn: !!settings?.design?.showUnderConstruction, checkoutPaused: maintenanceOn, setWall: toggleUnderConstruction,
-              toggleTheme, signOut: () => { void handleLogout(); }, openLogs: () => setShowLogs(true), openHelp: () => setHelpOpen(true), openSite,
+              toggleTheme, signOut: () => { void handleLogout(); }, openHelp: () => setHelpOpen(true), openSite,
               openStudio: () => openStudio(), editBook: (book, tab) => handleEditBook(book, tab as BookTab | undefined), addBook: handleAddBook,
               refreshBadges: () => { adminApi.getAdminBadgeCounts().then(setOtherBadges).catch(() => {}); }, desktopView: () => choosePhoneView(true),
             }} />

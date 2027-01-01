@@ -3,46 +3,18 @@ import { Sparkles } from "lucide-react";
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { SectionCard, StatusBadge, TextField, TextArea, useConfirm } from './riso/components';
-import { adminApi } from './api';
-import { loadCatalog } from '../features/site/loadCatalog';
-import { resolveProductRoutes } from '../features/site/productRoutes';
+import { useBookListing } from './bookListing';
 import { getCopy } from '../features/site/storeCopy';
-import { autoBookSeo, bookCreators, bookMetadata, defaultBookTitle, seoChecks } from '../lib/bookSeo';
+import { autoBookSeo, bookCreators } from '../lib/bookSeo';
 import type { Book } from '../features/site/types';
 import { askAi, bookAiInput } from './aiWriter';
 import { googleAnalyticsApi } from './googleAnalytics';
 import { searchConsoleInspectUrl, summarizeSubmitAnswer } from './googleIndex';
 import { Glyph } from "./riso/bento";
 
-// Settings + whole catalog, shared by every opening of this pane for a minute (it used to reload both each time).
-let seoCache: { at: number; promise: Promise<[any, Book[]]> } | null = null;
-function loadSeoData(): Promise<[any, Book[]]> {
-  if (seoCache && Date.now() - seoCache.at < 60_000) return seoCache.promise;
-  const promise = Promise.all([adminApi.getSettings(), loadCatalog((size, cursor) => adminApi.getStorefrontBooks(size, cursor))]) as Promise<[any, Book[]]>;
-  seoCache = { at: Date.now(), promise };
-  promise.catch(() => { if (seoCache?.promise === promise) seoCache = null; });
-  return promise;
-}
-
 export function BookSeoPane({ book, onChange }: { book: Partial<Book>; onChange: (key: string, value: unknown) => void }) {
-  const [design, setDesign] = useState<any>(null);
-  const [catalog, setCatalog] = useState<Book[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const { design, meta, title, description, url, image, checks } = useBookListing(book);
   const [askConfirm, confirmNode] = useConfirm();
-  useEffect(() => {
-    let cancelled = false;
-    loadSeoData()
-      .then(([settings, books]) => { if (!cancelled) { setDesign(settings?.design); setCatalog(books as Book[]); setLoaded(true); } })
-      .catch(() => { /* Show pending URL guidance; never pretend the route was verified. */ });
-    return () => { cancelled = true; };
-  }, []);
-  const meta = bookMetadata(book);
-  const title = meta.exactTitle ? meta.title : getCopy(design, 'siteTitleFormat', { title: defaultBookTitle(book, (t, author) => getCopy(design, 'seoBookTitleByline', { title: t, author })) || meta.title });
-  const description = meta.description || getCopy(design, 'seoBookDescription', { title: book.title || '' });
-  const resolved = loaded && book.id ? resolveProductRoutes([...catalog.filter(b => b.id !== book.id), { ...book, id: book.id }]).find(b => b.id === book.id) : null;
-  const url = resolved ? new URL(`${import.meta.env.BASE_URL}books/${encodeURIComponent(resolved.slug)}`, window.location.origin).href : '';
-  const image = meta.image || design?.shareImageUrl || '';
-  const checks = seoChecks(book, title);
   // Fills blank search boxes from the book's own catalog facts; asks before replacing written ones.
   const autoFill = async () => {
     const auto = autoBookSeo(book, getCopy(design, 'siteName'));

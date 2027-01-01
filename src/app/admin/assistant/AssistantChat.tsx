@@ -42,7 +42,7 @@ function ChangeCard({ change }: { change: Change }) {
 }
 
 /** The bigger jobs. One that needs a detail first puts its opening words in the box instead. */
-const JOBS: Array<{ title: string; sub: string; job?: JobInput; words?: string; /** Asked straight away. */ ask?: string }> = [
+export const JOBS: Array<{ title: string; sub: string; job?: JobInput; words?: string; /** Asked straight away. */ ask?: string }> = [
   { title: "Today's orders", sub: "Pack them, then the postage for each", job: { job: "send" } },
   { title: "Launch a book", sub: "Everything up to the day it comes out", words: "Launch this book, on this day: " },
   { title: "Restock list", sub: "What runs out, and how many to print", job: { job: "restock" } },
@@ -90,7 +90,7 @@ function Jobs({ onWords, onFile }: { onWords: (words: string) => void; onFile: (
 
 const By = ({ busy }: { busy?: boolean }) => <div className="as-by"><Face size={28} className={busy ? "as-face-busy" : undefined} /><span>Assistant</span></div>;
 
-function Said({ turn, changes, last, onOpenTab }: { turn: Turn; changes: Change[]; last: boolean; onOpenTab: (tab: string) => void }) {
+export function Said({ turn, changes, last, onOpenTab }: { turn: Turn; changes: Change[]; last: boolean; onOpenTab: (tab: string) => void }) {
   const plans = turn.plans || [], inPlans = plans.flatMap((p) => p.changeIds), own = changes.filter((c) => !inPlans.includes(c.id));
   if (turn.problem) {
     return (
@@ -113,7 +113,7 @@ function Said({ turn, changes, last, onOpenTab }: { turn: Turn; changes: Change[
   );
 }
 
-const STARTERS = ["What needs me today?", "What sold best this month, everywhere?", "Which books are running low?", "Put a book on sale this weekend"];
+export const STARTERS = ["What needs me today?", "What sold best this month, everywhere?", "Which books are running low?", "Put a book on sale this weekend"];
 
 /** The conversation and the box to type in; the page and the side chat both draw it. */
 export function Chat({ compact, autoFocus, start, onOpenTab }: { compact?: boolean; onOpenTab: (tab: string) => void; autoFocus?: boolean; /** What stands here before anything is asked, in place of the greeting. */ start?: ReactNode }) {

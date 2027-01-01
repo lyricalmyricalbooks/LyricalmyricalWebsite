@@ -26,6 +26,11 @@ const SCREENS = {
   discounts: ["#discounts"], discount: ["#m/discount/d1"], "discount-new": ["#m/discount-edit/new"], "discount-many": ["#m/discount-edit/new", "Many codes"],
   gifts: ["#gift-cards"], gift: ["#gift-cards/g1"], "gift-balance": ["#gift-cards/g1", "Change balance"], "gift-new": ["#m/gift-new"],
   shops: ["#bookshops"], "shop-asks": ["#bookshops", "Look"], "shop-no": ["#bookshops", "Say no"], shop: ["#m/shop/harbour@example.com"], "shop-new": ["#m/shop-new"],
+  "order-all": ["#m/order-all/o1262"], "order-return": ["#m/order-return/o1256"], "order-refund-part": ["#orders/o1262", "More for this order", "Refund", "1", "Next"],
+  "book-all": ["#m/book-edit/winter-ledger"], ...Object.fromEntries(["words", "facts", "photos", "price", "stock", "editions", "extras", "filed", "google", "asks", "shows"].map((p) => [`book-${p}`, [`#m/book-edit/winter-ledger/${p}`]])),
+  "book-edition": ["#m/book-edit/salt-road/editions", "Signed"], "book-photo": ["#m/book-edit/winter-ledger/photos", "Cover"], "book-set": ["#m/book-edit/winter-ledger/extras", "This is several", "Choose the books"], "book-new": ["#m/book-new"], activity: ["#m/activity"],
+  // The assistant answers from its made-up shop (assistantSample.ts): nothing is asked of a real one.
+  assistant: ["&sample=assistant#assistant"], "assistant-more": ["&sample=assistant#assistant", "Everything the assistant keeps"], ...Object.fromEntries(["yes", "jobs"].map((p) => [`assistant-${p}`, [`&sample=assistant#m/assistant-${p}`]])), ...Object.fromEntries(["week", "record", "rules", "settings"].map((p) => [`assistant-${p}`, [`&sample=assistant#assistant/${p}`]])),
   launches: ["#launches"], "launch-ready": ["#launches/glass-orchard"], "launch-letter": ["#launches/glass-orchard", "Early buying opens"], "launch-early": ["#launches/glass-orchard", "Open early buying"], "launch-sell": ["#launches/low-tide", "Put it on sale"], "launch-off": ["#launches/blue-hour"], "launch-went": ["#launches/salt-road"], "launch-remind": ["#launches/salt-road", "You can remind them once"], "launch-new": ["#m/launch-new"],
 };
 const SIZES = [{ name: "small", width: 360, height: 680, theme: "light" }, { name: "large", width: 412, height: 915, theme: "dark" }];

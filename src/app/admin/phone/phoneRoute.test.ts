@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { at, bookAt, followAdmin, full, orderAt, placeFromHash, rises, tabOf } from "./phoneRoute";
+import { at, bookAt, bookPartAt, followAdmin, full, orderAt, placeFromHash, rises, tabOf } from "./phoneRoute";
 
 const place = (hash: string) => { const p = placeFromHash(hash); return p && `${p.screen}:${p.arg}`; };
 describe("where the phone app is", () => {
@@ -24,6 +24,11 @@ describe("where the phone app is", () => {
     expect(place(orderAt("a b/c"))).toBe("order:a b/c");
     expect(place(bookAt("café"))).toBe("book:café");
     expect(place("#m/reader/%E0%A4%A")).toBe("reader:%E0%A4%A");
+  });
+  it("opens the assistant's pages, and each part of an order and a book", () => {
+    expect(["#assistant", "#assistant/record", "#assistant/settings", "#m/assistant-entry/e1", at("order-all", "o1"), at("order-return", "o1"), bookPartAt("winter-ledger"), bookPartAt("café", "photos"), at("activity")].map(place))
+      .toEqual(["assistant:", "assistant-record:", "assistant-settings:", "assistant-entry:e1", "order-all:o1", "order-return:o1", "book-edit:winter-ledger", "book-edit:café/photos", "activity:"]);
+    expect(rises(placeFromHash("#assistant"))).toBe(true);
   });
   it("knows which screens have the dock, and which rise from the bottom", () => {
     expect(["#overview", "#orders", "#catalog", "#messages", "#m/pack", "#orders/1"].map((h) => tabOf(placeFromHash(h)!))).toEqual(["today", "orders", "books", "people", undefined, undefined]);
