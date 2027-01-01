@@ -30,6 +30,7 @@ export function usePhoneNav({ locked, mustAsk, ask }: { locked: () => boolean; m
   const sheetOpen = useRef(false);
   const after = useRef<(() => void) | undefined>(undefined);
   const swapping = useRef(false);
+  const leaving = useRef(false);
   const guard = useRef({ locked, mustAsk, ask }); guard.current = { locked, mustAsk, ask };
 
   const shown = (list: Layer[]) => list.filter((l) => !l.leaving);
@@ -61,10 +62,12 @@ export function usePhoneNav({ locked, mustAsk, ask }: { locked: () => boolean; m
       }
       if (guard.current.locked()) return;
       const hash = window.location.hash, list = shown(now.current), top = list[list.length - 1];
-      if (top && hash !== top.hash && guard.current.mustAsk()) {
+      // The owner already said to leave: that screen is still up, so its changes still count as unsaved.
+      const agreed = leaving.current; leaving.current = false;
+      if (top && hash !== top.hash && !agreed && guard.current.mustAsk()) {
         // Unsaved changes on that screen: stay on it, and go only once the owner says so.
         window.history.pushState(null, "", urlFor(top.hash));
-        void guard.current.ask().then((ok) => { if (ok) { swapping.current = true; window.location.hash = hash || "#overview"; } });
+        void guard.current.ask().then((ok) => { if (ok) { swapping.current = leaving.current = true; window.location.hash = hash || "#overview"; } });
         return;
       }
       arrive(hash);

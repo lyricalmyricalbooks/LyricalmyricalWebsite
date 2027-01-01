@@ -1,6 +1,6 @@
 // Messages from the storefront's contact form (collection `contactMessages`): reading them, and the four things the owner
 // can do with one. Used by the Messages page and by the phone app (phone/People.tsx), so both always save the same way.
-import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, startAfter, updateDoc, type QueryDocumentSnapshot } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, startAfter, updateDoc, type QueryDocumentSnapshot } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import { functionFetch } from "../lib/functionsBase";
 
@@ -55,6 +55,11 @@ export type MessagePage = { list: ContactMessage[]; cursor: QueryDocumentSnapsho
 export async function loadMessages(after?: QueryDocumentSnapshot | null): Promise<MessagePage> {
   const snap = await getDocs(query(collection(db, "contactMessages"), orderBy("createdAt", "desc"), ...(after ? [startAfter(after)] : []), limit(MESSAGE_PAGE)));
   return { list: snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) })), cursor: snap.docs[snap.docs.length - 1] || null, more: snap.docs.length === MESSAGE_PAGE };
+}
+/** One message by its address, however old it is. Null when it was deleted. */
+export async function loadMessage(id: string): Promise<ContactMessage | null> {
+  const d = await getDoc(doc(db, "contactMessages", id));
+  return d.exists() ? { id: d.id, ...(d.data() as any) } : null;
 }
 export const setMessageStatus = (id: string, status: ContactMessage["status"]) => updateDoc(doc(db, "contactMessages", id), { status });
 export const deleteMessage = (id: string) => deleteDoc(doc(db, "contactMessages", id));

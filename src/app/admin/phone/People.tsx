@@ -11,7 +11,7 @@ import { Big, Btn, Chips, Clear, Failed, FindBox, Form, List, Pic, Pill, Row, Sc
 import { Ic } from "./icons";
 import { useBooks } from "./phoneData";
 import { coverOf } from "./BooksScreen";
-import { patchReview, readMessages, readReviews, useMessages, useReviews } from "./peopleData";
+import { patchReview, readMessages, readOlder, readReviews, useMessages, useReviews } from "./peopleData";
 import { cad0, dayWords, many } from "./orderWork";
 import { at, full } from "./phoneRoute";
 
@@ -35,7 +35,9 @@ export function People({ arg }: { arg: string }) {
 
 function Messages() {
   const ph = usePh();
-  const { messages, ready, failed } = useMessages();
+  const { messages, ready, failed, hasOlder } = useMessages();
+  const [loading, setLoading] = useState(false);
+  const older = () => { setLoading(true); readOlder().catch(() => ph.toast("Older messages didn't load. Try again.", { bad: true })).finally(() => setLoading(false)); };
   const [away, setAway] = useState(false);
   const [q, setQ] = useState("");
   const words = q.trim().toLowerCase();
@@ -47,6 +49,7 @@ function Messages() {
     {list.length ? <List label="Messages">{list.map((m) => { const d = toDate(m.createdAt); return <Row key={m.id} pic={<Who name={m.name || m.email} />} t={m.name || m.email} d={m.subject || m.message} next={false}
       end={hasReplied(m) ? <span className="sm">Answered</span> : isUnread(m) ? <span className="dot" role="img" aria-label="New" /> : <span className="sm">{d ? dayWords(d.toISOString()) : ""}</span>} onClick={() => ph.go(at("message", m.id))} />; })}</List>
       : <Clear title={words ? "No message matches" : away ? "Nothing put away" : "No messages"} sub={words || away ? undefined : "Messages from the form on your site come here."} />}
+    {hasOlder && <Btn i full busy={loading} onClick={older}>Show older messages</Btn>}
     <div className="gap" />
     <List><Row icon="archive" t={away ? "Back to your messages" : "Put away"} onClick={() => setAway(!away)} /><Row icon="mail" t="Emails your shop sent" d="What went out, and what didn't" onClick={() => ph.go("#settings/notifications/deliveries")} /></List>
   </>;

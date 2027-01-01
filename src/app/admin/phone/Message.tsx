@@ -5,7 +5,7 @@ import { draftReply, openMessage, useAssistant } from "../assistant/assistantSto
 import { plainError } from "../plainError";
 import { Big, Btn, Failed, InSheet, LinkBtn, List, PageTop, Round, Row, Screen, Sure, Waiting, usePh } from "./kit";
 import { useOrders } from "./phoneData";
-import { dropMessage, markMessage, patchMessage, readMessages, useMessages } from "./peopleData";
+import { dropMessage, markMessage, patchMessage, readMessage, readMessages, useMessages } from "./peopleData";
 import { OrderRow } from "./OrdersScreen";
 import { at } from "./phoneRoute";
 
@@ -16,6 +16,11 @@ export function Message({ arg: id }: { arg: string }) {
   const { messages, ready, failed } = useMessages(), { orders } = useOrders();
   const { status, reply, message: asked } = useAssistant();
   const m = messages.find((x) => x.id === id);
+  // An older message isn't on the first page, so it is read on its own before saying it was deleted.
+  const [alone, setAlone] = useState<"" | "gone" | "failed">("");
+  const look = () => { setAlone(""); readMessage(id).then((there) => { if (!there) setAlone("gone"); }, () => setAlone("failed")); };
+  const missing = ready && !m;
+  useEffect(() => { if (missing) look(); }, [missing, id]);
   // What you were writing stays on this phone until it is sent.
   const [text, setText] = useState(() => { try { return localStorage.getItem(draftKey(id)) || ""; } catch { return ""; } });
   const [busy, setBusy] = useState(false), [again, setAgain] = useState(false);
@@ -28,7 +33,7 @@ export function Message({ arg: id }: { arg: string }) {
   // A finished draft goes straight into the box, once, and only if nothing was typed meanwhile.
   const used = useRef("");
   useEffect(() => { if (drafting.text && drafting.text !== used.current && !text) { used.current = drafting.text; setText(drafting.text); } }, [drafting.text]);
-  if (!m) return <Screen top={<PageTop />}>{failed ? <Failed what="This message" retry={() => { void readMessages(); }} /> : ready ? <Big title="Not here" sub="This message was deleted." /> : <Waiting label="Loading the message" />}</Screen>;
+  if (!m) return <Screen top={<PageTop />}>{failed || alone === "failed" ? <Failed what="This message" retry={() => { if (failed) void readMessages(); else look(); }} /> : alone === "gone" ? <Big title="Not here" sub="This message was deleted." /> : <Waiting label="Loading the message" />}</Screen>;
 
   const when = toDate(m.createdAt), first = (m.name || "them").split(" ")[0], theirs = orders.filter((o) => String(o.customer?.email || "").toLowerCase() === m.email.toLowerCase());
   const send = async () => {
