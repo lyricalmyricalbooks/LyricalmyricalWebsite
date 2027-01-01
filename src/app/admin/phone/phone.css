@@ -521,7 +521,8 @@
   .sec { gap: 12px; }
   .sec h2 { white-space: normal; text-wrap: balance; }
   .sec button, .sec a { flex: none; white-space: nowrap; }
-  @media (max-width: 375px) { .acts .b.s { padding: 0 9px; } }
+  /* Three side by side on a small phone: each is as wide as its words need. */
+  @media (max-width: 375px) { .acts .b.s { padding: 0 9px; } .acts .b.s.w { flex: 1 1 auto; } }
   .chart .bars.ends button:first-child > span { align-self: flex-start; width: max-content; }
   .chart .bars.ends button:last-child > span { align-self: flex-end; width: max-content; }
   /* The assistant's switch, tall enough for a thumb; what shows is the same 32px. */
