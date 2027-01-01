@@ -17,6 +17,7 @@ export const FIX_ROUTES: Record<string, AlertRoute & { label: string }> = {
   shipping: { tab: "settings", settingsTab: "shipping", subTab: "carrier", label: "Open Shipping" },
   notifications: { tab: "settings", settingsTab: "notifications", subTab: "email-deliveries", label: "Open Email" },
   backups: { tab: "settings", settingsTab: "general", subTab: "gs-tools", label: "Open Backups" },
+  visitors: { tab: "settings", settingsTab: "general", subTab: "gs-visitors", label: "Open Visitors" },
   assistant: { tab: "assistant", subTab: "as-settings", label: "Open the Assistant" },
 };
 

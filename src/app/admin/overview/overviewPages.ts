@@ -1,5 +1,6 @@
 // The Overview's designed pages (owner's handoff "UI Overview page redesign", 3 December 2026): Daily desk,
 // Sales & money, Titles, Visitors and Stock. Pure helpers the pages draw from; OverviewPages.tsx draws them.
+import { sourceLabel } from "../../../shared/sourceWords";
 import type { Order, PeriodTotals } from "./overviewInsights";
 import { orderDay } from "./overviewInsights";
 import { bucketSeries, buildRangeSeries, metricValue, type Bucket, type ChartMetric } from "./overviewSeries";
@@ -81,13 +82,17 @@ export function smoothPath(pts: Array<[number, number]>, yBounds?: [number, numb
   return d;
 }
 
-/** Where visitors came from, biggest first: Google Analytics channels when connected, else the shop counter's sources. */
-export function sourceRows(input: { gaChannels?: Array<Record<string, any>> | null; shopSources?: Record<string, number> | null }, limit = 4): Array<{ name: string; value: number }> {
-  const NAMES: Record<string, string> = { direct: "Direct", google: "Google", instagram: "Instagram", facebook: "Facebook", newsletter: "Newsletter", email: "Email", bing: "Bing" };
-  const name = (s: string) => NAMES[s.toLowerCase()] || s.replace(/^www\./, "").replace(/^\w/, c => c.toUpperCase());
-  const rows = input.gaChannels && input.gaChannels.length
-    ? input.gaChannels.map(r => ({ name: String(r.sessionDefaultChannelGroup || "Other"), value: Number(r.activeUsers ?? r.sessions) || 0 }))
-    : Object.entries(input.shopSources || {}).map(([k, v]) => ({ name: name(k), value: Number(v) || 0 }));
+/**
+ * Where visitors came from, biggest first, each by its own name (Google, ChatGPT, a shop's site): Google Analytics' list
+ * of sites when connected, else the shop counter's.
+ */
+export function sourceRows(input: { gaSources?: Array<Record<string, any>> | null; shopSources?: Record<string, number> | null }, limit = 4): Array<{ name: string; value: number }> {
+  const pairs: Array<[unknown, unknown]> = input.gaSources && input.gaSources.length
+    ? input.gaSources.map(r => [r.sessionSource, r.activeUsers ?? r.sessions]) : Object.entries(input.shopSources || {});
+  // One site can arrive under several names (instagram.com, l.instagram.com, a link tagged "ig"): one row each.
+  const byName = new Map<string, number>();
+  pairs.forEach(([site, n]) => { const name = sourceLabel(site); byName.set(name, (byName.get(name) || 0) + (Number(n) || 0)); });
+  const rows = [...byName].map(([name, value]) => ({ name, value }));
   return rows.filter(r => r.value > 0).sort((a, b) => b.value - a.value).slice(0, limit);
 }
 

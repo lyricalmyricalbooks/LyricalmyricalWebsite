@@ -2,6 +2,7 @@
 // analytics (figures from weeklySummary.js weeklyHighlights). Written by hand with the PDF's built-in Helvetica
 // fonts, so it needs no package and no network. Pure: buildWeeklyPdf(highlights) → Buffer.
 const zlib = require("zlib");
+const { sourceLabel } = require("./shared/sourceWords");
 
 // Riso Press colours (functions/emailTheme.js RISO light), as PDF 0–1 RGB.
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -122,9 +123,6 @@ function delta(now, before) {
 }
 const note = ({ words, tone }) => ({ note: words, tone });
 const toneColor = tone => (tone === "up" ? C.up : tone === "down" ? C.down : C.muted);
-const SOURCE_NAMES = { direct: "Typed the address or a bookmark" };
-// Sources are stored with dots as spaces (src/app/lib/analyticsKeys.ts analyticsKey): "google com" → "google.com".
-const sourceName = key => SOURCE_NAMES[key] || (/^[a-z0-9-]+( [a-z0-9-]+)+$/i.test(key) ? key.replace(/ /g, ".") : key);
 const DEVICE_NAMES = { mobile: "Phones", tablet: "Tablets", desktop: "Computers" };
 
 // ── Building blocks ──
@@ -290,7 +288,7 @@ function pageTwo(h) {
   // Right column: visitors.
   let r = sectionTitle(c, "Where visitors came from", right, top, colW);
   const sourceTotal = h.sources.reduce((s, x) => s + x.count, 0);
-  r = rankedList(c, right, r, colW, h.sources.map(s => ({ label: sourceName(s.key), value: `${Math.round((s.count / sourceTotal) * 100)}%`, count: s.count })),
+  r = rankedList(c, right, r, colW, h.sources.map(s => ({ label: sourceLabel(s.key), value: `${Math.round((s.count / sourceTotal) * 100)}%`, count: s.count })),
     { empty: "Visit sources are not recorded yet." }) + 14;
   r = sectionTitle(c, "Phones or computers", right, r, colW);
   const deviceTotal = h.devices.reduce((s, x) => s + x.count, 0);
@@ -321,4 +319,4 @@ function buildWeeklyPdf(highlights) {
 
 const weeklyPdfName = week => `lyricalmyrical-weekly-highlights-${week.start}.pdf`;
 
-module.exports = { buildWeeklyPdf, weeklyPdfName, winAnsi, textWidth, fit, sourceName };
+module.exports = { buildWeeklyPdf, weeklyPdfName, winAnsi, textWidth, fit };

@@ -22,6 +22,7 @@ const { defineSecret } = require("firebase-functions/params");
 const admin = require("./adminSdk")(require("firebase-admin"));
 const crypto = require("crypto");
 const { browserRequestHandler } = require("./appCheck");
+const { emailLink } = require("./shared/sourceWords");
 const { explainEmailError } = require("./emailErrors");
 const { risoButton, risoLayout, placeItemsTable, slipBox, slipButton, slipFacts, slipLayout, slipWords, slipHeadline, slipFirstName, SLIP_WORDS, emailLayout } = require("./emailTheme");
 // Stripe, nodemailer and Resend load on first use, so the many functions that never pay or mail start faster.
@@ -3808,7 +3809,7 @@ async function sendWeeklySummary(nowMs = Date.now()) {
   const week = lastWeek(nowMs);
   const paidSnap = await db.collection("orders").where("paymentStatus", "==", "paid")
     .select("createdAt", "paidAt", "paymentStatus", "isTest", "sandboxPayment", "customer.email", "total",
-      "refundedAmountMinor", "expectedAmountMinor", "expectedCurrency", "checkoutCurrency", "items")
+      "refundedAmountMinor", "expectedAmountMinor", "expectedCurrency", "checkoutCurrency", "items", "trade.account")
     .limit(20000).get();
   const paid = paidSnap.docs.map(d => ({ id: d.id, ...d.data() }));
   // Analytics docs are keyed by UTC day; the two weeks plus a day either side cover the Toronto weeks.
@@ -4211,7 +4212,7 @@ async function sendRestockAlerts({ bookId, book, docs, deadline, released = fals
   // released = the book just stopped being "Coming soon": signups made on that page get "Out now" wording.
   // (backInStockSweep can't see the switch any more; it reads the releasePending stamp set below.)
   const stuckBefore = Date.now() - 15 * 60 * 1000;
-  const link = siteLink(`/books/${encodeURIComponent(book.slug || bookId)}`);
+  const link = emailLink(siteLink(`/books/${encodeURIComponent(book.slug || bookId)}`), "back_in_stock");
   const restockSettings = await loadNotificationSettings();
   // "Out now" is one of the launch emails: its own words, its own allowance, and nobody who bought early or unsubscribed since.
   const isRelease = alert => released || alert.releasePending === true;

@@ -1,7 +1,6 @@
 import { useState, lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { consentAllows } from "./lib/consent";
-import { REFERRAL_KEY, referralSourceOf } from "./lib/referralSource";
-import { recordVisitSource } from "./lib/visitSource";
+import { recordSessionSource, recordVisitSource } from "./lib/visitSource";
 import { LazyMotion, MotionConfig } from "motion/react";
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router";
 import { ScrollToTop } from "./lib/ScrollToTop";
@@ -121,18 +120,7 @@ export default function App() {
   // Capture referral traffic source if present in query parameters or HTTP referrer
   useEffect(() => {
     if (typeof window !== "undefined" && consentAllows("analytics")) {
-      // A browser that blocks site data throws on any storage access; nothing above App would
-      // catch it, so the whole shop would go blank.
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const ref = params.get("ref");
-        if (ref) {
-          window.sessionStorage.setItem("referral_source", ref.toLowerCase());
-        } else if (!window.sessionStorage.getItem(REFERRAL_KEY) && document.referrer) {
-          const source = referralSourceOf(document.referrer, window.location.hostname);
-          if (source) window.sessionStorage.setItem(REFERRAL_KEY, source);
-        }
-      } catch { /* storage blocked: no referral note */ }
+      recordSessionSource();
       // The fuller record (campaign tags, landing page) that goes on the order as `acquisition`.
       // Not from the Studio preview (same test as trackingGuard's inEditorPreview).
       if (!window.location.search.includes("preview=true")) recordVisitSource();

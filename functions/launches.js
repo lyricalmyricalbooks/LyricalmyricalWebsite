@@ -17,6 +17,7 @@ const crypto = require("node:crypto");
 const { CUSTOMER_FIELDS, readersFrom } = require("./bestReaders");
 const { EMAIL, GUESTS, ID, MAX_GUESTS, PLANS, cleanPlan, copiesOf, earlyAction, earlyBuyers, earlyOf, guestId, lower, orderCounts, passFor, usualKeep } = require("./earlyAccess");
 const { DAY, RESULT_FIELDS, resultsOf, startOf, stillWaiting } = require("./launchResults");
+const { emailLink } = require("./shared/sourceWords");
 const { purchaseProblem } = require("./paymentGuards");
 const { readStockPools } = require("./stockPools");
 const { releaseDateOf, shopDate } = require("./shared/preorder");
@@ -126,7 +127,7 @@ function launchDesk(deps) {
 
   function mailValues(book, bookId, { name = "", pass = "" } = {}) {
     const title = titleOf(book), photo = photoOf(book);
-    const url = siteLink(`/books/${encodeURIComponent(book.slug || bookId)}${pass ? `?early=${encodeURIComponent(pass)}` : ""}`);
+    const url = emailLink(siteLink(`/books/${encodeURIComponent(book.slug || bookId)}${pass ? `?early=${encodeURIComponent(pass)}` : ""}`), "launch");
     return {
       customer_name: String(name).trim().split(/\s+/)[0] || "there", item_title: title, launch_date: launchWhen(book), button_url: url,
       items_table: /^https:\/\//.test(photo) ? `<a href="${escapeHtml(url)}"><img src="${escapeHtml(photo)}" alt="${escapeHtml(title)}" width="180" style="display:block;width:180px;max-width:60%;height:auto;border:0;"/></a>` : "",

@@ -6,7 +6,8 @@
 // ACQUISITION_JSON_MAX characters (`encodeAcquisition`; firestore.rules checks only that, because a per-key check
 // of a map went past the rules' expression budget). functions/acquisition.js is the server's copy.
 import { LINK_PATH } from "../../shared/linkPage";
-import { referralSourceOf } from "./referralSource";
+import { isErrand, mediumOfSource, sourceName } from "../../shared/visitSources";
+import { REFERRAL_KEY, referralSourceOf } from "./referralSource";
 
 export type Acquisition = {
   source: string;
@@ -28,8 +29,6 @@ export const VISIT_SOURCE_DAYS = 30;
 /** The source of a tap on the link page when the visit itself said nothing about where it came from. */
 export const LINK_SOURCE = "link_page";
 
-const SEARCH = ["google", "bing", "duckduckgo", "yahoo", "ecosia", "baidu", "yandex", "qwant", "startpage", "brave"];
-const SOCIAL = ["instagram", "facebook", "twitter", "tiktok", "pinterest", "linkedin", "reddit", "threads", "bsky", "youtube", "x.com", "lnkd", "messenger", "whatsapp"];
 // Ad click ids: which ad network the click came from when no utm tags say so.
 const CLICK_IDS: Array<[string, string, string]> = [
   ["gclid", "google", "cpc"], ["gbraid", "google", "cpc"], ["wbraid", "google", "cpc"],
@@ -39,8 +38,7 @@ const CLICK_IDS: Array<[string, string, string]> = [
 const clip = (v: unknown) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, ACQUISITION_MAX);
 const lower = (v: unknown) => clip(v).toLowerCase();
 
-const mediumOf = (source: string) =>
-  SEARCH.some(s => source.includes(s)) ? "organic" : SOCIAL.some(s => source.includes(s)) ? "social" : "referral";
+const mediumOf = (source: string) => mediumOfSource(source) || "referral";
 
 /**
  * The source of one page load, or null when it says nothing new (a link from the shop's own pages).
@@ -52,7 +50,9 @@ export function visitSourceFrom(href: string, referrer: string, now: Date = new 
   const params = url.searchParams;
   let ref: URL | null = null;
   try { ref = referrer ? new URL(referrer) : null; } catch { ref = null; }
-  const external = ref && ref.hostname !== url.hostname ? ref : null;
+  // The shop's own www. address counts as the shop.
+  const own = (host: string) => host === url.hostname || host.endsWith(`.${url.hostname}`);
+  const external = ref && !own(ref.hostname) && !isErrand(ref.hostname) ? ref : null;
   const base: Pick<Acquisition, "landingPage" | "firstSeenAt" | "referrer"> = {
     landingPage: clip(url.pathname || "/"),
     firstSeenAt: now.toISOString(),
@@ -62,26 +62,27 @@ export function visitSourceFrom(href: string, referrer: string, now: Date = new 
     Object.fromEntries(Object.entries(a).filter(([, v]) => typeof v === "string" && v !== "")) as Acquisition;
   const clickId = CLICK_IDS.find(([key]) => params.get(key));
 
-  const utmSource = lower(params.get("utm_source"));
+  const utmSource = sourceName(lower(params.get("utm_source")));
   if (utmSource) {
     return tidy({
       ...base, source: utmSource,
-      medium: lower(params.get("utm_medium")) || (clickId ? clickId[2] : ""),
+      medium: lower(params.get("utm_medium")) || (clickId ? clickId[2] : mediumOfSource(utmSource)),
       campaign: clip(params.get("utm_campaign")), term: clip(params.get("utm_term")), content: clip(params.get("utm_content")),
       clickId: clickId ? clickId[0] : "",
     });
   }
+  // Before the click id: Facebook and Instagram add theirs to every link, and the owner's own name says more.
+  const tag = sourceName(lower(params.get("ref")));
+  if (tag) return tidy({ ...base, source: tag, medium: mediumOfSource(tag) || clickId?.[2] || "referral", clickId: clickId ? clickId[0] : "" });
   if (clickId) {
     const fromRef = external ? referralSourceOf(external.href, url.hostname) : null;
     return tidy({ ...base, source: clickId[1] === "facebook" && fromRef ? fromRef : clickId[1], medium: clickId[2], clickId: clickId[0], campaign: clip(params.get("utm_campaign")) });
   }
-  const tag = lower(params.get("ref"));
-  if (tag) return tidy({ ...base, source: tag, medium: "referral" });
   if (external) {
     const source = referralSourceOf(external.href, url.hostname) || lower(external.hostname);
     return tidy({ ...base, source, medium: mediumOf(source) });
   }
-  if (ref) return null; // came from one of the shop's own pages
+  if (ref) return null; // came from one of the shop's own pages, or back from paying or signing in
   return tidy({ ...base, source: "direct", medium: "(none)" });
 }
 
@@ -133,6 +134,29 @@ export function recordVisitSource(): void {
   } catch {
     // Storage blocked: the order simply carries no source.
   }
+}
+
+/**
+ * The source this browser session is counted under (the daily `sources` count, and an order's `referralSource`). The
+ * same reading as `acquisition`, so a link tagged for a campaign, an ad click and a `?ref=` link all count here too.
+ * A tagged link names the session again; a plain link from another site only names one that has no name yet.
+ */
+export function sessionSource(saved: string | null, href: string, referrer: string): string | null {
+  const fresh = visitSourceFrom(href, referrer);
+  if (!fresh || fresh.source === "direct") return saved;
+  const params = new URL(href).searchParams;
+  const tagged = !!(params.get("utm_source") || params.get("ref") || fresh.clickId);
+  return tagged || !saved ? fresh.source : saved;
+}
+
+/** Run once per page load (App.tsx), after the caller has checked consent. */
+export function recordSessionSource(): void {
+  if (typeof window === "undefined") return;
+  // A browser that blocks site data throws on any storage access; nothing above App would catch it.
+  try {
+    const next = sessionSource(window.sessionStorage.getItem(REFERRAL_KEY), window.location.href, document.referrer);
+    if (next) window.sessionStorage.setItem(REFERRAL_KEY, next);
+  } catch { /* storage blocked: no referral note */ }
 }
 
 /** A tap on the link page (/links), after the caller has checked consent: an order then says it came through that page, and

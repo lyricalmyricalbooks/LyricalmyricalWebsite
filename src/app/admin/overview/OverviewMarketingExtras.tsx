@@ -4,6 +4,8 @@ import { DataTable, EmptyState, ErrorState, LoadingState, SecondaryButton, Secti
 import type { Book, Order } from "./overviewInsights";
 import { pageLabel } from "./overviewVisitors";
 import type { Daily } from "./overviewTraffic";
+import { analyticsKey } from "../../lib/analyticsKeys";
+import { sourceName } from "../../../shared/visitSources";
 import {
   acquisitionCoverage, campaignOf, campaignPerformance, checkoutJourney, landingOf, gaCampaignVisits, landingPerformance, pageSpeedSummary,
   PASS_SHARE, VITAL_WORDS, type CampaignRow, type LandingRow, type VitalSummary,
@@ -82,7 +84,7 @@ export function CampaignsCard({ current, paidAll, dailyCurrent, gaCampaigns }: {
 }) {
   const visitsBySource = useMemo(() => {
     const out: Record<string, number> = {};
-    dailyCurrent.forEach(d => Object.entries(d?.sources || {}).forEach(([k, v]) => { out[k] = (out[k] || 0) + (Number(v) || 0); }));
+    dailyCurrent.forEach(d => Object.entries(d?.sources || {}).forEach(([k, v]) => { const s = analyticsKey(sourceName(k)); out[s] = (out[s] || 0) + (Number(v) || 0); }));
     return out;
   }, [dailyCurrent]);
   const rows = useMemo(() => campaignPerformance(current, paidAll, { visitsBySource, gaVisits: gaCampaignVisits(gaCampaigns) }), [current, paidAll, visitsBySource, gaCampaigns]);
@@ -94,7 +96,7 @@ export function CampaignsCard({ current, paidAll, dailyCurrent, gaCampaigns }: {
     { key: "name", header: "Campaign or source", lead: true, render: r => (
       <button type="button" className="rp-ov-drill" aria-expanded={picked === r.key} onClick={() => toggle(r.key)} style={{ display: "flex" }}>
         <DrillMark open={picked === r.key} />
-        <div><strong style={{ overflowWrap: "anywhere" }}>{r.key.startsWith("s:") ? capital(r.label) : r.label}</strong>{r.detail && <div className="rp-hint">{capital(r.detail)}</div>}</div>
+        <div><strong style={{ overflowWrap: "anywhere" }}>{r.label}</strong>{r.detail && <div className="rp-hint">{capital(r.detail)}</div>}</div>
       </button>
     ) },
     { key: "orders", header: "Orders", numeric: true, render: r => r.orders },

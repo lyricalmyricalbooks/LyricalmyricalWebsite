@@ -6,7 +6,7 @@ import { buildCustomers, customerStats, SEGMENT_LABELS } from "../customerInsigh
 import { rowKey } from "../inventoryInsights";
 import { shopDayKey } from "../../lib/shopDay";
 import { newVsReturningRevenue, repeatTiming } from "../overview/overviewCohorts";
-import { cartRecovery, cartRows, rankMap, recordedSince, sumMap } from "../overview/overviewTraffic";
+import { cartRecovery, cartRows, rankMap, recordedSince, sumMap, visitorsWhoBuy } from "../overview/overviewTraffic";
 import { useSavedCarts } from "../overview/OverviewCustomers";
 import { chartRange, deltaWords, pageSeries, runningOut, sourceRows, stockCounts, stockLines, takings, trendPoints, trendStats } from "../overview/overviewPages";
 import { topCountries } from "../overview/overviewInsights";
@@ -90,7 +90,7 @@ const bars = (ph: PhoneApp, title: string, rows: Meter[], note?: string) => ph.o
 function Today({ o }: { o: O }) {
   const ph = usePh(), [metric, setMetric] = useState<Metric>("revenue"), { cur, prev, visitors, sources } = o.pagesInput;
   if (o.allOrders.error) return <Down o={o} />;
-  const conv = cur && visitors ? [visitors.cur ? (cur.orders / visitors.cur) * 100 : 0, visitors.prev ? (prev!.orders / visitors.prev) * 100 : 0] : null, wait = o.trafficFailed ? "None" : "…";
+  const buys = cur && prev && visitors ? visitorsWhoBuy(visitors, cur, prev) : null, conv = buys ? [buys.cur, buys.prev] : null, wait = o.trafficFailed ? "None" : "…";
   const now: Partial<Record<Metric, [number, number]>> = { ...(cur && prev ? { revenue: [cur.net, prev.net], orders: [cur.orders, prev.orders] } : {}), ...(visitors ? { visitors: [visitors.cur, visitors.prev] } : {}), ...(conv ? { conversion: [conv[0], conv[1]] } : {}) };
   const pair = now[metric], best = o.titleRows.filter((t) => t.units > 0).slice(0, 3);
   return <>
@@ -148,8 +148,8 @@ function Visitors({ o }: { o: O }) {
   const ph = usePh(), { visitors, funnel, sources, cur } = o.pagesInput, ga = o.gaReport as any, books = o.books;
   const live = useMemo(() => (ga ? livePagesOf(ga) : null), [ga]), read = useMemo(() => (ga ? pageTimeRows(ga, books) : null), [ga, books]), did = useMemo(() => actionRows(ga, o.dailyCurrent, o.dailyPrevious), [ga, o.dailyCurrent, o.dailyPrevious]), out = useMemo(() => (ga ? outboundRows(ga) : null), [ga]), mix = useMemo(() => (ga ? visitorMix(ga) : null), [ga]);
   if (!visitors) return o.trafficFailed && o.ga.status !== "loading" ? <Failed what="Your visits" retry={o.loadDaily} /> : <Waiting label="Counting visits" />;
-  const here = ga?.activeNow as number | null | undefined, all = sourceRows({ gaChannels: ga && o.traffic?.source === "google" ? ga.channels : null, shopSources: sumMap(o.dailyCurrent, "sources") }, 30);
-  const steps: Meter[] | null = funnel && cur ? [["Came by", visitors.cur], ["Opened a book", funnel.view], ["Put one in the bag", funnel.add_to_cart], ["Started to pay", funnel.checkout_start], ["Bought", cur.orders]].map(([t, n]) => ({ t: t as string, n: n as number, end: num(n as number) })) : null;
+  const here = ga?.activeNow as number | null | undefined, all = sourceRows({ gaSources: ga && o.traffic?.source === "google" ? ga.sources : null, shopSources: sumMap(o.dailyCurrent, "sources") }, 30);
+  const steps: Meter[] | null = funnel && cur ? [["Came by", visitors.cur], ["Opened a book", funnel.view], ["Put one in the bag", funnel.add_to_cart], ["Started to pay", funnel.checkout_start], ["Bought", cur.webOrders]].map(([t, n]) => ({ t: t as string, n: n as number, end: num(n as number) })) : null;
   const plain = (rows: any[], key: string): Meter[] => rows.map((r) => ({ t: String(r[key] || "Other").replace(/^\w/, (c) => c.toUpperCase()), n: Number(r.activeUsers ?? r.sessions) || 0 })).filter((r) => r.n > 0);
   const places = ga ? plain(ga.countries || [], "country") : [], kinds = ga ? plain(ga.devices || [], "deviceCategory") : [];
   const more: Array<{ t: string; d?: string; icon: "eye" | "books" | "spark" | "link" | "people" | "globe" | "phone"; run: () => void }> = [
@@ -167,7 +167,9 @@ function Visitors({ o }: { o: O }) {
     {steps && <><Sec title="From looking to buying" /><Meters rows={steps} /></>}
     {all.length > 0 && <><Sec title="Where they come from" action={all.length > 4 ? "All" : undefined} onAction={() => bars(ph, "Where they come from", all.map((x) => ({ t: x.name, n: x.value })))} /><Meters rows={(sources || all).slice(0, 4).map((x) => ({ t: x.name, n: x.value }))} /></>}
     {more.length > 0 && <><Sec title="More" /><List>{more.map((x) => <Row key={x.t} lo icon={x.icon} t={x.t} d={x.d} onClick={x.run} />)}</List></>}
-    {o.trafficGap && <Say icon="help">Google and your shop's own count don't agree for these days, so this is the one that counted people.</Say>}
+    <Sec title="Can I trust these?" />
+    <Card><KV rows={o.pagesInput.trust.rows.map((r): [string, string] => [r.label, r.value])} total={["In short", o.pagesInput.trust.chip]} /></Card>
+    {o.pagesInput.trust.note && <Say icon="help" tone={o.pagesInput.trust.tone === "amber" ? "hot" : undefined}>{o.pagesInput.trust.note}</Say>}
     <List><Row lo icon="sliders" t="Leave your own visits out" onClick={() => ph.go("#settings/general/visitors")} /></List>
   </>;
 }

@@ -4,6 +4,7 @@
 // table): index.js passes in its own Firebase wrappers, db, mail transport and email helpers, so the vm-based handler
 // tests' fakes still apply, and keeps each `exports.<name> =` line.
 
+const { emailLink } = require("./shared/sourceWords");
 const { sampleSlip } = require("./emailSlip");
 
 function shopEmails({
@@ -141,7 +142,7 @@ function shopEmails({
       const compiled = compileEmailTemplate("customer_welcome", notificationSettings, {
         customer_name: customer.name || "there",
         email: customer.email,
-        button_url: siteLink("/account"),
+        button_url: emailLink(siteLink("/account"), "welcome"),
       });
 
       try {

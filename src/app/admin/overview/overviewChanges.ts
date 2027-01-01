@@ -92,9 +92,9 @@ export function whatChanged(input: {
   // 4 · Traffic and how well it converts.
   if (visits && visits.prev > 0 && visits.cur > 0) {
     const v = change(visits.cur, visits.prev) ?? 0;
-    const convNow = (cur.orders / visits.cur) * 100, convThen = (prev.orders / visits.prev) * 100;
+    const convNow = (cur.webOrders / visits.cur) * 100, convThen = (prev.webOrders / visits.prev) * 100;
     if (Math.abs(v) >= 10) out.push({ id: "visits", tone: v > 0 ? "up" : "down", weight: Math.abs(v) * 10, delta: signed(v > 0, pct(v)), title: `Visitors ${v > 0 ? "rose" : "fell"} by ${pct(v)}`, detail: `${plural(visits.cur, "visitor")} now, ${visits.prev.toLocaleString()} in ${before}.` });
-    if (Math.abs(convNow - convThen) >= 0.5) out.push({ id: "conversion", tone: convNow > convThen ? "up" : "down", weight: Math.abs(convNow - convThen) * 200, delta: signed(convNow > convThen, `${Math.abs(convNow - convThen).toFixed(1)} pts`), title: `${convNow.toFixed(1)}% of visitors bought, ${convNow > convThen ? "up" : "down"} from ${convThen.toFixed(1)}%`, detail: `${plural(cur.orders, "paid order")} from ${plural(visits.cur, "visitor")} now; ${prev.orders.toLocaleString()} from ${visits.prev.toLocaleString()} in ${before}.` });
+    if (Math.abs(convNow - convThen) >= 0.5) out.push({ id: "conversion", tone: convNow > convThen ? "up" : "down", weight: Math.abs(convNow - convThen) * 200, delta: signed(convNow > convThen, `${Math.abs(convNow - convThen).toFixed(1)} pts`), title: `${convNow.toFixed(1)}% of visitors bought, ${convNow > convThen ? "up" : "down"} from ${convThen.toFixed(1)}%`, detail: `${plural(cur.webOrders, "paid order")} from ${plural(visits.cur, "visitor")} now; ${prev.webOrders.toLocaleString()} from ${visits.prev.toLocaleString()} in ${before}.` });
   }
 
   // 5 · Warnings: discounts eating into price, refunds.

@@ -1,7 +1,7 @@
-// Orders › Export CSV: the bookkeeping columns from orderApi.exportToCsv plus the newer order
+// Orders › Export CSV: the bookkeeping columns from bookkeepingCsv plus the newer order
 // details — automatic discount titles, gift card payments, gift cards sold, add-ons and box sets.
-// Pure, tested. Rows line up with exportToCsv's because the same orders are kept, in order.
-import { orderApi } from "../lib/commerce";
+// Pure, tested. Rows line up with bookkeepingCsv's because the same orders are kept, in order.
+import { bookkeepingCsv } from "./bookkeepingCsv";
 import { discountLabel, giftCardPaid, issuedGiftCards, lineDetailsSummary } from "./orderLines";
 
 export const EXTRA_HEADERS = ["DiscountLabel", "GiftCardPaid", "GiftCardsUsed", "GiftCardsSold", "LineExtras"];
@@ -36,7 +36,7 @@ export function extraCells(o: any): string[] {
 }
 
 export function exportOrdersCsv(orders: any[], { paidOnly = true }: { paidOnly?: boolean } = {}): string {
-  const base = orderApi.exportToCsv(orders, { paidOnly });
+  const base = bookkeepingCsv(orders, { paidOnly });
   const records = csvRecords(base);
   const kept = keptOrders(orders, paidOnly);
   // Should the shared export ever keep different rows, fall back to it unchanged rather than misalign.

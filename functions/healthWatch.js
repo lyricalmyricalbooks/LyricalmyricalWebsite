@@ -9,6 +9,8 @@
 // state is "ok", "problem" or "off" (not set up, so not watched). `since` is when a problem was first seen.
 // Everything here is pure except runHealthWatch, whose I/O is passed in (tests use fakes).
 
+const { countingStopped } = require("./shared/counting");
+
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
@@ -108,7 +110,7 @@ function webhookProblem(status, now, failureKeys = ["lastProcessingFailureAt"]) 
 }
 
 /** One row per service. `pings` = { stripe, paypal, shippo, resend } → { configured, ok, error } or undefined (not checked). */
-function evaluateHealth({ now, pings = {}, previousPings = {}, stripeWebhook, paypalWebhook, rates, backup, outboxStuck = 0, jobs, assistant = null }) {
+function evaluateHealth({ now, pings = {}, previousPings = {}, stripeWebhook, paypalWebhook, rates, backup, outboxStuck = 0, jobs, assistant = null, counting = null }) {
   const ping = (id) => pings[id] || previousPings[id] || null;
   const row = (id, label, fix, problem, configured = true, lastOkAt = "") => ({
     id, label, fix,
@@ -157,6 +159,11 @@ function evaluateHealth({ now, pings = {}, previousPings = {}, stripeWebhook, pa
 
   checks.push(row("assistant", "The Assistant", "assistant", assistant ? assistant.problem : "", !!(assistant && assistant.on)));
 
+  // null = the count couldn't be read this time, or nobody has ever been counted: nothing to watch yet.
+  checks.push(row("counting", "Visitor counting", "visitors",
+    counting && counting.stopped ? `The shop has counted nobody since ${counting.stopped.lastDay}. About ${counting.stopped.missing} visitors should have come by now.` : "",
+    !!counting, counting && counting.stopped ? `${counting.stopped.lastDay}T23:59:59.000Z` : ""));
+
   const failing = jobProblems(jobs, now);
   const anyJob = jobs && Object.keys(JOB_LIMITS).some(name => jobs[name]);
   const lastJobOk = anyJob ? Object.keys(JOB_LIMITS).map(name => (jobs[name] && jobs[name].lastOkAt) || "").sort().pop() : "";
@@ -197,6 +204,20 @@ function withDeadline(promise, limit) {
 }
 
 /**
+ * Whether the shop's own visitor count (`analytics/<UTC day>`) still moves. Today or yesterday having a visit settles it
+ * in two reads; only a silence reads the two months it is measured against (shared/counting.ts).
+ */
+async function readCounting(db, now) {
+  const key = (at) => new Date(at).toISOString().slice(0, 10), today = key(now), days = db.collection("analytics");
+  const visits = (snap) => (snap.exists ? Number(snap.data().visits) || 0 : 0);
+  const [a, b] = await Promise.all([days.doc(today).get(), days.doc(key(now - DAY)).get()]);
+  if (visits(a) > 0 || visits(b) > 0) return { stopped: null };
+  const rows = await days.where("date", ">=", key(now - 60 * DAY)).orderBy("date").limit(61).get();
+  const byDay = new Map(rows.docs.map((d) => [String(d.data().date), Number(d.data().visits) || 0]));
+  return byDay.size ? { stopped: countingStopped((day) => byDay.get(day) || 0, today) } : null;
+}
+
+/**
  * One run. deps: { db, now(), pingers: { stripe, paypal, shippo, resend } (each async () => { configured, ok, error }),
  * }. `forcePings` checks the sign-ins now (Check now).
  */
@@ -217,6 +238,8 @@ async function runHealthWatch(deps, { forcePings = false } = {}) {
     outboxStuck = waiting.docs.filter(d => now - ms(d.data().createdAt) > OUTBOX_STUCK_MS).length;
   } catch (err) { console.warn("healthWatch: could not read the email queue:", err && err.message); }
 
+  const counting = await readCounting(db, now).catch(err => { console.warn("healthWatch: could not read the visitor count:", err && err.message); return null; });
+
   const previousPings = (previous && previous.pings) || {};
   let pings = {};
   let pingedAt = (previous && previous.pingedAt) || "";
@@ -235,7 +258,7 @@ async function runHealthWatch(deps, { forcePings = false } = {}) {
   }
 
   const checks = mergeChecks(previous && previous.checks,
-    evaluateHealth({ now, pings, previousPings, stripeWebhook, paypalWebhook, rates, backup, outboxStuck, jobs, assistant: { on: !!helper && helper.on === true, problem: helper ? require("./assistantPractice").restingWords(helper) : "" } }), now);
+    evaluateHealth({ now, pings, previousPings, stripeWebhook, paypalWebhook, rates, backup, outboxStuck, jobs, assistant: { on: !!helper && helper.on === true, problem: helper ? require("./assistantPractice").restingWords(helper) : "" }, counting }), now);
 
   const record = { checkedAt: new Date(now).toISOString(), pingedAt, pings: { ...previousPings, ...pings }, checks };
   await status.doc("health").set(record);
@@ -244,5 +267,5 @@ async function runHealthWatch(deps, { forcePings = false } = {}) {
 
 module.exports = {
   PING_EVERY_MS, PING_TIMEOUT_MS, RATES_STALE_MS, JOB_LIMITS, JOB_NAMES,
-  heartbeat, jobProblems, jobErrorWords, webhookProblem, evaluateHealth, mergeChecks, pingsDue, runHealthWatch,
+  heartbeat, jobProblems, jobErrorWords, webhookProblem, evaluateHealth, mergeChecks, pingsDue, readCounting, runHealthWatch,
 };

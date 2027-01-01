@@ -5,8 +5,11 @@
 import { isRealPaidOrder, orderDay, refundedAmount, type Book, type Order } from "./overviewInsights";
 import { sumMap, type Daily } from "./overviewTraffic";
 import { cleanAcquisition } from "../../lib/visitSource";
+import { orderCameFrom } from "../orderSource";
 import { parseSpeedKey, type Grade, type Vital } from "../../lib/pageSpeed";
 import { analyticsKey } from "../../lib/analyticsKeys";
+import { sourceLabel } from "../../../shared/sourceWords";
+import { orderReferral } from "../orderAcquisition";
 import { quickAddChoice } from "../../features/site/buyable";
 
 const num = (v: unknown) => Number(v) || 0;
@@ -137,8 +140,8 @@ function firstOrderIds(paidAll: Order[]): Set<string> {
  */
 /** Which campaign row an order belongs to (CampaignsCard's grouping): its key and the parts it is named from. */
 export function campaignOf(o: Order) {
-  const a = cleanAcquisition(o.acquisition);
-  const source = (a?.source || String(o.referralSource || "direct")).toLowerCase().trim() || "direct";
+  const a = orderCameFrom(o);
+  const source = a?.source || orderReferral(o);
   const medium = a?.medium || (source === "direct" ? "(none)" : "");
   const campaign = a?.campaign || "";
   return { source, medium, campaign, key: campaign ? `c:${campaign.toLowerCase()}` : `s:${source}|${medium}` };
@@ -156,8 +159,8 @@ export function campaignPerformance(current: Order[], paidAll: Order[], opts: { 
     if (!r) {
       const how = MEDIUM_WORDS[medium] || medium;
       r = {
-        key, label: campaign || (source === "direct" ? "Direct visits" : source),
-        detail: campaign ? `${source}${how ? ` · ${how}` : ""}` : source === "direct" ? "typed the address or a bookmark" : how,
+        key, label: campaign || (source === "direct" ? "Direct visits" : sourceLabel(source)),
+        detail: campaign ? `${sourceLabel(source)}${how ? ` · ${how}` : ""}` : source === "direct" ? "typed the address or a bookmark" : how,
         orders: 0, revenue: 0, aov: 0, newCustomers: 0,
         visits: campaign ? (opts.gaVisits ? num(opts.gaVisits[campaign.toLowerCase()]) || null : null)
           : opts.visitsBySource ? num(opts.visitsBySource[analyticsKey(source)] ?? (source === "direct" ? opts.visitsBySource.direct : 0)) || null : null,

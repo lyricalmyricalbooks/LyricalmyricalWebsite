@@ -6,6 +6,7 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from
 import { CHART_METRICS, type Bucket, type ChartMetric } from "./overviewSeries";
 import { chartRange, niceTicks, percentChange, smoothPath, trendPoints, trendStats, type Delta, type TrendPoint } from "./overviewPages";
 import { moneyShort } from "./OverviewParts";
+import { visitorsWhoBuy } from "./overviewTraffic";
 import type { PagesInput } from "./OverviewPages";
 import { withGlyph } from "../riso/bento";
 import { GhostLine } from "../riso/drawn";
@@ -117,7 +118,7 @@ export function TrendCard({ input, buckets }: { input: PagesInput; buckets: Buck
 
   // The big figure is the period's own total (the same as the figures above), so a "Today" chart of 7 days still
   // headlines today.
-  const conv = cur && prev && visitors ? { cur: visitors.cur > 0 ? (cur.orders / visitors.cur) * 100 : 0, prev: visitors.prev > 0 ? (prev.orders / visitors.prev) * 100 : 0 } : null;
+  const conv = cur && prev && visitors ? visitorsWhoBuy(visitors, cur, prev) : null;
   const pair: { now: number; before: number } | null = metric === "visitors" ? visitors && { now: visitors.cur, before: visitors.prev }
     : metric === "conversion" ? conv && { now: conv.cur, before: conv.prev }
     : cur && prev ? { now: metric === "revenue" ? cur.net : metric === "orders" ? cur.orders : metric === "units" ? cur.units : cur.aov,
