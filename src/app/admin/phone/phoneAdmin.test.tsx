@@ -442,6 +442,40 @@ describe("the assistant, returns and the whole book, on a phone", () => {
     await until(() => window.location.hash === "#m/book-edit/winter-ledger");
   }, 30000);
 
+  it("leaves an unsaved screen once the owner says so, asking once", async () => {
+    await open("#catalog/book/winter-ledger");
+    await press("Edit everything");
+    await until(() => /of 7 ready/.test(words()));
+    await press(/^Price and sale/);
+    await type("It cost you", "12.25");
+    await back();
+    await until(() => document.querySelector(".rp-dialog"));
+    await press(/Leave/, document.querySelector(".rp-dialog"));
+    await until(() => window.location.hash === "#m/book-edit/winter-ledger" && !document.querySelector(".rp-dialog"));
+    await wait(100);
+    expect(document.querySelector(".rp-dialog")).toBeNull();
+    expect(words()).toMatch(/of 7 ready/);
+  }, 30000);
+
+  it("reaches messages older than the first page, from the list and by their own address", async () => {
+    const api = await import("../messageApi"), { forgetPeople } = await import("./peopleData");
+    const one = (id: string, name: string) => ({ id, name, email: `${id}@example.com`, subject: "Hello", message: `From ${name}`, status: "read" }) as any;
+    forgetPeople();
+    const pages = vi.spyOn(api, "loadMessages").mockImplementation(async (after) => (after ? { list: [one("old", "Older Reader")], cursor: null, more: false } : { list: [one("new", "Newer Reader")], cursor: { id: "new" } as any, more: true }));
+    vi.spyOn(api, "loadMessage").mockImplementation(async (id) => (id === "oldest" ? one("oldest", "Oldest Reader") : null));
+    await open("#messages");
+    expect(words()).not.toContain("Older Reader");
+    await press("Show older messages");
+    await until(() => /Newer Reader.*Older Reader/.test(words()));
+    expect(pages).toHaveBeenLastCalledWith({ id: "new" });
+    expect(words()).not.toContain("Show older messages");
+    await go("#m/message/oldest");
+    await until(() => /From Oldest Reader/.test(words()));
+    await go("#m/message/nobody");
+    await until(() => /This message was deleted/.test(words()));
+    forgetPeople();
+  }, 30000);
+
   it("says what is wrong instead of saving, and takes a book off the site with that one change", async () => {
     const { adminApi } = await import("../api");
     const write = vi.spyOn(adminApi, "updateBook").mockResolvedValue({} as any);
