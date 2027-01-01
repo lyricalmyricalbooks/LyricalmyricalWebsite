@@ -42,6 +42,11 @@ describe("the website's linked editions", () => {
     ]);
     expect(rows[2]).toMatchObject({ title: "The Hound", author: "Ana Lee", isbn: "1111111111" });
   });
+  test("each says whether its page is out, so the app never calls a draft on sale", () => {
+    const at = Date.parse("2027-01-01T12:00:00Z"), one = (more) => link.linkedForApp([{ id: "b1", title: "The Hound", ...more }], LINKS, at)[0].status;
+    expect(one({ status: "draft" })).toBe("draft");
+    expect(one({ status: "published" })).toBe("published");
+  });
   test("the patch Use the app's writes: the right field, on the edition when it has its own", () => {
     expect(link.detailPatch(BOOKS[0], { field: "author", app: "Ana Lee, ill. Bo" })).toEqual({ subtitle: "Ana Lee, ill. Bo" });
     expect(link.detailPatch(BOOKS[0], { field: "price", app: "70.00" })).toEqual({ retailPrice: 70 });

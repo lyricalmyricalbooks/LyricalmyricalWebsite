@@ -647,7 +647,7 @@ const MAX_APP_INDEX = 1000;
 const DETAIL_FIELDS = ["title", "author", "isbn", "price"];
 
 /** Every printed website edition matched to an app book, for the app (`websiteLink/catalog.linked`). */
-function linkedForApp(books, links) {
+function linkedForApp(books, links, now = Date.now()) {
   const byId = new Map((books || []).map(b => [b.id, b]));
   const rows = linkableEditions(books).map(e => ({ e, inventoryBookId: linkFor(links, e.bookId, e.variantId) })).filter(r => r.inventoryBookId);
   const shared = new Map();
@@ -661,6 +661,8 @@ function linkedForApp(books, links) {
       // An edition sells at its own price only (no price = can't be bought), so never fall back to the book's.
       price: positivePrice(e.variantId ? variant && variant.price : book.retailPrice),
       sharedWith: shared.get(inventoryBookId),
+      // For the app's new book checklist: is the page really out?
+      status: bookState(book, now),
     };
   });
 }
