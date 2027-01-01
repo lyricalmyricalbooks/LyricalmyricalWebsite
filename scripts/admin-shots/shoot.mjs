@@ -21,6 +21,7 @@ const ALL = [
   "overview/sales",
   "overview/titles",
   "overview/visitors",
+  "overview/visitors/links",
   "orders",
   "orders/o1266",
   "customers",

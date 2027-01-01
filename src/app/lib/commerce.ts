@@ -358,6 +358,18 @@ export const funnelApi = {
     await bump({ sources: { [source]: 1 }, devices: { [deviceOf(window.innerWidth)]: 1 } });
   },
 
+  /**
+   * A visit that arrived on a tagged link (`utm_campaign`): one made on Overview › Visitors › Links, or one in the
+   * shop's own emails. Once per link and session. `href` is the address they arrived on.
+   */
+  trackLink: async (href: string) => {
+    let name = "";
+    try { name = mapKey((new URL(href).searchParams.get("utm_campaign") || "").toLowerCase()); } catch { /* no address, no link */ }
+    // Never a name that looks like a person's address.
+    if (!name || name.includes("@") || typeof window === "undefined" || !firstThisSession(`fm_link_${name}`)) return;
+    await bump({ links: { [name]: 1 } });
+  },
+
   /** A product page opened — once per book per session. */
   trackProductView: async (bookId: string) => {
     if (!bookId || typeof window === "undefined" || !firstThisSession(`fm_bookview_${bookId}`)) return;

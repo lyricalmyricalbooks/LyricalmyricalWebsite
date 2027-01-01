@@ -1,17 +1,20 @@
-// Visitors on the phone: the computer's three tabs (overview/OverviewVisitorsPage), from the same figures (useVisitors).
+// Visitors on the phone: the computer's tabs (overview/OverviewVisitorsPage), from the same figures (useVisitors).
 import { useMemo, useState } from "react";
 import type { Order } from "../overview/overviewInsights";
 import { followPage } from "../overview/overviewNavigation";
 import { VISITOR_VIEWS, type VisitorView } from "../overview/overviewTabs";
 import { actionRows, outboundRows, pageTimeRows, livePagesOf, visitorMix } from "../overview/overviewVisitors";
 import type { useOverview } from "../overview/useOverview";
-import { useCameBars, useNotes, useVisitors, type VisitorFacts } from "../overview/useVisitors";
+import { useLinks, useMarks } from "../overview/useVisitorLinks";
+import { useCameBars, useVisitors, type VisitorFacts } from "../overview/useVisitors";
+import type { SalesNote } from "../overview/overviewNewLive";
 import { boughtWords, cameWords, dollars, firstThenLast, topPages, type DoGo, type SourcePlace, type StepsFilter } from "../overview/visitorsPage";
 import { coverOf } from "./BooksScreen";
 import { Chart, Meters, type Meter } from "./Chart";
 import { Big, Btn, Card, Failed, Gap, InSheet, KV, List, Pic, Row, Say, Sec, Seg, Waiting, Who, usePh, type PhoneApp } from "./kit";
 import { cad, dayWords, many, nameOf } from "./orderWork";
 import { bookAt, orderAt } from "./phoneRoute";
+import { Links } from "./VisitorsLinks";
 
 type O = ReturnType<typeof useOverview>;
 const num = (n: number) => Math.round(n).toLocaleString("en-CA");
@@ -43,8 +46,8 @@ function Opened({ o, facts }: { o: O; facts: VisitorFacts }) {
     end={num(r.opened)} onClick={() => ph.go(bookAt(r.id))} />)}</List></>;
 }
 
-function Summary({ o, facts, open, toSteps }: { o: O; facts: VisitorFacts; open: (v: VisitorView) => void; toSteps: (f: StepsFilter) => void }) {
-  const ph = usePh(), { visitors, cur, current, trust } = o.pagesInput, marks = useCameBars(o.pagesInput, useNotes()), steps = facts.steps({ by: "all" }), ga = facts.report, here = ga?.activeNow;
+function Summary({ o, facts, days, open, toSteps }: { o: O; days: SalesNote[]; facts: VisitorFacts; open: (v: VisitorView) => void; toSteps: (f: StepsFilter) => void }) {
+  const ph = usePh(), { visitors, cur, current, trust } = o.pagesInput, marks = useCameBars(o.pagesInput, days), steps = facts.steps({ by: "all" }), ga = facts.report, here = ga?.activeNow;
   const read = useMemo(() => (ga ? pageTimeRows(ga, o.books) : null), [ga, o.books]), did = useMemo(() => actionRows(ga, o.dailyCurrent, o.dailyPrevious), [ga, o.dailyCurrent, o.dailyPrevious]), out = useMemo(() => (ga ? outboundRows(ga) : null), [ga]), mix = useMemo(() => (ga ? visitorMix(ga) : null), [ga]), live = useMemo(() => (ga ? livePagesOf(ga) : null), [ga]);
   const plain = (rows: any[], key: string): Meter[] => rows.map((r) => ({ t: String(r[key] || "Other").replace(/^\w/, (c) => c.toUpperCase()), n: Number(r.activeUsers ?? r.sessions) || 0 })).filter((r) => r.n > 0);
   const countries = plain(ga?.countries || [], "country"), kinds = plain(ga?.devices || [], "deviceCategory");
@@ -114,11 +117,11 @@ function Buying({ o, facts, filter, setFilter }: { o: O; facts: VisitorFacts; fi
 }
 
 export function VisitorsNumbers({ o, asked }: { o: O; asked?: VisitorView }) {
-  const facts = useVisitors(o.pagesInput), [view, setView] = useState<VisitorView>(asked || "summary"), [filter, setFilter] = useState<StepsFilter>({ by: "all" });
+  const facts = useVisitors(o.pagesInput), store = useLinks(), days = useMarks(o.pagesInput, store.links), [view, setView] = useState<VisitorView>(asked || "summary"), [filter, setFilter] = useState<StepsFilter>({ by: "all" });
   if (o.allOrders.error) return <Failed what="Your orders" retry={o.refresh} />;
   if (!o.pagesInput.visitors) return o.trafficFailed && o.ga.status !== "loading" ? <Failed what="Your visits" retry={o.loadDaily} /> : <Waiting label="Counting visits" />;
   return <>
     <Seg label="Visitors" value={view} items={VISITOR_VIEWS.map((v): [VisitorView, string] => [v.id, v.label])} onChange={setView} />
-    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : <Summary o={o} facts={facts} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
+    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : view === "links" ? <Links o={o} store={store} marks={days} behind={behind} /> : <Summary o={o} facts={facts} days={days} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
   </>;
 }

@@ -80,16 +80,6 @@ export function linkAddress(link: Pick<VisitorLink, "path" | "place" | "campaign
 /** A name to start from: "Low Tide, Instagram story, January". */
 export const suggestedName = (page: string, place: string, day: string) => tidyName(`${page}, ${place.replace(/^An? /, "").toLowerCase().replace("instagram", "Instagram").replace("facebook", "Facebook").replace("tiktok", "TikTok").replace("pinterest", "Pinterest").replace("youtube", "YouTube")}, ${new Date(`${day}T12:00:00Z`).toLocaleDateString("en-CA", { month: "long", timeZone: "UTC" })}`);
 
-/** The pages a link can open: the front page and the fixed ones, then every book on sale, then the written pages. */
-export function linkPages(books: Book[] | null, pages: any[] | null): Array<{ path: string; name: string; group: "The shop" | "Books" | "Pages" }> {
-  const live = (x: any) => !x?.status || ["published", "active", "live"].includes(String(x.status).toLowerCase());
-  return [
-    { path: "/", name: "Home", group: "The shop" }, { path: "/links", name: "Your link page", group: "The shop" }, { path: "/artists", name: "Artists", group: "The shop" },
-    ...(books || []).filter(live).map((b: any) => ({ path: `/books/${encodeURIComponent(b.slug || b.id)}`, name: String(b.title || "Book"), group: "Books" as const })).sort((a, b) => a.name.localeCompare(b.name)),
-    ...(pages || []).filter(p => p?.slug && live(p)).map(p => ({ path: `/page/${p.slug}`, name: String(p.title || p.slug), group: "Pages" as const })).sort((a, b) => a.name.localeCompare(b.name)),
-  ];
-}
-
 // ── What each one brought ───────────────────────────────────────────────────────────────────────────────────────
 export interface LinkRow {
   key: string; name: string; at: string; tint: string;
@@ -120,7 +110,7 @@ export function linkRows(i: { links: VisitorLink[]; daily: Daily[]; dailyAll: Da
   const keys = new Set([...mine.keys(), ...shop.keys(), ...google.keys(), ...orders.keys()].filter(Boolean));
   return [...keys].map((key): LinkRow => {
     const link = mine.get(key) || null, bought = orders.get(key) || [], source = link ? placeOf(link.place).source : google.get(key)?.source || (bought[0] ? orderSource(bought[0]) : "");
-    const group = groupOfSource(source), ours = Object.hasOwn(EMAILS, key) ? EMAILS[key] : null;
+    const ours = Object.hasOwn(EMAILS, key) ? EMAILS[key] : null, group = groupOfSource(link || source ? source : ours ? "shop_email" : "");
     return {
       key, link, name: link?.name || ours || key.replace(/[_-]+/g, " ").replace(/^./, c => c.toUpperCase()), at: link ? placeOf(link.place).name : ours ? "Your shop's emails" : source ? sourceLabel(correctedSource(sourceName(source))) : "",
       tint: group.tint,
@@ -135,6 +125,12 @@ export function linkRows(i: { links: VisitorLink[]; daily: Daily[]; dailyAll: Da
 export function linkEver(link: Pick<VisitorLink, "campaign">, paid: Order[]): { orders: Order[]; money: number } {
   const orders = ofCampaign(paid).get(link.campaign) || [];
   return { orders, money: orders.reduce((n, o) => n + worth(o), 0) };
+}
+
+/** What was typed as a cost: dollars, null for nothing, undefined when it can't be read. */
+export function costOf(typed: string): number | null | undefined {
+  const t = typed.replace(/[$,\s]/g, "");
+  return !t ? null : /^\d{1,6}(\.\d{1,2})?$/.test(t) ? Number(t) : undefined;
 }
 
 // ── A post's report: the week before against the week after ─────────────────────────────────────────────────────
@@ -175,6 +171,9 @@ export function autoMarks(i: { links: VisitorLink[]; books: Book[] | null; disco
     ...(i.discounts || []).filter(d => d?.isActive !== false && DAY_KEY.test(orderDay(d?.startDate || ""))).map(d => ({ id: `code-${d.id}`, day: orderDay(d.startDate), text: `${d.code || "A discount"} started` })),
   ];
 }
+
+/** The marks inside the shown days, newest first. */
+export const marksIn = (marks: SalesNote[], from: string, to: string) => marks.filter(m => m.day >= from && m.day <= to).sort((a, b) => b.day.localeCompare(a.day) || a.text.localeCompare(b.text));
 
 // ── Sites that link to you ──────────────────────────────────────────────────────────────────────────────────────
 export interface SiteRow { site: string; came: number; orders: Order[]; money: number; page: string | null; isNew: boolean }
