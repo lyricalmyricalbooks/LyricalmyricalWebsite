@@ -1,7 +1,10 @@
 // Order detail › Customer › "How they found you": the order's `acquisition` (src/app/lib/visitSource.ts) as plain
 // rows. Orders placed before it was recorded only have `referralSource` (a short site name, or "direct").
 import { LINK_PATH } from "../../shared/linkPage";
-import { cleanAcquisition, LINK_SOURCE, type Acquisition } from "../lib/visitSource";
+import { correctedSource, sourceLabel } from "../../shared/sourceWords";
+import { mediumOfSource } from "../../shared/visitSources";
+import { cleanAcquisition, type Acquisition } from "../lib/visitSource";
+import { orderCameFrom } from "./orderSource";
 
 export type AcquisitionRow = { label: string; value: string };
 
@@ -12,6 +15,7 @@ const MEDIUM_WORDS: Record<string, string> = {
   cpc: "a paid ad",
   paid: "a paid ad",
   email: "an email",
+  ai: "an AI assistant",
   "(none)": "typed the address or used a bookmark",
 };
 
@@ -20,7 +24,9 @@ const CLICK_WORDS: Record<string, string> = {
   msclkid: "Microsoft (Bing) Ads", ttclid: "TikTok", li_fat_id: "LinkedIn",
 };
 
-const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+/** The source the order's own visit was counted under (the daily `sources` count), named right. */
+export const orderReferral = (order: any): string =>
+  correctedSource(order?.referralSource || "direct", cleanAcquisition(order?.acquisition)?.referrer) || "direct";
 
 /** "Phone · iPhone", "Computer · Windows"… from the browser description checkout saved on the order. */
 export function deviceFromUserAgent(ua: unknown): string {
@@ -37,17 +43,17 @@ export function deviceFromUserAgent(ua: unknown): string {
 export const fromLinkPage = (a: Acquisition | null): boolean => a?.landingPage === LINK_PATH;
 
 export function sourceSummary(order: any): string {
-  const a = cleanAcquisition(order?.acquisition);
-  const source = a?.source || (typeof order?.referralSource === "string" ? order.referralSource : "");
+  const a = orderCameFrom(order);
+  const source = a?.source || (typeof order?.referralSource === "string" ? correctedSource(order.referralSource) : "");
   if (!source) return "";
   if (source === "direct") return "Direct visit";
-  if (source === LINK_SOURCE) return "Your link page";
-  const medium = a?.medium && a.medium !== "(none)" ? ` (${MEDIUM_WORDS[a.medium] || a.medium})` : "";
-  return `${capital(source)}${medium}`;
+  // A name that already says how they came ("Your shop's emails", "ChatGPT") needs no second half.
+  const medium = a?.medium && !["ai", "email"].includes(mediumOfSource(source)) && source !== "link_page" && a.medium !== "(none)" ? ` (${MEDIUM_WORDS[a.medium] || a.medium})` : "";
+  return `${sourceLabel(source)}${medium}`;
 }
 
 export function acquisitionRows(order: any): AcquisitionRow[] {
-  const a = cleanAcquisition(order?.acquisition);
+  const a = orderCameFrom(order);
   const rows: AcquisitionRow[] = [];
   const summary = sourceSummary(order);
   if (summary) rows.push({ label: "Came from", value: summary });

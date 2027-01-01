@@ -10,11 +10,12 @@ import { salesReportCsv } from "./salesReport";
 import { launchReadiness } from "../launchReadiness";
 import toast from "react-hot-toast";
 import { bestSellers, customerMix, dormantStock, newestSales, newsletterSummary, orderTodos, reprintWatch, reviewSummary, splitRange, stockValue, titleStock, toFulfil, totals } from "./overviewInsights";
-import { recordedSince, sumMap } from "./overviewTraffic";
+import { recordedSince, sumMap, visitorsWhoBuy } from "./overviewTraffic";
 import { PRESETS, resolveRange, trafficShift, trafficWindow, type CompareMode, type Preset } from "./overviewRange";
 import { monthPace } from "./overviewSeries";
 import { mergeNewestPage } from "../ordersDesk";
-import { pickTraffic, shopRowsIn, shopTraffic } from "./overviewSources";
+import { googleTraffic, pickTraffic, shopRowsIn, shopTraffic } from "./overviewSources";
+import { trafficTrust } from "./trafficTrust";
 import { whatChanged } from "./overviewChanges";
 import { profitSummary, titlePerformance } from "./overviewProfit";
 import { forgetReports, googleAnalyticsApi } from "../googleAnalytics";
@@ -231,9 +232,10 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const shopTag = launch.parts?.settings?.analytics?.ga4MeasurementId;
   // Google's figures, unless Google recorded nobody for these days while the shop's own counter did (then the counter,
   // with a note); a property that doesn't hold the storefront's tag is flagged either way.
+  const shopCount = useMemo(() => (daily.rows ? shopTraffic(daily.rows, range, shift) : null), [daily.rows, range, shift]);
   const { traffic, gap: trafficGap } = useMemo(
-    () => pickTraffic(gaReport, daily.rows ? shopTraffic(daily.rows, range, shift) : null, { streamIds: ga.answer?.streamIds, shopTag }),
-    [gaReport, daily.rows, range, shift, ga.answer?.streamIds, shopTag]);
+    () => pickTraffic(gaReport, shopCount, { streamIds: ga.answer?.streamIds, shopTag }),
+    [gaReport, shopCount, ga.answer?.streamIds, shopTag]);
   // Google's answer waits for the shop's counter too, so a silent Google can fall back to it.
   const trafficReady = ga.status !== "loading" && traffic !== null && !(gaReport && !daily.rows && !daily.error);
   const trafficFailed = !gaReport && daily.error;
@@ -241,7 +243,7 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const dailyPrevious = useMemo(() => shopRowsIn(daily.rows || [], range.prevStartKey, range.prevEndKey, shift), [daily.rows, range, shift]);
   const visits = traffic ? traffic.visitors : { cur: 0, prev: 0 };
   const lines = useMemo(() => (periods ? figureSeries(periods.paid, range, traffic?.visitsOn) : null), [periods, range, traffic]);
-  const conv = insights && trafficReady ? { cur: visits.cur > 0 ? (insights.cur.orders / visits.cur) * 100 : 0, prev: visits.prev > 0 ? (insights.prev.orders / visits.prev) * 100 : 0 } : null;
+  const conv = insights && trafficReady ? visitorsWhoBuy(visits, insights.cur, insights.prev) : null;
   const funnel = traffic?.funnel;
   const sourceName = traffic?.source === "google" ? "Google Analytics" : "shop counter";
 
@@ -345,14 +347,25 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   };
 
   const shopSources = useMemo(() => sumMap(dailyCurrent, "sources"), [dailyCurrent]);
+  const trust = useMemo(() => {
+    const google = gaReport ? googleTraffic(gaReport) : null;
+    return trafficTrust({
+      google: { status: ga.status, visitors: google?.visitors.cur, on: google?.visitsOn },
+      shop: shopCount ? shopCount.visitors.cur : null,
+      orders: insights ? { web: insights.cur.webOrders, bookshop: insights.cur.orders - insights.cur.webOrders } : null,
+      counting: health?.checks?.find(c => c.id === "counting"), gap: trafficGap,
+      startKey: range.startKey, endKey: range.endKey, today: shopDayKey(Date.now()), shopSources,
+    });
+  }, [ga.status, gaReport, shopCount, insights, health, trafficGap, range, shopSources]);
   const pagesInput: Omit<PagesInput, "openPage"> = {
+    trust,
     range, money,
     paid: periods ? periods.paid : null, current: periods ? periods.current : null,
     cur: insights ? insights.cur : null, prev: insights ? insights.prev : null, ordersFailed: allOrders.error,
     visitors: trafficReady ? visits : null, trafficFailed: !!trafficFailed && ga.status !== "loading",
     visitsOn: traffic?.visitsOn, trafficSource: traffic?.source, visitsSince: traffic?.source === "shop" ? firstTrafficDay : null,
     funnel: trafficReady && funnel ? funnel : null,
-    sources: trafficReady ? sourceRows({ gaChannels: gaReport && traffic?.source === "google" ? gaReport.channels : null, shopSources }) : null,
+    sources: trafficReady ? sourceRows({ gaSources: gaReport && traffic?.source === "google" ? gaReport.sources : null, shopSources }) : null,
     story: story ? { headline: story.headline, dek: story.dek } : null,
     needs: needsInput,
     books: stock.books, booksFailed: stock.error, lowAt: lowStockThreshold(launch.parts?.settings),

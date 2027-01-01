@@ -3,6 +3,8 @@
 // Nothing is estimated: a signal that was never recorded is reported as missing (`recordedSince` is null), not as 0.
 import { addDays, dayOf, isRealPaidOrder, orderDay, shopDayKey, trafficPeriodKeys, refundedAmount, type Book, type Order } from "./overviewInsights";
 import { analyticsKey } from "../../lib/analyticsKeys";
+import { sourceName } from "../../../shared/visitSources";
+import { orderReferral } from "../orderAcquisition";
 
 export const SHOP_TIME_ZONE = "America/Toronto";
 
@@ -52,6 +54,10 @@ export function recordedSince(daily: Daily[], field: string): string | null {
 /** Share of visitors who ended in a paid order, from the same orders the revenue figures use. */
 export const conversionRate = (paidOrders: number, visits: number) => (visits > 0 ? (paidOrders / visits) * 100 : 0);
 
+/** "Visitors who buy" for a period and the one before it: orders placed on the shop's pages, never a bookshop's. */
+export const visitorsWhoBuy = (visitors: { cur: number; prev: number }, cur: { webOrders: number }, prev: { webOrders: number }) =>
+  ({ cur: conversionRate(cur.webOrders, visitors.cur), prev: conversionRate(prev.webOrders, visitors.prev) });
+
 export function funnelTotals(rows: Daily[]) {
   const f = (k: string) => rows.reduce((s, d) => s + num(d.funnel?.[k]), 0);
   return { view: f("view"), add_to_cart: f("add_to_cart"), checkout_start: f("checkout_start"), purchase: f("purchase") };
@@ -78,7 +84,7 @@ export function funnelRates(f: ReturnType<typeof funnelTotals>) {
 }
 
 // Stored under the same key the storefront used for the visit ("duckduckgo.com" -> "duckduckgo com"), so a source's visits and orders join.
-export const sourceOf = (o: Order) => analyticsKey(String(o.referralSource || "direct").trim().toLowerCase()) || "direct";
+export const sourceOf = (o: Order) => analyticsKey(orderReferral(o)) || "direct";
 
 export interface SourceRow { source: string; visits: number; orders: number; revenue: number; conversion: number | null }
 
@@ -86,7 +92,7 @@ export interface SourceRow { source: string; visits: number; orders: number; rev
 export function sourcePerformance(visitsBySource: Record<string, number>, orders: Order[]): SourceRow[] {
   const rows = new Map<string, SourceRow>();
   const row = (source: string) => { let r = rows.get(source); if (!r) { r = { source, visits: 0, orders: 0, revenue: 0, conversion: null }; rows.set(source, r); } return r; };
-  Object.entries(visitsBySource).forEach(([s, n]) => { row(analyticsKey(s.trim().toLowerCase()) || "direct").visits += num(n); });
+  Object.entries(visitsBySource).forEach(([s, n]) => { row(analyticsKey(sourceName(s)) || "direct").visits += num(n); });
   orders.filter(isRealPaidOrder).forEach(o => { const r = row(sourceOf(o)); r.orders += 1; r.revenue += Math.max(0, num(o.total) - refundedAmount(o)); });
   const out = [...rows.values()];
   out.forEach(r => { r.conversion = r.visits > 0 ? (r.orders / r.visits) * 100 : null; });

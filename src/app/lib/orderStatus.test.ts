@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FULFILLMENT_FLOW, FULFILLMENT_LABELS, orderApi } from "./commerce";
+import { FULFILLMENT_FLOW, FULFILLMENT_LABELS } from "./commerce";
+import { bookkeepingCsv } from "../admin/bookkeepingCsv";
 
 describe("order fulfillment states", () => {
   it("has a human label for every state, including terminal ones", () => {
@@ -19,20 +20,20 @@ describe("orders CSV export", () => {
   const base = { createdAt: "2026-09-20", paymentStatus: "paid", customer: { name: 'Ada "The" Lovelace,\nJr', email: "a@x.com" }, status: "open", subtotal: 10, shipping: 5, total: 15, items: [{}, {}] };
 
   it("never exports marked test orders", () => {
-    const csv = orderApi.exportToCsv([{ ...base, orderId: "LM-1" }, { ...base, orderId: "LM-TEST", isTest: true }]);
+    const csv = bookkeepingCsv([{ ...base, orderId: "LM-1" }, { ...base, orderId: "LM-TEST", isTest: true }]);
     expect(csv).toContain("LM-1");
     expect(csv).not.toContain("LM-TEST");
   });
 
   it("strips characters that would break CSV cells from customer names", () => {
-    const csv = orderApi.exportToCsv([{ ...base, orderId: "LM-2" }]);
+    const csv = bookkeepingCsv([{ ...base, orderId: "LM-2" }]);
     const dataRow = csv.split("\n").slice(1).join("\n");
     expect(dataRow).not.toContain('"The"');
     expect(dataRow.split("\n")).toHaveLength(1);
   });
 
   it("exports paid and refunded orders with tax, payment and currency columns", () => {
-    const csv = orderApi.exportToCsv([
+    const csv = bookkeepingCsv([
       { ...base, orderId: "LM-USD", tax: 1.3, paymentMethod: "Stripe", checkoutCurrency: "USD", exchangeRate: 0.7, customer: { ...base.customer, address: { country: "Canada", state: "ON", zip: "M5V" } } },
       { ...base, orderId: "LM-ABANDONED", paymentStatus: "unpaid" },
       { ...base, orderId: "LM-REF", paymentStatus: "refunded", refundedAt: "2026-09-21", refund: { amount: 15, currency: "CAD" } },
@@ -48,7 +49,7 @@ describe("orders CSV export", () => {
 
   it("exports the exact amount the payment was created for as ChargedAmount", () => {
     // 15 CAD × 0.7299 = 10.95, but the PaymentIntent (rounded per line) was 1096 cents.
-    const csv = orderApi.exportToCsv([{ ...base, orderId: "LM-EXACT", checkoutCurrency: "USD", exchangeRate: 0.7299, expectedAmountMinor: 1096, expectedCurrency: "usd" }]);
+    const csv = bookkeepingCsv([{ ...base, orderId: "LM-EXACT", checkoutCurrency: "USD", exchangeRate: 0.7299, expectedAmountMinor: 1096, expectedCurrency: "usd" }]);
     const [header, row] = csv.split("\n");
     const cells = (line: string) => line.split(",").map(c => c.replace(/^"|"$/g, ""));
     const at = cells(header).indexOf("ChargedAmount");
@@ -57,7 +58,7 @@ describe("orders CSV export", () => {
   });
 
   it("includes unpaid orders only when asked, and never runs cells as formulas", () => {
-    const csv = orderApi.exportToCsv([{ ...base, orderId: "LM-U", paymentStatus: "unpaid", customer: { name: "=HYPERLINK(1)", email: "a@x.com" } }], { paidOnly: false });
+    const csv = bookkeepingCsv([{ ...base, orderId: "LM-U", paymentStatus: "unpaid", customer: { name: "=HYPERLINK(1)", email: "a@x.com" } }], { paidOnly: false });
     expect(csv).toContain("LM-U");
     expect(csv).toContain(`"'=HYPERLINK(1)"`);
   });

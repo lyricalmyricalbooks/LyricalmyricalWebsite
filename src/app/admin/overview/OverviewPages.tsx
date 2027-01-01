@@ -12,6 +12,8 @@ import { orderHref } from "./OverviewParts";
 import type { Order, PeriodTotals } from "./overviewInsights";
 import type { Range } from "./overviewRange";
 import type { Funnel } from "./overviewSources";
+import { visitorsWhoBuy } from "./overviewTraffic";
+import type { Trust } from "./trafficTrust";
 import type { LeadStory } from "./overviewStory";
 import type { BandId } from "./overviewBoard";
 import { TrendCard } from "./OverviewTrend";
@@ -50,6 +52,8 @@ export type PagesInput = {
   /** Where visitors come from, and (shop counter only) the first day it recorded anything: earlier days are gaps. */
   trafficSource?: "google" | "shop"; visitsSince?: string | null;
   funnel: Funnel | null;
+  /** "Can I trust these?": each count beside the others, and whether any has stopped. */
+  trust: Trust;
   sources: Array<{ name: string; value: number }> | null;
   story: LeadStory | null;
   needs: NeedsInput;
@@ -174,7 +178,7 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
   const series = useSeries(input);
   const lines = useMemo(() => (input.books ? stockLines(input.books, input.lowAt) : null), [input.books, input.lowAt]);
   const counts = lines ? stockCounts(lines) : null;
-  const conv = cur && visitors ? { cur: visitors.cur > 0 ? (cur.orders / visitors.cur) * 100 : 0, prev: visitors.prev > 0 ? (prev!.orders / visitors.prev) * 100 : 0 } : null;
+  const conv = cur && prev && visitors ? visitorsWhoBuy(visitors, cur, prev) : null;
   const trafficWait = input.trafficFailed ? "—" : "…";
   const spark = (metric: "orders" | "visitors" | "conversion") => (!series ? [] : metric === "orders" ? metricLine(series.buckets, metric).cur : visitors ? trafficLine(series.buckets, metric, input.visitsSince) : []);
   const kpis: Array<Omit<FigureProps, "values"> & { id: "orders" | "visitors" | "conversion" }> = [
@@ -368,7 +372,7 @@ function Titles({ input }: { input: PagesInput }) {
 function Visitors({ input }: { input: PagesInput }) {
   const { visitors, funnel, cur } = input;
   const steps = visitors && funnel && cur ? [
-    { n: "Visitors", v: visitors.cur }, { n: "Viewed a book", v: funnel.view }, { n: "Added to cart", v: funnel.add_to_cart }, { n: "Purchased", v: cur.orders },
+    { n: "Visitors", v: visitors.cur }, { n: "Viewed a book", v: funnel.view }, { n: "Added to cart", v: funnel.add_to_cart }, { n: "Purchased", v: cur.webOrders },
   ] : null;
   const top = steps ? Math.max(steps[0].v, ...steps.map(s => s.v), 1) : 1;
   const d = visitors ? deltaWords(visitors.cur, visitors.prev, "count") : null;
@@ -405,6 +409,11 @@ function Visitors({ input }: { input: PagesInput }) {
             })}
           </ol>
         )}
+      </article>
+      <article className="ovp-card">
+        <div className="ovp-card-head"><h2 className="ovp-h2">Can I trust these?</h2><span className="ovp-pill" data-tone={input.trust.tone === "mint" ? "up" : input.trust.tone === "amber" ? "amber" : undefined} role="status">{input.trust.chip}</span></div>
+        <dl className="ovp-money-rows ovp-trust">{input.trust.rows.map(r => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl>
+        {input.trust.note && <p className="ovp-muted ovp-trust-note">{input.trust.note} {input.trust.fix && <a className="ovp-link" href="#settings/general/visitors">Open settings</a>}</p>}
       </article>
     </>
   );

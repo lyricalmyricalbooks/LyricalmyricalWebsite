@@ -138,7 +138,7 @@ describe("campaigns and landing pages", () => {
     expect(autumn.revenue).toBe(60);
     expect(autumn.visits).toBe(30);
     expect(autumn.newCustomers).toBe(2);
-    expect(rows.find(r => r.label === "google")!.visits).toBe(50);
+    expect(rows.find(r => r.label === "Google")!.visits).toBe(50);
     expect(rows.find(r => r.label === "Direct visits")!.orders).toBe(1);
     expect(rows.some(r => r.revenue === 0)).toBe(false);
   });

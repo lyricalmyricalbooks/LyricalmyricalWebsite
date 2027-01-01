@@ -2,6 +2,7 @@
 // cleanup), the stale product photo sweep and the back-in-stock catch-up sweep. Moved out of index.js as is
 // (functions/CLAUDE.md › Cloud Functions › Action table): index.js passes in its own Firebase wrappers, db and email
 // helpers, so the vm-based handler tests' fakes still apply, and keeps each `exports.<name> =` line.
+const { emailLink } = require("./shared/sourceWords");
 
 function scheduledJobs({
   onSchedule, onScheduleReal = onSchedule, admin, db, crypto, ADMIN_TO, RESEND_API_KEY, DIGEST_ORDER_LIMIT, RESTOCK_BUDGET_MS, TRANSIT_DAYS,
@@ -215,7 +216,7 @@ function scheduledJobs({
           </div>
         `;
 
-        const cartUrl = siteLink(`/checkout?cartId=${doc.id}`);
+        const cartUrl = emailLink(siteLink(`/checkout?cartId=${doc.id}`), "bag_reminder");
         const unsubscribeUrl = siteLink(`/track?unsubscribe=1&e=${encodeURIComponent(normMarketingEmail(email))}&t=${unsubscribeToken(email, unsubscribeKey)}`);
         const compiled = compileEmailTemplate("abandoned_cart", notificationSettings, {
           // Only a plain first name from the (visitor-written) cart; never their free text.

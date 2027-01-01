@@ -16,7 +16,7 @@ const mergeDeep = (a, b) => Object.fromEntries([...new Set([...Object.keys(a), .
   [k, b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object" ? mergeDeep(a[k], b[k]) : (k in b ? b[k] : a[k])]));
 
 // A tiny Firestore fake: docs by "collection/id", plus the email queue query.
-function fakeDb(docs = {}, outbox = []) {
+function fakeDb(docs = {}, outbox = [], analytics = []) {
   const store = { ...docs };
   const writes = [];
   const docRef = (path) => ({
@@ -27,7 +27,7 @@ function fakeDb(docs = {}, outbox = []) {
     store, writes,
     collection: (name) => ({
       doc: (id) => docRef(`${name}/${id}`),
-      where: () => ({ orderBy: () => ({ limit: () => ({ get: async () => ({ docs: outbox.map(d => ({ data: () => d })) }) }) }) }),
+      where: () => ({ orderBy: () => ({ limit: () => ({ get: async () => ({ docs: (name === "analytics" ? analytics : outbox).map(d => ({ data: () => d })) }) }) }) }),
     }),
   };
 }
@@ -213,5 +213,24 @@ describe("wiring", () => {
     const deps = index.slice(index.indexOf("function healthWatchDeps()"), index.indexOf("exports.healthWatch ="));
     expect(deps).not.toMatch(/sendEmail|sendAlert/);
     expect(readFileSync(new URL("./healthWatch.js", import.meta.url), "utf8")).not.toMatch(/sendAlert|alertEmail/);
+  });
+});
+
+describe("visitor counting", () => {
+  const key = (n) => new Date(NOW - n * DAY).toISOString().slice(0, 10);
+  const days = (perDay, silent) => Array.from({ length: 50 }, (_, n) => ({ date: key(n), visits: n > silent ? perDay : 0 }));
+  const countingOf = async (rows) => {
+    const db = fakeDb(Object.fromEntries(rows.map(r => [`analytics/${r.date}`, r])), [], rows);
+    return (await hw.runHealthWatch({ db, now: () => NOW, pingers: {} })).checks.find(c => c.id === "counting");
+  };
+  it("raises a problem once the shop has counted nobody for longer than chance", async () => {
+    const c = await countingOf(days(8, 3));
+    expect(c).toMatchObject({ state: "problem", fix: "visitors" });
+    expect(c.detail).toBe(`The shop has counted nobody since ${key(4)}. About 24 visitors should have come by now.`);
+  });
+  it("is fine while visits come, quiet after a short lull, and off before the first one", async () => {
+    expect((await countingOf(days(8, 0))).state).toBe("ok");
+    expect((await countingOf(days(1, 4))).state).toBe("ok");
+    expect((await countingOf([])).state).toBe("off");
   });
 });

@@ -3,6 +3,7 @@
 // the admin Overview: test orders, unpaid/refunded orders and the owner's own orders (placed with the shop's own email:
 // src/app/lib/ownerDevice.ts isOwnOrder) don't count; revenue is after partial refunds. Pure.
 // "Problems this week" and the January check-up are built in functions/weeklyProblems.js.
+const { sourceName } = require("./shared/visitSources");
 const { problemsSection, checkupSection } = require("./weeklyProblems");
 const OWNER_EMAIL = "lyricalmyricalbooks@gmail.com";
 const TZ = "America/Toronto";
@@ -30,6 +31,10 @@ const timeOf = v => {
 const num = v => Number(v) || 0;
 
 const isOwnOrder = o => String(o?.customer?.email || "").trim().toLowerCase() === OWNER_EMAIL;
+/** An order a bookshop placed from its own account: a sale, but never a visitor who bought. */
+const isBookshopOrder = o => !!o?.trade?.account;
+/** The share of visits that bought: orders placed on the shop's own pages, over its visits. */
+const buyShare = (f, visits) => (visits > 0 ? ((f.orders - f.bookshopOrders) / visits) * 100 : null);
 /** A sale the Overview counts. */
 const countsAsSale = o => o?.paymentStatus === "paid" && o?.isTest !== true && o?.sandboxPayment !== true && !isOwnOrder(o);
 
@@ -56,7 +61,7 @@ function figures(orders, from, to, firstOrderIds) {
     b.units += num(i.quantity); books.set(key, b);
   }));
   return {
-    orders: week.length, revenue, units, aov: week.length ? revenue / week.length : 0,
+    orders: week.length, bookshopOrders: week.filter(isBookshopOrder).length, revenue, units, aov: week.length ? revenue / week.length : 0,
     newCustomers: week.filter(o => firstOrderIds.has(o.id)).length,
     top: [...books.values()].sort((a, b) => b.units - a.units || a.title.localeCompare(b.title)).slice(0, 5),
   };
@@ -98,7 +103,7 @@ function buildWeeklySummary({ orders, daily, week, firstOrderIds = new Set(), to
   const prev = figures(sales, week.prevStart, week.prevEnd, firstOrderIds);
   const tCur = traffic(daily, week.start, week.end);
   const tPrev = traffic(daily, week.prevStart, week.prevEnd);
-  const conv = tCur.visits > 0 ? (cur.orders / tCur.visits) * 100 : null;
+  const conv = buyShare(cur, tCur.visits);
 
   const headline = cur.orders === 0
     ? "No sales last week."
@@ -107,6 +112,7 @@ function buildWeeklySummary({ orders, daily, week, firstOrderIds = new Set(), to
   const rows = [
     row("Revenue", money(cur.revenue), changeWords(cur.revenue, prev.revenue)),
     row("Orders", String(cur.orders), changeWords(cur.orders, prev.orders)),
+    ...(cur.bookshopOrders ? [row("From bookshops", String(cur.bookshopOrders), "counted apart from visits that bought")] : []),
     row("Average order", cur.orders ? money(cur.aov) : "—", prev.orders ? `${money(prev.aov)} the week before` : ""),
     row("Copies sold", String(cur.units), changeWords(cur.units, prev.units)),
     row("New customers", String(cur.newCustomers), `${prev.newCustomers} the week before`),
@@ -143,10 +149,10 @@ function buildWeeklySummary({ orders, daily, week, firstOrderIds = new Set(), to
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const daysOf = start => WEEKDAYS.map((_, i) => shiftKey(start, i));
-/** A free-key count map summed over the week's analytics docs, biggest first. */
-function sumMap(rows, field) {
+/** A free-key count map (keys run through `name`, so two spellings are one row) summed over the week's analytics docs, biggest first. */
+function sumMap(rows, field, name = k => k) {
   const out = new Map();
-  rows.forEach(d => Object.entries(d?.[field] || {}).forEach(([k, v]) => { if (num(v) > 0) out.set(k, (out.get(k) || 0) + num(v)); }));
+  rows.forEach(d => Object.entries(d?.[field] || {}).forEach(([k, v]) => { if (num(v) > 0) out.set(name(k), (out.get(name(k)) || 0) + num(v)); }));
   return [...out.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
 }
 
@@ -179,8 +185,8 @@ function weeklyHighlights({ orders, daily, week, firstOrderIds = new Set(), book
     week,
     cur, prev,
     traffic: { cur: tCur, prev: tPrev },
-    conversion: tCur.visits > 0 ? (cur.orders / tCur.visits) * 100 : null,
-    prevConversion: tPrev.visits > 0 ? (prev.orders / tPrev.visits) * 100 : null,
+    conversion: buyShare(cur, tCur.visits),
+    prevConversion: buyShare(prev, tPrev.visits),
     days: WEEKDAYS,
     revenueByDay: { cur: series(week.start, revenueOn), prev: series(week.prevStart, revenueOn) },
     visitsByDay: {
@@ -189,7 +195,7 @@ function weeklyHighlights({ orders, daily, week, firstOrderIds = new Set(), book
     },
     bestSellers: cur.top,
     mostViewed: sumMap(rows, "bookViews").slice(0, 5).map(r => ({ title: title(r.key), views: r.count, adds: adds.get(r.key) || 0 })),
-    sources: sumMap(rows, "sources").slice(0, 6),
+    sources: sumMap(rows, "sources", sourceName).slice(0, 6),
     devices: sumMap(rows, "devices"),
     funnel: funnel.view + funnel.add_to_cart + funnel.checkout_start + funnel.purchase > 0 ? funnel : null,
     searches: sumMap(rows, "searches").slice(0, 6),

@@ -51,6 +51,14 @@ describe("Monday summary", () => {
     expect(html).toContain("2 paid orders have waited 3 days or more to ship");
   });
 
+  it("counts a bookshop's order as a sale, never as a visit that bought", () => {
+    const orders = [order("a", "2026-10-13T15:00:00Z"), order("b", "2026-10-14T15:00:00Z", { trade: { account: "corner-books" } })];
+    const { html, figures } = buildWeeklySummary({ orders, daily: [{ date: "2026-10-13", visits: 50 }], week: lastWeek(MONDAY) });
+    expect(figures.cur.orders).toBe(2);
+    expect(figures.conversion).toBe(2);
+    expect(html).toContain("From bookshops");
+  });
+
   it("says so plainly in a week without sales and takes off partial refunds", () => {
     const quiet = buildWeeklySummary({ orders: [], daily: [], week: lastWeek(MONDAY) });
     expect(quiet.subject).toBe("[WEEKLY] No sales last week");
