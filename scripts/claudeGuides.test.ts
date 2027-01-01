@@ -16,7 +16,12 @@ describe('agent guides', () => {
     const gemini = readFileSync(join(root, 'GEMINI.md'), 'utf8');
     expect(gemini.length, 'Put rules in CLAUDE.md').toBeLessThan(3_000);
     expect(gemini).toContain('@CLAUDE.md');
+    expect(gemini, 'Antigravity only loads the labelled form').toContain('@[CLAUDE.md](CLAUDE.md)');
     expect(existsSync(join(root, 'AGENTS.md')), 'Put rules in CLAUDE.md').toBe(false);
+  });
+  it('reaches Codex too, and asks every AI tool for a pull request after each change (owner, 1 January 2027)', () => {
+    expect(readFileSync(join(root, '.codex/config.toml'), 'utf8')).toContain('project_doc_fallback_filenames = ["CLAUDE.md"]');
+    expect(guide).toContain('Every finished change gets a pull request, without being asked');
   });
   it('keeps every area guide short (feature detail goes in docs/agent-notes/)', () => {
     // An area guide is loaded in full whenever work happens in its folder, so it holds standing rules only.
