@@ -4,8 +4,8 @@ import { at, bookAt, bookPartAt, followAdmin, full, orderAt, placeFromHash, rise
 const place = (hash: string) => { const p = placeFromHash(hash); return p && `${p.screen}:${p.arg}`; };
 describe("where the phone app is", () => {
   it("opens the phone's own screen for the admin's addresses, so old links keep working", () => {
-    expect(["", "#overview", "#orders", "#orders/o1266", "#catalog", "#catalog/book/winter-ledger", "#messages", "#reviews", "#customers", "#bookshops", "#launches", "#launches/low-tide", "#inventory", "#seo", "#link-page", "#overview/sales", "#overview/visitors/move"].map(place))
-      .toEqual(["today:", "today:", "orders:", "order:o1266", "books:", "book:winter-ledger", "people:messages", "people:reviews", "people:buyers", "shops:", "launches:", "launch:low-tide", "stock:", "google:", "links:", "numbers:sales", "numbers:visitors"]);
+    expect(["", "#overview", "#orders", "#orders/o1266", "#catalog", "#catalog/book/winter-ledger", "#messages", "#reviews", "#customers", "#bookshops", "#launches", "#launches/low-tide", "#inventory", "#seo", "#link-page", "#overview/sales", "#overview/visitors/move", "#design"].map(place))
+      .toEqual(["today:", "today:", "orders:", "order:o1266", "books:", "book:winter-ledger", "people:messages", "people:reviews", "people:buyers", "shops:", "launches:", "launch:low-tide", "stock:", "google:", "links:", "numbers:sales", "numbers:visitors", "look:"]);
   });
   it("shows a page with no phone screen whole, in its frame", () => {
     for (const page of ["inventory/link", "settings/seo", "overview/all"]) expect(placeFromHash(`#${page}`), page).toMatchObject({ screen: "page", arg: page });

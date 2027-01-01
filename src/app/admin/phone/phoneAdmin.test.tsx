@@ -84,6 +84,7 @@ describe("the admin's phone app", () => {
       ["#m/book-edit/winter-ledger/photos", /Cover.*Add photos|No photos yet.*Add photos/], ["#m/book-edit/winter-ledger/price", /left over from each.*On sale/], ["#m/book-edit/winter-ledger/stock", /Count the copies.*Coming soon/], ["#m/book-edit/salt-road/editions", /Signed.*Unsigned/],
       ["#m/book-edit/winter-ledger/extras", /Extras people can add.*A set of books/], ["#m/book-edit/winter-ledger/filed", /Categories.*Tags/], ["#m/book-edit/winter-ledger/google", /Name on Google.*Checks/], ["#m/book-edit/winter-ledger/asks", /questions/], ["#m/book-edit/winter-ledger/shows", /On the home page/],
       ["#m/book-new", /stays hidden/], ["#m/activity", /Today.*Updated the price/], ["#m/book-edit/no-such-book", /Not here/],
+      ["#design", /Look of the site.*Home.*Book page.*Menu at the top.*Versions/],
       ["#m/find", /Places/], ["#m/more", /Your shop.*Sign out/],
     ];
     for (const [hash, says] of screens) { await go(hash); expect(words(), hash).toMatch(says); expect(words(), hash).not.toContain("stopped working"); }
@@ -466,4 +467,16 @@ describe("the assistant, returns and the whole book, on a phone", () => {
     await until(() => /A Small River/.test(words()));
     expect(add.mock.calls[0][0]).toMatchObject({ title: "A Small River", slug: "a-small-river", retailPrice: 28.5, stockLevel: 40, status: "draft", trackInventory: true });
   }, 30000);
+
+  it("opens the page editor at the place picked on Look, and comes back to Look", async () => {
+    await open("#design");
+    await until(() => /Book page/.test(words()));
+    await press("Book page");
+    await until(() => document.querySelector(".studio-editor [aria-label='Page to edit']"));
+    expect(window.location.hash).toMatch(/^#designer\?t=productPage/);
+    await press("Exit", document.body);
+    await until(() => !document.querySelector(".studio-editor") && window.location.hash === "#design" && /Look of the site/.test(words()));
+    await press(/^Versions/);
+    await until(() => document.querySelector(".studio-editor") && /Version history/.test(document.body.textContent || ""));
+  }, 40000);
 });

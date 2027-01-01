@@ -14,7 +14,7 @@ const HOME: Place = { screen: "today", arg: "" };
 const PEOPLE: Record<string, string> = { messages: "messages", reviews: "reviews", customers: "buyers" };
 
 /** Admin pages that are one phone screen. */
-const OWN: Record<string, string> = { discounts: "discounts", bookshops: "shops", inventory: "stock", seo: "google", linkPage: "links" };
+const OWN: Record<string, string> = { discounts: "discounts", bookshops: "shops", inventory: "stock", seo: "google", linkPage: "links", design: "look" };
 
 /** Each page of Settings, by its address. What isn't here opens as it is. */
 const SETUP: Record<string, string> = {

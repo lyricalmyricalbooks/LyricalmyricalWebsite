@@ -103,6 +103,7 @@ const SCREENS: Record<string, ComponentType<ScreenProps>> = {
   receive: part(more, "Receive"),
   numbers: part(more, "Numbers"),
   google: part(more, "OnGoogle"),
+  look: part(more, "Look"),
   links: part(more, "LinkPageScreen"),
   assistant: part(more, "Assistant"),
   "assistant-yes": part(more, "AssistantYes"),

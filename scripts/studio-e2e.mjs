@@ -2354,6 +2354,30 @@ await check("new screen: on a phone the tools sit at the bottom and a sheet slid
   if (overflow > 1) throw new Error(`Studio scrolls sideways by ${overflow}px`);
 });
 
+await check("new screen: on a phone a tapped part has its tools under the page, and its menu fits", { width: 390, height: 844 }, async page => {
+  const frame = await previewFrame(page), tools = page.locator("[data-studio-phone-bar]");
+  await frame.locator("[data-fm-footer]").first().scrollIntoViewIfNeeded();
+  await frame.locator("[data-fm-footer]").first().click({ position: { x: 6, y: 6 } });
+  await tools.waitFor();
+  if (await panelShown(page)) throw new Error("the settings covered the page before they were asked for");
+  if (await page.locator("[data-studio-nav]").isVisible()) throw new Error("the dock sits under the part's tools");
+  const small = await tools.evaluate(el => [...el.querySelectorAll("button")].filter(b => b.getBoundingClientRect().height < 40).map(b => b.textContent || b.getAttribute("aria-label")));
+  if (small.length) throw new Error(`too small for a thumb: ${small.join(", ")}`);
+  await tools.getByRole("button", { name: "More", exact: true }).click();
+  const menu = page.locator("[data-studio-page-menu]");
+  await menu.waitFor(); await page.waitForTimeout(400);
+  const box = await menu.evaluate(el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, bottom: r.bottom, over: el.scrollWidth - el.clientWidth }; });
+  if (box.left > 1 || box.right < 389 || Math.abs(box.bottom - 844) > 1 || box.over > 1) throw new Error(`the menu isn't a sheet at the bottom: ${JSON.stringify(box)}`);
+  await page.mouse.click(195, 90); await menu.waitFor({ state: "detached" });
+  await tools.getByRole("button", { name: "Change", exact: true }).click();
+  await page.locator("#studio-left").waitFor();
+  await bar(page, "Close").click();
+  await page.locator("[data-studio-nav]").waitFor();
+  await bar(page, "Theme actions").click();
+  const sheet = await page.locator("[data-studio-nav] [role=menu]").boundingBox();
+  if (sheet.x > 1 || sheet.width < 389) throw new Error(`Theme actions isn't as wide as the phone (${sheet.width}px)`);
+});
+
 for (const width of [1024, 1280, 1720, 2400]) await check(`new screen: nothing in the bar overlaps at ${width}`, { width, height: 900 }, async page => {
   const clash = await page.evaluate(() => {
     const boxes = [...document.querySelectorAll(".studio-topbar-wide button, .studio-topbar-wide .studio-picker-trigger")].filter(b => b.offsetWidth).map(b => [b.getAttribute("aria-label") || b.textContent.trim(), b.getBoundingClientRect()]);

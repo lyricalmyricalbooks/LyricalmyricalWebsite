@@ -16,6 +16,8 @@ export type StudioLocation = {
   menu?: MenuAddress;
   /** One piece of the footer (`f=contact`). */
   footer?: string;
+  /** One of Studio's tools opened over the page (`w=versions`). */
+  tool?: "versions" | "plan" | "brand" | "check";
   /** Checkout, turned to the page shown after paying (`p=paid`). */
   after?: "paid";
 };
@@ -27,6 +29,7 @@ const TABS = new Set(["sections", "style", "text", "menus", "pages", "media", "t
 // The old Shared layout tab became Page layout's Header / Footer groups (Studio 2.0 · 1.5).
 const RETIRED_TABS: Record<string, StudioLocation["leftTab"]> = { shared: "sections" };
 const DEVICES = new Set(["desktop", "tablet", "mobile"]);
+const TOOLS = new Set(["versions", "plan", "brand", "check"]);
 const TEMPLATE = /^(heroPage|storefront|productPage|collectionPage|cartPage|page|page404|wishlistPage|accountPage|trackingPage|tradePage|linkPage|artistPage|artistsPage|page:[\w-]{1,120})$/;
 const SLUG = /^[\w-]{1,160}$/;
 const SETTING = /^[a-z]\w{0,40}\/[a-z][\w-]{0,40}(\/[a-z][\w.]{0,80})?$/i;
@@ -48,6 +51,7 @@ export function parseStudioLocation(hashOrQuery: string): StudioLocation | null 
   const o = q.get("o"); if (o && SETTING.test(o)) { loc.setting = o as SettingAddress; loc.leftTab = "style"; }
   const menu = q.get("m"); if (menu && MENU.test(menu)) { loc.menu = menu as MenuAddress; loc.leftTab = "sections"; }
   const f = q.get("f"); if (f && /^[a-z]\w{0,40}$/i.test(f)) { loc.footer = f; loc.leftTab = "sections"; }
+  const w = q.get("w"); if (w && TOOLS.has(w)) loc.tool = w as StudioLocation["tool"];
   if (q.get("p") === "paid" && (loc.templateId ??= "cartPage") === "cartPage") loc.after = "paid";
   return loc;
 }
@@ -64,6 +68,7 @@ export function studioHash(loc: StudioLocation): string {
   if (loc.setting) q.set("o", loc.setting);
   if (loc.menu) q.set("m", loc.menu);
   if (loc.footer) q.set("f", loc.footer);
+  if (loc.tool) q.set("w", loc.tool);
   if (loc.after) q.set("p", loc.after);
   const query = q.toString();
   return `#designer${query ? "?" + query : ""}`;

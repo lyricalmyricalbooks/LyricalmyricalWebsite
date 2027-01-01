@@ -87,7 +87,7 @@ function MenuList({ items, label, onDone, onLeave, onSide, first, across }: {
   </div>;
 }
 
-export function StudioPageMenu({ at, title, items, onClose }: { at: { x: number; y: number }; title: string; items: PageMenuItem[]; onClose: () => void }) {
+export function StudioPageMenu({ at, title, items, across, onClose }: { at: { x: number; y: number }; title: string; items: PageMenuItem[]; /** The whole menu is pictures, so many to a row (one list of it, opened by itself on a phone). */ across?: 2 | 4 | 5; onClose: () => void }) {
   const menu = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
@@ -102,7 +102,7 @@ export function StudioPageMenu({ at, title, items, onClose }: { at: { x: number;
   return <div className="studio-page-menu-back" onPointerDown={e => { if (e.target === e.currentTarget) onClose(); }} onContextMenu={e => { e.preventDefault(); if (e.target === e.currentTarget) onClose(); }}>
     <div ref={menu} className="studio-page-menu" data-studio-page-menu style={place || { left: at.x, top: at.y, visibility: "hidden" }}>
       <p className="studio-page-menu-title">{title}</p>
-      <MenuList first key={place ? "on" : "off"} items={items} label={title} onDone={onClose} onLeave={onClose} />
+      <MenuList first key={place ? "on" : "off"} items={items} across={across} label={title} onDone={onClose} onLeave={onClose} />
     </div>
   </div>;
 }
