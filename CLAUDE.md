@@ -152,4 +152,4 @@ After completing any code enhancement, end your turn with a short **"Next moves"
 ## Claude Code notes
 
 - **Session hook:** Remote Claude Code web sessions run `.claude/hooks/session-start.sh` to install workspace and `functions/` dependencies.
-- **Local skills:** `.claude/skills/` holds `/run-lyricalmyrical` (storefront/admin verification driver); `.agent/skills/` holds `studio-editor-verification`.
+- **Local skills:** `.claude/skills/` holds `/run-lyricalmyrical` (storefront/admin verification driver) and `/release-manager` (merge, prove it is live, go back); `.agent/skills/` holds `studio-editor-verification`.
