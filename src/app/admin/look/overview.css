@@ -762,6 +762,26 @@ button.ovv-line:is(:hover, [aria-pressed="true"]) .ovv-track { background: var(-
 .ovv-four > button span { text-decoration: underline; text-underline-offset: 3px; }
 .ovv-four b { display: block; font-size: 40px; line-height: 1; letter-spacing: -0.04em; }
 .ovv-four span { display: block; margin-top: 8px; font-size: 14px; }
+.ovv-heads { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding-block: 14px; font-size: 15px; }
+.ovv-heads[data-tone="up"] { background: var(--os-mint); color: var(--os-on-colour); }
+.ovv-heads[data-tone="down"] { background: var(--os-apricot); color: var(--os-on-colour); }
+.ovv-heads strong { font-weight: 600; }
+.ovv-heads .ovv-go { align-self: center; margin-left: auto; }
+.ovv-changes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 14px 24px; margin: 0; padding: 0; list-style: none; }
+.ovv-changes > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; row-gap: 16px; }
+.ovv-change { display: grid; justify-items: start; gap: 4px; }
+.ovv-change p { margin: 0; color: var(--os-muted); font-size: 15px; }
+.ovv-change small { color: var(--os-muted); font-size: 13px; }
+.ovv-verdict { margin-top: 6px; padding: 5px 12px; border-radius: var(--os-r-pill); background: var(--os-inset); font-size: 13px; font-weight: 600; }
+.ovv-verdict[data-tint="mint"] { background: var(--os-mint); color: var(--os-on-colour); }
+.ovv-verdict[data-tint="apricot"] { background: var(--os-apricot); color: var(--os-on-colour); }
+.ovv-changes dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.ovv-changes dl > div { display: grid; gap: 2px; padding: 14px; border-radius: var(--os-r-field); background: var(--os-inset); }
+.ovv-changes dt { color: var(--os-muted); font-size: 13px; }
+.ovv-changes dd { margin: 0; color: var(--os-muted); font-size: 16px; }
+.ovv-changes dd b { color: var(--os-ink); font-size: 24px; letter-spacing: -0.03em; }
+.ovv-changes .ovv-go { grid-column: 3; align-self: center; }
+.ovv-changes + .ovv-quietly { margin: 0; }
 .ovv-quietly { margin: 14px 0 0; color: var(--os-muted); font-size: 14px; }
 .ovv-four + .ovv-quietly { margin: 0; }
 .ovv-asked li { display: flex; align-items: center; gap: 18px; }

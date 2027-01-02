@@ -4453,9 +4453,12 @@ exports.inventoryLinkSweep = onSchedule({ schedule: "every 15 minutes", name: "i
 // Books and pages count only when a published version is involved (the file holds nothing else).
 const catalogChanged = (source, { publishedOnly = false } = {}) => async event => {
   const catalogVersion = require("./catalogVersion");
-  if (publishedOnly && !catalogVersion.touchesCatalogFile(event.data?.before?.data(), event.data?.after?.data())) return;
+  // The same write may be one for the change diary (Overview › Visitors › Changes). It never throws.
+  const noted = source === "books" || source === "shipping-profiles" ? require("./shopDiary").noteChange(db, source, event) : null;
+  if (publishedOnly && !catalogVersion.touchesCatalogFile(event.data?.before?.data(), event.data?.after?.data())) { await noted; return; }
   try { await catalogVersion.bumpCatalogVersion(db, admin.firestore.FieldValue, `${source}/${Object.values(event.params || {})[0] || ""}`); }
   catch (err) { console.error("catalogVersion: could not record a change:", err.message); throw err; }
+  finally { await noted; }
 };
 exports.catalogVersionBooks = onDocumentWritten("books/{bookId}", catalogChanged("books", { publishedOnly: true }));
 exports.catalogVersionPages = onDocumentWritten("pages/{pageId}", catalogChanged("pages", { publishedOnly: true }));

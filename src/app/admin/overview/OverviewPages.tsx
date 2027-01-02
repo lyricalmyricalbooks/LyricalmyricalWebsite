@@ -79,7 +79,7 @@ function NeedsBar({ input, low, go }: { input: NeedsInput; low: number | null; g
   const byId = new Map(items.map(i => [i.id, i]));
   const chips: Chip[] = [];
   const add = (id: string, tone: Chip["tone"], mark?: string) => { const i = byId.get(id); if (i) chips.push({ id, text: i.text, tone, mark, to: () => go.link(i.to) }); };
-  add("health", "red", "✕"); add("requests", "red"); add("pack", "sky"); add("ship", "sky");
+  add("health", "red", "✕"); add("visits-checkout", "red"); add("visits-drop", "red"); add("visits-takeoff", "mint"); add("requests", "red"); add("pack", "sky"); add("ship", "sky");
   add("soldOut", "red", "⚠");
   if (low && low > 0) chips.push({ id: "low", text: `${low} running low`, tone: "amber", to: () => go.page("stock") });
   add("reviews", "mint"); add("messages", "sky");

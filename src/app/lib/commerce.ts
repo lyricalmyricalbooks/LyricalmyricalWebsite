@@ -169,7 +169,7 @@ export const MAX_WRITE_RULE_COST = 12;
  * Packs queued counters into as few writes as firestore.rules' analytics match accepts, keeping their order:
  * - `visits` and each fixed-key map entry (funnel, devices, checkout) rise by at most 1 per write;
  * - a free-key map (sources, searches, noResults, bookViews, categoryViews, bookAdds, wishlistAdds, unbuyableViews,
- *   deliveryTo, links, bookDid, vitals) may change ONE entry per write (repeats of that same entry are added together, which the rules allow);
+ *   deliveryTo, links, bookDid, vitals, pageSpeed) may change ONE entry per write (repeats of that same entry are added together, which the rules allow);
  * - each day is its own document;
  * - a write stays inside the rules engine's budget (ruleCost, MAX_WRITE_RULE_COST).
  * Nothing is dropped: a counter that fits no planned write starts a new one. Pure, so tests can check every plan
@@ -430,6 +430,12 @@ export const funnelApi = {
   trackPageSpeed: async (key: string) => {
     if (!/^(phone|computer)_[gopn]{3}$/.test(key) || typeof window === "undefined" || !firstThisSession("fm_pagespeed")) return;
     await bump({ vitals: { [key]: 1 } });
+  },
+
+  /** The visit's first page, how fast it came up and whether they left from it (lib/pageSpeed.ts), once per session. */
+  trackPageLeft: async (key: string) => {
+    if (!/^.+:[gop]:(left|on)$/.test(key) || typeof window === "undefined" || !firstThisSession("fm_pageleft")) return;
+    await bump({ pageSpeed: { [key]: 1 } });
   },
 
   /** What shoppers type into search, and whether it found anything. Personal-looking terms are never stored. */

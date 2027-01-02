@@ -14,6 +14,7 @@ export type NeedsInput = {
   /** The title closest to selling out (first of the reprint watch). */ lowest: { title: string; stock: number } | null;
   /** Print books or editions with no copies left. */ soldOut: number | null;
   /** The hourly health watch's problems in a few words ("PayPal stopped working"), from `healthNeed`. */ health?: string | null;
+  /** Heads-ups from the visits (headsUps.ts), in a few words each. */ heads?: Array<{ key: string; tone: "up" | "down"; short: string; to: string }>;
   /** A read behind these counts failed, so a missing count is unknown, not zero. */ failed?: boolean;
 };
 
@@ -48,6 +49,7 @@ export function needsItems(i: NeedsInput): NeedsItem[] {
   };
   // The shop's own health first: it replaced the alert email (owner's call, 8 December 2026).
   if (i.health) out.push({ id: "health", count: 1, text: i.health, warn: true, to: { tab: "settings", hash: CONNECTIONS_HASH } });
+  (i.heads || []).forEach(h => out.push({ id: `visits-${h.key}`, count: 1, text: h.short, ...(h.tone === "down" ? { warn: true } : {}), to: { tab: "overview", hash: `#overview/visitors/${h.to}` } }));
   add("pack", i.toPack, n => `${n} to pack`, { tab: "orders", queue: "Ready to pack" });
   add("ship", i.toShip, n => `${n} to ship`, { tab: "orders", queue: "Ready to ship" });
   add("requests", i.requests, n => plural(n, "request", "requests"), { tab: "orders", queue: "Needs attention" }, true);

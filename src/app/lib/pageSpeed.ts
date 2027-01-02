@@ -3,7 +3,7 @@
 // stored as ONE counter per visit in `analytics/<date>.vitals`, keyed "<phone|computer>_<lcp><inp><cls>" where each
 // letter is g (good), o (needs improvement), p (poor) or n (not measured: no tap or click, or a browser that doesn't
 // report it). Thresholds are Google's. lib/commerce.ts decides whether the visit may be counted at all.
-import { deviceOf } from "./analyticsKeys";
+import { analyticsKey, deviceOf } from "./analyticsKeys";
 
 export type Grade = "g" | "o" | "p" | "n";
 export type Vital = "lcp" | "inp" | "cls";
@@ -28,13 +28,26 @@ export function parseSpeedKey(key: string): { device: "phone" | "computer"; lcp:
   return m ? { device: m[1] as "phone" | "computer", lcp: m[2] as Grade, inp: m[3] as Grade, cls: m[4] as Grade } : null;
 }
 
+/** The home page's name in `pageSpeed`: its address has no words of its own. */
+export const HOME_KEY = "home";
+/** The shop's own pages. An account, an order or an unknown address is never written down. */
+const COUNTED_PAGE = /^\/(?:(?:books|artists|collections|page)\/[^/]+|artists|cart|checkout|links|trade|wishlist)?$/;
+/**
+ * A first page, how fast it came up (LCP), and whether the visit ended on it: "books low-tide:p:left". Null when the
+ * page isn't counted or its speed wasn't measured. Read by admin/overview/slowPages.ts.
+ */
+export function pageLeftKey(path: string, base: string, lcp: number | null, left: boolean): string | null {
+  const root = base.replace(/\/$/, ""), page = (root && path.startsWith(root) ? path.slice(root.length) : path).replace(/(.)\/$/, "$1") || "/", speed = grade("lcp", lcp);
+  return COUNTED_PAGE.test(page) && speed !== "n" ? `${analyticsKey(page) || HOME_KEY}:${speed}:${left ? "left" : "on"}` : null;
+}
+
 const SEND_AFTER_MS = 45_000;
 let watching = false;
 
-/** Run once at start-up (main.tsx). Never on admin pages, the Studio preview or a page opened in the background. */
-export function watchPageSpeed(): void {
+/** Run once at start-up (main.tsx), with the address the visit began on. Never on admin pages, the Studio preview or a page opened in the background. */
+export function watchPageSpeed(firstPage: string): void {
   if (watching || typeof window === "undefined" || typeof PerformanceObserver === "undefined") return;
-  if (/(^|\/)(admin|studio-fixture)(\/|\.|$)/.test(window.location.pathname) || window.location.search.includes("preview=true")) return;
+  if (/(^|\/)(admin|studio-fixture)(\/|\.|$)/.test(firstPage) || window.location.search.includes("preview=true")) return;
   if (document.visibilityState === "hidden") return;
   watching = true;
   let lcp: number | null = null;
@@ -83,7 +96,20 @@ export function watchPageSpeed(): void {
     const key = speedKey(window.innerWidth, { lcp, inp, cls });
     void import("./commerce").then(({ funnelApi }) => funnelApi.trackPageSpeed(key)).catch(() => { /* best-effort */ });
   };
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") send(); });
-  window.addEventListener("pagehide", send);
+  // Whether they went further than their first page is only known as they go. Coming back to it still counts as further.
+  let gone = false, moved = false;
+  const look = () => { moved ||= window.location.pathname !== firstPage; };
+  document.addEventListener("click", () => { if (!moved) window.setTimeout(look, 600); }, { capture: true, passive: true });
+  window.addEventListener("popstate", look);
+  const leave = () => {
+    send();
+    if (gone) return;
+    gone = true;
+    look();
+    const key = pageLeftKey(firstPage, import.meta.env.BASE_URL || "/", lcp, !moved);
+    if (key) void import("./commerce").then(({ funnelApi }) => funnelApi.trackPageLeft(key)).catch(() => { /* best-effort */ });
+  };
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") leave(); });
+  window.addEventListener("pagehide", leave);
   window.setTimeout(send, SEND_AFTER_MS);
 }

@@ -1,5 +1,5 @@
 // Visitors, a page of sub tabs (the owner's concept of 1 January 2027): Summary, Where from, Buying, Books
-// (OverviewBooksTab.tsx), Readers (OverviewReadersTab.tsx) and Links (OverviewLinks.tsx). It draws the figures
+// (OverviewBooksTab.tsx), Readers (OverviewReadersTab.tsx), Links (OverviewLinks.tsx) and Changes (OverviewChangesTab.tsx). It draws the figures
 // visitorsPage.ts works out; the phone's version is phone/VisitorsNumbers.tsx.
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Drawer, PrimaryButton } from "../riso/components";
@@ -13,6 +13,8 @@ import { isBookshopOrder, type Order } from "./overviewInsights";
 import { VISITOR_VIEWS, type VisitorView } from "./overviewTabs";
 import { livePagesOf } from "./overviewVisitors";
 import { BooksTab } from "./OverviewBooksTab";
+import { ChangesTab } from "./OverviewChangesTab";
+import { GoalsCard } from "./OverviewGoals";
 import { LinksTab } from "./OverviewLinks";
 import { ReadersTab } from "./OverviewReadersTab";
 import { useLinks, useMarks } from "./useVisitorLinks";
@@ -85,6 +87,7 @@ function Summary({ input, facts, marks, go, behind, open }: { input: PagesInput;
   const live = useMemo(() => (facts.report ? livePagesOf(facts.report) : null), [facts.report]), paying = x.allOrders ? liveNow(x.allOrders.filter(o => !isBookshopOrder(o)), null, Date.now(), 30).checkout : 0;
   const here = facts.report?.activeNow, lastYear = range.compare === "lastYear", steps = facts.steps({ by: "all" }), sold = current?.filter(o => !o.trade?.account) || [];
   return <>
+    {x.heads?.map(h => <div key={h.key} className="ovp-card ovv-heads" data-tone={h.tone} role="status"><strong>{h.title}</strong><span>{h.why}</span><Go onClick={() => open(h.to)}>{h.button}</Go></div>)}
     {typeof here === "number" && (here > 0 || paying > 0) && (
       <div className="ovp-card ovv-live"><b><i aria-hidden="true" />{here === 1 ? "1 person is here now" : `${count(here)} people are here now`}</b>
         {live?.slice(0, 3).map(p => <span key={p.key}>{p.label}</span>)}{paying > 0 && <span data-tint="mint">{paying} at the checkout</span>}</div>
@@ -109,11 +112,12 @@ function Summary({ input, facts, marks, go, behind, open }: { input: PagesInput;
         {input.trafficFailed ? <Wait>Visits could not be loaded.</Wait> : !steps ? <Wait /> : <Steps steps={steps} onOrders={orders => behind({ title: "Who bought", orders })} />}</article>
     </div>
     <OpenedBooks input={input} facts={facts} />
+    <div className="ovp-row ovp-row-11"><GoalsCard input={input} />
     <article className="ovp-card">
       <div className="ovp-card-head"><h2 className="ovp-h2">Can I trust these?</h2><span className="ovp-pill" data-tone={trust.tone === "mint" ? "up" : trust.tone === "amber" ? "amber" : undefined} role="status">{trust.chip}</span></div>
       <dl className="ovp-money-rows ovp-trust">{trust.rows.map(r => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl>
       {trust.note && <p className="ovp-muted ovp-trust-note">{trust.note} {trust.fix && <a className="ovp-link" href="#settings/general/visitors">Open settings</a>}</p>}
-    </article>
+    </article></div>
   </>;
 }
 
@@ -150,7 +154,7 @@ function WhereFrom({ input, facts, picked, pick, behind }: { input: PagesInput; 
 
 const DEVICES = [["", "Everyone"], ["mobile", "Phones"], ["desktop", "Computers"]] as const;
 function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput; facts: VisitorFacts; filter: StepsFilter; setFilter: (f: StepsFilter) => void; behind: (b: Behind) => void }) {
-  const { choices, trouble, delivery, moves } = facts, steps = facts.steps(filter), [page, setPage] = useState<string | null>(null);
+  const { choices, trouble, delivery, moves, slow } = facts, steps = facts.steps(filter), [page, setPage] = useState<string | null>(null);
   const device = filter.by === "device" ? filter.key : filter.by === "all" ? "" : null, shown = moves?.pages.slice(0, 6) || [], at = shown.find(p => p.path === page) || shown[0], links = moves && at ? followPage(moves, at.path) : null;
   const saw = Math.max(1, ...(delivery || []).map(r => r.saw));
   return <>
@@ -180,6 +184,9 @@ function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput
         <div className="ovp-tabs" role="group" aria-label="Page">{shown.map(p => <button key={p.path} type="button" className="ovp-tab" aria-pressed={p.path === at.path} onClick={() => setPage(p.path)}>{p.label}</button>)}</div>
         <div className="ovv-paths">{([["Before it", links.cameFrom, "sky"], ["After it", links.wentTo, "lilac"]] as const).map(([title, rows, tint]) => <div key={title}><h3>{title}</h3>{rows.length ? <ul className="ovv-lines">{rows.slice(0, 5).map(r => <Line key={r.path} name={r.label} figures={<b>{count(r.count)}</b>} part={r.count / rows[0].count} tint={tint} />)}</ul> : <Wait>{title === "Before it" ? "They started here." : "They left from here."}</Wait>}</div>)}</div>
       </>}</article>
+    <article className="ovp-card"><Head title="Slow pages that lose people" />
+      {input.visits.dailyFailed ? <Failed what="Visits" onRetry={input.onRetry} /> : !input.visits.dailyAll ? <Wait /> : !slow ? <Wait>This fills in as people visit.</Wait> : !slow.length ? <Wait>No slow page is losing people.</Wait>
+        : <ul className="ovv-lines">{slow.map(p => <Line key={p.key} name={p.label} part={p.slow / 100} tint="apricot" figures={<><b>{p.slow}%</b> slow. <b>{p.slowLeft}%</b> of those went no further, <b>{p.quickLeft}%</b> when quick</>} />)}</ul>}</article>
     <OpenedBooks input={input} facts={facts} />
   </>;
 }
@@ -198,7 +205,7 @@ export function VisitorsPage({ input }: { input: PagesInput }) {
     <nav className="ovv-nav" aria-label="Visitors">{VISITOR_VIEWS.map(v => <button key={v.id} type="button" aria-current={view === v.id ? "page" : undefined} onClick={() => open(v.id)}>{v.label}</button>)}</nav>
     {view === "sources" ? <WhereFrom input={input} facts={facts} picked={picked} pick={setPicked} behind={setBehind} /> : view === "buying" ? <Buying input={input} facts={facts} filter={filter} setFilter={setFilter} behind={setBehind} />
       : view === "books" ? <BooksTab input={input} picked={book} pick={setBook} open={open} behind={setBehind} /> : view === "readers" ? <ReadersTab input={input} behind={setBehind} />
-      : view === "links" ? <LinksTab input={input} store={store} marks={marks} behind={setBehind} /> : <Summary input={input} facts={facts} marks={marks.marks} go={go} behind={setBehind} open={open} />}
+      : view === "links" ? <LinksTab input={input} store={store} marks={marks} behind={setBehind} /> : view === "changes" ? <ChangesTab input={input} /> : <Summary input={input} facts={facts} marks={marks.marks} go={go} behind={setBehind} open={open} />}
     <Drawer open={!!behind} onClose={() => setBehind(null)} title={behind?.title || ""} description={behind?.note}>{behind && <>{behind.action && <div className="ovv-pick"><PrimaryButton onClick={() => { const { run } = behind.action!; setBehind(null); run(); }}>{behind.action.label}</PrimaryButton></div>}<OrdersDrill orders={behind.orders} label={behind.title} extra={behind.extra} /></>}</Drawer>
   </>;
 }

@@ -15,6 +15,7 @@ import { Big, Btn, Card, Failed, Gap, InSheet, KV, List, Pic, Row, Say, Sec, Seg
 import { cad, dayWords, many, nameOf } from "./orderWork";
 import { bookAt, orderAt } from "./phoneRoute";
 import { Books } from "./VisitorsBooks";
+import { Changes, GoalsNow } from "./VisitorsChanges";
 import { Links } from "./VisitorsLinks";
 import { Readers } from "./VisitorsReaders";
 
@@ -74,6 +75,7 @@ function Summary({ o, facts, days, open, toSteps }: { o: O; days: SalesNote[]; f
   return <>
     <Big title={num(visitors!.cur)} sub={`${cameWords(visitors!.cur, visitors!.prev, o.range.before)} ${cur ? boughtWords(cur.webOrders) : ""}${typeof here === "number" && here > 0 ? ` ${here === 1 ? "1 is" : `${here} are`} here now.` : ""}`} />
     {marks && <Chart title="Each day" rest={marks.some((b) => b.notes.length) ? "Slide to read a day" : undefined} bars={marks.map((b, i) => ({ n: b.cur || 0, was: b.prev, label: n <= 8 || i === 0 || i === n - 1 ? b.label : "", tip: `${b.label}: ${b.cur === null ? "not counted" : num(b.cur)}${b.notes.length ? `, ${b.notes.join(", ")}` : ""}` }))} />}
+    {o.pagesInput.visits.heads?.map((h) => <List key={h.key}><Row wrap icon={h.tone === "up" ? "spark" : "alert"} t={h.title} d={h.why} onClick={() => open(h.to)} /></List>)}
     <Gap /><div className="tools"><Btn s w k={!last} onClick={() => o.setCompareMode("previous")}>The days before</Btn><Btn s w k={last} onClick={() => o.setCompareMode("lastYear")}>Last year</Btn></div>
     {sold.length > 0 && <List><Row lo icon="bag" t={sold.length === 1 ? "See the order" : `See the ${sold.length} orders`} onClick={() => behind(ph, "Who bought", sold)} /></List>}
     {!!facts.doing?.length && <><Sec title="Worth doing" /><List>{facts.doing.map((d) => <Row key={d.key} wrap icon="spark" t={d.title} d={d.why} onClick={() => go(d.go)} />)}</List></>}
@@ -81,6 +83,7 @@ function Summary({ o, facts, days, open, toSteps }: { o: O; days: SalesNote[]; f
     {steps && <><Sec title="From looking to buying" action="Each step" onAction={() => open("buying")} /><Steps steps={steps} /></>}
     <Opened o={o} facts={facts} />
     {more.length > 0 && <><Sec title="More" /><List>{more.map((x) => <Row key={x.t} lo icon={x.icon} t={x.t} d={x.d} onClick={x.run} />)}</List></>}
+    <GoalsNow o={o} />
     <Sec title="Can I trust these?" />
     <Card><KV rows={trust.rows.map((r): [string, string] => [r.label, r.value])} total={["In short", trust.chip]} /></Card>
     {trust.note && <Say icon="help" tone={trust.tone === "amber" ? "hot" : undefined}>{trust.note}</Say>}
@@ -100,7 +103,7 @@ function WhereFrom({ facts }: { facts: VisitorFacts }) {
 }
 
 function Buying({ o, facts, filter, setFilter }: { o: O; facts: VisitorFacts; filter: StepsFilter; setFilter: (f: StepsFilter) => void }) {
-  const ph = usePh(), { choices, trouble, delivery, moves } = facts, steps = facts.steps(filter), from = filter.by === "source" ? choices.sources.find(([k]) => k === filter.key)?.[1] : filter.by === "country" ? filter.key : null;
+  const ph = usePh(), { choices, trouble, delivery, moves, slow } = facts, steps = facts.steps(filter), from = filter.by === "source" ? choices.sources.find(([k]) => k === filter.key)?.[1] : filter.by === "country" ? filter.key : null;
   const choose = () => { const pick = (f: StepsFilter) => ph.closeSheet(() => setFilter(f)); ph.openSheet({ title: "Only people from", node: <InSheet><List><Row lo t="Anywhere" next={false} pressed={!from} onClick={() => pick({ by: "all" })} /></List>
     {choices.sources.length > 0 && <><Sec title="Came from" /><List>{choices.sources.map(([key, name]) => <Row key={key} lo t={name} next={false} onClick={() => pick({ by: "source", key })} />)}</List></>}
     {choices.countries.length > 0 && <><Sec title="Country" /><List>{choices.countries.map((c) => <Row key={c} lo t={c} next={false} onClick={() => pick({ by: "country", key: c })} />)}</List></>}</InSheet> }); };
@@ -115,6 +118,8 @@ function Buying({ o, facts, filter, setFilter }: { o: O; facts: VisitorFacts; fi
     <Sec title="Put off by delivery" action="Prices" onAction={() => ph.go("#settings/shipping")} />
     {o.pagesInput.visits.dailyFailed ? <Failed what="Your visits" retry={o.loadDaily} /> : !o.pagesInput.visits.dailyAll ? <Waiting /> : delivery?.length ? <Meters rows={delivery.slice(0, 7).map((r) => ({ t: r.country, n: r.left, end: `${num(r.left)} left`, d: `${num(r.saw)} saw the price` }))} /> : <Quiet>{delivery ? "Nobody reached the delivery price in these days." : "This fills in as people reach the checkout."}</Quiet>}
     {!!moves?.pages.length && <><Sec title="Paths through the shop" /><List>{moves.pages.slice(0, 6).map((p) => <Row key={p.path} lo t={p.label} onClick={() => path(p.path, p.label)} />)}</List></>}
+    <Sec title="Slow pages that lose people" />
+    {o.pagesInput.visits.dailyFailed ? <Failed what="Your visits" retry={o.loadDaily} /> : !o.pagesInput.visits.dailyAll ? <Waiting /> : slow?.length ? <Meters of={100} rows={slow.map((p) => ({ t: p.label, n: p.slow, end: `${p.slow}% slow`, d: `${p.slowLeft}% of those went no further, ${p.quickLeft}% when quick` }))} /> : <Quiet>{slow ? "No slow page is losing people." : "This fills in as people visit."}</Quiet>}
     <Opened o={o} facts={facts} />
   </>;
 }
@@ -125,6 +130,6 @@ export function VisitorsNumbers({ o, asked }: { o: O; asked?: VisitorView }) {
   if (!o.pagesInput.visitors) return o.trafficFailed && o.ga.status !== "loading" ? <Failed what="Your visits" retry={o.loadDaily} /> : <Waiting label="Counting visits" />;
   return <>
     <Seg label="Visitors" value={view} items={VISITOR_VIEWS.map((v): [VisitorView, string] => [v.id, v.label])} onChange={setView} />
-    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : view === "books" ? <Books o={o} openLinks={() => setView("links")} behind={behind} /> : view === "readers" ? <Readers o={o} behind={behind} /> : view === "links" ? <Links o={o} store={store} marks={days} behind={behind} /> : <Summary o={o} facts={facts} days={days.marks} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
+    {view === "sources" ? <WhereFrom facts={facts} /> : view === "buying" ? <Buying o={o} facts={facts} filter={filter} setFilter={setFilter} /> : view === "books" ? <Books o={o} openLinks={() => setView("links")} behind={behind} /> : view === "readers" ? <Readers o={o} behind={behind} /> : view === "links" ? <Links o={o} store={store} marks={days} behind={behind} /> : view === "changes" ? <Changes o={o} /> : <Summary o={o} facts={facts} days={days.marks} open={setView} toSteps={(f) => { setFilter(f); setView("buying"); }} />}
   </>;
 }

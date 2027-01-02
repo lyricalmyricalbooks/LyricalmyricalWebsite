@@ -90,6 +90,9 @@ await check("page speed +1 ok", assertSucceeds(setDoc(doc(anon, "analytics", tod
   await check("busy day: a visit on a tagged link counts, with the visit and its source", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, visits: increment(1), sources: { s1: increment(1) }, devices: { mobile: increment(1) }, links: { "low-tide-story": increment(1) } }, { merge: true })));
   await check("busy day: a book opened, with who sent them", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, funnel: { view: increment(1) }, bookViews: { b2: increment(1) }, unbuyableViews: { b2: increment(1) }, categoryViews: { c2: increment(1) }, bookDid: { "b2:from:google": increment(1) } }, { merge: true })));
   await check("busy day: a book's photos looked through", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, bookDid: { "b2:photos": increment(1) } }, { merge: true })));
+  await check("busy day: a slow page left counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, vitals: { phone_pgg: increment(1) }, pageSpeed: { "books low-tide:p:left": increment(1) } }, { merge: true })));
+  await check("the change diary is the admin's to read", assertFails(getDoc(doc(anon, "shopChanges", "x"))));
+  await check("nobody writes the change diary from a browser", assertFails(setDoc(doc(anon, "shopChanges", "x"), { day: busy })));
   await check("busy day: two book marks in one write refused", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, bookDid: { "b2:photos": increment(1), "b2:details": increment(1) } }, { merge: true })));
   await check("busy day: two links in one write refused", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, links: { a: increment(1), b: increment(1) } }, { merge: true })));
   await check("busy day: a visit still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, visits: increment(1) }, { merge: true })));

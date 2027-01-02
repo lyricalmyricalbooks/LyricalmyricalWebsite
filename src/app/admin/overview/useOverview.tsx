@@ -10,7 +10,7 @@ import { salesReportCsv } from "./salesReport";
 import { launchReadiness } from "../launchReadiness";
 import toast from "react-hot-toast";
 import { bestSellers, customerMix, dormantStock, isBookshopOrder, newestSales, newsletterSummary, orderTodos, reprintWatch, reviewSummary, splitRange, stockValue, titleStock, toFulfil, totals, type Order } from "./overviewInsights";
-import { recordedSince, sumMap, visitorsWhoBuy } from "./overviewTraffic";
+import { recordedSince, sumMap, visitorsWhoBuy, type Daily } from "./overviewTraffic";
 import { PRESETS, resolveRange, trafficShift, trafficWindow, type CompareMode, type Preset } from "./overviewRange";
 import { monthPace } from "./overviewSeries";
 import { mergeNewestPage } from "../ordersDesk";
@@ -19,7 +19,7 @@ import { latelyOn, trafficTrust } from "./trafficTrust";
 import { whatChanged } from "./overviewChanges";
 import { profitSummary, titlePerformance } from "./overviewProfit";
 import { forgetReports, googleAnalyticsApi } from "../googleAnalytics";
-import { shopDayKey } from "../../lib/shopDay";
+import { addDays, shopDayKey } from "../../lib/shopDay";
 import { isOwnOrder } from "../../lib/ownerDevice";
 import { Trend, TrendWords, money, moneyFigure, percent } from "./OverviewParts";
 import { leadStory } from "./overviewStory";
@@ -31,7 +31,9 @@ import { lowStockThreshold } from "../inventoryInsights";
 import { lowestInStock, orderNeeds } from "./needsStrip";
 import { healthNeed, type HealthRecord } from "../connections";
 import type { FigureId } from "./overviewBoard";
-import { clearShared } from "./overviewShared";
+import { clearShared, sharedLoad } from "./overviewShared";
+import { headsUps } from "./headsUps";
+import { readLinks } from "./visitorLinksStore";
 
 const PREFS_KEY = "lm:overview-view";
 type Prefs = { preset?: Preset; compare?: CompareMode; from?: string; to?: string };
@@ -70,6 +72,16 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const [ga, setGa] = useState<GaState>({ status: "loading" });
   const [lastReset, setLastReset] = useState<{ at: string; removedDays: number } | null>(null);
   const [firstTrafficDay, setFirstTrafficDay] = useState<string | null>(null);
+
+  // The last nine weeks of visits and the links' names, whatever days are picked: heads-ups and the month's goals.
+  const [watch, setWatch] = useState<{ day: string; days: Daily[]; links: Array<{ name: string; campaign: string }> } | null>(null), [watchFailed, setWatchFailed] = useState(false);
+  const loadWatch = useCallback(() => {
+    const day = new Date().toISOString().slice(0, 10);
+    return Promise.all([sharedLoad(`watch:${day}`, () => adminApi.getDailyAnalyticsBetween(addDays(day, -63), day)), sharedLoad("visitorLinks", readLinks).catch(() => [])])
+      .then(([days, links]) => { setWatch({ day, days: days as Daily[], links }); setWatchFailed(false); }).catch(() => setWatchFailed(true));
+  }, []);
+  const watchDay = useRef("");
+  watchDay.current = watch?.day || "";
 
   const [tick, setTick] = useState(0);
   const range = useMemo(() => resolveRange(preset, { custom, compare: compareMode }), [preset, custom, compareMode, reloadKey, tick]);
@@ -120,8 +132,9 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
     // Cost prices are admin-only (Inventory); without them profit says "add cost prices", never a guess.
     inventoryApi.costs().then(setCosts).catch(() => setCosts({}));
     googleAnalyticsApi.lastReset().then(setLastReset).catch(() => setLastReset(null));
+    void loadWatch();
     adminApi.getFirstAnalyticsDay().then(setFirstTrafficDay).catch(() => setFirstTrafficDay(null));
-  }, [reloadKey]);
+  }, [reloadKey, loadWatch]);
 
   // Every 5 minutes while the Overview is on screen (and on coming back to the tab after that long): the newest
   // 50 orders, the to-do counts and the last two days of visits. Cheap reads only; Refresh reads everything again.
@@ -150,13 +163,15 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
       }),
       adminApi.getAdminBadgeCounts().then(setCounts),
       adminApi.getHealthStatus().then(setHealth),
-      adminApi.getDailyAnalyticsBetween(utcYesterday, utcToday).then((fresh: any[]) => setDaily(d => {
-        if (!d.rows) return d;
-        const ids = new Set(fresh.map(r => r.id));
-        return { rows: [...d.rows.filter(r => !ids.has(r.id)), ...fresh].sort((a, b) => String(a.date).localeCompare(String(b.date))), error: false };
-      })),
+      adminApi.getDailyAnalyticsBetween(utcYesterday, utcToday).then((fresh: any[]) => {
+        const ids = new Set(fresh.map(r => r.id)), joined = (rows: any[]) => [...rows.filter(r => !ids.has(r.id)), ...fresh].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        setDaily(d => (d.rows ? { rows: joined(d.rows), error: false } : d));
+        // A new day since the last whole read: days in between may be missing, so read them all again.
+        if (watchDay.current === utcToday) setWatch(w => (w ? { ...w, days: joined(w.days) } : w));
+        else return loadWatch();
+      }),
     ]).finally(() => { quiet.current.busy = false; setTick(t => t + 1); });
-  }, []);
+  }, [loadWatch]);
   useEffect(() => {
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") quietRefresh(); }, AUTO_REFRESH_MS);
     const back = () => { if (document.visibilityState === "visible" && Date.now() - quiet.current.at >= AUTO_REFRESH_MS) quietRefresh(); };
@@ -308,16 +323,17 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const openTodos = insights && reviews && todos ? (healthDown?.length || 0) + insights.fulfil.length + reviews.pending + insights.reprint.length + insights.shelf.soldOut
     + todos.requests.length + todos.giftCardsMissing.length + todos.awaitingRelease.length
     + (counts?.unreadMessages || 0) + (counts?.openPrivacyRequests || 0) : null;
+  const heads = useMemo(() => (watch && periods ? headsUps({ daily: watch.days, paid: periods.paid, links: watch.links, today: watch.day, shopToday: shopDayKey(Date.now()) }) : []), [watch, periods]);
   // The "Needs you" strip: live counts (all orders, not the period), the order ones by the Orders tabs' own rule.
   const needsInput = {
     ...orderNeeds(allOrders.orders),
     reviews: reviews ? (typeof reviews.pending === "number" ? reviews.pending : null) : counts ? counts.pendingReviews ?? null : null,
     messages: counts ? counts.unreadMessages : null,
-    health: health ? healthNeed(health) : null,
+    health: health ? healthNeed(health) : null, heads,
     // Stock lines stay unknown until the books are read: an empty list must never read as "nothing running low".
     lowest: insights && stock.books ? lowestInStock(insights.reprint) : null,
     soldOut: insights && stock.books ? insights.shelf.soldOut : null,
-    failed: !!(allOrders.error || stock.error || (counts && counts.unreadMessages === null) || (audience.error && !(typeof counts?.pendingReviews === "number"))),
+    failed: !!(watchFailed || allOrders.error || stock.error || (counts && counts.unreadMessages === null) || (audience.error && !(typeof counts?.pendingReviews === "number"))),
   };
   const cartStep = funnel && funnel.add_to_cart > 0 ? (funnel.checkout_start / funnel.add_to_cart) * 100 : null;
   const profit = insights?.profit;
@@ -364,7 +380,7 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   }, [ga.status, gaReport, shopCount, daily.error, allOrders.error, insights, health, trafficGap, range, shopSources]);
   const pagesInput: Omit<PagesInput, "openPage"> = {
     trust,
-    visits: { report: gaReport || null, shopSources, daily: dailyCurrent, dailyAll: daily.rows, dailyFailed: !!daily.error && !daily.rows, allOrders: allOrders.orders ? allOrders.orders.filter(o => !isOwnOrder(o)) : null, titles: webTitles, setCompare: setCompareMode },
+    visits: { report: gaReport || null, shopSources, daily: dailyCurrent, dailyAll: daily.rows, dailyFailed: !!daily.error && !daily.rows, allOrders: allOrders.orders ? allOrders.orders.filter(o => !isOwnOrder(o)) : null, titles: webTitles, setCompare: setCompareMode, watch: watch?.days || null, watchFailed, heads },
     range, money,
     paid: periods ? periods.paid : null, current: periods ? periods.current : null,
     cur: insights ? insights.cur : null, prev: insights ? insights.prev : null, ordersFailed: allOrders.error,

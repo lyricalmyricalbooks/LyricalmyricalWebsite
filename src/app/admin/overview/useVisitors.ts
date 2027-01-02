@@ -6,8 +6,10 @@ import type { SalesNote } from "./overviewNewLive";
 import { chartRange, pageSeries, trendPoints } from "./overviewPages";
 import type { Order } from "./overviewInsights";
 import type { CompareMode } from "./overviewRange";
+import type { HeadsUp } from "./headsUps";
 import type { Daily } from "./overviewTraffic";
 import { shopMoves } from "./shopMoves";
+import { slowPages } from "./slowPages";
 import { buyingSteps, checkoutTrouble, deliveryPutOff, firstAndLast, notesPerBar, openedBooks, sourcePlaces, stepChoices, worthDoing, type StepsFilter } from "./visitorsPage";
 
 /** What only this page needs, beside the figures every page shares. */
@@ -17,6 +19,10 @@ export interface VisitorsExtra {
   daily: Daily[]; dailyAll: Daily[] | null; dailyFailed: boolean; allOrders: Order[] | null;
   titles: Array<{ id: string; title: string; views: number | null; adds: number | null; units: number }>;
   setCompare: (mode: CompareMode) => void;
+  /** The last nine weeks of the shop's own count, whatever days are picked: goals read it. Null until read. */
+  watch?: Daily[] | null; watchFailed?: boolean;
+  /** What is worth hearing about today (headsUps.ts). */
+  heads?: HeadsUp[];
 }
 
 export type VisitorsInput = Omit<PagesInput, "openPage">;
@@ -33,7 +39,8 @@ export function useVisitors(input: VisitorsInput) {
   const choices = useMemo(() => stepChoices(fromGoogle), [fromGoogle]);
   const steps = (filter: StepsFilter) => (input.visitors && input.funnel && current ? buyingSteps({ filter, report: fromGoogle, orders: current, visitors: input.visitors.cur, funnel: input.funnel }) : null);
   const moves = useMemo(() => shopMoves(fromGoogle, books), [fromGoogle, books]);
-  return { places, trouble, delivery, opened, doing, first, choices, steps, moves, report: fromGoogle };
+  const slow = useMemo(() => (dailyAll ? slowPages(daily, books) : null), [daily, dailyAll, books]);
+  return { places, trouble, delivery, opened, doing, first, choices, steps, moves, slow, report: fromGoogle };
 }
 export type VisitorFacts = ReturnType<typeof useVisitors>;
 /** Visitors for each bar of the chart, with the same days before. */
