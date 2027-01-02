@@ -28,4 +28,5 @@ it("story: every layout keeps the words, and only its own extra shows", () => {
 });
 it("parts with nothing in them draw nothing for shoppers", () => {
   expect(draw(DatesSection, { items: [] }) + draw(StepsSection, { items: [] }) + draw(StorySection, { title: "", html: "" })).toBe("");
+  expect(draw(StorySection, { title: "", html: "", layout: "notes", notes: "Zqx note" })).toContain("Zqx note");
 });

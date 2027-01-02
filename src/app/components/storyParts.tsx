@@ -87,7 +87,7 @@ export function StorySection({ settings, enableAnimations }: any) {
   const quote = layout === "quote" ? sampleHtml(settings.quote, "One sentence people should remember").trim() : "";
   const notes = layout === "notes" ? sampleHtml(settings.notes, "A small note").trim() : "";
   const title = settings.title ?? fb("StorySection.title");
-  if (!html && !quote && !title) return null;
+  if (!html && !quote && !notes && !title) return null;
   return (
     <Part settings={settings} width="max-w-7xl">
       <AnimationContainer enabled={enableAnimations}>
