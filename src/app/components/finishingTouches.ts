@@ -150,10 +150,11 @@ function titleCss(root: string, type: string, s: any, on: Ground): string {
   if (s.titleLook === "offset") return `${t}{${fade ? `filter:drop-shadow(.055em .05em 0 ${inkOf(s, on)})` : `text-shadow:.055em .05em 0 ${inkOf(s, on)}`}}${fade ? "" : `@media${UP_TO.mobile}{${t}{text-shadow:.042em .038em 0 ${inkOf(s, on)}}}`}`;
   if (s.titleLook === "outline") return fade ? "" : `${t}{-webkit-text-fill-color:${paper};-webkit-text-stroke:max(1.8px,.042em) currentColor;paint-order:stroke fill;letter-spacing:.01em}`;
   // The title's own colour becomes the paper and the letters are cut out of it, so any pair of colours that could be read still can. The
-  // paper is a border image that reaches past the words: it takes no room, so a title sized to its longest word still fits.
+  // paper is a border image that reaches past the words: it takes no room, so a title sized to its longest word still fits. A title
+  // with two colours has see-through letters of its own, set on the title itself, so the letters' colour has to win.
   if (s.titleLook === "strips") {
     const sheet = own || fade || "currentColor";
-    const strip = `padding:.04em 0;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:none!important;border-image:linear-gradient(${sheet} 0 0) fill 0/0/0 .15em;-webkit-text-fill-color:${own ? readableOn(own) : paper}`;
+    const strip = `padding:.04em 0;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:none!important;border-image:linear-gradient(${sheet} 0 0) fill 0/0/0 .15em;-webkit-text-fill-color:${own || fade ? readableOn(own || fade) : paper}!important`;
     const lines = "line-height:1.3!important;text-wrap:balance";
     return page ? `${t}{${lines}}${t}>[data-strip]{${strip}}` : `${t}{display:inline;width:fit-content;${lines};${strip}}${t}+*{margin-top:28px}`;
   }

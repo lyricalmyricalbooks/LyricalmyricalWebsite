@@ -36,11 +36,13 @@ describe("finishing touches", () => {
     expect(finishingCss("a", "BigIntroSection", { ...look, touchInk: "red}x{" }, shop)).not.toContain("x{");
   });
   it("keep letters readable on paper strips of any colour", () => {
-    const strips = (touchInk: string) => /text-fill-color:([^;}]+)/.exec(finishingCss("a", "BigIntroSection", { titleLook: "strips", touchInk }))![1];
+    const strips = (touchInk: string) => /text-fill-color:([^;!}]+)/.exec(finishingCss("a", "BigIntroSection", { titleLook: "strips", touchInk }))![1];
     expect([strips("#ffee00"), strips("#101080")]).toEqual(["#000000", "#ffffff"]);
+    // A title with two colours sets see-through letters on itself.
+    expect(finishingCss("a", "ImageWithTextSection", { titleLook: "strips", headingGradientFrom: "#ffee00", headingGradientTo: "#ff0000" })).toContain("text-fill-color:#000000!important");
   });
   it("cut letters out of a colour they can be read on, over a photo too", () => {
-    const letters = (type: string, s: any, on = {}) => /text-fill-color:([^;}]+)/.exec(finishingCss("a", type, { titleLook: "strips", ...s }, on))![1];
+    const letters = (type: string, s: any, on = {}) => /text-fill-color:([^;!}]+)/.exec(finishingCss("a", type, { titleLook: "strips", ...s }, on))![1];
     const cream = { words: "#1a1a1a" };
     expect(letters("PhotoOpeningSection", {}, cream)).toBe("black");
     expect(letters("BigIntroSection", { bgImageUrl: "x.jpg", headingColor: "#ffffff" }, cream)).toBe("#000000");
