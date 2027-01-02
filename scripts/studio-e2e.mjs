@@ -2299,6 +2299,10 @@ await check("new screen: dates, big steps and a story are added and saved", { wi
   };
   await add("announce", "DatesSection~down");
   await preview.locator('.fm-dates[data-layout="down"]').waitFor({ timeout: 15000 });
+  // The part's own dates are the panel's first rows; one with its year stands out on the page.
+  await page.locator('[data-studio-panel="block-clipboard"] .studio-block-rows').getByRole("button", { name: /^First date/ }).click();
+  await page.getByRole("textbox", { name: /^Date/ }).first().fill("March 3, 2090");
+  await preview.locator(".fm-dates > li[data-next]", { hasText: "March 3, 2090" }).waitFor({ timeout: 15000 });
   await add("answers", "StepsSection~cards");
   await preview.locator('.fm-steps[data-layout="cards"] .fm-step-number').nth(2).waitFor({ timeout: 15000 });
   await add("story", "StorySection~quote");

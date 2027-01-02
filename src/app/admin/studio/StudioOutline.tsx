@@ -28,7 +28,7 @@ const BLOCK_KIND_NAMES: Record<string, string> = { text: "Text", image: "Picture
 // The words the owner typed name the row: a plan's name, a stat's number + label, a testimonial's quote…
 const blockWords = (block: any) => {
   const stat = block.value && block.label ? `${displayValue(block.value)} ${displayValue(block.label)}` : "";
-  return displayValue(block.title || block.planName || block.question || block.heading || block.name || stat || block.label
+  return displayValue((block.when && [block.when, block.title].filter(Boolean).join(" · ")) || block.title || block.planName || block.question || block.heading || block.name || stat || block.label
     || block.quote || block.caption || block.author || block.alt || block.text || block.note);
 };
 

@@ -1899,7 +1899,7 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
   ],
   DatesSection: [
     { key: "layout", label: "Layout", kind: "select", options: [{ value: "across", label: "Across" }, { value: "down", label: "Downwards" }, { value: "list", label: "A list with lines" }] },
-    { key: "markNext", label: "The next date stands out", kind: "toggle", defaultValue: true },
+    { key: "markNext", label: "The next date stands out (write its year too)", kind: "toggle", defaultValue: true },
     { key: "markColor", label: "Colour of the date that stands out (blank = the colour of your buttons)", kind: "color" },
     { key: "eyebrow", label: "Small line above", kind: "text" },
     { key: "title", label: "Heading", kind: "text" },

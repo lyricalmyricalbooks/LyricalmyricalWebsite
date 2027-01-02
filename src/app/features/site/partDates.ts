@@ -16,8 +16,8 @@ const YEAR = /\b(?:19|20)\d\d\b/g;
  *  rest can't be told ("02/03/2027", "Spring 2027"). */
 export function lastDayIn(words: unknown): string | null {
   const text = String(words ?? "");
-  const plain = text.match(/\b((?:19|20)\d\d)-(\d\d)-(\d\d)\b/);
-  if (plain && +plain[2] >= 1 && +plain[2] <= 12) return iso(+plain[1], +plain[2], Math.min(Math.max(1, +plain[3]), monthEnd(+plain[1], +plain[2])));
+  const plain = [...text.matchAll(/\b((?:19|20)\d\d)-(\d\d)-(\d\d)\b/g)].pop();
+  if (plain && text.slice(plain.index).search(MONTH) < 0 && +plain[2] >= 1 && +plain[2] <= 12) return iso(+plain[1], +plain[2], Math.min(Math.max(1, +plain[3]), monthEnd(+plain[1], +plain[2])));
   const rest = text.replace(CLOCK, " ").replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi, "$1");
   const years = [...rest.matchAll(YEAR)], months = [...rest.matchAll(MONTH)], last = months.pop();
   if (!years.length) return null;

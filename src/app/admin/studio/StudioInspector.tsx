@@ -1,6 +1,6 @@
 import { StudioSpacingControls } from "./StudioSpacingControls";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlignCenter, AlignLeft, AlignRight, ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Trash2, X } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Copy, Eye, EyeOff, Trash2, X } from "lucide-react";
 import { uploadStudioImage } from "./mediaUpload";
 import { ConnectableField } from "./StudioConnect";
 import { StudioPageLayouts } from "./StudioPageLayouts";
@@ -13,7 +13,7 @@ import type { PickedField } from "./elementCatalog";
 import { IconButton, useFocusTrap, usePrompt } from "../riso/components";
 import { findBlock, freshBlockIds, insertBlockAfter, mapBlock, removeBlock, resolveSharedBlocks, type Section, type SharedBlock } from "./studioModel";
 import { updateBlocks } from "./studioWorkflow";
-import { blockLabel } from "./StudioOutline";
+import { blockLabel, outlineBlockLabel } from "./StudioOutline";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { ColourChoice } from "./StudioColourChoice";
 import { lostWords, plainWords, sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from "./sectionLooks";
@@ -168,6 +168,19 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
   const pages = listed ? topicPagesNow() : [], openTopic = pages.find(x => x.id === topicId);
   const q = search.trim().toLowerCase();
   const lookFound = listed && (q || changedOnly) ? styleFields.filter(f => f.key !== "colorSchemeId" && (!q || `${f.label} ${f.group} ${f.key}`.toLowerCase().includes(q)) && (!changedOnly || sectionStyleSet(f, section.settings))) : [];
+  // A part's own things (its dates, its questions): one row each, then the button for one more. They come first, since filling them in is the job.
+  const blocksCard = (onAddBlock || onCopyBlock || onPasteBlock) && meta?.blockType && !search && <div className="studio-control-card" data-studio-panel="block-clipboard">
+          <strong>{block ? "This block" : meta?.blockLabel ? `${meta.blockLabel}s` : "Blocks"}</strong>
+          {!block && section.type !== "CompositionSection" && blocks.length > 0 && <ol className="studio-block-rows">
+            {blocks.map((b: any, i: number) => <li key={b.id || i}><button type="button" onClick={() => onSelectBlock(b.id)}><span>{outlineBlockLabel(b, i, meta?.blockLabel || "Block", sharedBlocks)}</span>{b.hidden && <small>Hidden</small>}<ChevronRight size={15} aria-hidden="true" /></button></li>)}
+          </ol>}
+          <div className="studio-inline-actions">
+            {!block && onAddBlock && <button className="studio-link-button" onClick={onAddBlock}>{listed ? `Add ${(meta.blockLabel || "block").toLowerCase()}…` : "Add block…"}</button>}
+            {block && onCopyBlock && <button className="studio-link-button" onClick={() => onCopyBlock(block.id)}>Copy block</button>}
+            {onPasteBlock && (canPasteBlock || !listed) && <button className="studio-link-button" disabled={!canPasteBlock} title={canPasteBlock ? undefined : "Copy a block from a section of this kind first"}
+              onClick={() => onPasteBlock(block ? block.id : null)}>{block ? "Paste copied block after this one" : "Paste copied block"}</button>}
+          </div>
+        </div>;
   const title = block ? blockLabel(block, Math.max(0, blocks.findIndex((b: any) => b.id === blockId)), meta?.blockLabel) : meta?.label || "Section";
   return <aside ref={ref} className="studio-inspector" role={overlay ? "dialog" : undefined} aria-modal={overlay || undefined} aria-label="Content settings" tabIndex={-1}>
     {promptNode}
@@ -216,6 +229,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
       )}
       {listed && (q || changedOnly) && lookFound.map(styleRow)}
       {listed && changedOnly && !lookFound.length && <p className="studio-hint">Nothing here has its own look yet.</p>}
+      {listed && tab === "content" && !changedOnly && blocksCard}
       {listed && !q && !changedOnly && <div className="studio-section-choices">
         {layouts.length > 0 && <PartLayoutChoice key={`layout:${section.id}`} section={section} layouts={layouts} make={partLayout!.make} draw={partLayout!.draw} onPick={partLayout!.onPick} />}
         <ColourChoice key={section.id} now={sectionColours(section.settings)} schemes={colorSchemes} design={design} onSave={onSaveColours}
@@ -231,15 +245,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
         <FinishingTouches key={`finish:${section.id}`} type={section.type} settings={section.settings} first={sectionRoom ? !sectionRoom.up : false} hasBlocks={!!key && Array.isArray(blocks) && blocks.length > 0} onPatch={onPatch} onPlay={onReplayMotion} />
       </div>}
       {tab === "content" && !(listed && changedOnly) && <>
-        {(onAddBlock || onCopyBlock || onPasteBlock) && meta?.blockType && !search && <div className="studio-control-card" data-studio-panel="block-clipboard">
-          <strong>{block ? "This block" : meta?.blockLabel ? `${meta.blockLabel}s` : "Blocks"}</strong>
-          <div className="studio-inline-actions">
-            {!block && onAddBlock && <button className="studio-link-button" onClick={onAddBlock}>Add block…</button>}
-            {block && onCopyBlock && <button className="studio-link-button" onClick={() => onCopyBlock(block.id)}>Copy block</button>}
-            {onPasteBlock && <button className="studio-link-button" disabled={!canPasteBlock} title={canPasteBlock ? undefined : "Copy a block from a section of this kind first"}
-              onClick={() => onPasteBlock(block ? block.id : null)}>{block ? "Paste copied block after this one" : "Paste copied block"}</button>}
-          </div>
-        </div>}
+        {!listed && blocksCard}
         {!block && section.type === "CompositionSection" && <div className="studio-control-card" data-studio-panel="grid-arrange">
           <strong>Arrange on the page · {device}</strong>
           <p className="studio-hint">Drag blocks on the grid in the preview to move them; drag a block's corner to resize it. Arrow keys move the focused block one cell, Shift + arrows resize it. Placement is kept for each screen size.</p>
