@@ -30,6 +30,7 @@ interface BookCatalogProps {
   onEdit: (book: any) => void;
   onAdd: () => void;
   refreshTrigger?: number;
+  /** Tells the page top there is no book yet, so its own button steps aside for the big empty page's. */ onNone?: (none: boolean) => void;
   /** The SEO page holds the audit and Google's list now. */ onOpenSeo?: () => void;
 }
 
@@ -58,7 +59,7 @@ const COVER_SWATCHES = [
   { bg: "#100f0d", fg: "#faf6ec" }, { bg: "#0a6b47", fg: "#faf6ec" }, { bg: "#e4dac5", fg: "#100f0d" },
 ];
 
-export function BookCatalog({ onEdit, onAdd, refreshTrigger, onOpenSeo }: BookCatalogProps) {
+export function BookCatalog({ onEdit, onAdd, refreshTrigger, onOpenSeo, onNone }: BookCatalogProps) {
   const [books, setBooks] = useState<any[]>([]);
   const [authors, setAuthors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -112,7 +113,6 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger, onOpenSeo }: BookCa
     } catch (err) {
       console.error(err);
       setFailed(true);
-      toast.error("Failed to load books");
     } finally {
       setLoading(false);
     }
@@ -495,19 +495,21 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger, onOpenSeo }: BookCa
     </ul>
   );
 
-  if (loading) return <LoadingState label="Loading books…" />;
+  const none = !loading && !failed && books.length === 0;
+  useEffect(() => { onNone?.(none); return () => onNone?.(false); }, [none, onNone]);
+  if (loading) return <LoadingState page label="Loading books…" />;
   if (failed) return <ErrorState description="Your books could not be loaded." onRetry={() => { setLoading(true); loadBooks(); }} />;
 
   if (books.length === 0) {
     return (
-      <SectionCard>
-        <EmptyState icon="📚" title="No books yet" description="Add your first title to start selling — it appears on the storefront as soon as it's published."
-          action={<div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-            <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={onAdd}>Add book</PrimaryButton>
-            <SecondaryButton icon={<Upload size={16} aria-hidden />} onClick={() => setImportOpen(true)}>Import CSV</SecondaryButton>
-          </div>} />
+      <>
+        <EmptyState big icon="📚" title="Your first book" description="Add a title and it goes on sale in your shop as soon as you publish it."
+          action={<>
+            <PrimaryButton icon={<Plus size={16} aria-hidden />} onClick={onAdd}>Add a book</PrimaryButton>
+            <SecondaryButton icon={<Upload size={16} aria-hidden />} onClick={() => setImportOpen(true)}>Import a list</SecondaryButton>
+          </>} />
         {importOpen && <BookImportDialog books={books} onClose={() => setImportOpen(false)} onDone={importDone} />}
-      </SectionCard>
+      </>
     );
   }
 

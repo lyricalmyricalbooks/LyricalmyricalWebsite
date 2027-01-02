@@ -34,10 +34,9 @@ const NEEDS: Record<VisitorEventWidget, { key: CustomKey | StandardKey; event: s
 /** Google refused the report because these event parameters aren't registered yet: say exactly what to add. */
 function Register({ params, recorded, what }: { params: string[]; recorded: number | null; what: string }) {
   return (
-    <div className="rp-state rp-ve-register">
-      <div className="rp-state-icon" aria-hidden="true">✎</div>
-      <h3 className="rp-state-title">One setting in Google Analytics first</h3>
-      <p className="rp-state-desc">
+    <div className="rp-ve-register">
+      <h3>One setting in Google Analytics first</h3>
+      <p>
         Google keeps these details only once it is told about them. In Google Analytics open <strong>Admin › Custom definitions</strong>,
         press <strong>Create custom dimension</strong> and add {params.length === 1 ? "this one" : `each of these ${params.length}`} with
         Scope <strong>Event</strong>, using the word below as both the name and the event parameter:
@@ -45,7 +44,7 @@ function Register({ params, recorded, what }: { params: string[]; recorded: numb
       <ul className="rp-ve-defs" aria-label="Custom dimensions to add">
         {params.map(p => <li key={p}><code>{p}</code></li>)}
       </ul>
-      <p className="rp-state-desc">
+      <p>
         Figures start from the day they are added.
         {recorded ? ` Google has already counted ${plural(recorded, what)} in this period; it names them from then on.` : ""}
       </p>

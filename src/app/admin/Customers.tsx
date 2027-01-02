@@ -69,7 +69,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   const load = async (force = false, quiet = false) => {
     setFailed(false); if (!quiet) setLoading(true);
     try { setOrders(await getOrdersCached({ force, scope: "all" })); }
-    catch (e) { console.error(e); if (!quiet) setFailed(true); toast.error(quiet ? "Couldn't refresh customers. Showing the last loaded list." : "Customers could not be loaded"); }
+    catch (e) { console.error(e); if (!quiet) setFailed(true); else toast.error("Couldn't refresh customers. Showing the last loaded list."); }
     finally { setLoading(false); }
   };
   useEffect(() => {
@@ -187,8 +187,10 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
     { key: "consent", header: "Newsletter", render: (c) => consent ? <span style={{ whiteSpace: "nowrap" }}><StatusBadge tone={CONSENT_TONE[consentFor(c)]}>{CONSENT_LABELS[consentFor(c)]}</StatusBadge></span> : "—" },
   ];
 
-  if (loading) return <LoadingState label="Loading customers…" />;
+  if (loading) return <LoadingState page label="Loading customers…" />;
   if (failed) return <ErrorState title="Customers could not be loaded" onRetry={() => load(true)} />;
+
+  if (all.length === 0) return <EmptyState big icon="👥" title="Your first customers" description="Everyone who buys from your shop is listed here after their first paid order, with what they bought and spent." />;
 
   return (
     <div className="rp-stack">
@@ -237,10 +239,8 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
       </FilterBar>
       <SectionCard flush collapsible={false} title={SEGMENT_TILES.find((t) => t.id === seg)?.label || "Everyone"} description={`${rows.length} customer${rows.length === 1 ? "" : "s"} · paid orders only, refunds taken off.`}>
         <DataTable caption="Customers" columns={columns} rows={pageRows} rowKey={(c) => c.key} onRowClick={openCustomer}
-          empty={all.length === 0
-            ? <EmptyState title="No customers yet" description="Customers appear here after their first paid order." />
-            : <EmptyState title="No customers match" description="Try another type, search or filter."
-                action={<SecondaryButton onClick={clearFilters}>Clear filters</SecondaryButton>} />} />
+          empty={<EmptyState title="No customers match" description="Try another type, search or filter."
+            action={<SecondaryButton onClick={clearFilters}>Clear filters</SecondaryButton>} />} />
         {rows.length > PAGE_SIZE && <Pagination page={Math.min(page, pageCount)} pageCount={pageCount} onPage={setPage} />}
       </SectionCard>
 

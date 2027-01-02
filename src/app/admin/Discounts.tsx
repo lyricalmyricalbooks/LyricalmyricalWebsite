@@ -376,7 +376,7 @@ export function Discounts() {
 
   async function load() {
     setLoading(true); setFailed(false);
-    try { setDiscounts(await adminApi.getDiscounts()); } catch { setFailed(true); toast.error("Failed to load discounts"); } finally { setLoading(false); }
+    try { setDiscounts(await adminApi.getDiscounts()); } catch { setFailed(true); } finally { setLoading(false); }
   }
 
   const handleSave = async (data: any) => {

@@ -141,7 +141,7 @@ export function Bookshops({ onChanged }: { /** The menu's count of waiting reque
           description={filter ? undefined : "New shops get 40% off and pay by card, unless you choose otherwise."}>
           <DataTable caption="Bookshops" columns={columns} rows={shown} rowKey={(s) => s.email} onRowClick={(s) => setOpenEmail(s.email)}
             empty={filter ? <EmptyState title={filter === "owing" ? "Nobody owes you" : filter === "paused" ? "No paused shops" : "No approved shops yet"} action={<SecondaryButton onClick={() => setFilter(null)}>Show every shop</SecondaryButton>} />
-              : <EmptyState title="No bookshops yet" description="Shops ask from the Bookshops link at the bottom of your website. You can also add one yourself."
+              : <EmptyState icon="🏪" title="No bookshops yet" description="Shops ask from the Bookshops link at the bottom of your website. You can also add one yourself."
                   action={<><SecondaryButton onClick={() => setAdding(true)}>Add a shop</SecondaryButton><a className="rp-btn rp-btn-ghost" href={`${import.meta.env.BASE_URL}trade`} target="_blank" rel="noreferrer">See the page</a></>} />} />
         </SectionCard>
       )}

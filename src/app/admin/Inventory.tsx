@@ -257,7 +257,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
     </ul>
   );
 
-  if (loading) return <LoadingState label="Loading inventory…" />;
+  if (loading) return <LoadingState page label="Loading inventory…" />;
   if (failed) return <ErrorState title="Inventory could not be loaded" onRetry={load} />;
 
   return (
@@ -273,6 +273,8 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
         { id: "inv-link", label: "Inventory app" },
       ]} />
       <TabPanel tabId="inv-stock" active={view === "inv-stock"}>
+      {everything.length === 0 ? <EmptyState big icon="📦" title="Count your first copies" description="Add a book and its copies are counted here: how many you have, what is running low and when to reprint."
+        action={onAddBook && <PrimaryButton onClick={() => onAddBook({}, () => { void load(); })}>Add a book</PrimaryButton>} /> : <>
       {/* One card (calm v4): filters, search and actions in one toolbar, the table, a line of totals. */}
       <Tabs<Tab> variant="pills" label="Stock status" value={tab} onChange={setTab}
         tabs={STATUS_CHIPS.map((c) => ({ ...c, count: counts[c.id], tone: ({ out: "bad", low: "attention" } as const)[c.id as "out" | "low"] }))} />
@@ -333,6 +335,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
           {pageRows.length < rows.length && <span className="inv-foot-count">Showing {pageRows.length} of {rows.length}</span>}
         </div>
       </section>
+      </>}
       </TabPanel>
       <TabPanel tabId="inv-link" active={view === "inv-link"}>
         <div className="rp-stack">
