@@ -498,7 +498,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger, onOpenSeo, onNone }
   const none = !loading && !failed && books.length === 0;
   useEffect(() => { onNone?.(none); return () => onNone?.(false); }, [none, onNone]);
   if (loading) return <LoadingState page label="Loading books…" />;
-  if (failed) return <ErrorState description="Your books could not be loaded." onRetry={() => { setLoading(true); loadBooks(); }} />;
+  if (failed) return <ErrorState description="Your books didn't load." onRetry={() => { setLoading(true); loadBooks(); }} />;
 
   if (books.length === 0) {
     return (

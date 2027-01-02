@@ -188,7 +188,7 @@ export function Customers({ initialQuery }: { initialQuery?: string } = {}) {
   ];
 
   if (loading) return <LoadingState page label="Loading customers…" />;
-  if (failed) return <ErrorState title="Customers could not be loaded" onRetry={() => load(true)} />;
+  if (failed) return <ErrorState title="Customers didn't load" onRetry={() => load(true)} />;
 
   if (all.length === 0) return <EmptyState big icon="👥" title="Your first customers" description="Everyone who buys from your shop is listed here after their first paid order, with what they bought and spent." />;
 

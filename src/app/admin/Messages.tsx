@@ -170,7 +170,7 @@ function Inbox({ onOpenOrder, onOpenCustomers, onAssistant }: { onAssistant?: ()
 
       <section className="rp-card ms-card" aria-label={`Messages: ${list.length} in this view${hasMore ? ", older ones not loaded yet" : ""}`}>
         {loading ? <LoadingState label="Loading messages…" />
-          : error ? <ErrorState description="Messages could not be loaded." onRetry={load} />
+          : error ? <ErrorState description="Messages didn't load." onRetry={load} />
           : list.length === 0 ? (
             q.trim() ? (
               <EmptyState title="No messages match" description={`Nothing in this folder mentions “${q.trim()}”.`}

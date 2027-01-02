@@ -222,7 +222,7 @@ function Queue() {
           </div>
         )}
         {loading ? <LoadingState label="Loading reviews…" />
-          : error ? <ErrorState description="Reviews could not be loaded." onRetry={load} />
+          : error ? <ErrorState description="Reviews didn't load." onRetry={load} />
           : list.length === 0 ? (
             (q.trim() || rating !== "all") ? (
               <EmptyState title="No reviews match" description="Nothing in this tab matches your search or star filter."

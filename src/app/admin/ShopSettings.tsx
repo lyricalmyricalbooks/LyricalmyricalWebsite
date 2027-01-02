@@ -99,7 +99,7 @@ export function ShopSettings({
 
   if (settingsLoading) return <LoadingState label="Loading your shop settings…" />;
 
-  if (!settings) return <ErrorState title="Settings unavailable" description="Store settings could not be loaded. Check your connection, then reload this page." />;
+  if (!settings) return <ErrorState title="Settings unavailable" description="Store settings didn't load. Check your connection, then reload this page." />;
 
   // Designer tab — handled by Dashboard for full-screen takeover
   if (activeTab === "designer") {

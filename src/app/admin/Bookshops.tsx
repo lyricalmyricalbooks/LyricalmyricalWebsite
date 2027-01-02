@@ -83,7 +83,7 @@ export function Bookshops({ onChanged }: { /** The menu's count of waiting reque
     if (await ask({ title: `Decline ${s.shop}?`, message: "They get a short, polite email. You can still approve them later.", confirmLabel: "Decline and email them" })) await run("decline", { email: s.email }, `${s.shop} was declined.`);
   };
 
-  if (failed && !accounts) return <ErrorState title="Your bookshops could not be loaded" description={failed} onRetry={() => void load()} />;
+  if (failed && !accounts) return <ErrorState title="Your bookshops didn't load" description={failed} onRetry={() => void load()} />;
   if (!accounts || !orders) return <LoadingState label="Loading bookshops…" />;
 
   const tile = {

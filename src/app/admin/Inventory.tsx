@@ -258,7 +258,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
   );
 
   if (loading) return <LoadingState page label="Loading inventory…" />;
-  if (failed) return <ErrorState title="Inventory could not be loaded" onRetry={load} />;
+  if (failed) return <ErrorState title="Inventory didn't load" onRetry={load} />;
 
   return (
     <div className="rp-stack">
@@ -345,7 +345,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
 
       <Drawer open={!!historyFor} onClose={() => setHistoryFor(null)} title={historyFor ? `Stock history · ${historyFor.title}` : "Stock history"}
         description="Every count change made on this page or by the inventory app link, newest first. Sales and refunds change stock automatically and are listed on their orders.">
-        {historyError ? <ErrorState description="History could not be loaded." onRetry={() => historyFor && openHistory(historyFor)} />
+        {historyError ? <ErrorState description="History didn't load." onRetry={() => historyFor && openHistory(historyFor)} />
           : !history ? <LoadingState label="Loading history…" />
           : !history.length ? <EmptyState title="No changes recorded yet" description="Changes made from now on appear here." />
           : (

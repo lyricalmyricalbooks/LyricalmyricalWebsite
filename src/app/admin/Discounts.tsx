@@ -445,7 +445,7 @@ export function Discounts() {
   );
 
   if (loading) return <LoadingState label="Loading discounts…" />;
-  if (failed) return <ErrorState description="Discount codes could not be loaded." onRetry={load} />;
+  if (failed) return <ErrorState description="Discount codes didn't load." onRetry={load} />;
 
   return (
     <div className="rp-stack">
