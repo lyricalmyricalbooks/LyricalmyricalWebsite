@@ -92,6 +92,7 @@ export function pageFieldShows(key: string, settings: any): boolean {
   if (CLASSIC_ONLY.includes(key)) return l.id === "classic";
   if (key === "layoutTitleScale") return l.id !== "classic";
   if (PICTURE_ONLY.includes(key)) return !!l.picture;
+  if (["showRule", "ruleColor", "ruleWidth"].includes(key)) return l.id !== "notes"; // its line stands beside the notes
   if (key === "textMeasure" || key === "textWidthPx") return l.id !== "columns"; // the columns fill the page
   if (key === "layoutImageSide") return l.id === "poster" || l.id === "side";
   return true;
