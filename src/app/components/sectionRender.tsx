@@ -17,7 +17,8 @@ import { UP_TO } from "../features/site/breakpoints";
 import { SectionDesignContext, useSectionPage } from "./sectionCopy";
 import { HTML_SETTING_KEYS, resolveDynamicSettings } from "../features/site/dynamicSources";
 import { sectionsSurface } from "../features/site/templateAlternates";
-import { canHang, finishingCss } from "./finishingTouches";
+import { canHang, usesTouch } from "./touchKeys";
+import { finishing, useFrameShape } from "../features/site/frameShapes";
 import { contentMaxWidth } from "../features/site/headerNav";
 import { wordStyleCss } from "../features/site/wordStyles";
 import { SectionPriorityContext, sectionHasPriority } from "./ResponsiveImage";
@@ -305,6 +306,7 @@ export function SectionList({
 }: SectionListProps) {
   const list = (sections || []).filter((section: any) => section.visible !== false && sectionInWindow(section));
   const pageContext = useSectionPage();
+  const touched = useFrameShape("touches", list.some(usesTouch));
   const preview = typeof window !== "undefined" && window.location.search.includes("preview=true");
   // Style › Layout & spacing › "Draw sections lower on the page only when shoppers scroll near them" (Phase 4):
   // sections from the third on use CSS content-visibility, so the browser skips laying them out until they come near
@@ -382,7 +384,7 @@ export function SectionList({
             }}
           >
             <SectionFontOverride sectionId={section.id} settings={s} />
-            <style>{sectionSpacingCss(section.id, s) + sectionStepCss(section.id, s.spacingStep) + sectionMotionCss(section.id, s, enableAnimations) + backgroundImageCss(section.id, s) + sectionHtmlHeadingCss(section.id, s) + finishingCss(section.id, section.type, s, { ground: scheme?.background || s.sectionBackground, words: scheme?.text, left: list.length - index - 1, buttons: scheme?.buttonBg || design?.buttonColor || design?.primaryColor }) + lineUpCss(section.id, s, design)}</style>
+            <style>{sectionSpacingCss(section.id, s) + sectionStepCss(section.id, s.spacingStep) + sectionMotionCss(section.id, s, enableAnimations) + backgroundImageCss(section.id, s) + sectionHtmlHeadingCss(section.id, s) + (touched ? finishing()!.finishingCss(section.id, section.type, s, { ground: scheme?.background || s.sectionBackground, words: scheme?.text || design?.textColor, left: list.length - index - 1, buttons: scheme?.buttonBg || design?.buttonColor || design?.primaryColor }) : "") + lineUpCss(section.id, s, design)}</style>
             {wantsReveal(s, enableAnimations) && <MotionWatcher sectionId={section.id} />}
             {(s.mobilePaddingTop != null || s.mobilePaddingBottom != null || s.mobileFontScale != null || s.mobileColumns != null || s.mobileHeadingSize != null) && <style>{`@media${UP_TO.mobile}{${s.mobileHeadingSize != null ? `#section-${section.id} :is(h1,h2){font-size:${Math.max(12, Math.min(120, Number(s.mobileHeadingSize)))}px!important;}` : ""}#section-${section.id}{${s.mobileFontScale != null ? `font-size:${Number(s.mobileFontScale)}%;` : ""}}${s.mobileColumns != null ? `#section-${section.id} .grid{grid-template-columns:repeat(${Math.max(1, Math.min(4, Number(s.mobileColumns)))},minmax(0,1fr))!important;}` : ""}}`}</style>}
             <SectionScopedCss sectionId={section.id} css={s.customCss} />

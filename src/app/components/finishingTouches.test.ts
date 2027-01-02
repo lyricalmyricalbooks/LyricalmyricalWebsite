@@ -1,3 +1,4 @@
+import { sectionMotionCss } from "./sectionMotion";
 import { describe, expect, it } from "vitest";
 import { EDGE_SHAPES, GROUNDS, PHOTO_FRAMES, PHOTO_HANGS, PHOTO_TOUCHES, TITLE_LOOKS, cutsEdge, finishingCss, hasTitle, touchFits, usesInk } from "./finishingTouches";
 
@@ -37,6 +38,18 @@ describe("finishing touches", () => {
   it("keep letters readable on paper strips of any colour", () => {
     const strips = (touchInk: string) => /text-fill-color:([^;}]+)/.exec(finishingCss("a", "BigIntroSection", { titleLook: "strips", touchInk }))![1];
     expect([strips("#ffee00"), strips("#101080")]).toEqual(["#000000", "#ffffff"]);
+  });
+  it("cut letters out of a colour they can be read on, over a photo too", () => {
+    const letters = (type: string, s: any, on = {}) => /text-fill-color:([^;}]+)/.exec(finishingCss("a", type, { titleLook: "strips", ...s }, on))![1];
+    const cream = { words: "#1a1a1a" };
+    expect(letters("PhotoOpeningSection", {}, cream)).toBe("black");
+    expect(letters("BigIntroSection", { bgImageUrl: "x.jpg", headingColor: "#ffffff" }, cream)).toBe("#000000");
+    expect(letters("BigIntroSection", { bgGradientFrom: "#eeeeee", bgGradientTo: "#dddddd" }, cream)).toBe("#ffffff");
+    expect(letters("BigIntroSection", {}, cream)).toBe("var(--bg-color)");
+  });
+  it("leave a picture that follows the text where its layout put it, and a sticky part on top", () => {
+    expect(finishingCss("a", "PageContentSection", { pageLayout: "side", photoTouch: "tape" })).toContain(":where(#section-a .pl-picture){position:relative}");
+    expect(sectionMotionCss("a", { sticky: true }, true)).toContain("z-index:32");
   });
   it("are offered only where they would do something", () => {
     expect(hasTitle("MarqueeSection")).toBe(false);

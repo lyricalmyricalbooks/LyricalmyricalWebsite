@@ -7,7 +7,7 @@
 import type { OptionItem } from "./sectionStyleHelpers";
 import { PHONE_MAX, UP_TO } from "../features/site/breakpoints";
 import { contrastRatio, inkLettering, parseColor, readableOn } from "../features/site/colorSchemes";
-import { HALFTONE_DOTS, HALFTONE_HEIGHT } from "../features/site/footerStyle";
+import { canHang, HALFTONE_DOTS, HALFTONE_HEIGHT } from "./touchKeys";
 
 export const EDGE_SHAPES: OptionItem[] = [
   { value: "", label: "Straight" },
@@ -32,7 +32,7 @@ export const GROUNDS: OptionItem[] = [
 ];
 export const PHOTO_TOUCHES: OptionItem[] = [
   { value: "", label: "As it is" },
-  { value: "offset", label: "Ink edge" },
+  { value: "offset", label: "Colour edge" },
   { value: "tape", label: "Taped" },
   { value: "stack", label: "Stacked prints" },
 ];
@@ -94,12 +94,13 @@ const NO_TITLE = new Set(["RichTextSection", "MarqueeSection", "LogoListSection"
 export const hasTitle = (type: string): boolean => !NO_TITLE.has(type);
 /** Photos that can be taped, stacked or set off in ink. Columns show theirs as small round portraits; a written page has one in two of its layouts. */
 export const canTouchPhoto = (type: string, s?: any): boolean => type === "PageContentSection" ? s?.pageLayout === "poster" || s?.pageLayout === "side" : type !== "MulticolumnSection" && hasFramedPhoto(type);
-/** A photo that fills its part leaves no ground to see. */
-export const hasGround = (type: string, s?: any): boolean => !["HeroSection", "VideoHeroSection", "ImageBannerSection", "SlideshowSection"].includes(type) && !(type === "PhotoOpeningSection" && (s?.layout || "over") === "over");
+/** A photo fills these from edge to edge. */
+const FILLED = ["HeroSection", "VideoHeroSection", "ImageBannerSection", "SlideshowSection"];
+/** A photo that fills its part leaves no ground to see, and a few kinds have no ground of their own to print on. */
+export const hasGround = (type: string, s?: any): boolean => ![...FILLED, "ProductCoverCarouselSection", "ProductGridHeaderSection", "PhotomontageSection", "MarqueeSection", "CustomHTMLSection"].includes(type) && !(type === "PhotoOpeningSection" && (s?.layout || "over") === "over");
 /** Something on this part is printed in the second colour. */
 export const usesInk = (type: string, s: any): boolean => (hasTitle(type) && (s?.titleLook === "offset" || s?.titleLook === "strips")) || (canTouchPhoto(type, s) && Boolean(s?.photoTouch));
-/** The photo stands free on the part's own colour, so it can hang over the next part. */
-export const canHang = (type: string): boolean => type === "ImageWithTextSection";
+export { canHang };
 export const hasFramedPhoto = (type: string): boolean => FRAMED_PHOTO_TYPES.has(type);
 /** A setting that would do nothing on this kind of part is not offered for it. */
 export const touchFits = (key: string, type: string, s?: any): boolean => key === "photoFrame" ? hasFramedPhoto(type) : key === "photoHang" ? canHang(type)
@@ -125,12 +126,26 @@ function inkOf(s: any, on: Ground): string {
 /** What a part stands on: its colour set's ground and words, and the colour of the shop's buttons. `band`: it is painted in that colour. */
 type Ground = { ground?: string; words?: string; buttons?: string; band?: boolean; /** How many parts still follow. */ left?: number };
 
+/** The colour letters have when they are cut out of a title's own colour: what the part stands on. Where that is a photo or runs from one
+ *  colour to another there is no such colour, so it is black or white, whichever reads on the title's. */
+function paperOf(type: string, s: any, on: Ground): string {
+  if (on.band) return "var(--band-bg,var(--btn-bg,var(--accent)))";
+  if (type === "ProductGridHeaderSection") return colour(s.backgroundColor) || "var(--part-bg,black)";
+  const runs = s.bgGradientFrom && s.bgGradientTo, solid = runs ? "" : colour(s.bgColor) || colour(s.bgGradientFrom) || colour(s.bgGradientTo);
+  const white = type === "ProductCoverCarouselSection" || (type === "PhotoOpeningSection" && (s.layout || "over") === "over");
+  if (white || runs || FILLED.includes(type) || (s.bgImageUrl && !solid)) {
+    const title = (type === "SlideshowSection" ? colour(s.slideTextColor) : colour(s.headingColor)) || (white ? "white" : colour(on.words));
+    if (title) return title === "white" ? "black" : readableOn(title);
+  }
+  return solid || colour(s.backgroundColor) || colour(on.ground) || "var(--bg-color)";
+}
+
 /** A title set the way a press would. The words stay real words; only how they are inked changes. */
 function titleCss(root: string, type: string, s: any, on: Ground): string {
   // Headings someone wrote inside a text are part of that text.
   const page = type === "PageContentSection";
   const t = page ? `${root} h1:is(.pl-title,[data-page-title])` : `${root} :is(h1,h2):not(:is([data-theme-field="html"],[data-theme-field="content"],.prose) *)`;
-  const own = colour(s.touchInk), paper = on.band ? "var(--band-bg,var(--btn-bg,var(--accent)))" : colour(s.bgColor) || colour(on.ground) || "var(--bg-color)";
+  const own = colour(s.touchInk), paper = paperOf(type, s, on);
   const fade = s.headingGradientFrom && s.headingGradientTo ? colour(s.headingGradientFrom) : "";
   if (s.titleLook === "offset") return `${t}{${fade ? `filter:drop-shadow(.055em .05em 0 ${inkOf(s, on)})` : `text-shadow:.055em .05em 0 ${inkOf(s, on)}`}}${fade ? "" : `@media${UP_TO.mobile}{${t}{text-shadow:.042em .038em 0 ${inkOf(s, on)}}}`}`;
   if (s.titleLook === "outline") return fade ? "" : `${t}{-webkit-text-fill-color:${paper};-webkit-text-stroke:max(1.8px,.042em) currentColor;paint-order:stroke fill;letter-spacing:.01em}`;
@@ -150,9 +165,9 @@ function photoCss(root: string, type: string, s: any, on: Ground): string {
   // Photos side by side: smaller touches, so each keeps its own room.
   const many = type !== "ImageWithTextSection" && type !== "PageContentSection";
   const f = `${root} :is([data-photo-frame],.pl-picture)`, ink = colour(s.touchInk), tilt = `${f}:nth-child(even):not(.pl-picture),${root} :is(figure,[data-block-id]):nth-child(even) [data-photo-frame]`;
-  if (s.photoTouch === "offset") { const by = many ? "clamp(4px,.5vw,7px)" : "clamp(7px,.9vw,13px)"; return `${f}{box-shadow:${by} ${by} 0 ${inkOf(s, on)}}`; }
+  if (s.photoTouch === "offset") { const by = many ? "clamp(4px,.5vw,7px)" : "clamp(7px,.9vw,13px)"; const edge = `${by} ${by} 0 ${inkOf(s, on)}`; return `${f}{box-shadow:${edge}}${s.hoverEffect === "glow" ? `${f}:hover{box-shadow:${edge},0 0 32px 4px var(--glow-color,transparent)}` : ""}`; }
   // The top of a page has less room than the rest of it.
-  const free = `${root}{overflow-x:clip}${root} .pl-picture{margin-top:${s.photoTouch === "tape" ? 30 : 14}px}${f}{position:relative;overflow:visible!important}${f}>div{overflow:hidden;border-radius:inherit}`;
+  const free = `${root}{overflow-x:clip}${root} .pl-picture{margin-top:${s.photoTouch === "tape" ? 30 : 14}px}${root} [data-photo-frame],:where(${root} .pl-picture){position:relative}${f}{overflow:visible!important}${f}>div{overflow:hidden;border-radius:inherit}`;
   const third = `:is(${f}:nth-child(3n):not(.pl-picture),${root} :is(figure,[data-block-id]):nth-child(3n) [data-photo-frame])`;
   const sheet = (at: string, css: string) => `${f}::${at}{content:"";position:absolute;pointer-events:none;${css}}`;
   if (s.photoTouch === "tape") {

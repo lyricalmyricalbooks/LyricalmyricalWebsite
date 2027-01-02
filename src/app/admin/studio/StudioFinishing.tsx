@@ -35,7 +35,7 @@ export function touchesOn(type: string, s: any): string[] {
   if (hasTitle(type) && s?.titleLook) on.push(s.titleLook === "offset" ? "title in two colours" : s.titleLook === "strips" ? "title on paper strips" : "title in outline");
   if (s?.edgeShape) on.push(s.edgeShape === "line" ? "thin line" : `${named(EDGE_SHAPES, s.edgeShape)} edge`);
   if (hasGround(type, s) && s?.dotGround) on.push("dotted background");
-  if (canTouchPhoto(type, s) && s?.photoTouch) on.push(s.photoTouch === "offset" ? "photo with an ink edge" : s.photoTouch === "tape" ? "taped photo" : "stack of prints");
+  if (canTouchPhoto(type, s) && s?.photoTouch) on.push(s.photoTouch === "offset" ? "photo with a colour edge" : s.photoTouch === "tape" ? "taped photo" : "stack of prints");
   if (hasFramedPhoto(type) && s?.photoFrame) on.push(`${named(PHOTO_FRAMES, s.photoFrame)} photo`);
   if (canHang(type) && s?.photoHang) on.push("photo hangs over");
   if (Number(s?.overlapAbove) > 0) on.push("sits over the part above");
@@ -77,7 +77,7 @@ export function FinishingTouches({ type, settings: s, first, last, hasBlocks, on
         note={cut && !coloured ? <>You can't see an edge while this part and the next are the same colour.{onColours && <button type="button" className="studio-link-button" onClick={onColours}>Give this part a colour</button>}</> : undefined} />
       {hasGround(type, s) && <Tiles title="Background" id="ground" list={GROUNDS} now={s?.dotGround || ""} picture={v => <span className="studio-finish-dots" data-dots={v || "none"} />}
         onPick={(v, label) => onPatch({ dotGround: v || undefined }, { label: `Background: ${label.toLowerCase()}` })}
-        note={s?.dotGround && (s?.bgImageUrl || s?.bgGradientFrom) && !s?.bgColor ? "Your background picture or colours cover the dots." : undefined} />}
+        note={s?.dotGround && ((s?.bgGradientFrom && s?.bgGradientTo) || (s?.bgImageUrl && !s?.bgColor && !s?.bgGradientFrom && !s?.bgGradientTo)) ? "Your background picture or colours cover the dots." : undefined} />}
       {framed && <Tiles title="Photo shape" id="frame" list={PHOTO_FRAMES} now={s?.photoFrame || ""} picture={v => <span className="studio-finish-photo" data-shape={v || "as"} />}
         onPick={(v, label) => onPatch({ photoFrame: v || undefined }, { label: `Photo shape: ${label.toLowerCase()}` })} />}
       {hangs && <Steps title="Photo hangs over the next part" id="hang" list={PHOTO_HANGS.map(o => ({ id: o.value, label: o.label }))} now={s?.photoHang || ""}

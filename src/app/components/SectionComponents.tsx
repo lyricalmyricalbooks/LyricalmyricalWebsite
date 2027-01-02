@@ -1779,7 +1779,7 @@ export function CountdownSection({ settings, enableAnimations }: any) {
   const flexAlign = settings.align === "left" ? "justify-start" : settings.align === "right" ? "justify-end" : "justify-center";
 
   return (
-    <section style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
+    <section style={{ backgroundColor: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className={`py-20 px-6 ${textAlign}${MW_MAP[settings.containerWidth] ? ` ${MW_MAP[settings.containerWidth]} mx-auto` : ""}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.eyebrow && (
@@ -2054,9 +2054,9 @@ export function RowSection({ settings, enableAnimations }: any) {
       <div className={`py-20 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.title && (
-            <h2 className="text-3xl font-bold tracking-tight uppercase text-white mb-12 text-center" style={hStyle(settings)} data-theme-field="title">
+            <div className="mb-12 text-center"><h2 className="text-3xl font-bold tracking-tight uppercase text-white" style={hStyle(settings)} data-theme-field="title">
               {settings.title}
-            </h2>
+            </h2></div>
           )}
           <div
             className="grid grid-cols-1 md:[grid-template-columns:var(--row-template)]"
@@ -2244,7 +2244,7 @@ export function StatsCounterSection({ settings, enableAnimations }: any) {
       <div className={`py-20 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.sectionTitle && (
-            <h2 className="text-3xl font-bold tracking-tight uppercase text-white text-center mb-12" style={hStyle(settings)} data-theme-field="sectionTitle">{settings.sectionTitle}</h2>
+            <div className="mb-12 text-center"><h2 className="text-3xl font-bold tracking-tight uppercase text-white" style={hStyle(settings)} data-theme-field="sectionTitle">{settings.sectionTitle}</h2></div>
           )}
         </AnimationContainer>
         <div className="grid gap-8" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>

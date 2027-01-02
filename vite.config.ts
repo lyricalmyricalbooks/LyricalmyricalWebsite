@@ -185,6 +185,14 @@ export default defineConfig(({ command }) => ({
               priority: 15,
             },
             {
+              // What only some parts use and the designer also reads: it comes with the data of a shop that uses it
+              // (features/site/frameShapes.ts), so it stays out of what every page downloads.
+              name: 'part-extras',
+              test: /[\\/]components[\\/](finishingTouches|stickers)\.tsx?$/,
+              entriesAware: true,
+              priority: 13,
+            },
+            {
               // The checkout's own form pieces (the card box, the address fields). On their own: the group below folds small
               // pieces together, and a new admin page once folded these into what every book page downloads.
               name: 'checkout-form',
