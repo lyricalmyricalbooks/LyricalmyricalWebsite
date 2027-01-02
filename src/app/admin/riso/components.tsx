@@ -890,10 +890,31 @@ export function ActionMenu({ label, actions }: { label: string; actions: MenuAct
     // Opens towards the left; a button near the left edge (a phone) opens it to the right instead, so it is never cut off.
     const menu = wrap.current?.querySelector<HTMLElement>('[role="menu"]');
     if (menu && menu.getBoundingClientRect().left < 8) { menu.style.right = "auto"; menu.style.left = "0"; }
-    wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    // A list that scrolls sideways cuts off whatever reaches past its edge, so there the menu opens above the page, beside its button.
+    const list = menu?.closest(".rp-table-wrap");
+    const lifted = !!menu?.showPopover && !!list && menu.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom;
+    const place = () => {
+      if (!menu || !btn.current) return;
+      const at = btn.current.getBoundingClientRect(), { offsetHeight: height, offsetWidth: width } = menu;
+      const below = at.bottom + 8 + height <= window.innerHeight;
+      Object.assign(menu.style, { top: `${below ? at.bottom + 8 : Math.max(8, at.top - 8 - height)}px`, left: `${Math.max(8, at.right - width)}px` });
+    };
+    if (lifted) {
+      menu.popover = "manual";
+      Object.assign(menu.style, { position: "fixed", margin: "0", inset: "auto" });
+      menu.showPopover();
+      place();
+      window.addEventListener("scroll", place, { capture: true, passive: true });
+      window.addEventListener("resize", place);
+    }
+    wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: lifted });
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      window.removeEventListener("scroll", place, { capture: true });
+      window.removeEventListener("resize", place);
+    };
   }, [open]);
   const onKey = (e: React.KeyboardEvent) => {
     const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []);

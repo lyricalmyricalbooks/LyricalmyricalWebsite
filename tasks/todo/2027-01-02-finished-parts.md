@@ -31,3 +31,10 @@ Customers, Inventory) now shows the picture in place of its zeros and filters. S
 parts every page already uses (`Dialog`, `.rp-table`, `.rp-field`), not the pages. Studio's own pop-ups and the phone app keep
 theirs. The screen compare needs `display=optional` fonts to load: the finder blocks Google's fonts, so add Archivo by hand
 before judging type from its pictures.
+
+Looking at all 65 written pop-ups found an older fault: a menu on the last row of a list was cut off by the list's own scrolling
+box. `ActionMenu` now opens such a menu in the browser's top layer, beside its button.
+
+Screen compare, second half: 166 screens found. 101 were photographed before and after, and 76 of them changed. The other 25 are menus, section
+headings and lists that already had the shared look. The finder could not reach the 65 written recipes in its picture run, so those
+were photographed after the change only, and each one was looked at. The rest of its list (tabs, folds and states it never opens) was not photographed.

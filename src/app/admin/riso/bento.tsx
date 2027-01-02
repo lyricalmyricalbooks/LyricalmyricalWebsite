@@ -24,7 +24,7 @@ const MARKS: Array<[RegExp, LucideIcon, Tint]> = [
   [/google shopping/i, ShoppingBag, "mint"],
   [/share|add link|artist links|redirect|web address/i, Link2, "sky"],
   [/gift card/i, Gift, "lilac"],
-  [/shipping profile|carrier|shippo|label|parcel|dispatch|tracking|^shipping$|shipping zone|\bdelivery zone/i, Truck, "sky"],
+  [/shipping profile|carrier|shippo|label|parcel|dispatch|tracking|^shipping$|shipping zone|^mark (delivered|out for)|\bdelivery zone/i, Truck, "sky"],
   [/pickup|local delivery/i, Bike, "mint"],
   [/customs|international|countr|where (readers|visitors)|domain|google (analytics|search)|found on google|pages google/i, Globe, "sky"],
   [/^activity/i, RotateCcw, "sky"],
