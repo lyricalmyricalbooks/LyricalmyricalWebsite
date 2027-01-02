@@ -1,0 +1,20 @@
+# Six new page tools
+
+**Asked for:** "Give me more features to design pages in the designer"; Julian picked "Build all six" (2 Jan 2027).
+**Done means:** all six tools from the samples page are in Studio, work on phones, and change nothing until used and published.
+
+## Plan
+
+- [x] 1. Dates on a line, Big steps, Story, and the same story layouts for written pages (first PR)
+- [ ] 2. Title looks, print edges and dotted background, photo frames (second PR)
+- [ ] 3. Stickers to drag (third PR)
+
+## Verification
+
+- [x] Tests, typecheck, lint
+- [x] Screenshots on his own pages, computer and phone
+- [x] Added in Studio in a real browser
+
+## Review
+
+Step 1: the marked colour follows the buttons, not the accent, because his accent is grey.

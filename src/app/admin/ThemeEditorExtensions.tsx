@@ -540,6 +540,29 @@ export const SECTION_REGISTRY: SectionTypeMeta[] = [
     blockType: "shop", blockLabel: "Shop", blockDefaults: { name: "New shop", address: "", town: "", region: "", linkUrl: "" },
   },
   {
+    type: "DatesSection",
+    label: "Dates on a line",
+    description: "Deadlines, fairs or your history along one line. The next date stands out by itself.",
+    category: "Layout",
+    defaults: { layout: "across", markNext: true, align: "left", eyebrow: "", title: "Dates to keep", subtitle: "", markColor: "", items: [{ when: "First date", title: "What happens" }, { when: "Second date", title: "What happens next" }, { when: "Third date", title: "And after that" }] },
+    blockType: "date", blockLabel: "Date", blockDefaults: { when: "New date", title: "What happens", body: "" },
+  },
+  {
+    type: "StepsSection",
+    label: "Big steps",
+    description: "Instructions with large numbers that follow along when you move a step.",
+    category: "Layout",
+    defaults: { layout: "across", align: "left", eyebrow: "", title: "How it works", subtitle: "", markColor: "", items: [{ title: "First", body: "Say what to do first." }, { title: "Then", body: "Say what comes next." }, { title: "Last", body: "Say how it ends." }] },
+    blockType: "step", blockLabel: "Step", blockDefaults: { title: "New step", body: "" },
+  },
+  {
+    type: "StorySection",
+    label: "Story",
+    description: "Longer text set like a book: in columns, under one big sentence, or with notes in the margin.",
+    category: "Layout",
+    defaults: { layout: "columns", firstLetter: true, align: "left", eyebrow: "", title: "Our story", quote: "One sentence people should remember", notes: "A small note.\n\nAnother one.", markColor: "", html: "<p>Write your story here. Long text is easier to read in short lines, so it runs in columns on a computer and in one column on a phone.</p><p>A large first letter shows where to start.</p>" },
+  },
+  {
     type: "TableSection",
     label: "Table",
     description: "Sizes, prices or opening times in a few plain columns.",
@@ -893,6 +916,19 @@ const BLOCK_FIELDS: Record<string, BlockField[]> = {
     { key: "name", label: "Name", kind: "text" },
     { key: "role", label: "What they do", kind: "text" },
     { key: "bio", label: "About them", kind: "textarea", rows: 3 },
+    { key: "linkText", label: "Link words", kind: "text" },
+    { key: "linkUrl", label: "Link", kind: "link" },
+  ],
+  DatesSection: [
+    { key: "when", label: "Date (with its year, so the next one can stand out)", kind: "text" },
+    { key: "title", label: "What happens", kind: "text" },
+    { key: "body", label: "More about it", kind: "textarea", rows: 3 },
+    { key: "linkText", label: "Link words", kind: "text" },
+    { key: "linkUrl", label: "Link", kind: "link" },
+  ],
+  StepsSection: [
+    { key: "title", label: "Step", kind: "text" },
+    { key: "body", label: "What to do", kind: "textarea", rows: 3 },
     { key: "linkText", label: "Link words", kind: "text" },
     { key: "linkUrl", label: "Link", kind: "link" },
   ],
@@ -1708,6 +1744,12 @@ function partFieldShows(type: string, key: string, s: any): boolean {
   }
   if (type === "TableSection" && /^h[3-5]$/.test(key)) return Number(key[1]) <= (Number(s.columns) || 3);
   if (type === "TeamSection") return key === "columns" ? s.layout !== "rows" : key === "photoShape" ? s.showPhotos !== false : true;
+  if (type === "DatesSection" && key === "markColor") return s.markNext !== false;
+  if (type === "StorySection") {
+    if (key === "quote") return s.layout === "quote";
+    if (key === "notes") return s.layout === "notes";
+    if (key === "markColor") return s.layout === "notes" || s.firstLetter !== false;
+  }
   if (type === "LookbookSection" && key === "columns") return s.layout !== "slider";
   return true;
 }
@@ -1854,6 +1896,34 @@ const SECTION_FIELDS: Record<string, SectionFieldSchema[]> = {
     { key: "title", label: "Heading", kind: "text" },
     { key: "subtitle", label: "Words under the heading", kind: "textarea", rows: 3 },
     { key: "align", label: "Words line up", kind: "select", options: ALIGN_OPTIONS },
+  ],
+  DatesSection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "across", label: "Across" }, { value: "down", label: "Downwards" }, { value: "list", label: "A list with lines" }] },
+    { key: "markNext", label: "The next date stands out", kind: "toggle", defaultValue: true },
+    { key: "markColor", label: "Colour of the date that stands out (blank = the colour of your buttons)", kind: "color" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Heading", kind: "text" },
+    { key: "subtitle", label: "Words under the heading", kind: "textarea", rows: 3 },
+    { key: "align", label: "Heading lines up", kind: "select", options: ALIGN_OPTIONS },
+  ],
+  StepsSection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "across", label: "Side by side" }, { value: "rows", label: "One under the other" }, { value: "cards", label: "Cards" }] },
+    { key: "markColor", label: "Colour of the numbers (blank = the colour of your buttons)", kind: "color" },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Heading", kind: "text" },
+    { key: "subtitle", label: "Words under the heading", kind: "textarea", rows: 3 },
+    { key: "align", label: "Heading lines up", kind: "select", options: ALIGN_OPTIONS },
+  ],
+  StorySection: [
+    { key: "layout", label: "Layout", kind: "select", options: [{ value: "columns", label: "Book columns" }, { value: "quote", label: "One big sentence" }, { value: "notes", label: "Notes in the margin" }] },
+    { key: "eyebrow", label: "Small line above", kind: "text" },
+    { key: "title", label: "Heading", kind: "text" },
+    { key: "html", label: "Story", kind: "richtext" },
+    { key: "quote", label: "Big sentence", kind: "textarea", rows: 2 },
+    { key: "notes", label: "Margin notes (an empty line starts a new one)", kind: "textarea", rows: 4 },
+    { key: "firstLetter", label: "Large first letter", kind: "toggle", defaultValue: true },
+    { key: "markColor", label: "Colour of the first letter and the notes' line (blank = the colour of your buttons)", kind: "color" },
+    { key: "align", label: "Heading lines up", kind: "select", options: ALIGN_OPTIONS },
   ],
   StockistsSection: [
     { key: "layout", label: "Layout", kind: "select", options: [{ value: "grid", label: "Side by side" }, { value: "list", label: "A list with lines" }] },

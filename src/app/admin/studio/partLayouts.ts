@@ -34,6 +34,7 @@ const FAMILIES: Family[] = [
     CollapsibleSection: { words: same("title", "subtitle"), item: { heading: "heading", text: "content" } } },
   { GallerySection: { words: same("title", "subtitle"), item: { photo: "imageUrl", photoAlt: "alt", link: "linkUrl" } },
     ImageCollageSection: { words: same("title"), item: { photo: "imageUrl", photoAlt: "alt", link: "linkUrl", caption: "caption" } } },
+  { RichTextSection: { words: same("html") }, StorySection: { words: same("html") } },
   { FeatureGridSection: { words: same("title", "subtitle"), item: { heading: "title", text: "description", icon: "icon" } },
     MulticolumnSection: { words: same("title", "subtitle"), item: { heading: "title", text: "body", photo: "imageUrl", linkText: "linkText", link: "linkUrl", links: "links" } } },
 ];

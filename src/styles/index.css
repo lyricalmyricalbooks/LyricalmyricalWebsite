@@ -3,6 +3,7 @@
 @import './page-layouts.css';
 @import './small-pages.css';
 @import './more-parts.css';
+@import './story-parts.css';
 
 @layer base {
   /* Anchor jumps (#reviews, back-in-stock box) stop below the sticky shop header (StoreHeader measures it). */
