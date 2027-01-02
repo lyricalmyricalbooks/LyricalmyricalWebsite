@@ -235,6 +235,7 @@
   .studio-finish-photo { width: 34px; height: 40px; border-radius: var(--corner-4); background: var(--os-ink); opacity: .55; }
   .studio-finish-photo[data-shape=square] { border-radius: 0; } .studio-finish-photo[data-shape=rounded] { border-radius: var(--corner-10); }
   .studio-finish-photo[data-shape=arch] { border-radius: var(--corner-pill) var(--corner-pill) 0 0; } .studio-finish-photo[data-shape=oval] { border-radius: 50%; }
+  .studio-choice-grid[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .studio-finish-note { margin-top: 10px; }
   .studio-finish-title { color: var(--os-ink); font-size: 24px; letter-spacing: -.02em; line-height: 1; } .studio-finish-title > b { font-weight: 800; }
   .studio-finish-title[data-look=offset] { text-shadow: 2.5px 2px 0 var(--os-text-bad); } .studio-finish-title[data-look=strips] > b { padding: 1px 6px 2px; background: var(--os-ink); color: var(--os-tile); }
   .studio-finish-title[data-look=outline] > b { -webkit-text-fill-color: var(--os-inset); -webkit-text-stroke: 2.4px var(--os-ink); paint-order: stroke fill; }

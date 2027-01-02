@@ -90,7 +90,7 @@ export function sectionStyleFields(colorSchemes: { id: string; name: string }[] 
     style("Finishing touches", { key: "edgeShape", label: "Bottom edge", kind: "select", options: EDGE_SHAPES, hint: "The next part shows through the edge, so it needs a colour or photo of its own." }),
     style("Finishing touches", { key: "dotGround", label: "Dotted background", kind: "select", options: GROUNDS, hint: "Behind the words and photos. A background picture or two colours cover it." }),
     style("Finishing touches", { key: "photoTouch", label: "Around the photos", kind: "select", options: PHOTO_TOUCHES, hint: "For parts whose photos stand in a frame, and the Poster and Side by side page layouts." }),
-    style("Finishing touches", { key: "touchInk", label: "Second colour", kind: "color", hint: "For the second ink, the paper strips, the ink edge, the tape or the print underneath. Blank uses your buttons' colour for ink, and paper for the rest." }),
+    style("Finishing touches", { key: "touchInk", label: "Second colour", kind: "color", hint: "Empty: your buttons' colour for ink, and paper for the strips, tape and prints." }),
     style("Finishing touches", { key: "photoFrame", label: "Photo shape", kind: "select", options: PHOTO_FRAMES, hint: "For parts whose photos stand in a frame: photo beside words, columns, team, galleries and the lookbook." }),
     style("Finishing touches", { key: "photoHang", label: "Photo hangs over the next part", kind: "select", options: PHOTO_HANGS, hint: "On computers and tablets, for a photo beside words." }),
     style("Finishing touches", { key: "overlapAbove", label: "Sits over the part above", kind: "range", min: 0, max: 240, suffix: "px", hint: "Slides this part up over the one before it." }),

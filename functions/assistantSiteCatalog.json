@@ -2023,7 +2023,7 @@
 {"key":"titleLook","label":"Title look","kind":"select","options":[["","Plain"],["offset","Second ink"],["strips","Paper strips"],["outline","Outline"]],"group":"Finishing touches"},
 {"key":"edgeShape","label":"Bottom edge","kind":"select","options":[["","Straight"],["line","Line"],["curve","Curve"],["slope","Slope"],["wave","Wave"],["dots","Rising dots"],["torn","Torn paper"],["ticket","Ticket"]],"group":"Finishing touches"},
 {"key":"dotGround","label":"Dotted background","kind":"select","options":[["","Plain"],["fine","Fine dots"],["big","Big dots"]],"group":"Finishing touches"},
-{"key":"photoTouch","label":"Around the photos","kind":"select","options":[["","As it is"],["offset","Ink edge"],["tape","Taped"],["stack","Stack of prints"]],"group":"Finishing touches"},
+{"key":"photoTouch","label":"Around the photos","kind":"select","options":[["","As it is"],["offset","Ink edge"],["tape","Taped"],["stack","Stacked prints"]],"group":"Finishing touches"},
 {"key":"touchInk","label":"Second colour","kind":"color","group":"Finishing touches"},
 {"key":"photoFrame","label":"Photo shape","kind":"select","options":[["","As it is"],["square","Square"],["rounded","Rounded"],["arch","Arch"],["oval","Oval"]],"group":"Finishing touches"},
 {"key":"photoHang","label":"Photo hangs over the next part","kind":"select","options":[["","No"],["little","A little"],["more","More"]],"group":"Finishing touches"},

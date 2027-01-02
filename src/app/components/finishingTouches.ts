@@ -34,7 +34,7 @@ export const PHOTO_TOUCHES: OptionItem[] = [
   { value: "", label: "As it is" },
   { value: "offset", label: "Ink edge" },
   { value: "tape", label: "Taped" },
-  { value: "stack", label: "Stack of prints" },
+  { value: "stack", label: "Stacked prints" },
 ];
 export const PHOTO_FRAMES: OptionItem[] = [
   { value: "", label: "As it is" },

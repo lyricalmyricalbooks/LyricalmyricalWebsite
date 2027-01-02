@@ -93,13 +93,13 @@ const sentence = (list: string[]) => { const t = list.join(", "); return t[0].to
 function Tiles({ title, id, list, now, picture, onPick, note }: { title: string; id: string; list: { value: string; label: string }[]; now: string; picture: (value: string) => ReactNode; onPick: (value: string, label: string) => void; note?: string }) {
   return <section className="studio-choice" data-finish={id}>
     <h3 className="studio-part-sub">{title}</h3>
-    <div className="studio-choice-grid" role="group" aria-label={title}>
+    <div className="studio-choice-grid" data-count={list.length} role="group" aria-label={title}>
       {list.map(o => <button key={o.value} type="button" className="studio-choice-tile" aria-pressed={now === o.value} data-pick={o.value || "none"} onClick={() => { if (now !== o.value) onPick(o.value, o.label); }}>
         <span className="studio-finish-picture" aria-hidden="true">{picture(o.value)}</span>
         <span>{o.label}</span>
       </button>)}
     </div>
-    {note && <p className="studio-hint">{note}</p>}
+    {note && <p className="studio-hint studio-finish-note">{note}</p>}
   </section>;
 }
 
