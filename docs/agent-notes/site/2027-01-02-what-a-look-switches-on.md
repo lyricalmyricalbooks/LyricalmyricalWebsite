@@ -16,6 +16,10 @@ nothing is written to the design. Other looks keep every one of these off.
 - `cart-loud-checkout`: Checkout filled, with the same total the bag shows. Display only: the server prices the order.
 - `phone-menu-links`: a full-screen menu with a line under each link, Artists, Track order, and one link in the announcement colour.
 - `rescue-books`: in-stock books on a missing page and an empty wishlist. Reads the books the page already has, no new request.
+  The row is its own file, fetched only when it shows: a book page is at 419 of its 420 KB budget, so new parts go in late too.
 
 **Photo row on phones** (`pdpThumbsPhone: "row"`) uses the setting from PR #1072. `phoneThumbsCss` must stay after the fill rules:
 both have the same weight, so the later one wins. A thumbnail is always cut at the edge, so the row looks like it moves.
+
+**Phone header row** (`phoneHeader.ts` › `WORD_ROW`, only with the word Menu): name, search, bag and Menu share the row with even
+gaps and both ends on the page's margin; below 360px search leaves, because the menu has it.

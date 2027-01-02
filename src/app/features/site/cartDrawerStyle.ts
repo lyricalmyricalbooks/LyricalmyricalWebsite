@@ -121,8 +121,9 @@ export function cartDrawerCss(design: any): string {
     `${S} .fm-bag-empty-icon{border:var(--bag-edge-w) solid var(--bag-edge);color:var(--bag-muted);}`,
     // Checkout as the loudest part (extras/cart-loud-checkout): filled, flat, and the suggested book's button a link.
     ...(d.cartDrawerLoudCheckout === true ? [
-      `${S} .fm-bag-checkout.fm-bag-checkout{background:${ctaBg};color:${ctaText};border-color:${ctaBg};box-shadow:none;font-family:inherit;font-size:${metaSize + 5}px;font-weight:800;letter-spacing:.03em;}`,
-      `${S} .fm-bag-upsell-quiet.fm-bag-upsell-quiet{background:transparent;color:${fg};border:0;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:4px;}`,
+      `${S} .fm-bag-checkout.fm-bag-checkout,${S} .fm-bag-empty-go.fm-bag-empty-go{background:${ctaBg};color:${ctaText};border-color:${ctaBg};box-shadow:none;font-family:inherit;font-size:${metaSize + 5}px;font-weight:800;letter-spacing:.03em;}`,
+      `${S} .fm-bag-upsell-quiet.fm-bag-upsell-quiet{background:transparent;color:${fg};border:0;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:4px;width:auto;padding:0;margin:-10px 0 -8px 72px;}`,
+      `${S} .fm-bag-upsell:has(.fm-bag-upsell-quiet){flex-wrap:wrap;}${S} .fm-bag-upsell:has(.fm-bag-upsell-quiet) > .min-w-0{flex-basis:calc(100% - 72px);}`,
     ] : []),
   ].join("");
 }

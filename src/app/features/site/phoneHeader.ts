@@ -7,6 +7,16 @@ import { DEVICE_MEDIA, PHONE_MAX } from "./breakpoints";
 
 export const phoneCompactHeader = (d: any): boolean => d?.phoneCompactHeader !== false;
 
+/** Name, search, bag and the word Menu on one phone row: the same air between each, both ends on the page's margin. */
+const WORD_ROW = `@media (max-width:${PHONE_MAX}px){`
+  + `.fm-hdr-row.fm-hdr-row{padding-right:16px;}`
+  + `header .fm-hdr-row .fm-logo,.fm-menu-panel .fm-hdr-row .fm-logo{font-size:min(22px,4.8vw) !important;}`
+  + `header .fm-hdr-search-icon{margin-inline:-9px;}`
+  + `.fm-hdr-cart.fm-hdr-cart{padding-inline:9px;letter-spacing:.1em;}`
+  + `.fm-hdr-row [data-ga-menu="phone"] .fm-hdr-word,.fm-menu-panel .fm-hdr-row .fm-hdr-word{font-size:15px;font-weight:600;}`
+  + `.fm-hdr-row [data-ga-menu="phone"]{margin-left:6px;}`
+  + `}@media (max-width:359.98px){header .fm-hdr-search-icon{display:none !important;}}`;
+
 export function phoneHeaderCss(design: any): string {
   if (!phoneCompactHeader(design)) return "";
   return `@media (max-width:${PHONE_MAX}px){`
@@ -17,7 +27,7 @@ export function phoneHeaderCss(design: any): string {
     + `.fm-hdr-cart.fm-hdr-cart{padding:8px 12px;gap:6px;}`
     + `}`
     // The smallest phones: the name, bag and Menu fill the row; search stays in the menu.
-    + (design?.phoneMenuWord === true && design?.mobileNavStyle === "icon" ? `@media (max-width:359.98px){header .fm-hdr-search-icon{display:none !important;}}` : "");
+    + (design?.phoneMenuWord === true && design?.mobileNavStyle === "icon" ? WORD_ROW : "");
 }
 
 /** Tablets: a large text logo gives way to the search, wishlist, currency and bag beside it (they used to sit on top of it). */

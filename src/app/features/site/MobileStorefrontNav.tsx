@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Menu as MenuIcon, Minus, Plus, X } from "lucide-react";
 import { accountsEnabled } from "./customerAccounts";
 import { Link, useLocation } from "react-router";
-import { navActiveColor } from "./headerNav";
+import { contentMaxWidth, contentSideMargin, contentWidthMode, navActiveColor } from "./headerNav";
 import { NavDropdown } from "./NavDropdown";
 import { elementScheme } from "./colorSchemes";
 import { CurrencySelector } from "../../CurrencyContext";
@@ -71,7 +71,7 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
     {/* In the panel the rest sit in a quieter list under a rule. */}
     {big && !big.every && !lined && <hr className="mx-6 my-3 border-current/15" />}
     {lined && headerButtonTo(d) && <div className={row}><SmartLink className={big.className} style={big.style} onClick={close} to={headerButtonTo(d)}>{getCopy(design, "headerButtonLabel")}</SmartLink></div>}
-    <div className={lined ? "flex flex-wrap items-center gap-x-5 gap-y-1 px-6 pt-4" : "contents"}>
+    <div className={lined ? "flex flex-wrap items-center gap-x-5 gap-y-1 pt-4" : "contents"} style={lined ? { paddingInline: "var(--page-side, 24px)" } : undefined}>
     {!d.hideHeaderSearch && <button {...small} className={`${small.className} text-left`} onClick={() => { close(); onSearch(); }}>{getCopy(design, "navSearch")}</button>}
     {!lined && headerButtonTo(d) && <SmartLink className={big?.className || linkClass} style={big?.style} onClick={close} to={headerButtonTo(d)}>{getCopy(design, "headerButtonLabel")}</SmartLink>}
     {!d.hideHeaderWishlist && <Link {...small} onClick={close} to="/wishlist">{getCopy(design, "ariaWishlist")}</Link>}
@@ -119,7 +119,7 @@ function PhonePanelMenu({ design, links, asWord = false }: { asWord?: boolean; d
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     // Opened by the designer, the keyboard stays where the owner is typing.
-    if ((window as any).__studioOpenOverlay !== "menu") panel.current?.querySelector<HTMLElement>("button, a")?.focus();
+    if ((window as any).__studioOpenOverlay !== "menu") panel.current?.focus();
     return () => { document.body.style.overflow = before; };
   }, [open]);
   const d = layerDesign(design, design?.storefront);
@@ -134,21 +134,23 @@ function PhonePanelMenu({ design, links, asWord = false }: { asWord?: boolean; d
       {!plainButton && <MenuIcon size={18} aria-hidden="true" />}<span className={plainButton ? "" : "max-md:sr-only"}>{getCopy(design, "navMenu")}</span>
     </button>
     {open && typeof document !== "undefined" && createPortal(
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={getCopy(design, "navMenu")} data-fm-store="" data-plain={word && size ? "" : undefined}
-        className="fm-menu-panel fixed inset-0 z-[80] flex flex-col overflow-y-auto"
-        style={{ backgroundColor: "var(--bg-color, var(--background))", color: "var(--text-color, var(--text))", fontFamily: "var(--body-font, inherit)" }}
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={getCopy(design, "navMenu")} data-fm-store="" data-plain={word && size ? "" : undefined}
+        className="fm-menu-panel fixed inset-0 z-[80] flex flex-col overflow-y-auto outline-none"
+        style={{ backgroundColor: "var(--bg-color, var(--background))", color: "var(--text-color, var(--text))", fontFamily: "var(--body-font, inherit)",
+          // The links start right under the shop's name, whose row follows the page's side margin.
+          ...(word ? { "--page-side": `calc(${contentWidthMode(design) === "margins" ? contentSideMargin(design) : 0}vw + 16px)` } as CSSProperties : undefined) }}
         onKeyDown={e => {
           if (e.key === "Escape") return close();
           // Tab stays inside the open panel (it covers the page).
           if (e.key !== "Tab") return;
           const stops = [...(panel.current?.querySelectorAll<HTMLElement>("a[href], button, select") || [])];
           const [first, last] = [stops[0], stops[stops.length - 1]];
-          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+          if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { e.preventDefault(); last?.focus(); }
           else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
         }}>
         <style>{PANEL_CSS}</style>
         {word ? (
-          <div className="fm-hdr-row relative z-[1] flex min-h-16 items-center justify-between gap-4 px-6">
+          <div className="fm-hdr-row relative z-[1] mx-auto flex min-h-14 w-full items-center justify-between gap-4 px-6" style={{ maxWidth: contentMaxWidth(design) }}>
             <Link to="/" onClick={close} className="fm-menu-name min-w-0 truncate"><LogoMark design={d} /></Link>
             <span className="flex shrink-0 items-center gap-6">
               {d.hideCartButton !== true && <button type="button" className="fm-hdr-word min-h-11" onClick={() => { setOpen(false); setIsCartOpen(true); }}>{getCopy(design, "cartLabel")} <span translate="no">({cartCount})</span></button>}

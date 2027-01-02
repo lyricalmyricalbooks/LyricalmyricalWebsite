@@ -412,6 +412,8 @@ export function productPageCss(design: any): string {
   css += `${fill}[data-last-row="left"] .fm-pdp-thumb,${fill}[data-last-row="center"] .fm-pdp-thumb{flex-grow:0;}`;
   css += `${fill}[data-last-row="center"]{justify-content:center;}`;
   css += phoneThumbsCss(d, thumbSize, thumbGap);
+  // The details tabs keep to one line on phones: tighter words, and a long set slides instead of stepping down.
+  css += `@media (max-width:${PHONE_MAX}px){${S} .fm-pdp-tabs [role="tablist"]{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}${S} .fm-pdp-tab{flex:1 0 auto;padding:0 9px;letter-spacing:.04em;white-space:nowrap;}}`;
   return css;
 }
 

@@ -431,7 +431,7 @@ export function CartDrawer() {
                   )}
                   <p className="fm-bag-meta">{getCopy(design, "cartEmpty")}</p>
                   {showEmptyButton && (
-                    <button onClick={continueShopping} className="fm-bag-cta px-6 min-w-[220px] flex items-center justify-center gap-3">
+                    <button onClick={continueShopping} className="fm-bag-cta fm-bag-empty-go px-6 min-w-[220px] flex items-center justify-center gap-3">
                       {getCopy(design, "cartContinue")}
                     </button>
                   )}
@@ -453,7 +453,7 @@ export function CartDrawer() {
                           </h3>
                           <p className="fm-bag-meta mt-1 whitespace-nowrap" translate="no">{formatPrice(catalogUnitPrice(book, recommendedChoice(book)))}</p>
                         </div>
-                        <button onClick={() => addToCart(book, recommendedChoice(book))} aria-label={getCopy(design, "cartEmptyPicksAddAria", { title: book.title || "" })} className="fm-bag-upsell-btn shrink-0 px-4 min-h-[44px] w-full md:w-auto">
+                        <button onClick={() => addToCart(book, recommendedChoice(book))} aria-label={getCopy(design, "cartEmptyPicksAddAria", { title: book.title || "" })} className={`fm-bag-upsell-btn${loudCheckout ? " fm-bag-upsell-quiet" : ""} shrink-0 px-4 min-h-[44px] w-full md:w-auto`}>
                           {getCopy(design, "cartEmptyPicksAdd")}
                         </button>
                       </li>

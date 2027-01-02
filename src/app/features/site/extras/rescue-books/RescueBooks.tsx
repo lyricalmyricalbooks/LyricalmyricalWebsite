@@ -1,30 +1,21 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useCurrency } from "../../../../CurrencyContext";
-import { quickAddChoice } from "../../buyable";
 import { cardCreator } from "../../cardCreator";
 import { displayPrice } from "../../displayPrice";
-import { emptyBagPicks } from "../../emptyBagPicks";
-import { isLiveBook } from "../../liveBook";
 import { framingStyle } from "../../photoFraming";
 import { gridPhotoSizes, photoSrcSet, smallPhotoUrl } from "../../photoSources";
 import { PhotoToneDefs } from "../../PhotoToneDefs";
 import { bookSlug } from "../../staffNotes";
 import { ALL_BOOKS_PATH } from "../../collectionPath";
 import { getCopy } from "../../storeCopy";
-import { accessibleText } from "../../colorSchemes";
-import { regionProps, regionVisible } from "../../storefrontRegions";
+import { regionProps } from "../../storefrontRegions";
 import { breakableTitle } from "../../titleBreaks";
-
-/** Up to four books that can be bought right now, or none while the switch is off. */
-export const rescueBooks = (design: any, books: any[] = []): any[] =>
-  design?.showRescueBooks === true && regionVisible(design, "rescueBooks")
-    ? emptyBagPicks(books.filter(b => b.status === "published" && isLiveBook(b) && b.photos?.[0]?.url && quickAddChoice(b).inStock), 4) : [];
+import { rescueButtonLook } from "./rescuePicks";
 
 /** The row itself, with the way to every book under it. `children` are the words above. */
-export function RescueBooks({ design, picks, children }: { design: any; picks: any[]; children?: ReactNode }) {
+export default function RescueBooks({ design, picks, children, button = true }: { design: any; picks: any[]; children?: ReactNode; button?: boolean }) {
   const { formatBookPrice } = useCurrency();
-  const bg = design?.buttonColor || design?.primaryColor || "var(--accent)";
   return <div {...regionProps("rescueBooks")} data-ga-list="Rescue books" className="fm-rescue w-full">
     {children}
     <div className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-4 md:gap-6">
@@ -44,7 +35,6 @@ export function RescueBooks({ design, picks, children }: { design: any; picks: a
         </article>;
       })}
     </div>
-    <Link to={ALL_BOOKS_PATH} className="fm-rescue-all custom-btn mt-9 inline-flex min-h-[52px] items-center px-7 py-3 text-sm font-bold"
-      style={{ "--btn-bg": bg, "--btn-text": accessibleText(design?.buttonTextColor || "var(--on-accent)", bg), borderRadius: Number(design?.buttonRadius) || 0, textTransform: (design?.buttonUppercase ?? true) ? "uppercase" : undefined } as CSSProperties}>{getCopy(design, "rescueButton")}</Link>
+    {button && <div className="mt-9"><Link to={ALL_BOOKS_PATH} {...rescueButtonLook(design)}>{getCopy(design, "rescueButton")}</Link></div>}
   </div>;
 }

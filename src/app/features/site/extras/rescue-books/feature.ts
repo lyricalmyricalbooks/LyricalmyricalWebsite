@@ -15,7 +15,8 @@ export default {
     fields: [
       { key: "rescueTitle", label: "Missing page with books: heading", default: "That page has gone." },
       { key: "rescueLine", label: "Missing page with books: line under it", default: "These books haven’t." },
-      { key: "rescueButton", label: "Books on a missing page or empty wishlist: button", default: "See all books" },
+      { key: "rescueWishlist", label: "Empty wishlist with books: heading over them", default: "Books to start with" },
+      { key: "rescueButton", label: "Missing page with books: button", default: "See all books" },
     ],
   },
   regions: {
