@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acquisitionRows, deviceFromUserAgent, sourceSummary } from "./orderAcquisition";
+import { acquisitionRows, deviceFromUserAgent, orderReferral, sourceSummary } from "./orderAcquisition";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
 
@@ -23,6 +23,14 @@ describe("How they found you", () => {
     expect(rows.some(r => r.label === "Note")).toBe(true);
     expect(sourceSummary({ referralSource: "direct" })).toBe("Direct visit");
     expect(acquisitionRows({})).toEqual([]);
+  });
+
+  it("keeps the name of an ad, whatever page it was shown on", () => {
+    const acquisition = { source: "google", medium: "cpc", clickId: "gclid", referrer: "googleads.g.doubleclick.net/pagead" };
+    expect(sourceSummary({ acquisition })).toBe("Google (a paid ad)");
+    expect(orderReferral({ acquisition, referralSource: "google" })).toBe("google");
+    // A link tagged for a campaign, opened from an email, was counted under the name in its tag.
+    expect(orderReferral({ acquisition: { source: "google", campaign: "summer", referrer: "mail.google.com/mail" }, referralSource: "google" })).toBe("google");
   });
 
   it("names devices", () => {

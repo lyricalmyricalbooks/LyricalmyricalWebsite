@@ -512,10 +512,13 @@ function smallCover(book) {
   // Older books keep a photo as a plain address, or only the old coverImage field.
   const photo = typeof first === "string" ? { url: first } : first || (book?.coverImage ? { url: String(book.coverImage) } : null);
   if (!photo) return "";
-  const copies = String(photo.srcset || "").split(",").map(part => {
-    const [url, width] = part.trim().split(/\s+/);
-    return { url, width: parseInt(width, 10) || 0 };
-  }).filter(c => /^https:\/\//.test(c.url || "") && c.width > 0).sort((a, b) => a.width - b.width);
+  // A photo lists its copies as [{ url, w }]; text in the browser's own srcset form is read too.
+  const listed = Array.isArray(photo.srcset) ? photo.srcset.map(c => ({ url: c?.url, width: Number(c?.w) || 0 }))
+    : String(photo.srcset || "").split(",").map(part => {
+      const [url, width] = part.trim().split(/\s+/);
+      return { url, width: parseInt(width, 10) || 0 };
+    });
+  const copies = listed.filter(c => /^https:\/\//.test(c.url || "") && c.width > 0).sort((a, b) => a.width - b.width);
   const url = (copies.find(c => c.width >= 240) || copies[copies.length - 1] || {}).url || photo.url || "";
   return /^https:\/\//.test(url) ? text(url, 1000) : "";
 }
@@ -663,6 +666,8 @@ function linkedForApp(books, links, now = Date.now()) {
       sharedWith: shared.get(inventoryBookId),
       // For the app's new book checklist: is the page really out?
       status: bookState(book, now),
+      // The app shows its books by this photo.
+      cover: smallCover(book),
     };
   });
 }

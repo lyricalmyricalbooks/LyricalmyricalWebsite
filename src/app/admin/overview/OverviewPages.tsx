@@ -1,9 +1,9 @@
 // The Overview's designed pages (owner's handoff "UI Overview page redesign", 3 December 2026). Each page is one fixed
 // layout drawn from the figures the board already loads; nothing here reads Firestore. Model: overviewPages.ts.
 import type { BookTab } from "../BookEditor";
-import { BookOpen, Boxes, CircleX, Percent, ShoppingBag, ShoppingCart, TriangleAlert, Users, type LucideIcon } from "lucide-react";
+import { Boxes, CircleX, Percent, ShoppingBag, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { ShareBar, TileSpark, type Tint, withGlyph } from "../riso/bento";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { PageWarningsSlot } from "../riso/components";
 import { openOrdersQueue } from "../Orders";
 import { bookAuthor } from "../catalogList";
@@ -12,6 +12,12 @@ import { orderHref } from "./OverviewParts";
 import type { Order, PeriodTotals } from "./overviewInsights";
 import type { Range } from "./overviewRange";
 import type { Funnel } from "./overviewSources";
+import { visitorsWhoBuy } from "./overviewTraffic";
+import type { Trust } from "./trafficTrust";
+import { VisitorsPage } from "./OverviewVisitorsPage";
+import { useVisitors, type VisitorsExtra } from "./useVisitors";
+import { boughtWords, cameWords, doingHref, type DoGo } from "./visitorsPage";
+import type { VisitorView } from "./overviewTabs";
 import type { LeadStory } from "./overviewStory";
 import type { BandId } from "./overviewBoard";
 import { TrendCard } from "./OverviewTrend";
@@ -33,7 +39,7 @@ export const PAGE_HEAD: Record<BandId | "all", { title: string; sub: string }> =
   all: { title: "Overview", sub: "" },
   sales: { title: "Money", sub: "What came in, and the newest orders." },
   titles: { title: "Books", sub: "Every book side by side." },
-  traffic: { title: "Visitors", sub: "Traffic, sources, and conversion." },
+  traffic: { title: "Visitors", sub: "" },
   search: { title: "Google", sub: "Searches and page speed." },
   customers: { title: "Customers", sub: "Who buys and comes back." },
   stock: { title: "Stock", sub: "What is running out or gone." },
@@ -50,6 +56,10 @@ export type PagesInput = {
   /** Where visitors come from, and (shop counter only) the first day it recorded anything: earlier days are gaps. */
   trafficSource?: "google" | "shop"; visitsSince?: string | null;
   funnel: Funnel | null;
+  /** "Can I trust these?": each count beside the others, and whether any has stopped. */
+  trust: Trust;
+  /** What the Visitors page reads beside these, and its open sub tab. */
+  visits: VisitorsExtra; view?: VisitorView; openView?: (view: VisitorView) => void;
   sources: Array<{ name: string; value: number }> | null;
   story: LeadStory | null;
   needs: NeedsInput;
@@ -70,7 +80,7 @@ function NeedsBar({ input, low, go }: { input: NeedsInput; low: number | null; g
   const byId = new Map(items.map(i => [i.id, i]));
   const chips: Chip[] = [];
   const add = (id: string, tone: Chip["tone"], mark?: string) => { const i = byId.get(id); if (i) chips.push({ id, text: i.text, tone, mark, to: () => go.link(i.to) }); };
-  add("health", "red", "✕"); add("requests", "red"); add("pack", "sky"); add("ship", "sky");
+  add("health", "red", "✕"); add("visits-checkout", "red"); add("visits-drop", "red"); add("visits-takeoff", "mint"); add("requests", "red"); add("pack", "sky"); add("ship", "sky");
   add("soldOut", "red", "⚠");
   if (low && low > 0) chips.push({ id: "low", text: `${low} running low`, tone: "amber", to: () => go.page("stock") });
   add("reviews", "mint"); add("messages", "sky");
@@ -169,12 +179,29 @@ function useSeries(input: PagesInput) {
   }, [input.paid, input.range, input.visitsOn]);
 }
 
+/** Who came, in the same words as the Visitors page, and the first thing worth doing about it. */
+function Came({ input, go }: { input: PagesInput; go: Go }) {
+  const { visitors, cur, range } = input, { doing } = useVisitors(input), first = doing?.[0];
+  return (
+    <div className="ovp-row ovp-row-21">
+      <article className="ovp-card ovv-came">
+        {input.trafficFailed ? <Wait>Visits could not be loaded.</Wait> : !visitors ? <Wait /> : <div className="ovv-hero"><strong>{visitors.cur.toLocaleString("en-CA")}</strong>
+          <p>{cameWords(visitors.cur, visitors.prev, range.before)} {cur && boughtWords(cur.webOrders)} <button type="button" className="ovp-link" onClick={() => go.page("traffic")}>See visitors</button></p></div>}
+      </article>
+      <article className="ovp-card ovp-ink ovv-doing"><h2 className="ovp-h2">Worth doing</h2>
+        {!doing ? <Wait>{input.ordersFailed || input.trafficFailed ? "Some figures could not be loaded." : "Loading…"}</Wait> : !first ? <p className="ovv-quiet">Nothing stands out in these days.</p>
+          : <ul><li><strong>{first.title}</strong><span>{first.why}</span><button type="button" className="ovv-go" onClick={() => go.doing(first.go)}>{first.button}</button></li></ul>}
+      </article>
+    </div>
+  );
+}
+
 function Desk({ input, go }: { input: PagesInput; go: Go }) {
   const { cur, prev, visitors, money, range } = input;
   const series = useSeries(input);
   const lines = useMemo(() => (input.books ? stockLines(input.books, input.lowAt) : null), [input.books, input.lowAt]);
   const counts = lines ? stockCounts(lines) : null;
-  const conv = cur && visitors ? { cur: visitors.cur > 0 ? (cur.orders / visitors.cur) * 100 : 0, prev: visitors.prev > 0 ? (prev!.orders / visitors.prev) * 100 : 0 } : null;
+  const conv = cur && prev && visitors ? visitorsWhoBuy(visitors, cur, prev) : null;
   const trafficWait = input.trafficFailed ? "—" : "…";
   const spark = (metric: "orders" | "visitors" | "conversion") => (!series ? [] : metric === "orders" ? metricLine(series.buckets, metric).cur : visitors ? trafficLine(series.buckets, metric, input.visitsSince) : []);
   const kpis: Array<Omit<FigureProps, "values"> & { id: "orders" | "visitors" | "conversion" }> = [
@@ -210,6 +237,7 @@ function Desk({ input, go }: { input: PagesInput; go: Go }) {
         </article>
         {kpis.map(({ id, ...k }) => <Figure key={id} {...k} values={spark(id)} />)}
       </div>
+      <Came input={input} go={go} />
       <div className="ovp-row ovp-row-111">
         <article className="ovp-card ovp-lead">
           <Mono className="ovp-lead-kicker">Lead story · {range.phrase}</Mono>
@@ -364,52 +392,6 @@ function Titles({ input }: { input: PagesInput }) {
   );
 }
 
-// ── Visitors ────────────────────────────────────────────────────────────────────────────────────────────────────
-function Visitors({ input }: { input: PagesInput }) {
-  const { visitors, funnel, cur } = input;
-  const steps = visitors && funnel && cur ? [
-    { n: "Visitors", v: visitors.cur }, { n: "Viewed a book", v: funnel.view }, { n: "Added to cart", v: funnel.add_to_cart }, { n: "Purchased", v: cur.orders },
-  ] : null;
-  const top = steps ? Math.max(steps[0].v, ...steps.map(s => s.v), 1) : 1;
-  const d = visitors ? deltaWords(visitors.cur, visitors.prev, "count") : null;
-  const series = useSeries(input);
-  const days = series && visitors ? trafficLine(series.buckets, "visitors", input.visitsSince) : [];
-  const STEPS: Array<{ icon: LucideIcon; tint: Tint }> = [{ icon: Users, tint: "sky" }, { icon: BookOpen, tint: "lilac" }, { icon: ShoppingCart, tint: "apricot" }, { icon: ShoppingBag, tint: "mint" }];
-  return (
-    <>
-      <div className="ovp-row ovp-row-21">
-        <article className="ovp-card ovp-blush" data-tint="sky">
-          <Mono className="ovp-ink-text">Visitors</Mono>
-          <div className="ovp-visitors-value">{visitors ? visitors.cur.toLocaleString() : input.trafficFailed ? "—" : "…"}</div>
-          {d && <div className="ovp-visitors-delta" data-tone={d.tone}>{d.tone === "flat" ? `Same as ${input.range.before}` : `${d.text} than ${input.range.before}`}</div>}
-          <TileSpark values={days} />
-        </article>
-        <article className="ovp-card">
-          <h2 className="ovp-h2 ovp-mb">Sources</h2>
-          <Bars rows={input.sources} tone="red" failed={input.trafficFailed} empty="No visits recorded in this period." />
-        </article>
-      </div>
-      <article className="ovp-card ovp-pad28">
-        <h2 className="ovp-h2 ovp-mb20">Visitor to sale</h2>
-        {input.trafficFailed ? <Wait>Visits could not be loaded.</Wait> : !steps ? <Wait /> : (
-          <ol className="ovp-funnel">
-            {steps.map((s, i) => {
-              const Icon = STEPS[i].icon;
-              return (
-                <li key={s.n} data-tint={STEPS[i].tint}>
-                  <span className="ovp-funnel-name"><span className="cb-mark" data-tint={STEPS[i].tint} aria-hidden="true"><Icon size={18} /></span>{s.n}</span>
-                  <span className="ovp-funnel-track"><span className="ovp-funnel-bar" data-step={i} style={{ width: `${s.v > 0 ? Math.max(2, (s.v / top) * 100) : 0}%` }} /></span>
-                  <b>{s.v.toLocaleString()}</b>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </article>
-    </>
-  );
-}
-
 // ── Stock ───────────────────────────────────────────────────────────────────────────────────────────────────────
 function Stock({ input }: { input: PagesInput }) {
   const lines: StockLine[] | null = useMemo(() => (input.books ? runningOut(stockLines(input.books, input.lowAt)) : null), [input.books, input.lowAt]);
@@ -446,20 +428,22 @@ function Stock({ input }: { input: PagesInput }) {
   );
 }
 
-type Go = { link: (to: NeedsLink) => void; page: (p: BandId) => void };
+type Go = { link: (to: NeedsLink) => void; page: (p: BandId) => void; doing: (to: DoGo) => void };
 
 /** One designed page. Everything shows the Daily desk (the handoff), with the whole board below it. */
 export function OverviewPage({ page, input }: { page: DesignedPage; input: PagesInput }) {
+  const asked = useRef<DoGo | null>(null); // what Today's button asked Visitors to show
   const go: Go = {
     link: to => { if (to.hash) { window.location.hash = to.hash; return; } if (to.queue) openOrdersQueue(to.queue); input.setActiveTab?.(to.tab); },
     page: p => input.openPage(p),
+    doing: to => { if (to.to === "book") { input.onEditBook?.(to.id); return; } asked.current = to; window.location.hash = doingHref(to); },
   };
   return (
     <div className="ovp-page" data-page={page}>
       {page === "today" || page === "all" ? <Desk input={input} go={go} />
         : page === "sales" ? <Sales input={input} />
         : page === "titles" ? <Titles input={input} />
-        : page === "traffic" ? <Visitors input={input} />
+        : page === "traffic" ? <VisitorsPage input={input} asked={asked} />
         : page === "customers" ? <Customers key={input.people.reloadKey} input={input} />
         : page === "search" ? <SearchHealth key={input.people.reloadKey} input={input} />
         : <Stock input={input} />}

@@ -1,0 +1,9 @@
+# Right visitor numbers (stage 1 of the analytics plan)
+
+- **One list of sites:** `src/shared/visitSources.ts` names every source. Every shopper downloads it, so the owner's words for each one, the older-order fix and the email tags are in `sourceWords.ts`, and the orders spreadsheet moved from `lib/commerce.ts` to `admin/bookkeepingCsv.ts`. Sites match by exact address or subdomain. The old rule looked for "t.co" anywhere, so ChatGPT, Pinterest, Reddit and Copilot were counted as Twitter. Add a site there and nowhere else.
+- **Older orders** are named right when read (`orderCameFrom` in `admin/orderSource.ts`, `orderReferral` in `admin/orderAcquisition.ts`), from the page saved beside the name. Nothing saved is rewritten. An order with no saved page, and the daily `sources` counts before 2 January 2027, can't be split.
+- **The session's source** (`recordSessionSource`) reads the same way as `acquisition`: `utm_source`, then an ad click, then `?ref=`, then the page they came from. Coming back from Stripe, PayPal or a sign-in page is never a new source (`isErrand`).
+- **Emails:** marketing links go through `emailLink(url, "<email>")` (back in stock, launch, bag reminder, review request, welcome). Order and tracking links are left alone, so opening one never changes what brought a buyer.
+- **Bookshop orders** (`order.trade.account`) are sales, never visitors who bought. Every "visitors who buy" figure uses `webOrders` (`visitorsWhoBuy`), and the Monday email does the same.
+- **Can I trust these?** (`trafficTrust.ts`) shows each count side by side. `shared/counting.ts` calls a count stopped only when about ten visitors should have come and none did. The server checks the shop's own count each hour (`healthWatch.js` `counting`), shown in the admin only.
+- The Visitors page now lists Google's sources by site, not by Google's channel groups.

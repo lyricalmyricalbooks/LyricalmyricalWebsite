@@ -1217,6 +1217,11 @@ export function Checkout() {
   useEffect(() => { if (cart.length > 0 && emailTyped) void funnelApi.trackCheckoutStep("email"); }, [emailTyped, cart.length]);
   useEffect(() => { if (cart.length > 0 && detailProblems.length === 0) void funnelApi.trackCheckoutStep("address"); }, [detailProblems.length, cart.length]);
   useEffect(() => { if (deliveryPriceShown) void funnelApi.trackCheckoutStep("delivery"); }, [deliveryPriceShown]);
+  // Which country's delivery price was seen, and then paid for: who delivery puts off.
+  // Kept once seen, so someone who then picks it up in person still counts as having paid.
+  const postedTo = deliveryPriceShown && !digitalOnly && availableRates.length > 0 && fulfillmentSelection.method === "shipping" ? customer.address.country : "";
+  const deliverySeenRef = useRef("");
+  useEffect(() => { if (postedTo) { deliverySeenRef.current = postedTo; void funnelApi.trackDelivery(postedTo, "seen"); } }, [postedTo]);
   // Google Analytics "add_shipping_info": the address is complete and a way to get the books is picked (once a day).
   useEffect(() => {
     if (!deliveryPriceShown || !cartRef.current.length || (!digitalOnly && !fulfillmentSelection.optionId)) return;
@@ -1225,6 +1230,7 @@ export function Checkout() {
 
   const completePurchase = async () => {
     void funnelApi.trackCheckoutStep("pay");
+    if (deliverySeenRef.current) void funnelApi.trackDelivery(deliverySeenRef.current, "pay");
     if (cartRef.current.length) ga4Once(`add_payment_info_${ga4Day()}`, "add_payment_info", { ...ga4Bag(), payment_type: String(selectedPaymentMethod || "").slice(0, 40) });
     if (catalogState !== "ready") {
       setNotice({ tone: "error", text: c(catalogState === "failed" ? "coCatalogFailed" : "coCatalogLoading") });

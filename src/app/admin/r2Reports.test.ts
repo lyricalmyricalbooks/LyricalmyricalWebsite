@@ -9,7 +9,8 @@ import { backupAlert, checkFailedAlert } from "./adminAlerts";
 import { mergeNewestPage } from "./ordersDesk";
 import { orderDay } from "../lib/shopDay";
 import { analyticsKey } from "../lib/analyticsKeys";
-import { orderApi, shouldCountPurchase } from "../lib/commerce";
+import { shouldCountPurchase } from "../lib/commerce";
+import { bookkeepingCsv } from "./bookkeepingCsv";
 
 // 2026-10-09 23:30 in Toronto (EDT, UTC-4) is already 2026-10-10 03:30 in UTC.
 const EVENING_ORDER = "2026-10-10T03:30:00Z";
@@ -42,7 +43,7 @@ describe("#123 Toronto days for orders", () => {
     expect(csv).toContain('"2026-10-09","1"');
   });
   it("the Orders CSV adds the Toronto day beside the raw UTC moment", () => {
-    const csv = orderApi.exportToCsv([paid({ paidAt: EVENING_ORDER })]);
+    const csv = bookkeepingCsv([paid({ paidAt: EVENING_ORDER })]);
     const [header, row] = csv.split("\n");
     expect(header).toContain('"ShopDate","PaidShopDate"');
     expect(row).toContain('"2026-10-09","2026-10-09"');
@@ -54,7 +55,7 @@ describe("#122 traffic sources join visits to orders", () => {
   it("a dotted referrer is one row with its visits and its orders", () => {
     const rows = sourcePerformance({ [analyticsKey("duckduckgo.com")]: 40 }, [paid({ referralSource: "duckduckgo.com", total: 20 }), paid({ id: "b", referralSource: "DuckDuckGo.com", total: 30 })]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ source: "duckduckgo com", visits: 40, orders: 2, revenue: 50 });
+    expect(rows[0]).toMatchObject({ source: "duckduckgo", visits: 40, orders: 2, revenue: 50 });
     expect(rows[0].conversion).toBeCloseTo(5);
   });
   it("campaign names with dots join too", () => {

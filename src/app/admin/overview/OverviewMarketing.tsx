@@ -6,6 +6,7 @@ import { bookInterest, rankMap, recordedSince, sourceOf, sourcePerformance, sumM
 import { isRealPaidOrder } from "./overviewInsights";
 import { OrdersDrill } from "./OverviewDrill";
 import { countsByDay, copiesOf, ordersWithBook } from "./overviewDrill";
+import { sourceLabel } from "../../../shared/sourceWords";
 import { funnelSteps, type TrafficFigures } from "./overviewSources";
 import type { Ga4Answer } from "../googleAnalytics";
 import { BarRow, DrillList, SPLIT, Trend, money, percent } from "./OverviewParts";
@@ -52,8 +53,8 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
   const sourceColumns: Column<SourceRow>[] = [
     { key: "src", header: "Source", lead: true, render: r => r.orders > 0
       ? <button type="button" className="rp-ov-drill" aria-expanded={pickedSource === r.source} onClick={() => setPickedSource(p => (p === r.source ? null : r.source))}>
-          <DrillMark open={pickedSource === r.source} />{r.source}</button>
-      : r.source },
+          <DrillMark open={pickedSource === r.source} />{sourceLabel(r.source)}</button>
+      : sourceLabel(r.source) },
     { key: "visits", header: "Visits", numeric: true, render: r => (r.visits ? r.visits.toLocaleString() : "—") },
     { key: "orders", header: "Orders", numeric: true, render: r => r.orders },
     { key: "rev", header: "Revenue", numeric: true, render: r => money(r.revenue) },
@@ -108,7 +109,7 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
             </SectionCard>}
             {show("gaSources") && <SectionCard flush title="Sources" description="The exact site, search engine or campaign (source / medium)">
               {report.sources.length === 0 ? <EmptyState title="No visits yet" description="Sources appear once Google Analytics records visits." />
-                : <RankBars label="Sources by visits" rows={visitRows(report.sources.slice(0, 10), r => `${r.sessionSource}/${r.sessionMedium}`, r => sourceName(r.sessionSource), r => MEDIUM_WORDS[String(r.sessionMedium)] ?? String(r.sessionMedium || ""))} />}
+                : <RankBars label="Sources by visits" rows={visitRows(report.sources.slice(0, 10), r => `${r.sessionSource}/${r.sessionMedium}`, r => sourceLabel(r.sessionSource), r => MEDIUM_WORDS[String(r.sessionMedium)] ?? String(r.sessionMedium || ""))} />}
             </SectionCard>}
             {show("landing") && <SectionCard flush title="Landing pages" description="The first page people saw — where your visits start">
               {report.landing.length === 0 ? <EmptyState title="No visits yet" description="Landing pages appear once Google Analytics records visits." />
@@ -185,8 +186,8 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
                 onRowClick={r => { if (r.orders > 0) setPickedSource(p => (p === r.source ? null : r.source)); }} />}
           {pickedSource && sources.some(r => r.source === pickedSource) && (
             <div className="rp-ov-drill-body" style={{ margin: "12px 20px 0" }}>
-              <strong style={{ display: "block", marginBottom: 6 }}>Orders from {pickedSource}</strong>
-              <OrdersDrill label={`Orders from ${pickedSource}`} orders={current.filter(o => isRealPaidOrder(o) && sourceOf(o) === pickedSource)} />
+              <strong style={{ display: "block", marginBottom: 6 }}>Orders from {sourceLabel(pickedSource)}</strong>
+              <OrdersDrill label={`Orders from ${sourceLabel(pickedSource)}`} orders={current.filter(o => isRealPaidOrder(o) && sourceOf(o) === pickedSource)} />
             </div>
           )}
           <p className="rp-hint" style={{ padding: "12px 20px 16px" }}>Share a link ending in <span className="rp-mono">?ref=name</span> and it shows up here under that name. Visits with no referrer count as direct.</p>
@@ -272,7 +273,6 @@ export function OverviewMarketing({ ga, traffic, dailyCurrent, dailyAll, current
 
 /** Google Analytics' words for how a visit arrived, in the owner's words. "" = nothing worth adding. */
 const MEDIUM_WORDS: Record<string, string> = { organic: "Search", referral: "Link on another site", email: "Email", cpc: "Paid ad", social: "Social", "(none)": "Typed in or bookmarked", "(not set)": "" };
-const sourceName = (s: unknown) => (s === "(direct)" ? "Direct" : !s || s === "(not set)" ? "Unknown" : String(s).replace(/^./, c => c.toUpperCase()));
 
 /** Google Analytics rows as bars: visits, with visitors and how many stayed under the name. */
 const visitRows = (rows: Row[], key: (r: Row) => string, label: (r: Row) => string, about?: (r: Row) => string) => rows.map(r => ({

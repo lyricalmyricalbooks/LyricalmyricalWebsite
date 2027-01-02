@@ -84,14 +84,24 @@ await check("page speed +1 ok", assertSucceeds(setDoc(doc(anon, "analytics", tod
       date: busy, visits: 500, funnel: { view: 40, add_to_cart: 9, checkout_start: 5, purchase: 2 }, devices: { mobile: 9, tablet: 1, desktop: 4 },
       sources: many("s", 59), searches: many("q", 149), noResults: many("n", 149), bookViews: many("b", 299), categoryViews: many("c", 99),
       bookAdds: many("b", 299), wishlistAdds: many("b", 299), unbuyableViews: many("b", 299),
-      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, vitals: many("phone_gg", 1),
+      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, deliveryTo: many("Place", 110), links: many("post", 110), bookDid: many("b~from~s", 480), vitals: many("phone_gg", 1),
     });
   });
+  await check("busy day: a visit on a tagged link counts, with the visit and its source", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, visits: increment(1), sources: { s1: increment(1) }, devices: { mobile: increment(1) }, links: { "low-tide-story": increment(1) } }, { merge: true })));
+  await check("busy day: a book opened, with who sent them", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, funnel: { view: increment(1) }, bookViews: { b2: increment(1) }, unbuyableViews: { b2: increment(1) }, categoryViews: { c2: increment(1) }, bookDid: { "b2:from:google": increment(1) } }, { merge: true })));
+  await check("busy day: a book's photos looked through", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, bookDid: { "b2:photos": increment(1) } }, { merge: true })));
+  await check("busy day: a slow page left counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, vitals: { phone_pgg: increment(1) }, pageSpeed: { "books low-tide:p:left": increment(1) } }, { merge: true })));
+  await check("the change diary is the admin's to read", assertFails(getDoc(doc(anon, "shopChanges", "x"))));
+  await check("nobody writes the change diary from a browser", assertFails(setDoc(doc(anon, "shopChanges", "x"), { day: busy })));
+  await check("busy day: two book marks in one write refused", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, bookDid: { "b2:photos": increment(1), "b2:details": increment(1) } }, { merge: true })));
+  await check("busy day: two links in one write refused", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, links: { a: increment(1), b: increment(1) } }, { merge: true })));
   await check("busy day: a visit still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, visits: increment(1) }, { merge: true })));
   await check("busy day: a book view still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, bookViews: { b1: increment(1) } }, { merge: true })));
   await check("busy day: a funnel step still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, funnel: { view: increment(1) } }, { merge: true })));
   await check("busy day: a checkout step still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, checkout: { email: increment(1) } }, { merge: true })));
   await check("busy day: a page speed visit still counts", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, vitals: { computer_ggg: increment(1) } }, { merge: true })));
+  await check("busy day: a delivery price seen still counts, with the checkout step", assertSucceeds(setDoc(doc(anon, "analytics", busy), { date: busy, checkout: { delivery: increment(1) }, deliveryTo: { Italy_seen: increment(1) } }, { merge: true })));
+  await check("busy day: two countries in one write refused", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, deliveryTo: { Italy_pay: increment(1), France_pay: increment(1) } }, { merge: true })));
   await check("busy day: a checkout step can't go down", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, checkout: { pay: -5 } }, { merge: true })));
   await check("busy day: a sources map can't be emptied", assertFails(setDoc(doc(anon, "analytics", busy), { date: busy, sources: {} })));
 }
@@ -113,7 +123,7 @@ await check("combined: two visits in one write refused (planner splits them)", a
       date: busy2, visits: 500, funnel: { view: 40, add_to_cart: 9, checkout_start: 5, purchase: 2 }, devices: { mobile: 9, tablet: 1, desktop: 4 },
       sources: many("s", 50), searches: many("q", 140), noResults: many("n", 140), bookViews: many("b", 290), categoryViews: many("c", 90),
       bookAdds: many("b", 290), wishlistAdds: many("b", 290), unbuyableViews: many("b", 290),
-      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, vitals: many("phone_gg", 1),
+      checkout: { email: 5, address: 4, delivery: 4, pay: 3, fields: 1, declined: 1, failed: 1 }, deliveryTo: many("Place", 110), links: many("post", 110), bookDid: many("b~from~s", 480), vitals: many("phone_gg", 1),
     });
   });
   const i = () => increment(1);
@@ -247,6 +257,8 @@ await check("anon can't write the private document", assertFails(setDoc(doc(anon
   await check("admin reads the Overview notes", assertSucceeds(getDoc(doc(admin, "adminPrefs/overviewNotes"))));
   await check("Overview notes refuse extra keys", assertFails(setDoc(doc(admin, "adminPrefs/overviewNotes"), { data: "[]", updatedAt: Date.now(), extra: 1 })));
   await check("Overview notes refuse a huge payload", assertFails(setDoc(doc(admin, "adminPrefs/overviewNotes"), { data: "x".repeat(200001), updatedAt: Date.now() })));
+  await check("admin saves the links made for posts", assertSucceeds(setDoc(doc(admin, "adminPrefs/visitorLinks"), { data: "[]", updatedAt: Date.now() })));
+  await check("anon can't read the links made for posts", assertFails(getDoc(doc(anon, "adminPrefs/visitorLinks"))));
   await check("admin saves the days Google words changed", assertSucceeds(setDoc(doc(admin, "adminPrefs/seoChanges"), { data: "{}", updatedAt: Date.now() })));
   await check("signed-in customer can't read the days Google words changed", assertFails(getDoc(doc(user, "adminPrefs/seoChanges"))));
   await check("other admin prefs docs stay closed", assertFails(setDoc(doc(admin, "adminPrefs/somethingElse"), { data: "[]", updatedAt: Date.now() })));

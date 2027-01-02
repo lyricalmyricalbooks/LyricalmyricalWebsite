@@ -1,8 +1,6 @@
 import { ga4BookItem, ga4Event, purchaseEvent } from "./ga4";
-import { cleanAcquisition } from "./visitSource";
 import { inEditorPreview, trackingAllowed } from "./trackingGuard";
 import { analyticsKey, cleanSearchTerm, deviceOf } from "./analyticsKeys";
-import { orderDay } from "./shopDay";
 import { lite } from "../../lib/lite";
 
 export type FulfillmentStatus =
@@ -67,84 +65,6 @@ export const orderApi = {
         }),
       ),
     );
-  },
-
-  /**
-   * Orders as CSV for bookkeeping and sales-tax filing. By default only money that
-   * changed hands (paid, refunded) is exported; abandoned card attempts stay out.
-   * Amounts are in CAD (the shop's base currency); ChargedAmount/ChargedCurrency
-   * show what the customer actually paid when that was USD or EUR.
-   */
-  exportToCsv: (orders: any[], { paidOnly = true }: { paidOnly?: boolean } = {}): string => {
-    const header = [
-      "OrderID", "Date", "PaidAt", "Customer", "Email",
-      "Country", "Province", "PostalCode",
-      "Status", "PaymentStatus", "PaymentMethod", "FulfillmentStatus",
-      "Subtotal", "Discount", "DiscountCode", "Shipping", "Tax", "Total", "Currency",
-      "ChargedAmount", "ChargedCurrency",
-      "RefundedAt", "RefundAmount", "RefundCurrency",
-      "TrackingCarrier", "TrackingNumber", "ItemCount",
-      // The Toronto calendar day the order was placed: Date/PaidAt are UTC moments, so an evening order
-      // (and the last evening of a month or tax period) would otherwise land on the next day.
-      "ShopDate", "PaidShopDate",
-      // How the shopper found the shop (lib/visitSource.ts); older orders have only Source (referralSource).
-      "Source", "Medium", "Campaign", "ReferringPage", "LandingPage",
-    ];
-    const money = (v: any) => (v === undefined || v === null || v === "" ? "" : (Number(v) || 0).toFixed(2));
-    const kept = orders.filter(o => o.isTest !== true
-      && (!paidOnly || ["paid", "refunded", "refund_pending"].includes(o.paymentStatus)));
-    const rows = kept.map(o => {
-      const address = o.customer?.address || o.customer?.billingAddress || {};
-      const rate = Number(o.exchangeRate);
-      // The card/PayPal payment was created for exactly expectedAmountMinor in expectedCurrency.
-      const exact = o.expectedAmountMinor != null && Number.isFinite(Number(o.expectedAmountMinor)) && o.expectedCurrency;
-      const charged = exact ? money(Number(o.expectedAmountMinor) / 100)
-        : o.checkoutCurrency && o.checkoutCurrency !== "CAD" && rate > 0 ? money(Number(o.total || 0) * rate) : money(o.total);
-      return [
-        o.orderId || o.id,
-        o.createdAt || "",
-        o.paidAt || "",
-        (o.customer?.name || "").replace(/[",\n]/g, " "),
-        o.customer?.email || "",
-        address.country || "",
-        address.state || "",
-        address.zip || "",
-        o.status || "",
-        o.paymentStatus || "",
-        o.paymentMethod || "",
-        o.fulfillmentStatus || (o.status === "completed" ? "delivered" : o.paymentStatus === "paid" ? "paid" : ""),
-        money(o.subtotal),
-        money(o.discount),
-        o.appliedDiscount?.code || "",
-        money(o.shipping),
-        money(o.tax),
-        money(o.total),
-        "CAD",
-        charged,
-        exact ? String(o.expectedCurrency).toUpperCase() : o.checkoutCurrency || "CAD",
-        o.refundedAt || "",
-        // A partial refund (Stripe/PayPal Dashboard) keeps the order paid and only records refundedAmountMinor.
-        o.refund?.amount != null ? money(o.refund.amount) : Number(o.refundedAmountMinor) > 0 ? money(Number(o.refundedAmountMinor) / 100) : "",
-        o.refund?.currency || (Number(o.refundedAmountMinor) > 0 ? String(o.expectedCurrency || o.checkoutCurrency || "CAD").toUpperCase() : ""),
-        o.trackingCarrier || "",
-        o.trackingNumber || "",
-        (o.items || []).reduce((acc: number, i: any) => acc + (i.quantity || 0), 0),
-        orderDay(o.createdAt),
-        o.paidAt ? orderDay(o.paidAt) : "",
-        cleanAcquisition(o.acquisition)?.source || o.referralSource || "",
-        cleanAcquisition(o.acquisition)?.medium || "",
-        cleanAcquisition(o.acquisition)?.campaign || "",
-        cleanAcquisition(o.acquisition)?.referrer || "",
-        cleanAcquisition(o.acquisition)?.landingPage || "",
-      ];
-    });
-    // A cell starting with = + - @ is run as a formula by spreadsheet apps: quote it as text.
-    const cell = (v: any) => {
-      const text = String(v);
-      const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
-      return `"${safe.replace(/"/g, '""')}"`;
-    };
-    return [header, ...rows].map(r => r.map(cell).join(",")).join("\n");
   },
 
   downloadCsv: (filename: string, csv: string) => {
@@ -249,7 +169,7 @@ export const MAX_WRITE_RULE_COST = 12;
  * Packs queued counters into as few writes as firestore.rules' analytics match accepts, keeping their order:
  * - `visits` and each fixed-key map entry (funnel, devices, checkout) rise by at most 1 per write;
  * - a free-key map (sources, searches, noResults, bookViews, categoryViews, bookAdds, wishlistAdds, unbuyableViews,
- *   vitals) may change ONE entry per write (repeats of that same entry are added together, which the rules allow);
+ *   deliveryTo, links, bookDid, vitals, pageSpeed) may change ONE entry per write (repeats of that same entry are added together, which the rules allow);
  * - each day is its own document;
  * - a write stays inside the rules engine's budget (ruleCost, MAX_WRITE_RULE_COST).
  * Nothing is dropped: a counter that fits no planned write starts a new one. Pure, so tests can check every plan
@@ -369,14 +289,18 @@ export function queueVisit(): Promise<void> {
 
 /** True the first time `key` is seen this browser session (so reloads and back-and-forth don't double count). */
 function firstThisSession(key: string): boolean {
+  if (seenThisLoad.has(key)) return false;
+  seenThisLoad.add(key);
   try {
     if (window.sessionStorage.getItem(key)) return false;
     window.sessionStorage.setItem(key, "1");
   } catch {
-    // storage unavailable: count it
+    // storage unavailable: count it, once per page load
   }
   return true;
 }
+/** What this page load has counted: blocked browser storage can't remember it. */
+const seenThisLoad = new Set<string>();
 
 /**
  * Whether a completed purchase should be added to the funnel: never a sandbox/test order, and only once per
@@ -401,6 +325,13 @@ export function shouldCountPurchase(orderId: string, order: any, storage: Pick<S
  */
 export const CHECKOUT_STEPS = ["email", "address", "delivery", "pay", "fields", "declined", "failed"] as const;
 export type CheckoutStep = (typeof CHECKOUT_STEPS)[number];
+
+/** Where this session came from, as the day's `sources` name it. */
+function sessionSource(): string {
+  try { return mapKey((window.sessionStorage.getItem("referral_source") || "direct").toLowerCase()) || "direct"; } catch { return "direct"; }
+}
+/** One entry of the day's `bookDid`: `<book>:photos`, `<book>:details` or `<book>:from:<source>` (Visitors › Books reads them). */
+const didKey = (bookId: string, what: string) => `${mapKey(bookId)}:${what}`;
 
 export const funnelApi = {
   track: async (event: "view" | "add_to_cart" | "checkout_start" | "purchase") => {
@@ -433,15 +364,31 @@ export const funnelApi = {
   /** Where this session came from and on what kind of screen — once per session, in its own write. */
   trackSession: async () => {
     if (typeof window === "undefined" || !firstThisSession(`fm_session_${dayKey()}`)) return;
-    let source = "direct";
-    try { source = mapKey((window.sessionStorage.getItem("referral_source") || "direct").toLowerCase()) || "direct"; } catch { /* direct */ }
-    await bump({ sources: { [source]: 1 }, devices: { [deviceOf(window.innerWidth)]: 1 } });
+    await bump({ sources: { [sessionSource()]: 1 }, devices: { [deviceOf(window.innerWidth)]: 1 } });
+  },
+
+  /**
+   * A visit that arrived on a tagged link (`utm_campaign`): one made on Overview › Visitors › Links, or one in the
+   * shop's own emails. Once per link and session. `href` is the address they arrived on.
+   */
+  trackLink: async (href: string) => {
+    let name = "";
+    try { name = mapKey((new URL(href).searchParams.get("utm_campaign") || "").toLowerCase()); } catch { /* no address, no link */ }
+    // Never a name that looks like a person's address.
+    if (!name || name.includes("@") || typeof window === "undefined" || !firstThisSession(`fm_link_${name}`)) return;
+    await bump({ links: { [name]: 1 } });
   },
 
   /** A product page opened — once per book per session. */
   trackProductView: async (bookId: string) => {
     if (!bookId || typeof window === "undefined" || !firstThisSession(`fm_bookview_${bookId}`)) return;
-    await bump({ bookViews: { [mapKey(bookId)]: 1 } });
+    await bump({ bookViews: { [mapKey(bookId)]: 1 }, bookDid: { [didKey(bookId, `from:${sessionSource()}`)]: 1 } });
+  },
+
+  /** Someone looked through a book's photos, or opened one of its tabs: each once per book per session. */
+  trackBookDid: async (bookId: string, what: "photos" | "details") => {
+    if (!bookId || typeof window === "undefined" || !firstThisSession(`fm_book${what}_${bookId}`)) return;
+    await bump({ bookDid: { [didKey(bookId, what)]: 1 } });
   },
 
   /** A book put in the bag (any button: book page, cards, wishlist, bag suggestion) — once per book per session. */
@@ -469,10 +416,26 @@ export const funnelApi = {
     await bump({ checkout: { [step]: 1 } });
   },
 
+  /**
+   * The delivery price a shopper saw, and whether they then pressed Pay, by country: the difference is who delivery
+   * put off (Overview › Visitors › Buying). Each once per session and day, for books that are posted.
+   */
+  trackDelivery: async (country: string, step: "seen" | "pay") => {
+    const place = mapKey(String(country || "").trim()).slice(0, 60);
+    if (!place || typeof window === "undefined" || !firstThisSession(`fm_delivery_${place}_${step}_${dayKey()}`)) return;
+    await bump({ deliveryTo: { [`${place}_${step}`]: 1 } });
+  },
+
   /** Real page speed for this visit (lib/pageSpeed.ts), one combined entry per session. */
   trackPageSpeed: async (key: string) => {
     if (!/^(phone|computer)_[gopn]{3}$/.test(key) || typeof window === "undefined" || !firstThisSession("fm_pagespeed")) return;
     await bump({ vitals: { [key]: 1 } });
+  },
+
+  /** The visit's first page, how fast it came up and whether they left from it (lib/pageSpeed.ts), once per session. */
+  trackPageLeft: async (key: string) => {
+    if (!/^.+:[gop]:(left|on)$/.test(key) || typeof window === "undefined" || !firstThisSession("fm_pageleft")) return;
+    await bump({ pageSpeed: { [key]: 1 } });
   },
 
   /** What shoppers type into search, and whether it found anything. Personal-looking terms are never stored. */

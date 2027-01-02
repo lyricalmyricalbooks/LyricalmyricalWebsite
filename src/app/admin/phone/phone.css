@@ -99,6 +99,8 @@
   .seg{display:flex;background:var(--tile);border-radius:var(--r-card);padding:4px;margin-bottom:12px}
   .seg button{flex:1;height:44px;border-radius:var(--os-r-pill);font-weight:600;font-size:15px;text-align:center;color:var(--second);white-space:nowrap}
   .seg button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+  .seg:has(> :nth-child(4)){overflow-x:auto;scrollbar-width:none}
+  .seg:has(> :nth-child(4)) button{flex:1 0 auto;padding:0 14px}
   .seg i{font-style:normal;opacity:.65;margin-left:4px}
   .dock{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:10px;z-index:5;transition:transform .22s ease}
   .dock.off{transform:translateY(120px)}
@@ -529,6 +531,7 @@
   .as-switch { height: 44px; border: solid transparent; border-width: 6px 0; border-radius: var(--os-r-pill); }
   .as-switch[aria-checked] { background-clip: padding-box; }
   @media (max-width: 375px) { .seg button { font-size: 14px; } .seg i { margin-left: 3px; } .dk .top h1 { font-size: 27px; } }
+  .byhand { margin: 0 0 14px; font-size: 14px; overflow-wrap: anywhere; user-select: all; }
   .asks { background: var(--mint); color: var(--oncol); }
   .asks h2 { font-size: 21px; }
   .asks .sm2 { color: inherit; opacity: .8; margin-top: 4px; }

@@ -26,6 +26,8 @@ describe("overview insights", () => {
     expect(t).toMatchObject({ orders: 2, revenue: 60, units: 3, aov: 30, shipping: 10, discounts: 4 });
     expect(t.discountRate).toBeCloseTo(6.06, 1);
     expect(totals([]).aov).toBe(0);
+    // A bookshop's order is a sale, but never one of the shop's visitors buying.
+    expect(totals([order({}), order({ trade: { account: "corner-books" } })])).toMatchObject({ orders: 2, webOrders: 1 });
   });
 
   it("change returns null without a baseline", () => {

@@ -42,6 +42,10 @@ describe("the website's linked editions", () => {
     ]);
     expect(rows[2]).toMatchObject({ title: "The Hound", author: "Ana Lee", isbn: "1111111111" });
   });
+  test("each carries the book's photo, so the app shows it by its cover", () => {
+    const photos = [{ url: "https://x/big.jpg", srcset: [{ url: "https://x/small.webp", w: 480 }] }];
+    expect(link.linkedForApp([{ ...BOOKS[1], photos }, BOOKS[0]], LINKS).map(r => r.cover)).toEqual(["https://x/small.webp", "https://x/small.webp", ""]);
+  });
   test("each says whether its page is out, so the app never calls a draft on sale", () => {
     const at = Date.parse("2027-01-01T12:00:00Z"), one = (more) => link.linkedForApp([{ id: "b1", title: "The Hound", ...more }], LINKS, at)[0].status;
     expect(one({ status: "draft" })).toBe("draft");

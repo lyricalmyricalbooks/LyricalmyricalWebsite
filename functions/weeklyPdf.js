@@ -1,13 +1,17 @@
-// The PDF attached to the Monday summary email: a two-page "weekly highlights" print-out of last week's shop
-// analytics (figures from weeklySummary.js weeklyHighlights). Written by hand with the PDF's built-in Helvetica
+// The PDFs of the shop's figures: "weekly highlights", attached to the Monday summary email, and the month report,
+// attached to the first one of a month and downloaded from Visitors. Two pages, the same drawing for both (figures and
+// words from weeklySummary.js weeklyHighlights). Written by hand with the PDF's built-in Helvetica
 // fonts, so it needs no package and no network. Pure: buildWeeklyPdf(highlights) → Buffer.
 const zlib = require("zlib");
+const { sourceLabel } = require("./shared/sourceWords");
+const { peopleLine } = require("./weeklySummary");
 
-// Riso Press colours (functions/emailTheme.js RISO light), as PDF 0–1 RGB.
+// The admin's own colours in daylight (src/app/admin/look: white tiles on warm paper, ink, soft tints), as PDF 0–1 RGB.
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const C = {
-  paper: hex("#faf6ec"), card: hex("#ffffff"), ink: hex("#100f0d"), muted: hex("#5f5950"),
-  hair: hex("#d9d0bd"), accent: hex("#e8402a"), up: hex("#0a6b47"), down: hex("#b4271a"),
+  paper: hex("#efede8"), card: hex("#ffffff"), ink: hex("#1f1e1b"), muted: hex("#67635b"),
+  hair: hex("#e4e1da"), sky: hex("#b0dcff"), mint: hex("#a9e8c6"), lilac: hex("#f0c7f9"), apricot: hex("#ffcca2"),
+  onInk: hex("#efede8"), onInkMuted: hex("#c9c5bb"), up: hex("#17653c"), down: hex("#834b14"),
 };
 
 // Helvetica / Helvetica-Bold advance widths (1/1000 em) for ASCII 32–126; anything else counts as 556.
@@ -49,6 +53,17 @@ function fit(text, size, max, bold = false) {
   return `${t.trimEnd()}…`;
 }
 
+/** `text` over at most `lines` lines of `max` points; the last one is shortened if there is more. */
+function wrap(text, size, max, lines) {
+  const out = [""];
+  for (const word of String(text ?? "").split(/\s+/)) {
+    const next = out.at(-1) ? `${out.at(-1)} ${word}` : word;
+    if (textWidth(next, size) <= max || !out.at(-1) || out.length === lines) out[out.length - 1] = next;
+    else out.push(word);
+  }
+  return out.map(line => fit(line, size, max));
+}
+
 const PAGE_W = 612, PAGE_H = 792, M = 48; // US Letter, ¾" margins
 const f = n => (Math.round(n * 100) / 100).toString();
 
@@ -63,6 +78,15 @@ function canvas() {
       if (fill) ops.push(`${rgb(fill)} rg`);
       if (stroke) ops.push(`${rgb(stroke)} RG ${f(width)} w`);
       ops.push(`${f(x)} ${f(y(top + h))} ${f(w)} ${f(h)} re ${fill && stroke ? "B" : fill ? "f" : "S"}`);
+    },
+    /** A rectangle with round corners. */
+    tile(x, top, w, h, r, { fill, stroke, width = 1 }) {
+      const k = Math.min(r, w / 2, h / 2), b = k * 0.4477, [l, t, e, d] = [x, y(top), x + w, y(top + h)];
+      if (fill) ops.push(`${rgb(fill)} rg`);
+      if (stroke) ops.push(`${rgb(stroke)} RG ${f(width)} w`);
+      const c = (...n) => `${n.map(f).join(" ")} c`;
+      ops.push([`${f(l + k)} ${f(t)} m`, `${f(e - k)} ${f(t)} l`, c(e - b, t, e, t - b, e, t - k), `${f(e)} ${f(d + k)} l`, c(e, d + b, e - b, d, e - k, d),
+        `${f(l + k)} ${f(d)} l`, c(l + b, d, l, d + b, l, d + k), `${f(l)} ${f(t - k)} l`, c(l, t - b, l + b, t, l + k, t), fill && stroke ? "b" : fill ? "h f" : "s"].join(" "));
     },
     line(x1, y1, x2, y2, { color = C.ink, width = 1 } = {}) {
       ops.push(`${rgb(color)} RG ${f(width)} w ${f(x1)} ${f(y(y1))} m ${f(x2)} ${f(y(y2))} l S`);
@@ -113,56 +137,48 @@ const money = n => `$${(Math.round(n * 100) / 100).toLocaleString("en-CA", { min
 const whole = n => Math.round(n).toLocaleString("en-CA");
 const keyMs = key => Date.parse(`${key}T12:00:00Z`);
 const dayWords = (key, opts = { day: "numeric", month: "short" }) => new Date(keyMs(key)).toLocaleDateString("en-CA", { ...opts, timeZone: "UTC" });
-/** { words, tone } for a change against the week before: tone up | down | flat. */
-function delta(now, before) {
-  if (!(before > 0)) return { words: now > 0 ? "New this week" : "Same as the week before", tone: "flat" };
+/** { words, tone } for a change against the period before: tone up | down | flat. */
+function delta(now, before, w) {
+  if (!(before > 0)) return { words: now > 0 ? w.fresh : `Same as ${w.than}`, tone: "flat" };
   const c = ((now - before) / before) * 100;
-  if (Math.abs(c) < 0.5) return { words: "Same as the week before", tone: "flat" };
-  return { words: `${c > 0 ? "Up" : "Down"} ${Math.abs(c).toFixed(0)}% on the week before`, tone: c > 0 ? "up" : "down" };
+  if (Math.abs(c) < 0.5) return { words: `Same as ${w.than}`, tone: "flat" };
+  return { words: `${c > 0 ? "Up" : "Down"} ${Math.abs(c).toFixed(0)}% on ${w.than.replace(/^in /, "")}`, tone: c > 0 ? "up" : "down" };
 }
 const note = ({ words, tone }) => ({ note: words, tone });
 const toneColor = tone => (tone === "up" ? C.up : tone === "down" ? C.down : C.muted);
-const SOURCE_NAMES = { direct: "Typed the address or a bookmark" };
-// Sources are stored with dots as spaces (src/app/lib/analyticsKeys.ts analyticsKey): "google com" → "google.com".
-const sourceName = key => SOURCE_NAMES[key] || (/^[a-z0-9-]+( [a-z0-9-]+)+$/i.test(key) ? key.replace(/ /g, ".") : key);
 const DEVICE_NAMES = { mobile: "Phones", tablet: "Tablets", desktop: "Computers" };
 
 // ── Building blocks ──
 function header(c, h, page, pages) {
   c.rect(0, 0, PAGE_W, PAGE_H, { fill: C.paper });
-  c.text("LYRICALMYRICAL BOOKS", M, M + 10, { size: 9, bold: true, color: C.muted });
+  c.text("Lyricalmyrical Books", M, M + 10, { size: 9, bold: true, color: C.muted });
   c.text(`Page ${page} of ${pages}`, PAGE_W - M, M + 10, { size: 9, color: C.muted, align: "right" });
-  c.text(page === 1 ? "Weekly highlights" : "Weekly highlights, continued", M, M + 44, { size: page === 1 ? 30 : 20, bold: true });
+  c.text(page === 1 ? h.words.name : `${h.words.name}, continued`, M, M + 44, { size: page === 1 ? 30 : 20, bold: true });
   const range = `${dayWords(h.week.start, { weekday: "long", day: "numeric", month: "long" })} to ${dayWords(h.week.end, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
   c.text(range, M, M + (page === 1 ? 64 : 60), { size: 11, color: C.muted });
-  const ruleY = M + (page === 1 ? 76 : 72);
-  c.rect(M, ruleY, PAGE_W - 2 * M, 2.5, { fill: C.ink });
-  return ruleY + 2.5;
+  return M + (page === 1 ? 64 : 60);
 }
 
-function footer(c) {
-  c.line(M, PAGE_H - M - 14, PAGE_W - M, PAGE_H - M - 14, { color: C.hair, width: 0.75 });
-  c.text("Test orders and your own orders are left out. Revenue is after refunds. Visits come from the shop's own counter,",
-    M, PAGE_H - M, { size: 7.5, color: C.muted });
-  c.text("which counts only shoppers who accepted analytics cookies. The admin Overview has every figure in full.",
-    M, PAGE_H - M + 10, { size: 7.5, color: C.muted });
+function footer(c, h) {
+  c.text("Test orders and your own orders are left out. Revenue is after refunds. Only shoppers who accepted analytics cookies are counted.",
+    M, PAGE_H - M + 8, { size: 7.5, color: C.muted });
+  c.text(`${h.people ? "Visitors come from Google Analytics; visits by day from the shop's own counter." : "Visits come from the shop's own counter."} The admin Overview has every figure in full.`,
+    M, PAGE_H - M + 18, { size: 7.5, color: C.muted });
 }
 
 function sectionTitle(c, title, x, top, w) {
-  c.text(title.toUpperCase(), x, top + 10, { size: 9, bold: true });
-  c.rect(x, top + 15, w, 1.25, { fill: C.ink });
-  return top + 26;
+  c.text(fit(title, 11, w, true), x, top + 10, { size: 11, bold: true });
+  return top + 20;
 }
 
 function tile(c, x, top, w, h, { label, value, note, tone = "flat" }) {
-  c.rect(x + 3, top + 3, w, h, { fill: C.ink }); // flat offset shadow
-  c.rect(x, top, w, h, { fill: C.card, stroke: C.ink, width: 1.5 });
-  c.text(fit(label.toUpperCase(), 7.5, w - 20, true), x + 10, top + 17, { size: 7.5, bold: true, color: C.muted });
+  c.tile(x, top, w, h, 10, { fill: C.card });
+  c.text(fit(label, 8.5, w - 20), x + 10, top + 18, { size: 8.5, color: C.muted });
   c.text(fit(value, 20, w - 20, true), x + 10, top + 43, { size: 20, bold: true });
-  if (note) c.text(fit(note, 7.5, w - 20), x + 10, top + h - 10, { size: 7.5, color: toneColor(tone) });
+  if (note) c.text(fit(note, 7.3, w - 14), x + 10, top + h - 9, { size: 7.3, color: toneColor(tone) });
 }
 
-/** Paired bars per weekday: this week in ink, the week before in a light outline. */
+/** Paired bars a day: this period in ink, the one before in sky. A month has no room for a figure on each bar. */
 function weekBars(c, x, top, w, h, { cur, prev, labels, format, empty }) {
   const max = Math.max(0, ...cur, ...prev);
   const baseY = top + h - 18;
@@ -174,27 +190,32 @@ function weekBars(c, x, top, w, h, { cur, prev, labels, format, empty }) {
   }
   [0.5, 1].forEach(t => c.line(x, baseY - chartH * t, x + w, baseY - chartH * t, { color: C.hair, width: 0.5 }));
   c.text(format(max), x, baseY - chartH - 4, { size: 7, color: C.muted });
-  const slot = w / labels.length;
+  const crowded = labels.length > 12;
+  // A longer month before keeps its last days: they set the scale too.
+  const slots = [...labels, ...prev.slice(labels.length).map((_, i) => String(labels.length + i + 1))];
+  const slot = w / slots.length;
   const bw = Math.min(16, slot / 3);
-  labels.forEach((label, i) => {
+  slots.forEach((label, i) => {
     const mid = x + slot * i + slot / 2;
-    const hp = (prev[i] / max) * chartH, hc = (cur[i] / max) * chartH;
-    if (hp > 0) c.rect(mid - bw - 1, baseY - hp, bw, hp, { fill: C.card, stroke: C.muted, width: 0.75 });
+    const hp = ((prev[i] || 0) / max) * chartH, hc = ((cur[i] || 0) / max) * chartH;
+    if (hp > 0) c.rect(mid - bw - 1, baseY - hp, bw, hp, { fill: C.sky });
     if (hc > 0) c.rect(mid + 1, baseY - hc, bw, hc, { fill: C.ink });
-    if (cur[i] > 0) c.text(format(cur[i]), mid + 1 + bw / 2, baseY - hc - 3, { size: 6.5, align: "center" });
-    c.text(label, mid, baseY + 12, { size: 8, color: C.muted, align: "center" });
+    if (cur[i] > 0 && !crowded) c.text(format(cur[i]), mid + 1 + bw / 2, baseY - hc - 3, { size: 6.5, align: "center" });
+    if (!crowded || i === 0 || (i + 1) % 5 === 0) c.text(label, mid, baseY + 12, { size: 8, color: C.muted, align: "center" });
   });
 }
 
-function legend(c, x, baseline) {
-  c.rect(x, baseline - 7, 8, 8, { fill: C.ink });
-  c.text("Last week", x + 12, baseline, { size: 8 });
-  c.rect(x + 70, baseline - 7, 8, 8, { fill: C.card, stroke: C.muted, width: 0.75 });
-  c.text("The week before", x + 82, baseline, { size: 8 });
+/** Ends at `right`. */
+function legend(c, right, baseline, w) {
+  const was = right - textWidth(w.was, 8), now = was - 28 - textWidth(w.now, 8);
+  c.tile(now - 12, baseline - 7, 8, 8, 2, { fill: C.ink });
+  c.text(w.now, now, baseline, { size: 8 });
+  c.tile(was - 12, baseline - 7, 8, 8, 2, { fill: C.sky });
+  c.text(w.was, was, baseline, { size: 8 });
 }
 
 /** A ranked list with a share bar behind each count. rows: [{ label, value, count, note? }]. */
-function rankedList(c, x, top, w, rows, { empty, rowH = 19 } = {}) {
+function rankedList(c, x, top, w, rows, { empty, rowH = 19, tint = C.sky } = {}) {
   if (!rows.length) {
     c.text(empty, x, top + 12, { size: 9, color: C.muted });
     return top + 24;
@@ -204,7 +225,7 @@ function rankedList(c, x, top, w, rows, { empty, rowH = 19 } = {}) {
   rows.forEach((r, i) => {
     const y = top + i * rowH;
     const barW = ((w - valueW) * r.count) / max;
-    c.rect(x, y + 2, Math.max(2, barW), rowH - 5, { fill: i === 0 ? C.accent : C.hair });
+    c.tile(x, y + 2, Math.max(6, barW), rowH - 5, 4, { fill: tint });
     c.text(`${i + 1}`, x + 5, y + rowH - 7, { size: 8, bold: true });
     c.text(fit(r.label, 8.5, w - valueW - 24), x + 18, y + rowH - 7, { size: 8.5 });
     c.text(r.value, x + w, y + rowH - 7, { size: 8.5, bold: true, align: "right" });
@@ -216,63 +237,70 @@ function rankedList(c, x, top, w, rows, { empty, rowH = 19 } = {}) {
 function pageOne(h) {
   const c = canvas();
   let top = header(c, h, 1, 2);
-  const { cur, prev } = h;
+  const { cur, prev, words: w, came } = h;
+  const against = (now, before) => note(delta(now, before, w));
   const visits = h.traffic.cur, visitsBefore = h.traffic.prev;
 
   const headline = cur.orders === 0
-    ? "No sales last week."
-    : `${money(cur.revenue)} from ${cur.orders} ${cur.orders === 1 ? "order" : "orders"}. ${delta(cur.revenue, prev.revenue).words}.`;
-  c.text(fit(headline, 15, PAGE_W - 2 * M, true), M, top + 30, { size: 15, bold: true });
-  top += 48;
+    ? `No sales ${w.when}.`
+    : `${money(cur.revenue)} from ${cur.orders} ${cur.orders === 1 ? "order" : "orders"}. ${delta(cur.revenue, prev.revenue, w).words}.`;
+  c.tile(M, top + 16, PAGE_W - 2 * M, came ? 62 : 42, 12, { fill: C.ink });
+  if (came) c.text(fit(peopleLine(came, cur, w.than), 15, PAGE_W - 2 * M - 32, true), M + 16, top + 41, { size: 15, bold: true, color: C.onInk });
+  c.text(fit(headline, came ? 11 : 15, PAGE_W - 2 * M - 32, !came), M + 16, top + (came ? 62 : 42), { size: came ? 11 : 15, bold: !came, color: came ? C.onInkMuted : C.onInk });
+  top += came ? 90 : 70;
 
-  const gap = 12, cols = 4;
-  const tw = (PAGE_W - 2 * M - gap * (cols - 1) - 3) / cols, th = 64;
+  const gap = 10, cols = 4;
+  const tw = (PAGE_W - 2 * M - gap * (cols - 1)) / cols, th = 66;
   const tiles = [
-    { label: "Revenue", value: money(cur.revenue), ...note(delta(cur.revenue, prev.revenue)) },
-    { label: "Orders", value: whole(cur.orders), ...note(delta(cur.orders, prev.orders)) },
-    { label: "Average order", value: cur.orders ? money(cur.aov) : "—", note: prev.orders ? `${money(prev.aov)} the week before` : "No orders the week before" },
-    { label: "Copies sold", value: whole(cur.units), ...note(delta(cur.units, prev.units)) },
-    { label: "New customers", value: whole(cur.newCustomers), note: `${whole(prev.newCustomers)} the week before` },
-    visits.recorded
-      ? { label: "Visits", value: whole(visits.visits), ...(visitsBefore.recorded ? note(delta(visits.visits, visitsBefore.visits)) : { note: "Not counted the week before" }) }
+    { label: "Revenue", value: money(cur.revenue), ...against(cur.revenue, prev.revenue) },
+    { label: "Orders", value: whole(cur.orders), ...against(cur.orders, prev.orders) },
+    { label: "Average order", value: cur.orders ? money(cur.aov) : "—", note: prev.orders ? `${money(prev.aov)} ${w.than}` : `No orders ${w.than}` },
+    { label: "Copies sold", value: whole(cur.units), ...against(cur.units, prev.units) },
+    { label: "New customers", value: whole(cur.newCustomers), note: `${whole(prev.newCustomers)} ${w.than}` },
+    came
+      ? { label: h.people ? "Visitors" : "Visits", value: whole(came.cur), ...(came.prev > 0 ? against(came.cur, came.prev) : { note: `Not counted ${w.than}` }) }
       : { label: "Visits", value: "—", note: "Not recorded yet" },
-    { label: "Visits that bought", value: h.conversion === null ? "—" : `${h.conversion.toFixed(1)}%`,
-      note: h.prevConversion === null ? (h.conversion === null ? "Not recorded yet" : "") : `${h.prevConversion.toFixed(1)}% the week before` },
+    { label: h.people ? "Visitors who bought" : "Visits that bought", value: h.conversion === null ? "—" : `${h.conversion.toFixed(1)}%`,
+      note: h.prevConversion === null ? (h.conversion === null ? "Not recorded yet" : "") : `${h.prevConversion.toFixed(1)}% ${w.than}` },
     { label: "Started checkout", value: visits.recorded ? whole(visits.checkouts) : "—",
-      note: visits.recorded ? (visitsBefore.recorded ? `${whole(visitsBefore.checkouts)} the week before` : "") : "Not recorded yet" },
+      note: visits.recorded ? (visitsBefore.recorded ? `${whole(visitsBefore.checkouts)} ${w.than}` : "") : "Not recorded yet" },
   ];
   tiles.forEach((t, i) => tile(c, M + (i % cols) * (tw + gap), top + Math.floor(i / cols) * (th + gap), tw, th, t));
-  top += 2 * th + gap + 26;
+  top += 2 * th + gap + 10;
 
-  const fullW = PAGE_W - 2 * M;
-  top = sectionTitle(c, "Sales by day", M, top, fullW);
-  legend(c, PAGE_W - M - 160, top - 16);
-  weekBars(c, M, top, fullW, 150, { cur: h.revenueByDay.cur, prev: h.revenueByDay.prev, labels: h.days, format: v => `$${Math.round(v)}`, empty: "No sales in these two weeks." });
-  top += 172;
+  // Each chart sits on its own white tile.
+  const inner = M + 16, fullW = PAGE_W - 2 * M - 32, both = h.week.kind === "month" ? "months" : "weeks";
+  const card = title => {
+    c.tile(M, top, PAGE_W - 2 * M, 184, 12, { fill: C.card });
+    legend(c, PAGE_W - M - 16, top + 24, w);
+    return sectionTitle(c, title, inner, top + 14, fullW - 170) + 2;
+  };
+  weekBars(c, inner, card("Sales by day"), fullW, 146, { cur: h.revenueByDay.cur, prev: h.revenueByDay.prev, labels: h.days, format: v => `$${Math.round(v)}`, empty: `No sales in these two ${both}.` });
+  top += 194;
 
-  top = sectionTitle(c, "Visits by day", M, top, fullW);
-  legend(c, PAGE_W - M - 160, top - 16);
-  weekBars(c, M, top, fullW, 150, {
+  weekBars(c, inner, card("Visits by day"), fullW, 146, {
     cur: h.visitsByDay.cur, prev: h.visitsByDay.prev, labels: h.days, format: v => whole(v),
-    empty: visits.recorded ? "No visits counted in these two weeks." : "Visits are not recorded yet.",
+    empty: visits.recorded ? `No visits counted in these two ${both}.` : "Visits are not recorded yet.",
   });
-  footer(c);
+  footer(c, h);
   return c.ops;
 }
 function pageTwo(h) {
-  const c = canvas();
-  let top = header(c, h, 2, 2) + 22;
-  const colGap = 24;
-  const colW = (PAGE_W - 2 * M - colGap) / 2;
-  const left = M, right = M + colW + colGap;
+  const c = canvas(), w = h.words;
+  let top = header(c, h, 2, 2) + 16;
+  const colGap = 10, pad = 14, tileW = (PAGE_W - 2 * M - colGap) / 2, colW = tileW - 2 * pad;
+  const left = M + pad, right = M + tileW + colGap + pad;
+  c.tile(M, top, tileW, PAGE_H - M - 8 - top, 12, { fill: C.card });
+  c.tile(M + tileW + colGap, top, tileW, PAGE_H - M - 8 - top, 12, { fill: C.card });
+  top += pad;
 
   // Left column: books.
   let l = sectionTitle(c, "Best sellers", left, top, colW);
   l = rankedList(c, left, l, colW, h.bestSellers.map(b => ({ label: b.title, value: `${whole(b.units)} ${b.units === 1 ? "copy" : "copies"}`, count: b.units })),
-    { empty: "Nothing sold last week." }) + 14;
+    { empty: `Nothing sold ${w.when}.`, tint: C.mint }) + 14;
   l = sectionTitle(c, "Most looked-at books", left, l, colW);
   l = rankedList(c, left, l, colW, h.mostViewed.map(b => ({ label: b.title, value: `${whole(b.views)} views`, count: b.views })),
-    { empty: "Book views are not recorded yet." });
+    { empty: "Book views are not recorded yet.", tint: C.lilac });
   if (h.mostViewed.length) {
     const added = h.mostViewed.filter(b => b.adds > 0);
     if (added.length) c.text(fit(`Added to bag: ${added.map(b => `${b.title} (${whole(b.adds)})`).join(", ")}`, 7.5, colW), left, l + 4, { size: 7.5, color: C.muted });
@@ -281,24 +309,25 @@ function pageTwo(h) {
   l += 14;
   l = sectionTitle(c, "What shoppers searched for", left, l, colW);
   l = rankedList(c, left, l, colW, h.searches.map(s => ({ label: `“${s.key}”`, value: whole(s.count), count: s.count })),
-    { empty: "No searches recorded last week." }) + 14;
+    { empty: `No searches recorded ${w.when}.` }) + 14;
   if (h.noResults.length) {
     l = sectionTitle(c, "Searches that found nothing", left, l, colW);
-    rankedList(c, left, l, colW, h.noResults.map(s => ({ label: `“${s.key}”`, value: whole(s.count), count: s.count })), {});
+    rankedList(c, left, l, colW, h.noResults.map(s => ({ label: `“${s.key}”`, value: whole(s.count), count: s.count })), { tint: C.apricot });
   }
 
   // Right column: visitors.
   let r = sectionTitle(c, "Where visitors came from", right, top, colW);
   const sourceTotal = h.sources.reduce((s, x) => s + x.count, 0);
-  r = rankedList(c, right, r, colW, h.sources.map(s => ({ label: sourceName(s.key), value: `${Math.round((s.count / sourceTotal) * 100)}%`, count: s.count })),
+  r = rankedList(c, right, r, colW, h.sources.map(s => ({ label: sourceLabel(s.key), value: `${Math.round((s.count / sourceTotal) * 100)}%`, count: s.count })),
     { empty: "Visit sources are not recorded yet." }) + 14;
   r = sectionTitle(c, "Phones or computers", right, r, colW);
   const deviceTotal = h.devices.reduce((s, x) => s + x.count, 0);
   r = rankedList(c, right, r, colW, h.devices.map(d => ({ label: DEVICE_NAMES[d.key] || d.key, value: `${Math.round((d.count / deviceTotal) * 100)}%`, count: d.count })),
-    { empty: "Devices are not recorded yet." }) + 14;
+    { empty: "Devices are not recorded yet.", tint: C.lilac }) + 14;
   r = sectionTitle(c, "From looking to buying", right, r, colW);
   if (!h.funnel) {
     c.text("The shopper journey is not recorded yet.", right, r + 12, { size: 9, color: C.muted });
+    r += 24;
   } else {
     const steps = [["Looked at a book", h.funnel.view], ["Added to bag", h.funnel.add_to_cart], ["Started checkout", h.funnel.checkout_start], ["Bought", h.funnel.purchase]];
     const max = Math.max(...steps.map(s => s[1])) || 1;
@@ -306,19 +335,28 @@ function pageTwo(h) {
       const y = r + i * 30;
       c.text(label, right, y + 9, { size: 8.5 });
       c.text(whole(n), right + colW, y + 9, { size: 8.5, bold: true, align: "right" });
-      c.rect(right, y + 13, colW, 8, { fill: C.card, stroke: C.hair, width: 0.5 });
-      if (n > 0) c.rect(right, y + 13, (colW * n) / max, 8, { fill: i === steps.length - 1 ? C.accent : C.ink });
+      c.tile(right, y + 13, colW, 8, 4, { fill: C.hair });
+      if (n > 0) c.tile(right, y + 13, Math.max(6, (colW * n) / max), 8, 4, { fill: i === steps.length - 1 ? C.mint : C.sky });
+    });
+    r += steps.length * 30;
+  }
+  if (h.worth.length) {
+    r = sectionTitle(c, "Worth doing", right, r + 14, colW);
+    h.worth.forEach((d, i) => {
+      c.text(fit(d.title, 9, colW, true), right, r + i * 34 + 9, { size: 9, bold: true });
+      wrap(d.why, 8, colW, 2).forEach((line, n) => c.text(line, right, r + i * 34 + 19 + n * 9, { size: 8, color: C.muted }));
     });
   }
-  footer(c);
+  footer(c, h);
   return c.ops;
 }
 
-/** The two-page highlights PDF for weeklyHighlights() output. */
+/** The two-page PDF for weeklyHighlights() output: last week's, or a month's (monthPeriod). */
 function buildWeeklyPdf(highlights) {
-  return writePdf([pageOne(highlights), pageTwo(highlights)], { title: `Weekly highlights, week of ${dayWords(highlights.week.start)}` });
+  const { week, words } = highlights;
+  return writePdf([pageOne(highlights), pageTwo(highlights)], { title: week.kind === "month" ? `${words.name}, month report` : `${words.name}, week of ${dayWords(week.start)}` });
 }
 
-const weeklyPdfName = week => `lyricalmyrical-weekly-highlights-${week.start}.pdf`;
+const weeklyPdfName = week => week.kind === "month" ? `lyricalmyrical-month-report-${week.start.slice(0, 7)}.pdf` : `lyricalmyrical-weekly-highlights-${week.start}.pdf`;
 
-module.exports = { buildWeeklyPdf, weeklyPdfName, winAnsi, textWidth, fit, sourceName };
+module.exports = { buildWeeklyPdf, weeklyPdfName, winAnsi, textWidth, fit };

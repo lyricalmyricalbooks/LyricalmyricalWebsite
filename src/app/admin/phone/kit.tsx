@@ -170,7 +170,10 @@ export const Story = ({ items }: { items: Array<{ t: string; d: string }> }) => 
 /* ── Choices and buttons ───────────────────────────────────────────── */
 
 export function Seg<T extends string>({ value, items, onChange, label }: { value: T; items: Array<[id: T, label: string, n?: number | null]>; onChange: (v: T) => void; label: string }) {
-  return <div className="seg" role="group" aria-label={label}>{items.map(([id, t, n]) => <button type="button" key={id} aria-pressed={id === value} onClick={() => onChange(id)}>{t}{n != null && n > 0 && <i>{n}</i>}</button>)}</div>;
+  // A long row scrolls sideways: the chosen one is brought into it.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => { const box = row.current, on = box?.querySelector<HTMLElement>("[aria-pressed=true]"); if (box && on && box.scrollWidth > box.clientWidth) box.scrollLeft += on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.offsetWidth) / 2; }, [value]);
+  return <div className="seg" ref={row} role="group" aria-label={label}>{items.map(([id, t, n]) => <button type="button" key={id} aria-pressed={id === value} onClick={() => onChange(id)}>{t}{n != null && n > 0 && <i>{n}</i>}</button>)}</div>;
 }
 export function Chips<T extends string>({ value, items, onChange, label }: { value?: T; items: Array<[id: T, label: string, n?: number | null]>; onChange: (v: T) => void; label: string }) {
   return <div className="chips" role="group" aria-label={label}>{items.map(([id, t, n]) => <button type="button" key={id} aria-pressed={value === undefined ? undefined : id === value} onClick={() => onChange(id)}>{t}{n != null && n > 0 && <i>{n}</i>}</button>)}</div>;

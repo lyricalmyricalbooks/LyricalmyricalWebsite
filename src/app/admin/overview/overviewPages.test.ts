@@ -30,9 +30,10 @@ describe("Overview pages", () => {
 
   it("picks the biggest sources and spaces axis labels", () => {
     expect(sourceRows({ shopSources: { google: 31, direct: 17, instagram: 8, newsletter: 0, "www.example.com": 2 } })).toEqual([
-      { name: "Google", value: 31 }, { name: "Direct", value: 17 }, { name: "Instagram", value: 8 }, { name: "Example.com", value: 2 },
+      { name: "Google", value: 31 }, { name: "Typed in", value: 17 }, { name: "Instagram", value: 8 }, { name: "example.com", value: 2 },
     ]);
-    expect(sourceRows({ gaChannels: [{ sessionDefaultChannelGroup: "Organic Search", activeUsers: 5 }], shopSources: { google: 9 } })).toEqual([{ name: "Organic Search", value: 5 }]);
+    const gaSources = [{ sessionSource: "chatgpt.com", activeUsers: 5 }, { sessionSource: "instagram.com", activeUsers: 4 }, { sessionSource: "ig", activeUsers: 3 }];
+    expect(sourceRows({ gaSources, shopSources: { google: 9 } })).toEqual([{ name: "Instagram", value: 7 }, { name: "ChatGPT", value: 5 }]);
     expect(axisTicks(7)).toHaveLength(7);
     expect(axisTicks(30)).toEqual([0, 5, 10, 15, 19, 24, 29]);
     expect(orderChannel({ paymentMethod: "Stripe" } as any)).toBe("Web");
@@ -64,7 +65,7 @@ describe("Trend card helpers", () => {
   });
   it("trendPoints judges a mid-week first bucket by the range's first day, and leaves part-recorded weeks empty", () => {
     const w = (date: string, prevDate: string, days: number) =>
-      ({ date, prevDate, label: date, days, revenue: 0, orders: 10, units: 0, visits: 20, prevRevenue: 0, prevOrders: 0, prevUnits: 0, prevVisits: 5 }) as any;
+      ({ date, prevDate, label: date, days, revenue: 0, orders: 12, webOrders: 10, units: 0, visits: 20, prevRevenue: 0, prevOrders: 0, prevUnits: 0, prevVisits: 5 }) as any;
     // Range starts Thu 6 Nov; the first week is keyed Mon 3 Nov. Counter started Fri 7 Nov: that week is part-recorded.
     const pts = trendPoints([w("2026-11-03", "2026-08-07", 4), w("2026-11-10", "2026-08-11", 7)], "conversion", "week", "2026-11-07", "2026-11-06");
     expect(pts.map(p => p.cur)).toEqual([null, 50]);

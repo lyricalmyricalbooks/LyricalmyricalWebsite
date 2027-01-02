@@ -66,7 +66,7 @@ const cleanPath = (p: string) => {
   return s || "/";
 };
 
-function bookForPath(path: string, books: Book[] | null | undefined): Book | null {
+export function bookForPath(path: string, books: Book[] | null | undefined): Book | null {
   const m = cleanPath(path).match(/\/books\/([^/]+)$/);
   if (!m) return null;
   let slug = m[1];

@@ -9,16 +9,17 @@ import { getOrdersCached, peekOrders } from "../ordersCache";
 import { salesReportCsv } from "./salesReport";
 import { launchReadiness } from "../launchReadiness";
 import toast from "react-hot-toast";
-import { bestSellers, customerMix, dormantStock, newestSales, newsletterSummary, orderTodos, reprintWatch, reviewSummary, splitRange, stockValue, titleStock, toFulfil, totals } from "./overviewInsights";
-import { recordedSince, sumMap } from "./overviewTraffic";
+import { bestSellers, customerMix, dormantStock, isBookshopOrder, newestSales, newsletterSummary, orderTodos, reprintWatch, reviewSummary, splitRange, stockValue, titleStock, toFulfil, totals, type Order } from "./overviewInsights";
+import { recordedSince, sumMap, visitorsWhoBuy, type Daily } from "./overviewTraffic";
 import { PRESETS, resolveRange, trafficShift, trafficWindow, type CompareMode, type Preset } from "./overviewRange";
 import { monthPace } from "./overviewSeries";
 import { mergeNewestPage } from "../ordersDesk";
-import { pickTraffic, shopRowsIn, shopTraffic } from "./overviewSources";
+import { googleTraffic, pickTraffic, shopRowsIn, shopTraffic } from "./overviewSources";
+import { latelyOn, trafficTrust } from "./trafficTrust";
 import { whatChanged } from "./overviewChanges";
 import { profitSummary, titlePerformance } from "./overviewProfit";
 import { forgetReports, googleAnalyticsApi } from "../googleAnalytics";
-import { shopDayKey } from "../../lib/shopDay";
+import { addDays, shopDayKey } from "../../lib/shopDay";
 import { isOwnOrder } from "../../lib/ownerDevice";
 import { Trend, TrendWords, money, moneyFigure, percent } from "./OverviewParts";
 import { leadStory } from "./overviewStory";
@@ -30,7 +31,9 @@ import { lowStockThreshold } from "../inventoryInsights";
 import { lowestInStock, orderNeeds } from "./needsStrip";
 import { healthNeed, type HealthRecord } from "../connections";
 import type { FigureId } from "./overviewBoard";
-import { clearShared } from "./overviewShared";
+import { clearShared, sharedLoad } from "./overviewShared";
+import { headsUps } from "./headsUps";
+import { readLinks } from "./visitorLinksStore";
 
 const PREFS_KEY = "lm:overview-view";
 type Prefs = { preset?: Preset; compare?: CompareMode; from?: string; to?: string };
@@ -69,6 +72,16 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const [ga, setGa] = useState<GaState>({ status: "loading" });
   const [lastReset, setLastReset] = useState<{ at: string; removedDays: number } | null>(null);
   const [firstTrafficDay, setFirstTrafficDay] = useState<string | null>(null);
+
+  // The last nine weeks of visits and the links' names, whatever days are picked: heads-ups and the month's goals.
+  const [watch, setWatch] = useState<{ day: string; days: Daily[]; links: Array<{ name: string; campaign: string }> } | null>(null), [watchFailed, setWatchFailed] = useState(false);
+  const loadWatch = useCallback(() => {
+    const day = new Date().toISOString().slice(0, 10);
+    return Promise.all([sharedLoad(`watch:${day}`, () => adminApi.getDailyAnalyticsBetween(addDays(day, -63), day)), sharedLoad("visitorLinks", readLinks).then(s => s.links).catch(() => [])])
+      .then(([days, links]) => { setWatch({ day, days: days as Daily[], links }); setWatchFailed(false); }).catch(() => setWatchFailed(true));
+  }, []);
+  const watchDay = useRef("");
+  watchDay.current = watch?.day || "";
 
   const [tick, setTick] = useState(0);
   const range = useMemo(() => resolveRange(preset, { custom, compare: compareMode }), [preset, custom, compareMode, reloadKey, tick]);
@@ -119,8 +132,9 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
     // Cost prices are admin-only (Inventory); without them profit says "add cost prices", never a guess.
     inventoryApi.costs().then(setCosts).catch(() => setCosts({}));
     googleAnalyticsApi.lastReset().then(setLastReset).catch(() => setLastReset(null));
+    void loadWatch();
     adminApi.getFirstAnalyticsDay().then(setFirstTrafficDay).catch(() => setFirstTrafficDay(null));
-  }, [reloadKey]);
+  }, [reloadKey, loadWatch]);
 
   // Every 5 minutes while the Overview is on screen (and on coming back to the tab after that long): the newest
   // 50 orders, the to-do counts and the last two days of visits. Cheap reads only; Refresh reads everything again.
@@ -149,13 +163,15 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
       }),
       adminApi.getAdminBadgeCounts().then(setCounts),
       adminApi.getHealthStatus().then(setHealth),
-      adminApi.getDailyAnalyticsBetween(utcYesterday, utcToday).then((fresh: any[]) => setDaily(d => {
-        if (!d.rows) return d;
-        const ids = new Set(fresh.map(r => r.id));
-        return { rows: [...d.rows.filter(r => !ids.has(r.id)), ...fresh].sort((a, b) => String(a.date).localeCompare(String(b.date))), error: false };
-      })),
+      adminApi.getDailyAnalyticsBetween(utcYesterday, utcToday).then((fresh: any[]) => {
+        const ids = new Set(fresh.map(r => r.id)), joined = (rows: any[]) => [...rows.filter(r => !ids.has(r.id)), ...fresh].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+        setDaily(d => (d.rows ? { rows: joined(d.rows), error: false } : d));
+        // A new day since the last whole read: days in between may be missing, so read them all again.
+        if (watchDay.current === utcToday) setWatch(w => (w ? { ...w, days: joined(w.days) } : w));
+        else return loadWatch();
+      }),
     ]).finally(() => { quiet.current.busy = false; setTick(t => t + 1); });
-  }, []);
+  }, [loadWatch]);
   useEffect(() => {
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") quietRefresh(); }, AUTO_REFRESH_MS);
     const back = () => { if (document.visibilityState === "visible" && Date.now() - quiet.current.at >= AUTO_REFRESH_MS) quietRefresh(); };
@@ -231,9 +247,10 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const shopTag = launch.parts?.settings?.analytics?.ga4MeasurementId;
   // Google's figures, unless Google recorded nobody for these days while the shop's own counter did (then the counter,
   // with a note); a property that doesn't hold the storefront's tag is flagged either way.
+  const shopCount = useMemo(() => (daily.rows ? shopTraffic(daily.rows, range, shift) : null), [daily.rows, range, shift]);
   const { traffic, gap: trafficGap } = useMemo(
-    () => pickTraffic(gaReport, daily.rows ? shopTraffic(daily.rows, range, shift) : null, { streamIds: ga.answer?.streamIds, shopTag }),
-    [gaReport, daily.rows, range, shift, ga.answer?.streamIds, shopTag]);
+    () => pickTraffic(gaReport, shopCount, { streamIds: ga.answer?.streamIds, shopTag }),
+    [gaReport, shopCount, ga.answer?.streamIds, shopTag]);
   // Google's answer waits for the shop's counter too, so a silent Google can fall back to it.
   const trafficReady = ga.status !== "loading" && traffic !== null && !(gaReport && !daily.rows && !daily.error);
   const trafficFailed = !gaReport && daily.error;
@@ -241,7 +258,7 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const dailyPrevious = useMemo(() => shopRowsIn(daily.rows || [], range.prevStartKey, range.prevEndKey, shift), [daily.rows, range, shift]);
   const visits = traffic ? traffic.visitors : { cur: 0, prev: 0 };
   const lines = useMemo(() => (periods ? figureSeries(periods.paid, range, traffic?.visitsOn) : null), [periods, range, traffic]);
-  const conv = insights && trafficReady ? { cur: visits.cur > 0 ? (insights.cur.orders / visits.cur) * 100 : 0, prev: visits.prev > 0 ? (insights.prev.orders / visits.prev) * 100 : 0 } : null;
+  const conv = insights && trafficReady ? visitorsWhoBuy(visits, insights.cur, insights.prev) : null;
   const funnel = traffic?.funnel;
   const sourceName = traffic?.source === "google" ? "Google Analytics" : "shop counter";
 
@@ -264,12 +281,16 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
     visits: trafficReady ? visits : null, before: range.before, money,
   }) : null), [insights, periods, trafficReady, visits.cur, visits.prev, range.before]);
 
-  const titleRows = useMemo(() => (periods ? titlePerformance({
-    current: periods.current, previous: periods.previous, books, costs,
+  const titlesOf = (orders: Order[]) => (periods ? titlePerformance({
+    current: orders, previous: periods.previous, books, costs,
     viewsById: recordedSince(daily.rows || [], "bookViews") ? sumMap(dailyCurrent, "bookViews") : null,
     addsById: recordedSince(daily.rows || [], "bookAdds") ? sumMap(dailyCurrent, "bookAdds") : null,
     stock: insights?.stockRows || [],
-  }) : []), [periods, books, costs, daily.rows, dailyCurrent, insights]);
+  }) : []);
+  const titleDeps = [periods, books, costs, daily.rows, dailyCurrent, insights];
+  const titleRows = useMemo(() => titlesOf(periods?.current || []), titleDeps);
+  // Visitors sets sales beside openings and bags, so a bookshop's order of thirty stays out of it.
+  const webTitles = useMemo(() => titlesOf((periods?.current || []).filter(o => !isBookshopOrder(o))), titleDeps);
 
   // Real sales only: abandoned/unpaid card attempts and test orders are not orders to look at here.
   const recentOrders = useMemo(() => newestSales(allOrders.orders || []), [allOrders.orders]);
@@ -302,16 +323,17 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const openTodos = insights && reviews && todos ? (healthDown?.length || 0) + insights.fulfil.length + reviews.pending + insights.reprint.length + insights.shelf.soldOut
     + todos.requests.length + todos.giftCardsMissing.length + todos.awaitingRelease.length
     + (counts?.unreadMessages || 0) + (counts?.openPrivacyRequests || 0) : null;
+  const heads = useMemo(() => (watch && periods ? headsUps({ daily: watch.days, paid: periods.paid, links: watch.links, today: watch.day, shopToday: shopDayKey(Date.now()) }) : []), [watch, periods]);
   // The "Needs you" strip: live counts (all orders, not the period), the order ones by the Orders tabs' own rule.
   const needsInput = {
     ...orderNeeds(allOrders.orders),
     reviews: reviews ? (typeof reviews.pending === "number" ? reviews.pending : null) : counts ? counts.pendingReviews ?? null : null,
     messages: counts ? counts.unreadMessages : null,
-    health: health ? healthNeed(health) : null,
+    health: health ? healthNeed(health) : null, heads,
     // Stock lines stay unknown until the books are read: an empty list must never read as "nothing running low".
     lowest: insights && stock.books ? lowestInStock(insights.reprint) : null,
     soldOut: insights && stock.books ? insights.shelf.soldOut : null,
-    failed: !!(allOrders.error || stock.error || (counts && counts.unreadMessages === null) || (audience.error && !(typeof counts?.pendingReviews === "number"))),
+    failed: !!(watchFailed || allOrders.error || stock.error || (counts && counts.unreadMessages === null) || (audience.error && !(typeof counts?.pendingReviews === "number"))),
   };
   const cartStep = funnel && funnel.add_to_cart > 0 ? (funnel.checkout_start / funnel.add_to_cart) * 100 : null;
   const profit = insights?.profit;
@@ -345,14 +367,27 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   };
 
   const shopSources = useMemo(() => sumMap(dailyCurrent, "sources"), [dailyCurrent]);
+  const trust = useMemo(() => {
+    const google = gaReport ? googleTraffic(gaReport) : null;
+    return trafficTrust({
+      google: { status: ga.status, visitors: google?.visitors.cur, on: latelyOn(gaReport) },
+      shop: shopCount ? shopCount.visitors.cur : null,
+      orders: insights ? { web: insights.cur.webOrders, bookshop: insights.cur.orders - insights.cur.webOrders } : null,
+      failed: { shop: !!daily.error, orders: !!allOrders.error },
+      counting: health?.checks?.find(c => c.id === "counting"), gap: trafficGap,
+      startKey: range.startKey, endKey: range.endKey, today: shopDayKey(Date.now()), shopSources,
+    });
+  }, [ga.status, gaReport, shopCount, daily.error, allOrders.error, insights, health, trafficGap, range, shopSources]);
   const pagesInput: Omit<PagesInput, "openPage"> = {
+    trust,
+    visits: { report: gaReport || null, shopSources, daily: dailyCurrent, dailyAll: daily.rows, dailyFailed: !!daily.error && !daily.rows, allOrders: allOrders.orders ? allOrders.orders.filter(o => !isOwnOrder(o)) : null, titles: webTitles, setCompare: setCompareMode, watch: watch?.days || null, watchFailed, heads },
     range, money,
     paid: periods ? periods.paid : null, current: periods ? periods.current : null,
     cur: insights ? insights.cur : null, prev: insights ? insights.prev : null, ordersFailed: allOrders.error,
     visitors: trafficReady ? visits : null, trafficFailed: !!trafficFailed && ga.status !== "loading",
     visitsOn: traffic?.visitsOn, trafficSource: traffic?.source, visitsSince: traffic?.source === "shop" ? firstTrafficDay : null,
     funnel: trafficReady && funnel ? funnel : null,
-    sources: trafficReady ? sourceRows({ gaChannels: gaReport && traffic?.source === "google" ? gaReport.channels : null, shopSources }) : null,
+    sources: trafficReady ? sourceRows({ gaSources: gaReport && traffic?.source === "google" ? gaReport.sources : null, shopSources }) : null,
     story: story ? { headline: story.headline, dek: story.dek } : null,
     needs: needsInput,
     books: stock.books, booksFailed: stock.error, lowAt: lowStockThreshold(launch.parts?.settings),

@@ -18,6 +18,7 @@ export const LOOKS = names(`
   admin/api › giftCardAdmin
   admin/backupCalls › callServer
   admin/backupCalls › fetchBackupText
+  admin/monthReportCall › fetchMonthReport
   admin/MerchantFeedDialog › MerchantFeedDialog
   admin/aiWriter › checkClaude
   admin/assistant/assistantApi › server
@@ -273,6 +274,11 @@ export const NOT_YET = {
   // Undone by saving again; the page has its own screen with a preview.
   "Promote › Link page": names(`
     admin/api › saveLinkPage
+  `),
+  // Making, naming and deleting a link for a post; its visits and orders never depend on the saved list.
+  "Visitors › Links": names(`
+    admin/overview/visitorGoalsStore › saveGoals
+    admin/overview/visitorLinksStore › changeLinks
   `),
 };
 

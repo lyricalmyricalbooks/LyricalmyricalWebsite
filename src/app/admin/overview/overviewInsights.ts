@@ -87,13 +87,18 @@ export function refundedAmount(o: Order): number {
 }
 
 export interface PeriodTotals {
-  orders: number; revenue: number; refunded: number; net: number; units: number; aov: number;
+  orders: number;
+  /** Orders placed on the shop's own pages: what "visitors who buy" counts. Bookshops order from their own account. */
+  webOrders: number; revenue: number; refunded: number; net: number; units: number; aov: number;
   shipping: number; tax: number; subtotal: number; discounts: number; discountRate: number;
   /** Part of the orders' value paid with gift cards (not in `revenue`, which is the card/PayPal part). */
   giftCards: number;
   /** Gift cards sold in the period: money taken in but not earned until the card is spent. */
   giftCardsSold: number;
 }
+
+/** An order a bookshop placed from its own account (functions/trade.js), never one of the shop's visitors buying. */
+export const isBookshopOrder = (o: Order): boolean => !!o?.trade?.account;
 
 /** `revenue` is what customers paid; `net` takes partial refunds off it. Average order uses `net`. */
 export function totals(orders: Order[]): PeriodTotals {
@@ -109,7 +114,7 @@ export function totals(orders: Order[]): PeriodTotals {
   const giftCards = sumOf(o => Number(o.giftCardAmount) || 0);
   const giftCardsSold = sumOf(o => (o.items || []).reduce((n: number, i: any) => n + (i?.giftCard === true ? (Number(i.price) || 0) * (Number(i.quantity) || 0) : 0), 0));
   return {
-    orders: orders.length, revenue, refunded, net, units, shipping, tax, subtotal, discounts, giftCards, giftCardsSold,
+    orders: orders.length, webOrders: orders.filter(o => !isBookshopOrder(o)).length, revenue, refunded, net, units, shipping, tax, subtotal, discounts, giftCards, giftCardsSold,
     aov: orders.length ? net / orders.length : 0,
     discountRate: subtotal > 0 ? (discounts / subtotal) * 100 : 0,
   };

@@ -67,7 +67,7 @@ describe("planCounterWrites", () => {
   it("reads the rule lists it mirrors from firestore.rules", () => {
     expect(FIXED.funnel).toEqual(["view", "add_to_cart", "checkout_start", "purchase"]);
     expect(FIXED.checkout).toEqual([...CHECKOUT_STEPS]);
-    expect(FREE).toEqual(expect.arrayContaining(["sources", "categoryViews", "bookViews", "unbuyableViews", "vitals", "searches", "noResults", "bookAdds", "wishlistAdds"]));
+    expect(FREE).toEqual(expect.arrayContaining(["sources", "categoryViews", "bookViews", "unbuyableViews", "vitals", "searches", "noResults", "bookAdds", "wishlistAdds", "deliveryTo", "links", "bookDid", "pageSpeed"]));
     expect(UPDATABLE).toContain("visits");
     // commerce.ts ruleCost follows the rules' own check sizes.
     for (const f of [...Object.keys(COST), ...FREE]) expect(ruleCost(f)).toBe(COST[f] ?? 1);
@@ -167,9 +167,9 @@ describe("flushCounters", () => {
     void funnelApi.trackProductView("bk9");
     await new Promise(r => setTimeout(r, 0));
     await flushCounters();
-    expect(setDoc).toHaveBeenCalledTimes(3);
+    expect(setDoc).toHaveBeenCalledTimes(4);
     const singles = setDoc.mock.calls.slice(1).map(c => Object.keys(c[1] as object).filter(k => k !== "date"));
-    expect(singles).toEqual([["funnel"], ["bookViews"]]);
+    expect(singles).toEqual([["funnel"], ["bookViews"], ["bookDid"]]);
   });
 
   it("doesn't retry counter by counter on a network failure", async () => {
@@ -181,6 +181,29 @@ describe("flushCounters", () => {
     expect(setDoc).toHaveBeenCalledTimes(1);
   });
 
+  it("counts a country's delivery price once as seen and once as paid", () => {
+    const w = planCounterWrites([{ day: "2027-01-02", field: "deliveryTo", key: "Canada_seen", n: 1 }, { day: "2027-01-02", field: "deliveryTo", key: "Canada_pay", n: 1 }]);
+    expect(w.map(rulesAccept)).toEqual(w.map(() => null));
+    expect(w.length).toBe(2);
+  });
+  it("counts a visit on a made link once, under the name its orders carry, with the visit in one write", async () => {
+    const here = "https://shop.example/books/x?utm_source=instagram&utm_medium=social&utm_campaign=Low-Tide-Story";
+    void funnelApi.trackLink(here); void funnelApi.trackLink(here); void funnelApi.trackLink("https://shop.example/"); void funnelApi.trackLink("https://shop.example/?utm_campaign=someone@example.com");
+    await new Promise(r => setTimeout(r, 0));
+    await flushCounters();
+    expect(setDoc).toHaveBeenCalledTimes(1);
+    expect(Object.keys((setDoc.mock.calls[0] as any)[1].links)).toEqual(["low-tide-story"]);
+    const w = planCounterWrites([{ day: "2027-01-02", field: "visits", key: "", n: 1 }, { day: "2027-01-02", field: "sources", key: "instagram", n: 1 }, { day: "2027-01-02", field: "devices", key: "mobile", n: 1 }, { day: "2027-01-02", field: "links", key: "low-tide-story", n: 1 }]);
+    expect(w.map(rulesAccept)).toEqual(w.map(() => null));
+  });
+  it("counts a visit on a link once with the browser's storage blocked", async () => {
+    // Nothing here has a sessionStorage, so reading it throws, as in a browser that blocks it.
+    const here = "https://shop.example/?utm_campaign=winter-card";
+    void funnelApi.trackLink(here); void funnelApi.trackLink(here);
+    await new Promise(r => setTimeout(r, 0));
+    await flushCounters();
+    expect((setDoc.mock.calls.at(-1) as any)[1].links).toEqual({ "winter-card": { inc: 1 } });
+  });
   it("sends at once when the page is already hidden (page speed on leaving)", async () => {
     vi.useFakeTimers();
     (globalThis as any).document = { visibilityState: "hidden", addEventListener: vi.fn() };

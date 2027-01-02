@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const require = createRequire(import.meta.url);
 const { lastWeek, weeklyHighlights, buildWeeklySummary, firstOrders, WEEKLY_PDF_LINE } = require("./weeklySummary");
-const { buildWeeklyPdf, weeklyPdfName, winAnsi, fit, textWidth, sourceName } = require("./weeklyPdf");
+const { buildWeeklyPdf, weeklyPdfName, winAnsi, fit, textWidth } = require("./weeklyPdf");
 
 const MONDAY = Date.parse("2026-10-19T12:00:00Z");
 const week = lastWeek(MONDAY);
@@ -20,7 +20,7 @@ const orders = [
 ];
 const daily = [
   { date: "2026-10-13", visits: 100, funnel: { view: 40, add_to_cart: 6, checkout_start: 4, purchase: 1 },
-    sources: { "google com": 30, direct: 70 }, devices: { mobile: 60, desktop: 40 }, bookViews: { b1: 9, gone: 2 }, bookAdds: { b1: 3 },
+    sources: { "google com": 20, google: 10, direct: 70 }, devices: { mobile: 60, desktop: 40 }, bookViews: { b1: 9, gone: 2 }, bookAdds: { b1: 3 },
     searches: { riso: 2 }, noResults: { tarot: 1 } },
   { date: "2026-10-14", visits: 20, bookViews: { b1: 1 } },
   { date: "2026-10-06", visits: 50, bookViews: { b1: 99 } },
@@ -52,7 +52,7 @@ describe("weekly highlights", () => {
 
   it("sums the week's signals only, with titles for viewed books", () => {
     expect(h.mostViewed).toEqual([{ title: "Riso Book", views: 10, adds: 3 }, { title: "A book no longer in the catalogue", views: 2, adds: 0 }]);
-    expect(h.sources.map(s => s.key)).toEqual(["direct", "google com"]);
+    expect(h.sources.map(s => s.key)).toEqual(["direct", "google"]);
     expect(h.funnel).toEqual({ view: 40, add_to_cart: 6, checkout_start: 4, purchase: 1 });
     expect(h.bestSellers[0]).toEqual({ title: "Riso Book", units: 2 });
   });
@@ -86,7 +86,7 @@ describe("weekly highlights PDF", () => {
     expect(one).toContain(hexText("$90.00"));
     expect(one).toContain(hexText("Weekly highlights"));
     expect(two).toContain(hexText("Poèmes (côté) \\ éditions"));
-    expect(two).toContain(hexText("google.com"));
+    expect(two).toContain(hexText("Google"));
     expect(two).not.toContain(hexText("Book views are not recorded yet."));
   });
 
@@ -114,12 +114,6 @@ describe("PDF text helpers", () => {
     expect(t.endsWith("…")).toBe(true);
     expect(textWidth(t, 10)).toBeLessThanOrEqual(100);
     expect(fit("Short", 10, 100)).toBe("Short");
-  });
-
-  it("turns stored source keys back into addresses", () => {
-    expect(sourceName("google com")).toBe("google.com");
-    expect(sourceName("direct")).toBe("Typed the address or a bookmark");
-    expect(sourceName("newsletter")).toBe("newsletter");
   });
 });
 

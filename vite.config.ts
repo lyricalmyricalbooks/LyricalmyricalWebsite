@@ -206,6 +206,21 @@ export default defineConfig(({ command }) => ({
               priority: 13,
             },
             {
+              // How fast the page was, counted after it is up: on its own, so no shop page waits for it.
+              name: 'page-speed',
+              test: /[\\/]src[\\/]app[\\/]lib[\\/]pageSpeed\.ts$/,
+              priority: 12,
+            },
+            {
+              // Shared rules and words no shop page uses: the admin's computer and phone screens share them, and the group
+              // below once folded them into what every book page downloads.
+              name: 'admin-shared',
+              test: /[\\/]src[\\/](shared[\\/](visitWords|monthReport|shippingRates|edge|sourceWords|discountRecord|taxRatesEdit|counting)|app[\\/]features[\\/]site[\\/](bookFields|designFormat))\.ts$/,
+              minShareCount: 2,
+              entriesAware: true,
+              priority: 12,
+            },
+            {
               // Code several lazy pages share, split by which pages use it. One chunk for all of it (or a "firebase"
               // vendor chunk) makes every shop page download the full Firebase SDK that only checkout, account and
               // the admin need. The threshold folds small pieces together, so pages keep few script files.

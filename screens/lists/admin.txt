@@ -40,6 +40,7 @@ ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Delete “*”?]
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Put “*” back to the * board?]
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Rename this board]
 ask:src/app/admin/overview/OverviewBoard.tsx#OverviewBoard/ask[Rename this widget]
+ask:src/app/admin/overview/OverviewLinks.tsx#LinkSheet/ask[Delete *?]
 ask:src/app/admin/overview/OverviewMarketing.tsx#OverviewMarketing/ask[Start traffic counts again?]
 ask:src/app/admin/useInventory.tsx#file/ask[Back in stock]
 ask:src/app/admin/useInventory.tsx#file/ask[Readers will be emailed]
@@ -253,6 +254,11 @@ popup:src/app/admin/overview/OverviewBoard.tsx#AddWidgetTray/Dialog[Add widgets]
 popup:src/app/admin/overview/OverviewBoard.tsx#NewBoardDialog/Dialog[New board]
 popup:src/app/admin/overview/OverviewBoard.tsx#WidgetSettingsDialog/Dialog[Settings: *]
 popup:src/app/admin/overview/OverviewClimb.tsx#ClimbHigher/Dialog
+popup:src/app/admin/overview/OverviewGoals.tsx#GoalsCard/Drawer[Your goals]
+popup:src/app/admin/overview/OverviewLinks.tsx#LinksTab/Drawer
+popup:src/app/admin/overview/OverviewReadersTab.tsx#ReadersTab/Drawer[“*”]
+popup:src/app/admin/overview/OverviewVisitorsPage.tsx#VisitorsPage/Drawer
+popup:src/app/admin/overview/OverviewVisitorsPage.tsx#VisitorsPage/Drawer[Download]
 popup:src/app/admin/phone/kit.tsx#SheetHost/div~2
 popup:src/app/admin/riso/shellParts.tsx#ActivityLogDialog/Dialog[Activity logs]
 popup:src/app/admin/seo/SeoFound.tsx#SendDialog/Dialog[Send this address to a page]

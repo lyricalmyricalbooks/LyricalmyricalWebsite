@@ -5,8 +5,11 @@
 import { isRealPaidOrder, orderDay, refundedAmount, type Book, type Order } from "./overviewInsights";
 import { sumMap, type Daily } from "./overviewTraffic";
 import { cleanAcquisition } from "../../lib/visitSource";
+import { orderCameFrom } from "../orderSource";
 import { parseSpeedKey, type Grade, type Vital } from "../../lib/pageSpeed";
 import { analyticsKey } from "../../lib/analyticsKeys";
+import { sourceLabel } from "../../../shared/sourceWords";
+import { orderReferral } from "../orderAcquisition";
 import { quickAddChoice } from "../../features/site/buyable";
 
 const num = (v: unknown) => Number(v) || 0;
@@ -69,37 +72,8 @@ export function titleFlag(r: { views: number | null; adds: number | null; units:
   return null;
 }
 
-/** At most this many titles are flagged at once, so a flag stays worth reading. */
-export const MAX_TITLE_FLAGS = 3;
-
-/**
- * Flags measured against the shop's own rates instead of fixed ones (a quiet shop where every title is "rarely
- * bought" says nothing about one title). A title is flagged when its rate is below half the shop's:
- * - "browsed": 20+ views, nothing sold, added to the bag less than half as often as the shop's titles on average;
- * - "abandoned": 10+ bag adds, bought less than half as often per add as the shop's titles on average.
- * Only the `limit` titles with the most missed sales (expected at the shop's rate minus what happened) keep a flag.
- * Returns id → flag for flagged titles only.
- */
-export function titleFlags(rows: Array<{ id: string; views: number | null; adds: number | null; units: number }>, limit = MAX_TITLE_FLAGS): Map<string, Exclude<TitleFlag, null>> {
-  const withAdds = rows.filter(r => r.adds !== null);
-  const viewed = withAdds.filter(r => r.views !== null && r.views > 0);
-  const views = viewed.reduce((s, r) => s + (r.views as number), 0);
-  const addRate = views > 0 ? viewed.reduce((s, r) => s + (r.adds as number), 0) / views : 0;
-  const added = withAdds.filter(r => (r.adds as number) > 0);
-  const adds = added.reduce((s, r) => s + (r.adds as number), 0);
-  const buyRate = adds > 0 ? added.reduce((s, r) => s + Math.min(r.units, r.adds as number), 0) / adds : 0;
-  const found: Array<{ id: string; flag: Exclude<TitleFlag, null>; missed: number }> = [];
-  for (const r of withAdds) {
-    const a = r.adds as number;
-    if (addRate > 0 && r.views !== null && r.views >= 20 && r.units === 0 && a / r.views < addRate / 2) {
-      found.push({ id: r.id, flag: "browsed", missed: r.views * addRate - a });
-    } else if (buyRate > 0 && a >= 10 && r.units / a < buyRate / 2) {
-      found.push({ id: r.id, flag: "abandoned", missed: a * buyRate - r.units });
-    }
-  }
-  found.sort((x, y) => y.missed - x.missed);
-  return new Map(found.slice(0, Math.max(0, limit)).map(f => [f.id, f.flag]));
-}
+/** Flags against the shop's own rates: the rule is shared with the Monday email. */
+export { MAX_TITLE_FLAGS, titleFlags } from "../../../shared/visitWords";
 
 export const TITLE_FLAG_WORDS: Record<Exclude<TitleFlag, null>, { badge: string; hint: string }> = {
   browsed: { badge: "Looked at, not bagged", hint: "Many views but almost nobody adds it to the bag: check the price, photos and description." },
@@ -137,8 +111,8 @@ function firstOrderIds(paidAll: Order[]): Set<string> {
  */
 /** Which campaign row an order belongs to (CampaignsCard's grouping): its key and the parts it is named from. */
 export function campaignOf(o: Order) {
-  const a = cleanAcquisition(o.acquisition);
-  const source = (a?.source || String(o.referralSource || "direct")).toLowerCase().trim() || "direct";
+  const a = orderCameFrom(o);
+  const source = a?.source || orderReferral(o);
   const medium = a?.medium || (source === "direct" ? "(none)" : "");
   const campaign = a?.campaign || "";
   return { source, medium, campaign, key: campaign ? `c:${campaign.toLowerCase()}` : `s:${source}|${medium}` };
@@ -156,8 +130,8 @@ export function campaignPerformance(current: Order[], paidAll: Order[], opts: { 
     if (!r) {
       const how = MEDIUM_WORDS[medium] || medium;
       r = {
-        key, label: campaign || (source === "direct" ? "Direct visits" : source),
-        detail: campaign ? `${source}${how ? ` · ${how}` : ""}` : source === "direct" ? "typed the address or a bookmark" : how,
+        key, label: campaign || (source === "direct" ? "Direct visits" : sourceLabel(source)),
+        detail: campaign ? `${sourceLabel(source)}${how ? ` · ${how}` : ""}` : source === "direct" ? "typed the address or a bookmark" : how,
         orders: 0, revenue: 0, aov: 0, newCustomers: 0,
         visits: campaign ? (opts.gaVisits ? num(opts.gaVisits[campaign.toLowerCase()]) || null : null)
           : opts.visitsBySource ? num(opts.visitsBySource[analyticsKey(source)] ?? (source === "direct" ? opts.visitsBySource.direct : 0)) || null : null,
