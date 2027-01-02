@@ -17,4 +17,4 @@
 
 ## Review
 
-Step 1: the marked colour follows the buttons, not the accent, because his accent is grey.
+Step 1: a fresh review found nine things, all fixed (a date with opening hours read wrongly, sample words added when text became a story, catalogue text not escaped in a story). The marked colour follows the buttons, not the accent, because his accent is grey.
