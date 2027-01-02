@@ -200,9 +200,9 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
               onClick={() => onEditBook(r.book)} aria-label={`Edit ${r.title} in Books`}>{r.title}</button>
           : <div className="rp-row-link" style={{ cursor: "default", textDecoration: "none" }}>{r.title}</div>}
         <div className="rp-hint">
-          {[r.edition, r.format].filter(Boolean).join(" · ") || "—"}
-          {r.shelfLocation && <> · Shelf <span className="rp-mono">{r.shelfLocation}</span></>}
-          {r.archived && " · Archived"}{r.draft && " · Draft"}{r.backorder && r.editable && " · Backorders on"}
+          {[r.edition, r.format].filter(Boolean).join(" · ")}
+          {r.shelfLocation && <>{(r.edition || r.format) && " · "}Shelf <span className="rp-mono">{r.shelfLocation}</span></>}
+          {[r.archived && "Archived", r.draft && "Draft", r.backorder && r.editable && "Backorders on"].filter(Boolean).map((w, i) => `${i || r.edition || r.format || r.shelfLocation ? " · " : ""}${w}`).join("")}
         </div>
       </div>
       </div>
