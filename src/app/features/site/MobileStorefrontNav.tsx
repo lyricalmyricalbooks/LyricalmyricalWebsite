@@ -97,7 +97,8 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
   </details>;
 }
 
-const PANEL_CSS = `@media (prefers-reduced-motion: no-preference){.fm-menu-panel{animation:fm-menu-panel-in .28s cubic-bezier(.2,.7,.2,1)}}
+// The cookie question waits behind the open menu: it would sit on top of Search and the currency.
+const PANEL_CSS = `body:has(.fm-menu-panel) .fm-cookie{visibility:hidden}@media (prefers-reduced-motion: no-preference){.fm-menu-panel{animation:fm-menu-panel-in .28s cubic-bezier(.2,.7,.2,1)}}
 @keyframes fm-menu-panel-in{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}`;
 
 /** A main link in the full-screen menu; `every` gives search, the saved list and sign-in the same size as the pages. */

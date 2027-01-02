@@ -93,6 +93,8 @@ import { findProduct } from "./productRoutes";
 import { artistDirectory, artistSlug, creditParts } from "./artistPages.mjs";
 import { bookAddOns, bundleWeightGrams, isBundle, isGiftCardProduct, saleActive, saleEndDate, type GiftCardDetails } from "./promotions";
 import { displayPrice, salePercentOff } from "./displayPrice";
+import { rescueBooks } from "./extras/rescue-books/rescuePicks";
+import { NotFoundContent } from "./NotFoundPage";
 import { ga4Once, ga4PageNotFound, ga4PdpInteract, pdpTabName } from "../../lib/ga4";
 import { prerenderedHtml } from "../../lib/prerenderedPage";
 import { SoldOutBadge, SoldOutVeil, soldOutHeartStyle } from "./SoldOutBadge";
@@ -1012,6 +1014,8 @@ export default function BookDetail() {
 
   // ── not found ──────────────────────────────────────────────────────────────
   if (!book) {
+    // With books to offer, the same page as any other wrong address (extras/rescue-books).
+    if (rescueBooks(settings?.design, books).length) return <StoreChrome surface="page404"><NotFoundContent design={settings?.design} books={books} /></StoreChrome>;
     // Shop header and footer like every other missing page (Style › Header & announcement bar ›
     // "Show the shop header & footer on … missing pages"); the message keeps the Product page words.
     return (

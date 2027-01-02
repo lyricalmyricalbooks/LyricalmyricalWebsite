@@ -15,7 +15,7 @@ nothing is written to the design. Other looks keep every one of these off.
 - `pdp-solid-add`: Add to bag filled; the price joins it above 767px only (the phone button shares its row with two icons).
 - `cart-loud-checkout`: Checkout filled, with the same total the bag shows. Display only: the server prices the order.
 - `phone-menu-links`: a full-screen menu with a line under each link, Artists, Track order, and one link in the announcement colour.
-- `rescue-books`: in-stock books on a missing page and an empty wishlist. Reads the books the page already has, no new request.
+- `rescue-books`: in-stock books on a wrong address (a missing book too) and an empty wishlist. Reads the books the page already has, no new request.
   The row is its own file, fetched only when it shows: a book page is at 419 of its 420 KB budget, so new parts go in late too.
 
 **Photo row on phones** (`pdpThumbsPhone: "row"`) uses the setting from PR #1072. `phoneThumbsCss` must stay after the fill rules:
