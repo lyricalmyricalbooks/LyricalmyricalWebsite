@@ -59,6 +59,8 @@ fold:src/app/admin/studio/StudioSectionStyle.tsx#StudioSectionStyle/button
 fold:src/app/admin/studio/StudioSettingsHome.tsx#SettingsHome/button~5
 fold:src/app/admin/studio/StudioSettingsHome.tsx#SettingsSubsection/button
 fold:src/app/admin/studio/StudioSiteHealth.tsx#SiteHealthPanel/details
+fold:src/app/admin/studio/StudioStickers.tsx#StudioStickers/button
+fold:src/app/admin/studio/StudioStickers.tsx#StudioStickers/button~2
 fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details
 fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~2
 fold:src/app/admin/studio/StudioStructure.tsx#StudioStructure/details~3

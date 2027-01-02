@@ -3,6 +3,8 @@
 const KEYS = ["edgeShape", "titleLook", "dotGround", "photoTouch", "photoFrame", "photoHang", "overlapAbove"];
 export const usesTouch = (section: any): boolean => KEYS.some(k => section?.settings?.[k]);
 
+export const hasStickers = (section: any): boolean => Array.isArray(section?.settings?.stickers) && section.settings.stickers.length > 0;
+
 /** The same for a whole design: every list of parts in it, on the pages and around them. */
 export function designUses(look: any, uses: (section: any) => boolean, depth = 0): boolean {
   if (!look || typeof look !== "object" || depth > 3) return false;

@@ -2799,6 +2799,46 @@ await check("new screen: a title in a second ink, a torn edge, dots and a taped 
   // The second colour is offered once something is printed in it.
   await page.locator("[data-studio-finish]").getByText("Second colour").first().waitFor();
 });
+await check("new screen: a sticker is added, dragged, undone, and placed again for phones only", { width: 1440, height: 900 }, async page => {
+  await addPart(page, "story", "ImageWithTextSection");
+  await page.locator("[data-studio-stickers] button").first().click();
+  await page.locator("[data-add-sticker=star]").click();
+  // The words are ready to type over.
+  await page.keyboard.type("Last few");
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first(), star = frame.locator("[data-sticker=star]");
+  await star.getByText("Last few").waitFor();
+  const saved = () => page.evaluate(() => { const d = window.__studioFixture.calls.filter(c => c.method === "saveDesign").at(-1)?.args[0].design; return Object.values(d || {}).flatMap(v => v?.sections || []).find(s => s.settings?.stickers)?.settings.stickers[0]; });
+  const drag = async (dx, dy) => {
+    await star.scrollIntoViewIfNeeded();
+    const b = await star.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 }); await page.mouse.move(x + dx, y + dy, { steps: 4 }); await page.mouse.up();
+    await page.waitForTimeout(700);
+    const after = await star.boundingBox();
+    if (Math.abs(after.x - b.x - dx) > 6 || Math.abs(after.y - b.y - dy) > 6) throw new Error(`dragged by ${dx}, ${dy} but it moved ${Math.round(after.x - b.x)}, ${Math.round(after.y - b.y)}`);
+  };
+  await expectSoon(async () => (await saved())?.words === "Last few", "the words were not saved");
+  const first = await saved();
+  await drag(-300, 120);
+  await expectSoon(async () => { const s = await saved(); return s.x < first.x - 10 && s.y > first.y + 5 && s.phoneX === undefined; }, "the new place was not saved");
+  const computer = await saved();
+  await page.keyboard.press("Control+z");
+  await expectSoon(async () => (await saved()).x === first.x, "one Undo did not put it back");
+  await page.keyboard.press("Control+y");
+  await expectSoon(async () => (await saved()).x === computer.x, "Redo did not move it again");
+  // On the phone view a drag is for phones only.
+  await page.getByRole("button", { name: "See where it lands on a phone" }).click();
+  await page.waitForTimeout(800);
+  await drag(-60, 60);
+  await expectSoon(async () => { const s = await saved(); return s.phoneX !== undefined && s.x === computer.x && s.y === computer.y; }, "the phone's place was not kept apart");
+  // Pressing it opens its settings, also from another page of the part's settings.
+  await page.locator("[data-studio-stickers] button").first().click();
+  await page.locator("[data-studio-stickers=closed]").waitFor();
+  await star.click();
+  await page.locator("[data-studio-stickers=open]").waitFor();
+  await page.locator("input[placeholder^=Find]").first().fill("zzz");
+  await star.click();
+  await page.locator("[data-studio-stickers=open]").waitFor();
+});
 await check("new screen: All pages fits a phone", { width: 390, height: 844 }, async page => {
   await page.getByRole("button", { name: "Page to edit" }).click();
   await page.locator("[data-page-card]").first().waitFor();

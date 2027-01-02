@@ -83,6 +83,26 @@ describe("preview bridge page structure", () => {
     window.dispatchEvent(new MessageEvent("message", { data: { type: "SCAN_STRUCTURE" }, origin: "https://evil.example", source: window }));
     expect(sent.some(m => m.type === "STRUCTURE")).toBe(false);
   });
+
+  it("drags a sticker: one place when let go, and Escape calls off the drag without closing the part", () => {
+    const part = document.querySelector("[data-fm-section=hero]")!, el = document.createElement("div");
+    el.setAttribute("data-sticker-id", "s1"); part.appendChild(el);
+    fromStudio({ type: "HIGHLIGHT_SECTION", instanceId: "hero" }); sent.length = 0;
+    const at = (type: string, x = 0) => el.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 0, button: 0 }), { pointerId: 1 }));
+    at("pointerdown"); at("pointermove", 50); at("pointerup", 50); at("click", 50);
+    expect(sent.filter(m => m.type === "STICKER_PLACE")).toMatchObject([{ sectionId: "hero", stickerId: "s1" }]);
+    expect(sent.some(m => m.type === "SECTION_SELECT")).toBe(false);
+    sent.length = 0;
+    at("pointerdown"); at("pointermove", 50);
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    at("click", 50);
+    expect(sent.map(m => m.type).filter(t => /STICKER|KEY|SELECT|END/.test(t))).toEqual(["TEXT_EDIT_END"]);
+    expect(sent.at(-1).cancelled).toBe(true);
+    // A press without a drag opens it.
+    sent.length = 0; at("pointerdown"); at("pointerup"); at("click");
+    expect(sent.find(m => m.type === "SECTION_SELECT")).toMatchObject({ instanceId: "hero", sticker: "s1", settings: true });
+    el.remove(); fromStudio({ type: "HIGHLIGHT_SECTION", instanceId: null });
+  });
 });
 
 describe("preview bridge block drag between sections", () => {

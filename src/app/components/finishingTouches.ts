@@ -116,7 +116,7 @@ const after = (root: string, inside: string) => {
 const colour = (v: unknown): string => typeof v === "string" && parseColor(v) ? v.trim() : "";
 const light = (v: string): boolean => !inkLettering(v).light;
 /** The shop's own second ink is the colour of its buttons. On a part already in that colour it would not show, so it prints in white or black there. */
-function inkOf(s: any, on: Ground): string {
+export function inkOf(s: any, on: Ground): string {
   const ink = colour(s.touchInk), ground = on.band ? colour(s.bandColor) || on.buttons : colour(s.bgColor) || colour(on.ground);
   if (ink) return ink;
   if (!(ground && colour(on.buttons) && (contrastRatio(ground, on.buttons!) ?? 9) < 1.4)) return "var(--btn-bg,var(--accent))";
@@ -124,7 +124,7 @@ function inkOf(s: any, on: Ground): string {
   return light(title) ? "black" : "white";
 }
 /** What a part stands on: its colour set's ground and words, and the colour of the shop's buttons. `band`: it is painted in that colour. */
-type Ground = { ground?: string; words?: string; buttons?: string; band?: boolean; /** How many parts still follow. */ left?: number };
+export type Ground = { ground?: string; words?: string; buttons?: string; band?: boolean; /** How many parts still follow. */ left?: number };
 
 /** The colour letters have when they are cut out of a title's own colour: what the part stands on. Where that is a photo or runs from one
  *  colour to another there is no such colour, so it is black or white, whichever reads on the title's. */
