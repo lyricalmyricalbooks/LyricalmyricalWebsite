@@ -23,7 +23,7 @@ describe("section motion (Studio 3.0 phase 4)", () => {
     expect(css).toContain("@media (hover: hover){#section-s1 :is([data-fm-block],.fm-card):hover{transform:translateY(-4px);}}");
     expect(css).toContain("@supports (animation-timeline: view())");
     expect(css).toContain("calc(50% - 110px)");
-    expect(css).toContain("#section-s1{position:sticky;top:60px;z-index:2;}");
+    expect(css).toContain("#section-s1{position:sticky;top:60px;z-index:32;}");
   });
   it("keeps timings in range and scopes unsafe ids", () => {
     expect(entranceTiming({ motionDuration: 99999, motionDelay: -5 })).toEqual({ duration: 2, delay: 0 });

@@ -22,4 +22,13 @@ describe("headers and footers downloaded only when picked", () => {
   it("is there on the first draw when it came with the shop's data", async () => expect((await show(true, { footerDesign: "boxes" }))[0]).toBe(true));
   it("reads the design the way the shop does, with the storefront's own settings on top", async () => expect((await show(true, { storefront: { footerDesign: "ticket" } }))[0]).toBe(true));
   it("arrives by itself when the owner picks one in Studio", async () => expect((await show(true))[0]).toBe(false));
+  it("has a part's finishing touches there on the first draw too, and only when one is used", async () => {
+    const { designUses, usesTouch } = await import("../../components/touchKeys");
+    const design = (settings: any) => ({ primaryColor: "#000", "page:about": { sections: [{ id: "a", type: "BigIntroSection", settings }] } });
+    expect(designUses(design({ title: "Hello" }), usesTouch)).toBe(false);
+    expect(designUses(design({ edgeShape: "wave" }), usesTouch)).toBe(true);
+    const { finishing, loadFrameShapes } = await import("./frameShapes");
+    await loadFrameShapes(design({ title: "Hello" })); expect(finishing()).toBeUndefined();
+    await loadFrameShapes(design({ edgeShape: "wave" })); expect(finishing()!.finishingCss("a", "BigIntroSection", { edgeShape: "wave" })).toContain("mask");
+  });
 });

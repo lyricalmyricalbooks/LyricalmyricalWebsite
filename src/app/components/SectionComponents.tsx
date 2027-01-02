@@ -1779,7 +1779,7 @@ export function CountdownSection({ settings, enableAnimations }: any) {
   const flexAlign = settings.align === "left" ? "justify-start" : settings.align === "right" ? "justify-end" : "justify-center";
 
   return (
-    <section style={{ background: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
+    <section style={{ backgroundColor: settings.backgroundColor || "transparent", ...bgStyle(settings) }}>
       <div className={`py-20 px-6 ${textAlign}${MW_MAP[settings.containerWidth] ? ` ${MW_MAP[settings.containerWidth]} mx-auto` : ""}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.eyebrow && (
@@ -2054,9 +2054,9 @@ export function RowSection({ settings, enableAnimations }: any) {
       <div className={`py-20 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.title && (
-            <h2 className="text-3xl font-bold tracking-tight uppercase text-white mb-12 text-center" style={hStyle(settings)} data-theme-field="title">
+            <div className="mb-12 text-center"><h2 className="text-3xl font-bold tracking-tight uppercase text-white" style={hStyle(settings)} data-theme-field="title">
               {settings.title}
-            </h2>
+            </h2></div>
           )}
           <div
             className="grid grid-cols-1 md:[grid-template-columns:var(--row-template)]"
@@ -2244,7 +2244,7 @@ export function StatsCounterSection({ settings, enableAnimations }: any) {
       <div className={`py-20 px-6 mx-auto ${mw(settings)}`} data-studio-spacing="" style={spacingStyle(settings)}>
         <AnimationContainer enabled={enableAnimations}>
           {settings.sectionTitle && (
-            <h2 className="text-3xl font-bold tracking-tight uppercase text-white text-center mb-12" style={hStyle(settings)} data-theme-field="sectionTitle">{settings.sectionTitle}</h2>
+            <div className="mb-12 text-center"><h2 className="text-3xl font-bold tracking-tight uppercase text-white" style={hStyle(settings)} data-theme-field="sectionTitle">{settings.sectionTitle}</h2></div>
           )}
         </AnimationContainer>
         <div className="grid gap-8" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
@@ -2423,6 +2423,8 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
   const rule = settings.showRule ? { "--pl-rule": `${ruleWidth}px solid ${settings.ruleColor || "currentColor"}` } : {};
   const eyebrow = settings.showEyebrow !== false && settings.eyebrow;
 
+  // Paper strips need a line of words of their own: in some layouts the heading itself is a box as wide as its column.
+  const titleWords = settings.titleLook === "strips" ? <span data-strip="">{title}</span> : title;
   if (layout.id !== "classic") {
     const lead = layout.picture ? leadPicture(body, settings.layoutImage) : { src: "", alt: "", body };
     const wide = layout.id === "wide";
@@ -2443,7 +2445,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
           eyebrow={eyebrow ? <p className="pl-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p> : null}
           title={settings.showTitle !== false ? (
             <h1 className={`pl-title ${settings.titleWeight ? "" : "font-black"} ${settings.titleUppercase === false ? "" : "uppercase"}`}
-              style={{ ...titleStyle, fontSize: undefined, lineHeight: undefined, marginBottom: undefined }}>{title}</h1>
+              style={{ ...titleStyle, fontSize: undefined, lineHeight: undefined, marginBottom: undefined }}>{titleWords}</h1>
           ) : null}
           intro={intro} facts={factList} button={button}
           picture={lead.src ? (
@@ -2476,7 +2478,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
                 className={`${PAGE_TITLE_SIZES[settings.titleSize] || PAGE_TITLE_SIZES.md} ${settings.titleWeight ? "" : "font-black"} tracking-tight ${ruleSpacing != null || settings.showRule ? "" : "mb-10"} ${settings.titleUppercase === false ? "" : "uppercase"}`}
                 style={titleStyle}
               >
-                {title}
+                {titleWords}
               </h1>
             )}
           </div>

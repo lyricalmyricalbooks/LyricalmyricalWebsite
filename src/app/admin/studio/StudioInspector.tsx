@@ -17,7 +17,7 @@ import { blockLabel, outlineBlockLabel } from "./StudioOutline";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { ColourChoice } from "./StudioColourChoice";
 import { lostWords, plainWords, sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from "./sectionLooks";
-import { FinishingTouches } from "./StudioFinishing";
+import { FinishingTouches, inkInUse } from "./StudioFinishing";
 import { touchFits } from "../../components/finishingTouches";
 import { PartLayoutChoice, type PartLayoutPicker } from "./StudioPartLayout";
 import { isLayoutKey } from "./partLayouts";
@@ -87,7 +87,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
   }, [section.id, section.type]);
   useEffect(() => { setSearch(""); }, [section.id, blockId]);
   const kind = section.type;
-  const styleFields = useMemo(() => sectionStyleFields(colorSchemes).filter(f => touchFits(f.key, kind)), [colorSchemes, kind]);
+  const styleFields = useMemo(() => sectionStyleFields(colorSchemes).filter(f => touchFits(f.key, kind, section.settings)), [colorSchemes, kind, section.settings]);
   const meta = getSectionMeta(section.type);
   const key = getBlocksKey(section.type);
   const blocks = section.settings[key] || section.settings.blocks || [];
@@ -141,7 +141,7 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
     const row = (x: PickedField) => styleRow(x.field as unknown as SectionStyleField), page = (id: keyof typeof SECTION_PAGES, list: SectionStyleField[], above?: ReactNode): TopicPage =>
       ({ id, ...SECTION_PAGES[id], changed: set(list), render: () => <div className="studio-topic studio-topic-fields" data-topic-page={id}>{above}{list.map(styleRow)}</div> });
     return [
-      ...topicPages(topicsFor(sectionLook(colorSchemes).filter(x => touchFits(x.field.key, kind)), SECTION_TOPICS), row, values.changed).map(t => t.id !== "move" || !onReplayMotion ? t
+      ...topicPages(topicsFor(sectionLook(colorSchemes).filter(x => touchFits(x.field.key, kind, section.settings)), SECTION_TOPICS), row, values.changed).map(t => t.id !== "move" || !onReplayMotion ? t
         : { ...t, render: () => <>{motionCard}{t.render()}</> }),
       page("space", inGroups("Width", "Spacing"), <>{sizeNote}<StudioSpacingControls section={section} device={device} onPatch={onPatch} /></>),
       page("phones", inGroups("Phones", "Screen sizes"), phoneCard),
@@ -242,7 +242,9 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
               onClick={() => { if (spaceNow(section.settings) !== s.id) onPatch(spacePatch(section.id, section.settings, s.id), { label: `Space: ${s.label}` }); }}>{s.label}</button>)}
           </div>
         </section>
-        <FinishingTouches key={`finish:${section.id}`} type={section.type} settings={section.settings} first={sectionRoom ? !sectionRoom.up : false} hasBlocks={!!key && Array.isArray(blocks) && blocks.length > 0} onPatch={onPatch} onPlay={onReplayMotion} />
+        <FinishingTouches key={`finish:${section.id}`} type={section.type} settings={section.settings} first={sectionRoom ? !sectionRoom.up : false} hasBlocks={!!key && Array.isArray(blocks) && blocks.length > 0} onPatch={onPatch} onPlay={onReplayMotion}
+          ink={styleFields.filter(f => f.key === "touchInk").map(f => styleRow({ ...f, hint: undefined, inUse: inkInUse(section.settings, design?.buttonColor || design?.primaryColor) } as SectionStyleField))}
+          onColours={() => { const at = bodyRef.current?.querySelector<HTMLElement>("[data-studio-colours]"); at?.scrollIntoView({ block: "start", behavior: "smooth" }); at?.querySelector("button")?.focus({ preventScroll: true }); }} />
       </div>}
       {tab === "content" && !(listed && changedOnly) && <>
         {!listed && blocksCard}

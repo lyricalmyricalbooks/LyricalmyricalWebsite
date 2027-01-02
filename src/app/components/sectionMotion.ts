@@ -82,8 +82,9 @@ export function sectionMotionCss(sectionId: string, s: any, enableAnimations = t
   }
   if (moving) css += `@media ${motionOk}{${moving}}`;
 
+  // Over every other part (an edge or an overlap goes up to 31), under the bag bar (40) and the header (50).
   // Sticky is placement, not movement: it applies whatever the motion preference.
-  if (s.sticky) css += `${root}{position:sticky;top:${num(s.stickyTop, 0, 0, 300)}px;z-index:2;}`
+  if (s.sticky) css += `${root}{position:sticky;top:${num(s.stickyTop, 0, 0, 300)}px;z-index:32;}`
     + (s.motionOffOnPhones ? `@media${UP_TO.mobile}{${root}{position:relative;}}` : "");
   return css;
 }

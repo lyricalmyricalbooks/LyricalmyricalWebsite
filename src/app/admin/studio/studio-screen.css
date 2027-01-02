@@ -230,11 +230,23 @@
   .studio-page-layouts-grid button:not(:hover, [aria-pressed="true"]) { background: var(--os-tile); }
   .studio-page-layouts-grid svg { color: var(--os-ink); }
   .studio-finish-picture { display: grid; place-items: center; height: 54px; overflow: hidden; border-radius: var(--corner-9); background: var(--os-inset); }
-  .studio-finish-picture > svg { display: block; width: 100%; height: 100%; }
+  .studio-finish-picture:has(> svg) { background: var(--os-tile); } .studio-finish-picture > svg { display: block; width: 100%; height: 100%; }
   .studio-finish-over { fill: var(--os-tile); } .studio-finish-under { fill: var(--os-ink); fill-opacity: .55; } .studio-finish-ink { fill: var(--os-ink); }
   .studio-finish-photo { width: 34px; height: 40px; border-radius: var(--corner-4); background: var(--os-ink); opacity: .55; }
   .studio-finish-photo[data-shape=square] { border-radius: 0; } .studio-finish-photo[data-shape=rounded] { border-radius: var(--corner-10); }
   .studio-finish-photo[data-shape=arch] { border-radius: var(--corner-pill) var(--corner-pill) 0 0; } .studio-finish-photo[data-shape=oval] { border-radius: 50%; }
+  .studio-choice-grid[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .studio-choice-grid[data-count="8"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .studio-finish-note { margin-top: 10px; } .studio-finish-note > .studio-link-button { display: block; width: auto; min-height: 40px; margin-top: 10px; padding: 0 16px; border: 0; border-radius: var(--corner-pill) !important; background: var(--os-ink); color: var(--os-tile); text-align: center; }
+  [data-finish=ink] .studio-field label { font-weight: 600; }
+  .studio-finish-title { color: var(--os-ink); font-size: 24px; letter-spacing: -.02em; line-height: 1; } .studio-finish-title > b { font-weight: 800; }
+  .studio-finish-title[data-look=offset] { text-shadow: 2.5px 2px 0 var(--os-text-bad); } .studio-finish-title[data-look=strips] > b { padding: 1px 6px 2px; background: var(--os-ink); color: var(--os-tile); }
+  .studio-finish-title[data-look=outline] > b { -webkit-text-fill-color: var(--os-inset); -webkit-text-stroke: 2.4px var(--os-ink); paint-order: stroke fill; }
+  .studio-finish-held { position: relative; width: 38px; height: 30px; background: color-mix(in srgb, var(--os-ink) 55%, var(--os-inset)); } .studio-finish-held:is([data-held=tape], [data-held=stack])::before, .studio-finish-held:is([data-held=tape], [data-held=stack])::after { content: ""; position: absolute; }
+  .studio-finish-held[data-held=offset] { box-shadow: 5px 5px 0 var(--os-text-bad); } .studio-finish-held[data-held=tape] { rotate: -3deg; }
+  .studio-finish-held[data-held=tape]::before { top: -4px; left: -8px; width: 17px; height: 7px; background: color-mix(in srgb, var(--os-ink) 20%, var(--os-tile)); rotate: -38deg; } .studio-finish-held[data-held=tape]::after { top: -4px; right: -8px; width: 17px; height: 7px; background: color-mix(in srgb, var(--os-ink) 20%, var(--os-tile)); rotate: 36deg; }
+  .studio-finish-held[data-held=stack] { isolation: isolate; border: 3px solid var(--os-tile); background-clip: padding-box; } .studio-finish-held[data-held=stack]::before, .studio-finish-held[data-held=stack]::after { inset: -3px; z-index: -1; background: var(--os-tile); rotate: -7deg; }
+  .studio-finish-held[data-held=stack]::before { z-index: -2; background: color-mix(in srgb, var(--os-ink) 26%, var(--os-tile)); rotate: 9deg; }
+  .studio-finish-dots { align-self: stretch; justify-self: stretch; background: radial-gradient(circle, color-mix(in srgb, var(--os-ink) 42%, transparent) 1.2px, transparent 1.7px) 0 0 / 8px 8px; } .studio-finish-dots[data-dots=none] { background: none; }
+  .studio-finish-dots[data-dots=big] { background: radial-gradient(circle, color-mix(in srgb, var(--os-ink) 42%, transparent) 2.8px, transparent 3.3px) 0 0 / 16px 16px; }
   .studio-finish-move { display: flex; gap: 4px; }
   .studio-finish-move > i, .studio-finish-point > i { width: 16px; height: 26px; border-radius: var(--corner-3); background: var(--os-ink); opacity: .55; }
   /* At rest each picture already hints at its motion; pointing at it plays it. */

@@ -2785,6 +2785,20 @@ await check("new screen: finishing touches cut an edge and shape a photo", { wid
     return getComputedStyle(e).borderTopLeftRadius === "999px" && getComputedStyle(part).maskImage.includes("svg");
   }), "the page did not take the edge and the shape");
 });
+await check("new screen: a title in a second ink, a torn edge, dots and a taped photo", { width: 1440, height: 900 }, async page => {
+  await addPart(page, "story", "ImageWithTextSection");
+  await page.locator("[data-studio-finish] button").first().click();
+  for (const [what, pick] of [["title", "offset"], ["touch", "tape"], ["edge", "torn"], ["ground", "fine"]]) await page.locator(`[data-finish=${what}] [data-pick=${pick}]`).click();
+  const frame = page.frameLocator("iframe[title=\"Live preview\"]").first();
+  await expectSoon(async () => frame.locator("[data-photo-frame]").first().evaluate(e => {
+    const part = e.closest("[data-fm-section]"), look = (el, at) => getComputedStyle(el, at);
+    return look(part.querySelector("h2")).textShadow !== "none" && look(e, "::before").content === '""' && look(part).maskImage.includes("svg") && look(part.querySelector("section")).backgroundImage.includes("radial");
+  }), "the page did not take all four");
+  const saved = () => page.evaluate(() => { const d = window.__studioFixture.calls.filter(c => c.method === "saveDesign").at(-1)?.args[0].design; return Object.values(d || {}).flatMap(v => v?.sections || []).find(s => s.settings?.titleLook)?.settings; });
+  await expectSoon(async () => { const s = await saved(); return s?.titleLook === "offset" && s.photoTouch === "tape" && s.edgeShape === "torn" && s.dotGround === "fine"; }, "the four were not saved");
+  // The second colour is offered once something is printed in it.
+  await page.locator("[data-studio-finish]").getByText("Second colour").first().waitFor();
+});
 await check("new screen: All pages fits a phone", { width: 390, height: 844 }, async page => {
   await page.getByRole("button", { name: "Page to edit" }).click();
   await page.locator("[data-page-card]").first().waitFor();
