@@ -54,7 +54,7 @@ describe("Monday summary", () => {
 
   it("asks for the field that tells a bookshop's order apart", () => {
     const index = readFileSync(new URL("./index.js", import.meta.url), "utf8");
-    const job = index.slice(index.indexOf("async function sendWeeklySummary"));
+    const job = index.slice(index.indexOf("async function readPaidOrders"));
     expect(job.slice(0, job.indexOf(".limit("))).toContain('"trade.account"');
   });
   it("counts a bookshop's order as a sale, never as a visit that bought", () => {

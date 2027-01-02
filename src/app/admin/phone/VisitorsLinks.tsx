@@ -41,16 +41,22 @@ export function Links({ o, store, marks: known, behind }: { o: O; store: Store; 
 }
 
 function Maker({ o, store }: { o: O; store: Store }) {
-  const ph = usePh(), m = useLinkMaker(o.pagesInput, store), [mark, setMark] = useState(false), [busy, setBusy] = useState(false), place = placeOf(m.place), draft = m.draft(place.name);
+  const ph = usePh(), m = useLinkMaker(o.pagesInput, store), [mark, setMark] = useState(false), [busy, setBusy] = useState(false), [byHand, setByHand] = useState(""), place = placeOf(m.place), draft = m.draft(place.name);
   const copy = async () => {
     if (!draft) return;
     setBusy(true);
-    const copied = copyText(linkAddress(draft, SITE), "Link");
-    try { await m.save({ ...draft, mark }); await copied; ph.closeSheet(); } catch { await copied; ph.toast(NOT_KEPT, { bad: true }); } finally { setBusy(false); }
+    const address = linkAddress(draft, SITE), copied = copyText(address, "Link");
+    try {
+      const kept = await m.save({ ...draft, mark }).then(() => true, () => false);
+      // A phone that won't copy keeps the sheet open with the address to press and hold.
+      if (!(await copied)) setByHand(address); else if (kept) ph.closeSheet();
+      if (!kept) ph.toast(NOT_KEPT, { bad: true });
+    } finally { setBusy(false); }
   };
   const v = { path: m.path, place: m.place, name: m.name ?? suggestedName(m.label, place.name, m.today) };
   return <InSheet foot={<Btn k full busy={busy} disabled={!draft} onClick={() => { void copy(); }}>Copy link</Btn>}>
-    <Fields v={v} set={(id, value) => m.set(id === "place" ? { place: value as LinkPlaceId } : { [id]: value })} fields={[
+    {byHand && <p className="byhand">{byHand}</p>}
+    <Fields v={v} set={(id, value) => { setByHand(""); m.set(id === "place" ? { place: value as LinkPlaceId } : { [id]: value }); }} fields={[
       { id: "path", label: "Goes to", kind: "pick", options: m.places.map((p): [string, string] => [p.value, p.label]) },
       { id: "place", label: "You will put it in", kind: "pick", options: LINK_PLACES.map((p): [string, string] => [p.id, p.name]) },
       { id: "name", label: "Call it", max: MAX_LINK_NAME },

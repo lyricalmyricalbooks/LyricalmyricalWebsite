@@ -1,35 +1,24 @@
 // Visitors (Overview › Visitors), the owner's concept of 1 January 2027: what the page says, worked out from figures the
 // Overview already loads. Pure; OverviewVisitorsPage.tsx (computer) and phone/VisitorsNumbers.tsx draw it.
 import { mediumOfSource, sourceName } from "../../../shared/visitSources";
+import { countryName, deliveryRows, titleFlags, worthRows, type DeliveryRow, type DoGo, type WorthDoing } from "../../../shared/visitWords";
 import { correctedSource, sourceLabel } from "../../../shared/sourceWords";
 import { cleanAcquisition } from "../../lib/visitSource";
 import type { Ga4Report } from "../googleAnalytics";
 import { deviceFromUserAgent } from "../orderAcquisition";
 import { orderCameFrom } from "../orderSource";
-import { countryName } from "./countryName";
 import { isBookshopOrder, orderDay, refundedAmount, type Book, type Order } from "./overviewInsights";
 import { isOpenCheckout, type SalesNote } from "./overviewNewLive";
 import type { Range } from "./overviewRange";
-import { titleFlags, TITLE_FLAG_WORDS, type TitleFlag } from "./overviewSignals";
+import { TITLE_FLAG_WORDS, type TitleFlag } from "./overviewSignals";
 import { recordedSince, sumMap, type Daily } from "./overviewTraffic";
 import { pageLabel } from "./overviewVisitors";
 import type { Trust } from "./trafficTrust";
 
+export { boughtWords, cameWords, dollars, type DeliveryRow, type DoGo, type WorthDoing } from "../../../shared/visitWords";
+
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const worth = (o: Order) => Math.max(0, num(o.total) - refundedAmount(o));
-const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-CA")} ${n === 1 ? one : more}`;
-/** Whole dollars: cents say nothing here. */
-export const dollars = (n: number) => `$${Math.round(n).toLocaleString("en-CA")}`;
-const WORDS = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
-
-// ── The period in a sentence ────────────────────────────────────────────────────────────────────────────────────
-/** "people came by, 34 more than the 30 days before." after the big number. */
-export function cameWords(now: number, before: number, than: string): string {
-  const who = now === 1 ? "person came by" : "people came by", diff = Math.abs(now - before).toLocaleString("en-CA");
-  return now === before ? `${who}, the same as ${than}.` : `${who}, ${diff} ${now > before ? "more" : "fewer"} than ${than}.`;
-}
-/** "Nine bought." One order is one visit that bought. */
-export const boughtWords = (orders: number) => (orders === 0 ? "Nobody bought yet." : `${WORDS[orders] || orders.toLocaleString("en-CA")} bought.`);
 
 /** The notes that fall in each bar of the chart (a bar covers its first day up to the day before the next bar's). */
 export function notesPerBar(starts: string[], endKey: string, notes: SalesNote[]): string[][] {
@@ -235,19 +224,10 @@ export function checkoutTrouble(daily: Daily[], dailyAll: Daily[], allOrders: Or
 }
 
 // ── Put off by delivery ─────────────────────────────────────────────────────────────────────────────────────────
-export interface DeliveryRow { country: string; saw: number; paid: number; left: number }
 /** Who saw the delivery price and went no further, by country. Null until the shop has counted any (from 2 January 2027). */
 export function deliveryPutOff(daily: Daily[], dailyAll: Daily[]): DeliveryRow[] | null {
   if (!recordedSince(dailyAll, "deliveryTo")) return null;
-  const rows = new Map<string, DeliveryRow>();
-  Object.entries(sumMap(daily, "deliveryTo")).forEach(([key, n]) => {
-    const m = /^(.+)_(seen|pay)$/.exec(key);
-    if (!m) return;
-    const country = countryName(m[1]), row = rows.get(country) || { country, saw: 0, paid: 0, left: 0 };
-    row[m[2] === "seen" ? "saw" : "paid"] += n;
-    rows.set(country, row);
-  });
-  return [...rows.values()].filter(r => r.saw > 0).map(r => ({ ...r, left: Math.max(0, r.saw - r.paid) })).sort((a, b) => b.left - a.left || b.saw - a.saw || a.country.localeCompare(b.country));
+  return deliveryRows(sumMap(daily, "deliveryTo"));
 }
 
 // ── Books people open ───────────────────────────────────────────────────────────────────────────────────────────
@@ -258,34 +238,20 @@ export function openedBooks(titles: Array<{ id: string; title: string; views: nu
     .map(t => { const flag = flags.get(t.id) || null; return { id: t.id, title: t.title, opened: t.views || 0, bagged: t.adds, sold: t.units, flag, badge: flag ? TITLE_FLAG_WORDS[flag].badge : null }; });
 }
 
+/** Where a suggestion leads from another page (Today): an address in the admin. A book opens in its editor instead. */
+export const doingHref = (go: Exclude<DoGo, { to: "book" }>): string => (go.to === "settings" ? "#settings/general/visitors" : `#overview/visitors/${go.to === "source" ? "sources" : "buying"}`);
+
 // ── Worth doing ─────────────────────────────────────────────────────────────────────────────────────────────────
-export type DoGo = { to: "book"; id: string } | { to: "steps"; device?: "mobile" } | { to: "source"; key: string } | { to: "settings" } | { to: "delivery" } | { to: "checkout" };
-export interface WorthDoing { key: string; title: string; why: string; button: string; go: DoGo }
 export interface WorthInput {
   trust: Trust; places: SourcePlace[]; trouble: CheckoutTrouble | null; delivery: DeliveryRow[] | null; report?: Ga4Report | null; orders: Order[];
   titles: Array<{ id: string; title: string; views: number | null; adds: number | null; units: number }>;
 }
-const PHONE_GAP = [["", ""], ["Few phones open a book", "came by on a phone", "opened a book"], ["Few phones put a book in the bag", "opened a book on a phone", "put one in the bag"],
-  ["Few phones get to paying", "put a book in the bag on a phone", "started to pay"]].map(w => w as string[]);
-
-/** At most three things, the surest loss first. Each needs enough people behind it to mean something. */
-export function worthDoing(i: WorthInput, limit = 3): WorthDoing[] {
-  const out: WorthDoing[] = [];
-  if (i.trust.tone === "amber" && i.trust.fix) out.push({ key: "trust", title: i.trust.chip, why: i.trust.note || "The numbers below may be short.", button: "Open settings", go: { to: "settings" } });
-  const t = i.trouble;
-  if (t && t.declined + t.failed >= 3) out.push({ key: "checkout", title: "Some payments didn't go through", why: [t.declined && many(t.declined, "card was declined", "cards were declined"), t.failed && many(t.failed, "payment failed", "payments failed")].filter(Boolean).join(", ") + ".", button: "See what happened", go: { to: "checkout" } });
-  const put = i.delivery?.find(r => r.saw >= 5 && r.paid / r.saw < 0.4);
-  if (put) out.push({ key: "delivery", title: `Delivery puts people off in ${put.country}`, why: `${many(put.saw, "person", "people")} saw the price, ${put.paid || "none"} went on to pay.`, button: "See delivery", go: { to: "delivery" } });
-  const flags = titleFlags(i.titles), flagged = [...flags].map(([id, flag]) => ({ flag, t: i.titles.find(x => x.id === id)! }));
-  const browsed = flagged.find(f => f.flag === "browsed"), bagged = flagged.find(f => f.flag === "abandoned");
-  if (browsed) out.push({ key: "browsed", title: `${browsed.t.title} is opened, then left`, why: `Opened ${many(browsed.t.views || 0, "time")}, put in the bag ${browsed.t.adds ? many(browsed.t.adds, "time") : "never"}. Look at its price and first photo.`, button: "Open the book", go: { to: "book", id: browsed.t.id } });
-  const gap = phoneGap(i.report);
-  if (gap) out.push({ key: "phones", title: PHONE_GAP[gap.step][0], why: `${gap.from.toLocaleString("en-CA")} ${PHONE_GAP[gap.step][1]}, ${gap.to || "none"} ${PHONE_GAP[gap.step][2]}.`, button: "See the steps", go: { to: "steps", device: "mobile" } });
-  if (bagged) out.push({ key: "abandoned", title: `${bagged.t.title} is left in the bag`, why: `Put in the bag ${many(bagged.t.adds || 0, "time")}, sold ${bagged.t.units || "none"}. Check its price with delivery.`, button: "Open the book", go: { to: "book", id: bagged.t.id } });
-  const idle = i.places.find(p => p.came >= 30 && !p.orders.length && !["direct", "unknown"].includes(p.key));
-  if (idle && webOnly(i.orders).length) out.push({ key: "source", title: `${idle.name}: many look, none buy`, why: `${many(idle.came, "person", "people")} came. See which page they land on first.`, button: "See where they land", go: { to: "source", key: idle.key } });
-  return out.slice(0, limit);
-}
+/** What is worth doing. The rules and the words are in shared/visitWords.ts, so the Monday email says the same. */
+export const worthDoing = (i: WorthInput, limit = 3): WorthDoing[] => worthRows({
+  trust: i.trust.tone === "amber" && i.trust.fix ? { title: i.trust.chip, why: i.trust.note || "The numbers below may be short." } : null,
+  declined: i.trouble?.declined || 0, failed: i.trouble?.failed || 0, delivery: i.delivery || [], titles: i.titles, phones: phoneGap(i.report),
+  places: i.places.map(p => ({ key: p.key, name: p.name, came: p.came, orders: p.orders.length })), webOrders: webOnly(i.orders).length,
+}, limit);
 
 /** The step where phones fall furthest behind computers: at least 10 people on each, and phones at under two thirds of the rate. */
 function phoneGap(report?: Ga4Report | null): { step: number; from: number; to: number } | null {

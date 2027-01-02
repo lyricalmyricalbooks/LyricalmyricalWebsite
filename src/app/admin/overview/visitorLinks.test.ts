@@ -18,7 +18,7 @@ describe("a link", () => {
     expect(campaignFor("Low Tide", ["low-tide", "low-tide-2"])).toBe("low-tide-3");
     expect(campaignFor("本", [])).toBe("link");
     expect(["Launch", "Welcome"].map(x => campaignFor(x, []))).toEqual(["launch-2", "welcome-2"]);
-    expect(campaignFor("Low Tide", takenNames([], [{ links: { "low-tide": 2 } }] as any, [order({}, { campaign: "low-tide-2" })]))).toBe("low-tide-3");
+    expect(campaignFor("Low Tide", takenNames({ links: [], gone: [] }, [{ links: { "low-tide": 2 } }] as any, [order({}, { campaign: "low-tide-2" })]))).toBe("low-tide-3");
     expect(campaignFor("x".repeat(90), ["x".repeat(34)]).length).toBeLessThanOrEqual(40);
   });
   it("suggests a name", () => expect(suggestedName("Low Tide", "Instagram story", "2027-01-10")).toBe("Low Tide, Instagram story, January"));

@@ -13,14 +13,14 @@ const utcDay = () => new Date().toISOString().slice(0, 10);
 
 /** The changes of the days picked, newest first: null while they load. */
 export function useShopChanges(input: VisitorsInput) {
-  const { books, range } = input, [diary, setDiary] = useState<{ key: string; rows: DiaryEntry[] } | null>(null), [days, setDays] = useState<{ key: string; rows: Daily[]; firstDay: string | null } | null>(null), [failed, setFailed] = useState(false), [turn, setTurn] = useState(0), today = shopDayKey(Date.now());
+  const { books, range } = input, { reloadKey } = input.people, [diary, setDiary] = useState<{ key: string; rows: DiaryEntry[] } | null>(null), [days, setDays] = useState<{ key: string; rows: Daily[]; firstDay: string | null } | null>(null), [failed, setFailed] = useState(false), [turn, setTurn] = useState(0), today = shopDayKey(Date.now());
   const key = `shopChanges:${range.startKey}:${range.endKey}`;
   useEffect(() => {
     let on = true;
     setFailed(false);
     sharedLoad(key, () => adminApi.getShopChanges(range.startKey, range.endKey)).then(rows => { if (on) setDiary({ key, rows: cleanDiary(rows) }); }).catch(() => { if (on) setFailed(true); });
     return () => { on = false; };
-  }, [key, range.startKey, range.endKey, turn]);
+  }, [key, range.startKey, range.endKey, turn, reloadKey]);
   const entries = useMemo(() => (diary?.key === key && books ? [...diary.rows, ...saleDays(books, diary.rows, today).filter(e => e.day >= range.startKey && e.day <= range.endKey)] : null), [diary, key, books, today, range.startKey, range.endKey]);
   const w = useMemo(() => (entries ? changeWindow(entries, utcDay()) : null), [entries]), span = w ? `changeDays:${w.from}:${w.to}` : "";
   useEffect(() => {
@@ -41,7 +41,7 @@ export function useGoals(input: VisitorsInput) {
     let on = true;
     sharedLoad("visitorGoals", readGoals, turn > 0).then(g => { if (on) { setGoals(g); setFailed(false); } }).catch(() => { if (on) setFailed(true); });
     return () => { on = false; };
-  }, [turn]);
+  }, [turn, input.people.reloadKey]);
   const save = useCallback(async (next: Goals) => { const kept = await saveGoals(next); void sharedLoad("visitorGoals", async () => kept, true); setGoals(kept); }, []);
   const { paid } = input, watch = input.visits.watch || null, subscribers = input.people.newsletter?.subscribers || null;
   const rows = useMemo(() => (goals ? goalRows({ goals, paid, daily: watch, subscribers, today, utcToday: utcDay() }) : null), [goals, paid, watch, subscribers, today]);

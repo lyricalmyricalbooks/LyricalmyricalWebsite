@@ -48,6 +48,13 @@ describe("what counts as a change", () => {
     const profile = (base, over = {}) => ({ name: "General", zones: [{ id: "z", name: "Canada", rates: [{ id: "r", name: "Standard", base }] }], freeShippingOver: null, ...over });
     expect(profileChanges("g", profile(12), profile(10))).toEqual([{ kind: "delivery", thing: "g", name: "General", bookId: null, was: { z_r: 12 }, now: { z_r: 10 }, labels: { z_r: "Canada" } }]);
     expect(profileChanges("g", profile(12), profile(12, { freeShippingOver: 100 }))[0]).toMatchObject({ was: { free: null }, now: { free: 100 } });
+    const rate = over => ({ name: "General", zones: [{ id: "z", name: "Canada", rates: [{ id: "r", name: "Standard", base: 12, ...over }] }] }), now = (a, b) => profileChanges("g", rate(a), rate(b))[0]?.now;
+    expect(now({}, { additional: 4 })).toEqual({ z_r_additional: 4 });
+    expect(now({ type: "weight", perKg: 3 }, { type: "weight", perKg: 5 })).toEqual({ z_r_perKg: 5 });
+    expect(now({ type: "percent", percent: 5 }, { type: "percent", percent: 8 })).toEqual({ z_r_percent: 8 });
+    expect(now({}, { handlingFee: 2, freeOver: 90 })).toEqual({ z_r_handling: 2, z_r_freeOver: 90 });
+    // A price its type never charges is not a change.
+    expect(now({ type: "weight", perKg: 3 }, { type: "weight", perKg: 3, additional: 9 })).toBeUndefined();
     expect(profileChanges("g", undefined, profile(12))).toEqual([]);
   });
 });
@@ -59,12 +66,20 @@ describe("one entry a day", () => {
     await save(db, book(), book({ retailPrice: 40 })); await save(db, book({ retailPrice: 40 }), book({ retailPrice: 38 }));
     expect([...db.docs.entries()].map(([id, d]) => [id, d.was, d.now, d.day])).toEqual([["2027-01-10_b1_price", { book: 42 }, { book: 38 }, "2027-01-10"]]);
   });
-  it("leaves nothing when it is put back the same day, and keeps another day's apart", async () => {
+  it("knows a price put back the same day, and keeps another day's apart", async () => {
     const db = store();
     await save(db, book(), book({ retailPrice: 40 })); await save(db, book({ retailPrice: 40 }), book());
-    expect(db.docs.size).toBe(0);
+    expect(db.docs.get("2027-01-10_b1_price")).toMatchObject({ was: { book: 42 }, now: { book: 42 } });
     await save(db, book(), book({ retailPrice: 40 })); await save(db, book({ retailPrice: 40 }), book(), new Date("2027-01-12T16:00:00Z"));
     expect([...db.docs.keys()]).toEqual(["2027-01-10_b1_price", "2027-01-12_b1_price"]);
+  });
+  it("reads a save that arrives after the price was put back", async () => {
+    const t = n => new Date(at.getTime() + n * 1000), to = price => book({ retailPrice: price }), steps = [[42, 38, 1], [38, 35, 2], [35, 42, 3]];
+    for (const order of [[0, 2, 1], [2, 1, 0], [1, 2, 0]]) {
+      const db = store();
+      for (const n of order) await save(db, to(steps[n][0]), to(steps[n][1]), t(steps[n][2]));
+      expect(db.docs.get("2027-01-10_b1_price")).toMatchObject({ was: { book: 42 }, now: { book: 42 } });
+    }
   });
   it("one entry however many books are moved", async () => {
     const db = store();

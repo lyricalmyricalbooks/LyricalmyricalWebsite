@@ -1,8 +1,10 @@
 // Visitors, a page of sub tabs (the owner's concept of 1 January 2027): Summary, Where from, Buying, Books
 // (OverviewBooksTab.tsx), Readers (OverviewReadersTab.tsx), Links (OverviewLinks.tsx) and Changes (OverviewChangesTab.tsx). It draws the figures
 // visitorsPage.ts works out; the phone's version is phone/VisitorsNumbers.tsx.
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import toast from "react-hot-toast";
 import { Drawer, PrimaryButton } from "../riso/components";
+import { friendlyError } from "../settingsLayout";
 import { CoverBlock, Failed, Wait } from "./OverviewPageParts";
 import { OrdersDrill } from "./OverviewDrill";
 import type { PagesInput } from "./OverviewPages";
@@ -21,6 +23,7 @@ import { useLinks, useMarks } from "./useVisitorLinks";
 import { useCameBars, useVisitors, type CameBars, type VisitorFacts } from "./useVisitors";
 import { boughtWords, cameWords, dollars, firstThenLast, topPages, type DoGo, type SourcePlace, type StepsFilter, type WorthDoing } from "./visitorsPage";
 import { Go, Head, Line, count, plural, type Behind } from "./VisitorsParts";
+import { VisitorTables, saveTable, useMonthReports, type TablesProps } from "./VisitorTables";
 
 function CameChart({ bars, before }: { bars: CameBars; before: string }) {
   const [at, setAt] = useState<number | null>(null), box = useRef<HTMLDivElement>(null), n = bars.length;
@@ -191,21 +194,37 @@ function Buying({ input, facts, filter, setFilter, behind }: { input: PagesInput
   </>;
 }
 
-export function VisitorsPage({ input }: { input: PagesInput }) {
+/** Everything on the open sub tab as spreadsheets, and the last months as a PDF. */
+function Downloads(p: Omit<TablesProps, "children">) {
+  const { months, busy, save } = useMonthReports(e => toast.error(friendlyError(e, "make the report")));
+  return <div className="ovv-sheet">
+    <VisitorTables {...p}>{(tables, waiting) => !tables.length ? <Wait>{waiting ? "Loading…" : "Nothing to save in these days."}</Wait>
+      : <ul className="ovv-files">{tables.map(t => <li key={t.name}><span><b>{t.name}</b><small>{plural(t.rows.length, "row")}</small></span><Go onClick={() => saveTable(t, p.input)}>Save</Go></li>)}</ul>}</VisitorTables>
+    <h3 className="ovp-h2">Month report</h3>
+    <ul className="ovv-files">{months.map(m => <li key={m.id}><span><b>{m.name}</b><small>Two-page PDF</small></span><Go onClick={() => { if (!busy) void save(m.id); }}>{busy === m.id ? "Making it…" : "Save"}</Go></li>)}</ul>
+  </div>;
+}
+
+const stepsFor = (device?: "mobile"): StepsFilter => (device ? { by: "device", key: device } : { by: "all" });
+
+export function VisitorsPage({ input, asked }: { input: PagesInput; asked?: { current: DoGo | null } }) {
   const facts = useVisitors(input), store = useLinks(), marks = useMarks(input, store), view = input.view || "summary", open = (v: VisitorView) => input.openView?.(v);
-  const [picked, setPicked] = useState<string | null>(null), [book, setBook] = useState<string | null>(null), [filter, setFilter] = useState<StepsFilter>({ by: "all" }), [behind, setBehind] = useState<Behind | null>(null);
+  const [start] = useState(asked?.current);
+  const [picked, setPicked] = useState<string | null>(start?.to === "source" ? start.key : null), [book, setBook] = useState<string | null>(null), [filter, setFilter] = useState<StepsFilter>(start?.to === "steps" ? stepsFor(start.device) : { by: "all" }), [behind, setBehind] = useState<Behind | null>(null), [files, setFiles] = useState(false);
   const toCard = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
   const go = (to: DoGo) => {
     if (to.to === "book") input.onEditBook?.(to.id);
     else if (to.to === "settings") window.location.hash = "#settings/general/visitors";
     else if (to.to === "source") { setPicked(to.key); open("sources"); }
-    else { if (to.to === "steps") setFilter(to.device ? { by: "device", key: to.device } : { by: "all" }); open("buying"); if (to.to !== "steps") toCard(`ovv-${to.to}`); }
+    else { if (to.to === "steps") setFilter(stepsFor(to.device)); open("buying"); if (to.to !== "steps") toCard(`ovv-${to.to}`); }
   };
+  useEffect(() => { if (asked) asked.current = null; if (start?.to === "delivery" || start?.to === "checkout") toCard(`ovv-${start.to}`); }, [asked, start]);
   return <>
-    <nav className="ovv-nav" aria-label="Visitors">{VISITOR_VIEWS.map(v => <button key={v.id} type="button" aria-current={view === v.id ? "page" : undefined} onClick={() => open(v.id)}>{v.label}</button>)}</nav>
+    <nav className="ovv-nav" aria-label="Visitors">{VISITOR_VIEWS.map(v => <button key={v.id} type="button" aria-current={view === v.id ? "page" : undefined} onClick={() => open(v.id)}>{v.label}</button>)}<span><Go onClick={() => setFiles(true)}>Download</Go></span></nav>
     {view === "sources" ? <WhereFrom input={input} facts={facts} picked={picked} pick={setPicked} behind={setBehind} /> : view === "buying" ? <Buying input={input} facts={facts} filter={filter} setFilter={setFilter} behind={setBehind} />
       : view === "books" ? <BooksTab input={input} picked={book} pick={setBook} open={open} behind={setBehind} /> : view === "readers" ? <ReadersTab input={input} behind={setBehind} />
       : view === "links" ? <LinksTab input={input} store={store} marks={marks} behind={setBehind} /> : view === "changes" ? <ChangesTab input={input} /> : <Summary input={input} facts={facts} marks={marks.marks} go={go} behind={setBehind} open={open} />}
+    <Drawer open={files} onClose={() => setFiles(false)} title="Download" description={`${VISITOR_VIEWS.find(v => v.id === view)?.label}, ${input.range.phrase}`}>{files && <Downloads view={view} input={input} facts={facts} store={store} marks={marks} filter={filter} book={book} />}</Drawer>
     <Drawer open={!!behind} onClose={() => setBehind(null)} title={behind?.title || ""} description={behind?.note}>{behind && <>{behind.action && <div className="ovv-pick"><PrimaryButton onClick={() => { const { run } = behind.action!; setBehind(null); run(); }}>{behind.action.label}</PrimaryButton></div>}<OrdersDrill orders={behind.orders} label={behind.title} extra={behind.extra} /></>}</Drawer>
   </>;
 }

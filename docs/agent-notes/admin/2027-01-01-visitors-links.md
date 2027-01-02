@@ -6,6 +6,6 @@
 - **The week after:** the whole shop, up to seven finished days from the day against as many before it. Visits are on UTC days and orders on Toronto days, as everywhere on the Overview. Read only when opened.
 - **Marks on the chart** (`useMarks`): the owner's notes, links marked by the owner, books' release days and discounts' first days.
 - **Sites that link to you:** "New" needs 28 earlier counted days to compare with. The shop's count keeps a site without its full stops, so rows are matched on `analyticsKey` and named from Google or an order when either has the full address.
-- **Names are never reused:** `takenNames` covers deleted links and the shop's own emails, and a link's id is random, never built from its name.
+- **Names are never reused:** `takenNames` covers deleted links (the saved list keeps each one's visit name as `{ gone }`) and the shop's own emails, and a link's id is random, never built from its name.
 - **Only whole counts:** a link says "not counted yet" when the shown days began before its count did; the week after leaves visits out when its earlier week began before the shop counted visits.
 - `visitorLinks.ts` works it out, `useVisitorLinks.ts` reads and saves, `OverviewLinks.tsx` and `phone/VisitorsLinks.tsx` draw it.

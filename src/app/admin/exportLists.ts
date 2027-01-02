@@ -10,8 +10,8 @@ export type ExportFile = [name: string, text: string, type: string];
 export type ExportKind = "books-csv" | "books-json" | "customers" | "orders";
 const CSV = "text/csv;charset=utf-8";
 
-export function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+export function download(name: string, content: BlobPart, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement("a");
   a.href = url; a.download = name; a.click();
   URL.revokeObjectURL(url);
