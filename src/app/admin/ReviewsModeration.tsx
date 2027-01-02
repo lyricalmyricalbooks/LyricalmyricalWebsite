@@ -222,13 +222,13 @@ function Queue() {
           </div>
         )}
         {loading ? <LoadingState label="Loading reviews…" />
-          : error ? <ErrorState description="Reviews could not be loaded." onRetry={load} />
+          : error ? <ErrorState description="Reviews didn't load." onRetry={load} />
           : list.length === 0 ? (
             (q.trim() || rating !== "all") ? (
               <EmptyState title="No reviews match" description="Nothing in this tab matches your search or star filter."
                 action={<SecondaryButton onClick={() => { setQ(""); setRating("all"); }}>Clear search and filter</SecondaryButton>} />
             ) : (
-              <EmptyState title={filter === "pending" ? "All caught up" : "No reviews here"}
+              <EmptyState icon={filter === "pending" ? "✓" : undefined} title={filter === "pending" ? "All caught up" : "No reviews here"}
                 description={filter === "pending" ? "New customer reviews wait here until you approve them. Nothing shows on the shop before that." : "Nothing has this status yet."} />
             )
           ) : (

@@ -121,7 +121,7 @@ export function OverviewCustomers({ paid, current, startKey, mix, startMs, revie
         </SectionCard>}
 
         {show("carts") && <SectionCard flush title="Abandoned carts" description="Carts left with an email address, started in this period">
-          {carts.error ? <ErrorState title="Carts unavailable" description="The saved carts could not be loaded." onRetry={retry} />
+          {carts.error ? <ErrorState title="Carts unavailable" description="The saved carts didn't load." onRetry={retry} />
             : !recovery ? <LoadingState label="Loading carts…" />
             : recovery.total === 0 ? <EmptyState icon="✓" title="No abandoned carts" description="Carts shoppers leave behind (after typing an email) are tracked here." />
             : (
@@ -141,7 +141,7 @@ export function OverviewCustomers({ paid, current, startKey, mix, startMs, revie
         </SectionCard>}
 
         {show("reminders") && <SectionCard flush title="Did the reminder emails work?" description="Reminder emails sent for carts left behind in this period, and who bought after getting one">
-          {carts.error ? <ErrorState title="Carts unavailable" description="The saved carts could not be loaded." onRetry={retry} />
+          {carts.error ? <ErrorState title="Carts unavailable" description="The saved carts didn't load." onRetry={retry} />
             : !reminders ? <LoadingState label="Loading carts…" />
             : reminders.sent === 0 ? <EmptyState title="No reminders sent in this period" description="A reminder goes out about an hour after a shopper leaves a cart with their email (Settings › Notifications › Abandoned cart)." />
             : (
@@ -157,7 +157,7 @@ export function OverviewCustomers({ paid, current, startKey, mix, startMs, revie
         </SectionCard>}
 
         {show("newsletter") && <SectionCard flush title="Newsletter sign-ups by week" description="Confirmed sign-ups and those still waiting for the shopper to click the confirmation email, last 8 weeks">
-          {!weeks ? (audienceFailed ? <ErrorState title="Newsletter unavailable" description="Sign-ups could not be loaded." /> : <LoadingState label="Loading sign-ups…" />)
+          {!weeks ? (audienceFailed ? <ErrorState title="Newsletter unavailable" description="Sign-ups didn't load." /> : <LoadingState label="Loading sign-ups…" />)
             : weeks.every(w => w.confirmed + w.waiting === 0) ? <EmptyState title="No sign-ups in the last 8 weeks" description="Sign-ups from the newsletter box appear here by week." />
             : (
               <ul className="rp-list" aria-label="Newsletter sign-ups by week">
@@ -174,7 +174,7 @@ export function OverviewCustomers({ paid, current, startKey, mix, startMs, revie
 
         {show("reviews") && <SectionCard flush title="Reader reviews" description="What readers say about your books"
           actions={<SecondaryButton size="sm" onClick={() => setActiveTab?.("reviews")}>Moderate</SecondaryButton>}>
-          {!reviews ? (audienceFailed ? <ErrorState title="Reviews unavailable" description="Reviews could not be loaded." /> : <LoadingState label="Loading reviews…" />) : (
+          {!reviews ? (audienceFailed ? <ErrorState title="Reviews unavailable" description="Reviews didn't load." /> : <LoadingState label="Loading reviews…" />) : (
             <ul className="rp-list" aria-label="Reviews">
               <StatRow label="Average rating" hint={`${reviews.approved} approved review${reviews.approved === 1 ? "" : "s"}`}
                 value={reviews.average !== null ? `${reviews.average.toFixed(1)} / 5` : "None yet"} />

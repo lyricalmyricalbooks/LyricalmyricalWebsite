@@ -117,7 +117,7 @@ export function OverviewStock({ books, shelf, reprint, dormant, setActiveTab, da
         </SectionCard>}
 
         {show("backInStock") && <SectionCard flush title="Back-in-stock demand" description="Readers who asked to be emailed when a title returns">
-          {alerts.error ? <ErrorState title="Sign-ups unavailable" description="Back-in-stock requests could not be loaded." onRetry={() => load(true)} />
+          {alerts.error ? <ErrorState title="Sign-ups unavailable" description="Back-in-stock requests didn't load." onRetry={() => load(true)} />
             : !demand ? <LoadingState label="Loading requests…" />
             : demand.length === 0 ? <EmptyState icon="✓" title="Nobody is waiting" description="Requests from sold-out product pages are listed here — a strong reprint signal." />
             : (

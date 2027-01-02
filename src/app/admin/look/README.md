@@ -6,13 +6,14 @@ One set of sheets draws the whole admin (Colophon bento). It replaced 23 sheets 
 | Sheet | What it holds | Loaded |
 | --- | --- | --- |
 | `one-style.css` | Colours, corners, sizes and type shared with the inventory app. The same file, byte for byte, in both repositories (`src/styles/one-style.css` there): change both together | everywhere |
+| `one-parts.css` | The finished parts both apps draw: page top, list, form, pop-up, menu, empty, failed and loading page (`pt-…`). The same file, byte for byte, in both repositories; their React side is `riso/parts.tsx` | everywhere |
 | `base.css` | The page itself, night mode's extra colours, focus, print | everywhere |
 | `parts.css` | Shared parts: buttons, fields, badges, cards, tiles, pills, tables, dialogs, the "needs you" line | everywhere |
 | `shell.css` | Menu, top bar, search, phone menu | everywhere |
 | `pages.css` | Customers, Bookshops, Inventory, Discounts, Gift cards, Reviews, Messages, Design, Settings | everywhere |
 | `orders.css` `books.css` `overview.css` `launches.css` `linkpage.css` `seo.css` `assistant.css` | One page each | with that page |
 
-`riso/components.tsx` loads the first five; each page's own code imports its sheet. A rule that a second page needs moves
+`riso/components.tsx` loads the first six; each page's own code imports its sheet. A rule that a second page needs moves
 to `parts.css` or `pages.css`, because a page's sheet is missing until that page has been opened. Studio has its own three
 sheets in `studio/`, drawn over these.
 

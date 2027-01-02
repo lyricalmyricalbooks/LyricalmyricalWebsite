@@ -112,6 +112,7 @@ const PHONE_VIEW_KEY = "lm:phone-view";
 const keepsOldPhoneView = () => { try { return localStorage.getItem(PHONE_VIEW_KEY) === "old"; } catch { return false; } };
 
 export function Dashboard() {
+  const [noBooks, setNoBooks] = useState(false);
   const online = useOnline();
   // Phones get their own app (phone/PhoneAdmin.tsx). It reads the address bar itself; this page's state follows it only
   // for the pages it shows whole, and `phoneShows` is the address of the one it asked for.
@@ -747,7 +748,7 @@ export function Dashboard() {
         onChange={(id) => { void goToChild("settings", id); }} />
     </>
   ) : null;
-  const headerActions = activeTab === "catalog" ? <PrimaryButton onClick={handleAddBook}>+ New book</PrimaryButton>
+  const headerActions = activeTab === "catalog" ? !noBooks && <PrimaryButton onClick={handleAddBook}>+ New book</PrimaryButton>
     : activeTab === "discounts" ? <PrimaryButton onClick={() => window.dispatchEvent(new Event(NEW_DISCOUNT_EVENT))}>+ New discount</PrimaryButton>
     : activeTab === "bookshops" ? <PrimaryButton onClick={() => window.dispatchEvent(new Event("lm:add-bookshop"))}>Add a shop</PrimaryButton>
     : activeTab === "design" ? <>
@@ -763,7 +764,7 @@ export function Dashboard() {
         return <AnalyticsDashboard setActiveTab={(tab: string) => { if (tab === "general" || tab === "notifications" || tab === "taxes") { setSettingsTab(tab); setActiveTab("settings"); } else setActiveTab(tab); }} onEditBook={handleEditBook} booksSaved={catalogRefreshKey} />;
       case "assistant":
         return <AssistantPage view={subTab} onView={openSubTab} onOpenTab={openPage} />;
-      case "catalog": return <BookCatalog onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} onOpenSeo={() => { void goTo("seo"); }} />;
+      case "catalog": return <BookCatalog onNone={setNoBooks} onEdit={handleEditBook} onAdd={handleAddBook} refreshTrigger={catalogRefreshKey} onOpenSeo={() => { void goTo("seo"); }} />;
       case "customers": return <Customers initialQuery={searchCustomerQuery} />;
       case "bookshops": return <Bookshops onChanged={() => { adminApi.getAdminBadgeCounts().then(setOtherBadges).catch(() => {}); }} />;
       case "inventory": return <Inventory onEditBook={handleEditBook} onAddBook={handleAddBookFrom} subTab={subTab} onSubTabChange={openSubTab} />;
