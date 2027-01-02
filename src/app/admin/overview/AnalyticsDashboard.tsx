@@ -37,7 +37,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
   const { preset, setPreset, compareMode, setCompareMode, custom, setCustom, fetchingBookId, reloadKey, daily, allOrders, stock, audience, counts, launch, ga, lastReset, firstTrafficDay, range, loadDaily, refresh, handleEditClick, books, periods, ownOrderCount, insights, readiness, gaReport, traffic, trafficGap, trafficReady, trafficFailed, dailyCurrent, dailyPrevious, sourceName, reviews, todos, subs, changes, titleRows, recentOrders, downloadReport, resetTraffic, ordersLoading, stockLoading, refreshLabel, story, healthDown, openTodos, needsInput, profit, viewsRecorded, addsRecorded, figure, pagesInput } = useOverview({ setActiveTab, onEditBook, booksSaved });
 
   const ordersGate = (content: () => React.ReactNode) => (
-    allOrders.error ? <ErrorState title="Figures unavailable" description="Orders could not be loaded, so this can't be calculated." onRetry={refresh} />
+    allOrders.error ? <ErrorState title="Figures unavailable" description="Orders didn't load, so this can't be calculated." onRetry={refresh} />
       : !insights || !periods ? <LoadingState label="Calculating…" /> : content()
   );
   const marketing = (only: string) => (only in GOOGLE_PARTS
@@ -45,7 +45,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
     ? <FoundOnGoogleCard books={books} range={{ startDate: range.startKey, endDate: range.endKey, prevStartDate: range.prevStartKey, prevEndDate: range.prevEndKey }}
         setActiveTab={setActiveTab} part={GOOGLE_PARTS[only]} />
     : ordersGate(() => (
-    trafficFailed && ga.status !== "loading" && !only.startsWith("google") ? <ErrorState title="Traffic unavailable" description="Visits, searches and sources could not be loaded." onRetry={loadDaily} />
+    trafficFailed && ga.status !== "loading" && !only.startsWith("google") ? <ErrorState title="Traffic unavailable" description="Visits, searches and sources didn't load." onRetry={loadDaily} />
       : !traffic ? <LoadingState label="Loading traffic…" />
       : <OverviewMarketing only={only} ga={ga} traffic={traffic} dailyCurrent={dailyCurrent} dailyAll={daily.rows || []} current={periods!.current} paidAll={periods!.paid} books={books}
           range={{ startDate: range.startKey, endDate: range.endKey, prevStartDate: range.prevStartKey, prevEndDate: range.prevEndKey }}
@@ -98,14 +98,14 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
     switch (w.type) {
       case "needs": return runSheet;
       case "readiness":
-        return launch.error ? <ErrorState title="Launch checks unavailable" description="Settings, shipping or email records could not be loaded. Readiness is unknown until these checks refresh." onRetry={refresh} />
+        return launch.error ? <ErrorState title="Launch checks unavailable" description="Settings, shipping or email records didn't load. Readiness is unknown until these checks refresh." onRetry={refresh} />
           : !readiness ? <LoadingState label="Checking…" />
           : readinessSummary(readiness) === "ok" ? <EmptyState icon="✓" title="Ready to sell" description="Every launch check passes." />
           : <ReadinessStrip items={readiness} onOpen={tab => setActiveTab?.(tab)} />;
       case "changes":
         return (
           <SectionCard flush title="What changed" description={`The biggest moves compared with ${range.before}`}>
-            {allOrders.error ? <ErrorState title="Changes unavailable" description="Orders could not be loaded." onRetry={refresh} />
+            {allOrders.error ? <ErrorState title="Changes unavailable" description="Orders didn't load." onRetry={refresh} />
               : !changes ? <LoadingState label="Comparing…" />
               : changes.length === 0 ? <EmptyState icon="≈" title="Nothing moved much" description={`Sales, titles and traffic are close to ${range.before}.`} />
               : (
@@ -116,7 +116,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
       case "newest":
         return (
           <SectionCard flush title="Newest orders" description="The latest real sales" actions={<SecondaryButton size="sm" onClick={() => setActiveTab?.("orders")}>All orders</SecondaryButton>}>
-            {allOrders.error ? <ErrorState title="Orders unavailable" description="Recent orders could not be loaded." />
+            {allOrders.error ? <ErrorState title="Orders unavailable" description="Recent orders didn't load." />
               : !allOrders.orders ? <LoadingState label="Loading orders…" />
               : recentOrders.length === 0 ? <EmptyState title="No orders yet" description="New orders appear here as soon as customers check out." />
               : <NewestOrdersList orders={full ? newestSales(allOrders.orders, 25) : recentOrders} books={books} />}
@@ -148,7 +148,7 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
             config={w.config || {}} onConfig={setConfig} onRetry={refresh} onRetryTraffic={loadDaily} full={full} />
         );
       case "figures": {
-        if (allOrders.error) return <ErrorState title="Figures unavailable" description="Orders could not be loaded." onRetry={refresh} />;
+        if (allOrders.error) return <ErrorState title="Figures unavailable" description="Orders didn't load." onRetry={refresh} />;
         const ids = (w.config?.figures?.length ? w.config.figures : DEFAULT_FIGURES) as FigureId[];
         return (
           <section className="rp-ov-figures" aria-label="Key figures">
@@ -204,8 +204,8 @@ export function AnalyticsDashboard({ setActiveTab, onEditBook, booksSaved = 0 }:
       ));
     }
     if (band === "stock") {
-      return stock.error ? <ErrorState title="Stock unavailable" description="Books could not be loaded." onRetry={refresh} />
-        : !insights ? (allOrders.error ? <ErrorState title="Stock insights unavailable" description="Orders could not be loaded, so sales pace can't be calculated." onRetry={refresh} /> : <LoadingState label="Calculating…" />)
+      return stock.error ? <ErrorState title="Stock unavailable" description="Books didn't load." onRetry={refresh} />
+        : !insights ? (allOrders.error ? <ErrorState title="Stock insights unavailable" description="Orders didn't load, so sales pace can't be calculated." onRetry={refresh} /> : <LoadingState label="Calculating…" />)
         : <OverviewStock key={reloadKey} only={w.type === "stockKpis" ? "kpis" : w.type} books={books} paid={periods?.paid} shelf={insights.shelf} reprint={insights.reprint} dormant={insights.dormant} setActiveTab={setActiveTab}
             dailyCurrent={dailyCurrent} dailyAll={daily.rows || []} />;
     }

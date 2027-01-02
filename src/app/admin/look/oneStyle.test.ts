@@ -9,7 +9,7 @@ const admin = resolve(__dirname, "..");
 const all = readdirSync(admin, { recursive: true, encoding: "utf8" }).map(f => f.replaceAll("\\", "/"));
 const read = (f: string) => readFileSync(resolve(admin, f), "utf8");
 const bare = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, "");
-const SHARED = ["base", "parts", "shell", "pages"], AREAS = ["orders", "books", "overview", "launches", "linkpage", "seo", "assistant"];
+const SHARED = ["one-parts", "base", "parts", "shell", "pages"], AREAS = ["orders", "books", "overview", "launches", "linkpage", "seo", "assistant"];
 const LOOK = ["one-style", ...SHARED, ...AREAS].map(n => `look/${n}.css`);
 const STUDIO = ["studio/studio.css", "studio/studio-look.css", "studio/studio-screen.css"];
 // The phone app is its own set of screens, not a layer over these: everything in it sits under .ph (phone/README.md).
@@ -20,8 +20,9 @@ describe("one style", () => {
   it("has one set of sheets, Studio's own three and the phone app's one: add to these, never a new one on top", () => {
     expect(all.filter(f => f.endsWith(".css")).sort()).toEqual([...EVERY].sort());
   });
-  it("shares its first sheet with the inventory app, byte for byte (change it in both, then this number)", () => {
-    expect(createHash("sha256").update(read("look/one-style.css")).digest("hex").slice(0, 16)).toBe("17db1ad1eccfea05");
+  it("shares its first two sheets with the inventory app, byte for byte (change them in both, then these numbers)", () => {
+    const mark = (f: string) => createHash("sha256").update(read(f)).digest("hex").slice(0, 16);
+    expect({ style: mark("look/one-style.css"), parts: mark("look/one-parts.css") }).toEqual({ style: "86d14c69a4da9988", parts: "009dead24d45cb39" });
   });
   it("has no broken rule in any sheet", () => {
     for (const f of EVERY) expect(transform({ filename: f, code: Buffer.from(read(f)), minify: true }).warnings.map(w => `${f}: ${w.message}`)).toEqual([]);

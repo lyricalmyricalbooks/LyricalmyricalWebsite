@@ -257,8 +257,8 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
     </ul>
   );
 
-  if (loading) return <LoadingState label="Loading inventory…" />;
-  if (failed) return <ErrorState title="Inventory could not be loaded" onRetry={load} />;
+  if (loading) return <LoadingState page label="Loading inventory…" />;
+  if (failed) return <ErrorState title="Inventory didn't load" onRetry={load} />;
 
   return (
     <div className="rp-stack">
@@ -273,6 +273,8 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
         { id: "inv-link", label: "Inventory app" },
       ]} />
       <TabPanel tabId="inv-stock" active={view === "inv-stock"}>
+      {everything.length === 0 ? <EmptyState big icon="📦" title="Count your first copies" description="Add a book and its copies are counted here: how many you have, what is running low and when to reprint."
+        action={onAddBook && <PrimaryButton onClick={() => onAddBook({}, () => { void load(); })}>Add a book</PrimaryButton>} /> : <>
       {/* One card (calm v4): filters, search and actions in one toolbar, the table, a line of totals. */}
       <Tabs<Tab> variant="pills" label="Stock status" value={tab} onChange={setTab}
         tabs={STATUS_CHIPS.map((c) => ({ ...c, count: counts[c.id], tone: ({ out: "bad", low: "attention" } as const)[c.id as "out" | "low"] }))} />
@@ -333,6 +335,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
           {pageRows.length < rows.length && <span className="inv-foot-count">Showing {pageRows.length} of {rows.length}</span>}
         </div>
       </section>
+      </>}
       </TabPanel>
       <TabPanel tabId="inv-link" active={view === "inv-link"}>
         <div className="rp-stack">
@@ -342,7 +345,7 @@ function InventoryPage({ onEditBook, onAddBook, subTab, onSubTabChange }: Invent
 
       <Drawer open={!!historyFor} onClose={() => setHistoryFor(null)} title={historyFor ? `Stock history · ${historyFor.title}` : "Stock history"}
         description="Every count change made on this page or by the inventory app link, newest first. Sales and refunds change stock automatically and are listed on their orders.">
-        {historyError ? <ErrorState description="History could not be loaded." onRetry={() => historyFor && openHistory(historyFor)} />
+        {historyError ? <ErrorState description="History didn't load." onRetry={() => historyFor && openHistory(historyFor)} />
           : !history ? <LoadingState label="Loading history…" />
           : !history.length ? <EmptyState title="No changes recorded yet" description="Changes made from now on appear here." />
           : (

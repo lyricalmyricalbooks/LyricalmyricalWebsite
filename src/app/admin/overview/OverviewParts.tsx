@@ -294,6 +294,6 @@ export function ReadinessStrip({ items, onOpen }: { items: ReadinessItem[]; onOp
 
 /** A failed readiness read remains visible as unknown and can be retried. */
 export function ReadinessPanel({ error, items, onRetry, onOpen }: { error: boolean; items: ReadinessItem[] | null; onRetry: () => void; onOpen: (tab: string) => void }) {
-  if (error) return <ErrorState title="Launch checks unavailable" description="Settings, shipping or email records could not be loaded. Readiness is unknown until these checks refresh." onRetry={onRetry} />;
+  if (error) return <ErrorState title="Launch checks unavailable" description="Settings, shipping or email records didn't load. Readiness is unknown until these checks refresh." onRetry={onRetry} />;
   return items && readinessSummary(items) !== "ok" ? <ReadinessStrip items={items} onOpen={onOpen} /> : null;
 }
