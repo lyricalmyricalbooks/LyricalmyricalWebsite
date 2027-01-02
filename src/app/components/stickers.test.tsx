@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement as h } from "react";
 import { describe, expect, it } from "vitest";
-import { MAX_STICKERS, newSticker, placeSticker, Stickers, stickersOf } from "./stickers";
+import { CLEAR, MAX_STICKERS, newSticker, placeSticker, Stickers, stickersOf } from "./stickers";
 import { designUses, hasStickers } from "./touchKeys";
 
 const star = { id: "s1", look: "star", words: "Last few", x: 92, y: 14 };
@@ -37,6 +37,8 @@ describe("stickers", () => {
   });
   it("stay inside a part whose edge is cut, and are seen before the page is drawn", () => {
     expect(draw({ stickers: [star], edgeShape: "torn" })).toContain("data-inside");
+    // A turned one reaches past its own box, so it keeps clear of the cut too.
+    expect(draw({ stickers: [star], edgeShape: "torn" })).toContain(`top:calc(${CLEAR.em}em + ${CLEAR.px}px + `);
     expect(draw({ stickers: [star] })).not.toContain("data-inside");
     const design = (settings: any) => ({ "page:about": { sections: [{ id: "a", type: "HeroSection", settings }] } });
     expect(designUses(design({ stickers: [star] }), hasStickers)).toBe(true);

@@ -2830,6 +2830,12 @@ await check("new screen: a sticker is added, dragged, undone, and placed again f
   await page.waitForTimeout(800);
   await drag(-60, 60);
   await expectSoon(async () => { const s = await saved(); return s.phoneX !== undefined && s.x === computer.x && s.y === computer.y; }, "the phone's place was not kept apart");
+  // On a part with a cut edge it still follows the pointer.
+  await page.locator("[data-studio-finish] button").first().click();
+  await page.locator("[data-finish=edge] [data-pick=torn]").click();
+  await frame.locator("[data-sticker][data-inside]").waitFor();
+  await page.waitForTimeout(500);
+  await drag(40, 50);
   // Pressing it opens its settings, also from another page of the part's settings.
   await page.locator("[data-studio-stickers] button").first().click();
   await page.locator("[data-studio-stickers=closed]").waitFor();

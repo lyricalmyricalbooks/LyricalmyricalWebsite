@@ -1,6 +1,8 @@
 // Stickers on a part, inside the preview (components/stickers.tsx). Runs in previewBridge's closure. In Edit mode a sticker can be
 // dragged with a mouse or a finger; letting go reports its new place once (STICKER_PLACE), as one undoable change. A press without a
 // drag opens its settings. The page itself is only moved for the eye while dragging: it redraws from Studio's next snapshot.
+import { CLEAR } from "../../components/stickers";
+
 export const STICKER_SOURCE = String.raw`
   var stickerDrag=null,stickerSkip=false;
   function stickerAt(n){return mode==='edit'?closest(n,'[data-sticker-id]'):null;}
@@ -8,7 +10,7 @@ export const STICKER_SOURCE = String.raw`
     var el=stickerAt(e.target),sec=el&&closest(el,SEC);if(!stickerDrag)stickerSkip=false;if(!sec||e.button!==0||stickerDrag)return;
     if(editing)editing();e.stopPropagation();
     var cs=getComputedStyle(el),phone=cs.getPropertyValue('--phone').trim()==='1',x0=parseFloat(cs.getPropertyValue('--x'))||0,y0=parseFloat(cs.getPropertyValue('--y'))||0;
-    var k=sec.getBoundingClientRect().width/(sec.offsetWidth||1)||1,wide=Math.max(1,sec.clientWidth-20-el.offsetWidth),tall=Math.max(1,sec.clientHeight-(el.hasAttribute('data-inside')?el.offsetHeight:0));
+    var k=sec.getBoundingClientRect().width/(sec.offsetWidth||1)||1,wide=Math.max(1,sec.clientWidth-20-el.offsetWidth),tall=Math.max(1,sec.clientHeight-(el.hasAttribute('data-inside')?el.offsetHeight+2*(${CLEAR.em}*parseFloat(cs.fontSize)+${CLEAR.px}):0));
     var at={x:x0,y:y0},far=false,sx=e.clientX,sy=e.clientY,top=scrollY;
     try{el.setPointerCapture(e.pointerId);}catch(err){}
     function put(x,y){el.style.setProperty('--x',x);el.style.setProperty('--y',y);}
