@@ -613,12 +613,12 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
   const titleId = useId();
   useFocusTrap(ref, open, onClose);
   if (!open) return null;
-  const mark = lead ? null : markFor(title);
+  const named = markFor(title), mark = lead ? null : named;
   return (
     <div className={appearance ? "rp rp-dialog-root" : "rp-dialog-root"} data-variant={variant} data-rp-appearance={appearance} style={appearance ? { background: "transparent" } : undefined}>
       <div className="rp-dialog-scrim" onClick={onClose} aria-hidden="true" />
       <div ref={ref} className="rp-dialog" data-size={size} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
-        <div className="rp-dialog-head">
+        <div className="rp-dialog-head" data-tint={named?.tint || "sky"}>
           {lead}{mark && <MarkChip mark={mark} size={20} />}
           <div>
             <h2 id={titleId} className="rp-dialog-title">{badge && !mark && !lead && <span className="rp-dialog-badge" aria-hidden="true">{badge}</span>}{title}</h2>
@@ -636,14 +636,16 @@ export function Dialog({ open, onClose, title, description, footer, footerStart,
 export const Drawer = (p: Omit<Parameters<typeof Dialog>[0], "variant">) => <Dialog {...p} variant="drawer" />;
 
 /** Compact confirm dialog for destructive actions. */
-export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance, safe }: {
+export function ConfirmDialog({ open, title, message, confirmLabel = "Delete", onConfirm, onCancel, appearance, safe, lead }: {
+  /** In place of the icon, e.g. the cover of the book it is about. */
+  lead?: ReactNode;
   /** Nothing is lost by saying yes (an email goes again, a note clears): the button is black, not red. */
   safe?: boolean;
   open: boolean; title: string; message: string; confirmLabel?: string;
   onConfirm: () => void; onCancel: () => void; appearance?: "light" | "dark";
 }) {
   return (
-    <Dialog open={open} onClose={onCancel} title={title} appearance={appearance}
+    <Dialog open={open} onClose={onCancel} title={title} appearance={appearance} lead={lead}
       footer={<>
         <SecondaryButton data-autofocus onClick={onCancel}>Cancel</SecondaryButton>
         {safe ? <PrimaryButton onClick={onConfirm}>{confirmLabel}</PrimaryButton> : <DestructiveButton onClick={onConfirm}>{confirmLabel}</DestructiveButton>}
@@ -888,10 +890,31 @@ export function ActionMenu({ label, actions }: { label: string; actions: MenuAct
     // Opens towards the left; a button near the left edge (a phone) opens it to the right instead, so it is never cut off.
     const menu = wrap.current?.querySelector<HTMLElement>('[role="menu"]');
     if (menu && menu.getBoundingClientRect().left < 8) { menu.style.right = "auto"; menu.style.left = "0"; }
-    wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    // A list that scrolls sideways cuts off whatever reaches past its edge, so there the menu opens above the page, beside its button.
+    const list = menu?.closest(".rp-table-wrap");
+    const lifted = !!menu?.showPopover && !!list && menu.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom;
+    const place = () => {
+      if (!menu || !btn.current) return;
+      const at = btn.current.getBoundingClientRect(), { offsetHeight: height, offsetWidth: width } = menu;
+      const below = at.bottom + 8 + height <= window.innerHeight;
+      Object.assign(menu.style, { top: `${below ? at.bottom + 8 : Math.max(8, at.top - 8 - height)}px`, left: `${Math.max(8, at.right - width)}px` });
+    };
+    if (lifted) {
+      menu.popover = "manual";
+      Object.assign(menu.style, { position: "fixed", margin: "0", inset: "auto" });
+      menu.showPopover();
+      place();
+      window.addEventListener("scroll", place, { capture: true, passive: true });
+      window.addEventListener("resize", place);
+    }
+    wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: lifted });
     const away = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      window.removeEventListener("scroll", place, { capture: true });
+      window.removeEventListener("resize", place);
+    };
   }, [open]);
   const onKey = (e: React.KeyboardEvent) => {
     const items = Array.from(wrap.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []);

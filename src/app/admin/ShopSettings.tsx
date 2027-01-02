@@ -636,7 +636,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
   };
 
   const handleDeleteZone = async (zoneId: string) => {
-    if (!(await askConfirm({ title: "Delete this zone?", message: "Its rates will be removed with it. Save the profile to apply.", confirmLabel: "Delete zone" }))) return;
+    if (!(await askConfirm({ title: "Delete this zone?", message: "Its rates go with it. Customers there stop seeing them at checkout once you save the profile.", confirmLabel: "Delete zone" }))) return;
     setEditingProfile((prev: any) => withoutZone(prev, zoneId));
   };
 
@@ -662,7 +662,7 @@ export function ShippingSettings({ profiles, profilesError = false, refreshProfi
   };
 
   const handleDeleteRate = async (zoneId: string, rateId: string) => {
-    if (!(await askConfirm({ title: "Delete this shipping rate?", message: "Save the profile to apply the change.", confirmLabel: "Delete rate" }))) return;
+    if (!(await askConfirm({ title: "Delete this shipping rate?", message: "Customers stop seeing it at checkout once you save the profile.", confirmLabel: "Delete rate" }))) return;
     setEditingProfile((prev: any) => withoutRate(prev, zoneId, rateId));
   };
 
