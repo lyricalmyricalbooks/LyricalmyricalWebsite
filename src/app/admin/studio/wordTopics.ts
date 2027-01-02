@@ -23,7 +23,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
   ),
   Header: all(
     ["Menu links", "menu", /^(navShopLabel|navSearch|navAdmin|\w+NavLink)$/],
-    ["Phone menu", "phone", /^navMenu/],
+    ["Phone menu", "phone", /^(navMenu|phoneMenu)/],
     ["Drop-down menus", "list", /^navDropdown/],
     ["Announcement bar", "tag", /^announce/],
     ["Button, bag & currency", "button", /^(headerButtonLabel|headerLine|headerMoreHeading|cartLabel|currencyLabel|poweredBy)$/],
@@ -217,7 +217,7 @@ export const TEXT_SUBSECTIONS: Record<string, WordTopic[]> = {
     ],
   }),
   "Custom pages & 404": all(
-    ["Missing page (404)", "search", /^notFound/],
+    ["Missing page (404)", "search", /^(notFound|rescue)/],
     ["Loading & errors", "clock", /^(error|page(Loading|Eyebrow|HomeLink))/],
     ["About the press", "lines", /^history/],
   ),

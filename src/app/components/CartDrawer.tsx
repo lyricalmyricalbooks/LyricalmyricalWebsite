@@ -13,6 +13,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import toast from "react-hot-toast";
 import { useCart, catalogUnitPrice, MAX_LINE_QUANTITY, repriceCart, bagRepriceLines } from "../CartContext";
 import { quickAddChoice } from "../features/site/buyable";
+import { firstEdition } from "../features/site/extras/pdp-edition-boxes/editionBoxes";
 import { dailyBagSuggestion } from "../features/site/bagSuggestion";
 import { isLiveBook } from "../features/site/liveBook";
 import { useSiteData } from "../features/site/useSiteData";
@@ -162,7 +163,8 @@ export function CartDrawer() {
     const choice = quickAddChoice(b);
     return choice.inStock && Number.isFinite(catalogUnitPrice(b, choice.variant));
   });
-  const recommendedChoice = (book: any) => quickAddChoice(book).variant;
+  // With editions as big buttons the book page opens on the cheapest one, so a one-tap add picks that one too.
+  const recommendedChoice = (book: any) => (design.pdpEditionBoxes === true && book?.variants?.length ? firstEdition(book) : quickAddChoice(book).variant);
   const cartCategories = new Set(cart.flatMap((i) => booksMap.get(i.id)?.categories || []));
   // A different book each Toronto day (the same one for every shopper that day), same category when possible.
   const recommendedBook = dailyBagSuggestion(candidateBooks, cartCategories);
@@ -189,7 +191,10 @@ export function CartDrawer() {
   const showUpsell = design.cartDrawerShowUpsell ?? true;
   const showSummary = design.cartDrawerShowSummary ?? true;
   const showDeliveryNote = design.cartDrawerShowDeliveryNote ?? true;
-  const showArrow = design.cartDrawerShowCheckoutArrow ?? true;
+  // Style › Cart drawer › Total & checkout button: filled, with the total on it, and the suggestion as a link.
+  const shownTotal = cartTotal + ((design.cartDrawerShowShippingPreview ?? true) ? shippingEstimate || 0 : 0);
+  const loudCheckout = design.cartDrawerLoudCheckout === true;
+  const showArrow = !loudCheckout && (design.cartDrawerShowCheckoutArrow ?? true);
   const backdropBlur = design.cartDrawerBackdropBlur ?? true;
   const qtyStyle = design.cartDrawerQtyStyle === "pill" ? "pill" : "boxes";
   const removeAsIcon = design.cartDrawerRemoveStyle === "icon";
@@ -426,7 +431,7 @@ export function CartDrawer() {
                   )}
                   <p className="fm-bag-meta">{getCopy(design, "cartEmpty")}</p>
                   {showEmptyButton && (
-                    <button onClick={continueShopping} className="fm-bag-cta px-6 min-w-[220px] flex items-center justify-center gap-3">
+                    <button onClick={continueShopping} className="fm-bag-cta fm-bag-empty-go px-6 min-w-[220px] flex items-center justify-center gap-3">
                       {getCopy(design, "cartContinue")}
                     </button>
                   )}
@@ -448,7 +453,7 @@ export function CartDrawer() {
                           </h3>
                           <p className="fm-bag-meta mt-1 whitespace-nowrap" translate="no">{formatPrice(catalogUnitPrice(book, recommendedChoice(book)))}</p>
                         </div>
-                        <button onClick={() => addToCart(book, recommendedChoice(book))} aria-label={getCopy(design, "cartEmptyPicksAddAria", { title: book.title || "" })} className="fm-bag-upsell-btn shrink-0 px-4 min-h-[44px] w-full md:w-auto">
+                        <button onClick={() => addToCart(book, recommendedChoice(book))} aria-label={getCopy(design, "cartEmptyPicksAddAria", { title: book.title || "" })} className={`fm-bag-upsell-btn${loudCheckout ? " fm-bag-upsell-quiet" : ""} shrink-0 px-4 min-h-[44px] w-full md:w-auto`}>
                           {getCopy(design, "cartEmptyPicksAdd")}
                         </button>
                       </li>
@@ -473,8 +478,8 @@ export function CartDrawer() {
                       <h3 className="fm-bag-name fm-bag-upsell-name" title={recommendedBook.title}>{breakableTitle(recommendedBook.title)}</h3>
                       <p className="fm-bag-meta mt-1 whitespace-nowrap" translate="no">{formatPrice(catalogUnitPrice(recommendedBook, recommendedChoice(recommendedBook)))}</p>
                     </div>
-                    <button onClick={() => addToCart(recommendedBook, recommendedChoice(recommendedBook))} className="fm-bag-upsell-btn shrink-0 px-4 min-h-[44px] w-full md:w-auto">
-                      {getCopy(design, "cartUpsellAdd")}
+                    <button onClick={() => addToCart(recommendedBook, recommendedChoice(recommendedBook))} className={`fm-bag-upsell-btn${loudCheckout ? " fm-bag-upsell-quiet" : ""} shrink-0 px-4 min-h-[44px] w-full md:w-auto`}>
+                      {getCopy(design, loudCheckout ? "cartUpsellAddQuiet" : "cartUpsellAdd")}
                     </button>
                   </div>
                 </div>
@@ -498,7 +503,7 @@ export function CartDrawer() {
                 )}
                 <div className={`fm-bag-row ${showSummary ? "fm-bag-total pt-3" : ""}`}>
                   <span className="fm-bag-meta">{getCopy(design, "cartTotalLabel")}</span>
-                  <span className="fm-bag-total-n" translate="no">{formatPrice(cartTotal + ((design.cartDrawerShowShippingPreview ?? true) ? shippingEstimate || 0 : 0))}</span>
+                  <span className="fm-bag-total-n" translate="no">{formatPrice(shownTotal)}</span>
                 </div>
 
                 {showTrustBadges && (
@@ -511,8 +516,8 @@ export function CartDrawer() {
 
                 {askTerms && <CartTermsAgree ref={termsBox} design={design} policies={(settings as any)?.policies} agreed={agreedTerms}
                   showError={termsError} onChange={agreeTerms} onLinkClick={() => setIsCartOpen(false)} />}
-                <button onClick={goCheckout} className="fm-bag-cta w-full flex items-center justify-center gap-3">
-                  {getCopy(design, "cartCheckoutButton")} {showArrow && <ArrowRight size={16} aria-hidden="true" />}
+                <button onClick={goCheckout} className="fm-bag-cta fm-bag-checkout w-full flex items-center justify-center gap-3">
+                  {loudCheckout ? <span translate="no">{getCopy(design, "cartCheckoutTotal", { amount: formatPrice(shownTotal) })}</span> : getCopy(design, "cartCheckoutButton")} {showArrow && <ArrowRight size={16} aria-hidden="true" />}
                 </button>
                 {showDeliveryNote && <p className="fm-bag-meta text-center" style={{ textTransform: "none", letterSpacing: "0.02em" }}>{getCopy(design, "cartDeliveryNote")}</p>}
               </div>

@@ -54,8 +54,9 @@ describe("scripts a shop page loads up front", () => {
     expect(ids.length).toBeGreaterThan(20);
     expect(ids.filter(id => /[\\/]node_modules[\\/](@firebase|firebase)[\\/]/.test(id))).toEqual([]);
     expect(ids.filter(id => /[\\/]admin[\\/](api|Dashboard)\.tsx?$/.test(id))).toEqual([]);
-    // The names and hints Studio shows beside each word stay in the admin (vite.config.ts › shopWordsOnly).
+    // The names and hints Studio shows beside each word stay in the admin (vite.config.ts › shopDataOnly).
     expect(ids.filter(id => /[\\/]storeCopySchema\.ts$/.test(id))).toEqual([]);
+    expect(ids.filter(id => /[\\/]extras[\\/][^\\/]+[\\/]feature\.ts$/.test(id))).toEqual([]);
     // Headers and footers only some shops pick come with the shop's data (features/site/frameShapes.ts).
     expect(ids.filter(id => /[\\/](Header|Footer)Shapes\.tsx$|[\\/](header|footer)ShapeParts\.ts$/.test(id))).toEqual([]);
   });
