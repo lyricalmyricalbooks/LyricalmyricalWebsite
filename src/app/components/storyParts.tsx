@@ -47,8 +47,10 @@ export function DatesSection({ settings, enableAnimations }: any) {
   );
 }
 
-// A long file name ("FirstName_LastName_Number.jpg") breaks after an underscore, not in the middle of a word. Copying it copies the same words.
-const breakable = (words: string) => String(words).split("_").map((piece, i) => <Fragment key={i}>{i > 0 && <>_<wbr /></>}{piece}</Fragment>);
+// A file name ("FirstName_LastName_Number.jpg") stays on one line. Where even a whole line is too short, it breaks after an underscore.
+// Copying it copies the same words.
+const breakable = (words: string) => String(words).split(/(\S*_\S*)/).map((piece, i) => i % 2
+  ? <span key={i} className="inline-block max-w-full">{piece.split("_").map((bit, n) => <Fragment key={n}>{n > 0 && <>_<wbr /></>}{bit}</Fragment>)}</span> : piece);
 
 /** Instructions. The numbers are counted from the steps that show, so moving or hiding one renumbers the rest. */
 export function StepsSection({ settings, enableAnimations }: any) {
