@@ -222,6 +222,13 @@
   .studio-phone-photo .studio-link-button, .studio-phone-photo-add { display: flex; align-items: center; gap: 8px; width: auto; min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--os-ink); font: 500 13px/1.3 var(--os-font); cursor: pointer; }
   .studio-phone-photo .studio-link-button:hover, .studio-phone-photo-add:hover { text-decoration: underline; }
   @media (pointer: coarse) { .studio-phone-photo .studio-link-button, .studio-phone-photo-add { min-height: 44px; } }
+  .studio-block-rows { display: grid; gap: 2px; margin: 0 -6px; padding: 0; list-style: none; }
+  .studio-block-rows button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: var(--corner-12); background: none; color: var(--os-ink); font-size: 14px; text-align: left; }
+  .studio-block-rows button:hover { background: var(--os-hover); }
+  .studio-block-rows span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .studio-block-rows small { color: var(--os-muted); } .studio-block-rows svg { flex: none; opacity: .55; }
+  .studio-page-layouts-grid button:not(:hover, [aria-pressed="true"]) { background: var(--os-tile); }
+  .studio-page-layouts-grid svg { color: var(--os-ink); }
   .studio-finish-picture { display: grid; place-items: center; height: 54px; overflow: hidden; border-radius: var(--corner-9); background: var(--os-inset); }
   .studio-finish-picture > svg { display: block; width: 100%; height: 100%; }
   .studio-finish-over { fill: var(--os-tile); } .studio-finish-under { fill: var(--os-ink); fill-opacity: .55; } .studio-finish-ink { fill: var(--os-ink); }

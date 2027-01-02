@@ -91,11 +91,12 @@ type Options = { preview?: boolean; fields?: BookFieldDef[]; htmlKeys?: readonly
  * Setting names a section draws as HTML (dangerouslySetInnerHTML), by section type. A value connected to such a
  * field is catalogue text, not markup: it is escaped on the way in so a title like "Fear & <Loathing>" shows as
  * written instead of breaking or injecting the surrounding markup. Every other field is plain text that
- * React escapes itself. `dynamicSources.test.ts` fails when SectionComponents gains an HTML field not listed here.
+ * React escapes itself. `r2Security.test.ts` fails when a section that draws one is not listed here.
  */
 export const HTML_SETTING_KEYS: Record<string, readonly string[]> = {
   RichTextSection: ["html"],
   CustomHTMLSection: ["html"],
+  StorySection: ["html"],
   CollapsibleSection: ["content"],
   TextContentSection: ["content"],
 };

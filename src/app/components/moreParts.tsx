@@ -20,7 +20,7 @@ const vars = (v: Record<string, string | undefined>) => v as CSSProperties;
 const wordStyle = (title: unknown) => vars({ "--word": String(Math.max(1, ...String(title).split(/[\s-]+/).map(w => w.length)) * 0.72) });
 
 /** The small line, heading and words at the top of a part. Nothing typed: nothing drawn. */
-function PartHead({ settings, title, words = "subtitle" }: { settings: any; title: string; words?: string }) {
+export function PartHead({ settings, title, words = "subtitle" }: { settings: any; title: string; words?: string }) {
   if (!settings.eyebrow && !title && !settings[words]) return null;
   return (
     <div className={`fm-part-head ${aClass(settings)}`}>
@@ -54,7 +54,7 @@ const Words = ({ moving, className, children }: { moving: any; className: string
   moving ? <AnimationContainer enabled className={className}>{children}</AnimationContainer> : <div className={className}>{children}</div>
 );
 
-const Part = ({ settings, width, children, ...rest }: { settings: any; width: string; children: ReactNode; [k: string]: unknown }) => (
+export const Part = ({ settings, width, children, ...rest }: { settings: any; width: string; children: ReactNode; [k: string]: unknown }) => (
   <section style={bgStyle(settings)} {...rest}>
     <div className={`fm-part mx-auto ${mw(settings, width)}`} data-studio-spacing="" style={spacingStyle(settings)}>{children}</div>
   </section>

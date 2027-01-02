@@ -38,6 +38,20 @@ export function PageLayout({ layout, frame, title, eyebrow, intro, facts, button
         {intro || button ? <div className="pl-grid"><div className="pl-head">{intro}{button}</div>{body()}</div> : body()}
       </div>
     );
+    if (layout === "columns") return <div className="pl-stack"><div className="pl-head">{eyebrow}{title}{intro}{facts}{button}</div>{body()}</div>;
+    if (layout === "quote") return (
+      <div className="pl-stack">
+        <div className="pl-head">{eyebrow}{title}</div>
+        {intro}
+        <div className="pl-grid" data-alone={!(facts || button) || undefined}>{(facts || button) && <div className="pl-head">{facts}{button}</div>}{body()}</div>
+      </div>
+    );
+    if (layout === "notes") return (
+      <div className="pl-stack">
+        <div className="pl-head">{eyebrow}{title}{intro}</div>
+        <div className="pl-grid" data-alone={!(facts || button) || undefined}>{body()}{(facts || button) && <div className="pl-head">{facts}{button}</div>}</div>
+      </div>
+    );
     const { lead, rows } = indexRows(text?.html || "");
     return (
       <div className="pl-stack">

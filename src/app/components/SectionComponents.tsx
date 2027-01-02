@@ -41,9 +41,10 @@ import { unwrapEmptyLinks } from "../lib/emptyLinks";
 import { hideBlankHeadings } from "../lib/blankHeadings";
 import { leadPicture, longestWord, pageLayout } from "../features/site/pageLayouts";
 import { PageLayout } from "./PageLayout";
-import { AnimationContainer, MW_MAP, StyledImage, aClass, bStyle, bgStyle, blockEditAttrs, bookHref, btnS, hStyle, heroCtaHref, inStudioPreview, keepPreviewParam, mw, newTabAttrs, normalizeHref, openInApp, productSlug, sampleHtml, sampleInPreview, siteHref, spacingStyle, visibleBlocks } from "./sectionKit";
+import { AnimationContainer, HTML_WORDS, MW_MAP, StyledImage, aClass, bStyle, bgStyle, blockEditAttrs, bookHref, btnS, hStyle, heroCtaHref, inStudioPreview, keepPreviewParam, mw, newTabAttrs, normalizeHref, openInApp, productSlug, sampleHtml, sampleInPreview, siteHref, spacingStyle, visibleBlocks } from "./sectionKit";
 
 export * from "./moreParts";
+export * from "./storyParts";
 
 /** Rotate / size / see-through for one block at one screen size (3.0 phase 3), or nothing when unset. */
 export function compositionLook(look: any): { transform?: string; opacity?: number } {
@@ -2398,23 +2399,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
   };
   const layout = pageLayout(settings);
   const textId = `page-text-${titleId}`;
-  const textClass = `leading-[1.8] ${PAGE_BODY_SIZES[settings.bodySize] || PAGE_BODY_SIZES.md} ${layout.id === "classic" ? align : "text-left"} ${textMax ? "" : "max-w-none"}
-      [&_p]:mb-6 [&_h1]:text-4xl [&_h1]:font-black [&_h1]:mb-8 [&_h1]:mt-12 [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mb-5 [&_h2]:mt-10
-      [&_h3]:text-xl [&_h3]:font-bold [&_h3]:mb-4 [&_h3]:mt-8 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-6 [&_li]:mb-2
-      [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-6 [&_strong]:font-bold [&_em]:italic [&_img]:my-8 [&_img]:max-w-full
-      [&_a]:underline [&_a]:underline-offset-4 [&_a]:text-[var(--accent)] [&_a]:hover:opacity-80
-      [&_blockquote]:border-l-4 [&_blockquote]:border-current/20 [&_blockquote]:pl-6 [&_blockquote]:italic [&_blockquote]:opacity-80 [&_blockquote]:my-8
-      [&_h4]:text-lg [&_h4]:font-bold [&_h4]:mb-3 [&_h4]:mt-6 [&_s]:line-through [&_img]:inline-block [&_img]:h-auto
-      [&_.ql-size-small]:text-[0.8em] [&_.ql-size-large]:text-[1.35em] [&_.ql-size-huge]:text-[1.85em]
-      [&_.ql-font-serif]:font-serif [&_.ql-font-monospace]:font-mono
-      [&_code]:font-mono [&_code]:text-[0.9em] [&_code]:bg-current/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded
-      [&_pre]:font-mono [&_pre]:text-sm [&_pre]:bg-current/10 [&_pre]:p-4 [&_pre]:overflow-x-auto [&_pre]:my-6 [&_pre]:rounded
-      [&_sub]:text-[0.75em] [&_sub]:align-sub [&_sup]:text-[0.75em] [&_sup]:align-super
-      [&_ul[data-checked=true]]:list-none [&_ul[data-checked=false]]:list-none
-      [&_.ql-align-center]:text-center [&_.ql-align-right]:text-right [&_.ql-align-justify]:text-justify
-      [&_.ql-indent-1]:pl-8 [&_.ql-indent-2]:pl-16 [&_.ql-indent-3]:pl-24 [&_.ql-indent-4]:pl-32
-      [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:my-8 [&_iframe]:border-0
-      [&_hr]:my-10 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-current/20`;
+  const textClass = `leading-[1.8] ${PAGE_BODY_SIZES[settings.bodySize] || PAGE_BODY_SIZES.md} ${layout.id === "classic" ? align : "text-left"} ${textMax ? "" : "max-w-none"} ${HTML_WORDS}`;
   // Extras any layout can hold: an opening line, a table of facts and one button. Nothing filled in = nothing drawn.
   const facts = visibleBlocks(settings.items).filter((f: any) => f.label || f.value);
   const intro = settings.layoutIntro ? <p className="pl-intro" style={bStyle(settings)} data-theme-field="layoutIntro">{settings.layoutIntro}</p> : null;

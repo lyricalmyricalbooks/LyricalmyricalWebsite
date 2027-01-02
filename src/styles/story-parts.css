@@ -1,0 +1,84 @@
+/* Parts for written pages (components/storyParts.tsx) and the three book-like page layouts (components/PageLayout.tsx). Sizes follow the
+   part's own width. Every colour and font is the shop's own; --part-mark picks things out. */
+.fm-words-room { container: words-room / inline-size; }
+.fm-words-room :is(.fm-date-when, .fm-step-number, .fm-story-quote) { font-family: var(--heading-font, inherit); overflow-wrap: break-word; }
+
+/* Dates on a line */
+.fm-dates, .fm-steps { margin: 0; padding: 0; list-style: none; }
+.fm-date-when { font-size: clamp(22px, 2.6cqi, 36px); line-height: 1.08; text-wrap: balance; }
+.fm-dates > li[data-next] .fm-date-when { color: var(--part-mark, var(--btn-bg, var(--accent))); }
+.fm-date-what { margin-top: 8px; font-size: 16px; line-height: 1.5; }
+.fm-date-more { margin-top: 4px; font-size: 15px; white-space: pre-line; }
+/* The line runs from dot to dot, never through one and not past the last, so an open dot shows the part's own colour or photo. */
+.fm-dates:not([data-layout="list"]) > li { position: relative; padding: 0 0 36px 46px; }
+.fm-dates:not([data-layout="list"]) > li:last-child { padding-bottom: 0; }
+.fm-dates:not([data-layout="list"]) > li::before { content: ""; position: absolute; top: 0; left: 0; width: 20px; height: 20px; border: 3px solid currentColor; border-radius: 999px !important; }
+.fm-dates:not([data-layout="list"]) > li:not(:last-child)::after { content: ""; position: absolute; top: 20px; bottom: 0; left: 8.5px; width: 3px; background: currentColor; }
+.fm-dates:not([data-layout="list"]) > li[data-next]::before { border-color: var(--part-mark, var(--btn-bg, var(--accent))); background: var(--part-mark, var(--btn-bg, var(--accent))); }
+.fm-dates[data-layout="list"] > li[data-next] .fm-date-when::after { content: ""; display: inline-block; width: .5em; height: .5em; margin-left: .4em; border-radius: 999px !important; vertical-align: .1em; background: currentColor; }
+.fm-dates[data-layout="list"] > li { padding-block: 18px; border-top: 1px solid rgba(var(--fg-rgb), .3); }
+.fm-dates[data-layout="list"] > li:last-child { border-bottom: 1px solid rgba(var(--fg-rgb), .3); }
+@container words-room (min-width: 640px) {
+  .fm-dates[data-layout="across"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); row-gap: 44px; }
+  .fm-dates[data-layout="across"] > li { padding: 36px 24px 0 0; }
+  .fm-dates[data-layout="across"] > li:not(:last-child)::after { inset: 8.5px 0 auto 20px; width: auto; height: 3px; }
+  .fm-dates[data-layout="list"] > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px; align-items: baseline; }
+  .fm-dates[data-layout="list"] .fm-date-what { margin-top: 0; }
+}
+
+/* Big steps */
+.fm-steps { display: grid; gap: 24px; }
+.fm-steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 16px; align-content: start; padding-top: 16px; border-top: 2px solid currentColor; }
+.fm-step-number { grid-row: span 2; font-size: 56px; font-weight: 700; line-height: .95; color: var(--part-mark, var(--btn-bg, var(--accent))); font-variant-numeric: lining-nums; }
+.fm-step-what { margin-top: 6px; font-size: 15px; line-height: 1.55; white-space: pre-line; overflow-wrap: break-word; }
+.fm-steps[data-layout="rows"] { gap: 0; }
+.fm-steps[data-layout="rows"] > li { padding-block: 18px; border-top: 1px solid rgba(var(--fg-rgb), .3); }
+.fm-steps[data-layout="rows"] > li:last-child { border-bottom: 1px solid rgba(var(--fg-rgb), .3); }
+.fm-steps[data-layout="cards"] { gap: 14px; }
+.fm-steps[data-layout="cards"] > li { grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; padding: 20px 18px; border: 0; border-radius: var(--rp-card-radius, 0px); background: var(--surface); }
+@container words-room (min-width: 640px) {
+  .fm-steps[data-layout="rows"] > li { grid-template-columns: 76px calc((100% - 32px) / 2.4 - 92px) minmax(0, 1fr); align-items: center; column-gap: 24px; }
+  .fm-steps[data-layout="rows"] .fm-step-number { grid-row: auto; }
+  .fm-steps[data-layout="rows"] .fm-step-what { margin-top: 0; }
+  .fm-steps:not([data-layout="rows"]) { grid-template-columns: repeat(min(var(--steps), 3), minmax(0, 1fr)); gap: 32px 24px; }
+  .fm-steps[data-layout="cards"] { gap: 16px; }
+  .fm-steps[data-layout="cards"] > li { padding: 22px; }
+  .fm-steps:not([data-layout="rows"]) > li { display: block; }
+  .fm-steps:not([data-layout="rows"]) .fm-step-number { display: block; margin-bottom: 16px; font-size: clamp(52px, 5.6cqi, 72px); }
+}
+@container words-room (min-width: 1000px) {
+  .fm-steps:not([data-layout="rows"]):not([data-many]) { grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); column-gap: 20px; }
+  .fm-steps[data-layout="cards"]:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Story, and the same three ideas as page layouts */
+.fm-story-text > :first-child, .pl-text > :first-child { margin-top: 0; }
+.fm-story-text > :last-child { margin-bottom: 0; }
+.fm-story[data-layout="columns"] .fm-story-text, .pl-columns .pl-text { max-width: 44em; column-gap: clamp(32px, 4cqi, 56px); }
+.fm-story-text :is(h1, h2, h3, h4), .pl-columns .pl-text :is(h1, h2, h3, h4) { break-after: avoid; }
+.fm-story-text :is(img, blockquote, li, pre), .pl-columns .pl-text :is(img, blockquote, li, pre) { break-inside: avoid; }
+.fm-story-text p, .pl-columns .pl-text p { orphans: 3; widows: 3; }
+/* Three lines tall: its foot stands on the third. */
+.fm-story-text[data-first-letter] > p:first-of-type::first-letter, .pl-columns .pl-text > p:first-of-type::first-letter {
+  float: left; margin: 0 .09em -.06em 0; font-family: var(--heading-font, inherit); font-size: 6.2em; font-weight: 700; line-height: .87; text-transform: uppercase; color: var(--part-mark, var(--btn-bg, var(--accent))); }
+.fm-story-quote, .pl-quote .pl-intro { max-width: 20em; margin: 0 0 40px; font-family: var(--heading-font, inherit); font-size: clamp(40px, 5.4cqi, 72px); line-height: 1.04; white-space: pre-line; text-wrap: balance; }
+.pl-quote .pl-intro { margin: 0; }
+/* The sentence is the big thing on this page, so the title steps back. */
+.pl-quote .pl-title { --pl-max: clamp(24px, 2.4cqi, 32px); letter-spacing: 0; }
+.fm-story-text { max-width: 44em; }
+.fm-story-notes { margin-top: 32px; padding-left: 18px; border-left: 3px solid var(--part-mark, var(--btn-bg, var(--accent))); font-size: 14px; line-height: 1.6; white-space: pre-line; }
+.pl-notes .pl-facts { padding: 0 0 0 18px; margin: 0; border-top: 0; border-left: 3px solid var(--btn-bg, var(--accent)); font-size: 14px; }
+.pl-notes .pl-fact { display: block; padding: 0 0 14px; border: 0; }
+.pl-notes .pl-fact:last-child { padding-bottom: 0; }
+@container words-room (min-width: 700px) {
+  .fm-story[data-layout="columns"] .fm-story-text { max-width: none; columns: 2; }
+  .fm-story[data-layout="quote"] .fm-story-text { margin-left: auto; width: 58%; }
+  .fm-story[data-layout="notes"]:not([data-alone]) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: clamp(40px, 6cqi, 88px); align-items: start; }
+  .fm-story-notes { margin-top: 6px; }
+}
+@container page-layout (min-width: 700px) {
+  .pl-columns .pl-text { max-width: none !important; columns: 2; }
+  .pl-quote .pl-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .pl-quote .pl-grid > .pl-text { grid-column: 2; }
+  .pl-notes .pl-grid:not([data-alone]) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}

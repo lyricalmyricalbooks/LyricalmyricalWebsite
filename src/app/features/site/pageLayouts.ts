@@ -1,7 +1,7 @@
 // Page layouts (Studio › a custom page › Page layout). Pure helpers: which layouts exist, and how a page's own
 // text (one HTML string from Studio › Pages) is taken apart for them. Drawn by components/PageLayout.tsx.
 
-export type PageLayoutId = "classic" | "poster" | "wide" | "side" | "big" | "index";
+export type PageLayoutId = "classic" | "poster" | "wide" | "side" | "big" | "index" | "columns" | "quote" | "notes";
 export type PageLayoutOption = { id: PageLayoutId; label: string; blurb: string; picture?: boolean };
 
 export const PAGE_LAYOUTS: PageLayoutOption[] = [
@@ -11,6 +11,9 @@ export const PAGE_LAYOUTS: PageLayoutOption[] = [
   { id: "side", label: "Side by side", blurb: "Picture stays, text scrolls", picture: true },
   { id: "big", label: "Big title", blurb: "One giant line, no picture" },
   { id: "index", label: "Index", blurb: "Headings left, text right" },
+  { id: "columns", label: "Book columns", blurb: "Large first letter, text in columns" },
+  { id: "quote", label: "Big sentence", blurb: "Your opening line, very large" },
+  { id: "notes", label: "Margin notes", blurb: "Details in small beside the text" },
 ];
 
 /** The layout a Page content section asks for; anything unset or unknown is Classic (how every page looked before). */
@@ -89,6 +92,8 @@ export function pageFieldShows(key: string, settings: any): boolean {
   if (CLASSIC_ONLY.includes(key)) return l.id === "classic";
   if (key === "layoutTitleScale") return l.id !== "classic";
   if (PICTURE_ONLY.includes(key)) return !!l.picture;
+  if (["showRule", "ruleColor", "ruleWidth"].includes(key)) return l.id !== "notes"; // its line stands beside the notes
+  if (key === "textMeasure" || key === "textWidthPx") return l.id !== "columns"; // the columns fill the page
   if (key === "layoutImageSide") return l.id === "poster" || l.id === "side";
   return true;
 }

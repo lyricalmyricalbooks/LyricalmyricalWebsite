@@ -2289,6 +2289,27 @@ await check("new screen: Add asks what the part should do, and adds the design i
   await page.waitForFunction(() => window.__studioFixture.calls.some(c => c.method === "saveDesign" && JSON.stringify(c.args[0].design).includes('"type":"TeamSection"') && JSON.stringify(c.args[0].design).includes('"layout":"rows"')), null, { timeout: 15000 });
 });
 
+await check("new screen: dates, big steps and a story are added and saved", { width: 1440, height: 900 }, async page => {
+  const preview = await previewFrame(page);
+  const add = async (view, design) => {
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.locator(`[data-studio-add] [data-add-view=${view}]`).click();
+    await page.locator(`[data-library-design="${design}"] .studio-library-card`).click();
+    await page.locator("[data-studio-add]").waitFor({ state: "detached" });
+  };
+  await add("announce", "DatesSection~down");
+  await preview.locator('.fm-dates[data-layout="down"]').waitFor({ timeout: 15000 });
+  // The part's own dates are the panel's first rows; one with its year stands out on the page.
+  await page.locator('[data-studio-panel="block-clipboard"] .studio-block-rows').getByRole("button", { name: /^First date/ }).click();
+  await page.getByRole("textbox", { name: /^Date/ }).first().fill("March 3, 2090");
+  await preview.locator(".fm-dates > li[data-next]", { hasText: "March 3, 2090" }).waitFor({ timeout: 15000 });
+  await add("answers", "StepsSection~cards");
+  await preview.locator('.fm-steps[data-layout="cards"] .fm-step-number').nth(2).waitFor({ timeout: 15000 });
+  await add("story", "StorySection~quote");
+  await preview.locator(".fm-story-quote").waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => { const c = window.__studioFixture.calls.filter(x => x.method === "saveDesign").pop(); const d = c && JSON.stringify(c.args[0].design); return d && ["DatesSection", "StepsSection", "StorySection"].every(t => d.includes(t)); }, null, { timeout: 15000 });
+});
+
 await check("new screen: with Home switched off, the designer opens on the Shop page and a new part shows there", { width: 1440, height: 900 }, async page => {
   await page.waitForFunction(() => document.querySelector("[data-studio-editor]"));
   await page.locator(".studio-topbar").getByText("Shop page", { exact: true }).first().waitFor();
