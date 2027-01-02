@@ -2,7 +2,7 @@ import { accessibleText } from "./colorSchemes";
 import { wordScale } from "./wordStyles";
 import { DEVICE_MEDIA, UP_TO } from "./breakpoints";
 import { withFeatureRegions } from "./extras/featureKit";
-import { STOREFRONT_FEATURES } from "./extras/registry";
+import { REGION_FEATURES } from "./extras/regionFeatures";
 // One public-region contract shared by Studio's controls and the live CSS layer.
 // Defaults stay in the existing layouts; unset controls emit no overrides.
 export type Region = { id: string; label: string; required?: boolean; grid?: boolean; image?: boolean; copy?: string };
@@ -161,7 +161,7 @@ export const REGION_GROUPS: RegionGroup[] = withFeatureRegions<RegionGroup>([
     { id: "constructionTag", label: "Construction tag" }, { id: "constructionHeading", label: "Construction heading" },
     { id: "constructionBody", label: "Construction explanation" }, { id: "constructionFootnote", label: "Construction footnote" },
   ] },
-], STOREFRONT_FEATURES);
+], REGION_FEATURES);
 
 export function regionProps(id: string) {
   const group = REGION_GROUPS.find(g => g.regions.some(r => r.id === id));

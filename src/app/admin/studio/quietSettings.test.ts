@@ -6,12 +6,13 @@ import { FOOTER_DESIGNS } from "../../features/site/footerStyle";
 import { HEADER_LAYOUTS } from "../../features/site/headerLayout";
 import { SHOP_PAGE_LAYOUTS } from "../../features/site/shopPage";
 import { writeDesignValue } from "../../features/site/designModel";
+import { withThemeDefaults } from "../../features/site/themeDefaults";
 
 const FIELDS = STYLE_GROUPS.flatMap(g => g.fields);
 const SETS = { colorSchemes: [{ id: "s1", v: 2, name: "S", background: "#ffe600", text: "#111111", accent: "#0033cc" }] };
 const CHOICES: any[] = [
   ...HEADER_LAYOUTS.map(headerLayout => ({ headerLayout })), ...FOOTER_DESIGNS.map(footerDesign => ({ footerDesign })), ...SHOP_PAGE_LAYOUTS.map(shopPageLayout => ({ shopPageLayout })),
-  { footerHalftone: "on" }, { fullWidth: true }, { contentWidthMode: "margins" }, { productDetailsLayout: "sections" }, { footerBrandAlign: "start" }, { radiusScale: "soft" }, { productCardStyle: "minimal" },
+  { footerHalftone: "on" }, { cartDrawerLoudCheckout: true }, { fullWidth: true }, { contentWidthMode: "margins" }, { productDetailsLayout: "sections" }, { footerBrandAlign: "start" }, { radiusScale: "soft" }, { productCardStyle: "minimal" },
   ...["header", "footer", "cards", "buyCard", "cartDrawer"].map(part => ({ ...SETS, elementSchemes: { [part]: "s1" } })),
 ];
 
@@ -23,6 +24,15 @@ describe("settings another choice decides", () => {
     expect(quietSetting("regions.footerPanelBackground", writeDesignValue(mine, way.key, way.value, "all"))).toBeNull();
     // These still show on the ink: a box behind one row, and the button at the bottom.
     for (const key of ["regions.footerBrandBackground", "regions.footerBackToTopColor", "footerHalftoneColor", "footerTextSize"]) expect(quietSetting(key, mine), key).toBeNull();
+  });
+
+  it("says the solid Checkout button has no shadow or arrow, and brings them back", () => {
+    const look = withThemeDefaults({ themeLibraryPreset: "lyricalmyrical-riso-noir" } as any);
+    for (const key of ["cartDrawerCheckoutShadow", "cartDrawerShowCheckoutArrow"]) {
+      const quiet = quietSetting(key, look);
+      expect(quiet?.id, key).toBe("checkout-solid");
+      expect(quietSetting(key, writeDesignValue(look, quiet!.way!.key, quiet!.way!.value, "all"))).toBeNull();
+    }
   });
 
   it("stays silent on the plain website", () => {

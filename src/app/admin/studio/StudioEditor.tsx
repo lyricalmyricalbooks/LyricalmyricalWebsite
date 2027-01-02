@@ -1,4 +1,4 @@
-import { themeDefaults } from "../../features/site/themeDefaults";
+import { themeDefaults, withThemeDefaults } from "../../features/site/themeDefaults";
 import { artistDirectory } from "../../features/site/artistPages.mjs";
 import { PART_TYPE, insertPoint, isPart, pageParts, withParts, withoutDefaultParts, type PagePart } from "../../features/site/pageParts";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
@@ -1167,7 +1167,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     // All pages shows the shop-wide value; say so when the previewed page draws its own instead.
     const pageOwn = !region && !local && !showGlobal ? fieldPageOverride(design, template.id, f.key) : null;
     const tuned = region ? null : fineTuneConflict(design, f.key, "productPage");
-    const quiet = tuned || local ? null : quietSetting(f.key, design), way = quiet?.way;
+    const quiet = tuned || local ? null : quietSetting(f.key, withThemeDefaults(design)), way = quiet?.way;
     const isPinned = pinnedSettings.includes(`${g.id}:${f.key}`);
     return (
       <div key={f.key} className="studio-field" data-style-key={f.key} data-quiet={quiet?.id} data-switch={f.kind === "toggle" ? "true" : undefined} data-changed={differs ? "true" : undefined} data-nested={f.nested ? "true" : undefined}>

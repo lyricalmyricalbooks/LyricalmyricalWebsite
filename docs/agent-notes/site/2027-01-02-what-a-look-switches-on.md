@@ -23,3 +23,5 @@ both have the same weight, so the later one wins. A thumbnail is always cut at t
 
 **Phone header row** (`phoneHeader.ts` › `WORD_ROW`, only with the word Menu): name, search, bag and Menu share the row with even
 gaps and both ends on the page's margin; below 360px search leaves, because the menu has it.
+
+Room on the book page (limit 420 KB, `scripts/shopPageScripts.test.ts`): the shop reads the extras only for their click-to-edit regions, through `extras/regionFeatures.ts`, which a build replaces with the finished list. Import `extras/registry.ts` from the admin only. CI measures about 1 KB more than Node 22 does.

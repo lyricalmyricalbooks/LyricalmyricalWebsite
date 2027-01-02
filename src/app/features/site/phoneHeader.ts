@@ -27,7 +27,7 @@ export function phoneHeaderCss(design: any): string {
     + `.fm-hdr-cart.fm-hdr-cart{padding:8px 12px;gap:6px;}`
     + `}`
     // The smallest phones: the name, bag and Menu fill the row; search stays in the menu.
-    + (design?.phoneMenuWord === true && design?.mobileNavStyle === "icon" ? WORD_ROW : "");
+    + (design?.showMobileNavigation !== false && design?.phoneMenuWord === true && design?.mobileNavStyle === "icon" ? WORD_ROW : "");
 }
 
 /** Tablets: a large text logo gives way to the search, wishlist, currency and bag beside it (they used to sit on top of it). */
