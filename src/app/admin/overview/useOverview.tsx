@@ -77,7 +77,7 @@ export function useOverview({ setActiveTab, onEditBook, booksSaved = 0 }: { setA
   const [watch, setWatch] = useState<{ day: string; days: Daily[]; links: Array<{ name: string; campaign: string }> } | null>(null), [watchFailed, setWatchFailed] = useState(false);
   const loadWatch = useCallback(() => {
     const day = new Date().toISOString().slice(0, 10);
-    return Promise.all([sharedLoad(`watch:${day}`, () => adminApi.getDailyAnalyticsBetween(addDays(day, -63), day)), sharedLoad("visitorLinks", readLinks).catch(() => [])])
+    return Promise.all([sharedLoad(`watch:${day}`, () => adminApi.getDailyAnalyticsBetween(addDays(day, -63), day)), sharedLoad("visitorLinks", readLinks).then(s => s.links).catch(() => [])])
       .then(([days, links]) => { setWatch({ day, days: days as Daily[], links }); setWatchFailed(false); }).catch(() => setWatchFailed(true));
   }, []);
   const watchDay = useRef("");

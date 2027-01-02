@@ -9,7 +9,18 @@ const rows = (today: string, adds: (day: string) => number, entries = [entry()],
 
 describe("changes on the shop", () => {
   it("keeps only what it can read", () => expect(cleanDiary([{ ...entry(), was: null }, { kind: "odd", name: "x", day: "2027-01-01" }, { kind: "price", name: "x", day: "soon" }, null]).map(r => [r.id, r.was])).toEqual([["c1", {}]]));
+  it("leaves out what was put back the same day", () => {
+    expect(cleanDiary([entry({ now: { book: 42 } }), entry({ id: "o", kind: "order", was: {}, now: {} })]).map(r => r.id)).toEqual(["o"]);
+    expect(cleanDiary([entry({ was: { a: 1, b: 2 }, now: { a: 1, b: 3 } })])[0]).toMatchObject({ was: { b: 2 }, now: { b: 3 } });
+  });
+  it("only compares a count that was kept back then", () => {
+    const late = (field: string) => days("2027-02-10", () => 2).map(d => (d.date < "2027-01-20" ? { ...d, [field]: undefined, funnel: { add_to_cart: 3, checkout_start: 2 } } : d));
+    const say = (field: string, e: DiaryEntry) => changeRows({ entries: [e], daily: late(field), today: "2027-02-10", firstDay: "2026-12-01" })[0].verdict.kind;
+    const post = entry({ kind: "delivery", bookId: null });
+    expect([say("bookAdds", entry()), say("checkout", post), say("checkout", entry())]).toEqual(["uncounted", "uncounted", "same"]);
+  });
   it("says what changed in a few words", () => {
+    expect(changeWords(entry({ kind: "delivery", was: { z_percent: 5 }, now: { z_percent: 8 }, labels: { z_percent: "Canada, share of the order" } }))).toBe("Canada, share of the order, 5% to 8%");
     expect(changeWords(entry())).toBe("Price, $42 to $38.50");
     expect(changeWords(entry({ was: { e_1: 60 }, now: { e_1: 50 }, labels: { e_1: "Signed" } }))).toBe("Signed, $60 to $50");
     expect(changeWords(entry({ kind: "photo", was: { first: "a" }, now: { first: "b" } }))).toBe("New first photo");
@@ -38,9 +49,10 @@ describe("changes on the shop", () => {
   });
   it("names another change to the same book close by", () => expect(rows("2027-02-10", () => 1, [entry(), entry({ id: "c2", kind: "photo", was: { first: "a" }, now: { first: "b" }, day: "2027-01-23" })]).find(r => r.id === "c1")!.note).toBe("Also changed close by: new first photo."));
   it("reads a dated sale from its dates, once", () => {
-    const book = { id: "a", title: "Low Tide", isOnSale: true, retailPrice: 42, salePrice: 30, saleStartsAt: "2027-01-05", saleEndsAt: "2027-01-10" } as any;
+    const book = { id: "a", status: "published", title: "Low Tide", isOnSale: true, retailPrice: 42, salePrice: 30, saleStartsAt: "2027-01-05", saleEndsAt: "2027-01-10" } as any;
     expect(saleDays([book], [], "2027-01-20").map(e => [e.day, e.was.book, e.now.book])).toEqual([["2027-01-05", 42, 30], ["2027-01-11", 30, 42]]);
     expect(saleDays([book], [entry({ day: "2027-01-05" })], "2027-01-08")).toEqual([]);
+    expect(saleDays([{ ...book, status: "draft" }, { ...book, status: "archived" }, { ...book, isTest: true }] as any, [], "2027-01-20")).toEqual([]);
   });
   it("reads just the days it needs", () => { expect(changeWindow([entry(), entry({ day: "2027-01-02" })], "2027-01-25")).toEqual({ from: "2026-12-19", to: "2027-01-25" }); expect(changeWindow([], "2027-01-25")).toBeNull(); });
 });

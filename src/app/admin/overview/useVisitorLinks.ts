@@ -10,25 +10,25 @@ import { readNotes } from "./overviewNotesStore";
 import { sharedLoad } from "./overviewShared";
 import type { Daily } from "./overviewTraffic";
 import type { VisitorsInput } from "./useVisitors";
-import { autoMarks, campaignFor, linkRows, postReport, postWindow, siteRows, suggestedName, takenNames, type LinkPlaceId, type VisitorLink } from "./visitorLinks";
+import { autoMarks, campaignFor, linkRows, postReport, postWindow, siteRows, suggestedName, takenNames, type LinkPlaceId, type SavedLinks, type VisitorLink } from "./visitorLinks";
 import { changeLinks, readLinks } from "./visitorLinksStore";
 
-const KEY = "visitorLinks";
+const KEY = "visitorLinks", NONE: string[] = [];
 /** The saved links: null while they load. `change` saves, and every screen that reads them again gets the new list. */
 export function useLinks() {
-  const [links, setLinks] = useState<VisitorLink[] | null>(null), [failed, setFailed] = useState(false), [turn, setTurn] = useState(0);
+  const [saved, setSaved] = useState<SavedLinks | null>(null), [failed, setFailed] = useState(false), [turn, setTurn] = useState(0);
   useEffect(() => {
     let on = true;
-    sharedLoad(KEY, readLinks, turn > 0).then(rows => { if (on) { setLinks(rows); setFailed(false); } }).catch(() => { if (on) setFailed(true); });
+    sharedLoad(KEY, readLinks, turn > 0).then(rows => { if (on) { setSaved(rows); setFailed(false); } }).catch(() => { if (on) setFailed(true); });
     return () => { on = false; };
   }, [turn]);
-  const change = useCallback(async (edit: (rows: VisitorLink[]) => VisitorLink[]) => {
+  const change = useCallback(async (edit: (rows: VisitorLink[], gone: string[]) => VisitorLink[]) => {
     const next = await changeLinks(edit);
     void sharedLoad(KEY, async () => next, true);
-    setLinks(next);
-    return next;
+    setSaved(next);
+    return next.links;
   }, []);
-  return { links, failed, retry: () => setTurn(t => t + 1), change };
+  return { links: saved?.links || null, gone: saved?.gone || NONE, failed, retry: () => setTurn(t => t + 1), change };
 }
 
 export interface Marks { marks: SalesNote[]; /** Something is still being read, or couldn't be: an empty list may not be the whole one. */ part: "loading" | "failed" | null; retry: () => void }
@@ -66,7 +66,7 @@ export function useLinkMaker(input: VisitorsInput, store: ReturnType<typeof useL
   // The newest book is what a post is most often about.
   const newest = useMemo(() => bookOptions(newestFirst((input.books || []).filter(b => places.some(p => p.id === `book:${b.id}`))).slice(0, 1))[0]?.id, [input.books, places]);
   const [form, setForm] = useState<{ path: string; place: LinkPlaceId; name: string | null }>({ path: "", place: "story", name: null }), [made, setMade] = useState<VisitorLink | null>(null), [id, setId] = useState(newId);
-  const taken = useMemo(() => takenNames(store.links || [], input.visits.dailyAll || [], input.paid || []), [store.links, input.visits.dailyAll, input.paid]);
+  const taken = useMemo(() => takenNames({ links: store.links || [], gone: store.gone }, input.visits.dailyAll || [], input.paid || []), [store.links, store.gone, input.visits.dailyAll, input.paid]);
   const path = form.path || places.find(p => p.id === newest)?.value || places[0]?.value || "/", label = places.find(p => p.value === path)?.label || "Shop";
   return {
     places, path, label, place: form.place, today, made, name: form.name,
@@ -80,9 +80,9 @@ export function useLinkMaker(input: VisitorsInput, store: ReturnType<typeof useL
     },
     save: async (link: VisitorLink) => {
       // A link made on another device since these were read: read them again, so the next press gets a free name.
-      const next = await store.change(rows => {
+      const next = await store.change((rows, gone) => {
         if (rows.some(r => r.id === link.id)) return rows.map(r => (r.id === link.id ? link : r));
-        if (rows.some(r => r.campaign === link.campaign)) throw new Error("Another link has that name. Change it a little.");
+        if (gone.includes(link.campaign) || rows.some(r => r.campaign === link.campaign)) throw new Error("Another link has that name. Change it a little.");
         return [link, ...rows];
       }).catch((e: unknown) => { store.retry(); throw e; });
       setMade(next.find(l => l.id === link.id) || null);

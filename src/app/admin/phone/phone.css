@@ -531,6 +531,7 @@
   .as-switch { height: 44px; border: solid transparent; border-width: 6px 0; border-radius: var(--os-r-pill); }
   .as-switch[aria-checked] { background-clip: padding-box; }
   @media (max-width: 375px) { .seg button { font-size: 14px; } .seg i { margin-left: 3px; } .dk .top h1 { font-size: 27px; } }
+  .byhand { margin: 0 0 14px; font-size: 14px; overflow-wrap: anywhere; user-select: all; }
   .asks { background: var(--mint); color: var(--oncol); }
   .asks h2 { font-size: 21px; }
   .asks .sm2 { color: inherit; opacity: .8; margin-top: 4px; }

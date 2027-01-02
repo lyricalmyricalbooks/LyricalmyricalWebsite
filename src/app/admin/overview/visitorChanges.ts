@@ -22,17 +22,20 @@ const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
 export const priceWords = (v: unknown) => (v === null || v === undefined ? "none" : `$${num(v).toLocaleString("en-CA", { minimumFractionDigits: num(v) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`);
 
-/** What the diary holds, with anything unreadable left out. */
+/** What the diary holds, with anything unreadable, or put back the same day, left out. */
 export function cleanDiary(rows: unknown): DiaryEntry[] {
   return (Array.isArray(rows) ? rows : []).filter(r => isObject(r) && KINDS.has(r.kind) && /^\d{4}-\d{2}-\d{2}$/.test(String(r.day)) && r.name)
-    .map((r: any) => ({ id: String(r.id), kind: r.kind, name: String(r.name), bookId: r.bookId ? String(r.bookId) : null, was: isObject(r.was) ? r.was : {}, now: isObject(r.now) ? r.now : {}, labels: isObject(r.labels) ? r.labels : {}, day: String(r.day) }));
+    .map((r: any) => ({ id: String(r.id), kind: r.kind, name: String(r.name), bookId: r.bookId ? String(r.bookId) : null, was: isObject(r.was) ? r.was : {}, now: isObject(r.now) ? r.now : {}, labels: isObject(r.labels) ? r.labels : {}, day: String(r.day) }))
+    .map(r => { const moved = (v: Values) => Object.fromEntries(Object.entries(v).filter(([k]) => (r.was[k] ?? null) !== (r.now[k] ?? null))); return { ...r, was: moved(r.was), now: moved(r.now), back: r.kind !== "order" && Object.keys(r.now).length > 0 && !Object.keys(moved(r.now)).length }; })
+    .filter(r => !r.back).map(({ back: _, ...r }) => r);
 }
 
 /** A dated sale starts and ends with nobody saving the book, so those two days are read from its dates. */
 export function saleDays(books: Book[], diary: DiaryEntry[], today: string): DiaryEntry[] {
   const noted = new Set(diary.filter(d => d.kind === "price").map(d => `${d.bookId}:${d.day}`));
   return books.flatMap((b: any): DiaryEntry[] => {
-    if (!b?.isOnSale || !(num(b.salePrice) > 0) || (Array.isArray(b.variants) && b.variants.length)) return [];
+    // Only what shoppers could see: never a draft, an archived book or a test one.
+    if (b?.status !== "published" || b.isTest === true || !b.isOnSale || !(num(b.salePrice) > 0) || (Array.isArray(b.variants) && b.variants.length)) return [];
     const full = num(b.retailPrice), sale = num(b.salePrice), start = String(b.saleStartsAt || "").slice(0, 10), end = String(b.saleEndsAt || "").slice(0, 10);
     const one = (day: string, was: number, now: number): DiaryEntry[] => (/^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today && !noted.has(`${b.id}:${day}`) ? [{ id: `sale:${b.id}:${day}`, kind: "price", name: String(b.title || "Untitled"), bookId: String(b.id), was: { book: was }, now: { book: now }, labels: {}, day }] : []);
     return [...one(start, full, sale), ...(end && !saleWindowOpen(b, new Date(`${today}T17:00:00Z`)) ? one(addDays(end, 1), sale, full) : [])];
@@ -41,7 +44,7 @@ export function saleDays(books: Book[], diary: DiaryEntry[], today: string): Dia
 
 /** What changed, in a few words: "Price, $42 to $38". */
 export function changeWords(e: Pick<DiaryEntry, "kind" | "was" | "now" | "labels">): string {
-  const keys = Object.keys(e.now), move = (k: string) => `${priceWords(e.was[k])} to ${priceWords(e.now[k])}`;
+  const keys = Object.keys(e.now), words = (k: string, v: unknown) => (k.endsWith("_percent") ? `${num(v)}%` : priceWords(v)), move = (k: string) => `${words(k, e.was[k])} to ${words(k, e.now[k])}`;
   if (e.kind === "price") return keys.length === 1 ? `${keys[0] === "book" ? "Price" : e.labels[keys[0]] || "Price"}, ${move(keys[0])}` : `Prices of ${keys.length} editions`;
   if (e.kind === "delivery") return keys.length === 1 ? `${e.labels[keys[0]] || "Delivery"}, ${move(keys[0])}` : `${keys.length} delivery prices`;
   if (e.kind === "photo") return "first" in e.now ? "New first photo" : "New photos";
@@ -73,7 +76,7 @@ const sumIn = (rows: Daily[], field: string, key: string) => rows.reduce((n, d) 
  * change itself belongs to neither side, and a change still young is set beside as many days as it has had.
  */
 export function changeRows(i: { entries: DiaryEntry[]; daily: Daily[]; today: string; firstDay: string | null }): ChangeRow[] {
-  const bookPages = recordedSince(i.daily, "bookViews");
+  const since = { bookViews: recordedSince(i.daily, "bookViews"), bookAdds: recordedSince(i.daily, "bookAdds"), checkout: recordedSince(i.daily, "checkout") };
   return [...i.entries].sort((a, b) => b.day.localeCompare(a.day) || a.name.localeCompare(b.name)).map(e => {
     const n = Math.max(0, Math.min(SIDE, daysBetween(e.day, i.today) - 1)), start = addDays(e.day, -(n || SIDE));
     const before = within(i.daily, start, addDays(e.day, -1)), after = n ? within(i.daily, addDays(e.day, 1), addDays(e.day, n)) : [], sides = [before, after];
@@ -87,8 +90,10 @@ export function changeRows(i: { entries: DiaryEntry[]; daily: Daily[]; today: st
         ? [box("Saw the delivery price", r => sumIn(r, "checkout", "delivery")), box("Went on to pay", r => sumIn(r, "checkout", "pay")), of(r => sumIn(r, "checkout", "delivery"))]
         : [box("Opened a book", r => sumIn(r, "funnel", "view")), box("Put in the bag", r => sumIn(r, "funnel", "add_to_cart")), of(r => r.reduce((s, d) => s + num(d.visits), 0))];
     const share = rest[0] + rest[1] >= 20 ? rest[1] / (rest[0] + rest[1]) : 0.5;
-    // A book nobody opened is a real nothing, as long as the shop was counting book pages at all.
-    const counted = !!i.firstDay && i.firstDay <= start && (!e.bookId || sumAll(before, "bookViews") > 0 || (bookPages !== null && bookPages <= start));
+    // A book nobody opened, or put in a bag, is a real nothing, as long as the shop was counting those at all: the
+    // steps of the whole shop are the older count, and say when a newer one is empty only because it hadn't begun.
+    const kept = (field: keyof typeof since) => sumAll(before, field) > 0 || (since[field] !== null && since[field]! <= start), none = (step: string) => sumIn(before, "funnel", step) === 0;
+    const counted = !!i.firstDay && i.firstDay <= start && (e.bookId ? kept("bookViews") && (kept("bookAdds") || none("add_to_cart")) : e.kind !== "delivery" || kept("checkout") || none("checkout_start"));
     const kind: VerdictKind = !counted ? "uncounted" : n < SIDE ? "early" : judge(second.before, second.after, share);
     const near = i.entries.filter(o => o.id !== e.id && Math.abs(daysBetween(e.day, o.day)) <= SIDE && (e.bookId ? o.bookId === e.bookId : o.kind === e.kind)).sort((a, b) => a.day.localeCompare(b.day))[0];
     // Two figures far apart and "no real change" need the reason said: the rest of the shop moved the same way.
