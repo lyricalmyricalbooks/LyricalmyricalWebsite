@@ -16,7 +16,7 @@ export function useVisitorBooks(input: VisitorsInput, picked: string | null) {
     sharedLoad("stockAlerts", () => adminApi.getStockAlerts()).then(rows => { if (on) setAlerts(rows as any[]); }).catch(() => undefined);
     sharedLoad("firstAnalyticsDay", () => adminApi.getFirstAnalyticsDay()).then(day => { if (on) setFirstDay(day); }).catch(() => undefined);
     return () => { on = false; };
-  }, []);
+  }, [input.people.reloadKey]);
   const lines = useMemo(() => (books && current && dailyAll ? bookLines(titles, books) : null), [books, current, dailyAll, titles]);
   const line = lines?.find(l => l.id === picked) || lines?.[0] || null, book = useMemo(() => books?.find((b: any) => String(b.id) === line?.id), [books, line?.id]);
   const one = useMemo(() => (line && book && books && current && dailyAll ? bookReport({ line, book, books, daily, dailyAll, report: google, orders: current }) : null), [line, book, books, current, daily, dailyAll, google]);

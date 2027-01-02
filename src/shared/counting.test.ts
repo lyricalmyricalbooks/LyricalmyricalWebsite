@@ -21,4 +21,7 @@ describe("countingStopped", () => {
     expect(countingStopped((key) => (key === day(0) ? 1 : shop(8, 3)(key)), day(0))).toBeNull();
     expect(countingStopped(() => 0, day(0))).toBeNull();
   });
+  it("keeps saying so for weeks", () => {
+    expect(countingStopped(shop(8, 35), day(0))?.lastDay).toBe(day(36));
+  });
 });

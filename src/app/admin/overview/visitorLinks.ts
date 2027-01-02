@@ -51,6 +51,9 @@ const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const tidyName = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_LINK_NAME);
 
+export interface SavedLinks { links: VisitorLink[]; /** The visit names of deleted links, never given out again. */ gone: string[] }
+const MAX_GONE = 1500;
+export const cleanGone = (raw: unknown): string[] => [...new Set((Array.isArray(raw) ? raw : []).map(r => String(r?.gone || "")).filter(g => /^[a-z0-9-]{1,40}$/.test(g)))].slice(0, MAX_GONE);
 /** Keeps only well-formed links, newest first. */
 export function cleanLinks(raw: unknown): VisitorLink[] {
   if (!Array.isArray(raw)) return [];
@@ -98,7 +101,7 @@ const ofCampaign = (orders: Order[]) => {
 };
 
 /** Every name a visit or an order has ever carried: a deleted link's name is not free again, or the next one would inherit its past. */
-export const takenNames = (links: VisitorLink[], dailyAll: Daily[], paid: Order[]): string[] => [...links.map(l => l.campaign), ...Object.keys(sumMap(dailyAll, "links")), ...paid.map(o => keyOf(orderCameFrom(o)?.campaign)).filter(Boolean)];
+export const takenNames = (saved: SavedLinks, dailyAll: Daily[], paid: Order[]): string[] => [...saved.links.map(l => l.campaign), ...saved.gone, ...Object.keys(sumMap(dailyAll, "links")), ...paid.map(o => keyOf(orderCameFrom(o)?.campaign)).filter(Boolean)];
 
 /** Every link the owner made, and every other tagged link that brought someone in these days; most visitors first. */
 export function linkRows(i: { links: VisitorLink[]; daily: Daily[]; dailyAll: Daily[]; report?: Ga4Report | null; orders: Order[]; /** The first day shown. */ from: string }): LinkRow[] {

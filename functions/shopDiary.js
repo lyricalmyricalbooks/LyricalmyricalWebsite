@@ -2,8 +2,8 @@
 //
 // The triggers that already watch books and shipping profiles (index.js, catalogChanged) hand each write here. One entry
 // per thing, kind and Toronto day in `shopChanges/<day>_<thing>_<kind>`: `was` keeps the day's first values, `now` its
-// last, so ten saves of one price are one entry, and a change put back the same day leaves none. Only what a shopper
-// sees is kept: a price, a photo, a title, a delivery price, the order of the books. Admin-only, no personal data.
+// last, so ten saves of one price are one entry. A part put back the same day stays with `was` equal to `now`, so a save
+// that arrives late still lands right; readers leave it out (visitorChanges.ts, cleanDiary). Only what a shopper sees is kept: a price, a photo, a title, a delivery price, the order of the books. Admin-only, no personal data.
 "use strict";
 
 const { catalogUnitPrice } = require("./catalogPrice");
@@ -62,12 +62,19 @@ function bookChanges(id, before, after, at = new Date()) {
   return out;
 }
 
-/** Each delivery price of a shipping profile, and its free-delivery line. */
+/** Each delivery price and fee of a shipping profile, and its free-delivery line. */
 function deliveryOf(profile) {
   const prices = {}, labels = {};
   for (const zone of Array.isArray(profile.zones) ? profile.zones : []) for (const rate of Array.isArray(zone && zone.rates) ? zone.rates : []) {
-    const key = `${zone.id || zone.name}_${rate.id || rate.name}`, base = money(rate.base);
-    if (base !== null) { prices[key] = base; labels[key] = text([zone.name || zone.region, zone.rates.length > 1 ? rate.name : ""].filter(Boolean).join(", ")); }
+    const key = `${zone.id || zone.name}_${rate.id || rate.name}`, base = money(rate.base), type = rate.type || "flat", place = [zone.name || zone.region, zone.rates.length > 1 ? rate.name : ""].filter(Boolean).join(", ");
+    if (base !== null) { prices[key] = base; labels[key] = text(place); }
+    // The rest of what the rate charges (src/shared/shippingEngine.ts): only the part its type uses.
+    const part = (id, value, words) => { prices[`${key}_${id}`] = value; labels[`${key}_${id}`] = text(`${place}, ${words}`); };
+    part("additional", type === "flat" ? money(rate.additional) || 0 : 0, "each extra copy");
+    part("perKg", type === "weight" ? money(rate.perKg) || 0 : 0, "each kilo");
+    part("percent", type === "percent" ? money(rate.percent) || 0 : 0, "share of the order");
+    part("handling", money(rate.handlingFee) || 0, "packing fee");
+    part("freeOver", money(rate.freeOver) || null, "free over");
   }
   prices.free = money(profile.freeShippingOver); labels.free = "Free delivery over";
   prices.packing = money(profile.handlingFee) || 0; labels.packing = "Packing fee";
@@ -80,14 +87,12 @@ function profileChanges(id, before, after) {
 }
 
 /**
- * One more change onto the day's entry for the same thing, or null when everything is back as it was. Two quick saves
- * can arrive the wrong way round, so the entry remembers the times of its first and last.
+ * One more change onto the day's entry for the same thing. Saves can arrive in any order, so the entry remembers the
+ * times of its first and last, and keeps a part that is back as it was.
  */
 function mergeEntry(entry, change, at) {
   const time = at.toISOString(), first = !!entry && time < (entry.from || entry.at), last = !entry || time >= entry.at;
   const was = first ? { ...entry.was, ...change.was } : { ...change.was, ...(entry ? entry.was : {}) }, now = last ? { ...(entry ? entry.now : {}), ...change.now } : { ...change.now, ...entry.now }, labels = { ...(entry ? entry.labels : {}), ...change.labels };
-  for (const k of Object.keys(was)) if (same(was[k], now[k])) { delete was[k]; delete now[k]; delete labels[k]; }
-  if (change.kind !== "order" && !Object.keys(was).length) return null;
   return { kind: change.kind, name: change.name, bookId: change.bookId, was, now, labels, day: change.day || shopDay(at), from: !entry || first ? time : entry.from || entry.at, at: last ? time : entry.at };
 }
 
@@ -100,8 +105,7 @@ async function writeDiary(db, changes, at = new Date()) {
       const snap = await tx.get(ref), entry = snap.exists ? snap.data() : null;
       // A day already written down was a save by hand: it says more than the sale's dates.
       if (change.day && entry) return;
-      const next = mergeEntry(entry, change, at);
-      if (next) tx.set(ref, next); else if (entry) tx.delete(ref);
+      tx.set(ref, mergeEntry(entry, change, at));
     });
   }
 }

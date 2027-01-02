@@ -5,6 +5,8 @@
 /** How many visitors should have come during the silence before it counts as stopped. */
 export const EXPECTED_BEFORE_ALARM = 10;
 const USUAL_DAYS = 28;
+/** How long a silence is still called one: both callers have about two months of days. */
+const LONGEST_SILENCE = 50;
 const DAY = 86_400_000;
 
 const keyMs = (key: string) => Date.parse(`${key}T12:00:00Z`);
@@ -17,8 +19,8 @@ const shift = (key: string, days: number) => new Date(keyMs(key) + days * DAY).t
 export function countingStopped(visitsOn: (day: string) => number, today: string): { lastDay: string; missing: number } | null {
   if (visitsOn(today) > 0) return null;
   let silent = 0;
-  while (silent < USUAL_DAYS && !(visitsOn(shift(today, -1 - silent)) > 0)) silent += 1;
-  if (silent === 0 || silent === USUAL_DAYS) return null;
+  while (silent < LONGEST_SILENCE && !(visitsOn(shift(today, -1 - silent)) > 0)) silent += 1;
+  if (silent === 0 || silent === LONGEST_SILENCE) return null;
   const lastDay = shift(today, -1 - silent);
   let usual = 0;
   for (let i = 0; i < USUAL_DAYS; i += 1) usual += visitsOn(shift(lastDay, -i)) || 0;
