@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { OrderDetail } from "./OrderDetail";
 import { Orders, loadOrderBooks, loadOrderSearchCatalog, ordersListComplete, patchOrdersCache, refreshOrdersCache } from "./Orders";
 import { WINDOW_DAYS } from "./ordersWindow";
-import { ActionMenu, EmptyState, LoadingState, MetricCard, PrimaryButton, SearchField, SecondaryButton, SelectField, Tabs, Toggle } from "./riso/components";
+import { ActionMenu, EmptyState, ErrorState, LoadingState, MetricCard, PrimaryButton, SearchField, SecondaryButton, SelectField, Tabs, Toggle } from "./riso/components";
 import { deskQueue, nextToOpen, rowBooks, rowCover, refundState, stepOrder } from "./ordersDesk";
 import { gridCounts, gridOrders, itemCount, outsideQueue, paymentChip, stationQueue, stationStats, type GridSort, type GridTab } from "./shipStation";
 import { nextStep } from "./orderNextStep";
@@ -169,7 +169,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
     </p>
   ) : null;
   const notLoaded = failed && !orders ? (
-    <EmptyState title="Orders didn't load" description="Check the connection and try again." action={<SecondaryButton size="sm" onClick={refresh}>Try again</SecondaryButton>} />
+    <ErrorState title="Orders didn't load" description="Every order is safe. Check the connection, then try again." onRetry={refresh} />
   ) : !orders ? <LoadingState label="Loading orders…" /> : null;
 
   const header = (
@@ -218,7 +218,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         {loadProblem}
         {notLoaded || (rows.length === 0 ? (
           <EmptyState
-            title={search ? "No orders match" : shipping ? "All caught up" : "Nothing here"}
+            icon={!search && shipping ? "✓" : undefined} title={search ? "No orders match" : shipping ? "All caught up" : "Nothing here"}
             description={search ? "Try a name, email or order number." : shipping ? "Nothing to pack or ship." : "Orders show up here once customers check out."}
             action={!shipping && ((only === "" && phoneTab !== "open") || !!search) ? olderButton : undefined}
           />
@@ -378,7 +378,7 @@ export function OrdersDesk({ selectedId, onSelect }: { selectedId: string | null
         {loadProblem}
         {notLoaded || (
           <EmptyState
-            title="All caught up"
+            icon="✓" title="All caught up"
             description="Nothing to pack or ship right now. New paid orders open here first."
             action={<SecondaryButton onClick={() => pickLayout("grid")}>All orders</SecondaryButton>}
           />

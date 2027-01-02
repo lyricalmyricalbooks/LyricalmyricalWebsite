@@ -42,7 +42,7 @@ export function Launches({ openId, onOpen }: { openId?: string; onOpen: (id?: st
   if (!upcoming.length && !past.length) return (
     <div className="rp-stack ln">
       <LaunchHead title="Launches" line={LINE} />
-      <EmptyState title="Gather readers before a book is out" description="Choose a book. Your website shows it as Coming soon with a list to join, and everyone on the list hears from you when it's out." action={plan} />
+      <EmptyState icon="📅" title="Gather readers before a book is out" description="Choose a book. Your website shows it as Coming soon with a list to join, and everyone on the list hears from you when it's out." action={plan} />
       {dialogs}
     </div>
   );

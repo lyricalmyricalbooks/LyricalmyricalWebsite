@@ -3,17 +3,16 @@ import {
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
   type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from "react";
-import {
-  AlertTriangle, BookOpen, Check, ChevronDown, ChevronRight, CircleDashed, CreditCard, Gift, Globe, Hourglass, Inbox, LayoutGrid, Lock,
-  Minus, Package, Percent, RotateCw, Search, Tag, Truck, Waves, X, type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, Search, X, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import "../look/one-style.css";
+import "../look/one-parts.css";
 import "../look/base.css";
 import "../look/parts.css";
 import "../look/shell.css";
 import "../look/pages.css";
 import { Glyph, MarkChip, markFor, menuIcon, tileMark, withGlyph, type Mark } from "./bento";
+import { FirstPage, ListComing, NoneHere, type Art, type PartTint } from "./parts";
 import { useFocusTrap } from "../../lib/useFocusTrap";
 export { useFocusTrap };
 
@@ -713,45 +712,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 /* ── States ──────────────────────────────────────────────────────────── */
 
-/** `inline`: the small version for inside a card or widget — no icon, about 80px tall, left-aligned. */
-/** One line-icon set for every empty/error state: pages may pass a short glyph or emoji, which maps onto the matching icon. */
-const STATE_ICONS: Record<string, typeof Inbox> = {
-  "📭": Inbox, "⚠": AlertTriangle, "%": Percent, "🌍": Globe, "🎁": Gift, "🏷️": Tag, "🏷": Tag, "💳": CreditCard, "📚": BookOpen, "📦": Package,
-  "🔒": Lock, "🚚": Truck, "⏳": Hourglass, "✓": Check, "◌": CircleDashed, "↻": RotateCw, "≈": Waves, "▦": LayoutGrid, "–": Minus,
+/** What a page's short sign draws on its empty page. A sign that isn't here (waiting for figures, no change) stays quiet. */
+const STATE_PICTURES: Record<string, [Art, PartTint]> = {
+  "📚": ["shelf", "sky"], "📦": ["parcel", "sky"], "🚚": ["truck", "sky"], "🌍": ["globe", "sky"], "▦": ["list", "sky"],
+  "🏷️": ["tag", "mint"], "🎁": ["gift", "mint"], "💳": ["card", "mint"], "%": ["receipt", "mint"], "✓": ["star", "mint"],
+  "👥": ["people", "lilac"], "🏪": ["store", "lilac"], "📭": ["letter", "lilac"], "🔒": ["shield", "lilac"],
+  "🔗": ["link", "sky"], "📅": ["calendar", "sky"], "⭐": ["star", "lilac"],
 };
-function stateIcon(icon: ReactNode) {
-  const Icon = typeof icon === "string" ? STATE_ICONS[icon] : undefined;
-  return Icon ? <Icon size={24} strokeWidth={2} aria-hidden /> : icon;
+
+/** Nothing to show. With an `icon` it is a first page, in colour with a drawing; without one a search, a filter or a period
+ *  found none, and it stays grey. `inline` is the grey one in a small card, on the left. `big` is for a whole page with nothing in it: it stands on
+ *  the page itself, in place of the page's card and filters. */
+export function EmptyState({ title, description, action, icon, inline, big }: { title: string; description?: string; action?: ReactNode; icon?: string; inline?: boolean; big?: boolean }) {
+  const picture = !inline && icon ? STATE_PICTURES[icon] : undefined;
+  if (!picture) return <NoneHere title={title} line={description} action={action} left={inline} />;
+  return <FirstPage small={!big} title={title} line={description} action={action} art={picture[0]} tint={picture[1]} />;
 }
 
-export function EmptyState({ title, description, action, icon, inline }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode; inline?: boolean }) {
-  if (inline) {
-    return (
-      <div className="rp-state" data-inline="" style={{ alignItems: "flex-start", textAlign: "left", gap: 6, padding: "16px 20px", minHeight: 0 }}>
-        <p className="rp-state-title" style={{ fontSize: "14px", fontStyle: "normal", fontFamily: "var(--os-font)", fontWeight: 700 }}>{title}</p>
-        {description && <p className="rp-state-desc">{description}</p>}
-        {action}
-      </div>
-    );
-  }
-  return (
-    <div className="rp-state">
-      <div className="rp-state-icon" aria-hidden="true">{stateIcon(icon || "📭")}</div>
-      <h3 className="rp-state-title">{title}</h3>
-      {description && <p className="rp-state-desc">{description}</p>}
-      {action}
-    </div>
-  );
-}
-
-export function LoadingState({ label = "Loading…" }: { label?: string }) {
-  return (
-    <div className="rp-state" data-loading="" role="status" aria-live="polite">
-      <div className="rp-spinner" aria-hidden />
-      <p className="rp-state-desc">{label}</p>
-      <div className="rp-ghost" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i}><i /><span><b /><b /></span><em /></div>)}</div>
-    </div>
-  );
+/** `page` draws the search and filters above the list too, for a page that has them. */
+export function LoadingState({ label = "Loading…", page }: { label?: string; page?: boolean }) {
+  return <ListComing label={label} page={page} rows={page ? 5 : 3} />;
 }
 
 /** A page-shaped placeholder (title, a row of figures, a table) shown while a page opens, so the layout doesn't jump when content arrives. */
@@ -772,16 +752,14 @@ export function PageSkeleton({ label = "Opening page…" }: { label?: string }) 
   );
 }
 
-/** `retryLabel` renames the button; `action` adds a second one beside it (e.g. a way out of a full-screen view). */
-export function ErrorState({ title = "Something went wrong", description, onRetry, retryLabel = "Try again", action }: { title?: string; description?: string; onRetry?: () => void; retryLabel?: string; action?: ReactNode }) {
-  const retry = onRetry && <SecondaryButton onClick={onRetry}>{retryLabel}</SecondaryButton>;
+/** It could not be fetched. A short `description` with no title is the title. `retryLabel` renames the button; `action` adds a second
+ *  one beside it (e.g. a way out of a full-screen view). */
+export function ErrorState({ title, description, onRetry, retryLabel = "Try again", action }: { title?: string; description?: string; onRetry?: () => void; retryLabel?: string; action?: ReactNode }) {
+  const short = !title && !!description && description.length < 60;
+  const retry = onRetry && <PrimaryButton onClick={onRetry}>{retryLabel}</PrimaryButton>;
   return (
-    <div className="rp-state" data-tone="danger" role="alert">
-      <div className="rp-state-icon" aria-hidden="true">{stateIcon("⚠")}</div>
-      <h3 className="rp-state-title">{title}</h3>
-      {description && <p className="rp-state-desc">{description}</p>}
-      {action ? <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>{retry}{action}</div> : retry}
-    </div>
+    <FirstPage small alert tint="apricot" art="apart" title={title || (short ? description.replace(/\.$/, "") : "Something went wrong")}
+      line={(!short && description) || (onRetry && "Nothing is lost. Check the connection, then try again.") || undefined} action={(retry || action) && <>{retry}{action}</>} />
   );
 }
 

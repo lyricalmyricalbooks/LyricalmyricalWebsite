@@ -376,7 +376,7 @@ export function Discounts() {
 
   async function load() {
     setLoading(true); setFailed(false);
-    try { setDiscounts(await adminApi.getDiscounts()); } catch { setFailed(true); toast.error("Failed to load discounts"); } finally { setLoading(false); }
+    try { setDiscounts(await adminApi.getDiscounts()); } catch { setFailed(true); } finally { setLoading(false); }
   }
 
   const handleSave = async (data: any) => {
@@ -445,7 +445,7 @@ export function Discounts() {
   );
 
   if (loading) return <LoadingState label="Loading discounts…" />;
-  if (failed) return <ErrorState description="Discount codes could not be loaded." onRetry={load} />;
+  if (failed) return <ErrorState description="Discount codes didn't load." onRetry={load} />;
 
   return (
     <div className="rp-stack">

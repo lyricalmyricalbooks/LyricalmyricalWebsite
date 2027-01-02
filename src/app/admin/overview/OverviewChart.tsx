@@ -96,8 +96,8 @@ export function OverviewChart({ widgetId, paid, range, compareMode, traffic, tra
         ))}
       </div>
       <div id={panelId} role="tabpanel" aria-labelledby={tabIds.current[metric]}>
-        {ordersError ? <ErrorState title="Chart unavailable" description="Orders could not be loaded, so the trend can't be drawn." onRetry={onRetry} />
-          : meta.needsTraffic && trafficFailed ? <ErrorState title="Traffic unavailable" description="Visits could not be loaded." onRetry={onRetryTraffic} />
+        {ordersError ? <ErrorState title="Chart unavailable" description="Orders didn't load, so the trend can't be drawn." onRetry={onRetry} />
+          : meta.needsTraffic && trafficFailed ? <ErrorState title="Traffic unavailable" description="Visits didn't load." onRetry={onRetryTraffic} />
           : !paid || (meta.needsTraffic && !trafficReady) ? <LoadingState label="Loading chart…" />
           : !usable ? <p className="rp-hint" style={{ marginTop: 16 }}>Google Analytics visitors chart over a longer period — choose 7 days or more.</p>
           : meta.needsTraffic && trafficGap?.kind === "empty" ? <TrafficGapNote gap={trafficGap} phrase={chartRange.phrase} onOpen={onOpenTrafficSettings} />
