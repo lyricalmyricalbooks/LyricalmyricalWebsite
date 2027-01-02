@@ -22,7 +22,7 @@ describe("one style", () => {
   });
   it("shares its first two sheets with the inventory app, byte for byte (change them in both, then these numbers)", () => {
     const mark = (f: string) => createHash("sha256").update(read(f)).digest("hex").slice(0, 16);
-    expect({ style: mark("look/one-style.css"), parts: mark("look/one-parts.css") }).toEqual({ style: "86d14c69a4da9988", parts: "009dead24d45cb39" });
+    expect({ style: mark("look/one-style.css"), parts: mark("look/one-parts.css") }).toEqual({ style: "86d14c69a4da9988", parts: "36a50b18bace21dd" });
   });
   it("has no broken rule in any sheet", () => {
     for (const f of EVERY) expect(transform({ filename: f, code: Buffer.from(read(f)), minify: true }).warnings.map(w => `${f}: ${w.message}`)).toEqual([]);

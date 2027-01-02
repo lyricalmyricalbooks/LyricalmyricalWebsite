@@ -74,7 +74,7 @@
 .rp-btn-ghost { background: transparent; color: var(--os-ink); }
 .rp-page-main .rp-btn-secondary:disabled { opacity: 0.55; }
 .rp.rp .rp-btn-danger { border: 0; }
-.rp-btn-danger { background: var(--os-text-bad); color: var(--os-on-ink); }
+.rp-btn-danger { background: var(--os-danger); color: var(--os-on-danger); }
 .rp-btn:disabled { opacity: 0.4; }
 .rp .rp-alert .rp-btn { background: var(--os-on-colour); }
 .rp-alert .rp-btn { padding: 0 14px; font-size: 13px; }
@@ -451,6 +451,25 @@
 .rp-dialog-head { display: flex; border: 0; background: none; align-items: center; justify-content: flex-start; gap: 16px; padding: 26px 26px 10px; }
 .rp-dialog-title { margin: 0; font: 600 22px/1.2 var(--os-font); font-style: normal; font-size: 24px; letter-spacing: -0.025em; }
 .rp-dialog-body { overflow-y: auto; flex: 1; }
+@keyframes rp-more-below { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+/* The shared pop-up (one-parts.css .pt-popup-top): its top in the colour of the job. Studio and phones keep their own. */
+@media (min-width: 769px) {
+  .rp-dialog:not(.studio-editor *) { --pt-r-big: 26px; --pt-r-top: 18px; border-radius: var(--pt-r-big); }
+  .rp.rp-dialog-root[data-variant="drawer"]:not(.studio-editor) > .rp-dialog { border-radius: var(--pt-r-big); }
+  .rp-dialog:not(.studio-editor *) > .rp-dialog-head { flex: none; margin: 10px 10px 6px; padding: 18px; border-radius: var(--pt-r-top); background: var(--tint); color: var(--os-on-colour); }
+  .rp-dialog:not(.studio-editor *) > .rp-dialog-head :is(.rp-dialog-title, .rp-card-desc) { color: inherit; }
+  /* While there is more below the buttons it fades out instead of being cut through; at the end, or with no scrolling, no fade. */
+  @supports (animation-timeline: scroll()) {
+    .rp-dialog:not(.studio-editor *) > .rp-dialog-body:has(+ .rp-dialog-foot)::after { content: ""; display: block; position: sticky; z-index: 2; bottom: -14px; height: 32px; margin: -32px -26px 0; background: linear-gradient(to top, var(--os-tile), transparent); pointer-events: none; opacity: 0; animation: rp-more-below linear both; animation-timeline: scroll(nearest); }
+  }
+  /* Labels as on the shared form (.pt-label). */
+  .rp :is(.rp-field > .rp-label, legend.rp-label) { font: 600 14px/1.3 var(--os-font); }
+  .rp-field { gap: 8px; }
+  .rp-dialog-head > .pt-book { --pt-w: 60px; filter: drop-shadow(0 5px 9px rgb(0 0 0 / .2)); }
+  .rp-dialog:not(.studio-editor *) > .rp-dialog-head > :is(.cb-mark, .cb-avatar) { background: var(--os-tile); color: var(--os-ink); }
+  .rp.rp .rp-dialog:not(.studio-editor *) > .rp-dialog-head > .rp-icon-btn { align-self: center; background: var(--os-tile); color: var(--os-ink); }
+  .rp.rp .rp-dialog:not(.studio-editor *) > .rp-dialog-head > .rp-icon-btn:hover { background: var(--os-hover); }
+}
 .rp-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; border-radius: 0 0 var(--os-r-tile) var(--os-r-tile); border: 0; background: none; }
 .rp-dialog-badge { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 10px; font-size: 15px; vertical-align: middle; border: 0; border-radius: var(--os-r-pill); background: var(--os-mint); color: var(--os-on-colour); }
 .book-editor-riso .rp-dialog-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46ch; }
@@ -515,6 +534,14 @@
 .rp.rp .ss-rate.is-on .rp-badge { background: var(--cb-lift); }
 .rp-ov-change > .rp-badge { justify-content: center; justify-self: start; margin-top: 1px; order: 0; flex: none; min-width: 78px; }
 .rp-table td.rp-lead { font-weight: 600; }
+/* The shared list (one-parts.css .pt-list): its corner, its quiet headings, and a name that underlines only under the pointer. */
+@media (min-width: 769px) {
+  .rp-table-wrap:not(.rp-wb-body *, .rp-dialog *) { --pt-r-big: 26px; border-radius: var(--pt-r-big); }
+  .rp.rp .rp-table th { font: var(--os-label); }
+  .rp-table th.rp-num { text-align: right; }
+  .rp-table .rp-row-link { text-decoration: none; letter-spacing: -.01em; }
+  .rp-table :is(tr:hover .rp-row-link, .rp-row-link:focus-visible) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+}
 .rp-sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .rp-sec-title { margin: 0; font-family: var(--os-font); font-weight: 400; font-size: 20px; line-height: 1.05; }
 .rp-sec-note { font-family: var(--os-font); font-size: 12px; color: var(--os-muted); }

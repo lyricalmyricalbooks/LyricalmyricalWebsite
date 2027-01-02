@@ -1465,7 +1465,7 @@ export function OrderDetail({
             <SecondaryButton onClick={() => setShowRefund(false)}>
               Cancel
             </SecondaryButton>
-            <DestructiveButton
+            <PrimaryButton
               disabled={!!refundAmountPlan().error || (refundReason === "Other" && !refundOther.trim())}
               onClick={() => {
                 setShowRefund(false);
@@ -1473,7 +1473,7 @@ export function OrderDetail({
               }}
             >
               Review refund
-            </DestructiveButton>
+            </PrimaryButton>
           </>
         }
       >

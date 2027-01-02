@@ -3,6 +3,7 @@
 // + an inventoryLog row), so a sale made while the dialog was open is never undone.
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { BookLead } from "./riso/parts";
 import { Dialog, PrimaryButton, SecondaryButton, SelectField, TextField } from "./riso/components";
 import { inventoryApi } from "./inventoryApi";
 import { inventoryLinkApi } from "./inventoryLinkApi";
@@ -62,7 +63,7 @@ export function EditionStockDialog({ book, onClose, onSaved }: { book: any | nul
   };
 
   return (
-    <Dialog open onClose={onClose} title={`Stock · ${book.title || "Untitled"}`}
+    <Dialog open onClose={onClose} lead={<BookLead book={book} />} title={`Stock · ${book.title || "Untitled"}`}
       description="This book is sold in editions, so each edition has its own count. Shoppers see it as sold out only when every edition is at 0."
       footer={<><SecondaryButton onClick={onClose} disabled={busy}>Cancel</SecondaryButton>
         <PrimaryButton onClick={save} disabled={busy || invalid}>{busy ? "Saving…" : "Save stock"}</PrimaryButton></>}>
