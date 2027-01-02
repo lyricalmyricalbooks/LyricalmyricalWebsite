@@ -42,7 +42,7 @@ export function useMarks(input: VisitorsInput, store: ReturnType<typeof useLinks
     return () => { on = false; };
   }, [turn]);
   const marks = useMemo(() => [...(notes || []), ...autoMarks({ links: links || [], books: input.books, discounts })], [notes, links, input.books, discounts]);
-  return { marks, part: failed || store.failed ? "failed" : !notes || !links || !discounts || !input.books ? "loading" : null, retry: () => { setFailed(false); setTurn(t => t + 1); store.retry(); } };
+  return { marks, part: failed || store.failed || (input.booksFailed && !input.books) ? "failed" : !notes || !links || !discounts || !input.books ? "loading" : null, retry: () => { setFailed(false); setTurn(t => t + 1); store.retry(); } };
 }
 
 /** The two lists on the Links tab. */

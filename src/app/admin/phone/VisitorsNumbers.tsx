@@ -140,7 +140,7 @@ function Files(p: Omit<TablesProps, "children">) {
 export function VisitorsNumbers({ o, asked, phones }: { o: O; asked?: VisitorView; phones?: boolean }) {
   const ph = usePh(), facts = useVisitors(o.pagesInput), store = useLinks(), days = useMarks(o.pagesInput, store), [view, setView] = useState<VisitorView>(asked || "summary"), [filter, setFilter] = useState<StepsFilter>(phones ? { by: "device", key: "mobile" } : { by: "all" }), [book, setBook] = useState<string | null>(null);
   // A sheet keeps the figures it opened with, so it waits for them.
-  const { books, booksFailed, current, ordersFailed } = o.pagesInput, ready = (!!current || ordersFailed) && (!!books || booksFailed);
+  const { books, booksFailed, current, ordersFailed } = o.pagesInput, ready = (!!current || ordersFailed) && (!!books || booksFailed) && (!!store.links || store.failed) && days.part !== "loading";
   if (o.allOrders.error) return <Failed what="Your orders" retry={o.refresh} />;
   if (!o.pagesInput.visitors) return o.trafficFailed && o.ga.status !== "loading" ? <Failed what="Your visits" retry={o.loadDaily} /> : <Waiting label="Counting visits" />;
   return <>
