@@ -26,6 +26,7 @@ import { breakableTitle } from "./titleBreaks";
 import { contentMaxWidth } from "./headerNav";
 import { smallPageStyle } from "./smallPageLook";
 import { BesidePhoto } from "./SmallPagePhoto";
+import { RescueBooks, rescueBooks } from "./extras/rescue-books/RescueBooks";
 import { usePreviewStep } from "./previewStep";
 import { idsToMerge, sharedWishlistIds, wishlistShareUrl } from "./wishlistShare";
 
@@ -68,6 +69,7 @@ function WishlistContent() {
   const step = usePreviewStep(), live = books.filter(b => isLiveBook(b as any)), saved = live.filter(b => ids.includes(b.id));
   const items = step === "empty" ? [] : step === "books" && !saved.length ? live.slice(0, 4) : saved;
   const design = settings?.design;
+  const picks = items.length ? [] : rescueBooks(design, books);
 
   async function shareList() {
     const url = wishlistShareUrl(items.map(b => b.id), window.location.origin, import.meta.env.BASE_URL || "/");
@@ -160,7 +162,7 @@ function WishlistContent() {
           </button>
         </div>
       ) : items.length === 0 ? (
-        <BesidePhoto design={design}><div {...regionProps("wishlistEmpty")} className="flex flex-col items-center justify-center py-32 gap-6">
+        <BesidePhoto design={design}><div {...regionProps("wishlistEmpty")} className={`flex flex-col items-center justify-center gap-6 ${picks.length ? "py-14" : "py-32"}`}>
           <div className="w-16 h-16 rounded-full border border-white/10 flex items-center justify-center">
             <Heart size={20} strokeWidth={1.4} className="text-white/40" />
           </div>
@@ -171,7 +173,8 @@ function WishlistContent() {
           >
             {getCopy(settings?.design, "wishlistBrowse")}
           </Link>
-        </div></BesidePhoto>
+        </div>
+        {picks.length > 0 && <div className="mx-auto px-6 pb-16" style={{ maxWidth: pageWidth }}><RescueBooks design={design} picks={picks} /></div>}</BesidePhoto>
       ) : (
         <div {...regionProps("wishlistGrid")} data-ga-list="Wishlist" style={{ maxWidth: pageWidth }} className="mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
           {items.map(book => {

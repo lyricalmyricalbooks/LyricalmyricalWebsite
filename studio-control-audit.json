@@ -1,623 +1,1086 @@
 [
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpEditionDetails",
-  "label": "Show edition details",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpArtistLinks",
-  "label": "Show artist website links in Details (Books › edit › Search (SEO) › Artist links)",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "lowStockProductThreshold",
-  "label": "Show “only N left” on the product page at or below",
-  "kind": "number",
-  "min": 1,
-  "max": 100,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "recentlyViewedCount",
-  "label": "Recently viewed: how many books",
-  "kind": "number",
-  "min": 1,
-  "max": 12,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productImageLayout",
-  "label": "Image layout",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerSide",
+  "label": "Slides in from",
   "kind": "select",
+  "defaultValue": "right",
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
-  "current": "slider",
-  "status": "visible",
-  "value": "grid",
-  "changed": 11,
-  "samples": []
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productContentPosition",
-  "label": "Details side",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "right",
+  "current": null,
   "status": "visible",
   "value": "left",
-  "changed": 130,
+  "changed": 72,
   "samples": [
    [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1812|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
+    "DIV:740,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|none",
+    "DIV:0,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|2px|0px|rgb(159, 160, 163) 6px 0px 0px 0px|none|none|ok"
    ],
    [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1324|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
+    "DIV:742,0,458,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 ",
+    "DIV:0,0,458,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 0 "
    ]
   ]
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productAlignment",
-  "label": "Text alignment",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "left",
-  "status": "visible",
-  "value": "center",
-  "changed": 21,
-  "samples": [
-   [
-    "SPAN:668,321,147,24|flex|visible|1|rgb(255, 38, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p",
-    "SPAN:668,321,147,24|flex|visible|1|rgb(255, 38, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p"
-   ],
-   [
-    "svg:680,328,10,10|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p",
-    "svg:680,328,10,10|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p"
-   ]
-  ]
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productTitleSize",
-  "label": "Title size",
-  "kind": "select",
-  "defaultValue": "large",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "large",
-  "status": "visible",
-  "value": "medium",
-  "changed": 108,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1828|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1340|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productSubtitleWeight",
-  "label": "Subtitle weight",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productImageMaxWidth",
-  "label": "Photo size (max width)",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerWidth",
+  "label": "Bag width",
   "kind": "range",
   "min": 320,
-  "max": 900,
+  "max": 640,
   "step": 10,
+  "defaultValue": 460,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
-  "current": 510,
+  "current": null,
   "status": "visible",
-  "value": 320,
-  "changed": 9,
+  "value": 640,
+  "changed": 61,
   "samples": [
    [
-    "DIV:93,295,509,545|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0",
-    "DIV:282,295,320,356|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+    "DIV:740,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|none",
+    "DIV:560,0,640,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|none"
    ],
    [
-    "DIV:93,295,509,545|grid|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p",
-    "DIV:282,295,320,356|grid|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0"
+    "DIV:742,0,458,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 ",
+    "DIV:562,0,638,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 "
    ]
   ]
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productImageAspect",
-  "label": "Photo shape (proportions)",
-  "kind": "select",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerPadding",
+  "label": "Inner side spacing",
+  "kind": "range",
+  "min": 12,
+  "max": 48,
+  "step": 2,
+  "defaultValue": 28,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
-  "current": "1:1",
+  "current": null,
   "status": "visible",
-  "value": "12:5",
-  "changed": 78,
+  "value": 48,
+  "changed": 58,
   "samples": [
    [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1733|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
+    "DIV:770,32,278,56|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:790,32,278,56|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
    ],
    [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1245|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
+    "H2:770,32,278,30|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px",
+    "H2:790,32,278,30|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px"
    ]
   ]
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productImageFrameMode",
-  "label": "Frame size (adapt to each photo)",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartAddAction",
+  "label": "After a shopper adds a book",
   "kind": "select",
+  "defaultValue": "drawer",
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
   "status": "none",
   "value": null
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productImageAspectLandscape",
-  "label": "Shape for landscape photos (smart frames)",
-  "kind": "select",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartAddNoticeSeconds",
+  "label": "“Added to your bag” notice: close by itself after this many seconds (0 = stays until closed)",
+  "kind": "number",
+  "min": 0,
+  "max": 30,
+  "step": 1,
+  "defaultValue": 6,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
   "status": "none",
   "value": null
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productPhotoOutline",
-  "label": "Photo outline (arch, circle, hexagon…)",
-  "kind": "select",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerBg",
+  "label": "Bag background",
+  "kind": "color",
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
-  "current": "grid",
+  "current": "#000000",
   "status": "visible",
-  "value": "diamond",
-  "changed": 1,
-  "samples": [
-   [
-    "DIV:93,295,509,509|block|visible|1|rgb(13, 13, 13)|none|rgb(255, 255, 255)|1px|solid|rgb(255, 255, 255)|1px|1px|1px|0px|rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0",
-    "DIV:93,295,509,509|block|visible|1|rgb(13, 13, 13)|none|rgb(255, 255, 255)|1px|solid|rgb(255, 255, 255)|1px|1px|1px|0px|rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0"
-   ]
-  ]
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productImageFit",
-  "label": "Photo fit",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "cover",
-  "status": "visible",
-  "value": "contain",
+  "value": "#13a37f",
   "changed": 2,
   "samples": [
    [
-    "IMG:94,296,507,507|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0",
-    "IMG:94,296,507,507|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0"
+    "DIV:740,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|none",
+    "DIV:740,0,460,914|flex|visible|1|rgb(19, 163, 127)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none"
    ],
    [
-    "IMG:94,1167,227,227|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
-    "IMG:94,1167,227,227|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+    "DIV:742,640,458,274|block|visible|1|rgb(0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px|",
+    "DIV:742,640,458,274|block|visible|1|rgb(19, 163, 127)|none|rgb(255, 255, 255)|2px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
    ]
   ]
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productImageShadow",
-  "label": "Image shadow",
-  "kind": "select",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerText",
+  "label": "Bag text",
+  "kind": "color",
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
-  "current": "none",
+  "current": "#ffffff",
   "status": "visible",
-  "value": "md",
+  "value": "#13a37f",
+  "changed": 18,
+  "samples": [
+   [
+    "H2:770,32,278,30|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px",
+    "H2:770,32,278,30|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px"
+   ],
+   [
+    "BUTTON:1128,32,44,44|flex|visible|1|rgba(0, 0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|none|none|none|rgb(232, 64, 42)|2px|no",
+    "BUTTON:1128,32,44,44|flex|visible|1|rgba(0, 0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|none|none|none|rgb(232, 64, 42)|2px|no"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerMuted",
+  "label": "Bag small / muted text",
+  "kind": "color",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": "rgba(255,255,255,0.64)",
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 26,
+  "samples": [
+   [
+    "P:770,70,278,18|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px|",
+    "P:770,70,278,18|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px|"
+   ],
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerSurface",
+  "label": "Bag raised surface (photos, upsell card)",
+  "kind": "color",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": "#0d0d0d",
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 3,
+  "samples": [
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:798,129,72,100|block|visible|1|rgb(19, 163, 127)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:770,308,402,111|flex|visible|1|rgb(13, 13, 13)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(159, 160, 163) 3px 3px 0px 0px|none|",
+    "DIV:770,308,402,111|flex|visible|1|rgb(19, 163, 127)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(159, 160, 163) 3px 3px 0px 0px|non"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerBorder",
+  "label": "Bag dividers between rows",
+  "kind": "color",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": "#ffffff",
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 5,
+  "samples": [
+   [
+    "DIV:742,249,458,201|block|visible|1|rgba(0, 0, 0, 0)|none|rgb(255, 255, 255)|1px|solid|rgb(255, 255, 255)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "DIV:742,249,458,201|block|visible|1|rgba(0, 0, 0, 0)|none|rgb(19, 163, 127)|1px|solid|rgb(19, 163, 127)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ],
+   [
+    "DIV:770,721,402,45|flex|visible|1|rgba(0, 0, 0, 0)|none|rgb(255, 255, 255)|1px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:770,721,402,45|flex|visible|1|rgba(0, 0, 0, 0)|none|rgb(19, 163, 127)|1px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerEdgeColor",
+  "label": "Outline colour (bag edge, buttons, photos)",
+  "kind": "color",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 4,
+  "samples": [
+   [
+    "BUTTON:1128,32,44,44|flex|visible|1|rgba(0, 0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|none|none|none|rgb(232, 64, 42)|2px|no",
+    "BUTTON:1128,32,44,44|flex|visible|1|rgba(0, 0, 0, 0)|none|rgb(19, 163, 127)|2px|solid|rgb(19, 163, 127)|2px|2px|2px|0px|none|none|none|rgb(232, 64, 42)|2px|none"
+   ],
+   [
+    "DIV:886,185,117,44|flex|visible|1|rgba(0, 0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:886,185,117,44|flex|visible|1|rgba(0, 0, 0, 0)|none|rgb(19, 163, 127)|2px|solid|rgb(19, 163, 127)|2px|2px|2px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px|"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerEdgeWidth",
+  "label": "Outline width",
+  "kind": "range",
+  "min": 0,
+  "max": 6,
+  "step": 1,
+  "defaultValue": 2,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": 6,
+  "changed": 65,
+  "samples": [
+   [
+    "DIV:740,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|none",
+    "DIV:740,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|6px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|none"
+   ],
+   [
+    "DIV:742,0,458,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 ",
+    "DIV:746,0,454,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 "
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShadowColor",
+  "label": "Offset shadow colour",
+  "kind": "color",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 2,
+  "samples": [
+   [
+    "DIV:740,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|none",
+    "DIV:740,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(19, 163, 127) -6px 0px 0px 0px|none|none|"
+   ],
+   [
+    "DIV:770,308,402,111|flex|visible|1|rgb(13, 13, 13)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(159, 160, 163) 3px 3px 0px 0px|none|",
+    "DIV:770,308,402,111|flex|visible|1|rgb(13, 13, 13)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(19, 163, 127) 3px 3px 0px 0px|none|n"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShadowOffset",
+  "label": "Bag edge shadow distance",
+  "kind": "range",
+  "min": 0,
+  "max": 16,
+  "step": 1,
+  "defaultValue": 6,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": 16,
   "changed": 1,
   "samples": [
    [
-    "DIV:93,295,509,509|block|visible|1|rgb(13, 13, 13)|none|rgb(255, 255, 255)|1px|solid|rgb(255, 255, 255)|1px|1px|1px|0px|rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0",
-    "DIV:93,295,509,509|block|visible|1|rgb(13, 13, 13)|none|rgb(255, 255, 255)|1px|solid|rgb(255, 255, 255)|1px|1px|1px|0px|rgba(232, 64, 42, 0.9) 3px 3px 0px 0px|n"
+    "DIV:740,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -6px 0px 0px 0px|none|none",
+    "DIV:740,0,460,914|flex|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|2px|0px|0px|rgb(159, 160, 163) -16px 0px 0px 0px|none|non"
    ]
   ]
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productImageHoverScale",
-  "label": "Image hover zoom",
-  "kind": "range",
-  "min": 1,
-  "max": 1.3,
-  "step": 0.01,
-  "defaultValue": 1.05,
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerBackdropColor",
+  "label": "Page dimming behind the bag",
+  "kind": "color",
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
-  "current": 1,
-  "status": "none",
-  "value": null
+  "current": null,
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 1,
+  "samples": [
+   [
+    "DIV:0,0,1200,914|block|visible|1|rgba(0, 0, 0, 0.55)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|blur(8px)|oklab(0.708 0 0 / ",
+    "DIV:0,0,1200,914|block|visible|1|rgb(19, 163, 127)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|blur(8px)|oklab(0.708 0 0 / 0."
+   ]
+  ]
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showAmbientGlow",
-  "label": "Ambient glow behind image",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerBackdropBlur",
+  "label": "Blur the page behind the bag",
   "kind": "toggle",
   "defaultValue": true,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": true,
+  "status": "visible",
+  "value": false,
+  "changed": 1,
+  "samples": [
+   [
+    "DIV:0,0,1200,914|block|visible|1|rgba(0, 0, 0, 0.55)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|blur(8px)|oklab(0.708 0 0 / ",
+    "DIV:0,0,1200,914|block|visible|1|rgba(0, 0, 0, 0.55)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerTitleFont",
+  "label": "Heading & book title font",
+  "kind": "select",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "Cormorant Garamond",
+  "changed": 1,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerTitleSize",
+  "label": "Heading size",
+  "kind": "range",
+  "min": 18,
+  "max": 56,
+  "step": 1,
+  "defaultValue": 32,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": 56,
+  "changed": 53,
+  "samples": [
+   [
+    "DIV:742,0,458,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 ",
+    "DIV:742,0,458,185|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 "
+   ],
+   [
+    "DIV:770,32,278,56|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:770,32,342,132|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerTitleCase",
+  "label": "Heading & book title case",
+  "kind": "select",
+  "defaultValue": "uppercase",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "none",
+  "changed": 40,
+  "samples": [
+   [
+    "DIV:770,32,278,56|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:770,32,244,56|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ],
+   [
+    "H2:770,32,278,30|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px",
+    "H2:770,32,244,30|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3px"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerMetaFont",
+  "label": "Small labels font",
+  "kind": "select",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "Cormorant Garamond",
+  "changed": 1,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerMetaSize",
+  "label": "Small labels size",
+  "kind": "range",
+  "min": 8,
+  "max": 14,
+  "step": 1,
+  "defaultValue": 11,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": 14,
+  "changed": 66,
+  "samples": [
+   [
+    "DIV:742,0,458,109|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 ",
+    "DIV:742,0,458,114|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.22)|0px|solid|rgba(255, 255, 255, 0.22)|1px|0px|0px|0px|none|none|none|oklab(0.708 "
+   ],
+   [
+    "DIV:770,32,278,56|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:770,32,278,61|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowCount",
+  "label": "Show item count under the heading",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 1,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "showFreeShipBar",
+  "label": "Free-shipping progress bar (amount comes from Settings › Shipping)",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": false,
+  "status": "visible",
+  "value": true,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerProgressColor",
+  "label": "Progress bar fill",
+  "kind": "color",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerProgressTrack",
+  "label": "Progress bar track",
+  "kind": "color",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerProgressHeight",
+  "label": "Progress bar height",
+  "kind": "range",
+  "min": 2,
+  "max": 12,
+  "step": 1,
+  "defaultValue": 6,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": 12,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowItemNumbers",
+  "label": "Number each line (01, 02 …)",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 1,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowThumbs",
+  "label": "Show a photo beside each book in the bag",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 1,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerThumbWidth",
+  "label": "Book photo width",
+  "kind": "range",
+  "min": 48,
+  "max": 128,
+  "step": 4,
+  "defaultValue": 72,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": 128,
+  "changed": 47,
+  "samples": [
+   [
+    "UL:742,109,458,140|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3",
+    "UL:742,109,458,211|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3"
+   ],
+   [
+    "LI:770,109,402,140|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "LI:770,109,402,211|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerThumbOutline",
+  "label": "Outline book photos",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": false,
+  "status": "visible",
+  "value": true,
+  "changed": 37,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|rgb(255, 255, 255)|2px|no"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerGrayscaleThumbs",
+  "label": "Black & white book photos",
+  "kind": "toggle",
+  "defaultValue": false,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": false,
+  "status": "visible",
+  "value": true,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerItemTitleSize",
+  "label": "Book title size",
+  "kind": "range",
+  "min": 10,
+  "max": 20,
+  "step": 1,
+  "defaultValue": 14,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": 20,
+  "changed": 48,
+  "samples": [
+   [
+    "UL:742,109,458,140|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3",
+    "UL:742,109,458,150|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3"
+   ],
+   [
+    "LI:770,109,402,140|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "LI:770,109,402,150|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowUnitPrice",
+  "label": "Show price per copy",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 1,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowLineTotal",
+  "label": "Show line total (price × quantity)",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 1,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowPreorder",
+  "label": "Pre-order note under pre-ordered books",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowLineOptions",
+  "label": "Extras, gift-card recipient & box-set contents under each book",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerQtyStyle",
+  "label": "Quantity buttons",
+  "kind": "select",
+  "defaultValue": "boxes",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "pill",
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerRemoveStyle",
+  "label": "Remove button",
+  "kind": "select",
+  "defaultValue": "text",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "icon",
+  "changed": 6,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowSavings",
+  "label": "Sale savings: the regular price struck through beside a book on sale, “You save” under it and a “You save” row above the total (display only; words: Text & labels › Cart)",
+  "kind": "toggle",
+  "defaultValue": false,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": true,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowSaveForLater",
+  "label": "Save for later button beside Remove (moves the book from the bag to the wishlist, with Undo; not on gift cards; words: Text & labels › Cart)",
+  "kind": "toggle",
+  "defaultValue": false,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
   "status": "visible",
   "value": true,
   "changed": 1,
   "samples": []
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "glowIntensity",
-  "label": "Glow strength",
-  "kind": "range",
-  "min": 0,
-  "max": 60,
-  "step": 1,
-  "defaultValue": 18,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productImageGlowColor",
-  "label": "Glow color",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productDetailsLayout",
-  "label": "Details layout",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "accordions",
-  "status": "visible",
-  "value": "sections",
-  "changed": 8,
-  "samples": []
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productCtaWidth",
-  "label": "Add-to-bag width",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "auto",
-  "status": "visible",
-  "value": "full",
-  "changed": 15,
-  "samples": [
-   [
-    "BUTTON:668,659,163,52|flex|visible|1|rgb(183, 180, 180)|none|rgb(16, 15, 13)|0px|none|rgb(16, 15, 13)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|",
-    "BUTTON:668,659,287,52|flex|visible|1|rgb(183, 180, 180)|none|rgb(16, 15, 13)|0px|none|rgb(16, 15, 13)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|"
-   ],
-   [
-    "svg:700,678,14,14|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p",
-    "svg:762,678,14,14|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p"
-   ]
-  ]
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productCtaSize",
-  "label": "Add-to-bag size",
-  "kind": "select",
-  "defaultValue": "large",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "medium",
-  "status": "dom-only",
-  "value": "large",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productCtaAnimation",
-  "label": "Add-to-bag animation",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "pulse",
-  "status": "visible",
-  "value": "glow",
-  "changed": 1,
-  "samples": [
-   [
-    "BUTTON:668,659,163,52|flex|visible|1|rgb(183, 180, 180)|none|rgb(16, 15, 13)|0px|none|rgb(16, 15, 13)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|",
-    "BUTTON:668,659,163,52|flex|visible|1|rgb(183, 180, 180)|none|rgb(16, 15, 13)|0px|none|rgb(16, 15, 13)|0px|0px|0px|0px|rgba(183, 180, 180, 0.09) 0px 0px 5.82485p"
-   ]
-  ]
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "addToBagLabel",
-  "label": "Add-to-bag text",
-  "kind": "text",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "Audit 123",
-  "changed": 11,
-  "samples": [
-   [
-    "BUTTON:668,659,163,52|flex|visible|1|rgb(183, 180, 180)|none|rgb(16, 15, 13)|0px|none|rgb(16, 15, 13)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|",
-    "BUTTON:668,659,151,52|flex|visible|1|rgb(183, 180, 180)|none|rgb(16, 15, 13)|0px|none|rgb(16, 15, 13)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|"
-   ],
-   [
-    "BUTTON:841,659,52,52|grid|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.6)|2px|solid|rgba(255, 255, 255, 0.6)|2px|2px|2px|0px|none|none|none|oklab(0.708",
-    "BUTTON:830,659,52,52|grid|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.6)|2px|solid|rgba(255, 255, 255, 0.6)|2px|2px|2px|0px|none|none|none|oklab(0.708"
-   ]
-  ]
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showBundleWidget",
-  "label": "“Frequently bought together”",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowUpsell",
+  "label": "“Complete your collection” suggestion",
   "kind": "toggle",
   "defaultValue": true,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "productBundleLayout",
-  "label": "Bundle style",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "glassmorphic",
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showRelatedProducts",
-  "label": "“From the Catalogue” row (related books)",
-  "kind": "toggle",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
   "status": "visible",
   "value": false,
-  "changed": 13,
+  "changed": 9,
   "samples": []
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showSpecs",
-  "label": "Specifications",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerUpsellShadow",
+  "label": "Offset shadow on the suggestion card",
   "kind": "toggle",
   "defaultValue": true,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
-  "current": true,
-  "status": "none",
-  "value": null
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 37,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showSocialShare",
-  "label": "Share button",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowSummary",
+  "label": "Show Subtotal & Shipping rows",
   "kind": "toggle",
   "defaultValue": true,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": true,
   "status": "visible",
@@ -626,160 +1089,312 @@
   "samples": []
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpWishlist",
-  "label": "Heart (save to wishlist) button next to Add to bag",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerTotalSize",
+  "label": "Total price size",
+  "kind": "range",
+  "min": 18,
+  "max": 56,
+  "step": 1,
+  "defaultValue": 32,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": 56,
+  "changed": 45,
+  "samples": [
+   [
+    "DIV:742,109,458,531|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "DIV:742,109,458,451|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "showCartTrustBadges",
+  "label": "Secure / Tracked / Returns badges",
   "kind": "toggle",
   "defaultValue": true,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": true,
+  "status": "visible",
+  "value": false,
+  "changed": 19,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowSecureBadge",
+  "label": "Badge 1 (Secure) in the bag",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
   "status": "visible",
   "value": false,
-  "changed": 3,
-  "samples": []
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showBackInStock",
-  "label": "“Notify me when back in stock” box (sold-out items)",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showComingSoonSignup",
-  "label": "“Email me when it's out” box (Coming soon books — the Coming soon button opens it)",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpArtistBio",
-  "label": "Artist bio tab next to Description and Details (appears on books that have an Artist bio written in Books › edit › Details; tabs or accordions layout; words: Text & labels › Product page)",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpPolicyTab",
-  "label": "Shipping & returns tab next to Description and Details (shows your Shipping and Returns policies from Settings › General › Store policies; tabs or accordions layout; words: Text & labels › Product page)",
-  "kind": "toggle",
-  "defaultValue": false,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": true,
   "changed": 5,
   "samples": []
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpSaleCountdown",
-  "label": "Sale countdown under the price (“Sale ends in 5h 12m” in a dated sale's last hours instead of “Sale ends …”; needs Books › edit › Pricing › Sale ends; words: Text & labels › Product page)",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowTrackedBadge",
+  "label": "Badge 2 (Tracked) in the bag",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 8,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowReturnsBadge",
+  "label": "Badge 3 (Returns) in the bag",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 5,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerCheckoutBg",
+  "label": "Checkout button background",
+  "kind": "color",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 37,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerCheckoutText",
+  "label": "Checkout button text",
+  "kind": "color",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "#13a37f",
+  "changed": 38,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerCheckoutHeight",
+  "label": "Checkout button height",
+  "kind": "range",
+  "min": 40,
+  "max": 80,
+  "step": 2,
+  "defaultValue": 56,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": 80,
+  "changed": 51,
+  "samples": [
+   [
+    "DIV:742,109,458,531|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "DIV:742,109,458,507|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerCheckoutShadow",
+  "label": "Offset shadow on the checkout button",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": true,
+  "status": "visible",
+  "value": false,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerLoudCheckout",
+  "label": "Checkout button filled, with the total on it (and the suggested book as a quiet link)",
   "kind": "toggle",
   "defaultValue": false,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
-  "status": "none",
-  "value": null
+  "status": "visible",
+  "value": true,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "pdpSaleCountdownWithin",
-  "label": "Sale countdown: start counting this many hours before the sale ends",
-  "kind": "number",
-  "min": 1,
-  "max": 336,
-  "step": 1,
-  "defaultValue": 72,
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowCheckoutArrow",
+  "label": "Arrow on the checkout button",
+  "kind": "toggle",
+  "defaultValue": true,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
-  "status": "none",
-  "value": null
+  "status": "visible",
+  "value": false,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpFreeShipping",
-  "label": "Free-shipping line under the buy buttons (“Free shipping on orders over …”, needs a free-shipping amount in Settings › Shipping; words: Text & labels › Product page)",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowShippingPreview",
+  "label": "Shipping cost preview in cart",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": false,
+  "status": "visible",
+  "value": true,
+  "changed": 260,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowDiscountCode",
+  "label": "Discount code box above the total (“Have a discount code?” — the code is filled in and checked at checkout; words: Text & labels › Cart)",
   "kind": "toggle",
   "defaultValue": false,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpShipBy",
-  "label": "Ships-by line under the buy buttons (“Order now — ships by Monday, Oct 26”, printed books in stock only; words: Text & labels › Product page)",
-  "kind": "toggle",
-  "defaultValue": false,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
   "status": "visible",
@@ -788,2211 +1403,249 @@
   "samples": []
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "pdpShipByDays",
-  "label": "Ships-by line: working days you need to send an order (0 = the same day)",
-  "kind": "number",
-  "min": 0,
-  "max": 30,
-  "step": 1,
-  "defaultValue": 2,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "pdpShipByCutoff",
-  "label": "Ships-by line: orders after this hour (24-hour clock, Toronto time) count from the next working day",
-  "kind": "number",
-  "min": 0,
-  "max": 24,
-  "step": 1,
-  "defaultValue": 14,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "pdpShipByCountdownHours",
-  "label": "Ships-by line: show “Order within 2h 15m” this many hours before the cut-off (0 = never)",
-  "kind": "number",
-  "min": 0,
-  "max": 24,
-  "step": 1,
-  "defaultValue": 4,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "pdpShipByClosedDays",
-  "label": "Ships-by line: days you don't send orders besides weekends (holidays, time away), as dates like 2026-12-25, 2026-12-26",
-  "kind": "text",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpPickup",
-  "label": "Pickup availability under the buy buttons (“Pickup available at …”, needs Local pickup on in Settings › Shipping; words: Text & labels › Product page)",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowOrderNote",
+  "label": "Order note box above the total (“Add a note to your order” — also turns on the order note box at checkout, where it is sent with the order; words: Text & labels › Cart)",
   "kind": "toggle",
   "defaultValue": false,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
   "status": "visible",
   "value": true,
-  "changed": 15,
-  "samples": []
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPdpAskQuestion",
-  "label": "“Ask a question about this book” under the buy buttons (a small form; questions arrive in Admin › Messages; words: Text & labels › Product page)",
-  "kind": "toggle",
-  "defaultValue": false,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": true,
-  "changed": 14,
-  "samples": []
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showZoom",
-  "label": "Image zoom",
-  "kind": "toggle",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showPhotoLightbox",
-  "label": "Click photo to enlarge (full-screen viewer)",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "visible",
-  "value": false,
   "changed": 6,
   "samples": []
  },
  {
-  "group": "productPage",
-  "groupTitle": "Book page · photos & layout",
-  "key": "showProductVideos",
-  "label": "Show book videos (added in Books › edit › Images) among the photos",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpShowBackLink",
-  "label": "Show “Back” link above the breadcrumb",
-  "kind": "toggle",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "visible",
-  "value": false,
-  "changed": 4,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpShowBackArrow",
-  "label": "Show the arrow before the “Back” link",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "visible",
-  "value": false,
-  "changed": 3,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpShowBreadcrumb",
-  "label": "Show breadcrumb (Shop / category / title)",
-  "kind": "toggle",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "visible",
-  "value": false,
-  "changed": 4,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpCardBg",
-  "label": "Card background",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "#000000",
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 1,
-  "samples": [
-   [
-    "DIV:642,295,463,443|block|visible|1|rgb(0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(159, 160, 163) 8px 8px 0px 0px|none|no",
-    "DIV:642,295,463,443|block|visible|1|rgb(19, 163, 127)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(159, 160, 163) 8px 8px 0px 0px|no"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpCardBorderColor",
-  "label": "Card border colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 1,
-  "samples": [
-   [
-    "DIV:642,295,463,443|block|visible|1|rgb(0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(159, 160, 163) 8px 8px 0px 0px|none|no",
-    "DIV:642,295,463,443|block|visible|1|rgb(0, 0, 0)|none|rgb(19, 163, 127)|2px|solid|rgb(19, 163, 127)|2px|2px|2px|0px|rgb(159, 160, 163) 8px 8px 0px 0px|none|none"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpCardBorderWidth",
-  "label": "Card & panel border width",
-  "kind": "range",
-  "min": 0,
-  "max": 6,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": 6,
-  "changed": 115,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1882|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1394|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpCardShadowColor",
-  "label": "Card offset shadow colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 1,
-  "samples": [
-   [
-    "DIV:642,295,463,443|block|visible|1|rgb(0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(159, 160, 163) 8px 8px 0px 0px|none|no",
-    "DIV:642,295,463,443|block|visible|1|rgb(0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(19, 163, 127) 8px 8px 0px 0px|none|non"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpCardShadowOffset",
-  "label": "Card offset shadow distance (0 = none)",
-  "kind": "range",
-  "min": 0,
-  "max": 16,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": 8,
-  "status": "visible",
-  "value": 16,
-  "changed": 1,
-  "samples": [
-   [
-    "DIV:642,295,463,443|block|visible|1|rgb(0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(159, 160, 163) 8px 8px 0px 0px|none|no",
-    "DIV:642,295,463,443|block|visible|1|rgb(0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|rgb(159, 160, 163) 16px 16px 0px 0px|none|"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpCardPadding",
-  "label": "Card inner spacing",
-  "kind": "range",
-  "min": 8,
-  "max": 48,
-  "step": 2,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": 24,
-  "status": "visible",
-  "value": 48,
-  "changed": 115,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,2058|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1570|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpCardDividerColor",
-  "label": "Lines inside the card",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 4,
-  "samples": [
-   [
-    "NAV:93,209,1012,46|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(255, 255, 255, 0.45)|1px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / ",
-    "NAV:93,209,1012,46|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgb(19, 163, 127)|1px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px"
-   ],
-   [
-    "DIV:644,369,459,157|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.45)|1px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 /",
-    "DIV:644,369,459,157|flex|visible|1|rgba(0, 0, 0, 0)|none|rgb(19, 163, 127)|1px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertBg",
-  "label": "“Notify me” signup box: background",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertBorderColor",
-  "label": "“Notify me” signup box: border colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertBorderWidth",
-  "label": "“Notify me” signup box: border width",
-  "kind": "range",
-  "min": 0,
-  "max": 6,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 6,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertRadius",
-  "label": "“Notify me” signup box: corners",
-  "kind": "range",
-  "min": 0,
-  "max": 32,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 32,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertPadding",
-  "label": "“Notify me” signup box: inner spacing",
-  "kind": "range",
-  "min": 8,
-  "max": 48,
-  "step": 2,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 48,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertHeadingColor",
-  "label": "“Notify me” signup box: heading colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertFieldBorderColor",
-  "label": "“Notify me” signup box: email field border colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertButtonBg",
-  "label": "“Notify me” signup box: button background",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertButtonText",
-  "label": "“Notify me” signup box: button text colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpAlertButtonBorderColor",
-  "label": "“Notify me” signup box: button border colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpFieldBg",
-  "label": "Extras & gift card fields: background",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpFieldText",
-  "label": "Extras & gift card fields: text colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpFieldBorderColor",
-  "label": "Extras & gift card fields: border colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpFieldBorderWidth",
-  "label": "Extras & gift card fields: border width",
-  "kind": "range",
-  "min": 0,
-  "max": 6,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 6,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpFieldRadius",
-  "label": "Extras & gift card fields: corners",
-  "kind": "range",
-  "min": 0,
-  "max": 24,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 24,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpFieldFocusColor",
-  "label": "Extras & gift card fields: border while typing",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpViewerButtonBg",
-  "label": "Enlarged photo viewer: button background (enlarge, close, arrows)",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 1,
-  "samples": [
-   [
-    "BUTTON:545,312,40,40|flex|visible|1|rgba(0, 0, 0, 0.5)|none|rgba(255, 255, 255, 0.1)|1px|solid|rgba(255, 255, 255, 0.1)|1px|1px|1px|0px|none|none|blur(12px)|okl",
-    "BUTTON:545,312,40,40|flex|visible|1|rgb(19, 163, 127)|none|rgba(255, 255, 255, 0.1)|1px|solid|rgba(255, 255, 255, 0.1)|1px|1px|1px|0px|none|none|blur(12px)|okla"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpViewerButtonIcon",
-  "label": "Enlarged photo viewer: button icon colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 6,
-  "samples": [
-   [
-    "BUTTON:545,312,40,40|flex|visible|1|rgba(0, 0, 0, 0.5)|none|rgba(255, 255, 255, 0.1)|1px|solid|rgba(255, 255, 255, 0.1)|1px|1px|1px|0px|none|none|blur(12px)|okl",
-    "BUTTON:545,312,40,40|flex|visible|1|rgba(0, 0, 0, 0.5)|none|rgba(255, 255, 255, 0.1)|1px|solid|rgba(255, 255, 255, 0.1)|1px|1px|1px|0px|none|none|blur(12px)|okl"
-   ],
-   [
-    "svg:558,324,15,15|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p",
-    "svg:558,324,15,15|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpViewerButtonBorderColor",
-  "label": "Enlarged photo viewer: button outline colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 1,
-  "samples": [
-   [
-    "BUTTON:545,312,40,40|flex|visible|1|rgba(0, 0, 0, 0.5)|none|rgba(255, 255, 255, 0.1)|1px|solid|rgba(255, 255, 255, 0.1)|1px|1px|1px|0px|none|none|blur(12px)|okl",
-    "BUTTON:545,312,40,40|flex|visible|1|rgba(0, 0, 0, 0.5)|none|rgb(19, 163, 127)|1px|solid|rgb(19, 163, 127)|1px|1px|1px|0px|none|none|blur(12px)|oklab(0.708 0 0 /"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpViewerButtonShape",
-  "label": "Enlarged photo viewer: button shape",
-  "kind": "select",
-  "defaultValue": "",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "soft",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpViewerShade",
-  "label": "Enlarged photo viewer: background behind the photo",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpViewerShowCount",
-  "label": "Enlarged photo viewer: show the photo count (“2 of 5”)",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpViewerCountColor",
-  "label": "Enlarged photo viewer: photo count colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpEditionPicker",
-  "label": "Edition picker (signed / unsigned…)",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipShowPrice",
-  "label": "Edition choices: show each edition's price",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipTextSize",
-  "label": "Edition buttons: text size",
-  "kind": "range",
-  "min": 9,
-  "max": 18,
-  "step": 1,
-  "defaultValue": 11,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 18,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipCase",
-  "label": "Edition buttons: letter case",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "none",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipTextColor",
-  "label": "Edition buttons: text colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipBorderColor",
-  "label": "Edition buttons: outline colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipBorderWidth",
-  "label": "Edition buttons: outline width",
-  "kind": "range",
-  "min": 0,
-  "max": 6,
-  "step": 1,
-  "defaultValue": 2,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 6,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipRadius",
-  "label": "Edition buttons: corners",
-  "kind": "range",
-  "min": 0,
-  "max": 32,
-  "step": 1,
-  "defaultValue": 0,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 32,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipActiveBg",
-  "label": "Edition buttons: picked edition background",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipActiveText",
-  "label": "Edition buttons: picked edition text colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpChipSoldOutStrike",
-  "label": "Edition buttons: strike through sold-out editions",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": false,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpStickyBar",
-  "label": "Sticky “Add to bag” bar (follows the shopper once the main button scrolls away)",
-  "kind": "toggle",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpShowBuyNow",
-  "label": "“Buy it now” button under Add to bag (adds the book and opens checkout)",
-  "kind": "toggle",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": true,
-  "changed": 1,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpStickyPhoneOnly",
-  "label": "Sticky bar on phones only (off = every screen size)",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "mobile",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpRuledRows",
-  "label": "Ruled rows: tag & stock, title, price and buttons each on their own line",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": false,
-  "changed": 2,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpShowTag",
-  "label": "Show category tag",
-  "kind": "toggle",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "visible",
-  "value": false,
-  "changed": 6,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpTagStyle",
-  "label": "Category tag style",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "filled",
-  "status": "visible",
-  "value": "outline",
-  "changed": 115,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1870|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1382|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpTitleFont",
-  "label": "Title font",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "Cormorant Garamond",
-  "changed": 1,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpTitleSize",
-  "label": "Title size · desktop (0 = automatic)",
-  "kind": "range",
-  "min": 0,
-  "max": 120,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": 120,
-  "changed": 108,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,2229|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1741|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpTitleSizeMobile",
-  "label": "Title size · phone (0 = automatic, smaller than desktop)",
-  "kind": "range",
-  "min": 0,
-  "max": 96,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "mobile",
-  "current": null,
-  "status": "visible",
-  "value": 96,
-  "changed": 108,
-  "samples": [
-   [
-    "DIV:0,0,388,2334|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|non",
-    "DIV:0,0,388,2677|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|non"
-   ],
-   [
-    "MAIN:0,128,388,1600|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
-    "MAIN:0,128,388,1943|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpTitleColor",
-  "label": "Title colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 1,
-  "samples": [
-   [
-    "H1:668,394,411,108|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0",
-    "H1:668,394,411,108|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpTitleCase",
-  "label": "Title letter case",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "none",
-  "changed": 108,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1828|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1340|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpPriceFont",
-  "label": "Price font",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "Cormorant Garamond",
-  "changed": 1,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpPriceSize",
-  "label": "Price size · desktop (0 = automatic)",
-  "kind": "range",
-  "min": 0,
-  "max": 96,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": 96,
-  "changed": 105,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1998|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1510|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpPriceSizeMobile",
-  "label": "Price size · phone (0 = automatic, smaller than desktop)",
-  "kind": "range",
-  "min": 0,
-  "max": 80,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "mobile",
-  "current": null,
-  "status": "visible",
-  "value": 80,
-  "changed": 105,
-  "samples": [
-   [
-    "DIV:0,0,388,2334|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|non",
-    "DIV:0,0,388,2460|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|non"
-   ],
-   [
-    "MAIN:0,128,388,1600|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
-    "MAIN:0,128,388,1726|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpPriceColor",
-  "label": "Price colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 1,
-  "samples": [
-   [
-    "SPAN:668,551,338,60|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
-    "SPAN:668,551,338,60|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpShowStock",
-  "label": "Show stock line under the price",
-  "kind": "toggle",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "visible",
-  "value": false,
-  "changed": 1,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpStockColor",
-  "label": "Stock line dot colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 1,
-  "samples": [
-   [
-    "SPAN:996,324,83,17|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p",
-    "SPAN:996,324,83,17|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpMetaFont",
-  "label": "Small label font (breadcrumb, caption, stock, specs)",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "Cormorant Garamond",
-  "changed": 1,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpMetaSize",
-  "label": "Small label size",
-  "kind": "range",
-  "min": 8,
-  "max": 16,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": 11,
-  "status": "visible",
-  "value": 16,
-  "changed": 138,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1881|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1393|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpMetaColor",
-  "label": "Small label colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 9,
-  "samples": [
-   [
-    "BUTTON:93,185,54,17|inline-flex|visible|0.7|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0",
-    "BUTTON:93,185,54,17|inline-flex|visible|0.7|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0"
-   ],
-   [
-    "svg:93,186,13,13|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px",
-    "svg:93,186,13,13|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbPosition",
-  "label": "Photo thumbnails",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "side",
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbWrap",
-  "label": "Thumbnails on several rows (instead of one line you scroll sideways) — under the photo, and on phones",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowTermsCheckbox",
+  "label": "Terms checkbox above the checkout button (“I agree to the Terms of service” — the bag’s button waits for the tick; links to your terms when Settings has them; words: Text & labels › Cart)",
   "kind": "toggle",
   "defaultValue": false,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
-  "status": "css-only",
+  "status": "visible",
   "value": true,
-  "changed": 0,
+  "changed": 5,
   "samples": []
  },
  {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbsPhone",
-  "label": "Thumbnails on phones",
-  "kind": "select",
-  "defaultValue": "",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "mobile",
-  "current": null,
-  "status": "css-only",
-  "value": "row",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbFill",
-  "label": "Stretch thumbnails to fill the width (no empty space at the right edge)",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbPerRow",
-  "label": "Thumbnails per row (0 = automatic, from Thumbnail size)",
-  "kind": "range",
-  "min": 0,
-  "max": 12,
-  "step": 1,
-  "defaultValue": 0,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbLastRow",
-  "label": "Short last row of thumbnails",
-  "kind": "select",
-  "defaultValue": "stretch",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbSize",
-  "label": "Thumbnail size (smallest size when stretching)",
-  "kind": "range",
-  "min": 40,
-  "max": 160,
-  "step": 4,
-  "defaultValue": 64,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 160,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbGap",
-  "label": "Gap between thumbnails",
-  "kind": "range",
-  "min": 0,
-  "max": 24,
-  "step": 1,
-  "defaultValue": 10,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 24,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbShape",
-  "label": "Thumbnail shape",
-  "kind": "select",
-  "defaultValue": "",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpThumbActiveColor",
-  "label": "Selected thumbnail border",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpPhotoBorderColor",
-  "label": "Photo frame & caption border colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 2,
-  "samples": [
-   [
-    "DIV:93,295,509,509|block|visible|1|rgb(13, 13, 13)|none|rgb(255, 255, 255)|1px|solid|rgb(255, 255, 255)|1px|1px|1px|0px|rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0",
-    "DIV:93,295,509,509|block|visible|1|rgb(13, 13, 13)|none|rgb(19, 163, 127)|1px|solid|rgb(19, 163, 127)|1px|1px|1px|0px|rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, "
-   ],
-   [
-    "FIGCAPTION:93,804,509,36|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.64)|0px|none|rgb(255, 255, 255)|1px|1px|1px|0px|none|none|none|oklab(0.708 0",
-    "FIGCAPTION:93,804,509,36|flex|visible|1|rgba(0, 0, 0, 0)|none|rgba(255, 255, 255, 0.64)|0px|none|rgb(19, 163, 127)|1px|1px|1px|0px|none|none|none|oklab(0.708 0 "
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpPhotoBorderWidth",
-  "label": "Photo frame border width (0 = none)",
-  "kind": "range",
-  "min": 0,
-  "max": 6,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": 1,
-  "status": "visible",
-  "value": 6,
-  "changed": 15,
-  "samples": [
-   [
-    "DIV:93,295,509,545|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0",
-    "DIV:93,295,509,550|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0"
-   ],
-   [
-    "DIV:93,295,509,545|grid|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p",
-    "DIV:93,295,509,550|grid|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpShowCaption",
-  "label": "Show caption bar under the photo",
-  "kind": "toggle",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": true,
-  "status": "visible",
-  "value": false,
-  "changed": 2,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpPhotoDots",
-  "label": "Dots under the photo (one per photo, like a social media carousel)",
-  "kind": "select",
-  "defaultValue": "",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDetailsPlacement",
-  "label": "Details tabs position",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "column",
-  "status": "visible",
-  "value": "below",
-  "changed": 1,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpSpecsStyle",
-  "label": "Details (specs) style",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": "record",
-  "status": "none",
-  "value": null
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpTabActiveBg",
-  "label": "Selected tab background",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpTabActiveText",
-  "label": "Selected tab text",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpPanelBorderColor",
-  "label": "Tab panel border colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "#13a37f",
-  "changed": 1,
-  "samples": [
-   [
-    "DIV:642,769,463,108|block|visible|1|rgba(0, 0, 0, 0)|none|rgb(255, 255, 255)|2px|solid|rgb(255, 255, 255)|2px|2px|2px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
-    "DIV:642,769,463,108|block|visible|1|rgba(0, 0, 0, 0)|none|rgb(19, 163, 127)|2px|solid|rgb(19, 163, 127)|2px|2px|2px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0p"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpPanelTextWidth",
-  "label": "Description text width (0 = fill the box)",
-  "kind": "range",
-  "min": 0,
-  "max": 160,
-  "step": 5,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 160,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescFont",
-  "label": "Description font",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": "Cormorant Garamond",
-  "changed": 1,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescSize",
-  "label": "Description text size (0 = default)",
-  "kind": "range",
-  "min": 0,
-  "max": 24,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": 24,
-  "changed": 79,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1882|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1394|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescSizeMobile",
-  "label": "Description text size on phones (0 = same as desktop)",
-  "kind": "range",
-  "min": 0,
-  "max": 24,
-  "step": 1,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "mobile",
-  "current": null,
-  "status": "visible",
-  "value": 24,
-  "changed": 79,
-  "samples": [
-   [
-    "DIV:0,0,388,2334|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|non",
-    "DIV:0,0,388,2392|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|non"
-   ],
-   [
-    "MAIN:0,128,388,1600|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
-    "MAIN:0,128,388,1658|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescLineHeight",
-  "label": "Description line spacing (0 = default)",
-  "kind": "range",
-  "min": 0,
-  "max": 2.6,
-  "step": 0.05,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "visible",
-  "value": 2.6,
-  "changed": 79,
-  "samples": [
-   [
-    "DIV:0,0,1198,1866|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no",
-    "DIV:0,0,1198,1879|block|visible|1|rgb(0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|0px|no"
-   ],
-   [
-    "MAIN:0,161,1198,1378|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)",
-    "MAIN:0,161,1198,1391|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)"
-   ]
-  ]
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescColor",
-  "label": "Description text colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescAlign",
-  "label": "Description alignment",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "center",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescLinkColor",
-  "label": "Description link colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescLinkUnderline",
-  "label": "Underline description links",
-  "kind": "toggle",
-  "defaultValue": true,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": false,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpRuledText",
-  "label": "Ruled lines between paragraphs in Description, Artist bio and Shipping & returns (the same hairlines as the Details table)",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowShipBy",
+  "label": "Ships-by line above the total (“Order now — ships by Monday, Oct 26”; only when every printed book in the bag is in stock; uses the working days, cut-off and closed days set under Book page · photos & layout › Ships-by line; words: Text & labels › Cart)",
   "kind": "toggle",
   "defaultValue": false,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": true,
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescHeadingFont",
-  "label": "Description heading font",
-  "kind": "select",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
   "status": "visible",
-  "value": "Cormorant Garamond",
+  "value": true,
+  "changed": 8,
+  "samples": []
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowDeliveryNote",
+  "label": "Delivery note under the button",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": false,
+  "status": "visible",
+  "value": true,
   "changed": 1,
   "samples": []
  },
  {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescHeadingSize",
-  "label": "Description heading size (0 = default)",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowEmptyIcon",
+  "label": "Bag icon when the bag is empty",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerShowEmptyButton",
+  "label": "“Continue shopping” button when the bag is empty",
+  "kind": "toggle",
+  "defaultValue": true,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": false,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerEmptyLink",
+  "label": "“Continue shopping” goes to (blank = Home)",
+  "kind": "link",
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": "/page/about",
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerEmptyPicks",
+  "label": "Suggest books in an empty bag (featured books first, then the newest; only books that can be bought now; words: Text & labels › Cart)",
+  "kind": "toggle",
+  "defaultValue": false,
+  "where": {
+   "overlay": "cart"
+  },
+  "route": "/",
+  "overlay": "cart",
+  "device": "desktop",
+  "current": null,
+  "status": "visible",
+  "value": true,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
+ },
+ {
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartDrawerEmptyPicksCount",
+  "label": "How many books an empty bag suggests",
   "kind": "range",
-  "min": 0,
-  "max": 40,
+  "min": 1,
+  "max": 4,
   "step": 1,
+  "defaultValue": 3,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
-  "status": "css-only",
-  "value": 40,
-  "changed": 0,
-  "samples": []
+  "status": "visible",
+  "value": 4,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
  },
  {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescHeadingColor",
-  "label": "Description heading colour",
-  "kind": "color",
+  "group": "cartDrawer",
+  "groupTitle": "Cart drawer (shopping bag)",
+  "key": "cartTabReminder",
+  "label": "Tab reminder: when a shopper with books in the bag switches to another browser tab, the shop’s tab title reminds them (words: Text & labels › Cart)",
+  "kind": "toggle",
+  "defaultValue": false,
   "where": {
-   "template": "productPage"
+   "overlay": "cart"
   },
-  "route": "/books/night-pages",
-  "overlay": null,
+  "route": "/",
+  "overlay": "cart",
   "device": "desktop",
   "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescQuoteColor",
-  "label": "Description quote bar colour",
-  "kind": "color",
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": "#13a37f",
-  "changed": 0,
-  "samples": []
- },
- {
-  "group": "productCard",
-  "groupTitle": "Book page · buy box & details",
-  "key": "pdpDescBlockGap",
-  "label": "Space around headings, lists & quotes",
-  "kind": "range",
-  "min": 0,
-  "max": 40,
-  "step": 2,
-  "where": {
-   "template": "productPage"
-  },
-  "route": "/books/night-pages",
-  "overlay": null,
-  "device": "desktop",
-  "current": null,
-  "status": "css-only",
-  "value": 40,
-  "changed": 0,
-  "samples": []
+  "status": "visible",
+  "value": true,
+  "changed": 36,
+  "samples": [
+   [
+    "SPAN:770,129,12,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|",
+    "SPAN:770,129,13,100|block|visible|1|rgba(0, 0, 0, 0)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|"
+   ],
+   [
+    "DIV:798,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p",
+    "DIV:799,129,72,100|block|visible|1|rgb(13, 13, 13)|none|rgba(0, 0, 0, 0.1)|0px|solid|rgba(0, 0, 0, 0.1)|0px|0px|0px|0px|none|none|none|oklab(0.708 0 0 / 0.5)|3p"
+   ]
+  ]
  }
 ]

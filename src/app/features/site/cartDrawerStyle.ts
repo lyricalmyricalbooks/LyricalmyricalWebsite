@@ -119,5 +119,10 @@ export function cartDrawerCss(design: any): string {
     `${S} .fm-bag-total-n{font-family:${titleFont};font-size:${totalSize}px;line-height:1;}`,
     `${S} .fm-bag-badges > *{border:1px solid var(--bag-rule);}`,
     `${S} .fm-bag-empty-icon{border:var(--bag-edge-w) solid var(--bag-edge);color:var(--bag-muted);}`,
+    // Checkout as the loudest part (extras/cart-loud-checkout): filled, flat, and the suggested book's button a link.
+    ...(d.cartDrawerLoudCheckout === true ? [
+      `${S} .fm-bag-checkout.fm-bag-checkout{background:${ctaBg};color:${ctaText};border-color:${ctaBg};box-shadow:none;font-family:inherit;font-size:${metaSize + 5}px;font-weight:800;letter-spacing:.03em;}`,
+      `${S} .fm-bag-upsell-quiet.fm-bag-upsell-quiet{background:transparent;color:${fg};border:0;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:4px;}`,
+    ] : []),
   ].join("");
 }

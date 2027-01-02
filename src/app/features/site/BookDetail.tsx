@@ -4,7 +4,10 @@ import { catName, categoryNames } from "./navItems";
 import { collectionPath, plainClick } from "./collectionPath";
 import { describedAlt } from "./photoAlt";
 import { inEditorPreview } from "../../lib/trackingGuard";
-import { relatedRow } from "./relatedArtist";
+import { relatedInStockRow } from "./extras/related-in-stock/relatedInStock";
+import { EditionBoxes } from "./extras/pdp-edition-boxes/EditionBoxes";
+import { firstEdition } from "./extras/pdp-edition-boxes/editionBoxes";
+import { cardCreator } from "./cardCreator";
 import { shownDetailRows } from "./detailRows";
 import { m } from "motion/react";
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -260,7 +263,8 @@ export default function BookDetail() {
   const productCtaAnimation    = storefrontDesign.productCtaAnimation    || "none";
   const productCtaWidth        = storefrontDesign.productCtaWidth        || "full";
   // Style › Product page › Edition picker: "dropdown" makes the shopper choose an edition themselves.
-  const editionDropdown        = storefrontDesign.pdpEditionPicker === "dropdown";
+  const editionBoxes           = storefrontDesign.pdpEditionBoxes === true && !isGiftCardProduct(book);
+  const editionDropdown        = !editionBoxes && storefrontDesign.pdpEditionPicker === "dropdown";
   const editionShowPrice       = storefrontDesign.pdpChipShowPrice !== false;
   // Style › Product page › Sticky add-to-bag bar: a bar that follows the shopper once the buy button has scrolled away.
   const stickyBar              = storefrontDesign.pdpStickyBar === true;
@@ -271,12 +275,12 @@ export default function BookDetail() {
   // object, and that must not snap the shopper's chosen edition back to the first.
   useEffect(() => {
     if (book?.variants && book.variants.length > 0) {
-      setSelectedVariant(editionDropdown && book.variants.length > 1 ? null : book.variants[0]);
+      setSelectedVariant(editionBoxes ? firstEdition(book) : editionDropdown && book.variants.length > 1 ? null : book.variants[0]);
     } else {
       setSelectedVariant(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [book?.id, editionDropdown, sample]);
+  }, [book?.id, editionDropdown, editionBoxes, sample]);
   const productCtaSize         = storefrontDesign.productCtaSize         || "large";
   const productBundleLayout    = storefrontDesign.productBundleLayout    || "bordered";
   const showQtyStepper         = storefrontDesign.showQtyStepper         ?? settings?.design?.showQtyStepper         ?? false;
@@ -399,7 +403,8 @@ export default function BookDetail() {
     ${productPageCss(tokenSource)}
   `;
 
-  const related = relatedRow(book, books, { byArtist: storefrontDesign.relatedByArtist === true });
+  const related = relatedInStockRow(book, books, { byArtist: storefrontDesign.relatedByArtist === true, inStock: storefrontDesign.relatedInStock === true });
+  const relatedByLine = storefrontDesign.relatedShowArtist === true;
   const otherBooks = related.books;
 
   const { has: isWished, toggle: toggleWish } = useWishlist();
@@ -807,6 +812,11 @@ export default function BookDetail() {
   const isBackorder   = !!(selectedVariant ? (selectedVariant as any).onBackorder : (book as any)?.onBackorder);
   // Pre-order (Books › Inventory › Pre-order): sold before its publication date.
   const isPreorder    = !notOutYet && preorderActive(book);
+  // Style › Book page › Add to bag filled, with the price on computers. Display only: the server prices the order.
+  const solidAdd = buttonStyle === "solid" || storefrontDesign.pdpSolidAdd === true;
+  const addLabel = isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"));
+  const addUnit = book && storefrontDesign.pdpSolidAdd === true && !addOns.length && (!showQtyStepper || qty === 1) && (selectedVariant || !book.variants?.length) ? catalogUnitPrice(book, selectedVariant || undefined) : NaN;
+  const addPrice = addUnit > 0 ? formatPrice(addUnit) : "";
   const preorderDate  = isPreorder ? formatReleaseDate(releaseDateOf(book)) : "";
   const comingDate    = notOutYet ? formatReleaseDate(releaseDateOf(book)) : "";
   const stockText     = notOutYet
@@ -1183,7 +1193,10 @@ export default function BookDetail() {
                   {book.variants && book.variants.length > 0 && (
                     <div className={`flex flex-col gap-2.5 w-full ${productAlignment === "center" ? "items-center" : "items-start"}`} data-pdp-piece={block.id} data-studio-target="style:productCard|copy:Product page" data-studio-label="Edition choices">
                       <span id="pdp-format-label" className="fm-pdp-meta">{getCopy(settings?.design, isGiftCard ? "pdpGiftAmountLabel" : "bookFormatLabel")}</span>
-                      {editionDropdown ? (
+                      {editionBoxes ? (
+                        <EditionBoxes book={book} selected={selectedVariant} design={settings?.design} showPrice={editionShowPrice} formatPrice={formatPrice}
+                          onPick={(v) => { if (selectedVariant?.id !== v.id) ga4PdpInteract("edition_switch"); setSelectedVariant(v); setEditionError(""); }} />
+                      ) : editionDropdown ? (
                         <div className="flex flex-col gap-1.5 w-full max-w-[420px]">
                           <select
                             id="pdp-edition-select"
@@ -1326,14 +1339,14 @@ export default function BookDetail() {
                           ? "bg-white/[0.06] text-white/25 cursor-not-allowed border border-white/[0.06]"
                           : added
                           ? "fm-success-solid"
-                          : `custom-btn ${buttonShadow ? "shadow-2xl" : ""} ${buttonUppercase ? "uppercase" : ""}`
+                          : `custom-btn ${storefrontDesign.pdpSolidAdd === true ? "fm-pdp-add-solid " : ""}${buttonShadow ? "shadow-2xl" : ""} ${buttonUppercase ? "uppercase" : ""}`
                       }`}
                       style={
                         !isOutOfStock && !added
                           ? {
-                              "--btn-bg": buttonStyle === "solid" ? buyButton.bg : "transparent",
-                              "--btn-text": buttonStyle === "solid" ? buyButton.text : buyButton.bg,
-                              "--btn-border": buttonStyle !== "solid" ? `1px solid ${buyButton.bg}` : "none",
+                              "--btn-bg": solidAdd ? buyButton.bg : "transparent",
+                              "--btn-text": solidAdd ? buyButton.text : buyButton.bg,
+                              "--btn-border": solidAdd ? "none" : `1px solid ${buyButton.bg}`,
                               "--btn-shadow": buttonStyle === "solid" && buttonShadow ? `0 20px 60px ${buyButton.bg}50` : "none",
                               borderRadius: buttonRadius,
                             } as React.CSSProperties
@@ -1346,8 +1359,10 @@ export default function BookDetail() {
                         <><Bell size={14} /> {getCopy(settings?.design, showComingSoonSignup ? "comingSoonButton" : "pdpComingSoon")}</>
                       ) : added ? (
                         <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
+                      ) : addPrice ? (
+                        <><span className="fm-pdp-add-plain">{addLabel}</span><span className="fm-pdp-add-priced" translate="no">{getCopy(settings?.design, "addToBagWithPrice", { label: addLabel, price: addPrice })}</span></>
                       ) : (
-                        <><ShoppingBag size={14} /> {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>
+                        <><ShoppingBag size={14} /> {addLabel}</>
                       )}
                     </m.button>
 
@@ -1875,8 +1890,8 @@ export default function BookDetail() {
           <section data-section="products" {...regionProps("relatedBooks")} data-ga-list="Related books" className="relative z-10 mt-16 border-t border-white/[0.06]">
             <div className="mx-auto px-6 py-20" style={{ maxWidth: pageMaxWidth }}>
               <div {...regionProps("relatedHeading")} className="flex items-center gap-6 mb-12">
-                <h2 className="text-[10px] font-black tracking-[0.5em] text-white/30 uppercase">
-                  {related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, "relatedHeading")}
+                <h2 className={related.allInStock ? "fm-related-now font-black" : "text-[10px] font-black tracking-[0.5em] text-white/30 uppercase"}>
+                  {related.artist ? getCopy(settings?.design, "relatedArtistHeading", { artist: related.artist }) : getCopy(settings?.design, related.allInStock ? "relatedInStockHeading" : "relatedHeading")}
                 </h2>
                 <div className="flex-1 h-px bg-white/[0.06]" />
               </div>
@@ -1922,6 +1937,7 @@ export default function BookDetail() {
                         <p className="fm-card-title text-[10px] font-black tracking-wider text-white/50 group-hover:text-white transition-colors uppercase leading-tight mb-1" data-studio-target="style:products" data-studio-label="Card title & price">
                           {breakableTitle(rel.title)}
                         </p>
+                        {relatedByLine && cardCreator(rel) && <p className="fm-card-by mb-1 text-sm leading-snug" style={{ color: "var(--muted)" }}>{cardCreator(rel)}</p>}
                         {relPrice > 0 && (
                           <p className="fm-card-price-wrap fm-card-price text-[11px] font-medium text-white/25 group-hover:text-white/50 transition-colors" data-studio-target="style:products" data-studio-label="Card title & price">
                             {formatBookPrice(rel)}
@@ -1977,7 +1993,7 @@ export default function BookDetail() {
             >
               {added
                 ? <><Check size={14} strokeWidth={3} /> {getCopy(settings?.design, "bookAdded")}</>
-                : <><ShoppingBag size={14} /> {isPreorder ? getCopy(settings?.design, "preorderButton") : (storefrontDesign.addToBagLabel || settings?.design?.addToBagLabel || getCopy(settings?.design, "addToBagLabel"))}</>}
+                : <><ShoppingBag size={14} /> {addLabel}</>}
             </button>
           </div>
         )}

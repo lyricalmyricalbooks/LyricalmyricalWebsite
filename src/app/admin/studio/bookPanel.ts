@@ -1,6 +1,7 @@
 // "Photos and buying" on a book's page in the new screen (31 December 2026; first built for the Colophon designer): its four
 // layouts, and the pieces beside the photos as an owner sees them. The pieces are the older `productInfoBlocks` list
 // (features/site/productBlocks.ts), written to the page's own surface so another book page layout keeps its own. Pure.
+import { withThemeDefaults } from "../../features/site/themeDefaults";
 import { addBlock, isBuiltIn, isRequired, MAX_PRODUCT_BLOCKS, productBlocks, removeBlock, toggleBlock, type CustomBlockType, type ProductBlock } from "../../features/site/productBlocks";
 import { writeDesignValue } from "../../features/site/designModel";
 import { displayValue } from "../../features/site/dynamicSources";
@@ -27,7 +28,7 @@ export const bookPieceName = (type: string): string => NAMES[type] || "Piece";
 /** The PIECE_SETTINGS entry behind a view; the owner's own pieces have none. */
 export const bookSettingsId = (type: string): string => (isBuiltIn(type) || ["main", "photos", "bundle"].includes(type) || isBookRow(type) ? `book${type[0].toUpperCase()}${type.slice(1)}` : "");
 
-export const bookLook = (design: any, surface: string): any => resolveProductDesign(design, surface);
+export const bookLook = (design: any, surface: string): any => withThemeDefaults(resolveProductDesign(design, surface));
 export const bookPieceList = (design: any, surface: string): ProductBlock[] => productBlocks(bookLook(design, surface));
 export const writeBookPieces = (design: any, surface: string, next: ProductBlock[] | undefined): any => writeDesignValue(design, "productInfoBlocks", next, { surface });
 export const ownBookOrder = (design: any, surface: string): boolean => Array.isArray(design?.[surface]?.productInfoBlocks);

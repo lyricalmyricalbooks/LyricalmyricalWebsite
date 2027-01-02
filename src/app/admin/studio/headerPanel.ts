@@ -4,6 +4,7 @@
 import { designEqual } from "../../features/site/designEqual";
 import { accountsEnabled } from "../../features/site/customerAccounts";
 import { isSurfaceKey, layerDesign, writeDesignValue } from "../../features/site/designModel";
+import { withThemeDefaults } from "../../features/site/themeDefaults";
 import { headerSearchLook, storefrontCategories, type HeaderSearchLook } from "../../features/site/headerPieces";
 import { chosenHeaderLayout, headerLayout, headerShape, type HeaderLayout } from "../../features/site/headerLayout";
 import { HEADER_SPOTS, headerPlaces, movePiece, placesLike, spotOf, type HeaderPlaces, type HeaderSpot, type PlacedPiece } from "../../features/site/headerPlaces";
@@ -15,7 +16,7 @@ type Writes = Record<string, any>;
 const all = (design: any, writes: Writes) => Object.entries(writes).reduce((d, [key, value]) => writeDesignValue(d, key, value, "all"), design);
 
 /** The header is the shop pages' own on every page, so the panel reads the same layers the storefront does. */
-export const headerLook = (design: any): any => layerDesign(design, design?.storefront);
+export const headerLook = (design: any): any => withThemeDefaults(layerDesign(design, design?.storefront));
 
 // ── Layouts ──────────────────────────────────────────────────────────────────────────────────────
 export const HEADER_TILES = [

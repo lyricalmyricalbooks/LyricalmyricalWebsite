@@ -4,6 +4,7 @@ import { withShownPhotos } from "./shownPhotos.mjs";
 import { consentAllows, CONSENT_EVENT } from "../../lib/consent";
 import { isLiveBook } from "./liveBook";
 import { resolveSurfaceDesign } from "./surfaceDesign";
+import { withThemeDefaults } from "./themeDefaults";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { publicApi } from "../../lib/publicApi";
 import { funnelApi } from "../../lib/commerce";
@@ -277,7 +278,7 @@ export function useSiteData() {
     return resolveProductRoutes(withBundleStock(visible, books)).map(applyBackorderPolicy).map(withShownPhotos);
   }, [books, studioPreview]);
 
-  return { books: sellableBooks, settings: { ...settings, design: resolveSurfaceDesign(settings.design, location.pathname) }, pages, loading, fresh, loadError, retry };
+  return { books: sellableBooks, settings: { ...settings, design: withThemeDefaults(resolveSurfaceDesign(settings.design, location.pathname)) }, pages, loading, fresh, loadError, retry };
 }
 
 /**

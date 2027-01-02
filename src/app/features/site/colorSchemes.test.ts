@@ -171,7 +171,7 @@ describe("colour schemes 2.0", () => {
     expect(schemeButtonColors(d, "cards", own)).toEqual({ bg: paper.buttonBg, text: paper.buttonText });
     // The buttons that set --btn-* / colours inline read them: Add to bag and the shop card's hover button.
     const read = (f: string) => readFileSync(join(__dirname, "..", "..", f), "utf8");
-    expect(read("features/site/BookDetail.tsx")).toMatch(/"--btn-bg": buttonStyle === "solid" \? buyButton\.bg/);
+    expect(read("features/site/BookDetail.tsx")).toMatch(/"--btn-bg": solidAdd \? buyButton\.bg/);
     expect(read("features/site/BookDetail.tsx")).toContain('schemeButtonColors(tokenSource, "buyCard"');
     expect(read("components/MainSite.tsx")).toContain('schemeButtonColors(storefrontDesign, "cards"');
     expect(read("components/MainSite.tsx")).toMatch(/backgroundColor: storefrontButtonStyle === "solid" \? cardButton\.bg/);

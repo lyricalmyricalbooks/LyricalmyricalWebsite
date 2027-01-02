@@ -313,6 +313,12 @@ export function productPageCss(design: any): string {
   css += `${S} .fm-pdp-chip{min-height:44px;padding:0 16px;background:transparent;border:${num(d, "pdpChipBorderWidth", 2, 0, 6)}px solid ${cardTint("pdpChipBorderColor", "rgba(var(--border-rgb), 0.6)")};font-size:${num(d, "pdpChipTextSize", 11, 9, 18)}px;font-weight:800;letter-spacing:.16em;text-transform:${d.pdpChipCase === "none" ? "none" : "uppercase"};color:${cardTint("pdpChipTextColor", "var(--muted)")};${chipRadius ? `border-radius:${chipRadius}px;` : ""}}`;
   css += `${S} .fm-pdp-chip:hover{border-color:rgb(var(--fg-rgb));color:rgb(var(--fg-rgb));}`;
   css += `${S} .fm-pdp-chip[aria-pressed="true"]{background:${chipActiveBg};border-color:${chipActiveBg};color:${cardTint("pdpChipActiveText", "var(--active-fg)")};}`;
+  // Editions as big buttons (extras/pdp-edition-boxes): name over price, both as typed.
+  css += `${S} .fm-pdp-edition{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:64px;padding:12px 16px;text-align:left;text-transform:${d.pdpChipCase === "uppercase" ? "uppercase" : "none"};letter-spacing:0;font-size:${num(d, "pdpChipTextSize", 16, 9, 18)}px;line-height:1.25;color:${cardTint("pdpChipTextColor", "rgb(var(--fg-rgb))")};}`;
+  css += `${S} .fm-pdp-edition-price{font-weight:400;font-size:.94em;}`;
+  css += `${S} .fm-pdp-edition[data-soldout="true"] .fm-pdp-edition-price{text-decoration:none;}`;
+  if (d.pdpSolidAdd === true) css += `${S} .fm-pdp-add-solid{font-size:14px;letter-spacing:.05em;}`;
+  css += `${S} .fm-pdp-add-priced{display:none;}@media (min-width:${PHONE_MAX + 1}px){${S} .fm-pdp-add-priced{display:inline;}${S} .fm-pdp-add-plain{display:none;}}`;
   css += `${S} .fm-pdp-chip[data-soldout="true"]{${d.pdpChipSoldOutStrike === false ? "" : "text-decoration:line-through;"}opacity:.55;}`;
   css += `${S} .fm-pdp-qty{display:inline-flex;align-items:stretch;height:52px;flex:none;border:2px solid ${outline};}`;
   css += `${S} .fm-pdp-qty button{width:44px;display:grid;place-items:center;background:transparent;}`;
@@ -365,7 +371,6 @@ export function productPageCss(design: any): string {
     css += `${S} .fm-pdp-media[data-thumbs="below"] .fm-pdp-rail{${grid}}${S} .fm-pdp-media[data-thumbs="below"] .fm-pdp-thumb{${cell}}`;
     css += `@media (max-width:${PHONE_MAX}px){${S} .fm-pdp-media[data-thumbs="side"] .fm-pdp-rail{${grid}}${S} .fm-pdp-media[data-thumbs="side"] .fm-pdp-thumb{${cell}}}`;
   }
-  css += phoneThumbsCss(d, thumbSize, thumbGap);
   css += phoneThumbsPlaceCss(d);
   // Smallest text on phones (Style › Small print › Smallest text on phones): the book page's small labels
   // (tabs, tag, meta lines, chips, detail names, buy-now) never go below it, with tighter tracking so they still fit.
@@ -406,6 +411,7 @@ export function productPageCss(design: any): string {
   css += `${fill}[data-fill="wrap"] .fm-pdp-thumb{flex:1 1 ${share};max-width:100%;}`;
   css += `${fill}[data-last-row="left"] .fm-pdp-thumb,${fill}[data-last-row="center"] .fm-pdp-thumb{flex-grow:0;}`;
   css += `${fill}[data-last-row="center"]{justify-content:center;}`;
+  css += phoneThumbsCss(d, thumbSize, thumbGap);
   return css;
 }
 
@@ -420,10 +426,11 @@ export function phoneThumbsCss(d: any, thumbSize = 64, thumbGap = 10): string {
   const rail = `${S} .fm-pdp-media[data-thumbs] .fm-pdp-rail`;
   if (mode === "hidden") return `@media (max-width:${PHONE_MAX}px){${rail}{display:none !important;}}`;
   if (mode !== "row") return "";
-  const share = `calc((100% - (var(--thumb-cols) - 1) * ${thumbGap}px) / var(--thumb-cols))`;
+  const share = `calc((100% - var(--thumb-cols) * ${thumbGap}px) / (var(--thumb-cols) + .45))`;
   return `@media (max-width:${PHONE_MAX}px){`
     + `${rail},${rail}[data-fill][data-fill]{display:flex;flex-direction:row;flex-wrap:nowrap;max-height:none;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;}`
-    + `${rail} .fm-pdp-thumb{flex:none;width:${thumbSize}px;}`
+    // Never a whole number of thumbnails across: the cut one at the edge says the line moves.
+    + `${rail} .fm-pdp-thumb{flex:none;width:min(${thumbSize}px,calc((100% - ${3 * thumbGap}px) / 3.45));}`
     + `${rail}[data-fill][data-fill] .fm-pdp-thumb{flex:0 0 ${share};width:auto;max-width:none;}`
     + `}`;
 }

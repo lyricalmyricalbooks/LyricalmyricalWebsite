@@ -1,3 +1,4 @@
+import { themeDefaults } from "../../features/site/themeDefaults";
 import { artistDirectory } from "../../features/site/artistPages.mjs";
 import { PART_TYPE, insertPoint, isPart, pageParts, withParts, withoutDefaultParts, type PagePart } from "../../features/site/pageParts";
 import { DESKTOP_WIDTHS, DESKTOP_WIDTH_LABELS, WIDTH_KEYS, fillsScreen, isDesktopWidth, screenForWidth, type DesktopWidth } from "./previewWidth";
@@ -519,6 +520,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [workspace] = useState<Workspace>(() => openedWorkspace ?? { draft: settings?.draftDesign ?? settings?.design, rev: 0, savedThemes: settings?.savedThemes || [] });
   const [hist, setHist] = useState(() => initHistory(normalizeDesign(settings?.draftDesign ?? settings?.design, defaults)));
   const design = hist.present;
+  // What an untouched control shows: the shop's defaults, with what the chosen look switches on by itself (themeDefaults.ts).
+  const shownDefaults = useMemo(() => ({ ...defaults, ...themeDefaults(design) }), [defaults, design?.themeLibraryPreset]);
   // Search titles in Pages are measured in the draft's tab-title format (Text & labels › Site & sharing).
   const pageTitleFormat = useCallback((title: string) => formatPageTitle(design, title), [design]);
   const [savedDraft, setSavedDraft] = useState<any>(design);
@@ -1128,7 +1131,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const styleFieldValue = (g: StyleGroup, f: StyleField) => {
     const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id);
     const region = REGION_GROUPS.find(group => group.id === g.id)?.regions.find(r => f.key.startsWith('regions.' + r.id));
-    if (!region) return (local ? readStyle(design[template.id], f.key) : undefined) ?? readStyle(design, f.key) ?? readStyle(defaults, f.key) ?? f.defaultValue;
+    if (!region) return (local ? readStyle(design[template.id], f.key) : undefined) ?? readStyle(design, f.key) ?? readStyle(shownDefaults, f.key) ?? f.defaultValue;
     const values = { ...design.regions, ...(local ? design[template.id]?.regions : {}) };
     const suffix = f.key.slice(('regions.' + regionKey(region.id, "", regionFieldDevice(f.key))).length);
     return regionValue(values, region.id, suffix, regionFieldDevice(f.key)) ?? f.defaultValue;
@@ -1138,20 +1141,20 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     value: x => styleFieldValue(x.group, x.field),
     changed: x => {
       const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(x.group.id);
-      if (!local && !x.field.key.startsWith("regions.")) return isChanged(x.field, design, defaults);
+      if (!local && !x.field.key.startsWith("regions.")) return isChanged(x.field, design, shownDefaults);
       const own = readStyle(local ? design[template.id] : design, x.field.key);
       return own !== undefined && own !== null && own !== "";
     },
   };
   /** A setting that can do something right now; the one Find is going to always shows. */
   const fieldApplies = (g: StyleGroup, f: StyleField) => !f.visibleWhen || fieldFocus?.key === f.key
-    || f.visibleWhen({ ...defaults, ...design, ...(styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id) ? design[template.id] : {}) });
+    || f.visibleWhen({ ...shownDefaults, ...design, ...(styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id) ? design[template.id] : {}) });
   /** `custom` swaps the plain control for another (a slider, swatches) and keeps the field's notes and resets. */
   const renderStyleField = (g: StyleGroup, field: StyleField, custom?: (p: { value: any; set: (v: any) => void; editor: ReactNode }) => ReactNode) => {
     const f = schemeFieldOptions(field, colorSchemes, readStyle(design, field.key));
     const local = styleScope === "page" && PAGE_STYLE_GROUPS.has(g.id);
     if (f.visibleWhen && !styleSearch.trim() && fieldFocus?.key !== f.key) {
-      const effectiveDesign = { ...defaults, ...design, ...(local ? design[template.id] : {}) };
+      const effectiveDesign = { ...shownDefaults, ...design, ...(local ? design[template.id] : {}) };
       if (!f.visibleWhen(effectiveDesign)) return null;
     }
     const region = REGION_GROUPS.find(group => group.id === g.id)?.regions.find(r => f.key.startsWith('regions.' + r.id));
@@ -1159,8 +1162,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const own = readStyle(local ? design[template.id] : design, f.key);
     const suffix = region ? f.key.slice(('regions.' + regionKey(region.id, "", regionFieldDevice(f.key))).length) : "";
     const effective = region ? regionValue(values, region.id, suffix, regionFieldDevice(f.key))
-      : (local ? readStyle(design[template.id], f.key) : undefined) ?? readStyle(design, f.key) ?? readStyle(defaults, f.key);
-    const differs = !region && !local && isChanged(f, design, defaults);
+      : (local ? readStyle(design[template.id], f.key) : undefined) ?? readStyle(design, f.key) ?? readStyle(shownDefaults, f.key);
+    const differs = !region && !local && isChanged(f, design, shownDefaults);
     // All pages shows the shop-wide value; say so when the previewed page draws its own instead.
     const pageOwn = !region && !local && !showGlobal ? fieldPageOverride(design, template.id, f.key) : null;
     const tuned = region ? null : fineTuneConflict(design, f.key, "productPage");
@@ -1185,7 +1188,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               className="studio-reset-inline"
               aria-label={`Reset to default: ${f.label}`}
               title="Changed from default — click to reset"
-              onClick={() => setScopedStyle(g.id, f.key, defaultFor(f, defaults))}
+              onClick={() => setScopedStyle(g.id, f.key, defaultFor(f, shownDefaults))}
             >
               <span className="studio-override-dot" aria-hidden="true" />
               <RotateCcw size={12} aria-hidden="true" />
@@ -1239,12 +1242,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
     const colours = STYLE_GROUPS.find(g => g.id === "colors")?.fields.filter(f => f.kind === "color") || [];
     const seen = new Set<string>();
     return colours.flatMap(f => {
-      const v = readStyle(design, f.key) ?? readStyle(defaults, f.key) ?? f.defaultValue;
+      const v = readStyle(design, f.key) ?? readStyle(shownDefaults, f.key) ?? f.defaultValue;
       if (typeof v !== "string" || !/^#[0-9a-f]{3,8}$/i.test(v.trim()) || seen.has(v.trim().toLowerCase())) return [];
       seen.add(v.trim().toLowerCase());
       return [{ color: v.trim(), name: f.label }];
     }).slice(0, 6);
-  }, [design, defaults]);
+  }, [design, shownDefaults]);
   const shortLabel = partFieldLabel;
   /**
    * A part's settings, essentials first (step 3): colours with the shop's swatches, a text size slider, one
@@ -3078,12 +3081,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const styleOpen = leftTab === "style";
   const styleHome = settingsView === "style" && (!styleOpen || (!styleSearch.trim() && !styleCategory && !styleFocus));
   const openStyleCategory = (id: string) => { if (!styleOpen) toSettings("style"); setStyleCategory(id); setStyleFocus(null); };
-  const changed = useMemo(() => settingsView === "style" ? changedCounts(STYLE_GROUPS, design, defaults) : { total: 0, byGroup: {} as Record<string, number> },
-    [settingsView, design, defaults]);
+  const changed = useMemo(() => settingsView === "style" ? changedCounts(STYLE_GROUPS, design, shownDefaults) : { total: 0, byGroup: {} as Record<string, number> },
+    [settingsView, design, shownDefaults]);
   const categoryPreviewFor = (id: string): { preview?: ReactNode; status?: string } => {
     if (id === "colors") {
       const swatches = ["bgColor", "surfaceColor", "textColor", "accentColor"]
-        .map(k => readStyle(design, k) ?? readStyle(defaults, k))
+        .map(k => readStyle(design, k) ?? readStyle(shownDefaults, k))
         .filter((v): v is string => typeof v === "string" && /^#/.test(v));
       if (!swatches.length) return {};
       return {
@@ -3095,16 +3098,16 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       };
     }
     if (id === "type") {
-      const hFont = readStyle(design, "headingFont") ?? readStyle(defaults, "headingFont");
-      const bFont = readStyle(design, "bodyFont") ?? readStyle(defaults, "bodyFont");
+      const hFont = readStyle(design, "headingFont") ?? readStyle(shownDefaults, "headingFont");
+      const bFont = readStyle(design, "bodyFont") ?? readStyle(shownDefaults, "bodyFont");
       return {
         preview: <span className="studio-cat-type" style={hFont ? { fontFamily: `"${hFont}", serif` } : undefined}>Aa · {hFont || bFont || "Default"}</span>,
       };
     }
     if (id === "buttons") {
-      const bg = readStyle(design, "buttonBg") ?? readStyle(defaults, "buttonBg") ?? "#100f0d";
-      const fg = readStyle(design, "buttonText") ?? readStyle(defaults, "buttonText") ?? "#ffffff";
-      const rad = readStyle(design, "buttonRadius") ?? readStyle(defaults, "buttonRadius") ?? 0;
+      const bg = readStyle(design, "buttonBg") ?? readStyle(shownDefaults, "buttonBg") ?? "#100f0d";
+      const fg = readStyle(design, "buttonText") ?? readStyle(shownDefaults, "buttonText") ?? "#ffffff";
+      const rad = readStyle(design, "buttonRadius") ?? readStyle(shownDefaults, "buttonRadius") ?? 0;
       return {
         preview: <span className="studio-cat-btn-sample" style={{ background: bg, color: fg, borderRadius: `${rad}px` }}>Button</span>,
       };
@@ -3196,7 +3199,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
       const g = STYLE_GROUPS.find(x => x.id === t.groupId);
       const f = g?.fields.find(x => x.key === t.key);
       if (!f) return null;
-      const v = readStyle(design, f.key) ?? readStyle(defaults, f.key) ?? f.defaultValue;
+      const v = readStyle(design, f.key) ?? readStyle(shownDefaults, f.key) ?? f.defaultValue;
       if (v === undefined || v === "") return null;
       if (f.kind === "color" && typeof v === "string" && /^#/.test(v)) return { color: v, text: v };
       if (typeof v === "boolean") return { text: v ? "On" : "Off" };
@@ -3258,9 +3261,9 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
             {structureTab && adding !== null && !fresh && (
               <StudioSectionLibrary registry={SECTION_REGISTRY} design={design}
                 themeTint={{
-                  bg: String(readStyle(design, "bgColor") ?? readStyle(defaults, "bgColor") ?? "#faf6ec"),
-                  ink: String(readStyle(design, "textColor") ?? readStyle(defaults, "textColor") ?? "#100f0d"),
-                  accent: String(readStyle(design, "accentColor") ?? readStyle(defaults, "accentColor") ?? "#e8402a"),
+                  bg: String(readStyle(design, "bgColor") ?? readStyle(shownDefaults, "bgColor") ?? "#faf6ec"),
+                  ink: String(readStyle(design, "textColor") ?? readStyle(shownDefaults, "textColor") ?? "#100f0d"),
+                  accent: String(readStyle(design, "accentColor") ?? readStyle(shownDefaults, "accentColor") ?? "#e8402a"),
                 }}
                 surface={showGlobal ? globalGroup : template.id}
                 surfaceLabel={showGlobal ? `Every page · ${groupLabel(globalGroup)}` : template.label}
@@ -3796,7 +3799,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
                         values={{ ...design.regions, ...(local ? design[template.id]?.regions : {}) }} onPick={openRegion} /></div>
                     : subs.map((sub, i) => (
                       <SettingsSubsection key={sub.title || i} title={sub.title} count={sub.fields.length}
-                        changed={sub.fields.filter(f => isChanged(f, design, defaults)).length}
+                        changed={sub.fields.filter(f => isChanged(f, design, shownDefaults)).length}
                         defaultOpen={i === 0 || subs.length <= 2} keys={sub.fields.map(f => f.key)} focusKey={fieldFocus}>
                         {sub.fields.map(f => renderStyleField(group, f))}
                       </SettingsSubsection>
