@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EDGE_SHAPES, PHOTO_FRAMES, PHOTO_HANGS, finishingCss } from "./finishingTouches";
+import { EDGE_SHAPES, GROUNDS, PHOTO_FRAMES, PHOTO_HANGS, PHOTO_TOUCHES, TITLE_LOOKS, cutsEdge, finishingCss, hasTitle, touchFits, usesInk } from "./finishingTouches";
 
 describe("finishing touches", () => {
   it("add nothing to a part until one is picked", () => {
@@ -7,7 +7,7 @@ describe("finishing touches", () => {
     expect(finishingCss("a", "ImageWithTextSection", { edgeShape: "", photoFrame: "", photoHang: "", overlapAbove: 0 })).toBe("");
   });
   it("draw every choice offered, with every brace closed", () => {
-    for (const [key, list] of [["edgeShape", EDGE_SHAPES], ["photoFrame", PHOTO_FRAMES], ["photoHang", PHOTO_HANGS]] as const) for (const { value } of list) if (value) {
+    for (const [key, list] of [["edgeShape", EDGE_SHAPES], ["photoFrame", PHOTO_FRAMES], ["photoHang", PHOTO_HANGS], ["titleLook", TITLE_LOOKS], ["dotGround", GROUNDS], ["photoTouch", PHOTO_TOUCHES]] as const) for (const { value } of list) if (value) {
       const css = finishingCss("a", "ImageWithTextSection", { [key]: value });
       expect(css, `${key} ${value}`).toContain("#section-a");
       expect(css.split("{").length, `${key} ${value}`).toBe(css.split("}").length);
@@ -17,5 +17,33 @@ describe("finishing touches", () => {
     expect(finishingCss("a", "HeroSection", { photoFrame: "oval", photoHang: "more" })).toBe("");
     expect(finishingCss("a", "ImageWithTextSection", { edgeShape: "}x{", photoFrame: "url(x)", photoHang: "9" })).toBe("");
     expect(finishingCss('a"}b', "HeroSection", { edgeShape: "line" })).toContain("#section-ab{");
+  });
+  it("cut an edge that can be seen: on a ground of its own, above the part that follows", () => {
+    const z = (left: number) => Number(/z-index:(\d+)/.exec(finishingCss("a", "BigIntroSection", { edgeShape: "dots" }, { left }))![1]);
+    expect(z(3)).toBeGreaterThan(z(2));
+    expect(z(90)).toBeLessThan(50);
+    for (const { value } of EDGE_SHAPES) expect(cutsEdge(value), value).toBe(!["", "line"].includes(value));
+    expect(cutsEdge("constructor")).toBe(false);
+  });
+  it("print the second ink so it shows: not red on red", () => {
+    const shop = { buttons: "#eb1919" }, look = { titleLook: "offset" };
+    expect(finishingCss("a", "BigIntroSection", look, shop)).toContain("var(--btn-bg");
+    expect(finishingCss("a", "BigIntroSection", { ...look, bgColor: "#eb1919", headingColor: "#000000" }, shop)).toContain("0 white");
+    expect(finishingCss("a", "BigIntroSection", look, { ...shop, ground: "#eb1919", words: "#ffffff" })).toContain("0 black");
+    expect(finishingCss("a", "ColourBandSection", look, shop)).toMatch(/0 (white|black)/);
+    expect(finishingCss("a", "BigIntroSection", { ...look, touchInk: "#00ff00" }, shop)).toContain("#00ff00");
+    expect(finishingCss("a", "BigIntroSection", { ...look, touchInk: "red}x{" }, shop)).not.toContain("x{");
+  });
+  it("keep letters readable on paper strips of any colour", () => {
+    const strips = (touchInk: string) => /text-fill-color:([^;}]+)/.exec(finishingCss("a", "BigIntroSection", { titleLook: "strips", touchInk }))![1];
+    expect([strips("#ffee00"), strips("#101080")]).toEqual(["#000000", "#ffffff"]);
+  });
+  it("are offered only where they would do something", () => {
+    expect(hasTitle("MarqueeSection")).toBe(false);
+    expect(touchFits("photoTouch", "PageContentSection", { pageLayout: "poster" })).toBe(true);
+    expect(touchFits("photoTouch", "PageContentSection", { pageLayout: "columns" })).toBe(false);
+    expect(touchFits("dotGround", "HeroSection")).toBe(false);
+    expect(usesInk("BigIntroSection", { titleLook: "outline" })).toBe(false);
+    expect(touchFits("touchInk", "GallerySection", { photoTouch: "tape" })).toBe(true);
   });
 });

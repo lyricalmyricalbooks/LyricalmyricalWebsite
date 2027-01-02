@@ -2423,6 +2423,8 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
   const rule = settings.showRule ? { "--pl-rule": `${ruleWidth}px solid ${settings.ruleColor || "currentColor"}` } : {};
   const eyebrow = settings.showEyebrow !== false && settings.eyebrow;
 
+  // Paper strips need a line of words of their own: in some layouts the heading itself is a box as wide as its column.
+  const titleWords = settings.titleLook === "strips" ? <span data-strip="">{title}</span> : title;
   if (layout.id !== "classic") {
     const lead = layout.picture ? leadPicture(body, settings.layoutImage) : { src: "", alt: "", body };
     const wide = layout.id === "wide";
@@ -2443,7 +2445,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
           eyebrow={eyebrow ? <p className="pl-eyebrow" style={bStyle(settings)} data-theme-field="eyebrow">{settings.eyebrow}</p> : null}
           title={settings.showTitle !== false ? (
             <h1 className={`pl-title ${settings.titleWeight ? "" : "font-black"} ${settings.titleUppercase === false ? "" : "uppercase"}`}
-              style={{ ...titleStyle, fontSize: undefined, lineHeight: undefined, marginBottom: undefined }}>{title}</h1>
+              style={{ ...titleStyle, fontSize: undefined, lineHeight: undefined, marginBottom: undefined }}>{titleWords}</h1>
           ) : null}
           intro={intro} facts={factList} button={button}
           picture={lead.src ? (
@@ -2476,7 +2478,7 @@ export function PageContentSection({ settings: own, enableAnimations }: any) {
                 className={`${PAGE_TITLE_SIZES[settings.titleSize] || PAGE_TITLE_SIZES.md} ${settings.titleWeight ? "" : "font-black"} tracking-tight ${ruleSpacing != null || settings.showRule ? "" : "mb-10"} ${settings.titleUppercase === false ? "" : "uppercase"}`}
                 style={titleStyle}
               >
-                {title}
+                {titleWords}
               </h1>
             )}
           </div>

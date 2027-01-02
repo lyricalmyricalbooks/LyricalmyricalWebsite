@@ -3,7 +3,7 @@
 // Every pick is an ordinary setting of the part, so it can still be fine tuned under More about it.
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { canHang, canTouchPhoto, cutsEdge, EDGE_PATHS, EDGE_SHAPES, EDGE_TILES, GROUNDS, hasFramedPhoto, hasTitle, PHOTO_FRAMES, PHOTO_HANGS, PHOTO_TOUCHES, TITLE_LOOKS, usesInk } from "../../components/finishingTouches";
+import { canHang, canTouchPhoto, cutsEdge, EDGE_PATHS, EDGE_SHAPES, EDGE_TILES, GROUNDS, hasFramedPhoto, hasGround, hasTitle, PHOTO_FRAMES, PHOTO_HANGS, PHOTO_TOUCHES, TITLE_LOOKS, usesInk } from "../../components/finishingTouches";
 
 type Patch = (patch: Record<string, any>, meta?: { label: string }) => void;
 type Touch = { id: string; label: string; patch: Record<string, any> };
@@ -34,7 +34,7 @@ export function touchesOn(type: string, s: any): string[] {
   const on: string[] = [];
   if (hasTitle(type) && s?.titleLook) on.push(s.titleLook === "offset" ? "title in two inks" : s.titleLook === "strips" ? "title on paper strips" : "title in outline");
   if (s?.edgeShape) on.push(s.edgeShape === "line" ? "thin line" : `${named(EDGE_SHAPES, s.edgeShape)} edge`);
-  if (s?.dotGround) on.push("dotted background");
+  if (hasGround(type, s) && s?.dotGround) on.push("dotted background");
   if (canTouchPhoto(type, s) && s?.photoTouch) on.push(s.photoTouch === "offset" ? "photo with an ink edge" : s.photoTouch === "tape" ? "taped photo" : "stack of prints");
   if (hasFramedPhoto(type) && s?.photoFrame) on.push(`${named(PHOTO_FRAMES, s.photoFrame)} photo`);
   if (canHang(type) && s?.photoHang) on.push("photo hangs over");
@@ -65,13 +65,13 @@ export function FinishingTouches({ type, settings: s, first, last, hasBlocks, on
         onPick={(v, label) => onPatch({ titleLook: v || undefined }, { label: `Title: ${label.toLowerCase()}` })} />}
       {canTouchPhoto(type, s) && <Tiles title="Around the photos" id="touch" list={PHOTO_TOUCHES} now={s?.photoTouch || ""} picture={v => <span className="studio-finish-held" data-held={v || "as"} />}
         onPick={(v, label) => onPatch({ photoTouch: v || undefined }, { label: `Around the photos: ${label.toLowerCase()}` })} />}
-      {usesInk(type, s) && ink}
+      {usesInk(type, s) && ink && <section className="studio-choice" data-finish="ink">{ink}</section>}
       <Tiles title="Bottom edge" id="edge" list={EDGE_SHAPES} now={s?.edgeShape || ""} picture={v => <EdgePicture shape={v} />}
         onPick={(v, label) => onPatch({ edgeShape: v || undefined, ...(v && s?.shapeDividerBottom ? { shapeDividerBottom: undefined } : {}), ...(cutsEdge(v) && s?.photoHang ? { photoHang: undefined } : {}) }, { label: `Bottom edge: ${label.toLowerCase()}` })}
         note={cut ? "The next part shows through. It needs a colour or photo of its own for the edge to show." : undefined} />
-      <Tiles title="Background" id="ground" list={GROUNDS} now={s?.dotGround || ""} picture={v => <span className="studio-finish-dots" data-dots={v || "none"} />}
+      {hasGround(type, s) && <Tiles title="Background" id="ground" list={GROUNDS} now={s?.dotGround || ""} picture={v => <span className="studio-finish-dots" data-dots={v || "none"} />}
         onPick={(v, label) => onPatch({ dotGround: v || undefined }, { label: `Background: ${label.toLowerCase()}` })}
-        note={s?.dotGround && (s?.bgImageUrl || s?.bgGradientFrom) && !s?.bgColor ? "Your background picture or colours cover the dots." : undefined} />
+        note={s?.dotGround && (s?.bgImageUrl || s?.bgGradientFrom) && !s?.bgColor ? "Your background picture or colours cover the dots." : undefined} />}
       {framed && <Tiles title="Photo shape" id="frame" list={PHOTO_FRAMES} now={s?.photoFrame || ""} picture={v => <span className="studio-finish-photo" data-shape={v || "as"} />}
         onPick={(v, label) => onPatch({ photoFrame: v || undefined }, { label: `Photo shape: ${label.toLowerCase()}` })} />}
       {hangs && <Steps title="Photo hangs over the next part" id="hang" list={PHOTO_HANGS.map(o => ({ id: o.value, label: o.label }))} now={s?.photoHang || ""}
@@ -124,6 +124,6 @@ const EdgePicture = ({ shape }: { shape: string }) => <svg viewBox="0 0 96 54" p
 function EdgeTile({ shape }: { shape: string }) {
   const { w, h, art } = EDGE_TILES[shape], k = Math.min(1, 24 / h), id = useId(), step = w * k;
   return <g transform="translate(0 24)" className="studio-finish-over">
-    {Array.from({ length: Math.ceil(96 / step) }, (_, i) => <g key={i} transform={`translate(${(i * step).toFixed(2)} 0) scale(${k.toFixed(3)})`} dangerouslySetInnerHTML={{ __html: art.replace('id="d"', `id="${id}"`).replace("url(#d)", `url(#${id})`) }} />)}
+    {Array.from({ length: Math.ceil(96 / step) + 1 }, (_, i) => <g key={i} transform={`translate(${(i * step).toFixed(2)} 0) scale(${(k * 1.01).toFixed(4)} ${k.toFixed(4)})`} dangerouslySetInnerHTML={{ __html: art.replace('id="d"', `id="${id}"`).replace("url(#d)", `url(#${id})`) }} />)}
   </g>;
 }

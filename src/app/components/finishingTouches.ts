@@ -6,7 +6,7 @@
 // - The next part gets the room it loses back as a clear border, which its own background runs under.
 import type { OptionItem } from "./sectionStyleHelpers";
 import { PHONE_MAX } from "../features/site/breakpoints";
-import { parseColor, readableOn } from "../features/site/colorSchemes";
+import { contrastRatio, inkLettering, parseColor, readableOn } from "../features/site/colorSchemes";
 import { HALFTONE_DOTS, HALFTONE_HEIGHT } from "../features/site/footerStyle";
 
 export const EDGE_SHAPES: OptionItem[] = [
@@ -58,7 +58,7 @@ export const EDGE_PATHS: Record<string, string> = {
 /** A torn edge, the same on every visit: one ragged line, and a thinner sheet of fibre showing just below it. 480 by 30, and its ends meet. */
 const TORN = (() => {
   const line = (drop: number) => {
-    let seed = 7, at = "M0 0H480V14";
+    let seed = 4177, at = "M0 0H480V14";
     const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (let x = 472; x > 6; x -= 5 + next() * 9) at += `L${x.toFixed(1)} ${(4 + next() * 17 + drop * (.4 + next())).toFixed(1)}`;
     return at + "L0 14Z";
@@ -67,7 +67,7 @@ const TORN = (() => {
 })();
 /** Edges that repeat along the part at their own size: a tile, how wide it is and how tall. Also drawn on the designer's tiles. */
 export const EDGE_TILES: Record<string, { w: number; h: number; art: string }> = {
-  dots: { w: 14, h: HALFTONE_HEIGHT, art: `<mask id="d"><rect width="14" height="56" fill="#fff"/>${HALFTONE_DOTS}</mask><rect width="14" height="56" mask="url(#d)"/>` },
+  dots: { w: 14, h: HALFTONE_HEIGHT, art: `<mask id="d"><rect width="14" height="56" fill="white"/><g fill="black">${HALFTONE_DOTS}</g></mask><rect width="14" height="56" mask="url(#d)"/>` },
   torn: { w: 480, h: 30, art: TORN },
   ticket: { w: 28, h: 16, art: `<path d="M0 0H28V16H23A9 9 0 0 0 5 16H0Z"/>` },
 };
@@ -90,10 +90,12 @@ const FRAME_CSS: Record<string, string> = {
 /** Kinds of part whose photos sit in a frame of their own (`data-photo-frame`), so a shape shows. A photo that fills its part has none. */
 export const FRAMED_PHOTO_TYPES = new Set(["ImageWithTextSection", "MulticolumnSection", "TeamSection", "GallerySection", "ImageCollageSection", "LookbookSection"]);
 /** Kinds of part with no title of their own to give a look. */
-const NO_TITLE = new Set<string>([]);
+const NO_TITLE = new Set(["RichTextSection", "MarqueeSection", "LogoListSection", "CustomHTMLSection", "EphemeraRowSection", "PromoStripSection", "StickyAddToBagSection"]);
 export const hasTitle = (type: string): boolean => !NO_TITLE.has(type);
 /** Photos that can be taped, stacked or set off in ink. Columns show theirs as small round portraits; a written page has one in two of its layouts. */
 export const canTouchPhoto = (type: string, s?: any): boolean => type === "PageContentSection" ? s?.pageLayout === "poster" || s?.pageLayout === "side" : type !== "MulticolumnSection" && hasFramedPhoto(type);
+/** A photo that fills its part leaves no ground to see. */
+export const hasGround = (type: string, s?: any): boolean => !["HeroSection", "VideoHeroSection", "ImageBannerSection", "SlideshowSection"].includes(type) && !(type === "PhotoOpeningSection" && (s?.layout || "over") === "over");
 /** Something on this part is printed in the second colour. */
 export const usesInk = (type: string, s: any): boolean => (hasTitle(type) && (s?.titleLook === "offset" || s?.titleLook === "strips")) || (canTouchPhoto(type, s) && Boolean(s?.photoTouch));
 /** The photo stands free on the part's own colour, so it can hang over the next part. */
@@ -101,7 +103,7 @@ export const canHang = (type: string): boolean => type === "ImageWithTextSection
 export const hasFramedPhoto = (type: string): boolean => FRAMED_PHOTO_TYPES.has(type);
 /** A setting that would do nothing on this kind of part is not offered for it. */
 export const touchFits = (key: string, type: string, s?: any): boolean => key === "photoFrame" ? hasFramedPhoto(type) : key === "photoHang" ? canHang(type)
-  : key === "titleLook" ? hasTitle(type) : key === "photoTouch" ? canTouchPhoto(type, s) : key === "touchInk" ? usesInk(type, s) : true;
+  : key === "titleLook" ? hasTitle(type) : key === "photoTouch" ? canTouchPhoto(type, s) : key === "dotGround" ? hasGround(type, s) : key === "touchInk" ? usesInk(type, s) : true;
 
 /** What comes right after a part, each followed by `inside`. A part can be the last of its run, before a piece of the page's own (the book
  *  grid) or the footer; the Studio preview wraps such a piece in a box that isn't drawn (PageStack.tsx), so its first child counts. */
@@ -111,60 +113,86 @@ const after = (root: string, inside: string) => {
 };
 
 const colour = (v: unknown): string => typeof v === "string" && parseColor(v) ? v.trim() : "";
+const light = (v: string): boolean => !inkLettering(v).light;
+/** The shop's own second ink is the colour of its buttons. On a part already in that colour it would not show, so it prints in white or black there. */
+function inkOf(s: any, on: Ground): string {
+  const ink = colour(s.touchInk), ground = on.band ? colour(s.bandColor) || on.buttons : colour(s.bgColor) || colour(on.ground);
+  if (ink) return ink;
+  if (!(ground && colour(on.buttons) && (contrastRatio(ground, on.buttons!) ?? 9) < 1.4)) return "var(--btn-bg,var(--accent))";
+  const title = colour(s.headingColor) || (on.band && colour(s.bandTextColor)) || colour(on.words) || (on.buttons && readableOn(on.buttons)) || "";
+  return light(title) ? "black" : "white";
+}
+/** What a part stands on: its colour set's ground and words, and the colour of the shop's buttons. `band`: it is painted in that colour. */
+type Ground = { ground?: string; words?: string; buttons?: string; band?: boolean; /** How many parts still follow. */ left?: number };
+
 /** A title set the way a press would. The words stay real words; only how they are inked changes. */
-function titleCss(root: string, s: any, ground: unknown): string {
+function titleCss(root: string, type: string, s: any, on: Ground): string {
   // Headings someone wrote inside a text are part of that text.
-  const t = `${root} :is(h1,h2):not(:is([data-theme-field="html"],[data-theme-field="content"],.prose,.pl-text,.pl-row-head) *)`;
-  const ink = colour(s.touchInk), paper = colour(s.bgColor) || colour(ground) || "var(--bg-color)", fade = Boolean(s.headingGradientFrom && s.headingGradientTo);
-  if (s.titleLook === "offset") return `${t}{${fade ? `filter:drop-shadow(.045em .04em 0 ${ink || INK})` : `text-shadow:.045em .04em 0 ${ink || INK}`}}`;
-  if (s.titleLook === "outline") return fade ? "" : `${t}{-webkit-text-fill-color:${s.bgImageUrl && !s.bgColor ? "transparent" : paper};-webkit-text-stroke:max(2px,.036em) currentColor;paint-order:stroke fill;letter-spacing:.01em}`;
-  // The title's own colour becomes the paper and the letters are cut out of it, so any pair of colours that could be read still can.
-  if (s.titleLook === "strips") return `${t}{display:inline;width:fit-content;max-width:100%;padding:.04em .16em;line-height:1.34;text-wrap:wrap;-webkit-box-decoration-break:clone;box-decoration-break:clone;`
-    + `-webkit-background-clip:border-box!important;background-clip:border-box!important;background-color:${ink || "currentColor"};-webkit-text-fill-color:${ink ? readableOn(ink) : paper}}${t}+*{margin-top:28px}`;
+  const page = type === "PageContentSection";
+  const t = page ? `${root} h1:is(.pl-title,[data-page-title])` : `${root} :is(h1,h2):not(:is([data-theme-field="html"],[data-theme-field="content"],.prose) *)`;
+  const own = colour(s.touchInk), paper = on.band ? "var(--band-bg,var(--btn-bg,var(--accent)))" : colour(s.bgColor) || colour(on.ground) || "var(--bg-color)";
+  const fade = s.headingGradientFrom && s.headingGradientTo ? colour(s.headingGradientFrom) : "";
+  if (s.titleLook === "offset") return `${t}{${fade ? `filter:drop-shadow(.055em .05em 0 ${inkOf(s, on)})` : `text-shadow:.055em .05em 0 ${inkOf(s, on)}`}}`;
+  if (s.titleLook === "outline") return fade ? "" : `${t}{-webkit-text-fill-color:${paper};-webkit-text-stroke:max(2.4px,.044em) currentColor;paint-order:stroke fill;letter-spacing:.01em}`;
+  // The title's own colour becomes the paper and the letters are cut out of it, so any pair of colours that could be read still can. The
+  // paper is a border image that reaches past the words: it takes no room, so a title sized to its longest word still fits.
+  if (s.titleLook === "strips") {
+    const sheet = own || fade || "currentColor";
+    const strip = `padding:.04em 0;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:none!important;border-image:linear-gradient(${sheet} 0 0) fill 0/0/0 .15em;-webkit-text-fill-color:${own ? readableOn(own) : paper}`;
+    const lines = "line-height:1.3!important;text-wrap:balance";
+    return page ? `${t}{${lines}}${t}>[data-strip]{${strip}}` : `${t}{display:inline;width:fit-content;${lines};${strip}}${t}+*{margin-top:28px}`;
+  }
   return "";
 }
-const INK = "var(--btn-bg,var(--accent))";
 
 /** What holds a photo to the page. Ink and paper go around the picture; only the corners of the tape touch it. */
-function photoCss(root: string, s: any): string {
-  const f = `${root} :is([data-photo-frame],.pl-picture)`, ink = colour(s.touchInk), tilt = `${f}:nth-child(even),${root} :nth-child(even)>[data-photo-frame]`;
-  if (s.photoTouch === "offset") return `${f}{box-shadow:clamp(7px,.9vw,13px) clamp(7px,.9vw,13px) 0 ${ink || INK}}`;
-  const free = `${f}{position:relative;overflow:visible!important}${f}>div{overflow:hidden;border-radius:inherit}`;
+function photoCss(root: string, type: string, s: any, on: Ground): string {
+  // Photos side by side: smaller touches, so each keeps its own room.
+  const many = type !== "ImageWithTextSection" && type !== "PageContentSection";
+  const f = `${root} :is([data-photo-frame],.pl-picture)`, ink = colour(s.touchInk), tilt = `${f}:nth-child(even):not(.pl-picture),${root} :is(figure,[data-block-id]):nth-child(even) [data-photo-frame]`;
+  if (s.photoTouch === "offset") { const by = many ? "clamp(4px,.5vw,7px)" : "clamp(7px,.9vw,13px)"; return `${f}{box-shadow:${by} ${by} 0 ${inkOf(s, on)}}`; }
+  // The top of a page has less room than the rest of it.
+  const free = `${root}{overflow-x:clip}${root} .pl-picture{margin-top:14px}${f}{position:relative;overflow:visible!important}${f}>div{overflow:hidden;border-radius:inherit}`;
   const sheet = (at: string, css: string) => `${f}::${at}{content:"";position:absolute;pointer-events:none;${css}}`;
   if (s.photoTouch === "tape") {
-    const strip = `z-index:2;top:-14px;width:clamp(56px,24%,104px);height:28px;background:${ink || "rgb(233 230 207/.86)"};box-shadow:0 1px 3px rgb(0 0 0/.18);`;
-    return `${free}${f}{rotate:-1.6deg}${tilt}{rotate:1.3deg}${sheet("before", `${strip}left:-26px;rotate:-38deg`)}${sheet("after", `${strip}right:-26px;rotate:36deg`)}`;
+    const tall = many ? "clamp(12px,1.7vw,24px)" : "clamp(22px,2vw,28px)", strip = `z-index:2;top:calc(${tall} / -2);width:clamp(56px,24%,104px);height:${tall};background:${ink || "rgb(233 230 207/.86)"};box-shadow:0 1px 3px rgb(0 0 0/.18);`;
+    return `${free}${f}{rotate:-1.6deg${many ? ";scale:.95" : ""}}${tilt}{rotate:1.3deg}${sheet("before", `${strip}left:clamp(-26px,-2vw,-12px);rotate:-38deg`)}${sheet("after", `${strip}right:clamp(-26px,-2vw,-12px);rotate:36deg`)}`
+      // A photo with no corners, or one of several, hangs from one strip at the top.
+      + (many || s.photoFrame === "arch" || s.photoFrame === "oval" ? `${f}::before{left:34%;width:32%;rotate:-3deg}${f}::after{content:none}` : "");
   }
   if (s.photoTouch === "stack") {
     const print = "inset:0;z-index:-1;border-radius:inherit;box-shadow:0 1px 5px rgb(0 0 0/.3);";
-    return `${free}${f}{isolation:isolate;border-color:transparent}${f}>div{border:clamp(5px,.7vw,10px) solid white;box-shadow:0 1px 5px rgb(0 0 0/.3)}`
+    return `${free}${f}{isolation:isolate;border-color:transparent${many ? ";scale:.93" : ""}}${f}>div{border:clamp(5px,.7vw,10px) solid white;box-shadow:0 1px 5px rgb(0 0 0/.3)}`
       + sheet("before", `${print}background:${ink || "color-mix(in srgb,white 84%,black)"};rotate:4deg`) + sheet("after", `${print}background:white;rotate:-2.6deg`);
   }
   return "";
 }
 
-/** CSS for one part's finishing touches; "" when none is picked. `ground` is the colour the part stands on, where its colour set says so. */
-export function finishingCss(sectionId: string, type: string, s: any, ground?: unknown): string {
+/** CSS for one part's finishing touches; "" when none is picked. `on` is what its colour set and the shop's design say about its colours. */
+export function finishingCss(sectionId: string, type: string, s: any, colours: Omit<Ground, "band"> = {}): string {
   const root = "#section-" + String(sectionId).replace(/[^a-zA-Z0-9_-]/g, "");
   let css = "";
   if (!s) return "";
+  const on: Ground = { ...colours, band: type === "ColourBandSection", ...(type === "ColourBandSection" && { words: undefined }) };
   const edge = edgeStrip(s?.edgeShape);
   if (s?.edgeShape === "line") css += `${root}{border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}`;
   if (edge) {
     const { image, room } = edge;
     const mask = `linear-gradient(black 0 0) top/100% calc(100% - ${room} + 1px) no-repeat,${image}`;
     css += `${root} [data-studio-spacing]{border-bottom:calc(${room} / 2) solid transparent}`
-      + `${root}{z-index:1;margin-bottom:calc(-1 * ${room});-webkit-mask:${mask};mask:${mask}}`
+      // A part with no colour of its own stands on the page's, or there would be nothing to cut.
+      // Each part lies over the next, so the one with fewer after it lies lower.
+      + `${root}{background-color:var(--bg-color);z-index:${Math.max(1, Math.min(30, (colours.left || 0) + 1))};margin-bottom:calc(-1 * ${room});-webkit-mask:${mask};mask:${mask}}`
       // A next part that is one big photo has no room of its own to give: it simply starts under the edge.
       + `${after(root, " [data-studio-spacing]")}{border-top:${room} solid transparent}`
       // The page's last part ends on what follows the page's own box, which may clip.
       + `main:has(> ${root}:last-child,> div:last-child > ${root}:last-child){overflow-x:clip;overflow-y:visible}`;
   }
-  if (s.titleLook && hasTitle(type)) css += titleCss(root, s, ground);
+  if (s.titleLook && hasTitle(type)) css += titleCss(root, type, s, on);
   // Dots in the part's own ink, faint enough to read over, on the part's own ground: behind its words and photos, never over them.
   const dot = s.dotGround === "fine" ? [1.3, 11] : s.dotGround === "big" ? [3.4, 22] : null;
-  if (dot) css += `${root} :has(>[data-studio-spacing]){background-image:radial-gradient(circle,color-mix(in srgb,currentColor 17%,transparent) ${dot[0]}px,transparent ${dot[0] + .6}px);background-size:${dot[1]}px ${dot[1]}px;background-position:0 0;background-repeat:repeat}`;
-  if (canTouchPhoto(type, s)) css += photoCss(root, s);
+  if (dot && hasGround(type, s)) css += `${root} :is(:has(>[data-studio-spacing]):not(.fm-band),.fm-band-main){background-image:radial-gradient(circle,color-mix(in srgb,${colour(s.headingColor) || "currentColor"} ${s.dotGround === "big" ? 13 : 17}%,transparent) ${dot[0]}px,transparent ${dot[0] + .6}px);background-size:${dot[1]}px ${dot[1]}px;background-position:0 0;background-repeat:repeat}`;
+  if (canTouchPhoto(type, s)) css += photoCss(root, type, s, on);
   const frame = hasFramedPhoto(type) ? FRAME_CSS[s?.photoFrame] : undefined;
   if (frame) {
     css += `${root} [data-photo-frame]{border-radius:${frame}!important;overflow:hidden}`;
@@ -177,8 +205,8 @@ export function finishingCss(sectionId: string, type: string, s: any, ground?: u
       + `${root} [data-photo-frame]{align-self:end;margin-bottom:-${hang}px;z-index:1}${root} [data-photo-frame] ~ *{padding-bottom:72px}`
       + `${after(root, " [data-studio-spacing]")},${root} + :not(:has([data-studio-spacing])){border-top:${hang}px solid transparent}}`;
   }
-  // The part itself moves up over the one before it.
+  // The part itself moves up over the one before it, over its edge too.
   const over = Math.max(0, Math.min(240, Number(s?.overlapAbove) || 0));
-  if (over) css += `${root}{margin-top:-${over}px;position:relative;z-index:1}`;
+  if (over) css += `${root}{margin-top:-${over}px;position:relative;z-index:31}`;
   return css;
 }
