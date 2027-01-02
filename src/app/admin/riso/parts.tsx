@@ -5,6 +5,12 @@ import { ONE_ART } from "./one-art";
 
 export type Art = keyof typeof ONE_ART;
 /** mint is money, sky is stock, lilac is people, apricot waits for the owner. */
+/** The cover of the one book a pop-up is about, for its `lead`. A book with no photo gets a drawn cover. */
+export function BookLead({ book }: { book: { title?: string; author?: string; photoUrl?: string; photos?: Array<{ url?: string }> } }) {
+  const photo = book.photoUrl || book.photos?.[0]?.url;
+  return <span className="pt-book" aria-hidden="true">{photo ? <img src={photo} alt="" /> : <span className="is-lilac"><b>{book.title || "Untitled"}</b><small>{book.author}</small></span>}</span>;
+}
+
 export type PartTint = "mint" | "sky" | "lilac" | "apricot";
 
 /** A small drawing of what the place is about. The markup is our own (one-art.ts), never anything typed by a person. */

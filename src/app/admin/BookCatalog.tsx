@@ -1,3 +1,4 @@
+import { BookLead } from "./riso/parts";
 import "./look/books.css";
 import "./look/orders.css";
 import { CatalogReviewDialog } from "./CatalogReviewDialog";
@@ -684,7 +685,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger, onOpenSeo, onNone }
       <Dialog open={priceOpen} onClose={() => setPriceOpen(false)} title={`Change price for ${selected.length} title${selected.length === 1 ? "" : "s"}`}
         description="Preview the new prices before anything is saved."
         footer={<><SecondaryButton onClick={() => setPriceOpen(false)}>Cancel</SecondaryButton>
-          <PrimaryButton onClick={applyPrices} disabled={!pricePlan.changes.length}>Apply to {pricePlan.changes.length}</PrimaryButton></>}>
+          <PrimaryButton onClick={applyPrices} disabled={!pricePlan.changes.length}>{`Change ${pricePlan.changes.length} price${pricePlan.changes.length === 1 ? "" : "s"}`}</PrimaryButton></>}>
         <div className="rp-stack">
           <SelectField label="How" value={priceMode} onChange={e => setPriceMode(e.target.value as PriceMode)}>
             <option value="percent">Change by percent (e.g. -10 for 10% off)</option>
@@ -708,7 +709,7 @@ export function BookCatalog({ onEdit, onAdd, refreshTrigger, onOpenSeo, onNone }
       <ConfirmDialog open={confirm?.kind === "bulk"} title={`Delete ${selected.length} title${selected.length === 1 ? "" : "s"}?`} confirmLabel="Delete permanently"
         message={`This permanently removes the selected books from the catalog. Set them to draft instead if you may want them back.${referenceText}`}
         onConfirm={() => { setConfirm(null); bulkDelete(); }} onCancel={() => setConfirm(null)} />
-      <ConfirmDialog open={confirm?.kind === "one"} title="Delete this title?" confirmLabel="Delete title"
+      <ConfirmDialog open={confirm?.kind === "one"} title="Delete this title?" confirmLabel="Delete title" lead={confirm?.kind === "one" ? <BookLead book={confirm.book} /> : undefined}
         message={confirm?.kind === "one" ? `Are you sure you want to delete “${confirm.book.title}”? This cannot be undone.${referenceText}` : ""}
         onConfirm={() => { const b = (confirm as any).book; setConfirm(null); deleteOne(b); }} onCancel={() => setConfirm(null)} />
     </div>

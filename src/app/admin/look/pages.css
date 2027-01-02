@@ -92,7 +92,7 @@
 .inv-leave { padding: 0 4px; border: 0; background: none; color: var(--os-ink); font: 600 14px var(--os-font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .inv-save-all:disabled { opacity: 0.45; }
 .inv-title-cell { display: flex; align-items: center; gap: 12px; }
-.inv-swatch { flex: none; width: 26px; height: 34px; overflow: hidden; border-radius: var(--rp-r-mark); background: #ec9b8a; }
+.inv-swatch { flex: none; width: 36px; height: 46px; overflow: hidden; border-radius: var(--rp-r-mark); background: #ec9b8a; }
 .inv-swatch[data-tone="1"] { background: #9fb4ec; }
 .inv-swatch[data-tone="2"] { background: #f2cf6a; }
 .inv-swatch[data-tone="3"] { background: #a9d6bb; }
