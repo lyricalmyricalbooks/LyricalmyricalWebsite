@@ -1362,3 +1362,51 @@ button.studio-look-card:is(:hover, :focus-visible) .studio-design-picture { box-
 .studio-checkout-side > label > span { flex: none; color: var(--os-second); }
 .studio-checkout-side > label > select { flex: 1; min-width: 0; width: 100%; max-width: none; min-height: 38px; }
 @media (pointer: coarse) { .studio-sample-line > button, .studio-checkout-side > label > select { min-height: 44px; } }
+
+/* Stickers on a part (StudioStickers.tsx), in both screens. */
+.studio-sticker-picture { display: grid; place-items: center; font: 800 12px/1 var(--os-font); color: var(--os-tile); background: var(--ink, var(--os-ink)); padding: 6px 9px; rotate: -5deg; }
+.studio-sticker-picture[data-look="star"] { width: 46px; height: 46px; padding: 0; rotate: 10deg; }
+.studio-sticker-picture[data-look="stamp"] { background: none; color: var(--os-ink); border: 2px solid var(--ink, var(--os-ink)); box-shadow: 0 0 0 1px var(--os-tile), 0 0 0 2px var(--ink, var(--os-ink)); padding: 5px 8px; rotate: -9deg; }
+.studio-sticker-picture[data-small] { flex: none; width: 20px; height: 14px; padding: 0; } .studio-sticker-picture[data-small][data-look="star"] { height: 20px; } .studio-sticker-picture[data-small][data-look="stamp"] { width: 16px; height: 10px; margin: 0 2px; }
+.studio-sticker-mark { display: grid; place-items: center; flex: none; width: 22px; filter: drop-shadow(0 0 .5px var(--os-second)); }
+.studio-sticker-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.studio-sticker-list > li { border-radius: var(--corner-12); background: var(--os-tile); }
+.studio-sticker-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--os-ink); font: 500 14px/1.3 var(--os-font); text-align: left; cursor: pointer; }
+.studio-sticker-head > .studio-sticker-mark + span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-sticker-head[aria-expanded="true"] > span { font-weight: 700; }
+.studio-sticker-head > svg { flex: none; transition: transform .18s; } .studio-sticker-head[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.studio-sticker-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 14px; } .studio-sticker-head + .studio-sticker-settings { padding-top: 4px; }
+.studio-sticker-settings > * { margin: 0; }
+.studio-sticker-words, .studio-sticker-row, .studio-sticker-place { display: grid; gap: 8px; }
+:is(.studio-sticker-words, .studio-sticker-row, .studio-sticker-place) > span { font: 600 13px/1.3 var(--os-font); color: var(--os-ink); }
+.studio-sticker-words > input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--os-line); border-radius: var(--corner-10); background: var(--os-tile); color: var(--os-ink); font: 500 15px/1.3 var(--os-font); }
+.studio-sticker-row > .studio-segments { display: flex; padding: 4px; border-radius: var(--corner-12); background: var(--os-inset); }
+.studio-sticker-row .studio-segments > button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; border: 0; border-radius: var(--corner-9); background: none; color: var(--os-ink); font: 500 13px/1 var(--os-font); cursor: pointer; }
+.studio-sticker-row .studio-segments > button[aria-pressed="true"] { background: var(--os-tile); font-weight: 600; }
+.studio-sticker-place > label { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; min-height: 28px; font: 400 13px/1.3 var(--os-font); color: var(--os-second); }
+.studio-sticker-place > .studio-hint { margin: -4px 0 2px; }
+.studio-sticker-place > .studio-reset { justify-self: start; }
+.studio-sticker-place input { width: 100%; accent-color: var(--os-ink); }
+.studio-sticker-hide { display: flex; align-items: center; gap: 10px; min-height: 28px; font: 500 13px/1.3 var(--os-font); color: var(--os-ink); cursor: pointer; }
+.studio-sticker-hide > input { width: 18px; height: 18px; accent-color: var(--os-ink); }
+.studio-sticker-remove { display: inline-flex; justify-self: start; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; margin: -12px 0 -6px -14px; border: 0; border-radius: var(--corner-pill); background: none; color: var(--os-text-bad); font: 500 13px/1 var(--os-font); cursor: pointer; }
+.studio-sticker-remove:hover { background: var(--os-inset); }
+@media (pointer: coarse) { .studio-sticker-row .studio-segments > button, .studio-sticker-hide, .studio-sticker-place > label, .studio-sticker-remove { min-height: 44px; } }
+/* The old screen has no folds or picture tiles of its own (studio-screen.css is the new one's), so the Stickers fold brings them. */
+[data-screen="old"] [data-studio-stickers] {
+  margin: 0 0 16px; border-radius: var(--corner-14); background: var(--os-inset);
+  & .studio-part-fold-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; background: none; color: var(--os-ink); font: 400 14px/1.35 var(--os-font); text-align: left; cursor: pointer; }
+  & .studio-part-fold-head > span { display: grid; gap: 2px; } & .studio-part-fold-head strong { font-weight: 600; } & .studio-part-fold-head small { font-size: 13px; color: var(--os-second); }
+  & .studio-part-fold-head[aria-expanded="true"] > svg { transform: rotate(180deg); }
+  & .studio-part-fold-body { padding: 2px 12px 12px; }
+  & .studio-part-sub { margin: 10px 0 8px; font: 700 13px/1.3 var(--os-font); color: var(--os-ink); }
+  & .studio-choice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  & .studio-choice-tile { display: grid; gap: 8px; padding: 4px 4px 8px; border: 1px solid var(--os-line); border-radius: var(--corner-12); background: var(--os-tile); color: var(--os-ink); font: 500 13px/1.3 var(--os-font); text-align: center; cursor: pointer; }
+  & .studio-finish-picture { display: grid; place-items: center; height: 54px; border-radius: var(--corner-9); background: var(--os-inset); } & .studio-finish-note { margin: 10px 0 0; }
+}
+/* A sticker takes the button colour until one is picked: that is a real answer, so it reads like one. */
+[data-studio-editor][data-studio-editor].rp [data-studio-stickers] input::placeholder { color: var(--os-ink) !important; opacity: 1; }
+/* Placing a sticker says by itself which screens it moves on. */
+.studio-inspector:has([data-studio-stickers="open"]) .studio-edit-context { display: none; }
+/* On a phone the sheet is short: while a sticker is open, its controls come first. The same buttons stay on the page's own bar. */
+@media (max-width: 760px) { .studio-inspector:has([data-studio-stickers="open"]) :is(.studio-inspector-actions, .studio-inspector-head h2 ~ *) { display: none !important; } [data-studio-editor][data-studio-editor].rp .studio-inspector:has([data-studio-stickers="open"]) .studio-inspector-head h2 { font-size: 18px !important; } }

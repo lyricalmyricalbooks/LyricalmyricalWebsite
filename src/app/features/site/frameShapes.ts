@@ -6,13 +6,14 @@ import { createElement, useEffect, useState, type ComponentProps } from "react";
 import { footerShape } from "./footerShapes";
 import { headerLayout, headerShape } from "./headerLayout";
 import { wantsShopLooks } from "./shopPage";
-import { designUses, usesTouch } from "../../components/touchKeys";
+import { designUses, hasStickers, usesTouch } from "../../components/touchKeys";
 
 const LOADERS = {
   header: () => import("./HeaderShapes.tsx").then((m) => m.HeaderShapes),
   footer: () => import("./FooterShapes.tsx").then((m) => m.FooterShapes),
   shop: () => import("./ShopLooks.tsx"),
   touches: () => import("../../components/finishingTouches.ts"),
+  stickers: () => import("../../components/stickers.tsx").then((m) => m.Stickers),
 };
 type Part = keyof typeof LOADERS;
 type Drawn = { [P in Part]: Awaited<ReturnType<(typeof LOADERS)[P]>> };
@@ -28,7 +29,7 @@ function load(part: Part): Promise<void> {
 /** Everything this design's header, footer, shop page and parts need. Resolves at once for a shop with none, and never fails. */
 export async function loadFrameShapes(design: any): Promise<void> {
   const look = { ...design, ...design?.storefront };
-  await Promise.all([headerShape(headerLayout(look)) && load("header"), footerShape(look) && load("footer"), wantsShopLooks(look) && load("shop"), designUses(look, usesTouch) && load("touches")].filter(Boolean)).catch(() => undefined);
+  await Promise.all([headerShape(headerLayout(look)) && load("header"), footerShape(look) && load("footer"), wantsShopLooks(look) && load("shop"), designUses(look, usesTouch) && load("touches"), designUses(look, hasStickers) && load("stickers")].filter(Boolean)).catch(() => undefined);
 }
 
 /** Whether a wanted part is here: at once when it was loaded with the shop's data, else as soon as it arrives. */
@@ -47,6 +48,7 @@ export function useFrameShape(part: Part, wanted: boolean): boolean {
 
 /** The parts themselves; drawn only once useFrameShape says they are here. */
 export const HeaderShapes = (props: ComponentProps<Drawn["header"]>) => (ready.header ? createElement(ready.header, props) : null);
+export const Stickers = (props: ComponentProps<Drawn["stickers"]>) => (ready.stickers ? createElement(ready.stickers, props) : null);
 export const FooterShapes = (props: ComponentProps<Drawn["footer"]>) => (ready.footer ? createElement(ready.footer, props) : null);
 /** The shop page's other layouts and notes, or undefined until they are here. */
 export const shopLooks = () => ready.shop;

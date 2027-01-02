@@ -46,6 +46,7 @@ import { StudioScalePreview } from "./StudioScalePreview";
 import { StudioTokenGovernance } from "./StudioTokenGovernance";
 import { snapSectionColorsToBrand } from "./tokenAudit";
 import { BOOKSTORE_RECIPES, buildRecipeSections } from "./pageRecipes";
+import { placeSticker } from "../../components/stickers";
 import { applyGridMessage } from "./gridPlacement";
 import { StudioAnnouncements } from "./StudioAnnouncements";
 import { StudioPages } from "./StudioPages";
@@ -767,6 +768,8 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
   const [quickFor, setQuickFor] = useState<string | null>(null);
   const [selectionRect, setSelectionRect] = useState<PreviewRect | null>(null);
   /** New screen: the page of a part's settings to open on. */
+  /** The sticker pressed on the page, so the part's settings open on it. */
+  const [pickedSticker, setPickedSticker] = useState<{ id: string; section: string; nonce: number } | null>(null);
   const [partOpenAt, setPartOpenAt] = useState<{ id: string; nonce: number } | null>(null);
   const [inspectorTab, setInspectorTab] = useState<"style" | "words" | undefined>(undefined);
   // A part's settings opened from its own inspector ("Open in Theme settings"): the inspector's Back returns to it.
@@ -2054,6 +2057,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
         setLeftTab("sections");
         setSelectedId(d.instanceId);
         setBlockId(typeof d.blockId === "string" ? d.blockId : null);
+        setPickedSticker(typeof d.sticker === "string" ? { id: d.sticker, section: d.instanceId, nonce: Date.now() } : null);
         if (d.click) openPicked(`s:${d.instanceId}:${typeof d.blockId === "string" ? d.blockId : ""}`, d.settings === true);
         else { setQuickFor(null); setMobilePanel("settings"); }
       }
@@ -2152,6 +2156,12 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
           if(field && (d.value < fieldBounds(field).min || d.value > fieldBounds(field).max)) return current;
           return applySpacing(current,d,allowed);
         });
+      }
+      if (d.type === "STICKER_PLACE" && typeof d.sectionId === "string" && typeof d.stickerId === "string" && Number.isFinite(d.x) && Number.isFinite(d.y)) {
+        change(current => updateSectionsById(current, [d.sectionId], x => {
+          const stickers = placeSticker(x.settings?.stickers, d.stickerId, d.x, d.y, d.phone === true);
+          return stickers ? { ...x, settings: { ...x.settings, stickers } } : x;
+        }), { label: d.phone === true ? "Move sticker on phones" : "Move sticker" });
       }
       if (d.type === "GRID_PLACE" && typeof d.sectionId === "string" && typeof d.blockId === "string") {
         change(current => applyGridMessage(current, d, getBlocksKey, updateSectionsById), { label: d.by ? (d.by.dw || d.by.dh ? "Resize block on grid" : "Nudge block on grid") : "Place block on grid" });
@@ -3619,7 +3629,7 @@ export function StudioEditor({ settings, onExit, onPersisted, appearance = "ligh
               </div>
             </div>
           )}
-          <StudioInspector openAt={partOpenAt} design={design} section={selected}
+          <StudioInspector openAt={partOpenAt} openSticker={pickedSticker?.section === selected.id ? pickedSticker : null} onStickerOpened={() => setPickedSticker(null)} onPhone={() => setDevice("mobile")} onShowSticker={id => postPreview({ type: "STICKER_SHOW", stickerId: id })} design={design} section={selected}
             onSaveColours={colours => { const id = selected.id; void saveColoursAs(colours, (d, scheme) => updateSectionsById(d, [id], s => ({ ...s, settings: { ...s.settings, ...sectionColourPatch(s.settings, { scheme }) } }))); }} blockId={blockId} onSelectBlock={setBlockId} colorSchemes={partSchemes}
             device={device} sharedBlocks={design.sharedBlocks || []} onSaveShared={saveSharedBlock} onPatchShared={patchSharedBlock} onInsertShared={insertSharedBlock}
             onAddBlock={() => openBlockPicker(selected.id)} onCopyBlock={id => copyBlockNow(selected, id)}
