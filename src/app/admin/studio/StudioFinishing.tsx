@@ -1,15 +1,17 @@
 // Finishing touches (from Colophon's designer, 31 December 2026): a few tasteful extras for a picked part, each a picture. How it
 // ends, the shape of its photos, what overlaps what, and gentle motion. Closed until wanted, with what is on in one line.
 // Every pick is an ordinary setting of the part, so it can still be fine tuned under More about it.
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { canHang, EDGE_PATHS, EDGE_SHAPES, hasFramedPhoto, PHOTO_FRAMES, PHOTO_HANGS } from "../../components/finishingTouches";
+import { canHang, canTouchPhoto, cutsEdge, EDGE_PATHS, EDGE_SHAPES, EDGE_TILES, GROUNDS, hasFramedPhoto, hasTitle, PHOTO_FRAMES, PHOTO_HANGS, PHOTO_TOUCHES, TITLE_LOOKS, usesInk } from "../../components/finishingTouches";
 
 type Patch = (patch: Record<string, any>, meta?: { label: string }) => void;
 type Touch = { id: string; label: string; patch: Record<string, any> };
 
 /** Parts that float over the page or are one thin line: nothing here suits them. */
-const NONE = new Set(["StickyAddToBagSection", "NewsletterPopupSection", "PromoStripSection", "PageContentSection"]);
+const NONE = new Set(["StickyAddToBagSection", "NewsletterPopupSection", "PromoStripSection"]);
+/** A written page is never moved, overlapped or cut to a shape: it has its own layouts for that. */
+const STILL = new Set(["PageContentSection"]);
 
 const ENTRANCES: (Touch & { blocks?: boolean })[] = [
   { id: "same", label: "Like the rest", patch: { animation: undefined, revealBlocks: undefined } },
@@ -30,7 +32,10 @@ const overlapOf = (s: any): string => !Number(s?.overlapAbove) ? "no" : OVERLAPS
 export function touchesOn(type: string, s: any): string[] {
   const named = (list: { value: string; label: string }[], v: unknown) => list.find(o => o.value === v)?.label.toLowerCase();
   const on: string[] = [];
+  if (hasTitle(type) && s?.titleLook) on.push(s.titleLook === "offset" ? "title in two inks" : s.titleLook === "strips" ? "title on paper strips" : "title in outline");
   if (s?.edgeShape) on.push(s.edgeShape === "line" ? "thin line" : `${named(EDGE_SHAPES, s.edgeShape)} edge`);
+  if (s?.dotGround) on.push("dotted background");
+  if (canTouchPhoto(type, s) && s?.photoTouch) on.push(s.photoTouch === "offset" ? "photo with an ink edge" : s.photoTouch === "tape" ? "taped photo" : "stack of prints");
   if (hasFramedPhoto(type) && s?.photoFrame) on.push(`${named(PHOTO_FRAMES, s.photoFrame)} photo`);
   if (canHang(type) && s?.photoHang) on.push("photo hangs over");
   if (Number(s?.overlapAbove) > 0) on.push("sits over the part above");
@@ -39,38 +44,46 @@ export function touchesOn(type: string, s: any): string[] {
   return on;
 }
 
-export function FinishingTouches({ type, settings: s, first, last, hasBlocks, onPatch, onPlay }: {
+export function FinishingTouches({ type, settings: s, first, last, hasBlocks, onPatch, onPlay, ink }: {
   type: string; settings: any; /** The page's first or last part has nothing above or below to overlap. */ first?: boolean; last?: boolean;
-  hasBlocks: boolean; onPatch: Patch; /** Plays the part's motion on the page. */ onPlay?: () => void;
+  hasBlocks: boolean; onPatch: Patch; /** Plays the part's motion on the page. */ onPlay?: () => void; /** The second colour's own row. */ ink?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   if (NONE.has(type)) return null;
   const on = touchesOn(type, s);
   const framed = hasFramedPhoto(type), hangs = canHang(type) && !last;
-  const cut = Boolean(EDGE_PATHS[s?.edgeShape]);
-  const hovers = [{ value: "", label: "As it is" }, ...(hasBlocks ? [{ value: "lift", label: "Lift" }, { value: "grow", label: "Grow" }] : []), ...(framed ? [{ value: "closer", label: "Closer" }] : [])];
+  const cut = cutsEdge(s?.edgeShape), still = STILL.has(type), held = canTouchPhoto(type, s) && (s?.photoTouch === "tape" || s?.photoTouch === "stack");
+  const hovers = [{ value: "", label: "As it is" }, ...(hasBlocks ? [{ value: "lift", label: "Lift" }, { value: "grow", label: "Grow" }] : []), ...(framed && !held ? [{ value: "closer", label: "Closer" }] : [])];
   const entrance = entranceOf(s), overlap = overlapOf(s);
   return <section className="studio-part-fold" data-studio-finish={open ? "open" : "closed"}>
     <button type="button" className="studio-part-fold-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span><strong>Finishing touches</strong><small>{on.length ? sentence(on) : "Edges, photo shapes and motion"}</small></span>
+      <span><strong>Finishing touches</strong><small>{on.length ? sentence(on) : still ? "Title, edge and background" : "Titles, edges, photos and motion"}</small></span>
       <ChevronDown size={16} aria-hidden="true" />
     </button>
     {open && <div className="studio-part-fold-body">
+      {hasTitle(type) && <Tiles title="Title" id="title" list={TITLE_LOOKS} now={s?.titleLook || ""} picture={v => <span className="studio-finish-title" data-look={v || "plain"}><b>Title</b></span>}
+        onPick={(v, label) => onPatch({ titleLook: v || undefined }, { label: `Title: ${label.toLowerCase()}` })} />}
+      {canTouchPhoto(type, s) && <Tiles title="Around the photos" id="touch" list={PHOTO_TOUCHES} now={s?.photoTouch || ""} picture={v => <span className="studio-finish-held" data-held={v || "as"} />}
+        onPick={(v, label) => onPatch({ photoTouch: v || undefined }, { label: `Around the photos: ${label.toLowerCase()}` })} />}
+      {usesInk(type, s) && ink}
       <Tiles title="Bottom edge" id="edge" list={EDGE_SHAPES} now={s?.edgeShape || ""} picture={v => <EdgePicture shape={v} />}
-        onPick={(v, label) => onPatch({ edgeShape: v || undefined, ...(v && s?.shapeDividerBottom ? { shapeDividerBottom: undefined } : {}), ...(EDGE_PATHS[v] && s?.photoHang ? { photoHang: undefined } : {}) }, { label: `Bottom edge: ${label.toLowerCase()}` })}
+        onPick={(v, label) => onPatch({ edgeShape: v || undefined, ...(v && s?.shapeDividerBottom ? { shapeDividerBottom: undefined } : {}), ...(cutsEdge(v) && s?.photoHang ? { photoHang: undefined } : {}) }, { label: `Bottom edge: ${label.toLowerCase()}` })}
         note={cut ? "The next part shows through. It needs a colour or photo of its own for the edge to show." : undefined} />
+      <Tiles title="Background" id="ground" list={GROUNDS} now={s?.dotGround || ""} picture={v => <span className="studio-finish-dots" data-dots={v || "none"} />}
+        onPick={(v, label) => onPatch({ dotGround: v || undefined }, { label: `Background: ${label.toLowerCase()}` })}
+        note={s?.dotGround && (s?.bgImageUrl || s?.bgGradientFrom) && !s?.bgColor ? "Your background picture or colours cover the dots." : undefined} />
       {framed && <Tiles title="Photo shape" id="frame" list={PHOTO_FRAMES} now={s?.photoFrame || ""} picture={v => <span className="studio-finish-photo" data-shape={v || "as"} />}
         onPick={(v, label) => onPatch({ photoFrame: v || undefined }, { label: `Photo shape: ${label.toLowerCase()}` })} />}
       {hangs && <Steps title="Photo hangs over the next part" id="hang" list={PHOTO_HANGS.map(o => ({ id: o.value, label: o.label }))} now={s?.photoHang || ""}
         onPick={v => onPatch({ photoHang: v || undefined, ...(v && cut ? { edgeShape: undefined } : {}) }, { label: v ? "Photo hangs over the next part" : "Photo stays inside its part" })} />}
-      {!first && <Steps title="Sits over the part above" id="over" list={OVERLAPS} now={overlap}
+      {!still && !first && <Steps title="Sits over the part above" id="over" list={OVERLAPS} now={overlap}
         onPick={v => onPatch({ overlapAbove: OVERLAPS.find(o => o.id === v)!.px }, { label: v === "no" ? "Back under the part above" : "Sits over the part above" })} />}
-      <Tiles title="As shoppers reach it" id="enter" list={ENTRANCES.filter(e => !e.blocks || hasBlocks).map(e => ({ value: e.id, label: e.label }))} now={entrance}
+      {!still && <Tiles title="As shoppers reach it" id="enter" list={ENTRANCES.filter(e => !e.blocks || hasBlocks).map(e => ({ value: e.id, label: e.label }))} now={entrance}
         picture={v => <span className="studio-finish-move" data-move={v}><i /><i /><i /></span>}
-        onPick={(v, label) => { onPatch(ENTRANCES.find(e => e.id === v)!.patch, { label: `Motion: ${label.toLowerCase()}` }); if (v !== "same" && v !== "still") onPlay?.(); }} />
-      {hovers.length > 1 && <Tiles title="When pointed at" id="point" list={hovers} now={s?.blockHover || ""} picture={v => <span className="studio-finish-point" data-point={v}><i /></span>}
+        onPick={(v, label) => { onPatch(ENTRANCES.find(e => e.id === v)!.patch, { label: `Motion: ${label.toLowerCase()}` }); if (v !== "same" && v !== "still") onPlay?.(); }} />}
+      {!still && hovers.length > 1 && <Tiles title="When pointed at" id="point" list={hovers} now={s?.blockHover || ""} picture={v => <span className="studio-finish-point" data-point={v}><i /></span>}
         onPick={(v, label) => onPatch({ blockHover: v || undefined }, { label: `When pointed at: ${label.toLowerCase()}` })} />}
-      <p className="studio-hint">Shoppers who ask their device for less motion see none.</p>
+      {!still && <p className="studio-hint">Shoppers who ask their device for less motion see none.</p>}
     </div>}
   </section>;
 }
@@ -102,7 +115,15 @@ function Steps({ title, id, list, now, onPick }: { title: string; id: string; li
 /** The same curve the page draws, over a strip of the next part. */
 const EdgePicture = ({ shape }: { shape: string }) => <svg viewBox="0 0 96 54" preserveAspectRatio="none">
   <rect width="96" height="54" className="studio-finish-under" />
-  <rect width="96" height={EDGE_PATHS[shape] ? 24.5 : 32} className="studio-finish-over" />
+  <rect width="96" height={cutsEdge(shape) ? 24.5 : 32} className="studio-finish-over" />
+  {EDGE_TILES[shape] && <EdgeTile shape={shape} />}
   {EDGE_PATHS[shape] && <path d={EDGE_PATHS[shape]} transform="translate(0 24) scale(.0667 .16)" className="studio-finish-over" />}
   {shape === "line" && <><rect y="32" width="96" height="22" className="studio-finish-over" /><rect y="32" width="96" height="1.4" className="studio-finish-ink" /></>}
 </svg>;
+/** A strip of the page's own tile, at the page's own size, or smaller where the tile is tall. */
+function EdgeTile({ shape }: { shape: string }) {
+  const { w, h, art } = EDGE_TILES[shape], k = Math.min(1, 24 / h), id = useId(), step = w * k;
+  return <g transform="translate(0 24)" className="studio-finish-over">
+    {Array.from({ length: Math.ceil(96 / step) }, (_, i) => <g key={i} transform={`translate(${(i * step).toFixed(2)} 0) scale(${k.toFixed(3)})`} dangerouslySetInnerHTML={{ __html: art.replace('id="d"', `id="${id}"`).replace("url(#d)", `url(#${id})`) }} />)}
+  </g>;
+}

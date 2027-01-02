@@ -288,14 +288,16 @@ const TABLET_STACK_CSS = `@media${DEVICE_MEDIA.tablet}{${FOOTER_SCOPE} .fm-foote
 // Rising dots into a solid ink footer (a Riso halftone): one 14px tile, seven rows of dots that grow until they
 // close up. Used as a mask, so the ink can be any colour. Unquoted url: no quotes, spaces or brackets in it.
 export const HALFTONE_HEIGHT = 56;
-const HALFTONE_MASK = (() => {
+/** Rows of dots growing downward in a 14 by 56 tile. The footer is drawn in them; a part's dotted edge is cut out by them (finishingTouches.ts). */
+export const HALFTONE_DOTS = (() => {
   let dots = "";
   for (let row = 0; row < 7; row++) {
     const r = Math.round((row + 1) / 7 * 78) / 10;
     for (const x of row % 2 ? [0, 14] : [7]) dots += `<circle cx="${x}" cy="${row * 7 + 7}" r="${r}"/>`;
   }
-  return `url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="${HALFTONE_HEIGHT}">${dots}<rect y="49" width="14" height="7"/></svg>`)})`;
+  return `${dots}<rect y="49" width="14" height="7"/>`;
 })();
+const HALFTONE_MASK = `url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="${HALFTONE_HEIGHT}">${HALFTONE_DOTS}</svg>`)})`;
 
 // Unset follows the theme: on for Riso Noir, off elsewhere, so other looks draw exactly as before.
 export const footerHalftoneOn = (d: any) => d?.footerHalftone === "on"

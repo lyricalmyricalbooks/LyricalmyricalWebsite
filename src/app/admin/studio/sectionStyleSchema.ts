@@ -2,7 +2,7 @@
 // Style / Layout / Visibility tabs with the shared field editor, replacing the old hand-written
 // "Layout & style" panel. The keys are the ones the storefront renderer already reads
 // (components/sectionRender.tsx, sectionStyleHelpers.ts) — no data changes.
-import { EDGE_SHAPES, PHOTO_FRAMES, PHOTO_HANGS } from "../../components/finishingTouches";
+import { EDGE_SHAPES, GROUNDS, PHOTO_FRAMES, PHOTO_HANGS, PHOTO_TOUCHES, TITLE_LOOKS } from "../../components/finishingTouches";
 import { BACKDROP_BLUR_OPTIONS, BOX_SHADOW_OPTIONS, CORNER_RADIUS_OPTIONS, HOVER_EFFECTS, SECTION_ANIMATIONS, SECTION_FONT_OPTIONS, SHAPE_DIVIDER_STYLES } from "../../components/sectionStyleHelpers";
 import { PADDING_KEYS } from "../../features/site/breakpoints";
 import { SPACE_STEPS } from "../../features/site/designTokens";
@@ -86,7 +86,11 @@ export function sectionStyleFields(colorSchemes: { id: string; name: string }[] 
     style("Effects", { key: "shapeDividerBottom", label: "Shape divider · bottom", kind: "select", options: SHAPE_DIVIDER_STYLES }),
     style("Effects", { key: "shapeDividerBottomColor", label: "Bottom divider colour", kind: "color" }),
     // Finishing touches (components/finishingTouches.ts), picked from pictures on the new screen (StudioFinishing.tsx).
+    style("Finishing touches", { key: "titleLook", label: "Title look", kind: "select", options: TITLE_LOOKS }),
     style("Finishing touches", { key: "edgeShape", label: "Bottom edge", kind: "select", options: EDGE_SHAPES, hint: "The next part shows through the edge, so it needs a colour or photo of its own." }),
+    style("Finishing touches", { key: "dotGround", label: "Dotted background", kind: "select", options: GROUNDS, hint: "Behind the words and photos. A background picture or two colours cover it." }),
+    style("Finishing touches", { key: "photoTouch", label: "Around the photos", kind: "select", options: PHOTO_TOUCHES, hint: "For parts whose photos stand in a frame, and the Poster and Side by side page layouts." }),
+    style("Finishing touches", { key: "touchInk", label: "Second colour", kind: "color", hint: "For the second ink, the paper strips, the ink edge, the tape or the print underneath. Blank uses your buttons' colour for ink, and paper for the rest." }),
     style("Finishing touches", { key: "photoFrame", label: "Photo shape", kind: "select", options: PHOTO_FRAMES, hint: "For parts whose photos stand in a frame: photo beside words, columns, team, galleries and the lookbook." }),
     style("Finishing touches", { key: "photoHang", label: "Photo hangs over the next part", kind: "select", options: PHOTO_HANGS, hint: "On computers and tablets, for a photo beside words." }),
     style("Finishing touches", { key: "overlapAbove", label: "Sits over the part above", kind: "range", min: 0, max: 240, suffix: "px", hint: "Slides this part up over the one before it." }),

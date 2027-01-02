@@ -21,7 +21,7 @@ export const SECTION_TOPICS: TopicSpec[] = [
     set("Boxes in it", "boxColor=Background", "raisedBoxColor=Raised boxes", "lineColor=Lines"), set("Around it", "cornerRadius=Round corners", "boxShadow=Shadow", "backdropBlur=Blur what is behind")),
   topic("shape", "Shape", "edges",
     set("Edges", "shapeDividerTop=Shape at the top", "shapeDividerTopColor=Its colour", "shapeDividerBottom=Shape at the bottom", "shapeDividerBottomColor=Its colour"),
-    set("Finishing touches", "edgeShape=Bottom edge", "photoFrame=Photo shape", "photoHang=Photo hangs over the next part", "overlapAbove=Sits over the part above")),
+    set("Finishing touches", "titleLook=Title look", "edgeShape=Bottom edge", "dotGround=Dotted background", "photoTouch=Around the photos", "touchInk=Second colour", "photoFrame=Photo shape", "photoHang=Photo hangs over the next part", "overlapAbove=Sits over the part above")),
   topic("move", "Movement", "move",
     set("As it appears", "animation=The whole part", "revealBlocks=One thing after another", "staggerStep=Wait between them", "motionDuration=How long it takes", "motionDelay=Wait before it starts"),
     set("When pointed at", "hoverEffect=The whole part", "blockHover=Things in it"), sw("sticky=Stays in sight while scrolling", "stickyTop=Distance from the top"), set("", "motionOffOnPhones=No movement on phones")),
