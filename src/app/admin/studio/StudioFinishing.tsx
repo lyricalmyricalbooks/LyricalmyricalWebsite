@@ -32,7 +32,7 @@ const overlapOf = (s: any): string => !Number(s?.overlapAbove) ? "no" : OVERLAPS
 export function touchesOn(type: string, s: any): string[] {
   const named = (list: { value: string; label: string }[], v: unknown) => list.find(o => o.value === v)?.label.toLowerCase();
   const on: string[] = [];
-  if (hasTitle(type) && s?.titleLook) on.push(s.titleLook === "offset" ? "title in two inks" : s.titleLook === "strips" ? "title on paper strips" : "title in outline");
+  if (hasTitle(type) && s?.titleLook) on.push(s.titleLook === "offset" ? "title in two colours" : s.titleLook === "strips" ? "title on paper strips" : "title in outline");
   if (s?.edgeShape) on.push(s.edgeShape === "line" ? "thin line" : `${named(EDGE_SHAPES, s.edgeShape)} edge`);
   if (hasGround(type, s) && s?.dotGround) on.push("dotted background");
   if (canTouchPhoto(type, s) && s?.photoTouch) on.push(s.photoTouch === "offset" ? "photo with an ink edge" : s.photoTouch === "tape" ? "taped photo" : "stack of prints");
@@ -44,9 +44,14 @@ export function touchesOn(type: string, s: any): string[] {
   return on;
 }
 
-export function FinishingTouches({ type, settings: s, first, last, hasBlocks, onPatch, onPlay, ink }: {
+/** The second colour while none is picked: ink is the colour of the shop's buttons, and strips, tape and prints are paper. */
+export const inkInUse = (s: any, buttons?: string) => s?.titleLook === "offset" || s?.photoTouch === "offset"
+  ? (buttons ? { colour: buttons, words: "Same as your buttons" } : undefined) : { colour: s?.photoTouch === "tape" && s?.titleLook !== "strips" ? "#e9e6cf" : "#ffffff", words: "Paper" };
+
+export function FinishingTouches({ type, settings: s, first, last, hasBlocks, onPatch, onPlay, ink, onColours }: {
   type: string; settings: any; /** The page's first or last part has nothing above or below to overlap. */ first?: boolean; last?: boolean;
   hasBlocks: boolean; onPatch: Patch; /** Plays the part's motion on the page. */ onPlay?: () => void; /** The second colour's own row. */ ink?: ReactNode;
+  /** Goes to the part's Colours. */ onColours?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   if (NONE.has(type)) return null;
@@ -54,6 +59,7 @@ export function FinishingTouches({ type, settings: s, first, last, hasBlocks, on
   const framed = hasFramedPhoto(type), hangs = canHang(type) && !last;
   const cut = cutsEdge(s?.edgeShape), still = STILL.has(type), held = canTouchPhoto(type, s) && (s?.photoTouch === "tape" || s?.photoTouch === "stack");
   const hovers = [{ value: "", label: "As it is" }, ...(hasBlocks ? [{ value: "lift", label: "Lift" }, { value: "grow", label: "Grow" }] : []), ...(framed && !held ? [{ value: "closer", label: "Closer" }] : [])];
+  const coloured = type === "ColourBandSection" || !hasGround(type, s) || !!(s?.bgColor || s?.sectionBackground || s?.colorSchemeId || s?.bgImageUrl || s?.bgGradientFrom);
   const entrance = entranceOf(s), overlap = overlapOf(s);
   return <section className="studio-part-fold" data-studio-finish={open ? "open" : "closed"}>
     <button type="button" className="studio-part-fold-head" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -68,7 +74,7 @@ export function FinishingTouches({ type, settings: s, first, last, hasBlocks, on
       {usesInk(type, s) && ink && <section className="studio-choice" data-finish="ink">{ink}</section>}
       <Tiles title="Bottom edge" id="edge" list={EDGE_SHAPES} now={s?.edgeShape || ""} picture={v => <EdgePicture shape={v} />}
         onPick={(v, label) => onPatch({ edgeShape: v || undefined, ...(v && s?.shapeDividerBottom ? { shapeDividerBottom: undefined } : {}), ...(cutsEdge(v) && s?.photoHang ? { photoHang: undefined } : {}) }, { label: `Bottom edge: ${label.toLowerCase()}` })}
-        note={cut ? "The next part shows through. It needs a colour or photo of its own for the edge to show." : undefined} />
+        note={cut && !coloured ? <>You can't see an edge while this part and the next are the same colour.{onColours && <button type="button" className="studio-link-button" onClick={onColours}>Give this part a colour</button>}</> : undefined} />
       {hasGround(type, s) && <Tiles title="Background" id="ground" list={GROUNDS} now={s?.dotGround || ""} picture={v => <span className="studio-finish-dots" data-dots={v || "none"} />}
         onPick={(v, label) => onPatch({ dotGround: v || undefined }, { label: `Background: ${label.toLowerCase()}` })}
         note={s?.dotGround && (s?.bgImageUrl || s?.bgGradientFrom) && !s?.bgColor ? "Your background picture or colours cover the dots." : undefined} />}
@@ -90,7 +96,7 @@ export function FinishingTouches({ type, settings: s, first, last, hasBlocks, on
 
 const sentence = (list: string[]) => { const t = list.join(", "); return t[0].toUpperCase() + t.slice(1); };
 
-function Tiles({ title, id, list, now, picture, onPick, note }: { title: string; id: string; list: { value: string; label: string }[]; now: string; picture: (value: string) => ReactNode; onPick: (value: string, label: string) => void; note?: string }) {
+function Tiles({ title, id, list, now, picture, onPick, note }: { title: string; id: string; list: { value: string; label: string }[]; now: string; picture: (value: string) => ReactNode; onPick: (value: string, label: string) => void; note?: ReactNode }) {
   return <section className="studio-choice" data-finish={id}>
     <h3 className="studio-part-sub">{title}</h3>
     <div className="studio-choice-grid" data-count={list.length} role="group" aria-label={title}>
@@ -114,7 +120,7 @@ function Steps({ title, id, list, now, onPick }: { title: string; id: string; li
 
 /** The same curve the page draws, over a strip of the next part. */
 const EdgePicture = ({ shape }: { shape: string }) => <svg viewBox="0 0 96 54" preserveAspectRatio="none">
-  <rect width="96" height="54" className="studio-finish-under" />
+  <rect y="18" width="96" height="36" className="studio-finish-under" />
   <rect width="96" height={cutsEdge(shape) ? 24.5 : 32} className="studio-finish-over" />
   {EDGE_TILES[shape] && <EdgeTile shape={shape} />}
   {EDGE_PATHS[shape] && <path d={EDGE_PATHS[shape]} transform="translate(0 24) scale(.0667 .16)" className="studio-finish-over" />}
@@ -122,8 +128,8 @@ const EdgePicture = ({ shape }: { shape: string }) => <svg viewBox="0 0 96 54" p
 </svg>;
 /** A strip of the page's own tile, at the page's own size, or smaller where the tile is tall. */
 function EdgeTile({ shape }: { shape: string }) {
-  const { w, h, art } = EDGE_TILES[shape], k = Math.min(1, 24 / h), id = useId(), step = w * k;
+  const { w, h, art } = EDGE_TILES[shape], k = shape === "ticket" ? .58 : Math.min(1, 24 / h), id = useId(), wide = shape === "ticket" ? .7 : k, step = w * wide;
   return <g transform="translate(0 24)" className="studio-finish-over">
-    {Array.from({ length: Math.ceil(96 / step) + 1 }, (_, i) => <g key={i} transform={`translate(${(i * step).toFixed(2)} 0) scale(${(k * 1.01).toFixed(4)} ${k.toFixed(4)})`} dangerouslySetInnerHTML={{ __html: art.replace('id="d"', `id="${id}"`).replace("url(#d)", `url(#${id})`) }} />)}
+    {Array.from({ length: Math.ceil(96 / step) + 1 }, (_, i) => <g key={i} transform={`translate(${(i * step).toFixed(2)} 0) scale(${(wide * 1.01).toFixed(4)} ${k.toFixed(4)})`} dangerouslySetInnerHTML={{ __html: art.replace('id="d"', `id="${id}"`).replace("url(#d)", `url(#${id})`) }} />)}
   </g>;
 }

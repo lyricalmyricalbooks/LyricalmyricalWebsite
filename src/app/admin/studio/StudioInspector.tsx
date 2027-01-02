@@ -17,7 +17,7 @@ import { blockLabel, outlineBlockLabel } from "./StudioOutline";
 import { autoFitSection, resetPhoneLayout } from "./autoMobile";
 import { ColourChoice } from "./StudioColourChoice";
 import { lostWords, plainWords, sectionColourPatch, sectionColours, SPACES, spaceNow, spacePatch } from "./sectionLooks";
-import { FinishingTouches } from "./StudioFinishing";
+import { FinishingTouches, inkInUse } from "./StudioFinishing";
 import { touchFits } from "../../components/finishingTouches";
 import { PartLayoutChoice, type PartLayoutPicker } from "./StudioPartLayout";
 import { isLayoutKey } from "./partLayouts";
@@ -243,7 +243,8 @@ export function StudioInspector({ section, blockId, colorSchemes, design, onSave
           </div>
         </section>
         <FinishingTouches key={`finish:${section.id}`} type={section.type} settings={section.settings} first={sectionRoom ? !sectionRoom.up : false} hasBlocks={!!key && Array.isArray(blocks) && blocks.length > 0} onPatch={onPatch} onPlay={onReplayMotion}
-          ink={styleFields.filter(f => f.key === "touchInk").map(styleRow)} />
+          ink={styleFields.filter(f => f.key === "touchInk").map(f => styleRow({ ...f, hint: undefined, inUse: inkInUse(section.settings, design?.buttonColor || design?.primaryColor) } as SectionStyleField))}
+          onColours={() => { const at = bodyRef.current?.querySelector<HTMLElement>("[data-studio-colours]"); at?.scrollIntoView({ block: "start", behavior: "smooth" }); at?.querySelector("button")?.focus({ preventScroll: true }); }} />
       </div>}
       {tab === "content" && !(listed && changedOnly) && <>
         {!listed && blocksCard}

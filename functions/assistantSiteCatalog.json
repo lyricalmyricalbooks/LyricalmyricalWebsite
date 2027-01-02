@@ -2039,7 +2039,7 @@
 {"key":"shapeDividerTopColor","label":"Top divider colour","kind":"color","group":"Effects"},
 {"key":"shapeDividerBottom","label":"Shape divider · bottom","kind":"select","options":[["none","None"],["slope","Slope"],["curve","Curve"],["wave","Wave"]],"group":"Effects"},
 {"key":"shapeDividerBottomColor","label":"Bottom divider colour","kind":"color","group":"Effects"},
-{"key":"titleLook","label":"Title look","kind":"select","options":[["","Plain"],["offset","Second ink"],["strips","Paper strips"],["outline","Outline"]],"group":"Finishing touches"},
+{"key":"titleLook","label":"Title look","kind":"select","options":[["","Plain"],["offset","Two colours"],["strips","Paper strips"],["outline","Outline"]],"group":"Finishing touches"},
 {"key":"edgeShape","label":"Bottom edge","kind":"select","options":[["","Straight"],["line","Line"],["curve","Curve"],["slope","Slope"],["wave","Wave"],["dots","Rising dots"],["torn","Torn paper"],["ticket","Ticket"]],"group":"Finishing touches"},
 {"key":"dotGround","label":"Dotted background","kind":"select","options":[["","Plain"],["fine","Fine dots"],["big","Big dots"]],"group":"Finishing touches"},
 {"key":"photoTouch","label":"Around the photos","kind":"select","options":[["","As it is"],["offset","Ink edge"],["tape","Taped"],["stack","Stacked prints"]],"group":"Finishing touches"},

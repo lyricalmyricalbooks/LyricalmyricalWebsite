@@ -10,7 +10,7 @@ import { BLOCK_HOVERS, BLOCK_REVEALS, PARALLAX } from "../../components/sectionM
 
 export type SectionTab = "style" | "layout" | "visibility";
 type Option = { value: string; label: string };
-export type SectionStyleField = { key: string; label: string; tab: SectionTab; group: string; hint?: string } & (
+export type SectionStyleField = { key: string; label: string; tab: SectionTab; group: string; hint?: string; /** A colour: what shows while none is picked. */ inUse?: { colour: string; words: string } } & (
   | { kind: "text" | "textarea" | "html" | "color" | "image" | "toggle" | "date" }
   | { kind: "number" | "range"; min: number; max: number; step?: number; suffix?: string }
   | { kind: "select"; options: Option[] });

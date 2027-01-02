@@ -5,7 +5,7 @@
 //   photo shows through and nobody has to match two colours by hand.
 // - The next part gets the room it loses back as a clear border, which its own background runs under.
 import type { OptionItem } from "./sectionStyleHelpers";
-import { PHONE_MAX } from "../features/site/breakpoints";
+import { PHONE_MAX, UP_TO } from "../features/site/breakpoints";
 import { contrastRatio, inkLettering, parseColor, readableOn } from "../features/site/colorSchemes";
 import { HALFTONE_DOTS, HALFTONE_HEIGHT } from "../features/site/footerStyle";
 
@@ -21,7 +21,7 @@ export const EDGE_SHAPES: OptionItem[] = [
 ];
 export const TITLE_LOOKS: OptionItem[] = [
   { value: "", label: "Plain" },
-  { value: "offset", label: "Second ink" },
+  { value: "offset", label: "Two colours" },
   { value: "strips", label: "Paper strips" },
   { value: "outline", label: "Outline" },
 ];
@@ -69,7 +69,7 @@ const TORN = (() => {
 export const EDGE_TILES: Record<string, { w: number; h: number; art: string }> = {
   dots: { w: 14, h: HALFTONE_HEIGHT, art: `<mask id="d"><rect width="14" height="56" fill="white"/><g fill="black">${HALFTONE_DOTS}</g></mask><rect width="14" height="56" mask="url(#d)"/>` },
   torn: { w: 480, h: 30, art: TORN },
-  ticket: { w: 28, h: 16, art: `<path d="M0 0H28V16H23A9 9 0 0 0 5 16H0Z"/>` },
+  ticket: { w: 44, h: 24, art: `<path d="M0 0H44V24H37A15 15 0 0 0 7 24H0Z"/>` },
 };
 const svgUrl = (head: string, art: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' ${head}>${art}</svg>`)}")`;
 /** The strip an edge is cut from, and how tall it is; nothing for a straight edge or a line. */
@@ -132,8 +132,8 @@ function titleCss(root: string, type: string, s: any, on: Ground): string {
   const t = page ? `${root} h1:is(.pl-title,[data-page-title])` : `${root} :is(h1,h2):not(:is([data-theme-field="html"],[data-theme-field="content"],.prose) *)`;
   const own = colour(s.touchInk), paper = on.band ? "var(--band-bg,var(--btn-bg,var(--accent)))" : colour(s.bgColor) || colour(on.ground) || "var(--bg-color)";
   const fade = s.headingGradientFrom && s.headingGradientTo ? colour(s.headingGradientFrom) : "";
-  if (s.titleLook === "offset") return `${t}{${fade ? `filter:drop-shadow(.055em .05em 0 ${inkOf(s, on)})` : `text-shadow:.055em .05em 0 ${inkOf(s, on)}`}}`;
-  if (s.titleLook === "outline") return fade ? "" : `${t}{-webkit-text-fill-color:${paper};-webkit-text-stroke:max(2.4px,.044em) currentColor;paint-order:stroke fill;letter-spacing:.01em}`;
+  if (s.titleLook === "offset") return `${t}{${fade ? `filter:drop-shadow(.055em .05em 0 ${inkOf(s, on)})` : `text-shadow:.055em .05em 0 ${inkOf(s, on)}`}}${fade ? "" : `@media${UP_TO.mobile}{${t}{text-shadow:.042em .038em 0 ${inkOf(s, on)}}}`}`;
+  if (s.titleLook === "outline") return fade ? "" : `${t}{-webkit-text-fill-color:${paper};-webkit-text-stroke:max(1.8px,.042em) currentColor;paint-order:stroke fill;letter-spacing:.01em}`;
   // The title's own colour becomes the paper and the letters are cut out of it, so any pair of colours that could be read still can. The
   // paper is a border image that reaches past the words: it takes no room, so a title sized to its longest word still fits.
   if (s.titleLook === "strips") {
@@ -152,13 +152,16 @@ function photoCss(root: string, type: string, s: any, on: Ground): string {
   const f = `${root} :is([data-photo-frame],.pl-picture)`, ink = colour(s.touchInk), tilt = `${f}:nth-child(even):not(.pl-picture),${root} :is(figure,[data-block-id]):nth-child(even) [data-photo-frame]`;
   if (s.photoTouch === "offset") { const by = many ? "clamp(4px,.5vw,7px)" : "clamp(7px,.9vw,13px)"; return `${f}{box-shadow:${by} ${by} 0 ${inkOf(s, on)}}`; }
   // The top of a page has less room than the rest of it.
-  const free = `${root}{overflow-x:clip}${root} .pl-picture{margin-top:14px}${f}{position:relative;overflow:visible!important}${f}>div{overflow:hidden;border-radius:inherit}`;
+  const free = `${root}{overflow-x:clip}${root} .pl-picture{margin-top:${s.photoTouch === "tape" ? 30 : 14}px}${f}{position:relative;overflow:visible!important}${f}>div{overflow:hidden;border-radius:inherit}`;
+  const third = `:is(${f}:nth-child(3n):not(.pl-picture),${root} :is(figure,[data-block-id]):nth-child(3n) [data-photo-frame])`;
   const sheet = (at: string, css: string) => `${f}::${at}{content:"";position:absolute;pointer-events:none;${css}}`;
   if (s.photoTouch === "tape") {
-    const tall = many ? "clamp(12px,1.7vw,24px)" : "clamp(22px,2vw,28px)", strip = `z-index:2;top:calc(${tall} / -2);width:clamp(56px,24%,104px);height:${tall};background:${ink || "rgb(233 230 207/.86)"};box-shadow:0 1px 3px rgb(0 0 0/.18);`;
-    return `${free}${f}{rotate:-1.6deg${many ? ";scale:.95" : ""}}${tilt}{rotate:1.3deg}${sheet("before", `${strip}left:clamp(-26px,-2vw,-12px);rotate:-38deg`)}${sheet("after", `${strip}right:clamp(-26px,-2vw,-12px);rotate:36deg`)}`
+    const tall = many ? "clamp(12px,1.7vw,24px)" : "clamp(22px,2vw,28px)", strip = `z-index:2;top:calc(${tall} / -4);width:clamp(52px,22%,92px);height:${tall};background:${ink || "rgb(233 230 207/.86)"};box-shadow:0 1px 3px rgb(0 0 0/.18);`;
+    return `${free}${f}{rotate:-1.6deg${many ? ";scale:.95" : ""}}${tilt}{rotate:1.3deg}${sheet("before", `${strip}left:clamp(-20px,-1.4vw,-12px);rotate:-32deg`)}${sheet("after", `${strip}right:clamp(-20px,-1.4vw,-12px);rotate:29deg`)}`
       // A photo with no corners, or one of several, hangs from one strip at the top.
-      + (many || s.photoFrame === "arch" || s.photoFrame === "oval" ? `${f}::before{left:34%;width:32%;rotate:-3deg}${f}::after{content:none}` : "");
+      + (many || s.photoFrame === "arch" || s.photoFrame === "oval" ? `${f}::before{top:calc(${tall} / -2);left:34%;width:32%;rotate:-3deg}${f}::after{content:none}` : "")
+      // No two in a row hang alike.
+      + (many ? `${third}{rotate:-.5deg}${third}::before{left:46%;rotate:4deg}` : "");
   }
   if (s.photoTouch === "stack") {
     const print = "inset:0;z-index:-1;border-radius:inherit;box-shadow:0 1px 5px rgb(0 0 0/.3);";

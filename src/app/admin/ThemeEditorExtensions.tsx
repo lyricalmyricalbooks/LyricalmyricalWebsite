@@ -55,25 +55,26 @@ const UNSET_SWATCH = "linear-gradient(to top right, #fff calc(50% - 1px), #e8402
  * "not set" (the section or theme default applies), so it must not look like black: the swatch shows
  * the "none" tile and the text box says so.
  */
-function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7" }: {
+function ColorField({ label, value, onChange, tidy = false, size = "w-7 h-7", inUse }: {
   label: string; value: any; onChange: (value: string) => void; tidy?: boolean; size?: string;
+  /** What shows while none is picked, where that is known: the colour itself and where it comes from. */ inUse?: { colour: string; words: string };
 }) {
   const text = typeof value === "string" ? value : "";
   const unset = !text.trim();
   return (
     <div data-color-field data-color-unset={unset ? "true" : undefined}>
       <div className={`${size} flex-shrink-0 rounded-lg relative overflow-hidden`}
-        style={{ background: unset ? UNSET_SWATCH : text }} title={unset ? "Not set" : text}>
+        style={{ background: unset ? inUse?.colour || UNSET_SWATCH : text }} title={unset ? inUse?.words || "Not set" : text}>
         <input aria-label={label}
           type="color"
-          value={normalizeHexForColorInput(unset ? "#000000" : text)}
+          value={normalizeHexForColorInput(unset ? inUse?.colour || "#000000" : text)}
           onChange={(e) => onChange(e.target.value)}
           className="absolute inset-0 opacity-0 cursor-pointer scale-150"
         />
       </div>
       <input aria-label={label}
         value={text}
-        placeholder="Not set (uses the default)"
+        placeholder={inUse?.words || "Not set (uses the default)"}
         onChange={(e) => onChange(e.target.value)}
         onBlur={tidy ? (e) => {
           // Only tidy things that are meant to be hex ("abc", "#AABBCC", "aabbcc"). Blank must stay
@@ -2577,7 +2578,7 @@ export function SectionFieldEditor({
       return (
         <div>
           {labelEl}
-          <ColorField label={field.label} value={value} onChange={onChange} tidy />
+          <ColorField label={field.label} value={value} onChange={onChange} tidy inUse={(field as any).inUse} />
         </div>
       );
     case "number":
