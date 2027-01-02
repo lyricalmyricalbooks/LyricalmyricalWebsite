@@ -3,7 +3,7 @@ import { isLiveBook } from "./liveBook";
 import { displayPrice } from "./displayPrice";
 import { regionProps } from "./storefrontRegions";
 import { quickAddChoice } from "./buyable";
-import { useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import toast from "react-hot-toast";
 import { Heart, ArrowLeft, ShoppingBag, Trash2, Share2 } from "lucide-react";
@@ -26,6 +26,7 @@ import { breakableTitle } from "./titleBreaks";
 import { contentMaxWidth } from "./headerNav";
 import { smallPageStyle } from "./smallPageLook";
 import { BesidePhoto } from "./SmallPagePhoto";
+import { RescueBooks, rescueBooks, rescueButtonLook } from "./extras/rescue-books/rescuePicks";
 import { usePreviewStep } from "./previewStep";
 import { idsToMerge, sharedWishlistIds, wishlistShareUrl } from "./wishlistShare";
 
@@ -68,6 +69,7 @@ function WishlistContent() {
   const step = usePreviewStep(), live = books.filter(b => isLiveBook(b as any)), saved = live.filter(b => ids.includes(b.id));
   const items = step === "empty" ? [] : step === "books" && !saved.length ? live.slice(0, 4) : saved;
   const design = settings?.design;
+  const picks = items.length ? [] : rescueBooks(design, books);
 
   async function shareList() {
     const url = wishlistShareUrl(items.map(b => b.id), window.location.origin, import.meta.env.BASE_URL || "/");
@@ -160,18 +162,19 @@ function WishlistContent() {
           </button>
         </div>
       ) : items.length === 0 ? (
-        <BesidePhoto design={design}><div {...regionProps("wishlistEmpty")} className="flex flex-col items-center justify-center py-32 gap-6">
+        <BesidePhoto design={design}><div {...regionProps("wishlistEmpty")} className={`flex flex-col items-center justify-center gap-6 ${picks.length ? "py-14" : "py-32"}`}>
           <div className="w-16 h-16 rounded-full border border-white/10 flex items-center justify-center">
             <Heart size={20} strokeWidth={1.4} className="text-white/40" />
           </div>
           <p className="text-white/80 text-sm tracking-[0.2em] uppercase">{getCopy(settings?.design, "wishlistEmpty")}</p>
           <Link
             to="/"
-            className="border border-white/40 px-8 py-3 rounded-full text-xs tracking-[0.2em] uppercase hover:bg-white/5 transition-all"
+            {...(picks.length ? rescueButtonLook(design) : { className: "border border-white/40 px-8 py-3 rounded-full text-xs tracking-[0.2em] uppercase hover:bg-white/5 transition-all" })}
           >
             {getCopy(settings?.design, "wishlistBrowse")}
           </Link>
-        </div></BesidePhoto>
+        </div>
+        {picks.length > 0 && <div className="mx-auto px-6 pb-16" style={{ maxWidth: pageWidth }}><Suspense fallback={null}><RescueBooks design={design} picks={picks} button={false}><h2 className="mb-6 text-xl font-bold">{getCopy(design, "rescueWishlist")}</h2></RescueBooks></Suspense></div>}</BesidePhoto>
       ) : (
         <div {...regionProps("wishlistGrid")} data-ga-list="Wishlist" style={{ maxWidth: pageWidth }} className="mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
           {items.map(book => {

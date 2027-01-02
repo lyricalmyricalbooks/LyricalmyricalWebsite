@@ -36,6 +36,8 @@ const RULES: Rule[] = [
   { id: "cards-set", match: /^(productTitleColor|productPriceColor)$/, when: follows("cards"), say: "Your book cards follow a colour set you picked for them.", way: ownColours("cards") },
   { id: "buy-set", match: /^pdp(Card(Bg|BorderColor|ShadowColor)|Chip(TextColor|BorderColor|ActiveBg|ActiveText)|TitleColor|PriceColor)$/, when: follows("buyCard"), say: "This card follows a colour set you picked for it.", way: ownColours("buyCard") },
   { id: "bag-set", match: /^cartDrawer(Bg|Text|Muted|Surface|Border|EdgeColor|ShadowColor)$/, when: follows("cartDrawer"), say: "Your bag follows a colour set you picked for it.", way: ownColours("cartDrawer") },
+  { id: "checkout-solid", match: /^cartDrawer(CheckoutShadow|ShowCheckoutArrow)$/, when: d => d.cartDrawerLoudCheckout === true,
+    say: "The solid Checkout button shows the total, with no shadow or arrow.", way: { key: "cartDrawerLoudCheckout", value: false, label: "Use the plain button instead" } },
 
   // Where the header's layout puts the logo and the links.
   { id: "logo-placed", match: /^logoPosition$/, when: header("split", "rail", "centered", "market", "own", ...HEADER_SHAPES), say: "Your header's layout decides where the logo goes. Pick another layout to move it." },

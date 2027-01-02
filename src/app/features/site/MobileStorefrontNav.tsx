@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Menu as MenuIcon, Minus, Plus, X } from "lucide-react";
 import { accountsEnabled } from "./customerAccounts";
 import { Link, useLocation } from "react-router";
-import { navActiveColor } from "./headerNav";
+import { contentMaxWidth, contentSideMargin, contentWidthMode, navActiveColor } from "./headerNav";
 import { NavDropdown } from "./NavDropdown";
 import { elementScheme } from "./colorSchemes";
 import { CurrencySelector } from "../../CurrencyContext";
@@ -48,27 +48,38 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
   // "Menu button beside the name": the header draws this menu itself (PhoneHeaderMenu), so nothing below the header row.
   if (!everywhere && mobileNavStyle(d) === "icon") return null;
   if (!everywhere && mobileNavStyle(d) === "tabs") return <MobileNavTabs design={design} d={d} groups={groups} showThemeToggle={showThemeToggle} pathname={pathname} slug={slug} social={menuSocial} />;
+  const listed = (to: string) => [...groups.primary, ...groups.secondary].some(item => itemPath(item, slug) === to || subLinks(item, slug).some(c => c.to === to));
   // The menu's links, drawn by the drop-down and by the full-screen panel (`big` for the main links in the panel).
-  const links = (close: () => void, big?: BigLink) => { const rest = big?.every ? { className: big.className, style: big.style } : { className: linkClass }; return <>
-    {primary.map(item => {
+  const artists = d.phoneMenuMore === true && !listed("/artists"), track = d.phoneMenuMore === true && !listed("/track"), stands = String(d.phoneMenuHighlight || "").trim();
+  const standOut = (to: string): CSSProperties | undefined => stands && to === stands ? { color: d.announcementBg || "var(--accent)" } : undefined;
+  const links = (close: () => void, big?: BigLink) => { const rest = big?.every ? { className: big.className, style: big.style } : { className: linkClass }; const lined = !!big && d.phoneMenuLines === true, row = lined ? "border-b border-current/25" : undefined;
+    // With lines, everything that is not a page sits in one quiet row at the foot.
+    const foot = { className: "flex min-h-11 items-center text-[15px] font-semibold hover:opacity-70" }, small = lined ? foot : rest;
+    return <>
+    {primary.map((item, at) => {
       const to = itemPath(item, slug); const own = here(to);
-      const main = <SmartLink newTab className={big?.className || linkClass} onClick={close} to={to} {...own} style={{ ...big?.style, ...own.style }}>{item.label}</SmartLink>;
+      const main = <SmartLink newTab className={big?.className || linkClass} onClick={close} to={to} {...own} style={{ ...big?.style, ...own.style, ...(big ? standOut(to) : undefined) }}>{lined ? calmWord(item.label) : item.label}</SmartLink>;
+      const more = big && artists && at === 0 && <div key="artists" className={row}><Link className={big.className} onClick={close} to="/artists" {...here("/artists")} style={{ ...big.style, ...here("/artists").style }}>{getCopy(design, "phoneMenuArtists")}</Link></div>;
       const subs = subLinks(item, slug).map(c => <SmartLink newTab key={c.key} className={`${linkClass} pl-10`} onClick={close} to={c.to} {...here(c.to)}>{c.label}</SmartLink>);
       // Style › Header & announcement bar › "Phone menu: sub-categories fold under a +": the category's own link, and a + that shows its sub-categories.
-      if (d.phoneMenuFoldSubs === true && subs.length > 0) return <FoldItem key={item.key} design={design} label={item.label} main={main} subs={subs} startOpen={subs.some(s => s.props["aria-current"])} />;
-      return <div key={item.key}>{main}{subs}</div>;
+      if (d.phoneMenuFoldSubs === true && subs.length > 0) return <Fragment key={item.key}><div className={row}><FoldItem design={design} label={item.label} main={main} subs={subs} startOpen={subs.some(s => s.props["aria-current"])} /></div>{more}</Fragment>;
+      return <Fragment key={item.key}><div className={row}>{main}{subs}</div>{more}</Fragment>;
     })}
-    {d.showSecondaryNavigation !== false && groups.secondary.length > 0 && <div role="group" aria-label={getCopy(design, "secondaryNavigationAria")} className="border-t border-current/20" data-studio-target="menus:header-order|style:header|copy:Header" data-studio-label="Publisher navigation">
-      {groups.secondary.map(item => item.kind === "page" && <Link key={item.key} className={linkClass} onClick={close} to={`/page/${item.page.slug}`} {...here(`/page/${item.page.slug}`)}>{item.label}</Link>)}
+    {d.showSecondaryNavigation !== false && groups.secondary.length > 0 && <div role="group" aria-label={getCopy(design, "secondaryNavigationAria")} className={lined ? "" : "border-t border-current/20"} data-studio-target="menus:header-order|style:header|copy:Header" data-studio-label="Publisher navigation">
+      {groups.secondary.map(item => item.kind === "page" && <div key={item.key} className={row}><Link className={lined ? big.className : linkClass} onClick={close} to={`/page/${item.page.slug}`} {...here(`/page/${item.page.slug}`)} style={{ ...(lined ? big.style : undefined), ...here(`/page/${item.page.slug}`).style, ...(big ? standOut(`/page/${item.page.slug}`) : undefined) }}>{item.label}</Link></div>)}
     </div>}
     {/* In the panel the rest sit in a quieter list under a rule. */}
-    {big && !big.every && <hr className="mx-6 my-3 border-current/15" />}
-    {!d.hideHeaderSearch && <button {...rest} className={`${rest.className} text-left`} onClick={() => { close(); onSearch(); }}>{getCopy(design, "navSearch")}</button>}
-    {headerButtonTo(d) && <SmartLink className={big?.className || linkClass} style={big?.style} onClick={close} to={headerButtonTo(d)}>{getCopy(design, "headerButtonLabel")}</SmartLink>}
-    {!d.hideHeaderWishlist && <Link {...rest} onClick={close} to="/wishlist">{getCopy(design, "ariaWishlist")}</Link>}
-    {!d.hideHeaderAccount && accountsEnabled(design) && <Link {...rest} onClick={close} to="/account">{getCopy(design, "ariaAccount")}</Link>}
-    {!d.hideCurrencySelector && <div className="px-6 py-3 [&_select]:-my-3 [&_select]:py-3"><CurrencySelector label={getCopy(design, "currencyLabel")} ariaLabel={getCopy(design, "ariaCurrency")} /></div>}
-    {showThemeToggle && <div className="px-6 py-3"><ThemeToggle label={getCopy(design, "ariaThemeToggle")} /></div>}
+    {big && !big.every && !lined && <hr className="mx-6 my-3 border-current/15" />}
+    {lined && headerButtonTo(d) && <div className={row}><SmartLink className={big.className} style={big.style} onClick={close} to={headerButtonTo(d)}>{getCopy(design, "headerButtonLabel")}</SmartLink></div>}
+    <div className={lined ? "flex flex-wrap items-center gap-x-5 gap-y-1 pt-4" : "contents"} style={lined ? { paddingInline: "var(--page-side, 24px)" } : undefined}>
+    {!d.hideHeaderSearch && <button {...small} className={`${small.className} text-left`} onClick={() => { close(); onSearch(); }}>{getCopy(design, "navSearch")}</button>}
+    {!lined && headerButtonTo(d) && <SmartLink className={big?.className || linkClass} style={big?.style} onClick={close} to={headerButtonTo(d)}>{getCopy(design, "headerButtonLabel")}</SmartLink>}
+    {!d.hideHeaderWishlist && <Link {...small} onClick={close} to="/wishlist">{getCopy(design, "ariaWishlist")}</Link>}
+    {!d.hideHeaderAccount && accountsEnabled(design) && <Link {...small} onClick={close} to="/account">{getCopy(design, "ariaAccount")}</Link>}
+    {big && track && <Link {...small} onClick={close} to="/track">{getCopy(design, "phoneMenuTrack")}</Link>}
+    {!d.hideCurrencySelector && <div className={`${lined ? "" : "px-6 "}py-3 [&_select]:-my-3 [&_select]:py-3`}><CurrencySelector label={lined ? "" : getCopy(design, "currencyLabel")} ariaLabel={getCopy(design, "ariaCurrency")} /></div>}
+    {showThemeToggle && <div className={`${lined ? "" : "px-6 "}py-3`}><ThemeToggle label={getCopy(design, "ariaThemeToggle")} /></div>}
+    </div>
     {menuSocial.length > 0 && <MenuSocial design={design} links={menuSocial} />}
   </>; };
   // Style › Header layout › "Menu button opens a full-screen panel": the whole screen, big links (Shopify and
@@ -86,7 +97,8 @@ export function MobileStorefrontNav({ design, pages, onSearch, showThemeToggle =
   </details>;
 }
 
-const PANEL_CSS = `@media (prefers-reduced-motion: no-preference){.fm-menu-panel{animation:fm-menu-panel-in .28s cubic-bezier(.2,.7,.2,1)}}
+// The cookie question waits behind the open menu: it would sit on top of Search and the currency.
+const PANEL_CSS = `body:has(.fm-menu-panel) .fm-cookie{visibility:hidden}@media (prefers-reduced-motion: no-preference){.fm-menu-panel{animation:fm-menu-panel-in .28s cubic-bezier(.2,.7,.2,1)}}
 @keyframes fm-menu-panel-in{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}`;
 
 /** A main link in the full-screen menu; `every` gives search, the saved list and sign-in the same size as the pages. */
@@ -108,7 +120,7 @@ function PhonePanelMenu({ design, links, asWord = false }: { asWord?: boolean; d
     const before = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     // Opened by the designer, the keyboard stays where the owner is typing.
-    if ((window as any).__studioOpenOverlay !== "menu") panel.current?.querySelector<HTMLElement>("button, a")?.focus();
+    if ((window as any).__studioOpenOverlay !== "menu") panel.current?.focus();
     return () => { document.body.style.overflow = before; };
   }, [open]);
   const d = layerDesign(design, design?.storefront);
@@ -116,28 +128,30 @@ function PhonePanelMenu({ design, links, asWord = false }: { asWord?: boolean; d
   const word = phoneMenuWord(d), plainButton = asWord || word;
   const size = Number(d.phoneMenuLinkSize) || 0;
   const { cartCount, setIsCartOpen } = useCart();
-  const big: BigLink = { every: word && size > 0, className: `block min-h-12 px-6 ${size ? "" : "py-2.5 text-[1.75rem] leading-tight"} hover:opacity-70`, style: { fontFamily: "var(--heading-font, inherit)", paddingInline: "var(--page-side, 24px)", ...(size ? { fontSize: size, lineHeight: 1.18, letterSpacing: "-.035em", fontWeight: "var(--rp-heading-weight, 600)" as any } : {}) } };
+  const big: BigLink = { every: word && size > 0, className: `block min-h-12 px-6 ${size ? (d.phoneMenuLines === true ? "py-3.5" : "") : "py-2.5 text-[1.75rem] leading-tight"} hover:opacity-70`, style: { fontFamily: "var(--heading-font, inherit)", paddingInline: "var(--page-side, 24px)", ...(size ? { fontSize: size, lineHeight: 1.18, letterSpacing: d.phoneMenuLines === true ? "-.015em" : "-.035em", fontWeight: "var(--rp-heading-weight, 600)" as any } : {}) } };
   return <div className="relative shrink-0" data-ga-menu="phone" data-studio-target="style:header|menus:categories|copy:Header" data-studio-label="Mobile navigation">
     <button ref={button} type="button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}
       className={plainButton ? "fm-hdr-word flex min-h-11 cursor-pointer items-center text-[length:inherit]" : "flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]"}>
       {!plainButton && <MenuIcon size={18} aria-hidden="true" />}<span className={plainButton ? "" : "max-md:sr-only"}>{getCopy(design, "navMenu")}</span>
     </button>
     {open && typeof document !== "undefined" && createPortal(
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={getCopy(design, "navMenu")} data-fm-store="" data-plain={word && size ? "" : undefined}
-        className="fm-menu-panel fixed inset-0 z-[80] flex flex-col overflow-y-auto"
-        style={{ backgroundColor: "var(--bg-color, var(--background))", color: "var(--text-color, var(--text))", fontFamily: "var(--body-font, inherit)" }}
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={getCopy(design, "navMenu")} data-fm-store="" data-plain={word && size ? "" : undefined}
+        className="fm-menu-panel fixed inset-0 z-[80] flex flex-col overflow-y-auto outline-none"
+        style={{ backgroundColor: "var(--bg-color, var(--background))", color: "var(--text-color, var(--text))", fontFamily: "var(--body-font, inherit)",
+          // The links start right under the shop's name, whose row follows the page's side margin.
+          ...(word ? { "--page-side": `calc(${contentWidthMode(design) === "margins" ? contentSideMargin(design) : 0}vw + 16px)` } as CSSProperties : undefined) }}
         onKeyDown={e => {
           if (e.key === "Escape") return close();
           // Tab stays inside the open panel (it covers the page).
           if (e.key !== "Tab") return;
           const stops = [...(panel.current?.querySelectorAll<HTMLElement>("a[href], button, select") || [])];
           const [first, last] = [stops[0], stops[stops.length - 1]];
-          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+          if (e.shiftKey && (document.activeElement === first || document.activeElement === panel.current)) { e.preventDefault(); last?.focus(); }
           else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
         }}>
         <style>{PANEL_CSS}</style>
         {word ? (
-          <div className="fm-hdr-row relative z-[1] flex min-h-16 items-center justify-between gap-4 px-6">
+          <div className="fm-hdr-row relative z-[1] mx-auto flex min-h-14 w-full items-center justify-between gap-4 px-6" style={{ maxWidth: contentMaxWidth(design) }}>
             <Link to="/" onClick={close} className="fm-menu-name min-w-0 truncate"><LogoMark design={d} /></Link>
             <span className="flex shrink-0 items-center gap-6">
               {d.hideCartButton !== true && <button type="button" className="fm-hdr-word min-h-11" onClick={() => { setOpen(false); setIsCartOpen(true); }}>{getCopy(design, "cartLabel")} <span translate="no">({cartCount})</span></button>}
@@ -172,6 +186,10 @@ function FoldItem({ design, label, main, subs, startOpen }: { design: any; label
     {open && <div className="fm-menu-fold-subs">{subs}</div>}
   </div>;
 }
+
+/** A word typed in capitals for the header bar ("PUBLICATIONS") reads like its neighbours in the big list; short ones ("FAQ") stay. */
+export const calmWord = (label: string): string =>
+  label.length > 4 && label === label.toUpperCase() && label !== label.toLowerCase() ? label.charAt(0) + label.slice(1).toLowerCase() : label;
 
 /** Where a bar item goes: its page, its category's listing, or the Shop link's own address. */
 const itemPath = (item: NavItem, slug: (s: string) => string) =>

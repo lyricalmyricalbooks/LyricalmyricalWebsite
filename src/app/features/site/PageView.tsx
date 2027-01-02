@@ -167,7 +167,7 @@ export function PageView() {
     );
   }
 
-  if (!shown) return <StoreChrome surface="page404"><NotFoundContent design={settings?.design} /></StoreChrome>;
+  if (!shown) return <StoreChrome surface="page404"><NotFoundContent design={settings?.design} books={books} /></StoreChrome>;
 
   const isHistoryPage = /^(history|history-of-lm)$/.test(slug || "");
   const plainBody = shown.body?.replace(/<[^>]*>/g, "").trim() || "";

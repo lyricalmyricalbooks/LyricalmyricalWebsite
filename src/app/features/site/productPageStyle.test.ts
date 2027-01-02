@@ -21,8 +21,8 @@ describe("product page (catalogue card) CSS", () => {
     const row = phoneThumbsCss({ pdpThumbsPhone: "row" }, 96, 8);
     expect(row.startsWith("@media (max-width:767px){")).toBe(true);
     expect(row).toContain("flex-wrap:nowrap;max-height:none;overflow-x:auto;");
-    expect(row).toContain(".fm-pdp-thumb{flex:none;width:96px;}");
-    expect(row).toContain("(var(--thumb-cols) - 1) * 8px");
+    expect(row).toContain(".fm-pdp-thumb{flex:none;width:min(96px,calc((100% - 24px) / 3.45));}");
+    expect(row).toContain("calc((100% - var(--thumb-cols) * 8px) / (var(--thumb-cols) + .45))");
     const hidden = phoneThumbsCss({ pdpThumbsPhone: "hidden" });
     expect(hidden).toBe("@media (max-width:767px){[data-fm-store] .fm-pdp-media[data-thumbs] .fm-pdp-rail{display:none !important;}}");
     // Comes after the several-rows grid so it wins on phones.

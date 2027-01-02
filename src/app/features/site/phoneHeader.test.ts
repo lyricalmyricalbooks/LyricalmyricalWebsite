@@ -16,6 +16,11 @@ describe("compact phone header", () => {
     expect(cardTypographyCss({})).toContain(".fm-card-meta{flex-direction:column");
     expect(cardTypographyCss({ cardPriceStackPhone: false })).not.toContain(".fm-card-meta");
   });
+  it("keeps Search in the header on the smallest phones when there is no menu to hold it", () => {
+    const word = { mobileNavStyle: "icon", phoneMenuWord: true }, hidden = ".fm-hdr-search-icon{display:none";
+    expect(phoneHeaderCss(word)).toContain(hidden);
+    expect(phoneHeaderCss({ ...word, showMobileNavigation: false })).not.toContain(hidden);
+  });
   it("can be switched off in Studio", () => {
     expect(phoneHeaderCss({ phoneCompactHeader: false })).toBe("");
   });

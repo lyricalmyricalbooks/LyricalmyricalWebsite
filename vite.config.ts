@@ -39,16 +39,22 @@ function latestAppUpdate() {
 
 // Shop pages need every editable string's default, not the names and hints Studio shows beside them (a third of each page's
 // words). A build works the defaults out once and ships the plain list (features/site/storeWordDefaults.ts).
-function shopWordsOnly() {
-  const file = path.resolve(import.meta.dirname, 'src/app/features/site/storeWordDefaults.ts')
+// The extras' click-to-edit regions go the same way, without their controls (features/site/extras/regionFeatures.ts).
+function shopDataOnly() {
+  const site = path.resolve(import.meta.dirname, 'src/app/features/site')
+  const files: Record<string, string> = {
+    [path.join(site, 'storeWordDefaults.ts')]: 'WORD_DEFAULTS',
+    [path.join(site, 'extras/regionFeatures.ts')]: 'REGION_FEATURES',
+  }
   return {
-    name: 'shop-words-only',
+    name: 'shop-data-only',
     apply: 'build' as const,
     async load(id: string) {
-      if (path.resolve(id) !== file) return
-      const { module, dependencies } = await runnerImport<{ WORD_DEFAULTS: Record<string, string> }>(file, { configFile: false, logLevel: 'silent' })
+      const file = path.resolve(id), name = files[file]
+      if (!name) return
+      const { module, dependencies } = await runnerImport<Record<string, unknown>>(file, { configFile: false, logLevel: 'silent' })
       for (const dep of dependencies) (this as unknown as { addWatchFile(f: string): void }).addWatchFile(path.resolve(import.meta.dirname, dep))
-      return `export const WORD_DEFAULTS = ${JSON.stringify(module.WORD_DEFAULTS)}`
+      return `export const ${name} = ${JSON.stringify(module[name])}`
     },
   }
 }
@@ -139,7 +145,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     figmaAssetResolver(),
     latestAppUpdate(),
-    shopWordsOnly(),
+    shopDataOnly(),
     react(),
     tailwindcss(),
     spaFallbackBase(SITE_BASE),
