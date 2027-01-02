@@ -6,10 +6,14 @@ import { Part, PartHead } from "./moreParts";
 import { AnimationContainer, HTML_WORDS, bStyle, blockEditAttrs, hStyle, newTabAttrs, sampleHtml, sampleInPreview, siteHref, visibleBlocks } from "./sectionKit";
 import { fb } from "./sectionFallbacks";
 
-/** The colour that picks things out: the part's own, or the colour of the shop's buttons. */
-const mark = (settings: any) => (settings.markColor ? { "--part-mark": settings.markColor } : {}) as CSSProperties;
+/** The colour that picks things out (the part's own, or the colour of the shop's buttons), and the part's own heading font for its big words. */
+const mark = (settings: any) => ({
+  ...(settings.markColor && { "--part-mark": settings.markColor }), ...(settings.headingFontOverride && { "--heading-font": `'${settings.headingFontOverride}', sans-serif` }),
+}) as CSSProperties;
 /** Names inside a part keep its heading's look, never its size. */
 const nameStyle = (settings: any) => hStyle({ ...settings, headingSize: undefined });
+/** The same for what stands out: a heading's own colour or blend would hide the colour that picks it out. */
+const markedStyle = (settings: any) => nameStyle({ ...settings, headingColor: undefined, headingGradientFrom: undefined, headingGradientTo: undefined });
 const oneOf = (value: unknown, choices: readonly string[]) => (choices.includes(String(value)) ? String(value) : choices[0]);
 
 const MoreLink = ({ item }: { item: any }) => (item.linkUrl && item.linkText
@@ -27,8 +31,8 @@ export function DatesSection({ settings, enableAnimations }: any) {
         <div className="fm-words-room" style={mark(settings)}>
           <ol className="fm-dates" role="list" data-layout={oneOf(settings.layout, ["across", "down", "list"])}>
             {dates.map((d: any, i: number) => (
-              <li key={d.id || i} data-next={i === next || undefined} {...blockEditAttrs(d, i)}>
-                <h3 className="fm-date-when" style={nameStyle(settings)} data-theme-field="when">{d.when}</h3>
+              <li key={d.id || i} data-next={i === next || undefined} aria-current={i === next ? "date" : undefined} {...blockEditAttrs(d, i)}>
+                {d.when && <h3 className="fm-date-when" style={i === next ? markedStyle(settings) : nameStyle(settings)} data-theme-field="when">{d.when}</h3>}
                 <div className="fm-date-what" style={bStyle(settings)}>
                   {d.title && <p data-theme-field="title">{d.title}</p>}
                   {d.body && <p className="fm-date-more fm-muted" data-theme-field="body">{d.body}</p>}
@@ -59,8 +63,8 @@ export function StepsSection({ settings, enableAnimations }: any) {
             style={{ "--steps": Math.min(steps.length, 5) } as CSSProperties}>
             {steps.map((s: any, i: number) => (
               <li key={s.id || i} {...blockEditAttrs(s, i)}>
-                <span className="fm-step-number" style={{ ...nameStyle(settings), color: undefined }}>{i + 1}</span>
-                <h3 className="fm-part-name" style={nameStyle(settings)} data-theme-field="title">{s.title}</h3>
+                <span className="fm-step-number" style={markedStyle(settings)}>{i + 1}</span>
+                {s.title && <h3 className="fm-part-name" style={nameStyle(settings)} data-theme-field="title">{s.title}</h3>}
                 <div className="fm-step-what" style={bStyle(settings)}>
                   {s.body && <p data-theme-field="body">{breakable(s.body)}</p>}
                   <MoreLink item={s} />
@@ -78,8 +82,8 @@ export function StepsSection({ settings, enableAnimations }: any) {
 export function StorySection({ settings, enableAnimations }: any) {
   const layout = oneOf(settings.layout, ["columns", "quote", "notes"]);
   const html = sampleHtml(settings.html, "<p>Write your story here.</p>");
-  const quote = layout === "quote" ? String(settings.quote || "").trim() : "";
-  const notes = layout === "notes" ? String(settings.notes || "").trim() : "";
+  const quote = layout === "quote" ? sampleHtml(settings.quote, "One sentence people should remember").trim() : "";
+  const notes = layout === "notes" ? sampleHtml(settings.notes, "A small note").trim() : "";
   const title = settings.title ?? fb("StorySection.title");
   if (!html && !quote && !title) return null;
   return (

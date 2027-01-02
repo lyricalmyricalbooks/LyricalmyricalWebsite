@@ -70,6 +70,13 @@ describe("another layout for a part", () => {
     const typed = { ...banner, settings: { ...banner.settings, body: "a < b\nc" } };
     expect(swap(typed, "TextContentSection").settings.content).toBe("<p>a &lt; b<br>c</p>");
   });
+  it("makes a story of text without adding words, and keeps a story's own through plain text", () => {
+    const text = part("RichTextSection", { html: "<p>Real</p>" });
+    for (const id of ["StorySection", "StorySection~quote", "StorySection~notes"]) expect(swap(text, id).settings, id).toMatchObject({ title: "", quote: "", notes: "", html: "<p>Real</p>" });
+    const words = { title: "Ours", quote: "Said", notes: "Aside", html: "<p>Real</p>" }, story = part("StorySection", { ...words, layout: "quote" }), plain = swap(story, "RichTextSection");
+    expect(leftWaiting(story, plain)).toContain("heading");
+    expect(swap(plain, "StorySection").settings).toMatchObject({ ...words, layout: "columns" });
+  });
   it("moves a list row by row, and keeps what a row has no place for on the row", () => {
     const faq = part("FAQSection", { title: "Q", items: [{ id: "1", question: "Ship?", answer: "Yes" }, { id: "2", question: "Hidden", answer: "x", hidden: true }] });
     const rows = swap(faq, "CollapsibleSection");

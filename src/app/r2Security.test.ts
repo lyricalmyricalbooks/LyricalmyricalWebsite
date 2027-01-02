@@ -70,6 +70,9 @@ describe("connected book details are escaped inside HTML fields (#119)", () => {
     const source = read("src/app/components/SectionComponents.tsx");
     const used = [...source.matchAll(/__html: (?:sampleHtml\()?([A-Za-z.]+)/g)].map(m => m[1].split(".").pop()!);
     const known = new Set([...Object.values(HTML_SETTING_KEYS).flat(), "body"]);
+    // A file of its own is checked section by section: a name known from another section is no cover.
+    for (const [, name, code] of read("src/app/components/storyParts.tsx").matchAll(/export function (\w+)\(([\s\S]*?)\n}/g)) expect(code.includes("__html") && !HTML_SETTING_KEYS[name], name).toBe(false);
+    expect(resolve("StorySection", { html: "<p>{{book.custom.note}}</p>" }).html).not.toMatch(/<img/);
     for (const key of used) expect(known.has(key), `dangerouslySetInnerHTML field "${key}" must be in HTML_SETTING_KEYS`).toBe(true);
   });
 

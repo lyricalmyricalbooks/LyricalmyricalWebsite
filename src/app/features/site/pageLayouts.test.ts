@@ -14,6 +14,7 @@ describe("pageLayout", () => {
     expect(pageFieldShows("titleSize", { pageLayout: "big" })).toBe(false);
     expect(pageFieldShows("titleSize", {})).toBe(true);
     expect(pageFieldShows("layoutIntro", {})).toBe(true);
+    expect([pageFieldShows("textWidthPx", { pageLayout: "columns" }), pageFieldShows("textWidthPx", { pageLayout: "notes" })]).toEqual([false, true]);
   });
   it("measures the longest word", () => {
     expect(longestWord("Open call - Collective book #2")).toBe(10);

@@ -12,6 +12,7 @@ it("dates: the next one stands out, until that is switched off", () => {
   const items = [{ id: "a", when: "May 2026", title: "Zqx past" }, { id: "b", when: "February 28, 2027", title: "Zqx next" }];
   const html = draw(DatesSection, { items });
   expect(html.match(/data-next/g)).toHaveLength(1);
+  expect(html.match(/aria-current="date"/g)).toHaveLength(1);
   expect(html.indexOf("data-next")).toBeGreaterThan(html.indexOf("Zqx past"));
   expect(draw(DatesSection, { items, markNext: false })).not.toContain("data-next");
 });

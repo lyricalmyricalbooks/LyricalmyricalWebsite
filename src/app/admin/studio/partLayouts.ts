@@ -34,7 +34,7 @@ const FAMILIES: Family[] = [
     CollapsibleSection: { words: same("title", "subtitle"), item: { heading: "heading", text: "content" } } },
   { GallerySection: { words: same("title", "subtitle"), item: { photo: "imageUrl", photoAlt: "alt", link: "linkUrl" } },
     ImageCollageSection: { words: same("title"), item: { photo: "imageUrl", photoAlt: "alt", link: "linkUrl", caption: "caption" } } },
-  { RichTextSection: { words: same("html") }, StorySection: { words: same("html") } },
+  { RichTextSection: { words: same("html") }, StorySection: { words: same("eyebrow", "title", "subtitle", "html", "quote", "notes") } },
   { FeatureGridSection: { words: same("title", "subtitle"), item: { heading: "title", text: "description", icon: "icon" } },
     MulticolumnSection: { words: same("title", "subtitle"), item: { heading: "title", text: "body", photo: "imageUrl", linkText: "linkText", link: "linkUrl", links: "links" } } },
 ];
@@ -44,7 +44,7 @@ const NOT_A_LAYOUT = new Set(["ProductShowcaseGridSection~newest", "ProductShowc
 const SHOWS_AT_MOST: Record<string, number> = { ImageCollageSection: 6 };
 /** In the owner's words, for what a layout has no place for. */
 const SAID: Record<string, string> = {
-  eyebrow: "small line", subtitle: "line under the heading", body: "text", ctaText: "button", secondText: "second button", photo: "photo", photo2: "second photo", phonePhoto: "phone photo", quote: "quote", quoteBy: "name under the quote", small: "small line at the bottom",
+  eyebrow: "small line", title: "heading", notes: "notes", subtitle: "line under the heading", body: "text", ctaText: "button", secondText: "second button", photo: "photo", photo2: "second photo", phonePhoto: "phone photo", quote: "quote", quoteBy: "name under the quote", small: "small line at the bottom",
 };
 const SAID_ITEM: Record<string, string> = { from: "publications", caption: "captions", icon: "icons", photo: "photos", linkText: "links", links: "links", link: "links" };
 
