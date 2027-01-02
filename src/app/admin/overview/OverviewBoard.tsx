@@ -1055,12 +1055,13 @@ function AddWidgetTray({ open, band, board, onBand, onClose, onAdd, onShow, onPr
 
 /** What each starter board is good for, in the owner's words. */
 const TEMPLATE_GOOD_FOR: Partial<Record<TemplateId, string>> = {
-  desk: "Good for the morning check: orders to ship, today's sales and what's running low",
-  everything: "Good for looking around: every widget, then keep what you use",
-  money: "Good for month end and pricing: revenue, average order, codes and payments",
-  marketing: "Good for after a post or newsletter: visitors, where they came from and Google",
-  stock: "Good for planning reprints: low stock, wanted books and slow sellers",
-  launch: "Good for a new book's first week: sales by day, sources, checkout and stock",
+  desk: "The morning check",
+  everything: "Every widget there is",
+  money: "Month end and pricing",
+  marketing: "After a post or newsletter",
+  stock: "Planning reprints",
+  visitors: "Who comes, and from where",
+  launch: "A new book's first week",
 };
 
 const TEMPLATE_PICTURE: Partial<Record<TemplateId, WidgetType>> = { desk: "needs", everything: "gaKpis", money: "money", marketing: "campaigns", visitors: "channels", stock: "low", launch: "readiness" };
@@ -1083,13 +1084,13 @@ function NewBoardDialog({ open, onClose, onCreate, canCopy }: {
             <label key={t.id}>
               <input type="radio" name="wb-template" checked={template === t.id} onChange={() => setTemplate(t.id)} />
               <WidgetIcon type={TEMPLATE_PICTURE[t.id] || "needs"} band="today" />
-              <span><strong>{t.name}</strong><span className="rp-hint" style={{ display: "block" }}>{TEMPLATE_GOOD_FOR[t.id] || t.blurb} · {t.widgets.length} widgets</span></span>
+              <span><strong>{t.name}</strong><span className="rp-hint" style={{ display: "block" }}>{TEMPLATE_GOOD_FOR[t.id] || t.blurb}</span></span>
             </label>
           ))}
           <label>
             <input type="radio" name="wb-template" checked={template === "copy"} onChange={() => setTemplate("copy")} />
             <WidgetIcon type="formats" band="today" />
-            <span><strong>A copy of the board on screen</strong><span className="rp-hint" style={{ display: "block" }}>Same widgets, sizes and settings, to change without touching the original</span></span>
+            <span><strong>Copy this board</strong><span className="rp-hint" style={{ display: "block" }}>The original stays as it is</span></span>
           </label>
         </fieldset>
         <TextField label="Name" placeholder={template === "copy" ? "e.g. Launch of The Hound" : chosen?.name} value={name} maxLength={40} onChange={e => setName(e.target.value)} />

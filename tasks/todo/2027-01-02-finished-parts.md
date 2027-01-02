@@ -14,9 +14,9 @@
 - [x] 2. Empty, failed and loading pages drawn with them, by changing the three components every page already uses
 - [x] 3. `riso/parts.test.ts`: the number of lists, pop-ups, menus and empty lines drawn by hand can only fall
 - [x] 4. The owner's taste on file (`docs/design/taste.md`) and a design judge that sees only pictures
-- [ ] 5. Lists and tables (next pull request)
-- [ ] 6. Pop-ups and questions
-- [ ] 7. Forms and buttons
+- [x] 5. Lists and tables: the shared corner, headings and names; bigger covers in Inventory
+- [x] 6. Pop-ups and questions: one change in `Dialog`, so all of them have the coloured top
+- [x] 7. Forms and buttons: labels as on the shared form; buttons and fields already matched
 
 ## Verification
 
@@ -27,4 +27,7 @@
 ## Review
 
 The pages changed by editing what draws an empty page once, not page by page. A page with nothing at all in it (Books,
-Customers, Inventory) now shows the picture in place of its zeros and filters. Steps 5 to 7 follow in their own pull requests.
+Customers, Inventory) now shows the picture in place of its zeros and filters. Steps 5 to 7 came in a second pull request. They change the
+parts every page already uses (`Dialog`, `.rp-table`, `.rp-field`), not the pages. Studio's own pop-ups and the phone app keep
+theirs. The screen compare needs `display=optional` fonts to load: the finder blocks Google's fonts, so add Archivo by hand
+before judging type from its pictures.
